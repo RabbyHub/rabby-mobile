@@ -23,7 +23,6 @@ export type BridgeAmountActions = {
   }) => void;
   commitAmount: () => void;
   resetAmount: () => void;
-  setPassGasPrice: (value: boolean) => void;
 };
 
 export type BridgeAmountState = {
@@ -124,7 +123,6 @@ export function createBridgeAmountStore() {
           passGasPrice: false,
         });
       },
-      setPassGasPrice: value => set({ passGasPrice: value }),
     },
   }));
 }

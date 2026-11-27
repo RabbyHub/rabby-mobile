@@ -1,5 +1,3 @@
-import { CHAINS_ENUM } from '@debank/common';
-import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { createStore } from 'zustand/vanilla';
 
 import type { PendingSliderGesture } from '@/screens/Swap/hooks/pendingSlider';
@@ -8,11 +6,6 @@ import { swapAmountControl } from './swapAmountControl';
 export type SwapAmountSource = 'slider' | 'input' | 'external';
 
 export type SwapFormActions = {
-  setTokens: (input: {
-    chain?: CHAINS_ENUM;
-    payToken?: TokenItem;
-    receiveToken?: TokenItem;
-  }) => void;
   beginSlider: () => void;
   /**
    * A slider gesture made before the pay token (or its balance) is loaded is
@@ -30,14 +23,9 @@ export type SwapFormActions = {
   }) => void;
   commitAmount: () => void;
   resetAmount: () => void;
-  setSlippage: (value: string) => void;
-  setPassGasPrice: (value: boolean) => void;
 };
 
 export type SwapFormState = {
-  chain: CHAINS_ENUM;
-  payToken?: TokenItem;
-  receiveToken?: TokenItem;
   /** High-frequency display value (slider / input). */
   draft: string;
   /** Low-frequency business value (quote / fee / button / build). */
@@ -46,17 +34,13 @@ export type SwapFormState = {
   isDragging: boolean;
   pendingSlider: PendingSliderGesture | null;
   isMax: boolean;
-  slippage: string;
   passGasPrice: boolean;
   actions: SwapFormActions;
 };
 
 const INPUT_COMMIT_DELAY_MS = 300;
 
-export function createSwapFormStore(initial?: {
-  chain?: CHAINS_ENUM;
-  slippage?: string;
-}) {
+export function createSwapFormStore() {
   let commitTimer: ReturnType<typeof setTimeout> | null = null;
   const clearCommitTimer = () => {
     if (commitTimer) {
@@ -66,25 +50,14 @@ export function createSwapFormStore(initial?: {
   };
 
   return createStore<SwapFormState>()((set, get) => ({
-    chain: initial?.chain ?? CHAINS_ENUM.ETH,
-    payToken: undefined,
-    receiveToken: undefined,
     draft: '',
     committed: '',
     source: 'external',
     isDragging: false,
     pendingSlider: null,
     isMax: false,
-    slippage: initial?.slippage ?? '0.1',
     passGasPrice: false,
     actions: {
-      setTokens: input =>
-        set(state => ({
-          chain: input.chain ?? state.chain,
-          payToken: 'payToken' in input ? input.payToken : state.payToken,
-          receiveToken:
-            'receiveToken' in input ? input.receiveToken : state.receiveToken,
-        })),
       beginSlider: () => {
         clearCommitTimer();
         set({
@@ -108,6 +81,7 @@ export function createSwapFormStore(initial?: {
         swapAmountControl.value = slider;
         set({
           draft,
+          passGasPrice: false,
           isMax: false,
           source: 'input',
           isDragging: false,
@@ -150,8 +124,6 @@ export function createSwapFormStore(initial?: {
           passGasPrice: false,
         });
       },
-      setSlippage: value => set({ slippage: value }),
-      setPassGasPrice: value => set({ passGasPrice: value }),
     },
   }));
 }

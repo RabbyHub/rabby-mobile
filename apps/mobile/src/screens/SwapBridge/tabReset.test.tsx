@@ -6,7 +6,10 @@ import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { useTokenPair } from '../Swap/hooks/token';
 import type { TDexQuoteData } from '../Swap/hooks/quote';
-import { getSwapQuoteListLength } from '../Swap/hooks/swapQuoteSession';
+import {
+  getSwapQuoteListLength,
+  swapQuoteStore,
+} from '../Swap/hooks/swapQuoteSession';
 import { useBridge } from '../Bridge/hooks/token';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { swapFormStore } from './state/swapFormStores';
@@ -25,6 +28,12 @@ const mockFromToken = {
 const mockToToken = { ...mockFromToken, id: 'usdc', symbol: 'USDC', price: 1 };
 const mockBridgeToToken = { ...mockToToken, chain: 'arb' };
 let mockNextSwapQuote: TDexQuoteData | undefined;
+const dexQuote = (data: string) =>
+  ({
+    name: 'dex-a',
+    data: { toTokenAmount: '2000000000', toTokenDecimals: 6, tx: { data } },
+    preExecResult: { isSdkPass: true },
+  } as TDexQuoteData);
 const mockSwapService = {
   getSelectedChain: () => CHAINS_ENUM.ETH,
   getSelectedFromToken: () => mockFromToken,
@@ -205,22 +214,16 @@ describe('Swap tab form reset', () => {
   }
 
   it('drops the previous executable quote on every automatic refresh', async () => {
-    const quote = (data: string) =>
-      ({
-        name: 'dex-a',
-        data: { toTokenAmount: '2000000000', toTokenDecimals: 6, tx: { data } },
-        preExecResult: { isSdkPass: true },
-      } as TDexQuoteData);
     const { result } = setup();
     await settle();
-    mockNextSwapQuote = quote('0x01');
+    mockNextSwapQuote = dexQuote('0x01');
     act(() => result.current.handleAmountChange('1'));
     await settle(); // Commit the input.
     await settle(); // Fetch quotes.
     await settle(); // Finish the round and arm the refresh timer.
     expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
 
-    for (const next of [quote('0x02'), undefined]) {
+    for (const next of [dexQuote('0x02'), undefined]) {
       mockNextSwapQuote = next;
       const countdown = result.current.quoteRefreshCountdown;
       expect(countdown).not.toBeNull();
@@ -245,6 +248,7 @@ describe('Swap tab form reset', () => {
   it('clears the form and quote UI on tab switch, preserving the pair', async () => {
     const { result, rerender } = setup();
     await settle();
+    mockNextSwapQuote = dexQuote('0x01');
     act(() => {
       swapFormStore.getState().actions.endSlider({
         draft: '1',
@@ -252,8 +256,11 @@ describe('Swap tab form reset', () => {
         passGasPrice: true,
       });
       result.current.openQuotesList();
-      result.current.setActiveProvider({ name: 'test' } as never);
     });
+    await settle();
+    await settle();
+    expect(getSwapQuoteListLength()).toBe(1);
+    expect(result.current.currentProvider?.name).toBe('dex-a');
     expect(result.current.payAmount).not.toBe('');
     expect(result.current.passGasPrice).toBe(true);
     expect(result.current.quotesListVisible).toBe(true);
@@ -263,9 +270,10 @@ describe('Swap tab form reset', () => {
       payAmount: '',
       passGasPrice: false,
       quotesListVisible: false,
-      currentProvider: undefined,
     });
-    expect(result.current.quoteList ?? []).toHaveLength(0);
+    // Hidden subscribers keep their last snapshot; inspect the live quote store.
+    expect(swapQuoteStore.getState().activeProvider).toBeUndefined();
+    expect(getSwapQuoteListLength()).toBe(0);
     expect(swapFormStore.getState()).toMatchObject({
       draft: '',
       committed: '',
@@ -276,6 +284,7 @@ describe('Swap tab form reset', () => {
     rerender({ activeTab: 'swap', focused: true });
     await settle();
     expect(result.current.payAmount).toBe('');
+    expect(result.current.currentProvider).toBeUndefined();
     expect(result.current.payToken?.id).toBe(mockFromToken.id);
     expect(result.current.receiveToken?.id).toBe(mockToToken.id);
     expect(result.current.chain).toBe(CHAINS_ENUM.ETH);

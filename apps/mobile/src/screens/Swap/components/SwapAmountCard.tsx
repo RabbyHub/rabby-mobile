@@ -10,17 +10,15 @@ import {
   useSwapForm,
 } from '@/screens/SwapBridge/state/swapFormStores';
 import { swapAmountControl } from '@/screens/SwapBridge/state/swapAmountControl';
-import { tokenAmountBn } from '@/screens/SwapBridge/state/swapFormMath';
+import {
+  tokenAmountBn,
+  type SliderAmountResult,
+} from '@/screens/SwapBridge/state/swapFormMath';
 import { shouldReplayPendingSlider } from '@/screens/Swap/hooks/pendingSlider';
 
 import { SwapTokenItem } from './Token';
 
 const HAPTIC_STEPS = [0, 50, 100];
-
-export type SwapSliderResolvedAmount = {
-  amount: string;
-  useGasPrice: boolean;
-};
 
 type SwapAmountCardProps = {
   disabled?: boolean;
@@ -31,7 +29,7 @@ type SwapAmountCardProps = {
   chainId: string;
   excludeTokens?: string[];
   onValueChange: (value: string) => void;
-  resolveSliderAmount: (value: number) => SwapSliderResolvedAmount | null;
+  resolveSliderAmount: (value: number) => SliderAmountResult | null;
 };
 
 /**
@@ -47,8 +45,7 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
   const isDragging = useSwapForm(state => state.isDragging);
   const draft = useSwapForm(state => state.draft);
   const pendingSlider = useSwapForm(state => state.pendingSlider);
-  const storeToken = useSwapForm(state => state.payToken);
-  const token = storeToken ?? props.token;
+  const { token } = props;
   const actions = swapFormStore.getState().actions;
 
   const displayValue = useMemo(() => {

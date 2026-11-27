@@ -1506,19 +1506,6 @@ export const useBridge = (
       }));
   const quoteDisplayLoading =
     !selectedBridgeQuoteCanDisplay && hasPendingBridgeQuote;
-  /**
-   * A quote round is still in flight: at least one provider has not settled
-   * yet. It is deliberately independent from "a quote is already on screen":
-   * quotes are published as soon as they arrive (decoupled from the approve
-   * check) and a same-amount refresh keeps the previous quote visible, so
-   * `quoteDisplayLoading` and `quoteRefreshing` are display concerns while this
-   * one means "prices are still being fetched".
-   *
-   * Exposed for UI that wants that exact semantics (e.g. a refresh affordance).
-   * It is not consumed yet; the switch button and the skeletons still use the
-   * display-side flags so their behaviour stays unchanged.
-   */
-  const quoteRoundInFlight = hasPendingBridgeQuote;
 
   return {
     clearExpiredTimer,
@@ -1546,7 +1533,6 @@ export const useBridge = (
     openQuotesList,
     quoteLoading: quoteDisplayLoading,
     quoteRefreshing,
-    quoteRoundInFlight,
     allQuotesLoaded: bridgeQuoteRequestFinished,
     quoteRequestId,
     setQuotesList,

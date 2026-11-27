@@ -2,10 +2,6 @@ import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
 import { createSwapFormStore, type SwapFormState } from './swapFormStore';
 
-/**
- * Swap scene store. Bridge gets its own instance when it is migrated; the
- * factory is scene agnostic so both can share it.
- */
 export const swapFormStore = createSwapFormStore();
 
 export function useSwapForm<T>(
@@ -16,5 +12,3 @@ export function useSwapForm<T>(
     storeLabel: 'swap-form',
   });
 }
-
-export { type SwapFormState };

@@ -93,7 +93,6 @@ import {
   BRIDGE_APPROVAL_MOCK_AUTOOPEN_DELAY_MS,
   BRIDGE_APPROVAL_MOCK_AUTOFILL_DELAY_MS,
   BRIDGE_MOCK_SWITCHES,
-  isBridgeApprovalMockEnabled,
 } from '../utils/bridgeApprovalMock';
 import { useMiniSignerEffectPause } from '@/hooks/useMiniSignerEffectPause';
 import {
@@ -1891,7 +1890,6 @@ export const BridgeContent = ({
                 onSliderScrollEnabledChange={setScrollEnabled}
                 onChangeToken={handleFromTokenChange}
                 onChangeChain={handleFromChainChange}
-                value={amount}
                 onInputChange={handleBridgeAmountChange}
                 excludeChains={fromTokenExcludeChains}
                 resolveSliderAmount={resolveSliderAmount}

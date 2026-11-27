@@ -895,7 +895,7 @@ const Swap = ({
         allQuotesLoadedRef.current = true;
       }
     });
-  }, [mutateTxs]);
+  }, []);
 
   const runBuildSwapTxsForKey = useMemoizedFn((buildKey: string) => {
     const buildPromise = runBuildSwapTxs(buildKey);

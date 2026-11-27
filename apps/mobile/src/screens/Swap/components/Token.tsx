@@ -16,7 +16,6 @@ import {
 } from '@/utils/number';
 import BigNumber from 'bignumber.js';
 import { GestureSlider as Slider } from '@/components/GestureSlider';
-import type { GestureSliderRef } from '@/components/GestureSlider';
 import type { SharedValue } from 'react-native-reanimated';
 
 import type { TokenSelectInst } from './TokenSelect';
@@ -51,7 +50,6 @@ interface SwapTokenItemProps {
   onChangeSlider?: (value: number, syncAmount?: boolean) => void;
   /** Two-way control channel for store-owned amount state. */
   controlValue?: SharedValue<number>;
-  sliderRef?: React.Ref<GestureSliderRef>;
   onGestureStart?: () => void;
   onGestureComplete?: (value: number) => void;
   excludeTokens?: string[];
@@ -74,7 +72,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     slider,
     onChangeSlider,
     controlValue,
-    sliderRef,
     onGestureStart,
     onGestureComplete,
     inSufficient,
@@ -212,7 +209,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               collapsable={false}
               style={styles.slider}>
               <Slider
-                ref={sliderRef}
                 key={`${token?.id}-${token?.chain}`}
                 controlValue={controlValue}
                 allowTouchTrack={!disabled}

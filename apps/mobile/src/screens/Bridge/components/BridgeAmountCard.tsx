@@ -1,6 +1,5 @@
 import BigNumber from 'bignumber.js';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { trigger } from 'react-native-haptic-feedback';
 
 import type { Account } from '@/core/startupServices/preference';
@@ -12,8 +11,10 @@ import {
   useBridgeAmount,
 } from '../state/bridgeAmountStores';
 import { bridgeAmountControl } from '../state/bridgeAmountControl';
-import { tokenAmountBn } from '@/screens/SwapBridge/state/swapFormMath';
-import type { SwapSliderResolvedAmount } from '@/screens/Swap/components/SwapAmountCard';
+import {
+  tokenAmountBn,
+  type SliderAmountResult,
+} from '@/screens/SwapBridge/state/swapFormMath';
 import { shouldReplayPendingSlider } from '@/screens/Swap/hooks/pendingSlider';
 
 import BridgeToken from './BridgeToken';
@@ -32,10 +33,9 @@ type BridgeAmountCardProps = {
   onSliderScrollEnabledChange?: (enabled: boolean) => void;
   onChangeToken: (token: TokenItemMaybeWithOwner) => void;
   onChangeChain: (chain: CHAINS_ENUM) => void;
-  value: string;
   onInputChange: (value: string) => void;
   excludeChains?: CHAINS_ENUM[];
-  resolveSliderAmount: (value: number) => SwapSliderResolvedAmount | null;
+  resolveSliderAmount: (value: number) => SliderAmountResult | null;
 };
 
 export const BridgeAmountCard = React.memo(function BridgeAmountCard(

@@ -353,12 +353,6 @@ export const useTokenPair = ({
     enabled: active,
   });
 
-  // Mirror the selection into the scene store so leaf components can subscribe
-  // without prop drilling.
-  useEffect(() => {
-    formActions.setTokens({ chain, payToken, receiveToken });
-  }, [chain, formActions, payToken, receiveToken]);
-
   const {
     lowCreditToken,
     lowCreditVisible,
@@ -635,7 +629,6 @@ export const useTokenPair = ({
           payToken ? tokenAmountBn(payToken) : new BigNumber(0),
         ),
       });
-      formActions.setPassGasPrice(false);
     },
     [formActions, payAmount, payToken],
   );

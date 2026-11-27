@@ -39,8 +39,7 @@ export const swapQuoteStore = zCreate<SwapQuoteStoreState>(() => ({
 
 export type SwapQuoteLifecycleEvent =
   | { type: 'cycle-start'; requestId: number }
-  | { type: 'cycle-finished'; requestId: number }
-  | { type: 'list-updated'; requestId: number };
+  | { type: 'cycle-finished'; requestId: number };
 
 type SwapQuoteLifecycleListener = (event: SwapQuoteLifecycleEvent) => void;
 
@@ -352,7 +351,6 @@ function flushPendingQuoteUpdates(id: number) {
   swapQuoteStore.setState(state => ({
     quoteList: mergeSwapQuoteBatch(state.quoteList, updates),
   }));
-  emitLifecycle({ type: 'list-updated', requestId: id });
   recomputeSelectedProvider();
 }
 
@@ -369,16 +367,8 @@ export function getSwapQuoteFetchId() {
   return fetchId;
 }
 
-export function getSwapQuoteList() {
-  return swapQuoteStore.getState().quoteList;
-}
-
 export function getSwapQuoteListLength() {
   return swapQuoteStore.getState().quoteList.length;
-}
-
-export function getSwapQuoteRequestFinished() {
-  return swapQuoteStore.getState().quoteRequestFinished;
 }
 
 export function beginSwapQuoteCycle(willRequest: boolean) {
