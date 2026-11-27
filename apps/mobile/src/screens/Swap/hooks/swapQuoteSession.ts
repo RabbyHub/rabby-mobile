@@ -17,17 +17,9 @@ import { RequestRateLimiter } from './rateLimit';
 
 export type SwapQuoteStoreState = {
   quoteList: TDexQuoteData[];
-  /**
-   * Only published while the page has nothing to show yet. Background refreshes
-   * keep the previous quote visible and never flip this flag, so a periodic
-   * refresh does not re-render the swap screen.
-   */
+  /** Waiting for the first displayable quote in the current round. */
   quoteLoading: boolean;
-  /**
-   * In-place refresh of an already visible quote. Only the submit-button leaf
-   * subscribes to this, so a 20s refresh disables the button without
-   * re-rendering the swap screen.
-   */
+  /** Submission stays disabled until the current round finishes. */
   quoteRefreshing: boolean;
   quoteRequestFinished: boolean;
   quoteRequestId: number;
@@ -179,8 +171,7 @@ export function setSwapQuoteCycleRunner(runner: (() => void) | null) {
 }
 
 /**
- * Entry point for the module-owned 20s timer. It starts a quote cycle without
- * bumping a React atom, so the periodic tick itself does not re-render.
+ * Entry point for the module-owned 20s timer.
  */
 export function requestSwapQuoteRefresh() {
   quoteCycleRunner?.();
@@ -237,8 +228,7 @@ function recomputeSelectedProvider() {
   if (state.quoteLoading) {
     updates.quoteLoading = false;
   }
-  // While a background refresh is running the "best" badge is part of the
-  // settled snapshot, published together with the provider at cycle finish.
+  // Once the first quote is visible, settle its badge and source together.
   if (
     state.bestQuoteDex !== best.quote.name &&
     (state.quoteRequestFinished || !state.activeProvider)
@@ -246,9 +236,7 @@ function recomputeSelectedProvider() {
     updates.bestQuoteDex = best.quote.name;
   }
 
-  // Background refresh: keep the currently displayed provider for the whole
-  // cycle and publish the settled value once when the cycle finishes. Quote
-  // panels still update per batch through the list subscription.
+  // Keep the first provider from this round visible as the other quotes arrive.
   if (state.activeProvider && !state.quoteRequestFinished) {
     if (Object.keys(updates).length) {
       swapQuoteStore.setState(updates);
@@ -393,58 +381,25 @@ export function getSwapQuoteRequestFinished() {
   return swapQuoteStore.getState().quoteRequestFinished;
 }
 
-/**
- * Starts a quote cycle. `keepVisibleData` is the background-refresh mode: the
- * previous quote list and provider stay rendered while the next round of
- * quotes comes in, so a 20s auto refresh does not blank the screen.
- */
-export function beginSwapQuoteCycle({
-  keepVisibleData = false,
-  willRequest = true,
-}: {
-  keepVisibleData?: boolean;
-  willRequest?: boolean;
-} = {}) {
+export function beginSwapQuoteCycle(willRequest: boolean) {
   fetchId += 1;
   const requestId = fetchId;
   cancelPendingQuoteFlush();
   cancelSwapQuoteRequest();
-  const state = swapQuoteStore.getState();
-
-  if (keepVisibleData && state.activeProvider) {
-    swapQuoteStore.setState({
-      quoteRequestId: requestId,
-      quoteRequestFinished: !willRequest,
-      quoteRefreshing: willRequest,
-    });
-  } else {
-    quoteRefreshEnabled = false;
-    clearQuoteRefreshSession();
-    swapQuoteStore.setState({
-      quoteList: [],
-      quoteRequestId: requestId,
-      quoteRequestFinished: !willRequest,
-      quoteLoading: willRequest,
-      quoteRefreshing: willRequest,
-      activeProvider: undefined,
-      bestQuoteDex: '',
-    });
-  }
+  quoteRefreshEnabled = false;
+  clearQuoteRefreshSession();
+  swapQuoteStore.setState({
+    quoteList: [],
+    quoteRequestId: requestId,
+    quoteRequestFinished: !willRequest,
+    quoteLoading: willRequest,
+    quoteRefreshing: willRequest,
+    activeProvider: undefined,
+    bestQuoteDex: '',
+  });
 
   emitLifecycle({ type: 'cycle-start', requestId });
   return requestId;
-}
-
-export function markSwapQuoteRequestLoading() {
-  const state = swapQuoteStore.getState();
-  swapQuoteStore.setState({
-    quoteList: state.quoteList.map(quote => ({
-      ...quote,
-      loading: true,
-      isBest: false,
-    })),
-    quoteLoading: !state.activeProvider,
-  });
 }
 
 export function pushSwapQuoteUpdate(id: number, quote: TDexQuoteData) {

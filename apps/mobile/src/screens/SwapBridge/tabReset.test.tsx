@@ -5,6 +5,8 @@ import { CHAINS, CHAINS_ENUM } from '@debank/common';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { useTokenPair } from '../Swap/hooks/token';
+import type { TDexQuoteData } from '../Swap/hooks/quote';
+import { getSwapQuoteListLength } from '../Swap/hooks/swapQuoteSession';
 import { useBridge } from '../Bridge/hooks/token';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { swapFormStore } from './state/swapFormStores';
@@ -22,6 +24,7 @@ const mockFromToken = {
 } as TokenItem;
 const mockToToken = { ...mockFromToken, id: 'usdc', symbol: 'USDC', price: 1 };
 const mockBridgeToToken = { ...mockToToken, chain: 'arb' };
+let mockNextSwapQuote: TDexQuoteData | undefined;
 const mockSwapService = {
   getSelectedChain: () => CHAINS_ENUM.ETH,
   getSelectedFromToken: () => mockFromToken,
@@ -97,7 +100,13 @@ jest.mock('../Swap/components/LowCreditModal', () => ({
 }));
 jest.mock('../Swap/hooks/quote', () => {
   const methods = {
-    getAllQuotes: jest.fn(async () => []),
+    getAllQuotes: jest.fn(
+      async ({ setQuote }: { setQuote: (quote: TDexQuoteData) => void }) => {
+        if (mockNextSwapQuote) {
+          setQuote(mockNextSwapQuote);
+        }
+      },
+    ),
     validSlippage: jest.fn(async () => ({ is_valid: true })),
   };
   return { useQuoteMethods: () => methods };
@@ -161,6 +170,7 @@ type SceneProps = { activeTab: 'swap' | 'bridge'; focused: boolean };
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockNextSwapQuote = undefined;
   // The amount stores are scene singletons; start every case from a clean form.
   swapFormStore.getState().actions.resetAmount();
   bridgeAmountStore.getState().actions.resetAmount();
@@ -193,6 +203,44 @@ describe('Swap tab form reset', () => {
       { initialProps: { activeTab: 'swap', focused: true }, wrapper: Wrapper },
     );
   }
+
+  it('drops the previous executable quote on every automatic refresh', async () => {
+    const quote = (data: string) =>
+      ({
+        name: 'dex-a',
+        data: { toTokenAmount: '2000000000', toTokenDecimals: 6, tx: { data } },
+        preExecResult: { isSdkPass: true },
+      } as TDexQuoteData);
+    const { result } = setup();
+    await settle();
+    mockNextSwapQuote = quote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle(); // Commit the input.
+    await settle(); // Fetch quotes.
+    await settle(); // Finish the round and arm the refresh timer.
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
+
+    for (const next of [quote('0x02'), undefined]) {
+      mockNextSwapQuote = next;
+      const countdown = result.current.quoteRefreshCountdown;
+      expect(countdown).not.toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(countdown!.deadline - Date.now());
+      });
+      expect(result.current.currentProvider).toBeUndefined();
+      expect(getSwapQuoteListLength()).toBe(0);
+      expect(result.current.quoteLoading).toBe(true);
+
+      await settle();
+      await settle();
+      expect(result.current.currentProvider?.quote?.tx.data).toBe(
+        next?.data?.tx.data,
+      );
+      expect(result.current.quoteLoading).toBe(false);
+    }
+    expect(getSwapQuoteListLength()).toBe(0);
+    expect(result.current.currentProvider).toBeUndefined();
+  });
 
   it('clears the form and quote UI on tab switch, preserving the pair', async () => {
     const { result, rerender } = setup();

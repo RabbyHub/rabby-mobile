@@ -74,7 +74,6 @@ import {
   isSwapQuoteRefreshEnabled,
   markSwapQuoteCycleIdle,
   cancelSwapQuoteRequest,
-  markSwapQuoteRequestLoading,
   pushSwapQuoteUpdate,
   scheduleSwapQuoteRequest,
   setSwapQuoteFetchRunner,
@@ -733,7 +732,6 @@ export const useTokenPair = ({
       }
 
       requestSwapTokenRefresh();
-      markSwapQuoteRequestLoading();
 
       let realSlippage = slippage;
       if (autoSlippage) {
@@ -825,27 +823,8 @@ export const useTokenPair = ({
     [],
   );
 
-  // The request key captures every input that invalidates the current quotes.
-  // A change to it starts a fresh cycle (visible data is dropped). A refresh tick
-  // with an unchanged key is a background refresh: the previous quote list and
-  // provider stay visible until the new quotes arrive.
-  const quoteRequestKey = [
-    canRunQuoteRequest ? '1' : '0',
-    canRequestQuote ? '1' : '0',
-    userAddress || '',
-    payToken?.id || '',
-    receiveToken?.id || '',
-    chain,
-    feeRate || '',
-    payAmount,
-    slippage,
-    autoSlippage ? '1' : '0',
-  ].join('|');
-  const quoteRequestKeyRef = useRef<string | null>(null);
-
   const runQuoteCycle = useCallback(() => {
     if (!active) {
-      quoteRequestKeyRef.current = null;
       resetSwapQuoteListOnInactive();
       return;
     }
@@ -854,23 +833,14 @@ export const useTokenPair = ({
     if (swapFormStore.getState().isDragging) {
       return;
     }
-    const isBackgroundRefresh =
-      quoteRequestKeyRef.current === quoteRequestKey && canRunQuoteRequest;
-    quoteRequestKeyRef.current = quoteRequestKey;
-
-    const requestId = beginSwapQuoteCycle({
-      keepVisibleData: isBackgroundRefresh,
-      willRequest: canRunQuoteRequest,
-    });
+    const requestId = beginSwapQuoteCycle(canRunQuoteRequest);
     if (canRunQuoteRequest) {
       scheduleSwapQuoteRequest(requestId);
     } else {
       markSwapQuoteCycleIdle(requestId);
     }
-  }, [active, quoteRequestKey, canRunQuoteRequest]);
+  }, [active, canRunQuoteRequest]);
 
-  // The 20s timer is module-owned; it starts a cycle directly instead of
-  // bumping a React atom, so the periodic tick itself renders nothing.
   useEffect(() => {
     setSwapQuoteCycleRunner(runQuoteCycle);
     return () => {
@@ -880,8 +850,19 @@ export const useTokenPair = ({
 
   useLayoutEffect(() => {
     runQuoteCycle();
-    // `refreshId` is the explicit refresh signal (quote list refresh button).
-  }, [runQuoteCycle, refreshId]);
+  }, [
+    runQuoteCycle,
+    refreshId,
+    canRequestQuote,
+    userAddress,
+    payToken?.id,
+    receiveToken?.id,
+    chain,
+    feeRate,
+    payAmount,
+    slippage,
+    autoSlippage,
+  ]);
 
   const canUpdateActiveProvider = canRunQuoteRequest;
 
