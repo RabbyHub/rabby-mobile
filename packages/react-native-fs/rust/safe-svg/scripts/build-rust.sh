@@ -39,6 +39,11 @@ REMAP_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo"
 # Each machine can point crates.io at a different registry (mirror vs upstream),
 # and the directory name carries that registry's hash. Collapse them all so the
 # embedded crate paths do not depend on which mirror populated the cache.
+# Fetch first: on a machine that never built this crate the registry directory
+# does not exist yet, the loop below matches nothing, and the raw
+# `index.crates.io-<hash>` path leaks into the binary (a ~5 KB .so difference
+# between two builders of the same commit).
+"${CARGO_BIN}" fetch --locked --manifest-path "${CRATE_DIR}/Cargo.toml" >/dev/null 2>&1 || true
 for registry_src in "${CARGO_HOME_DIR}"/registry/src/*; do
   [[ -d "${registry_src}" ]] || continue
   REMAP_RUSTFLAGS+="${RUSTFLAGS_SEP}--remap-path-prefix=${registry_src}=/cargo/registry/src/registry"
