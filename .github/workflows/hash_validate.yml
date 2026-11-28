@@ -69,6 +69,9 @@ jobs:
           fi
           GENERATED_HASH=$(node -e 'const fs=require("fs"); const report=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(report.hash);' "$EXPORT_DIR/android/build_hashes_android.json")
           echo "hash=${GENERATED_HASH}" >> $GITHUB_OUTPUT
+        env:
+          RABBY_MOBILE_KR_PWD: ${{ secrets.RABBY_MOBILE_KR_PWD }}
+          RABBY_MOBILE_SAFE_API_KEY: ${{ secrets.MOBILE_SAFE_API_KEY }}
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -142,6 +145,9 @@ jobs:
           fi
           GENERATED_HASH=$(node -e 'const fs=require("fs"); const report=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(report.hash);' "$EXPORT_DIR/ios/build_hashes_ios.json")
           echo "hash=${GENERATED_HASH}" >> $GITHUB_OUTPUT
+        env:
+          RABBY_MOBILE_KR_PWD: ${{ secrets.RABBY_MOBILE_KR_PWD }}
+          RABBY_MOBILE_SAFE_API_KEY: ${{ secrets.MOBILE_SAFE_API_KEY }}
 
       - uses: actions/upload-artifact@v4
         if: always()
