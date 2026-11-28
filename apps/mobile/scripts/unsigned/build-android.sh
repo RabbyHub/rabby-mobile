@@ -25,7 +25,44 @@ export RABBY_MOBILE_UNSIGNED_CHANNEL="$channel"
 export RABBY_MOBILE_UNSIGNED_OUT="$artifact"
 
 cd "$project_dir"
-bash ./scripts/deploy-android.sh
+. "$project_dir/scripts/fns.sh" --source-only
+. "$project_dir/scripts/turbo-build/_fns.sh" --source-only
+. "$script_dir/canonical-env.sh"
+. "$script_dir/prepare.sh"
+
+unsigned_apply_canonical_env
+
+if [ "$channel" = "production" ]; then
+  gradle_task="bundleReleaseUnsigned"
+  output_subdir="releaseUnsigned"
+  export RABBY_MOBILE_BUILD_ENV="production"
+  export buildchannel="${buildchannel:-appstore}"
+else
+  gradle_task="bundleSignonly"
+  output_subdir="signonly"
+  export RABBY_MOBILE_BUILD_ENV="regression"
+  export buildchannel="${buildchannel:-selfhost-reg}"
+fi
+
+export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"
+export ZERO_AR_DATE="${ZERO_AR_DATE:-$(git -C "$project_dir" show -s --format=%cI HEAD)}"
+load_env_var_from_candidate_files RABBY_MOBILE_CODE || true
+validate_rabbit_code || exit 1
+# A stale modules.json from an earlier run would be packaged.
+rm -f "$project_dir/android/app/src/main/assets/modules.json"
+unsigned_prepare_android_artifacts || exit $?
+export RABBY_UNSIGNED_REPO_ROOT="$(cd "$project_dir/../.." && pwd)"
+./android/gradlew -p ./android "$gradle_task" --no-daemon \
+  -I "$script_dir/unsigned.init.gradle" \
+  -PreactNativeDevServerIp=127.0.0.1 \
+  -Porg.gradle.parallel=false -Porg.gradle.caching=false || exit $?
+
+built_aab="$(find "$project_dir/android/app/build/outputs/bundle/$output_subdir" -type f -name '*.aab' | head -n 1)"
+[ -n "$built_aab" ] && [ -f "$built_aab" ] || {
+  echo "[unsigned] AAB not found under bundle/$output_subdir" >&2
+  exit 1
+}
+cp "$built_aab" "$artifact"
 
 node "$script_dir/hash.mjs" \
   --platform android \

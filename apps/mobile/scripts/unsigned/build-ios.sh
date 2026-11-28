@@ -18,12 +18,71 @@ export RABBY_MOBILE_IOS_UNSIGNED_ARCHIVE="$archive"
 export RABBY_MOBILE_BUILD_ENV=production
 
 cd "$project_dir"
-bash ./scripts/sign-only/build-unsigned-ios.sh "$archive"
+. "$project_dir/scripts/fns.sh" --source-only
+. "$project_dir/scripts/turbo-build/_fns.sh" --source-only
+. "$project_dir/scripts/libs/node-runtime.sh"
+. "$project_dir/scripts/ci/ios-compilation-cache.sh"
+. "$script_dir/canonical-env.sh"
+. "$script_dir/prepare.sh"
+
+unsigned_apply_canonical_env
+export RABBY_MOBILE_BUILD_ENV="production"
+export buildchannel="appstore"
+export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"
+export ZERO_AR_DATE="${ZERO_AR_DATE:-$(git -C "$project_dir" show -s --format=%cI HEAD)}"
+
+# `self` (default) builds in place; `tmp-channel` uses /tmp/rabby-mobile-ios-<channel>.
+build_root_spec="${RABBY_MOBILE_IOS_BUILD_ROOT:-self}"
+case "$build_root_spec" in
+  self) ios_build_root="$(cd "$project_dir/../.." && pwd -P)"; build_root_source="self" ;;
+  tmp-channel) ios_build_root="/tmp/rabby-mobile-ios-production"; build_root_source="tmp-channel" ;;
+  /*) ios_build_root="$build_root_spec"; build_root_source="explicit" ;;
+  *) echo "[unsigned] RABBY_MOBILE_IOS_BUILD_ROOT must be self, tmp-channel or absolute" >&2; exit 2 ;;
+esac
+current_root="$(cd "$project_dir/../.." && pwd)"
+export RABBY_MOBILE_IOS_BUILD_ROOT="$ios_build_root"
+export RABBY_MOBILE_IOS_BUILD_ROOT_SOURCE="$build_root_source"
+export RABBY_MOBILE_IOS_CANONICAL_ROOT_LEN="${#current_root}"
+
+export RUSTUP_TOOLCHAIN="${RABBY_MOBILE_RUST_TOOLCHAIN:-1.95.0}"
+rabby_rustup_home="${RUSTUP_HOME:-$HOME/.rustup}"
+rabby_cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+rabby_rustflags="${RUSTFLAGS:-}"
+rabby_rustflags="$rabby_rustflags --remap-path-prefix=${rabby_rustup_home}/toolchains=/rust-toolchain"
+for registry_src in "$rabby_cargo_home"/registry/src/*; do
+  [ -d "$registry_src" ] || continue
+  rabby_rustflags="$rabby_rustflags --remap-path-prefix=${registry_src}=/cargo/registry/src/registry"
+done
+rabby_rustflags="$rabby_rustflags --remap-path-prefix=${project_dir}/../..=/rabby"
+export RUSTFLAGS="$rabby_rustflags"
+
+unsigned_prepare_ios_artifacts || exit $?
+unsigned_prepare_ios_native_deps || exit $?
+bash "$script_dir/patch-swift-file-literals.sh" || exit $?
+sh ./ios/patches/override-xcconfig-release.sh
+find "$project_dir/ios/Pods" -maxdepth 1 -name '.last_build_configuration' -delete 2>/dev/null
+
+xcodebuild \
+  -workspace "$project_dir/ios/RabbyMobile.xcworkspace" \
+  -scheme RabbyMobile \
+  -configuration Release \
+  -destination 'generic/platform=iOS' \
+  -archivePath "$archive" \
+  -derivedDataPath "${RABBY_MOBILE_IOS_DERIVED_DATA:-/tmp/rabby-dd}" \
+  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGN_IDENTITY="" \
+  CODE_SIGNING_REQUIRED=NO \
+  SENTRY_DISABLE_AUTO_UPLOAD=true \
+  $(rabby_ios_compilation_cache_xcargs) \
+  archive || exit $?
 
 if [ ! -d "$app" ]; then
   echo "[unsigned] unsigned app not found at $app" >&2
   exit 1
 fi
+
+node "$script_dir/canonicalize-got.mjs" "$app/RabbyMobile" --root "$current_root" || exit $?
+(cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
 
 node "$script_dir/hash.mjs" \
   --platform ios \
