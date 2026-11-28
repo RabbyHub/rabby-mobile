@@ -169,52 +169,63 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: 'Setup Nodejs and Yarn'
-        uses: actions/setup-node@v3
-        with:
-          node-version: 22
-
       - name: Get Hashes from previous jobs
         run: |
           echo "Android Hash: ${{ needs.build-android.outputs.android_hash }}"
           echo "iOS Hash: ${{ needs.build-ios.outputs.ios_hash }}"
 
+      # The hash report is produced here; delivery (Lark) lives in the private
+      # RabbyHub/rabby-ci repository, which consumes this workflow's result.
       - name: Generate Final Hash
-        env:
-          # see more details on https://docs.github.com/en/actions/learn-github-actions/contexts#github-context
-          GIT_ACTIONS_JOB_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
-          GIT_COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
-          GIT_REF_NAME: ${{ github.ref_name }}
-          GIT_REF_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.ref_name }}
-          GITHUB_REF: ${{ github.ref }}
-          RABBY_MOBILE_LARK_CHAT_URL: ${{ secrets.RABBY_MOBILE_LARK_CHAT_URL || secrets.LARK_CHAT_URL }}
-          RABBY_MOBILE_LARK_CHAT_SECRET: ${{ secrets.RABBY_MOBILE_LARK_CHAT_SECRET || secrets.LARK_CHAT_SECRET }}
-          RABBY_ROBOT_LARK_APP_ID: ${{ secrets.RABBY_ROBOT_LARK_APP_ID }}
-          RABBY_ROBOT_LARK_APP_SECRET: ${{ secrets.RABBY_ROBOT_LARK_APP_SECRET }}
-
         run: |
-          YARN_PATH=$(sed -n 's/^yarnPath:[[:space:]]*//p' .yarnrc.yml | head -n 1)
-          node "$YARN_PATH" install --immutable
-
-          cd apps/mobile
-
           HASH_A="${{ needs.build-android.outputs.android_hash }}"
           HASH_I="${{ needs.build-ios.outputs.ios_hash }}"
 
           if [ -z "$HASH_A" ] || [ -z "$HASH_I" ]; then
             echo "Error: One of the required hashes is missing."
-
-            node ./scripts/validate-hash/notify-lark.js "$HASH_A" "$HASH_I"
             exit 1
           fi
 
           FINAL_HASH=$(printf "%s\n%s" "$HASH_I" "$HASH_A" | sort | shasum -a 256 | awk '{print $1}')
 
-          node ./scripts/validate-hash/notify-lark.js "$HASH_A" "$HASH_I" "$FINAL_HASH"
-
           echo "Final Combined Hash: ${FINAL_HASH}"
+
+          mkdir -p hash-report
+          node -e '
+            const fs = require("fs");
+            const [android, ios, final, repo, sha, ref, runUrl] = process.argv.slice(1);
+            fs.writeFileSync(
+              "hash-report/hash-report.json",
+              JSON.stringify(
+                {
+                  schemaVersion: 1,
+                  androidHash: android,
+                  iosHash: ios,
+                  finalHash: final,
+                  repository: repo,
+                  commit: sha,
+                  ref,
+                  runUrl,
+                },
+                null,
+                2,
+              ),
+            );
+          ' "$HASH_A" "$HASH_I" "$FINAL_HASH" "${{ github.repository }}" "${{ github.sha }}" "${{ github.ref_name }}" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+          {
+            echo "### Hash validate"
+            echo ""
+            echo "| field | value |"
+            echo "| --- | --- |"
+            echo "| android | \`${HASH_A}\` |"
+            echo "| ios | \`${HASH_I}\` |"
+            echo "| final | \`${FINAL_HASH}\` |"
+            echo "| commit | \`${{ github.sha }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          path: hash-report/hash-report.json
+          name: hash-report
+          retention-days: 30
