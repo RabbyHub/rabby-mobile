@@ -2756,6 +2756,19 @@ const hideToastRef: RefLikeObject<() => void | null> = { current: () => null };
 const handleAppLink = async (url: string, isInit = false) => {
   const nonProductionAction = parseNonProductionLink(url);
   if (nonProductionAction) {
+    // Every legacy `_cmd` / testkit / regression action is gated by the same
+    // locally-armed, expiring, nonce-protected session as biz-mock.
+    const { validateBizMockLinkCapability } = await import(
+      '@/devtools/bizMock/bizMockSession'
+    );
+    const capability = await validateBizMockLinkCapability(url);
+    if (!capability.ok) {
+      console.warn(
+        `[useUniversalLinkOnTop] non-production link rejected reason=${capability.reason}`,
+      );
+      setNextAppLink('');
+      return;
+    }
     handleActions(nonProductionAction);
     setNextAppLink('');
     return;
@@ -2822,7 +2835,7 @@ export function useUniversalLinkOnTop() {
       const nextAppLink = getNextAppLink();
       if (nextAppLink) {
         setNextAppLink(''); // Clear the link after handling
-        parseActionAndProcessLink(nextAppLink, handleActions);
+        void handleAppLink(nextAppLink);
       }
     };
 

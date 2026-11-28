@@ -1059,161 +1059,165 @@ const Swap = ({
     (payload: SwapFundedBroadcastSuccessPayload) => void
   >(() => undefined);
 
-  const handleSwap = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
-    if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
-      const snapshot = formValuesRef.current.getSnapshot();
+  const handleSwap = useMemoizedFn(
+    async (p?: { ignoreGasFee?: boolean; forceConfirmation?: boolean }) => {
+      if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
+        const snapshot = formValuesRef.current.getSnapshot();
 
-      if (!snapshot) {
-        toast.info(t('page.bridge.formChangedAmount'));
-        return;
-      }
-
-      // Check if amount changed during authentication
-      const comparison = formValuesRef.current.compare({
-        amount: payAmount || '',
-      });
-
-      // If amount changed during authentication, close modal and alert user
-      if (comparison.isChanged) {
-        formValuesRef.current.clear();
-        closeMiniSigner();
-        Alert.alert(
-          t('page.bridge.formChangedTitle') || 'Form Changed',
-          t('page.bridge.formChangedAmount'),
-          [{ text: t('global.ok') || 'OK' }],
-        );
-        refresh(e => e + 1);
-        builtSwapTxsKeyRef.current = '';
-        prefetchedSwapTxsKeyRef.current = '';
-        runBuildSwapTxsRef.current = undefined;
-        runBuildSwapTxsKeyRef.current = '';
-        mutateTxs([]);
-        return;
-      }
-    }
-
-    // Clear snapshot after validation
-    formValuesRef.current.clear();
-
-    if (isSubmitting) {
-      return;
-    }
-    if (receiveToken) {
-      setRecentSwapToToken(receiveToken);
-    }
-    if (canShowDirectSubmit) {
-      try {
-        setIsSubmitting(true);
-        setReloadTxRefreshPaused(true);
-
-        if (buildSwapTxsTimerRef.current) {
-          clearTimeout(buildSwapTxsTimerRef.current);
-          buildSwapTxsTimerRef.current = null;
+        if (!snapshot) {
+          toast.info(t('page.bridge.formChangedAmount'));
+          return;
         }
 
-        const currentBuildKey = activeProviderBuildKeyRef.current;
-        const canReuseCurrentTxs =
-          !!currentBuildKey &&
-          builtSwapTxsKeyRef.current === currentBuildKey &&
-          !!currentTxs?.length;
-        let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
-
-        if (!txsForSigning?.length && currentBuildKey) {
-          const reusableBuildPromise =
-            runBuildSwapTxsKeyRef.current === currentBuildKey
-              ? runBuildSwapTxsRef.current
-              : undefined;
-          const buildPromise =
-            reusableBuildPromise || runBuildSwapTxsForKey(currentBuildKey);
-          const rebuiltTxs = await buildPromise;
-          if (rebuiltTxs?.length) {
-            txsForSigning = rebuiltTxs;
-          }
-        }
-
-        if (!txsForSigning?.length) {
-          toast.info('please retry');
-          throw new Error('no txs');
-        }
-
-        let txHash = '';
-
-        clearExpiredTimer();
-        setMiniSignLoading(true);
-
-        const res = await openDirect({
-          txs: txsForSigning,
-          ga: miniSignGa,
-          checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
-          ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
+        // Check if amount changed during authentication
+        const comparison = formValuesRef.current.compare({
+          amount: payAmount || '',
         });
-        txHash = last(res) || '';
 
-        await miniSignNextStep(txHash);
-
-        if (!isApprove) {
-          builtSwapTxsKeyRef.current = '';
-          prefetchedSwapTxsKeyRef.current = '';
-          mutateTxs([]);
-          const createdAt = Date.now();
-          await transactionHistoryServiceApi.addSwapTxHistory({
-            hash: txHash,
-            chainId: findChainByEnum(chain)?.id || 0,
-            address: currentAccount?.address!,
-            fromToken: payToken!,
-            toToken: receiveToken!,
-            slippage: new BigNumber(slippage).div(100).toNumber(),
-            fromAmount: Number(payAmount),
-            toAmount: new BigNumber(activeProvider?.quote?.toTokenAmount!)
-              .div(
-                10 **
-                  (activeProvider?.quote?.toTokenDecimals ||
-                    receiveToken!.decimals),
-              )
-              .toNumber(),
-            dexId: activeProvider?.name || 'WrapToken',
-            createdAt,
-            status: 'pending',
-          });
-          reportBroadcastSuccessRef.current({
-            txHash,
-            chainServerId,
-            payToken,
-            receiveToken,
-            payAmount,
-            provider: activeProvider?.name,
-          });
-          handleAmountChange('');
-          setTimeout(() => {
-            pendingTransactionsRef.current?.refreshRemote();
-          }, 1000);
-          pendingTransactionsRef.current?.refreshLocal();
-        }
-      } catch (error: any) {
-        console.log('swap mini sign error', error);
-        if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
+        // If amount changed during authentication, close modal and alert user
+        if (comparison.isChanged) {
+          formValuesRef.current.clear();
+          closeMiniSigner();
+          Alert.alert(
+            t('page.bridge.formChangedTitle') || 'Form Changed',
+            t('page.bridge.formChangedAmount'),
+            [{ text: t('global.ok') || 'OK' }],
+          );
           refresh(e => e + 1);
           builtSwapTxsKeyRef.current = '';
           prefetchedSwapTxsKeyRef.current = '';
+          runBuildSwapTxsRef.current = undefined;
+          runBuildSwapTxsKeyRef.current = '';
           mutateTxs([]);
-        } else if (
-          [
-            MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
-            MINI_SIGN_ERROR.CANT_PROCESS,
-          ].includes(error)
-        ) {
-        } else {
-          await gotoSwap();
+          return;
         }
-      } finally {
-        setReloadTxRefreshPaused(false);
-        setIsSubmitting(false);
-        setMiniSignLoading(false);
       }
-    } else {
-      gotoSwap();
-    }
-  });
+
+      // Clear snapshot after validation
+      formValuesRef.current.clear();
+
+      if (isSubmitting) {
+        return;
+      }
+      if (receiveToken) {
+        setRecentSwapToToken(receiveToken);
+      }
+      // Biz-mock/regression harnesses must stop at the normal confirmation
+      // surface. Never let an automated submit enter the direct-sign path.
+      if (canShowDirectSubmit && !p?.forceConfirmation) {
+        try {
+          setIsSubmitting(true);
+          setReloadTxRefreshPaused(true);
+
+          if (buildSwapTxsTimerRef.current) {
+            clearTimeout(buildSwapTxsTimerRef.current);
+            buildSwapTxsTimerRef.current = null;
+          }
+
+          const currentBuildKey = activeProviderBuildKeyRef.current;
+          const canReuseCurrentTxs =
+            !!currentBuildKey &&
+            builtSwapTxsKeyRef.current === currentBuildKey &&
+            !!currentTxs?.length;
+          let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
+
+          if (!txsForSigning?.length && currentBuildKey) {
+            const reusableBuildPromise =
+              runBuildSwapTxsKeyRef.current === currentBuildKey
+                ? runBuildSwapTxsRef.current
+                : undefined;
+            const buildPromise =
+              reusableBuildPromise || runBuildSwapTxsForKey(currentBuildKey);
+            const rebuiltTxs = await buildPromise;
+            if (rebuiltTxs?.length) {
+              txsForSigning = rebuiltTxs;
+            }
+          }
+
+          if (!txsForSigning?.length) {
+            toast.info('please retry');
+            throw new Error('no txs');
+          }
+
+          let txHash = '';
+
+          clearExpiredTimer();
+          setMiniSignLoading(true);
+
+          const res = await openDirect({
+            txs: txsForSigning,
+            ga: miniSignGa,
+            checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
+            ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
+          });
+          txHash = last(res) || '';
+
+          await miniSignNextStep(txHash);
+
+          if (!isApprove) {
+            builtSwapTxsKeyRef.current = '';
+            prefetchedSwapTxsKeyRef.current = '';
+            mutateTxs([]);
+            const createdAt = Date.now();
+            await transactionHistoryServiceApi.addSwapTxHistory({
+              hash: txHash,
+              chainId: findChainByEnum(chain)?.id || 0,
+              address: currentAccount?.address!,
+              fromToken: payToken!,
+              toToken: receiveToken!,
+              slippage: new BigNumber(slippage).div(100).toNumber(),
+              fromAmount: Number(payAmount),
+              toAmount: new BigNumber(activeProvider?.quote?.toTokenAmount!)
+                .div(
+                  10 **
+                    (activeProvider?.quote?.toTokenDecimals ||
+                      receiveToken!.decimals),
+                )
+                .toNumber(),
+              dexId: activeProvider?.name || 'WrapToken',
+              createdAt,
+              status: 'pending',
+            });
+            reportBroadcastSuccessRef.current({
+              txHash,
+              chainServerId,
+              payToken,
+              receiveToken,
+              payAmount,
+              provider: activeProvider?.name,
+            });
+            handleAmountChange('');
+            setTimeout(() => {
+              pendingTransactionsRef.current?.refreshRemote();
+            }, 1000);
+            pendingTransactionsRef.current?.refreshLocal();
+          }
+        } catch (error: any) {
+          console.log('swap mini sign error', error);
+          if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
+            refresh(e => e + 1);
+            builtSwapTxsKeyRef.current = '';
+            prefetchedSwapTxsKeyRef.current = '';
+            mutateTxs([]);
+          } else if (
+            [
+              MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
+              MINI_SIGN_ERROR.CANT_PROCESS,
+            ].includes(error)
+          ) {
+          } else {
+            await gotoSwap();
+          }
+        } finally {
+          setReloadTxRefreshPaused(false);
+          setIsSubmitting(false);
+          setMiniSignLoading(false);
+        }
+      } else {
+        gotoSwap();
+      }
+    },
+  );
   const saveSwapFormSnapshot = useMemoizedFn(() => {
     formValuesRef.current.save(buildFormSnapshot());
   });
@@ -1261,7 +1265,7 @@ const Swap = ({
   useBizMockAction({
     id: 'swap.submit',
     testID: 'swap-submit-button',
-    handler: () => handleSwap({}),
+    handler: () => handleSwap({ forceConfirmation: true }),
   });
   useBizMockAction({
     id: 'swap.openQuotesList',

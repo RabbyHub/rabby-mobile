@@ -3,9 +3,16 @@ import { Linking } from 'react-native';
 
 import { isNonPublicProductionEnv } from '@/constant';
 
+import { validateBizMockLinkCapability } from './bizMockSession';
 import { parseBizMockAction } from './protocol';
 
 async function handleBizMockLink(appLink: string) {
+  const capability = await validateBizMockLinkCapability(appLink);
+  if (!capability.ok) {
+    console.warn(`[biz-mock] command-rejected reason=${capability.reason}`);
+    return;
+  }
+
   const parsed = parseBizMockAction(appLink);
   if (!parsed.matched) {
     return;
