@@ -64,6 +64,11 @@ built_aab="$(find "$project_dir/android/app/build/outputs/bundle/$output_subdir"
 }
 cp "$built_aab" "$artifact"
 
+# AGP walks build directories when it packages BUNDLE-METADATA entries, so the
+# container order depends on the machine's filesystem state. Rewrite the zip with
+# a canonical order before hashing; entry names and payloads are untouched.
+node "$script_dir/canonicalize-aab.mjs" "$artifact" || exit $?
+
 node "$script_dir/hash.mjs" \
   --platform android \
   --channel "$channel" \
@@ -72,4 +77,5 @@ node "$script_dir/hash.mjs" \
   --contract "stable-metro-module-ids" \
   --contract "build-time-from-commit" \
   --contract "fixed-build-root" \
+  --normalization "aab:container-order" \
   --out "$out_dir"
