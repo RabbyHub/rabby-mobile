@@ -9,8 +9,8 @@
  * This normalises the container only:
  *   - entries sorted by name, byte-wise;
  *   - fixed DOS timestamp (1980-01-01 00:00:00);
- *   - per-entry compression method preserved (stored stays stored; deflated is
- *     recompressed with a fixed zlib level);
+ *   - compressed payloads copied verbatim (the compressor is deterministic for a
+ *     given bundletool, and re-deflating would change the archive size);
  *   - no extra fields, no data descriptors, deterministic central directory.
  *
  * Entry names and payloads are untouched, so the bundle stays valid for
@@ -25,10 +25,16 @@ import zlib from 'node:zlib';
 const DOS_TIME = 0;
 const DOS_DATE = 0x0021; // 1980-01-01
 const UTF8_FLAG = 0x0800;
-const DEFLATE_LEVEL = 6;
+
+function findEocd(buffer) {
+  const minOffset = Math.max(0, buffer.length - 0xffff - 22);
+  for (let offset = buffer.length - 22; offset >= minOffset; offset -= 1) {
+    if (buffer.readUInt32LE(offset) === 0x06054b50) return offset;
+  }
+  throw new Error('end of central directory not found');
+}
 
 function readEntries(buffer) {
-  // Parse the central directory: local headers may carry data descriptors.
   const eocdOffset = findEocd(buffer);
   const entryCount = buffer.readUInt16LE(eocdOffset + 10);
   const cdOffset = buffer.readUInt32LE(eocdOffset + 16);
@@ -38,7 +44,6 @@ function readEntries(buffer) {
     if (buffer.readUInt32LE(cursor) !== 0x02014b50) {
       throw new Error(`bad central directory signature at ${cursor}`);
     }
-    const flags = buffer.readUInt16LE(cursor + 8);
     const method = buffer.readUInt16LE(cursor + 10);
     const crc = buffer.readUInt32LE(cursor + 16);
     const compressedSize = buffer.readUInt32LE(cursor + 20);
@@ -53,39 +58,17 @@ function readEntries(buffer) {
     const localNameLength = buffer.readUInt16LE(localOffset + 26);
     const localExtraLength = buffer.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
-    const data = buffer.subarray(dataStart, dataStart + compressedSize);
-    entries.push({
-      name,
-      method,
-      crc,
-      compressedSize,
-      uncompressedSize,
-      data,
-      flags,
-    });
+    const raw = buffer.subarray(dataStart, dataStart + compressedSize);
+    const data = method === 0 ? raw : zlib.inflateRawSync(raw);
+    if (data.length !== uncompressedSize) {
+      throw new Error(
+        `entry ${name}: inflated ${data.length} bytes, central directory says ${uncompressedSize}`,
+      );
+    }
+    entries.push({ name, method, crc, raw, data });
     cursor += 46 + nameLength + extraLength + commentLength;
   }
   return entries;
-}
-
-function findEocd(buffer) {
-  const minOffset = Math.max(0, buffer.length - 0xffff - 22);
-  for (let offset = buffer.length - 22; offset >= minOffset; offset -= 1) {
-    if (buffer.readUInt32LE(offset) === 0x06054b50) return offset;
-  }
-  throw new Error('end of central directory not found');
-}
-
-function crc32(buffer) {
-  if (typeof zlib.crc32 === 'function') return zlib.crc32(buffer) >>> 0;
-  let crc = 0xffffffff;
-  for (const byte of buffer) {
-    crc ^= byte;
-    for (let i = 0; i < 8; i += 1) {
-      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
-    }
-  }
-  return (crc ^ 0xffffffff) >>> 0;
 }
 
 function buildZip(entries) {
@@ -99,20 +82,16 @@ function buildZip(entries) {
   for (const entry of sorted) {
     const nameBuffer = Buffer.from(entry.name, 'utf8');
     const flags = /^[\x20-\x7e]*$/.test(entry.name) ? 0 : UTF8_FLAG;
-    const stored = entry.method === 0;
-    const payload = stored
-      ? entry.data
-      : zlib.deflateRawSync(entry.data, { level: DEFLATE_LEVEL });
-    const crc = crc32(stored ? payload : entry.data);
+    const payload = entry.raw;
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(flags, 6);
-    local.writeUInt16LE(stored ? 0 : 8, 8);
+    local.writeUInt16LE(entry.method, 8);
     local.writeUInt16LE(DOS_TIME, 10);
     local.writeUInt16LE(DOS_DATE, 12);
-    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(entry.crc, 14);
     local.writeUInt32LE(payload.length, 18);
     local.writeUInt32LE(entry.data.length, 22);
     local.writeUInt16LE(nameBuffer.length, 26);
@@ -124,10 +103,10 @@ function buildZip(entries) {
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
     central.writeUInt16LE(flags, 8);
-    central.writeUInt16LE(stored ? 0 : 8, 10);
+    central.writeUInt16LE(entry.method, 10);
     central.writeUInt16LE(DOS_TIME, 12);
     central.writeUInt16LE(DOS_DATE, 14);
-    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(entry.crc, 16);
     central.writeUInt32LE(payload.length, 20);
     central.writeUInt32LE(entry.data.length, 24);
     central.writeUInt16LE(nameBuffer.length, 28);
@@ -169,7 +148,7 @@ const tmp = `${output}.tmp-${process.pid}`;
 fs.writeFileSync(tmp, canonical);
 
 // Read the result back and prove every entry survived unchanged; a container
-// rewrite that silently drops or reorders payloads would be far worse than the
+// rewrite that silently drops or mangles payloads would be far worse than the
 // nondeterminism it fixes.
 const written = readEntries(fs.readFileSync(tmp));
 const before = new Map(entries.map(entry => [entry.name, entry.data]));
@@ -180,18 +159,11 @@ for (const entry of written) {
   const original = before.get(entry.name);
   if (!original)
     throw new Error(`unexpected entry after rewrite: ${entry.name}`);
-  if (entry.method !== 0 && !original.equals(zlib.inflateRawSync(entry.data))) {
+  if (!original.equals(entry.data)) {
     throw new Error(`entry payload changed: ${entry.name}`);
-  }
-  if (entry.method === 0 && !original.equals(entry.data)) {
-    throw new Error(`stored entry payload changed: ${entry.name}`);
   }
 }
 fs.renameSync(tmp, path.resolve(output));
-const removed =
-  entries.length - (entries.length - new Set(entries.map(e => e.name)).size);
-if (removed > 0 && process.env.DEBUG)
-  console.error(`duplicate entry names: ${removed}`);
 console.log(
   `[canonicalize-aab] ${entries.length} entries, ${source.length} -> ${canonical.length} bytes`,
 );
