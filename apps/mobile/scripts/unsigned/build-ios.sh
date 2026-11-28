@@ -12,6 +12,10 @@ app="$archive/Products/Applications/RabbyMobile.app"
 mkdir -p "$out_dir"
 rm -rf "$archive" "${archive}.zip"
 
+# Canonical env pins the parallel bundling knob to false; keep an explicit
+# caller request so the parallel lane can be exercised deliberately.
+requested_prebundle_js="${RABBY_MOBILE_IOS_PREBUNDLE_JS:-false}"
+
 export RABBY_MOBILE_IOS_BUILD_UNSIGNED=true
 export RABBY_MOBILE_IOS_UNSIGNED_CHANNEL=production
 export RABBY_MOBILE_IOS_UNSIGNED_ARCHIVE="$archive"
@@ -26,6 +30,7 @@ cd "$project_dir"
 . "$script_dir/prepare.sh"
 
 unsigned_apply_canonical_env
+export RABBY_MOBILE_IOS_PREBUNDLE_JS="$requested_prebundle_js"
 export RABBY_MOBILE_BUILD_ENV="production"
 export buildchannel="appstore"
 export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"
@@ -71,6 +76,37 @@ bash "$script_dir/patch-swift-file-literals.sh" || exit $?
 sh ./ios/patches/override-xcconfig-release.sh
 find "$project_dir/ios/Pods" -maxdepth 1 -name '.last_build_configuration' -delete 2>/dev/null
 
+# Optionally produce the JS bundle concurrently with the archive's compile step;
+# the bundle phase then waits for it and copies it in instead of bundling again.
+prebundle_pid=""
+if [ "$RABBY_MOBILE_IOS_PREBUNDLE_JS" = "true" ]; then
+  prebundle_dir="$(mktemp -d "${TMPDIR:-/tmp}/rabby-ios-prebundle.XXXXXX")"
+  export RABBY_MOBILE_PREBUILT_BUNDLE_DIR="$prebundle_dir"
+  prebundle_settings_json="$out_dir/prebundle-settings.json"
+  xcodebuild -project "$project_dir/ios/RabbyMobile.xcodeproj" -target RabbyMobile \
+    -configuration Release -showBuildSettings -json > "$prebundle_settings_json"
+  echo "[unsigned] prebuilding the JS bundle in $prebundle_dir"
+  (
+    python3 - "$prebundle_settings_json" "$prebundle_dir" "$project_dir/ios" > "$prebundle_dir/prebundle.log" 2>&1 <<'PREBUNDLE_PY'
+import json, os, subprocess, sys
+
+settings_path, out_dir, ios_dir = sys.argv[1], sys.argv[2], sys.argv[3]
+data = json.load(open(settings_path))
+entries = data if isinstance(data, list) else [data]
+settings = {}
+for entry in entries:
+    settings.update(entry.get("buildSettings") or {})
+env = dict(os.environ)
+for key, value in settings.items():
+    env[str(key)] = str(value)
+env["RABBY_MOBILE_PREBUNDLE_OUT"] = out_dir
+env.setdefault("PLATFORM_NAME", "iphoneos")
+sys.exit(subprocess.call(["bash", "./patches/phase-bundle-rn.sh"], cwd=ios_dir, env=env))
+PREBUNDLE_PY
+  ) &
+  prebundle_pid=$!
+fi
+
 xcodebuild \
   -workspace "$project_dir/ios/RabbyMobile.xcworkspace" \
   -scheme RabbyMobile \
@@ -83,7 +119,20 @@ xcodebuild \
   CODE_SIGNING_REQUIRED=NO \
   SENTRY_DISABLE_AUTO_UPLOAD=true \
   $(rabby_ios_compilation_cache_xcargs) \
-  archive || exit $?
+  archive
+archive_status=$?
+
+if [ -n "$prebundle_pid" ]; then
+  if ! wait "$prebundle_pid"; then
+    echo "[unsigned] prebuilt JS bundle failed; log follows:" >&2
+    cat "$prebundle_dir/prebundle.log" >&2 || true
+    exit 1
+  fi
+fi
+
+if [ "$archive_status" -ne 0 ]; then
+  exit "$archive_status"
+fi
 
 if [ ! -d "$app" ]; then
   echo "[unsigned] unsigned app not found at $app" >&2
