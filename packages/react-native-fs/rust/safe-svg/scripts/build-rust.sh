@@ -43,7 +43,10 @@ REMAP_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME_DIR}=/cargo"
 # does not exist yet, the loop below matches nothing, and the raw
 # `index.crates.io-<hash>` path leaks into the binary (a ~5 KB .so difference
 # between two builders of the same commit).
-"${CARGO_BIN}" fetch --locked --manifest-path "${CRATE_DIR}/Cargo.toml" >/dev/null 2>&1 || true
+if ! "${CARGO_BIN}" fetch --locked --manifest-path "${CRATE_DIR}/Cargo.toml" >/dev/null; then
+  echo "[safe-svg] cargo fetch failed; refusing to build with non-deterministic crate paths" >&2
+  exit 1
+fi
 for registry_src in "${CARGO_HOME_DIR}"/registry/src/*; do
   [[ -d "${registry_src}" ]] || continue
   REMAP_RUSTFLAGS+="${RUSTFLAGS_SEP}--remap-path-prefix=${registry_src}=/cargo/registry/src/registry"
