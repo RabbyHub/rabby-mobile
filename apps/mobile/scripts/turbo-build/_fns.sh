@@ -458,7 +458,7 @@ turbo_bundle_pod() {
   if [ "${RABBY_MOBILE_COCOAPODS_FORCE_HTTP1:-false}" = "true" ]; then
     turbo_bundle_exec exec ruby \
       -e 'require ARGV.shift; load Gem.bin_path("cocoapods", "pod")' -- \
-      "$script_dir/ci/cocoapods-force-http1.rb" "$@"
+      "$project_dir/scripts/ci/cocoapods-force-http1.rb" "$@"
   else
     turbo_bundle_exec exec ruby -e 'load Gem.bin_path("cocoapods", "pod")' -- "$@"
   fi
