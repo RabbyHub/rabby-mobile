@@ -66,7 +66,7 @@ unsigned_prepare_ios_artifacts() {
 }
 
 unsigned_prepare_ios_native_deps() {
-  prepare_ios_ruby_bundle || return $?
+  turbo_prepare_ruby_bundle || return $?
   turbo_prepare_cocoapods || return $?
 
   # RN writes codegen output into ios/build/generated/ios during pod install;
