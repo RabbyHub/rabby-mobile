@@ -1213,7 +1213,7 @@ turbo_prepare_js_dependencies() {
 
     turbo_prepare_workspace_build
   else
-    if [ -n "$CI" ]; then
+    if [ -n "${CI:-}" ]; then
       turbo_log "skip extra yarn install in CI; assuming dependencies are already prepared"
       turbo_prepare_workspace_build
     else
