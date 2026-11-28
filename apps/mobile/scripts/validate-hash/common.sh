@@ -135,6 +135,16 @@ setup_environment() {
   # --- 覆盖代码中用到的环境变量 ---
   export RABBY_MOBILE_CODE="RABBY_MOBILE_CODE_DEV"
 
+  # 纯验证只比较源码级可复现性：这两个值会被内联进 JS bundle，必须每台机器一致，
+  # 所以固定取仓库 .env 里的占位值，忽略调用方环境里可能导出的真实凭据。
+  RABBY_MOBILE_KR_PWD="$(sed -n 's/^RABBY_MOBILE_KR_PWD=//p' .env | head -n 1)"
+  RABBY_MOBILE_SAFE_API_KEY="$(sed -n 's/^RABBY_MOBILE_SAFE_API_KEY=//p' .env | head -n 1)"
+  if [ -z "$RABBY_MOBILE_KR_PWD" ] || [ -z "$RABBY_MOBILE_SAFE_API_KEY" ]; then
+    echo "❌ .env 缺少 RABBY_MOBILE_KR_PWD / RABBY_MOBILE_SAFE_API_KEY 占位值" >&2
+    exit 1
+  fi
+  export RABBY_MOBILE_KR_PWD RABBY_MOBILE_SAFE_API_KEY
+
   # write APP_ENV to .xcode.env.local
   echo "export APP_ENV=$APP_ENV" > ios/.xcode.env.local
   echo "export RABBY_MOBILE_FE_SERVICE_URL=\"\"" >> ios/.xcode.env.local
@@ -144,6 +154,7 @@ setup_environment() {
   local env_file=".env.hashing"
   local sensitive_vars=(
     "RABBY_MOBILE_KR_PWD" "$RABBY_MOBILE_KR_PWD"
+    "RABBY_MOBILE_SAFE_API_KEY" "$RABBY_MOBILE_SAFE_API_KEY"
     "RABBY_MOBILE_CODE" "$RABBY_MOBILE_CODE"
     "RABBY_MOBILE_BUILD_CHANNEL" "appstore"
     "RABBY_MOBILE_FE_SERVICE_URL" ""
