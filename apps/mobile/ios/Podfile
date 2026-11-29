@@ -185,6 +185,18 @@ def patch_build_settings(installer)
         '-Wno-error=unused-command-line-argument'
       )
 
+      # The header-symlink phase declares no outputs, so Xcode runs it on every
+      # build and mtime-churns the pod headers (which in turn re-dirties every
+      # pod that includes them). Give it a stamp and let it be skipped.
+      target.build_phases.each do |phase|
+        next unless phase.respond_to?(:name) && phase.display_name == 'Create Symlinks to Header Folders'
+        next unless phase.respond_to?(:shell_script)
+
+        phase.input_paths = ["$(SRCROOT)/#{target.name}"]
+        phase.output_paths = ["$(DERIVED_FILE_DIR)/#{target.name}-header-symlinks.stamp"]
+        phase.shell_script = "#{phase.shell_script}\ntouch \"$SCRIPT_OUTPUT_FILE_0\""
+      end
+
       # Xcode 27 rejects deployment targets below iOS 15. RN's own bump only covers
       # each pod's main target, so resource bundle targets (e.g. *_Privacy) keep
       # the pod's old minimum and fail the build.
