@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Build the production-identity *unsigned* iOS archive, then hash the .app tree
-# and write an attestation (hash + toolchain + normalization list).
+# Build an *unsigned* iOS archive for one channel (production by default), then
+# hash the .app tree and write an attestation (hash + toolchain + normalization
+# list). The channel selects the scheme/configuration and the artifact identity:
+#   production -> scheme RabbyMobile          / Release    / com.debank.rabby-mobile
+#   regression -> scheme RabbyMobileRegression / Regression / com.debank.rabby-mobile-regression
+# Regression is the weekly sign-only test package. It is ad-hoc signed with the
+# Release entitlements here so a later `xcodebuild -exportArchive` keeps
+# push/applinks/iCloud/... (an unsigned archive carries no expanded entitlements).
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,11 +34,36 @@ requested_archive_check="${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}"
 requested_metro_cache="${RABBY_MOBILE_METRO_USE_CACHE:-false}"
 requested_lane="${RABBY_MOBILE_IOS_LANE:-archive}"
 requested_derived_data="${RABBY_MOBILE_IOS_DERIVED_DATA:-/tmp/rabby-dd}"
+requested_channel="${RABBY_MOBILE_IOS_UNSIGNED_CHANNEL:-production}"
+
+case "$requested_channel" in
+  production)
+    unsigned_scheme="RabbyMobile"
+    unsigned_configuration="Release"
+    unsigned_build_env="production"
+    unsigned_buildchannel="appstore"
+    unsigned_app_env="production"
+    ;;
+  regression)
+    unsigned_scheme="RabbyMobileRegression"
+    unsigned_configuration="Regression"
+    unsigned_build_env="regression"
+    unsigned_buildchannel="selfhost-reg"
+    unsigned_app_env="regression"
+    ;;
+  *)
+    echo "[unsigned] RABBY_MOBILE_IOS_UNSIGNED_CHANNEL must be production or regression (got: $requested_channel)" >&2
+    exit 2
+    ;;
+esac
 
 export RABBY_MOBILE_IOS_BUILD_UNSIGNED=true
-export RABBY_MOBILE_IOS_UNSIGNED_CHANNEL=production
+export RABBY_MOBILE_IOS_UNSIGNED_CHANNEL="$requested_channel"
 export RABBY_MOBILE_IOS_UNSIGNED_ARCHIVE="$archive"
-export RABBY_MOBILE_BUILD_ENV=production
+export RABBY_MOBILE_BUILD_ENV="$unsigned_build_env"
+if [ "$requested_channel" = "regression" ]; then
+  export RABBY_MOBILE_SIGN_ONLY=true
+fi
 
 cd "$project_dir"
 . "$project_dir/scripts/fns.sh" --source-only
@@ -49,8 +80,11 @@ export RABBY_MOBILE_IOS_ARCHIVE_CHECK="$requested_archive_check"
 export RABBY_MOBILE_IOS_LANE="$requested_lane"
 export RABBY_MOBILE_METRO_USE_CACHE="$requested_metro_cache"
 export RABBY_MOBILE_IOS_DERIVED_DATA="$requested_derived_data"
-export RABBY_MOBILE_BUILD_ENV="production"
-export buildchannel="appstore"
+export RABBY_MOBILE_BUILD_ENV="$unsigned_build_env"
+export buildchannel="$unsigned_buildchannel"
+if [ "$requested_channel" = "regression" ]; then
+  export RABBY_MOBILE_SIGN_ONLY=true
+fi
 export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"
 export ZERO_AR_DATE="${ZERO_AR_DATE:-$(git -C "$project_dir" show -s --format=%cI HEAD)}"
 
@@ -58,7 +92,7 @@ export ZERO_AR_DATE="${ZERO_AR_DATE:-$(git -C "$project_dir" show -s --format=%c
 build_root_spec="${RABBY_MOBILE_IOS_BUILD_ROOT:-self}"
 case "$build_root_spec" in
   self) ios_build_root="$(cd "$project_dir/../.." && pwd -P)"; build_root_source="self" ;;
-  tmp-channel) ios_build_root="/tmp/rabby-mobile-ios-production"; build_root_source="tmp-channel" ;;
+  tmp-channel) ios_build_root="/tmp/rabby-mobile-ios-${requested_channel}"; build_root_source="tmp-channel" ;;
   /*) ios_build_root="$build_root_spec"; build_root_source="explicit" ;;
   *) echo "[unsigned] RABBY_MOBILE_IOS_BUILD_ROOT must be self, tmp-channel or absolute" >&2; exit 2 ;;
 esac
@@ -92,7 +126,7 @@ export RUSTFLAGS="$rabby_rustflags"
 # from another workflow (e.g. APP_ENV=hashing from a hash-validation run) would
 # silently override the bundle environment, so always write a canonical one.
 cat > "$project_dir/ios/.xcode.env.local" <<XCODE_ENV
-export APP_ENV=production
+export APP_ENV=$unsigned_app_env
 export RABBY_MOBILE_FE_SERVICE_URL=""
 XCODE_ENV
 
@@ -112,7 +146,7 @@ if [ "$RABBY_MOBILE_IOS_PREBUNDLE_JS" = "true" ]; then
   export RABBY_MOBILE_PREBUILT_BUNDLE_DIR="$prebundle_dir"
   prebundle_settings_json="$out_dir/prebundle-settings.json"
   xcodebuild -project "$project_dir/ios/RabbyMobile.xcodeproj" -target RabbyMobile \
-    -configuration Release -showBuildSettings -json > "$prebundle_settings_json"
+    -configuration "$unsigned_configuration" -showBuildSettings -json > "$prebundle_settings_json"
   echo "[unsigned] prebuilding the JS bundle in $prebundle_dir"
   (
     python3 - "$prebundle_settings_json" "$prebundle_dir" "$project_dir/ios" > "$prebundle_dir/prebundle.log" 2>&1 <<'PREBUNDLE_PY'
@@ -145,8 +179,8 @@ derived_data="${RABBY_MOBILE_IOS_DERIVED_DATA:-/tmp/rabby-dd}"
 
 xcode_common_args=(
   -workspace "$project_dir/ios/RabbyMobile.xcworkspace"
-  -scheme RabbyMobile
-  -configuration Release
+  -scheme "$unsigned_scheme"
+  -configuration "$unsigned_configuration"
   -destination 'generic/platform=iOS'
   CODE_SIGNING_ALLOWED=NO
   CODE_SIGN_IDENTITY=
@@ -210,7 +244,7 @@ if [ "$ios_lane" = "build" ]; then
     DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES COPY_PHASE_STRIP=NO \
     build
   archive_status=$?
-  built_app="$derived_data/Build/Products/Release-iphoneos/RabbyMobile.app"
+  built_app="$derived_data/Build/Products/${unsigned_configuration}-iphoneos/RabbyMobile.app"
   app="$out_dir/RabbyMobile.app"
 else
   run_xcodebuild "$derived_data" -archivePath "$archive" archive
@@ -244,17 +278,38 @@ fi
 if [ "$ios_lane" = "build" ]; then
   rm -rf "$app"
   cp -R "$built_app" "$app"
-  # Keep a zip next to the .app for downstream consumers that expect one.
-  (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
+  # Production only: keep a zip next to the .app (before canonicalisation, so
+  # the delivered bytes match the historical production contract). Regression
+  # zips after signing below.
+  if [ "$requested_channel" != "regression" ]; then
+    (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
+  fi
 else
-  (cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
+  if [ "$requested_channel" != "regression" ]; then
+    (cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
+  fi
 fi
 
 node "$script_dir/canonicalize-got.mjs" "$app/RabbyMobile" --root "$current_root" || exit $?
 
+# Regression: ad-hoc sign with the Release entitlements, then zip the signed
+# archive so the delivered artifact matches what the signing machine re-signs.
+if [ "$requested_channel" = "regression" ]; then
+  unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
+  if [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
+    echo "[unsigned] ad-hoc signing the regression archive with Release entitlements"
+    codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$app" || exit $?
+  fi
+  if [ "$ios_lane" = "build" ]; then
+    (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
+  else
+    (cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
+  fi
+fi
+
 node "$script_dir/hash.mjs" \
   --platform ios \
-  --channel production \
+  --channel "$requested_channel" \
   --tree "$app" \
   --out "$out_dir"
 
@@ -270,7 +325,7 @@ if [ "$ios_lane" = "build" ] && [ "${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}" = "
   run_xcodebuild "$check_dd" -archivePath "$check_archive" archive || exit $?
   check_app="$check_archive/Products/Applications/RabbyMobile.app"
   node "$script_dir/canonicalize-got.mjs" "$check_app/RabbyMobile" --root "$current_root" || exit $?
-  node "$script_dir/hash.mjs" --platform ios --channel production --tree "$check_app" --out "$check_out" || exit $?
+  node "$script_dir/hash.mjs" --platform ios --channel "$requested_channel" --tree "$check_app" --out "$check_out" || exit $?
   node "$script_dir/compare.mjs" "$out_dir/attest.json" "$check_out/attest.json" || {
     echo "[unsigned] archive cross-check MISMATCH" >&2
     exit 1
