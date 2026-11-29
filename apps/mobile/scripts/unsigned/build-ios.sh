@@ -282,7 +282,13 @@ if [ "$ios_lane" = "build" ]; then
   cp -R "$built_app" "$app"
 fi
 
-node "$script_dir/canonicalize-got.mjs" "$app/RabbyMobile" --root "$current_root" || exit $?
+got_summary="$(RABBY_CANONICALIZE_DEBUG=1 node "$script_dir/canonicalize-got.mjs" \
+  "$app/RabbyMobile" --root "$current_root")" || exit $?
+printf '%s\n' "$got_summary" >&2
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  printf 'canonicalize-got: %s\n' "$(printf '%s' "$got_summary" | tr '\n' ' ')" \
+    >>"$GITHUB_STEP_SUMMARY"
+fi
 
 # Canonicalise first, then (for the regression package) ad-hoc sign with the
 # Release entitlements, then ZIP the finalised tree — so the delivered archive
