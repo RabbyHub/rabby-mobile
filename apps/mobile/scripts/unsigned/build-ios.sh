@@ -86,6 +86,14 @@ done
 rabby_rustflags="$rabby_rustflags --remap-path-prefix=${project_dir}/../..=/rabby"
 export RUSTFLAGS="$rabby_rustflags"
 
+# Xcode script phases source ios/.xcode.env.local (git-ignored). A leftover file
+# from another workflow (e.g. APP_ENV=hashing from a hash-validation run) would
+# silently override the bundle environment, so always write a canonical one.
+cat > "$project_dir/ios/.xcode.env.local" <<XCODE_ENV
+export APP_ENV=production
+export RABBY_MOBILE_FE_SERVICE_URL=""
+XCODE_ENV
+
 unsigned_prepare_ios_artifacts || exit $?
 unsigned_prepare_ios_native_deps || exit $?
 bash "$script_dir/patch-swift-file-literals.sh" || exit $?
