@@ -24,6 +24,7 @@ requested_prebundle_js="${RABBY_MOBILE_IOS_PREBUNDLE_JS:-false}"
 # The canonical env drops every RABBY_MOBILE_* variable it does not own, so keep
 # the diagnostic switch before that happens.
 requested_timing_summary="${RABBY_MOBILE_IOS_TIMING_SUMMARY:-false}"
+requested_archive_check="${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}"
 
 export RABBY_MOBILE_IOS_BUILD_UNSIGNED=true
 export RABBY_MOBILE_IOS_UNSIGNED_CHANNEL=production
@@ -41,6 +42,7 @@ cd "$project_dir"
 unsigned_apply_canonical_env
 export RABBY_MOBILE_IOS_PREBUNDLE_JS="$requested_prebundle_js"
 export RABBY_MOBILE_IOS_TIMING_SUMMARY="$requested_timing_summary"
+export RABBY_MOBILE_IOS_ARCHIVE_CHECK="$requested_archive_check"
 export RABBY_MOBILE_BUILD_ENV="production"
 export buildchannel="appstore"
 export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"

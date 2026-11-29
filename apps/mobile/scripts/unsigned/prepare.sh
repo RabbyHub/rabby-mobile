@@ -64,8 +64,12 @@ unsigned_prepare_ios_artifacts() {
     yarn syncrnversion
   prepare_status=$?
 
-  bash "$project_dir/scripts/unsigned/stabilize-mtimes.sh" restore \
-    "$project_dir/ios/build/generated" "$stabilize_state" || true
+  if [ -s "$stabilize_state/files.txt" ]; then
+    bash "$project_dir/scripts/unsigned/stabilize-mtimes.sh" restore \
+      "$project_dir/ios/build/generated" "$stabilize_state" || true
+  else
+    echo "[unsigned] stabilize snapshot missing (state=$stabilize_state)" >&2
+  fi
   rm -rf "$stabilize_state"
 
   if [ $prepare_status -ne 0 ]; then
