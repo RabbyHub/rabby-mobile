@@ -37,7 +37,22 @@ function parseArgs(argv) {
   return args;
 }
 
+// Only these fixed tool names may be executed through run(); the executable is
+// never taken from the environment, so the command is not attacker-controlled.
+const ALLOWED_COMMANDS = new Set([
+  'unzip',
+  'xcodebuild',
+  'ruby',
+  'pod',
+  'git',
+  'sw_vers',
+  'xcode-select',
+]);
+
 function run(cmd, cmdArgs, { allowFailure = false } = {}) {
+  if (!ALLOWED_COMMANDS.has(cmd)) {
+    throw new Error(`refusing to run non-allowlisted command: ${cmd}`);
+  }
   try {
     return execFileSync(cmd, cmdArgs, {
       encoding: 'utf8',
