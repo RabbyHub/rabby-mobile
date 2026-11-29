@@ -71,6 +71,7 @@ if (tracePath) {
   }
 }
 
+console.log(`[timing] metro start ${Math.floor(Date.now() / 1000)}`);
 const child = spawn(
   process.execPath,
   [...process.execArgv, delegate, ...bundleArgs],
@@ -90,6 +91,7 @@ child.on('error', error => {
 });
 
 child.on('exit', (code, signal) => {
+  console.log(`[timing] metro end ${Math.floor(Date.now() / 1000)}`);
   if (signal) {
     console.error(
       `[RabbyMobileBuild] Metro bundle CLI exited from signal ${signal}.`,

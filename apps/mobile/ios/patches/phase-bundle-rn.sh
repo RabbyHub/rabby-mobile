@@ -54,6 +54,22 @@ echo "[RabbyMobileBuild] NODE_BINARY is $NODE_BINARY"
 
 echo "[RabbyMobileBuild] customize build environment vars"
 echo "[RabbyMobileBuild] CONFIGURATION is $CONFIGURATION"
+echo "[timing] bundle-phase start $(date +%s)"
+
+# Time hermesc without patching React Native: point HERMES_CLI_PATH at a wrapper.
+if [ -n "${HERMES_CLI_PATH:-}" ] && [ -x "$HERMES_CLI_PATH" ]; then
+  hermes_wrapper="$(mktemp "${TMPDIR:-/tmp}/rabby-hermes-wrapper.XXXXXX")"
+  cat >"$hermes_wrapper" <<WRAP
+#!/bin/bash
+echo "[timing] hermes start \$(date +%s)"
+"$HERMES_CLI_PATH" "\$@"
+rc=\$?
+echo "[timing] hermes end \$(date +%s)"
+exit \$rc
+WRAP
+  chmod +x "$hermes_wrapper"
+  export HERMES_CLI_PATH="$hermes_wrapper"
+fi
 load_env_var_from_candidate_files RABBY_MOBILE_CODE || true
 if [[ "$CONFIGURATION" == "Release" ]]; then
   [ -z $RABBY_MOBILE_BUILD_ENV ] && export RABBY_MOBILE_BUILD_ENV="production"
@@ -339,7 +355,9 @@ if [ -n "$prebundle_out" ]; then
   mkdir -p "$project_dir/ios/build/${PRODUCT_NAME:-RabbyMobile}.build/${CONFIGURATION:-Release}${EFFECTIVE_PLATFORM_NAME:--iphoneos}/${PRODUCT_NAME:-RabbyMobile}.build/DerivedSources"
   if ! /bin/sh -c "$WITH_ENVIRONMENT $SENTRY_XCODE"; then
     echo "[RabbyMobileBuild] sentry wrapper failed in prebundle mode; falling back" >&2
-    /bin/sh -c "$WITH_ENVIRONMENT $REACT_NATIVE_XCODE" || prebundle_rc=$?
+    echo "[timing] prebundle wrapper start $(date +%s)"
+  /bin/sh -c "$WITH_ENVIRONMENT $REACT_NATIVE_XCODE" || prebundle_rc=$?
+  echo "[timing] prebundle wrapper end $(date +%s)"
   fi
   # Sentry's collect-modules resolves the source map through an Xcode-only path
   # and therefore fails outside xcodebuild. Rebuild modules.json from the map we
@@ -362,7 +380,9 @@ if [ -n "$prebundle_out" ]; then
   exit "$prebundle_rc"
 fi
 
+echo "[timing] sentry-wrapper start $(date +%s)"
 /bin/sh -c "$WITH_ENVIRONMENT $SENTRY_XCODE"
+echo "[timing] sentry-wrapper end $(date +%s)"
 
 # react-native-xcode.sh writes ip.txt from the build machine's current
 # en0..en8 IP. That IP is stale as soon as the developer changes networks.
