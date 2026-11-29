@@ -14,6 +14,12 @@ rm -rf "$archive" "${archive}.zip"
 
 # Canonical env pins the parallel bundling knob to false; keep an explicit
 # caller request so the parallel lane can be exercised deliberately.
+#
+# EXPERIMENTAL: bundling in parallel with the archive is byte-identical to the
+# inline path (verified on two machines, 2026-11-29) but currently *slower*:
+# the produce leg re-runs the Sentry wrapper, composes the source maps and
+# rebuilds modules.json, which competes with the native compile. Keep it off
+# unless the whole bundle stage is reworked to run exactly once.
 requested_prebundle_js="${RABBY_MOBILE_IOS_PREBUNDLE_JS:-false}"
 
 export RABBY_MOBILE_IOS_BUILD_UNSIGNED=true
