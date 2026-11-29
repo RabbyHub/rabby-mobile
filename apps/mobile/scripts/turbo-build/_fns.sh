@@ -1282,7 +1282,12 @@ turbo_prepare_cocoapods() {
     turbo_mark_cocoapods_architecture
     turbo_save_layer cocoapods "$cache_key" apps/mobile/ios/Pods
   else
-    turbo_install_cocoapods --repo-update || return $?
+    if [ "${RABBY_MOBILE_COCOAPODS_SKIP_REPO_UPDATE:-false}" = "true" ]; then
+      # Offline/slow-CDN builders: the spec repos are already on the machine.
+      turbo_install_cocoapods || return $?
+    else
+      turbo_install_cocoapods --repo-update || return $?
+    fi
     turbo_mark_cocoapods_architecture
   fi
 }
