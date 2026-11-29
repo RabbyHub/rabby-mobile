@@ -58,7 +58,8 @@ if [ "$repo_root_alias" != "$repo_root" ]; then
   repo_map_flags="$repo_map_flags -ffile-prefix-map=${repo_root_alias}=/rabby"
   repo_swift_flags="$repo_swift_flags -Xcc \"-ffile-prefix-map=${repo_root_alias}=/rabby\" -file-prefix-map ${repo_root_alias}=/rabby -debug-prefix-map ${repo_root_alias}=/rabby"
 fi
-cat > "$localAppConfigPath" <<EOF
+localAppConfigTmp="${localAppConfigPath}.tmp.$$"
+cat > "$localAppConfigTmp" <<EOF
 //
 //  AppConfig.${configuration_name}.local.xcconfig
 //  Generated locally by override-xcconfig-release.sh
@@ -74,3 +75,13 @@ OTHER_CFLAGS = \$(inherited) ${repo_map_flags} -fno-objc-msgsend-selector-stubs
 OTHER_CPLUSPLUSFLAGS = \$(inherited) ${repo_map_flags} -Wno-error=unused-command-line-argument
 OTHER_SWIFT_FLAGS = \$(inherited) ${repo_swift_flags}
 EOF
+
+# Keep the file's mtime stable when nothing changed: Xcode treats the xcconfig as
+# an input, so rewriting it every build recompiles the app target.
+if [ -f "$localAppConfigPath" ] && cmp -s "$localAppConfigTmp" "$localAppConfigPath"; then
+  rm -f "$localAppConfigTmp"
+  echo "[RabbyMobileBuild] AppConfig override unchanged: $localAppConfigPath"
+else
+  mv "$localAppConfigTmp" "$localAppConfigPath"
+  echo "[RabbyMobileBuild] wrote AppConfig override: $localAppConfigPath"
+fi

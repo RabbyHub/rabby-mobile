@@ -21,6 +21,9 @@ rm -rf "$archive" "${archive}.zip"
 # rebuilds modules.json, which competes with the native compile. Keep it off
 # unless the whole bundle stage is reworked to run exactly once.
 requested_prebundle_js="${RABBY_MOBILE_IOS_PREBUNDLE_JS:-false}"
+# The canonical env drops every RABBY_MOBILE_* variable it does not own, so keep
+# the diagnostic switch before that happens.
+requested_timing_summary="${RABBY_MOBILE_IOS_TIMING_SUMMARY:-false}"
 
 export RABBY_MOBILE_IOS_BUILD_UNSIGNED=true
 export RABBY_MOBILE_IOS_UNSIGNED_CHANNEL=production
@@ -37,6 +40,7 @@ cd "$project_dir"
 
 unsigned_apply_canonical_env
 export RABBY_MOBILE_IOS_PREBUNDLE_JS="$requested_prebundle_js"
+export RABBY_MOBILE_IOS_TIMING_SUMMARY="$requested_timing_summary"
 export RABBY_MOBILE_BUILD_ENV="production"
 export buildchannel="appstore"
 export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"
@@ -80,7 +84,9 @@ unsigned_prepare_ios_artifacts || exit $?
 unsigned_prepare_ios_native_deps || exit $?
 bash "$script_dir/patch-swift-file-literals.sh" || exit $?
 sh ./ios/patches/override-xcconfig-release.sh
-find "$project_dir/ios/Pods" -maxdepth 1 -name '.last_build_configuration' -delete 2>/dev/null
+# NOTE: do not delete Pods/.last_build_configuration here — it forces a full
+# `pod install` on every build, which invalidates every pod target and defeats
+# the DerivedData/CAS caches. Readiness is decided by turbo_cocoapods_ready.
 
 # Optionally produce the JS bundle concurrently with the archive's compile step;
 # the bundle phase then waits for it and copies it in instead of bundling again.
@@ -113,6 +119,11 @@ PREBUNDLE_PY
   prebundle_pid=$!
 fi
 
+ios_timing_args=""
+if [ "${RABBY_MOBILE_IOS_TIMING_SUMMARY:-false}" = "true" ]; then
+  ios_timing_args="-showBuildTimingSummary"
+fi
+
 xcodebuild \
   -workspace "$project_dir/ios/RabbyMobile.xcworkspace" \
   -scheme RabbyMobile \
@@ -125,6 +136,7 @@ xcodebuild \
   CODE_SIGNING_REQUIRED=NO \
   SENTRY_DISABLE_AUTO_UPLOAD=true \
   $(rabby_ios_compilation_cache_xcargs) \
+  $ios_timing_args \
   archive
 archive_status=$?
 
