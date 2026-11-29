@@ -192,7 +192,7 @@ def patch_build_settings(installer)
         next unless phase.respond_to?(:name) && phase.display_name == 'Create Symlinks to Header Folders'
         next unless phase.respond_to?(:shell_script)
 
-        phase.input_paths = ["$(SRCROOT)/#{target.name}"]
+        phase.input_paths = ["$(PODS_TARGET_SRCROOT)"]
         phase.output_paths = ["$(DERIVED_FILE_DIR)/#{target.name}-header-symlinks.stamp"]
         phase.shell_script = "#{phase.shell_script}\ntouch \"$SCRIPT_OUTPUT_FILE_0\""
       end

@@ -35,6 +35,7 @@ requested_metro_cache="${RABBY_MOBILE_METRO_USE_CACHE:-false}"
 requested_lane="${RABBY_MOBILE_IOS_LANE:-archive}"
 requested_derived_data="${RABBY_MOBILE_IOS_DERIVED_DATA:-/tmp/rabby-dd}"
 requested_channel="${RABBY_MOBILE_IOS_UNSIGNED_CHANNEL:-production}"
+requested_derived_check="${RABBY_MOBILE_IOS_DERIVED_DATA_CHECK:-/tmp/rabby-dd-archive-check}"
 
 case "$requested_channel" in
   production)
@@ -77,6 +78,7 @@ unsigned_apply_canonical_env
 export RABBY_MOBILE_IOS_PREBUNDLE_JS="$requested_prebundle_js"
 export RABBY_MOBILE_IOS_TIMING_SUMMARY="$requested_timing_summary"
 export RABBY_MOBILE_IOS_ARCHIVE_CHECK="$requested_archive_check"
+export RABBY_MOBILE_IOS_DERIVED_DATA_CHECK="$requested_derived_check"
 export RABBY_MOBILE_IOS_LANE="$requested_lane"
 export RABBY_MOBILE_METRO_USE_CACHE="$requested_metro_cache"
 export RABBY_MOBILE_IOS_DERIVED_DATA="$requested_derived_data"
@@ -278,33 +280,27 @@ fi
 if [ "$ios_lane" = "build" ]; then
   rm -rf "$app"
   cp -R "$built_app" "$app"
-  # Production only: keep a zip next to the .app (before canonicalisation, so
-  # the delivered bytes match the historical production contract). Regression
-  # zips after signing below.
-  if [ "$requested_channel" != "regression" ]; then
-    (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
-  fi
-else
-  if [ "$requested_channel" != "regression" ]; then
-    (cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
-  fi
 fi
 
 node "$script_dir/canonicalize-got.mjs" "$app/RabbyMobile" --root "$current_root" || exit $?
 
-# Regression: ad-hoc sign with the Release entitlements, then zip the signed
-# archive so the delivered artifact matches what the signing machine re-signs.
+# Canonicalise first, then (for the regression package) ad-hoc sign with the
+# Release entitlements, then ZIP the finalised tree — so the delivered archive
+# is exactly the bytes that get hashed and later re-signed by exportArchive.
 if [ "$requested_channel" = "regression" ]; then
   unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
   if [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
     echo "[unsigned] ad-hoc signing the regression archive with Release entitlements"
     codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$app" || exit $?
   fi
-  if [ "$ios_lane" = "build" ]; then
-    (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
-  else
-    (cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
-  fi
+fi
+
+# Transport ZIP is created from the canonicalised (and, for regression, signed)
+# tree, so unpacking it reproduces exactly the hashed bytes.
+if [ "$ios_lane" = "build" ]; then
+  (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
+else
+  (cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
 fi
 
 node "$script_dir/hash.mjs" \
@@ -316,7 +312,7 @@ node "$script_dir/hash.mjs" \
 # Optional cross-check: a full `archive` in a separate DerivedData must produce
 # the same unsigned .app tree as the incremental `build` lane.
 if [ "$ios_lane" = "build" ] && [ "${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}" = "true" ]; then
-  check_dd="${RABBY_MOBILE_IOS_DERIVED_DATA_CHECK:-/tmp/rabby-dd-archive-check}"
+  check_dd="$RABBY_MOBILE_IOS_DERIVED_DATA_CHECK"
   check_archive="$out_dir/RabbyMobile-check.xcarchive"
   check_out="$out_dir/archive-check"
   rm -rf "$check_archive" "$check_out"
@@ -325,6 +321,13 @@ if [ "$ios_lane" = "build" ] && [ "${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}" = "
   run_xcodebuild "$check_dd" -archivePath "$check_archive" archive || exit $?
   check_app="$check_archive/Products/Applications/RabbyMobile.app"
   node "$script_dir/canonicalize-got.mjs" "$check_app/RabbyMobile" --root "$current_root" || exit $?
+  # Match the primary leg's finalisation so the two hashes are comparable.
+  if [ "$requested_channel" = "regression" ]; then
+    unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
+    if [ -d "$check_app" ] && [ -f "$unsigned_entitlements" ]; then
+      codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$check_app" || exit $?
+    fi
+  fi
   node "$script_dir/hash.mjs" --platform ios --channel "$requested_channel" --tree "$check_app" --out "$check_out" || exit $?
   node "$script_dir/compare.mjs" "$out_dir/attest.json" "$check_out/attest.json" || {
     echo "[unsigned] archive cross-check MISMATCH" >&2
