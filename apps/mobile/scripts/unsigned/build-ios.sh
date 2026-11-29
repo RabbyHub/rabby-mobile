@@ -124,21 +124,41 @@ if [ "${RABBY_MOBILE_IOS_TIMING_SUMMARY:-false}" = "true" ]; then
   ios_timing_args="-showBuildTimingSummary"
 fi
 
-xcodebuild \
-  -workspace "$project_dir/ios/RabbyMobile.xcworkspace" \
-  -scheme RabbyMobile \
-  -configuration Release \
-  -destination 'generic/platform=iOS' \
-  -archivePath "$archive" \
-  -derivedDataPath "${RABBY_MOBILE_IOS_DERIVED_DATA:-/tmp/rabby-dd}" \
-  CODE_SIGNING_ALLOWED=NO \
-  CODE_SIGN_IDENTITY="" \
-  CODE_SIGNING_REQUIRED=NO \
-  SENTRY_DISABLE_AUTO_UPLOAD=true \
-  $(rabby_ios_compilation_cache_xcargs) \
-  $ios_timing_args \
-  archive
-archive_status=$?
+ios_lane="${RABBY_MOBILE_IOS_LANE:-archive}"
+derived_data="${RABBY_MOBILE_IOS_DERIVED_DATA:-/tmp/rabby-dd}"
+
+xcode_common_args=(
+  -workspace "$project_dir/ios/RabbyMobile.xcworkspace"
+  -scheme RabbyMobile
+  -configuration Release
+  -destination 'generic/platform=iOS'
+  CODE_SIGNING_ALLOWED=NO
+  CODE_SIGN_IDENTITY=
+  CODE_SIGNING_REQUIRED=NO
+  SENTRY_DISABLE_AUTO_UPLOAD=true
+)
+
+run_xcodebuild() {
+  local derived="$1"
+  shift
+  # shellcheck disable=SC2068
+  xcodebuild "${xcode_common_args[@]}" -derivedDataPath "$derived" \
+    $(rabby_ios_compilation_cache_xcargs) $ios_timing_args "$@"
+}
+
+if [ "$ios_lane" = "build" ]; then
+  # `archive` rebuilds every target on each invocation (ArchiveIntermediates uses
+  # its own product paths), while `build` reuses objects. The unsigned lane only
+  # needs the .app, so build by default for repeatable/incremental runs.
+  run_xcodebuild "$derived_data" build
+  archive_status=$?
+  built_app="$derived_data/Build/Products/Release-iphoneos/RabbyMobile.app"
+  app="$out_dir/RabbyMobile.app"
+else
+  run_xcodebuild "$derived_data" -archivePath "$archive" archive
+  archive_status=$?
+  built_app="$archive/Products/Applications/RabbyMobile.app"
+fi
 
 if [ -n "$prebundle_pid" ]; then
   if ! wait "$prebundle_pid"; then
@@ -152,16 +172,43 @@ if [ "$archive_status" -ne 0 ]; then
   exit "$archive_status"
 fi
 
-if [ ! -d "$app" ]; then
-  echo "[unsigned] unsigned app not found at $app" >&2
+if [ ! -d "$built_app" ]; then
+  echo "[unsigned] unsigned app not found at $built_app" >&2
   exit 1
 fi
 
+if [ "$ios_lane" = "build" ]; then
+  rm -rf "$app"
+  cp -R "$built_app" "$app"
+  # Keep a zip next to the .app for downstream consumers that expect one.
+  (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
+else
+  (cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
+fi
+
 node "$script_dir/canonicalize-got.mjs" "$app/RabbyMobile" --root "$current_root" || exit $?
-(cd "$(dirname "$archive")" && ditto -c -k --sequesterRsrc --keepParent "$(basename "$archive")" "${archive}.zip")
 
 node "$script_dir/hash.mjs" \
   --platform ios \
   --channel production \
   --tree "$app" \
   --out "$out_dir"
+
+# Optional cross-check: a full `archive` in a separate DerivedData must produce
+# the same unsigned .app tree as the incremental `build` lane.
+if [ "$ios_lane" = "build" ] && [ "${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}" = "true" ]; then
+  check_dd="${RABBY_MOBILE_IOS_DERIVED_DATA_CHECK:-/tmp/rabby-dd-archive-check}"
+  check_archive="$out_dir/RabbyMobile-check.xcarchive"
+  check_out="$out_dir/archive-check"
+  rm -rf "$check_archive" "$check_out"
+  mkdir -p "$check_out"
+  echo "[unsigned] archive cross-check in $check_dd"
+  run_xcodebuild "$check_dd" -archivePath "$check_archive" archive || exit $?
+  check_app="$check_archive/Products/Applications/RabbyMobile.app"
+  node "$script_dir/canonicalize-got.mjs" "$check_app/RabbyMobile" --root "$current_root" || exit $?
+  node "$script_dir/hash.mjs" --platform ios --channel production --tree "$check_app" --out "$check_out" || exit $?
+  node "$script_dir/compare.mjs" "$out_dir/attest.json" "$check_out/attest.json" || {
+    echo "[unsigned] archive cross-check MISMATCH" >&2
+    exit 1
+  }
+fi
