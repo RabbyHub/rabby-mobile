@@ -144,11 +144,42 @@ xcode_common_args=(
   SENTRY_DISABLE_AUTO_UPLOAD=true
 )
 
+# Optional ccache for the C/ObjC/C++ half of the archive (Swift keeps using the
+# Xcode CAS). Xcode resolves the compiler from the CC/CXX build settings, so give
+# it a masquerade directory where clang/clang++ are symlinks to ccache.
+ios_ccache_args=()
+if [ "${RABBY_IOS_CCACHE:-off}" = "on" ]; then
+  ccache_bin="$(command -v ccache || true)"
+  if [ -n "$ccache_bin" ]; then
+    ccache_bin_dir="$HOME/.cache/rabby-ci/ccache-bin"
+    mkdir -p "$ccache_bin_dir"
+    ln -sf "$ccache_bin" "$ccache_bin_dir/clang"
+    ln -sf "$ccache_bin" "$ccache_bin_dir/clang++"
+    export CCACHE_DIR="${CCACHE_DIR:-$HOME/Library/Caches/ccache}"
+    export CCACHE_BASEDIR="$(cd "$project_dir/../.." && pwd)"
+    export CCACHE_COMPILERCHECK="${CCACHE_COMPILERCHECK:-content}"
+    export CCACHE_SLOPPINESS="${CCACHE_SLOPPINESS:-clang_index_store,file_stat_matches,modules,time_macros}"
+    export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-30G}"
+    ios_ccache_args=(
+      "CC=$ccache_bin_dir/clang"
+      "CXX=$ccache_bin_dir/clang++"
+      "CCACHE_DIR=$CCACHE_DIR"
+      "CCACHE_BASEDIR=$CCACHE_BASEDIR"
+      "CCACHE_COMPILERCHECK=$CCACHE_COMPILERCHECK"
+      "CCACHE_SLOPPINESS=$CCACHE_SLOPPINESS"
+    )
+    echo "[unsigned] ccache enabled: $CCACHE_DIR (basedir $CCACHE_BASEDIR)"
+  else
+    echo "[unsigned] RABBY_IOS_CCACHE=on but ccache is not installed" >&2
+  fi
+fi
+
 run_xcodebuild() {
   local derived="$1"
   shift
   # shellcheck disable=SC2068
   xcodebuild "${xcode_common_args[@]}" -derivedDataPath "$derived" \
+    ${ios_ccache_args[@]+"${ios_ccache_args[@]}"} \
     $(rabby_ios_compilation_cache_xcargs) $ios_timing_args "$@"
 }
 
