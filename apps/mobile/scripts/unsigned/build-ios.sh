@@ -148,6 +148,14 @@ run_xcodebuild() {
     $(rabby_ios_compilation_cache_xcargs) $ios_timing_args "$@"
 }
 
+# Xcode's script phases (RN codegen) rewrite ios/build/generated during the
+# build without declaring outputs, so the next build sees fresh mtimes and
+# recompiles everything. Snapshot before the build and restore the mtime of
+# byte-identical files afterwards; a real source change keeps its new mtime.
+stabilize_state="$(mktemp -d "${TMPDIR:-/tmp}/rabby-ios-build-stabilize.XXXXXX")"
+bash "$script_dir/stabilize-mtimes.sh" snapshot \
+  "$project_dir/ios/build/generated" "$stabilize_state" || true
+
 if [ "$ios_lane" = "build" ]; then
   # `archive` rebuilds every target on each invocation (ArchiveIntermediates uses
   # its own product paths), while `build` reuses objects. The unsigned lane only
@@ -169,6 +177,12 @@ if [ -n "$prebundle_pid" ]; then
     exit 1
   fi
 fi
+
+if [ -s "$stabilize_state/files.txt" ]; then
+  bash "$script_dir/stabilize-mtimes.sh" restore \
+    "$project_dir/ios/build/generated" "$stabilize_state" || true
+fi
+rm -rf "$stabilize_state"
 
 if [ "$archive_status" -ne 0 ]; then
   exit "$archive_status"
