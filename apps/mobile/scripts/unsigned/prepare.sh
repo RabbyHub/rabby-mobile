@@ -47,6 +47,14 @@ unsigned_prepare_ios_artifacts() {
 
   ensure_inpage_bridge_assets || return $?
 
+  # Generators rewrite ios/build/generated every run; llbuild compares mtimes, so
+  # restoring the old mtime for byte-identical files keeps the Xcode build
+  # incremental.
+  local stabilize_state
+  stabilize_state="$(mktemp -d "${TMPDIR:-/tmp}/rabby-ios-stabilize.XXXXXX")"
+  bash "$project_dir/scripts/unsigned/stabilize-mtimes.sh" snapshot \
+    "$project_dir/ios/build/generated" "$stabilize_state" || true
+
   yarn check-nodeengines &&
     yarn ../mobile-local-pages make-theme &&
     yarn ../mobile-local-pages build --mode ios &&
@@ -55,6 +63,10 @@ unsigned_prepare_ios_artifacts() {
     yarn buildworker:prod:ios &&
     yarn syncrnversion
   prepare_status=$?
+
+  bash "$project_dir/scripts/unsigned/stabilize-mtimes.sh" restore \
+    "$project_dir/ios/build/generated" "$stabilize_state" || true
+  rm -rf "$stabilize_state"
 
   if [ $prepare_status -ne 0 ]; then
     return $prepare_status
