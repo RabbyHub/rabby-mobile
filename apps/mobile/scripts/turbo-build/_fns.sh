@@ -969,6 +969,7 @@ turbo_cocoapods_ready() {
   pods_manifest_lock="$project_dir/ios/Pods/Manifest.lock"
   xcworkspace_data="$project_dir/ios/RabbyMobile.xcworkspace/contents.xcworkspacedata"
   architecture_stamp="$project_dir/ios/Pods/.rabby-react-native-architecture"
+  podfile_stamp="$project_dir/ios/Pods/.rabby-podfile-sha256"
   expected_architecture="${RCT_NEW_ARCH_ENABLED:-1}"
 
   [ -d "$project_dir/ios/Pods" ] || return 1
@@ -977,11 +978,21 @@ turbo_cocoapods_ready() {
   [ -f "$xcworkspace_data" ] || return 1
   [ -f "$architecture_stamp" ] || return 1
   [ "$(cat "$architecture_stamp" 2>/dev/null)" = "$expected_architecture" ] || return 1
-  cmp -s "$podfile_lock" "$pods_manifest_lock"
+  cmp -s "$podfile_lock" "$pods_manifest_lock" || return 1
+  # Podfile changes (build flags, post_install hooks) do not always change
+  # Podfile.lock, so compare the Podfile itself as well.
+  if [ -f "$podfile_stamp" ] && [ -f "$project_dir/ios/Podfile" ]; then
+    [ "$(cat "$podfile_stamp" 2>/dev/null)" = "$(turbo_sha256 <"$project_dir/ios/Podfile" | awk '{print $1}')" ] || return 1
+  else
+    return 1
+  fi
 }
 
 turbo_mark_cocoapods_architecture() {
   printf '%s' "${RCT_NEW_ARCH_ENABLED:-1}" >"$project_dir/ios/Pods/.rabby-react-native-architecture"
+  if [ -f "$project_dir/ios/Podfile" ]; then
+    turbo_sha256 <"$project_dir/ios/Podfile" | awk '{print $1}' >"$project_dir/ios/Pods/.rabby-podfile-sha256"
+  fi
 }
 
 turbo_gradle_wrapper_version() {
