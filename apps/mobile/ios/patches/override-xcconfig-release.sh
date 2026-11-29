@@ -71,6 +71,6 @@ RABBY_MOBILE_CODE = ${RABBY_MOBILE_CODE}
 // ObjC selector stubs are ordered by the linker in a way that varies between
 // links; plain objc_msgSend calls keep the output stable.
 OTHER_CFLAGS = \$(inherited) ${repo_map_flags} -fno-objc-msgsend-selector-stubs
-OTHER_CPLUSPLUSFLAGS = \$(inherited) ${repo_map_flags} -fno-objc-msgsend-selector-stubs
+OTHER_CPLUSPLUSFLAGS = \$(inherited) ${repo_map_flags} -Wno-error=unused-command-line-argument
 OTHER_SWIFT_FLAGS = \$(inherited) ${repo_swift_flags}
 EOF
