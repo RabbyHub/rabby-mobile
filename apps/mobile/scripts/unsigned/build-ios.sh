@@ -25,6 +25,8 @@ requested_prebundle_js="${RABBY_MOBILE_IOS_PREBUNDLE_JS:-false}"
 # the diagnostic switch before that happens.
 requested_timing_summary="${RABBY_MOBILE_IOS_TIMING_SUMMARY:-false}"
 requested_archive_check="${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}"
+requested_lane="${RABBY_MOBILE_IOS_LANE:-archive}"
+requested_derived_data="${RABBY_MOBILE_IOS_DERIVED_DATA:-/tmp/rabby-dd}"
 
 export RABBY_MOBILE_IOS_BUILD_UNSIGNED=true
 export RABBY_MOBILE_IOS_UNSIGNED_CHANNEL=production
@@ -43,6 +45,8 @@ unsigned_apply_canonical_env
 export RABBY_MOBILE_IOS_PREBUNDLE_JS="$requested_prebundle_js"
 export RABBY_MOBILE_IOS_TIMING_SUMMARY="$requested_timing_summary"
 export RABBY_MOBILE_IOS_ARCHIVE_CHECK="$requested_archive_check"
+export RABBY_MOBILE_IOS_LANE="$requested_lane"
+export RABBY_MOBILE_IOS_DERIVED_DATA="$requested_derived_data"
 export RABBY_MOBILE_BUILD_ENV="production"
 export buildchannel="appstore"
 export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"
@@ -160,7 +164,10 @@ if [ "$ios_lane" = "build" ]; then
   # `archive` rebuilds every target on each invocation (ArchiveIntermediates uses
   # its own product paths), while `build` reuses objects. The unsigned lane only
   # needs the .app, so build by default for repeatable/incremental runs.
-  run_xcodebuild "$derived_data" build
+  # Archive post-processes (strips) the product; mirror that for parity.
+  run_xcodebuild "$derived_data" \
+    DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES COPY_PHASE_STRIP=NO \
+    build
   archive_status=$?
   built_app="$derived_data/Build/Products/Release-iphoneos/RabbyMobile.app"
   app="$out_dir/RabbyMobile.app"
