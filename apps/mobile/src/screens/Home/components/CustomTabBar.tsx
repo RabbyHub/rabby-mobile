@@ -265,7 +265,7 @@ const indicatorStyles = createGetStyles2024(
     const rightPressableOffset = 0;
     return {
       indicator: {
-        height: 6,
+        height: indicatorHeight,
         backgroundColor: isLight
           ? 'rgba(0, 0, 0, 1)'
           : colors2024['brand-default'],
