@@ -52,7 +52,6 @@ import {
   getSwapQuoteListLength,
   subscribeSwapQuoteLifecycle,
   useSwapQuoteList,
-  useSwapQuoteLoading,
   useSwapQuoteRefreshing,
 } from '../Swap/hooks/swapQuoteSession';
 import { Button } from '@/components2024/Button';
@@ -69,6 +68,7 @@ import {
 } from '../Swap/components/SwapPendingTransactionsController';
 import { SwapTokenItem } from '../Swap/components/Token';
 import { SwapAmountCard } from '../Swap/components/SwapAmountCard';
+import { hasPendingSwapAmountInput } from './state/swapFormStore';
 import { swapFormStore } from './state/swapFormStores';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
@@ -182,9 +182,14 @@ function SwapActivationDataProbe({
   return null;
 }
 
+function isCurrentSwapAmount(quotedAmount: string) {
+  const form = swapFormStore.getState();
+  return !hasPendingSwapAmountInput(form) && form.committed === quotedAmount;
+}
+
 type SwapQuotesSheetProps = Omit<
   React.ComponentProps<typeof Quotes>,
-  'list' | 'loading'
+  'list'
 > & { active: boolean };
 
 /**
@@ -196,13 +201,12 @@ const SwapQuotesSheet = React.memo(function SwapQuotesSheet({
   ...props
 }: SwapQuotesSheetProps) {
   const list = useSwapQuoteList(active);
-  const loading = useSwapQuoteLoading(active);
-  return <Quotes {...props} list={list} loading={loading} />;
+  return <Quotes {...props} list={list} />;
 });
 
 type SwapQuoteListOverlayProps = Omit<
   React.ComponentProps<typeof QuoteList>,
-  'list' | 'loading'
+  'list'
 > & { active: boolean };
 
 const SwapQuoteListOverlay = React.memo(function SwapQuoteListOverlay({
@@ -210,8 +214,7 @@ const SwapQuoteListOverlay = React.memo(function SwapQuoteListOverlay({
   ...props
 }: SwapQuoteListOverlayProps) {
   const list = useSwapQuoteList(active);
-  const loading = useSwapQuoteLoading(active);
-  return <QuoteList {...props} list={list} loading={loading} />;
+  return <QuoteList {...props} list={list} />;
 });
 
 /**
@@ -1143,7 +1146,7 @@ const Swap = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
-    if (isSubmitting) {
+    if (isSubmitting || !activeProvider || !isCurrentSwapAmount(payAmount)) {
       return;
     }
     if (receiveToken) {
@@ -1179,6 +1182,9 @@ const Swap = ({
           }
         }
 
+        if (!isCurrentSwapAmount(payAmount)) {
+          return;
+        }
         if (!txsForSigning?.length) {
           toast.info('please retry');
           throw new Error('no txs');
@@ -1250,7 +1256,7 @@ const Swap = ({
             MINI_SIGN_ERROR.CANT_PROCESS,
           ].includes(error)
         ) {
-        } else {
+        } else if (isCurrentSwapAmount(payAmount)) {
           await gotoSwap();
         }
       } finally {
@@ -1341,6 +1347,7 @@ const Swap = ({
       renderSwapQuotes={onSelect =>
         userAddress && payToken && receiveToken && chain ? (
           <SwapQuotesSheet
+            loading={quoteLoading}
             active={sceneActive}
             activeName={activeProvider?.name}
             visible
@@ -1909,6 +1916,7 @@ const Swap = ({
 
         {userAddress && payToken && receiveToken && chain ? (
           <SwapQuoteListOverlay
+            loading={quoteLoading}
             active={sceneActive}
             visible={quotesListVisible}
             onClose={closeQuotesList}

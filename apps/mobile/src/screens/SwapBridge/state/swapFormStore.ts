@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 
 import type { PendingSliderGesture } from '@/screens/Swap/hooks/pendingSlider';
+import { areQuoteAmountsEqual } from './quoteAmount';
 import { swapAmountControl } from './swapAmountControl';
 
 export type SwapAmountSource = 'slider' | 'input' | 'external';
@@ -37,6 +38,13 @@ export type SwapFormState = {
   passGasPrice: boolean;
   actions: SwapFormActions;
 };
+
+export function hasPendingSwapAmountInput(state: SwapFormState) {
+  return (
+    state.source === 'input' &&
+    !areQuoteAmountsEqual(state.draft, state.committed)
+  );
+}
 
 const INPUT_COMMIT_DELAY_MS = 300;
 
@@ -107,7 +115,7 @@ export function createSwapFormStore() {
       commitAmount: () => {
         clearCommitTimer();
         const { draft, committed } = get();
-        if (draft !== committed) {
+        if (!areQuoteAmountsEqual(draft, committed)) {
           set({ committed: draft });
         }
       },

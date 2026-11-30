@@ -251,6 +251,34 @@ describe('Swap tab form reset', () => {
     }
   });
 
+  it('withholds the old quote from the first edit until the new amount has a quote', async () => {
+    const { result } = setup();
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    await settle();
+    const first = result.current.currentProvider;
+    expect(first?.quote?.tx.data).toBe('0x01');
+
+    act(() => result.current.handleAmountChange('2'));
+    expect(result.current.payAmount).toBe('1');
+    expect(result.current.currentProvider).toBeUndefined();
+    expect(result.current.quoteLoading).toBe(true);
+    act(() => result.current.handleAmountChange('1.0'));
+    expect(result.current.currentProvider).toBe(first);
+
+    mockNextSwapQuote = dexQuote('0x02');
+    act(() => result.current.handleAmountChange('2'));
+    await settle();
+    expect(result.current.payAmount).toBe('2');
+    expect(result.current.currentProvider).toBeUndefined();
+    await settle();
+    await settle();
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x02');
+  });
+
   it('drops the previous executable quote on every automatic refresh', async () => {
     const { result } = setup();
     await settle();

@@ -54,6 +54,7 @@ import {
 import { useSwapService } from '../swapServiceDependencies';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
+import { hasPendingSwapAmountInput } from '@/screens/SwapBridge/state/swapFormStore';
 import { resolveSwapChainTokens } from './swapChainTokens';
 import {
   swapFormStore,
@@ -266,6 +267,7 @@ export const useTokenPair = ({
   );
 
   const payAmount = useSwapForm(state => state.committed);
+  const hasPendingInput = useSwapForm(hasPendingSwapAmountInput);
   const isMaxAmount = useSwapForm(state => state.isMax);
   const formActions = swapFormStore.getState().actions;
 
@@ -620,9 +622,6 @@ export const useTokenPair = ({
       if (!/^\d*(\.\d*)?$/.test(v)) {
         return;
       }
-      if (v !== payAmount) {
-        clearSwapQuoteList();
-      }
       formActions.setAmountFromInput({
         draft: v,
         slider: amountToSlider(
@@ -631,7 +630,7 @@ export const useTokenPair = ({
         ),
       });
     },
-    [formActions, payAmount, payToken],
+    [formActions, payToken],
   );
 
   const isStableCoin = useMemo(() => {
@@ -1088,8 +1087,8 @@ export const useTokenPair = ({
     openQuotesList,
     closeQuotesList,
     quotesListVisible,
-    quoteLoading,
-    currentProvider,
+    quoteLoading: hasPendingInput || quoteLoading,
+    currentProvider: hasPendingInput ? undefined : currentProvider,
     setActiveProvider,
 
     slippageValidInfo,

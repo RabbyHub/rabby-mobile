@@ -13,6 +13,8 @@ import {
 } from './quoteSelection';
 import { clearQuoteRefreshSession } from './quoteRefreshScheduler';
 import { mergeSwapQuoteBatch } from './quoteResultBatch';
+import { useSwapForm } from '@/screens/SwapBridge/state/swapFormStores';
+import { hasPendingSwapAmountInput } from '@/screens/SwapBridge/state/swapFormStore';
 import { RequestRateLimiter } from './rateLimit';
 
 export type SwapQuoteStoreState = {
@@ -510,11 +512,13 @@ export function useSwapQuoteRefreshing(active: boolean) {
 }
 
 export function useSwapQuoteList(active: boolean) {
-  return useScopedActivityStore(
+  const pendingInput = useSwapForm(hasPendingSwapAmountInput);
+  const list = useScopedActivityStore(
     active,
     swapQuoteStore,
     state => state.quoteList,
     Object.is,
     { storeLabel: 'swap-quote-list' },
   );
+  return pendingInput ? [] : list;
 }
