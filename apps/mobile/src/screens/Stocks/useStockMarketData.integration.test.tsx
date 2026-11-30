@@ -1,3 +1,6 @@
+import { createStockListResource } from './stockListResource';
+import { useStockListResource } from './useStockListResource';
+import type { StockListData } from './types';
 import { act, renderHook } from '@testing-library/react-native';
 import { openapi } from '@/core/request';
 import { useStockDetail } from './useStockDetail';
@@ -69,6 +72,7 @@ it('loads the selected share class and range and removes the primary contract on
   await act(async () => rerender({ symbol: 'GOOG', range: '1w' }));
   expect(http).toHaveBeenCalledWith('/v1/stock/kline', {
     params: { symbol: 'GOOG', range: '1w' },
+    timeout: 10000,
   });
   expect(result.current.codes.map(code => code.symbol)).toEqual([
     'GOOGL',
@@ -163,4 +167,76 @@ it('subscribes by symbol and preserves row identity across unrelated quote chang
   expect(result.current).toBe(initial);
   expect(book.getState().rows.GOOGL.price).toBe('16');
   unmount();
+});
+
+it('joins a prefetched list, reuses it on reentry, and refreshes only while active', async () => {
+  jest.useFakeTimers();
+  let finish!: (data: StockListData) => void;
+  const read = jest.fn(
+    () =>
+      new Promise<StockListData>(resolve => {
+        finish = resolve;
+      }),
+  );
+  const resource = createStockListResource(read);
+  const prefetch = resource.load();
+  const page = renderHook(
+    ({ active }) => useStockListResource(active, resource),
+    { initialProps: { active: true } },
+  );
+  await act(async () => {});
+  expect(read).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    finish({ server_time: 100, session: 'closed', items: [], tags: [] });
+    await prefetch;
+  });
+  expect(page.result.current.data?.server_time).toBe(100);
+  page.unmount();
+  const revisit = renderHook(
+    ({ active }) => useStockListResource(active, resource),
+    { initialProps: { active: true } },
+  );
+  expect(revisit.result.current.data?.server_time).toBe(100);
+  await act(async () => {});
+  expect(read).toHaveBeenCalledTimes(1);
+  revisit.rerender({ active: false });
+  await act(async () => {
+    jest.advanceTimersByTime(125000);
+  });
+  expect(read).toHaveBeenCalledTimes(1);
+  revisit.rerender({ active: true });
+  await act(async () => {});
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(async () =>
+    finish({ server_time: 200, session: 'pre', items: [], tags: [] }),
+  );
+  expect(revisit.result.current.data?.server_time).toBe(200);
+  revisit.unmount();
+});
+
+it('respects Retry-After across prefetch and visible retries and rejects older snapshots', async () => {
+  jest.useFakeTimers();
+  const read = jest
+    .fn()
+    .mockRejectedValueOnce({ response: { headers: { 'retry-after': '30' } } })
+    .mockResolvedValueOnce({
+      server_time: 200,
+      session: 'closed',
+      items: [],
+      tags: [],
+    })
+    .mockResolvedValueOnce({
+      server_time: 100,
+      session: 'closed',
+      items: [],
+      tags: [],
+    });
+  const resource = createStockListResource(read);
+  await resource.load();
+  await resource.load(true);
+  expect(read).toHaveBeenCalledTimes(1);
+  jest.advanceTimersByTime(30000);
+  await resource.load(true);
+  await resource.load(true);
+  expect(resource.getSnapshot().data?.server_time).toBe(200);
 });

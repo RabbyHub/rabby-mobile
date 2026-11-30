@@ -9,6 +9,7 @@ import Back from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { stockApi } from '@/core/apis/stocks';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { useStockListResource } from './useStockListResource';
 import { StockList } from './StockList';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { StockDetailSheet } from './StockDetailSheet';
@@ -61,8 +62,9 @@ export default function StocksScreen() {
   const market = useStockResource('market', active, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
   );
-  const list = useStockResource('list', active, stockApi.list, 120000);
+  const list = useStockListResource(active);
   const sessionStart = market.data?.session_start_at;
+  const listTime = list.data?.server_time;
   const previousSession = useRef(sessionStart);
   const { retry: refreshList } = list;
   useEffect(() => {
@@ -72,7 +74,9 @@ export default function StocksScreen() {
     )
       refreshList();
     previousSession.current = sessionStart;
-  }, [sessionStart, refreshList]);
+    if (sessionStart != null && listTime != null && listTime < sessionStart)
+      refreshList();
+  }, [sessionStart, refreshList, listTime]);
   const [selection, select] = useState<StockSelection | null>(null);
   const [hours, setHours] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -121,7 +125,7 @@ export default function StocksScreen() {
       }}>
       <QuoteFeed
         book={book}
-        active={active}
+        active={active && !!list.data}
         session={session}
         onTransition={market.retry}
       />
