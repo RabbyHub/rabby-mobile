@@ -87,7 +87,10 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
 
   const handleGestureComplete = useCallback(
     (value: number) => {
-      const resolved = props.resolveSliderAmount(value);
+      if (!swapFormStore.getState().isDragging) {
+        return;
+      }
+      const resolved = token?.amount ? props.resolveSliderAmount(value) : null;
       if (!resolved) {
         // The pay token (and its balance) may not be loaded yet when the page
         // just opened. Keep the gesture, scoped to that token, and commit it as
@@ -105,24 +108,24 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
         passGasPrice: resolved.useGasPrice,
       });
     },
-    [actions, props, token?.chain, token?.id],
+    [actions, props, token?.amount, token?.chain, token?.id],
   );
 
   // Replay a gesture captured before the balance was ready; a manual amount
   // typed in the meantime wins and drops the deferred gesture.
   useEffect(() => {
-    if (!pendingSlider) {
-      return;
-    }
-    if (!token?.amount) {
-      return;
-    }
-    if (source === 'input' && draft) {
-      actions.clearPendingSlider();
+    if (
+      !pendingSlider ||
+      !token ||
+      swapFormStore.getState().pendingSlider !== pendingSlider
+    ) {
       return;
     }
     if (!shouldReplayPendingSlider(pendingSlider, token)) {
       actions.clearPendingSlider();
+      return;
+    }
+    if (!token.amount) {
       return;
     }
     const resolved = props.resolveSliderAmount(pendingSlider.value);
@@ -135,7 +138,7 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
       isMax: pendingSlider.value === 100,
       passGasPrice: resolved.useGasPrice,
     });
-  }, [actions, draft, pendingSlider, props, source, token, token?.amount]);
+  }, [actions, pendingSlider, props, token]);
 
   return (
     <SwapTokenItem

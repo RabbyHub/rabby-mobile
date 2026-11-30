@@ -1,0 +1,144 @@
+import React from 'react';
+import { act, render } from '@testing-library/react-native';
+import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
+
+import { swapAmountControl } from '@/screens/SwapBridge/state/swapAmountControl';
+import {
+  resolveSliderAmount,
+  tokenAmountBn,
+} from '@/screens/SwapBridge/state/swapFormMath';
+import { swapFormStore } from '@/screens/SwapBridge/state/swapFormStores';
+import { SwapAmountCard } from './SwapAmountCard';
+import { SwapTokenItem } from './Token';
+
+jest.mock('./Token', () => ({ SwapTokenItem: () => null }));
+jest.mock('@/hooks/reanimated', () => ({
+  useValueFromSharedValue: (value: { value: number }) => value.value,
+}));
+jest.mock('react-native-reanimated', () => ({
+  makeMutable: (value: number) => ({ value }),
+}));
+jest.mock('@/utils/tempo', () => ({}));
+
+const unfundedToken: TokenItem = {
+  id: 'eth',
+  chain: 'eth',
+  amount: 0,
+  raw_amount_hex_str: '0x0',
+  decimals: 18,
+  name: 'Ethereum',
+  symbol: 'ETH',
+  display_symbol: 'ETH',
+  optimized_symbol: 'ETH',
+  logo_url: '',
+  price: 1000,
+  time_at: 0,
+  is_core: true,
+  is_verified: true,
+  is_wallet: true,
+};
+const fundedToken = {
+  ...unfundedToken,
+  amount: 10,
+  raw_amount_hex_str: '0x8ac7230489e80000',
+};
+const { actions } = swapFormStore.getState();
+
+function card(token: TokenItem) {
+  return (
+    <SwapAmountCard
+      token={token}
+      chainId={token.chain}
+      onTokenChange={jest.fn()}
+      onValueChange={jest.fn()}
+      resolveSliderAmount={value =>
+        resolveSliderAmount({
+          balance: tokenAmountBn(token),
+          value,
+          isGasToken: false,
+        })
+      }
+    />
+  );
+}
+
+function releaseSlider(rendered: ReturnType<typeof render>, value: number) {
+  const slider = rendered.UNSAFE_getByType(SwapTokenItem);
+  act(() => {
+    slider.props.onGestureStart();
+    swapAmountControl.value = value;
+    slider.props.onGestureComplete(value);
+  });
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  actions.resetAmount();
+});
+afterEach(() => {
+  actions.resetAmount();
+  jest.useRealTimers();
+});
+
+it('commits the released percentage when the same token balance arrives', () => {
+  const rendered = render(card(unfundedToken));
+  releaseSlider(rendered, 50);
+  expect(swapFormStore.getState().committed).toBe('');
+
+  rendered.rerender(card(fundedToken));
+  expect(swapFormStore.getState().committed).toBe('5');
+  expect(rendered.UNSAFE_getByType(SwapTokenItem).props.value).toBe('5');
+
+  rendered.rerender(
+    card({
+      ...fundedToken,
+      amount: 8,
+      raw_amount_hex_str: '0x6f05b59d3b200000',
+    }),
+  );
+  expect(swapFormStore.getState().committed).toBe('5');
+});
+
+it.each([
+  [
+    'manual input',
+    () => actions.setAmountFromInput({ draft: '3', slider: 0 }),
+    '3',
+  ],
+  ['form reset', actions.resetAmount, ''],
+] as const)(
+  'lets a newer %s supersede the gesture',
+  (_name, update, expected) => {
+    const rendered = render(card(unfundedToken));
+    releaseSlider(rendered, 50);
+    act(update);
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+
+    rendered.rerender(card(fundedToken));
+    expect(swapFormStore.getState().committed).toBe(expected);
+  },
+);
+
+it('discards the gesture when another token is selected before funding', () => {
+  const rendered = render(card(unfundedToken));
+  releaseSlider(rendered, 50);
+
+  rendered.rerender(card({ ...unfundedToken, id: 'usdc' }));
+  rendered.rerender(card(fundedToken));
+  expect(swapFormStore.getState().committed).toBe('');
+});
+
+it('ignores a release delivered after the form is reset', () => {
+  const rendered = render(card(unfundedToken));
+  const slider = rendered.UNSAFE_getByType(SwapTokenItem);
+  act(() => {
+    slider.props.onGestureStart();
+    actions.resetAmount();
+    slider.props.onGestureComplete(50);
+  });
+
+  rendered.rerender(card(fundedToken));
+  expect(swapFormStore.getState().committed).toBe('');
+});
