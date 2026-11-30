@@ -13,6 +13,8 @@ describe('KeyringService private-key initialization', () => {
   let initialize: (keys: string[]) => Promise<string[]>;
   let service: KeyringService;
   let onSetAddressAlias: jest.Mock;
+  let assertPersistenceWritable: jest.Mock;
+  let onPersistWalletMutation: jest.Mock;
 
   class AsyncSimpleKeyring {
     static type = KEYRING_TYPE.SimpleKeyring;
@@ -57,6 +59,8 @@ describe('KeyringService private-key initialization', () => {
   beforeEach(async () => {
     initialize = async keys => (keys.length > 0 ? [ADDRESS] : []);
     onSetAddressAlias = jest.fn(async () => undefined);
+    assertPersistenceWritable = jest.fn();
+    onPersistWalletMutation = jest.fn(() => true);
     service = new KeyringService({
       encryptor,
       keyringClasses: [
@@ -64,6 +68,8 @@ describe('KeyringService private-key initialization', () => {
         keyringSdks.WatchKeyring,
       ],
       onSetAddressAlias,
+      assertPersistenceWritable,
+      onPersistWalletMutation,
     });
     service.loadStore({});
     await service.boot(PASSWORD);
@@ -130,6 +136,111 @@ describe('KeyringService private-key initialization', () => {
     expect(service.store.getState().vault).toBe(previousVault);
     expect(onSetAddressAlias).not.toHaveBeenCalled();
   });
+
+  it('rejects imports and password changes before mutation when storage is blocked', async () => {
+    const original = service.store.getState();
+    assertPersistenceWritable.mockImplementation(() => {
+      throw new Error('test storage is blocked');
+    });
+    initialize = jest.fn();
+    const beforeUpdatePassword = jest.fn();
+    service.on('beforeUpdatePassword', beforeUpdatePassword);
+
+    await expect(
+      service.importPrivateKey('public-fixture'),
+    ).rejects.toHaveProperty('name', 'KeyringPersistenceError');
+    await expect(
+      service.updatePassword(PASSWORD, 'new-password'),
+    ).rejects.toHaveProperty('name', 'KeyringPersistenceError');
+    expect(service.store.getState()).toBe(original);
+    expect(service.keyrings).toHaveLength(0);
+    expect(initialize).not.toHaveBeenCalled();
+    expect(beforeUpdatePassword).not.toHaveBeenCalled();
+    expect(onSetAddressAlias).not.toHaveBeenCalled();
+  });
+
+  it('keeps the stored state and removes an imported keyring when the ordinary write fails', async () => {
+    const original = service.store.getState();
+    onPersistWalletMutation.mockImplementationOnce(() => {
+      throw new Error('test primary is unchanged');
+    });
+    await expect(
+      service.importPrivateKey('public-fixture'),
+    ).rejects.toHaveProperty('name', 'KeyringPersistenceError');
+    expect(service.store.getState()).toBe(original);
+    expect(service.keyrings).toHaveLength(0);
+    expect(onSetAddressAlias).not.toHaveBeenCalled();
+
+    await service.importPrivateKey('public-fixture');
+    expect(await service.getAccounts()).toEqual([ADDRESS]);
+  });
+
+  it('unlocks from a cached key without a password derivation but refuses to save with the wrong password', async () => {
+    const decryptWithDetail = jest.fn(
+      async (password: string, data: string) => {
+        if (password !== PASSWORD)
+          throw new Error('test authentication failure');
+        return encryptor.decryptWithDetail(password, data);
+      },
+    );
+    const cachedService = new KeyringService({
+      encryptor: { ...encryptor, decryptWithDetail },
+      keyringClasses: [AsyncSimpleKeyring as unknown as typeof KeyringIntf],
+    });
+    cachedService.loadStore(service.store.getState());
+    const original = cachedService.store.getState();
+
+    await cachedService.submitPassword('incorrect', {
+      trustedVaultKeyString: 'valid-cached-key',
+    });
+    expect(cachedService.isUnlocked()).toBe(true);
+    expect(decryptWithDetail).not.toHaveBeenCalled();
+    await expect(
+      cachedService.importPrivateKey('public-fixture'),
+    ).rejects.toHaveProperty('name', 'KeyringPersistenceError');
+    expect(cachedService.store.getState()).toBe(original);
+    expect(cachedService.keyrings).toHaveLength(0);
+
+    await cachedService.setLocked();
+    decryptWithDetail.mockClear();
+    await cachedService.submitPassword(PASSWORD, {
+      trustedVaultKeyString: 'valid-cached-key',
+    });
+    expect(decryptWithDetail).not.toHaveBeenCalled();
+    await cachedService.importPrivateKey('public-fixture');
+    expect(decryptWithDetail).toHaveBeenCalledTimes(1);
+    expect(await cachedService.getAccounts()).toEqual([ADDRESS]);
+  });
+
+  it.each([undefined, 'replacement-password'])(
+    'clears the wallet and its backup association for replacement password %s',
+    async replacementPassword => {
+      await service.importPrivateKey('public-fixture');
+      service.store.updateState({ kdfBackupId: 'previous-wallet-backup' });
+
+      await service.dangerouslyResetPasswordAndKeyrings(
+        PASSWORD,
+        replacementPassword,
+      );
+
+      const nextState = service.store.getState();
+      expect(nextState.kdfBackupId).toBeUndefined();
+      expect(nextState.booted === undefined).toBe(!replacementPassword);
+      expect(nextState.vault === undefined).toBe(!replacementPassword);
+      expect(nextState.publicAccountSnapshot?.accounts).toEqual([]);
+      expect(service.keyrings).toEqual([]);
+      expect(await service.getAllVisibleAccountsArray()).toEqual([]);
+      if (!replacementPassword) {
+        await service.boot(PASSWORD, {
+          passwordState: { version: 1, origin: 'built-in' },
+        });
+        const bootedState = service.store.getState();
+        expect(bootedState.publicAccountSnapshot?.accounts).toEqual([]);
+        expect(bootedState.unencryptedKeyringData).toEqual([]);
+        expect(bootedState.kdfBackupId).toBeUndefined();
+      }
+    },
+  );
 
   it.each([
     { accounts: [] },

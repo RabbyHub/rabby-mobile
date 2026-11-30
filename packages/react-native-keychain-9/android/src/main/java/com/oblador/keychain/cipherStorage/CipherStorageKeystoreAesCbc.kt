@@ -118,6 +118,18 @@ class CipherStorageKeystoreAesCbc(reactContext: ReactApplicationContext) :
         password: ByteArray,
         level: SecurityLevel
     ) {
+        decryptWithPromptPolicy(handler, alias, username, password, level, false, true)
+    }
+
+    override fun decryptWithPromptPolicy(
+        handler: ResultHandler,
+        alias: String,
+        username: ByteArray,
+        password: ByteArray,
+        level: SecurityLevel,
+        allowAuthenticatedSessionReuse: Boolean,
+        allowKeyStoreRecovery: Boolean
+    ) {
 
         throwIfInsufficientLevel(level)
 
@@ -125,7 +137,7 @@ class CipherStorageKeystoreAesCbc(reactContext: ReactApplicationContext) :
         val retries = AtomicInteger(1)
 
         try {
-            val key = extractGeneratedKey(safeAlias, level, retries)
+            val key = extractGeneratedKey(safeAlias, level, retries, allowKeyStoreRecovery)
 
             val results = CipherStorage.DecryptionResult(
                 decryptBytes(key, username), decryptBytes(key, password), getSecurityLevel(key)

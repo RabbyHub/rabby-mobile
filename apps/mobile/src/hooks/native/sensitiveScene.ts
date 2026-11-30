@@ -62,6 +62,7 @@ const PROTECTED_SCREENS: {
   [RootNames.CreateMnemonicBackup]: getProtectedConf(),
   [RootNames.CreateMnemonicVerify]: getProtectedConf(),
   [RootNames.BackupPrivateKey]: getProtectedConf(),
+  [RootNames.WalletRescue]: getProtectedConf(),
   [RootNames.ImportSecret]: getProtectedConf(),
 };
 

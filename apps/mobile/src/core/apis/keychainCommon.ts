@@ -148,6 +148,7 @@ export type KeychainCompatibleOptions = {
   androidBiometricSecurityLevel?: AndroidBiometricSecurityLevel;
   androidKeychainAuthProfile?: AndroidKeychainAuthProfile;
   androidAllowKeyStoreRecovery?: boolean;
+  androidReadOnlyCredentials?: boolean;
 };
 
 export type KeychainCompatibleUserCredentials = {
@@ -1686,6 +1687,68 @@ export function createBusinessKeychainApi({
     throw lastError;
   }
 
+  async function authenticateForWalletRescue(readStoredPassword: boolean) {
+    const instance = secureKeyChainInstanceRef.current;
+    if (readStoredPassword && !instance) {
+      return { status: 'unavailable' } as const;
+    }
+
+    try {
+      // Some historical entries use an unauthenticated native cipher. Require
+      // a fresh system prompt even when the saved entry does not enforce one.
+      const result = (await getRNBiometrics().simplePrompt({
+        promptMessage: i18n.t('native.authentication.auth_prompt_title'),
+        cancelButtonText: i18n.t('native.authentication.auth_prompt_cancel'),
+        fallbackPromptMessage: i18n.t('page.setting.useDevicePassword'),
+      })) as RNBiometricsSimplePromptResult;
+      if (!result.success) {
+        return {
+          status:
+            result.errorCode === 10 ||
+            result.errorCode === 13 ||
+            result.error === 'User cancellation'
+              ? 'cancelled'
+              : 'unavailable',
+        } as const;
+      }
+
+      if (!readStoredPassword || !instance) {
+        return { status: 'authenticated' } as const;
+      }
+
+      const stored = await keychainModule.getGenericPassword({
+        ...DEFAULT_GET_OPTIONS,
+        ...(isAndroid && {
+          accessControl:
+            keychainModule.ACCESS_CONTROL.BIOMETRY_ANY_OR_DEVICE_PASSCODE,
+          rules: 'none',
+          androidReadOnlyCredentials: true,
+          androidAllowKeyStoreRecovery: false,
+          androidAllowAuthenticatedSessionReuse: false,
+        }),
+      });
+      if (!stored || !stored.password) {
+        return { status: 'unavailable' } as const;
+      }
+
+      const { decrypted } = await decryptStoredPasswordWithRabbitCodeCandidates(
+        instance,
+        stored.password,
+      );
+      return typeof decrypted.password === 'string' && decrypted.password
+        ? ({ status: 'authenticated', password: decrypted.password } as const)
+        : ({ status: 'unavailable' } as const);
+    } catch (error) {
+      return {
+        status:
+          parseKeychainError(error).isCancelledByUser ||
+          getErrorMessage(error).includes('User canceled')
+            ? 'cancelled'
+            : 'unavailable',
+      } as const;
+    }
+  }
+
   async function silentlyUpgradeStoredPasswordPayload(
     plainPassword: string,
     credentialsPatch: Partial<KeychainCompatibleUserCredentials> = {},
@@ -2304,6 +2367,7 @@ export function createBusinessKeychainApi({
     makeKeyChainError,
     isBrokenBiometricsEntryError,
     requestGenericPassword,
+    authenticateForWalletRescue,
     getSupportedBiometryType,
     shouldRequireBiometricProofForSetup,
     isPasscodeAuthAvailable,

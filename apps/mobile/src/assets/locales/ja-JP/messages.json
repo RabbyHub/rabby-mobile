@@ -80,6 +80,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "ウォレットの救済",
+      "intro": "ローカルバックアップを認証すると、保存されているシードフレーズと秘密鍵を確認できます。",
+      "noBackup": "利用できるウォレットのバックアップがありません。",
+      "currentBackup": "現在のウォレットのバックアップ",
+      "historicalBackup": "過去のウォレットのバックアップ",
+      "stagedBackup": "未確認のウォレットのバックアップ",
+      "password": "バックアップ作成時のパスワード",
+      "verifyPassword": "バックアップのパスワードを確認",
+      "verifyDevice": "デバイスで認証",
+      "verified": "項目を選択して表示します。表示された情報は第三者に共有しないでください。",
+      "noCredentials": "このバックアップにはシードフレーズやインポートした秘密鍵がありません。",
+      "seedPhrases": "シードフレーズ",
+      "privateKeys": "秘密鍵",
+      "seedPhrase": "シードフレーズ {{index}}",
+      "privateKey": "秘密鍵 {{index}}",
+      "clickToShow": "タップして表示",
+      "cancelled": "デバイス認証がキャンセルされました。",
+      "unavailable": "デバイスの認証情報が利用できないか、ウォレットで別の処理が実行中です。",
+      "invalid": "バックアップを確認できませんでした。",
+      "wrongPassword": "この認証情報ではバックアップのロックを解除できませんでした。",
+      "rateLimited": "試行回数が上限に達しました。時間をおいて再試行してください。"
+    },
     "getStart": {
       "goToHome": "ホームに移動",
       "createNewAddress": "新しいウォレットを作成",

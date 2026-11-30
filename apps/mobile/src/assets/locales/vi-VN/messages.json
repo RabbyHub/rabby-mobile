@@ -147,6 +147,29 @@
     "failed": "Thất bại"
   },
   "page": {
+    "walletRescue": {
+      "title": "Cứu hộ ví",
+      "intro": "Xác thực bản sao lưu trên thiết bị để xem cụm từ khôi phục và khóa riêng tư bên trong.",
+      "noBackup": "Không có bản sao lưu ví khả dụng.",
+      "currentBackup": "Bản sao lưu của ví hiện tại",
+      "historicalBackup": "Bản sao lưu của ví trước đây",
+      "stagedBackup": "Bản sao lưu ví chưa được xác nhận",
+      "password": "Mật khẩu tại thời điểm sao lưu",
+      "verifyPassword": "Xác minh mật khẩu bản sao lưu",
+      "verifyDevice": "Xác minh bằng thiết bị",
+      "verified": "Chọn một mục để xem. Hãy giữ kín những thông tin này.",
+      "noCredentials": "Bản sao lưu này không có cụm từ khôi phục hoặc khóa riêng tư đã nhập.",
+      "seedPhrases": "Cụm từ khôi phục",
+      "privateKeys": "Khóa riêng tư",
+      "seedPhrase": "Cụm từ khôi phục {{index}}",
+      "privateKey": "Khóa riêng tư {{index}}",
+      "clickToShow": "Nhấn để hiển thị",
+      "cancelled": "Đã hủy xác minh bằng thiết bị.",
+      "unavailable": "Thông tin xác thực của thiết bị không khả dụng hoặc ví đang xử lý tác vụ khác.",
+      "invalid": "Không thể xác minh bản sao lưu.",
+      "wrongPassword": "Thông tin xác thực không mở khóa được bản sao lưu này.",
+      "rateLimited": "Đã thử quá nhiều lần. Hãy thử lại sau."
+    },
     "transactions": {
       "explain": {
         "unknown": "Tương tác hợp đồng",

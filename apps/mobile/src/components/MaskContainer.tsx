@@ -1,7 +1,6 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useThemeStyles } from '@/hooks/theme';
 import React from 'react';
-import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { StyleProp, TouchableOpacity, ViewStyle } from 'react-native';
 import { StyleSheet } from 'react-native';
 import ShieldSVG from '@/assets/icons/address/shield-cc.svg';
 import { createGetStyles } from '@/utils/styles';

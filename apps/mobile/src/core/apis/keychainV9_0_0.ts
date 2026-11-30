@@ -70,6 +70,8 @@ export const KEYCHAIN_SOURCE_LABEL = keychainApi.KEYCHAIN_SOURCE_LABEL;
 export const makeSecureKeyChainInstance =
   keychainApi.makeSecureKeyChainInstance;
 export const requestGenericPassword = keychainApi.requestGenericPassword;
+export const authenticateForWalletRescue =
+  keychainApi.authenticateForWalletRescue;
 export const getSupportedBiometryType = keychainApi.getSupportedBiometryType;
 export const shouldRequireBiometricProofForSetup =
   keychainApi.shouldRequireBiometricProofForSetup;

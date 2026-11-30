@@ -50,13 +50,15 @@ function loadLocalStorageArchive({
     readDir: jest.fn(async (path: string) =>
       path === '/mmkv'
         ? [
-            {
-              name: 'first.mmkv',
-              path: '/mmkv/first.mmkv',
-              isFile: () => true,
-              isDirectory: () => false,
-            },
-          ]
+            'first.mmkv',
+            'mmkv.keyring.kdfBackup',
+            'mmkv.keyring.kdfBackup.crc',
+          ].map(name => ({
+            name,
+            path: `/mmkv/${name}`,
+            isFile: () => true,
+            isDirectory: () => false,
+          }))
         : [],
     ),
     isNativeZipArchiveAvailable: jest.fn(() => true),
@@ -121,5 +123,21 @@ describe('local storage archive', () => {
     );
     expect(mocks.createZipArchive).not.toHaveBeenCalled();
     expect(mocks.shareLocalFile).not.toHaveBeenCalled();
+  });
+
+  it('excludes independent KDF backup files and companions from the ZIP', async () => {
+    const { module, mocks } = loadLocalStorageArchive({
+      isNonPublicProductionEnv: true,
+    });
+    await module.shareCurrentLocalStorageArchive();
+    expect(mocks.createZipArchive).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.arrayContaining([
+        { sourcePath: '/mmkv/first.mmkv', archivePath: 'mmkv/first.mmkv' },
+      ]),
+    );
+    expect(JSON.stringify(mocks.createZipArchive.mock.calls)).not.toContain(
+      'mmkv.keyring.kdfBackup',
+    );
   });
 });

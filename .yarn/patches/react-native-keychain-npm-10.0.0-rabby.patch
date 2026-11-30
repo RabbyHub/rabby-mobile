@@ -331,7 +331,6 @@ index a4e7b3d5a20eaaeca3b7b63e8b5dab7f73cdb2eb..4d4cc94b0fe987e6fa3605125931f9cd
 +  const val STRONG_BIOMETRIC_SOURCE_UNAVAILABLE = "unavailable"
  }
 diff --git a/android/src/main/java/com/oblador/keychain/KeychainModule.kt b/android/src/main/java/com/oblador/keychain/KeychainModule.kt
-index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60ba9ed90fe 100644
 --- a/android/src/main/java/com/oblador/keychain/KeychainModule.kt
 +++ b/android/src/main/java/com/oblador/keychain/KeychainModule.kt
 @@ -1,5 +1,6 @@
@@ -349,17 +348,18 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
  import com.facebook.react.module.annotations.ReactModule
  import com.oblador.keychain.cipherStorage.CipherCache
  import com.oblador.keychain.cipherStorage.CipherStorage
-@@ -77,6 +79,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -77,6 +79,10 @@ class KeychainModule(reactContext: ReactApplicationContext) :
        const val ACCESS_CONTROL = "accessControl"
        const val ACCESS_GROUP = "accessGroup"
        const val ACCESSIBLE = "accessible"
 +      const val ANDROID_ALLOW_AUTHENTICATED_SESSION_REUSE =
 +        "androidAllowAuthenticatedSessionReuse"
++      const val ANDROID_READ_ONLY_CREDENTIALS = "androidReadOnlyCredentials"
 +      const val ANDROID_ALLOW_KEY_STORE_RECOVERY = "androidAllowKeyStoreRecovery"
        const val AUTH_PROMPT = "authenticationPrompt"
        const val AUTH_TYPE = "authenticationType"
        const val SERVICE = "service"
-@@ -190,7 +195,8 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -190,7 +196,8 @@ class KeychainModule(reactContext: ReactApplicationContext) :
            val usePasscode = getUsePasscode(accessControl) && isPasscodeAvailable
            val useBiometry =
              getUseBiometry(accessControl) && (isFingerprintAuthAvailable || isFaceAuthAvailable || isIrisAuthAvailable)
@@ -369,7 +369,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
            val result =
              encryptToResult(alias, storage, username, password, level, promptInfo)
            prefsStorage.storeEncryptedEntry(alias, result)
-@@ -257,10 +263,11 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -257,10 +264,11 @@ class KeychainModule(reactContext: ReactApplicationContext) :
            val usePasscode = getUsePasscode(accessControl) && isPasscodeAvailable
            val useBiometry =
              getUseBiometry(accessControl) && (isFingerprintAuthAvailable || isFaceAuthAvailable || isIrisAuthAvailable)
@@ -383,7 +383,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
            val credentials = Arguments.createMap()
            credentials.putString(Maps.SERVICE, alias)
            credentials.putString(Maps.USERNAME, decryptionResult.username)
-@@ -405,17 +412,38 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -405,17 +413,38 @@ class KeychainModule(reactContext: ReactApplicationContext) :
    fun getSupportedBiometryType(promise: Promise) {
      try {
        var reply: String? = null
@@ -426,7 +426,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
        promise.resolve(reply)
      } catch (e: Exception) {
        Log.e(KEYCHAIN_MODULE, e.message, e)
-@@ -426,6 +454,245 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -426,6 +455,245 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      }
    }
 
@@ -672,7 +672,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
    @ReactMethod
    fun getSecurityLevel(options: ReadableMap?, promise: Promise) {
      val accessControl = getAccessControlOrDefault(options)
-@@ -434,6 +701,22 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -434,6 +702,22 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      promise.resolve(getSecurityLevel(useBiometry, usePasscode).name)
    }
 
@@ -695,7 +695,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
    private fun addCipherStorageToMap(cipherStorage: CipherStorage) {
      cipherStorageMap[cipherStorage.getCipherStorageName()] = cipherStorage
    }
-@@ -447,14 +730,15 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -447,14 +731,15 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      alias: String,
      current: CipherStorage,
      resultSet: PrefsStorageBase.ResultSet,
@@ -713,7 +713,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
      }
 
      // The encrypted data is encrypted using an older CipherStorage, so we need to decrypt the data
-@@ -467,7 +751,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -467,7 +752,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
          )
 
      // decrypt using the older cipher storage
@@ -722,7 +722,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
      return decryptionResult
    }
 
-@@ -477,15 +761,18 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -477,15 +762,24 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      alias: String,
      storage: CipherStorage,
      resultSet: PrefsStorageBase.ResultSet,
@@ -732,6 +732,12 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
    ): DecryptionResult {
      val handler = getInteractiveHandler(storage, promptInfo)
 -    storage.decrypt(
++    val readOnly = options?.hasKey(Maps.ANDROID_READ_ONLY_CREDENTIALS) == true &&
++      options.getBoolean(Maps.ANDROID_READ_ONLY_CREDENTIALS)
++    val allowKeyStoreRecovery = !readOnly && (
++      storage.getCipherStorageName() == KnownCiphers.AES_CBC ||
++        getAndroidAllowKeyStoreRecoveryOrDefault(options)
++      )
 +    storage.decryptWithPromptPolicy(
        handler,
        alias,
@@ -740,11 +746,11 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
 -      SecurityLevel.ANY
 +      SecurityLevel.ANY,
 +      getAndroidAllowAuthenticatedSessionReuseOrDefault(options),
-+      getAndroidAllowKeyStoreRecoveryOrDefault(options)
++      allowKeyStoreRecovery
      )
      CryptoFailedException.reThrowOnError(handler.error)
      if (null == handler.decryptionResult) {
-@@ -679,6 +966,20 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -679,6 +973,20 @@ class KeychainModule(reactContext: ReactApplicationContext) :
        return storageName
      }
 
@@ -765,7 +771,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
      /** Get access control value from options or fallback to [AccessControl.NONE]. */
      @AccessControl
      private fun getAccessControlOrDefault(options: ReadableMap?): String {
-@@ -742,8 +1043,23 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -742,8 +1050,23 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      private fun getPromptInfo(
        options: ReadableMap?,
        usePasscode: Boolean,
@@ -790,7 +796,7 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
        val promptInfoOptionsMap =
          if (options != null && options.hasKey(Maps.AUTH_PROMPT)) options.getMap(Maps.AUTH_PROMPT)
          else null
-@@ -759,22 +1075,33 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -759,22 +1082,33 @@ class KeychainModule(reactContext: ReactApplicationContext) :
          promptInfoBuilder.setDescription(it)
        }
 
@@ -832,6 +838,37 @@ index 722a5ed990c2a1baa15546351d36928ec2b6d268..48e402889dd8e325e40ff99110bec60b
          promptInfoOptionsMap?.getString(AuthPromptOptions.CANCEL)?.let {
            promptInfoBuilder.setNegativeButtonText(it)
          }
+diff --git a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesCbc.kt b/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesCbc.kt
+--- a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesCbc.kt
++++ b/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesCbc.kt
+@@ -115,6 +115,18 @@
+         password: ByteArray,
+         level: SecurityLevel
+     ) {
++        decryptWithPromptPolicy(handler, alias, username, password, level, false, true)
++    }
++
++    override fun decryptWithPromptPolicy(
++        handler: ResultHandler,
++        alias: String,
++        username: ByteArray,
++        password: ByteArray,
++        level: SecurityLevel,
++        allowAuthenticatedSessionReuse: Boolean,
++        allowKeyStoreRecovery: Boolean
++    ) {
+
+         throwIfInsufficientLevel(level)
+
+@@ -122,7 +134,7 @@
+         val retries = AtomicInteger(1)
+
+         try {
+-            val key = extractGeneratedKey(safeAlias, level, retries)
++            val key = extractGeneratedKey(safeAlias, level, retries, allowKeyStoreRecovery)
+
+             val results = CipherStorage.DecryptionResult(
+                 decryptBytes(key, username), decryptBytes(key, password), getSecurityLevel(key)
 diff --git a/android/src/main/java/com/oblador/keychain/PrefsStorageBase.kt b/android/src/main/java/com/oblador/keychain/PrefsStorageBase.kt
 index d165f3ef7cc97937b9b3b9e0babc6c190fda72f8..8c1033c2281a8ca33096c5f95e1ffe0c9ef56b6d 100644
 --- a/android/src/main/java/com/oblador/keychain/PrefsStorageBase.kt

@@ -1,6 +1,6 @@
 import { stringUtils } from '@rabby-wallet/base-utils';
 
-type PersistedKeyringState = Record<string, unknown>;
+export type PersistedKeyringState = Record<string, unknown>;
 
 export type KeyringStateMigrationWriteEvent = {
   phase: 'request' | 'complete' | 'error';
@@ -11,6 +11,11 @@ export type KeyringStateMigrationWriteEvent = {
 
 export type KeyringStatePersistenceResult = {
   target: 'keyring-primary';
+};
+
+export type KeyringPrimaryWrite = {
+  originalRaw: string | undefined;
+  candidateRaw: string;
 };
 
 // MMKV 1.3.3 has an Android-only corruption path when an encrypted instance
@@ -27,6 +32,7 @@ type KeyringStateReadResult =
   | {
       status: 'valid';
       value: PersistedKeyringState;
+      raw: string;
     };
 
 export type KeyringStateStorage = {
@@ -36,6 +42,7 @@ export type KeyringStateStorage = {
   set(key: string, value: string): void;
   sync?(): void;
   reload?(): void;
+  syncAndReload?(): void;
 };
 
 type KeyringStateDiagnosticStorage = Pick<
@@ -167,7 +174,12 @@ function isPersistedKeyringState(
   return value.passwordState === undefined || isRecord(value.passwordState);
 }
 
-function readPersistedKeyringState(
+export function parseKeyringStateRecord(raw: string) {
+  const value = stringUtils.safeParseJSON(raw, { defaultValue: null });
+  return isPersistedKeyringState(value) ? value : undefined;
+}
+
+export function readKeyringStateRecord(
   storage: Pick<KeyringStateStorage, 'contains' | 'getString'>,
   key: string,
 ): KeyringStateReadResult {
@@ -190,14 +202,12 @@ function readPersistedKeyringState(
     }
   }
 
-  const parsed = stringUtils.safeParseJSON(rawValue, {
-    defaultValue: null,
-  });
-  if (!isPersistedKeyringState(parsed)) {
+  const parsed = parseKeyringStateRecord(rawValue);
+  if (!parsed) {
     return { status: 'invalid', value: null };
   }
 
-  return { status: 'valid', value: parsed };
+  return { status: 'valid', value: parsed, raw: rawValue };
 }
 
 /**
@@ -304,7 +314,7 @@ export function hasValidPersistedKeyringState(
   storage: Pick<KeyringStateStorage, 'contains' | 'getString'>,
   key: string,
 ) {
-  return readPersistedKeyringState(storage, key).status === 'valid';
+  return readKeyringStateRecord(storage, key).status === 'valid';
 }
 
 type KeyringStateSource = KeyringStateMigrationWriteEvent['source'];
@@ -313,12 +323,22 @@ function serializePersistedKeyringState(value: PersistedKeyringState) {
   return JSON.stringify(value);
 }
 
-function flushAndReloadStorage(storage: KeyringStateStorage) {
+export function flushAndReloadStorage(
+  storage: KeyringStateStorage,
+  durable = false,
+) {
+  if (durable && storage.syncAndReload) {
+    storage.syncAndReload();
+    return;
+  }
   storage.sync?.();
   storage.reload?.();
 }
 
-function ensureKeyringMMKVGuard(storage: KeyringStateStorage) {
+export function ensureKeyringMMKVGuard(
+  storage: KeyringStateStorage,
+  durable = false,
+) {
   const currentValue = storage.getString(KEYRING_MMKV_GUARD_KEY);
   if (currentValue === KEYRING_MMKV_GUARD_VALUE) {
     return;
@@ -335,7 +355,7 @@ function ensureKeyringMMKVGuard(storage: KeyringStateStorage) {
   }
 
   storage.set(KEYRING_MMKV_GUARD_KEY, KEYRING_MMKV_GUARD_VALUE);
-  flushAndReloadStorage(storage);
+  flushAndReloadStorage(storage, durable);
 
   if (storage.getString(KEYRING_MMKV_GUARD_KEY) !== KEYRING_MMKV_GUARD_VALUE) {
     throw new Error('Keyring MMKV guard persistence verification failed.');
@@ -351,26 +371,26 @@ function writePersistedKeyringStateAndVerify({
   storage,
   key,
   value,
+  raw = serializePersistedKeyringState(value),
   ensureMMKVGuard = false,
+  durable = false,
 }: {
   storage: KeyringStateStorage;
   key: string;
   value: PersistedKeyringState;
+  raw?: string;
   ensureMMKVGuard?: boolean;
+  durable?: boolean;
 }) {
   if (ensureMMKVGuard) {
-    ensureKeyringMMKVGuard(storage);
+    ensureKeyringMMKVGuard(storage, durable);
   }
 
-  const serializedValue = serializePersistedKeyringState(value);
-  storage.set(key, serializedValue);
-  flushAndReloadStorage(storage);
+  storage.set(key, raw);
+  flushAndReloadStorage(storage, durable);
 
-  const verified = readPersistedKeyringState(storage, key);
-  if (
-    verified.status !== 'valid' ||
-    serializePersistedKeyringState(verified.value) !== serializedValue
-  ) {
+  const verified = readKeyringStateRecord(storage, key);
+  if (verified.status !== 'valid' || verified.raw !== raw) {
     throw new Error('Keyring state persistence verification failed.');
   }
 }
@@ -403,18 +423,31 @@ export function persistKeyringState({
   keyringStorage,
   checkpointStorage,
   value,
+  expectedPrimaryRaw,
+  mergeWithPrimary,
+  onPreparePrimaryWrite,
 }: {
   key: string;
   keyringStorage: KeyringStateStorage;
   checkpointStorage: KeyringStateStorage;
   value: PersistedKeyringState;
+  expectedPrimaryRaw?: string;
+  mergeWithPrimary?: (primary: PersistedKeyringState) => PersistedKeyringState;
+  onPreparePrimaryWrite?: (write: KeyringPrimaryWrite) => void;
 }): KeyringStatePersistenceResult {
   if (!isPersistedKeyringState(value)) {
     throw new Error('Refusing to persist an invalid keyring state shape.');
   }
 
-  const primary = readPersistedKeyringState(keyringStorage, key);
-  const checkpoint = readPersistedKeyringState(checkpointStorage, key);
+  const primary = readKeyringStateRecord(keyringStorage, key);
+  const checkpoint = readKeyringStateRecord(checkpointStorage, key);
+
+  if (
+    expectedPrimaryRaw !== undefined &&
+    (primary.status !== 'valid' || primary.raw !== expectedPrimaryRaw)
+  ) {
+    throw new Error('Keyring primary changed before writing.');
+  }
 
   if (checkpoint.status === 'invalid') {
     throw new Error(
@@ -426,21 +459,35 @@ export function persistKeyringState({
     throw new Error('Refusing to overwrite an invalid keyring primary file.');
   }
 
+  const next =
+    primary.status === 'valid'
+      ? mergeWithPrimary?.(primary.value) ?? value
+      : value;
+  const raw = serializePersistedKeyringState(next);
+  onPreparePrimaryWrite?.({
+    originalRaw: primary.status === 'valid' ? primary.raw : undefined,
+    candidateRaw: raw,
+  });
+
   if (primary.status === 'valid') {
     // Keep the last verified primary generation before applying the new state.
     writePersistedKeyringStateAndVerify({
       storage: checkpointStorage,
       key,
       value: primary.value,
+      raw: primary.raw,
       ensureMMKVGuard: true,
+      durable: expectedPrimaryRaw !== undefined,
     });
     // Do not advance the checkpoint after a failed primary verification: it
     // is the last known-good primary generation used for restart recovery.
     writePersistedKeyringStateAndVerify({
       storage: keyringStorage,
       key,
-      value,
+      value: next,
+      raw,
       ensureMMKVGuard: true,
+      durable: expectedPrimaryRaw !== undefined,
     });
     return { target: 'keyring-primary' };
   }
@@ -452,18 +499,21 @@ export function persistKeyringState({
       storage: keyringStorage,
       key,
       value: checkpoint.value,
+      raw: checkpoint.raw,
       ensureMMKVGuard: true,
     });
     writePersistedKeyringStateAndVerify({
       storage: checkpointStorage,
       key,
       value: checkpoint.value,
+      raw: checkpoint.raw,
       ensureMMKVGuard: true,
     });
     writePersistedKeyringStateAndVerify({
       storage: keyringStorage,
       key,
-      value,
+      value: next,
+      raw,
       ensureMMKVGuard: true,
     });
     return { target: 'keyring-primary' };
@@ -474,13 +524,15 @@ export function persistKeyringState({
   writePersistedKeyringStateAndVerify({
     storage: keyringStorage,
     key,
-    value,
+    value: next,
+    raw,
     ensureMMKVGuard: true,
   });
   writePersistedKeyringStateAndVerify({
     storage: checkpointStorage,
     key,
-    value,
+    value: next,
+    raw,
     ensureMMKVGuard: true,
   });
   return { target: 'keyring-primary' };
@@ -499,9 +551,9 @@ export function normalizePersistedKeyringState({
   legacyStorage: KeyringStateStorage;
   onKeyringStateWrite?(event: KeyringStateMigrationWriteEvent): void;
 }) {
-  const legacy = readPersistedKeyringState(legacyStorage, key);
-  const checkpoint = readPersistedKeyringState(checkpointStorage, key);
-  const keyring = readPersistedKeyringState(keyringStorage, key);
+  const legacy = readKeyringStateRecord(legacyStorage, key);
+  const checkpoint = readKeyringStateRecord(checkpointStorage, key);
+  const keyring = readKeyringStateRecord(keyringStorage, key);
 
   if (keyring.status === 'valid') {
     let persistenceBlocked = false;
@@ -512,6 +564,7 @@ export function normalizePersistedKeyringState({
           storage: checkpointStorage,
           key,
           value: keyring.value,
+          raw: keyring.raw,
           ensureMMKVGuard: true,
         });
       } catch {
@@ -566,6 +619,7 @@ export function normalizePersistedKeyringState({
           storage: checkpointStorage,
           key,
           value: candidate.state.value,
+          raw: candidate.state.raw,
           ensureMMKVGuard: true,
         });
       }
@@ -573,6 +627,7 @@ export function normalizePersistedKeyringState({
         storage: keyringStorage,
         key,
         value: candidate.state.value,
+        raw: candidate.state.raw,
         ensureMMKVGuard: true,
       });
       onKeyringStateWrite?.({ phase: 'complete', ...writeEvent });

@@ -1,9 +1,12 @@
 import Aes from 'react-native-aes-crypto';
+import { Platform } from 'react-native';
+import { pbkdf2 as quickPbkdf2 } from 'react-native-quick-crypto';
 import RNEncryptor, {
   DERIVATION_OPTIONS_OWASP2023,
   KDF_VERSION_ORIGINAL,
   KDF_VERSION_PBKDF2_600000,
   LEGACY_DERIVATION_OPTIONS,
+  getPayloadKdfVersion,
   type KeyDerivationOptions,
 } from './encryptor';
 
@@ -56,6 +59,11 @@ jest.mock('react-native-aes-crypto', () => {
       },
     ),
   };
+});
+
+jest.mock('react-native-quick-crypto', () => {
+  const crypto: typeof import('node:crypto') = require('node:crypto');
+  return { pbkdf2: jest.fn(crypto.pbkdf2) };
 });
 
 const password = 'test-only password 🔐';
@@ -129,6 +137,108 @@ const invalidLegacyMetadata = [
   { algorithm: 'PBKDF2', params: { iterations: 600001 } },
   { algorithm: 'PBKDF2', params: { iterations: Number.MAX_SAFE_INTEGER } },
 ];
+
+describe('RNEncryptor Android PBKDF2', () => {
+  let originalPlatform: typeof Platform.OS;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    originalPlatform = Platform.OS;
+    Platform.OS = 'android';
+  });
+
+  afterEach(() => {
+    Platform.OS = originalPlatform;
+  });
+
+  it('uses Java for 5k and async QuickCrypto for 600k with the same Unicode vector', async () => {
+    for (const fixture of fixtures) {
+      const detail = await new RNEncryptor().decryptWithDetail(
+        password,
+        JSON.stringify(fixture.encrypted),
+      );
+      expect(detail.vault).toEqual(vault);
+      expect(JSON.parse(detail.exportedKeyString).key).toBe(fixture.key);
+    }
+
+    expect(Aes.pbkdf2).toHaveBeenCalledTimes(1);
+    expect(Aes.pbkdf2).toHaveBeenCalledWith(
+      password,
+      salt,
+      5000,
+      256,
+      'sha256',
+    );
+    expect(quickPbkdf2).toHaveBeenCalledTimes(1);
+    expect(quickPbkdf2).toHaveBeenCalledWith(
+      password,
+      salt,
+      600000,
+      32,
+      'sha256',
+      expect.any(Function),
+    );
+  });
+
+  it.each(['throws on native loading', 'reports a callback error'])(
+    'falls back to Java at 600k when QuickCrypto %s',
+    async failure => {
+      jest.mocked(quickPbkdf2).mockImplementationOnce((...args) => {
+        const error = new Error('Native crypto unavailable');
+        if (failure === 'throws on native loading') {
+          throw error;
+        }
+        args[5](error);
+      });
+      const onDerivationDiagnostic = jest.fn();
+
+      await expect(
+        new RNEncryptor({ onDerivationDiagnostic }).decrypt(
+          password,
+          JSON.stringify(fixtures[1].encrypted),
+        ),
+      ).resolves.toEqual(vault);
+      expect(Aes.pbkdf2).toHaveBeenCalledWith(
+        password,
+        salt,
+        600000,
+        256,
+        'sha256',
+      );
+      expect(
+        onDerivationDiagnostic.mock.calls.map(([data]) => [
+          data.backend,
+          data.outcome,
+        ]),
+      ).toEqual([
+        ['quick-crypto', 'failure'],
+        ['aes', 'success'],
+      ]);
+    },
+  );
+
+  it('rejects conflicting metadata before either backend or cached keys can be used', async () => {
+    const encrypted = JSON.stringify({
+      ...fixtures[1].encrypted,
+      keyMetadata: legacyMetadata,
+    });
+    const encryptor = new RNEncryptor();
+
+    expect(() => getPayloadKdfVersion(encrypted)).toThrow('Conflicting');
+    await expect(encryptor.decrypt(password, encrypted)).rejects.toThrow(
+      'Conflicting',
+    );
+    await expect(
+      encryptor.decryptWithExportedKey(
+        encrypted,
+        JSON.stringify(exportedFixture(fixtures[1])),
+      ),
+    ).rejects.toThrow('Conflicting');
+    expect(Aes.pbkdf2).not.toHaveBeenCalled();
+    expect(quickPbkdf2).not.toHaveBeenCalled();
+    expect(Aes.decrypt).not.toHaveBeenCalled();
+  });
+});
 
 function exportedFixture(fixture: (typeof fixtures)[number]) {
   return {
