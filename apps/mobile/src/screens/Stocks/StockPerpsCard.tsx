@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { perpsStore, usePerpsStore } from '@/hooks/perps/usePerpsStore';
@@ -59,14 +59,21 @@ export function StockPerpsCard({
     <Pressable
       accessibilityRole="button"
       onPress={() => onTrade(pair.pair_id, startIntent())}>
-      <LinearGradient
-        colors={[c['perps-card-start'], c['perps-card-end']]}
+      <View
         style={{
           paddingHorizontal: 12,
           paddingVertical: 16,
           borderRadius: 12,
+          overflow: 'hidden',
           gap: 14,
         }}>
+        {/* Keep padding on a Fabric View: the iOS legacy gradient is inset
+            to its content frame and cannot also own the content layout. */}
+        <LinearGradient
+          pointerEvents="none"
+          colors={[c['perps-card-start'], c['perps-card-end']]}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
           <Mark width={16} height={16} color={c['perps-accent']} />
           <StockText
@@ -142,7 +149,7 @@ export function StockPerpsCard({
             <Chevron width={20} height={20} color={c['perps-accent']} />
           </View>
         </View>
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }

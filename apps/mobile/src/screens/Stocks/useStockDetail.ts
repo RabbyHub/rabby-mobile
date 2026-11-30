@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { stockApi } from '@/core/apis/stocks';
 import { detailPoints } from './chartData';
+import { useStockKline } from './useStockKline';
 import {
   useStockQuote,
   useStockResource,
@@ -14,18 +15,14 @@ export function useStockDetail(
   book: QuoteStore,
   active: boolean,
   session: Session,
+  sessionKey: string = session,
 ) {
   const detail = useStockResource(
     'detail:' + symbol + ':' + session,
     active,
     () => stockApi.detail(symbol),
   );
-  const line = useStockResource(
-    symbol + ':' + range + ':' + session,
-    active,
-    () => stockApi.kline(symbol, range),
-    data => (data.is_live && range === '1d' ? 120000 : 0),
-  );
+  const line = useStockKline(symbol, range, sessionKey, active);
   const quote = useStockQuote(
     book,
     symbol,
@@ -36,7 +33,9 @@ export function useStockDetail(
   const lastBucket = useRef<string | null>(null);
   useEffect(() => {
     if (
+      !active ||
       session !== 'regular' ||
+      candle?.range !== range ||
       !candle?.is_live ||
       !quote?.updated_at ||
       !candle.points.length
@@ -56,7 +55,7 @@ export function useStockDetail(
       lastBucket.current = bucketKey;
       refreshLine();
     }
-  }, [candle, refreshLine, symbol, range, session, quote?.updated_at]);
+  }, [active, candle, refreshLine, symbol, range, session, quote?.updated_at]);
   const points = useMemo(
     () =>
       line.data

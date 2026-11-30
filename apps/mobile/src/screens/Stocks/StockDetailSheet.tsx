@@ -18,6 +18,7 @@ export function StockDetailSheet({
   session,
   onTrade,
   settled,
+  sessionKey,
 }: {
   selection: StockSelection;
   select: (selection: StockSelection) => void;
@@ -26,6 +27,7 @@ export function StockDetailSheet({
   session: Session;
   onTrade: (id: string, cancelIntent: () => void) => void;
   settled: boolean;
+  sessionKey?: string;
 }) {
   const { symbol, range } = selection;
   const { t } = useTranslation(),
@@ -35,6 +37,7 @@ export function StockDetailSheet({
     book,
     active,
     session,
+    sessionKey,
   );
   return (
     <>
@@ -91,10 +94,10 @@ export function StockDetailSheet({
         )}
         {line.data ? (
           <StockChart
-            key={symbol + range}
+            inspectionKey={symbol + ':' + line.data.range}
             points={points}
             live={session === 'regular' && line.data.is_live}
-            range={range}
+            range={line.data.range}
             reference={
               line.data.prev_close === null
                 ? undefined
@@ -123,12 +126,18 @@ export function StockDetailSheet({
             )}
           </View>
         )}
+        {line.data && line.error && (
+          <StockText onPress={line.retry}>{t('page.stocks.retry')}</StockText>
+        )}
         <View style={{ flexDirection: 'row' }}>
           {periods.map(value => (
             <Pressable
               key={value}
               accessibilityRole="tab"
-              accessibilityState={{ selected: value === range }}
+              accessibilityState={{
+                selected: value === (line.data?.range ?? range),
+                busy: line.pending && value === range,
+              }}
               onPress={() => select({ ...selection, range: value })}
               style={{
                 height: 24,
@@ -137,12 +146,16 @@ export function StockDetailSheet({
                 justifyContent: 'center',
                 borderRadius: 5,
                 backgroundColor:
-                  value === range ? c['neutral-bg-5'] : undefined,
+                  value === (line.data?.range ?? range)
+                    ? c['neutral-bg-5']
+                    : undefined,
               }}>
               <StockText
                 size={12}
                 height={16}
-                weight={value === range ? 'bold' : 'medium'}>
+                weight={
+                  value === (line.data?.range ?? range) ? 'bold' : 'medium'
+                }>
                 {value === '1w' ? '7D' : value.toUpperCase()}
               </StockText>
             </Pressable>
