@@ -7,7 +7,7 @@ import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { openapi } from '@/core/request';
 import { useTokenPair } from '../Swap/hooks/token';
-import type { TDexQuoteData } from '../Swap/hooks/quote';
+import { useQuoteMethods, type TDexQuoteData } from '../Swap/hooks/quote';
 import {
   getSwapQuoteListLength,
   requestSwapTokenRefresh,
@@ -294,6 +294,54 @@ describe('Swap tab form reset', () => {
       fetch.mockImplementation(original);
       saved.mockRestore();
     }
+  });
+
+  it('publishes updated token labels and logos at the same price and balance', async () => {
+    const { result } = setup();
+    await settle();
+    const updated = {
+      ...mockFromToken,
+      optimized_symbol: 'New label',
+      logo_url: 'updated.png',
+    };
+    jest.mocked(openapi.getToken).mockResolvedValueOnce(updated);
+    act(() => requestSwapTokenRefresh());
+    await settle();
+    expect(result.current.payToken).toMatchObject(updated);
+  });
+
+  it('quotes the last typed amount after a single 300 ms debounce', async () => {
+    const { result } = setup();
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+    jest.mocked(getAllQuotes).mockClear();
+    act(() => result.current.handleAmountChange('1'));
+    act(() => jest.advanceTimersByTime(150));
+    act(() => result.current.handleAmountChange('12'));
+    act(() => jest.advanceTimersByTime(299));
+    expect(getAllQuotes).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(getAllQuotes).toHaveBeenCalledTimes(1);
+    expect(getAllQuotes).toHaveBeenCalledWith(
+      expect.objectContaining({ payAmount: '12' }),
+    );
+  });
+
+  it('refreshes the slippage recommendation with an automatic quote', async () => {
+    const { result } = setup();
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    await settle();
+    const { validSlippage } = renderHook(useQuoteMethods).result.current;
+    const next = { is_valid: false, suggest_slippage: 0.007 };
+    jest.mocked(validSlippage).mockResolvedValueOnce(next);
+    const deadline = result.current.quoteRefreshCountdown!.deadline;
+    await act(async () => jest.advanceTimersByTime(deadline - Date.now()));
+    await settle();
+    expect(result.current.slippageValidInfo).toEqual(next);
   });
 
   it('observes market close and reopen when other token fields stay the same', async () => {
@@ -920,6 +968,53 @@ describe('Bridge tab form reset', () => {
       expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
     },
   );
+
+  it('quotes the typed Bridge amount after one debounce', async () => {
+    mockBridgeAggregators.push({ id: 'aggregator' });
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('12'));
+    act(() => jest.advanceTimersByTime(299));
+    expect(getBridgeQuotes).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(getBridgeQuotes).toHaveBeenCalledTimes(1);
+    expect(
+      jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
+    ).toBe('12000000000000000000');
+  });
+
+  it('keeps polling after picking a fresh route while the old one is loading', async () => {
+    mockBridgeAggregators.push({ id: 'a' }, { id: 'b' });
+    const a = bridgeRoute('a', 2000);
+    const b = bridgeRoute('b', 1900);
+    const quotes = jest.mocked(getBridgeQuotes);
+    quotes.mockResolvedValueOnce([a]).mockResolvedValueOnce([b]);
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    act(() =>
+      result.current.setSelectedBridgeQuote({ ...a, manualClick: true }),
+    );
+
+    const slowA = delayedResult([a]);
+    const nextB = bridgeRoute('b', 1901);
+    quotes.mockReturnValueOnce(slowA.promise).mockResolvedValueOnce([nextB]);
+    const deadline = result.current.quoteRefreshCountdown!.deadline;
+    await act(async () => jest.advanceTimersByTime(deadline - Date.now()));
+    await settle();
+    await settle();
+    act(() =>
+      result.current.setSelectedBridgeQuote({ ...nextB, manualClick: true }),
+    );
+    await act(async () => slowA.finish());
+    expect(result.current.selectedBridgeQuote?.bridge_id).toBe('b');
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+    await act(async () => jest.advanceTimersByTime(30_000));
+    await settle();
+    expect(quotes).toHaveBeenCalledTimes(6);
+  });
 
   it('keeps a manual route current until that route is removed', async () => {
     const { result } = setup();

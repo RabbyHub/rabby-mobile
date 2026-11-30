@@ -2,7 +2,9 @@ import { CHAINS, CHAINS_ENUM } from '@debank/common';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { WrapTokenAddressMap } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
-import { useAtomValue } from 'jotai';
+import { useAtom } from 'jotai';
+import { useMemoizedFn } from 'ahooks';
+import isEqual from 'lodash/isEqual';
 import {
   useCallback,
   useEffect,
@@ -56,7 +58,10 @@ import { useSyncMaxAmount } from '@/screens/SwapBridge/hooks/useSyncMaxAmount';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
 import { RequestRateLimiter } from './rateLimit';
-import { hasPendingSwapAmountInput } from '@/screens/SwapBridge/state/swapFormStore';
+import {
+  getQuoteRequestDelay,
+  hasPendingSwapAmountInput,
+} from '@/screens/SwapBridge/state/swapFormStore';
 import { resolveSwapChainTokens } from './swapChainTokens';
 import {
   swapFormStore,
@@ -69,7 +74,6 @@ import {
 import {
   applySwapQuoteProvider,
   beginSwapQuoteCycle,
-  cancelSwapQuotePendingWork,
   claimSwapQuoteSession,
   clearSwapQuoteList,
   clearSwapQuoteSession,
@@ -77,16 +81,11 @@ import {
   getSwapQuoteFetchId,
   isSwapQuoteRefreshEnabled,
   markSwapQuoteCycleIdle,
-  cancelSwapQuoteRequest,
   pushSwapQuoteUpdate,
   scheduleSwapQuoteRequest,
-  setSwapQuoteFetchRunner,
-  resetSwapQuoteListOnInactive,
   setSwapQuoteSelectionContext,
   useSwapQuoteActiveProvider,
-  requestSwapQuoteRefresh,
   requestSwapTokenRefresh,
-  setSwapQuoteCycleRunner,
   subscribeSwapTokenRefresh,
   useSwapQuoteBestDex,
   useSwapQuoteLoading,
@@ -102,19 +101,6 @@ export const enableInsufficientQuote = true;
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
 
 const { isSameAddress } = addressUtils;
-
-const isSameTokenSnapshot = (prev?: TokenItem, next?: TokenItem) =>
-  !!prev &&
-  !!next &&
-  prev.id === next.id &&
-  prev.chain === next.chain &&
-  prev.symbol === next.symbol &&
-  prev.decimals === next.decimals &&
-  prev.price === next.price &&
-  prev.amount === next.amount &&
-  prev.raw_amount_hex_str === next.raw_amount_hex_str &&
-  prev.market_status === next.market_status &&
-  prev.low_credit_score === next.low_credit_score;
 
 const useTokenInfo = ({
   userAddress,
@@ -154,9 +140,7 @@ const useTokenInfo = ({
         // The periodic refresh usually returns an identical snapshot; keeping
         // the previous object identity avoids re-rendering the swap screen for
         // unchanged token data.
-        setToken(prev =>
-          isSameTokenSnapshot(prev, next) ? prev : (next as TokenItem),
-        );
+        setToken(prev => (isEqual(prev, next) ? prev : next));
         setLoadedBalanceKey(balanceKey);
       })
       .catch(error => {
@@ -219,7 +203,7 @@ export const useTokenPair = ({
   const swapService = useSwapService();
   const userAddress = account?.address;
 
-  const refreshId = useAtomValue(refreshIdAtom);
+  const [refreshId, refreshQuotes] = useAtom(refreshIdAtom);
 
   const [quotesListVisible, setQuotesListVisible] = useState(false);
 
@@ -295,7 +279,7 @@ export const useTokenPair = ({
   const [quoteRateLimiter] = useState(() => new RequestRateLimiter(30_000, 10));
   const quoteRateLimitedRef = useRef(false);
   const missedRefreshWhileDraggingRef = useRef(false);
-  const runQuoteCycleRef = useRef<() => void>(() => undefined);
+  const previousQuoteAmountRef = useRef(payAmount);
 
   const clearExpiredTimer = useCallback(() => {
     clearQuoteRefreshSession();
@@ -311,10 +295,14 @@ export const useTokenPair = ({
           paused: false,
         }),
       onFire: () => {
-        requestSwapQuoteRefresh();
+        if (swapFormStore.getState().isDragging) {
+          missedRefreshWhileDraggingRef.current = true;
+        } else {
+          refreshQuotes(null);
+        }
       },
     });
-  }, []);
+  }, [refreshQuotes]);
 
   const setAutoQuoteRefreshPaused = useCallback((paused: boolean) => {
     if (autoQuoteRefreshPausedRef.current === paused) {
@@ -718,104 +706,84 @@ export const useTokenPair = ({
 
   // Keep debounce and in-flight bookkeeping in the session, and rate limiting
   // local to the page so a new visit starts with a fresh limit.
-  const quoteFetchRunner = useCallback(
-    async (currentFetchId: number) => {
-      if (!canRunQuoteRequest || swapFormStore.getState().isDragging) {
-        if (canRunQuoteRequest && swapFormStore.getState().isDragging) {
-          missedRefreshWhileDraggingRef.current = true;
-        }
-        markSwapQuoteCycleIdle(currentFetchId);
-        return;
+  const quoteFetchRunner = useMemoizedFn(async (currentFetchId: number) => {
+    if (!canRunQuoteRequest || swapFormStore.getState().isDragging) {
+      if (canRunQuoteRequest && swapFormStore.getState().isDragging) {
+        missedRefreshWhileDraggingRef.current = true;
       }
-
-      quoteRateLimitedRef.current = quoteRateLimiter.checkRateLimit();
-      requestSwapTokenRefresh();
-
-      let realSlippage = slippage;
-      if (autoSlippage) {
-        try {
-          const suggestSlippage = await openapi.suggestSlippage({
-            chain_id: findChainByEnum(chain)!.serverId,
-            slippage: Number(slippage || '0.1') / 100 + '',
-            from_token_id: payToken.id,
-            to_token_id: receiveToken.id,
-            from_token_amount: payAmount,
-          });
-
-          console.debug('suggest_slippage', {
-            suggestSlippage,
-            current: slippage || '0.1',
-          });
-
-          realSlippage = suggestSlippage.suggest_slippage
-            ? new BigNumber(suggestSlippage.suggest_slippage)
-                .times(100)
-                .toFixed()
-            : slippage || '0.1';
-          if (currentFetchId === getSwapQuoteFetchId()) {
-            setAutoSuggestSlippage(realSlippage);
-          }
-        } catch (error) {
-          console.log('suggest_slippage error', error);
-        }
-      }
-
-      try {
-        await getAllQuotes({
-          userAddress,
-          payToken,
-          receiveToken,
-          slippage: realSlippage || '0.1',
-          chain,
-          payAmount,
-          fee: feeRate,
-          setQuote: quote => pushSwapQuoteUpdate(currentFetchId, quote),
-          onFinishedQuote: () => undefined,
-          inSufficient,
-          account,
-        });
-      } catch (error) {
-        console.error('quotesError', error);
-      } finally {
-        // wait for progress animation finish
-        setTimeout(() => {
-          finishSwapQuoteCycle(currentFetchId);
-        }, 300);
-      }
-    },
-    [
-      account,
-      autoSlippage,
-      canRunQuoteRequest,
-      chain,
-      feeRate,
-      getAllQuotes,
-      inSufficient,
-      payAmount,
-      payToken,
-      quoteRateLimiter,
-      receiveToken,
-      slippage,
-      userAddress,
-    ],
-  );
-
-  useEffect(() => {
-    if (!active) {
+      markSwapQuoteCycleIdle(currentFetchId);
       return;
     }
-    return setSwapQuoteFetchRunner(quoteFetchRunner);
-  }, [active, quoteFetchRunner]);
 
-  const runQuoteCycle = useCallback(() => {
+    quoteRateLimitedRef.current = quoteRateLimiter.checkRateLimit();
+    requestSwapTokenRefresh();
+
+    let realSlippage = slippage;
+    if (autoSlippage) {
+      try {
+        const suggestSlippage = await openapi.suggestSlippage({
+          chain_id: findChainByEnum(chain)!.serverId,
+          slippage: Number(slippage || '0.1') / 100 + '',
+          from_token_id: payToken.id,
+          to_token_id: receiveToken.id,
+          from_token_amount: payAmount,
+        });
+
+        console.debug('suggest_slippage', {
+          suggestSlippage,
+          current: slippage || '0.1',
+        });
+
+        realSlippage = suggestSlippage.suggest_slippage
+          ? new BigNumber(suggestSlippage.suggest_slippage).times(100).toFixed()
+          : slippage || '0.1';
+        if (currentFetchId === getSwapQuoteFetchId()) {
+          setAutoSuggestSlippage(realSlippage);
+        }
+      } catch (error) {
+        console.log('suggest_slippage error', error);
+      }
+    }
+
+    try {
+      await getAllQuotes({
+        userAddress,
+        payToken,
+        receiveToken,
+        slippage: realSlippage || '0.1',
+        chain,
+        payAmount,
+        fee: feeRate,
+        setQuote: quote => pushSwapQuoteUpdate(currentFetchId, quote),
+        onFinishedQuote: () => undefined,
+        inSufficient,
+        account,
+      });
+    } catch (error) {
+      console.error('quotesError', error);
+    } finally {
+      // wait for progress animation finish
+      setTimeout(() => {
+        finishSwapQuoteCycle(currentFetchId);
+      }, 300);
+    }
+  });
+
+  useLayoutEffect(() => {
+    const form = swapFormStore.getState();
+    const delay = getQuoteRequestDelay(
+      form,
+      previousQuoteAmountRef.current,
+      quoteRateLimitedRef.current ? 5000 : undefined,
+    );
+    previousQuoteAmountRef.current = payAmount;
     if (!active) {
       missedRefreshWhileDraggingRef.current = false;
-      resetSwapQuoteListOnInactive();
       return;
     }
     // A drag only changes the draft; the committed amount (and therefore the
     // quote cycle) starts once when the drag ends.
-    if (swapFormStore.getState().isDragging) {
+    if (form.isDragging) {
       missedRefreshWhileDraggingRef.current = true;
       return;
     }
@@ -825,41 +793,17 @@ export const useTokenPair = ({
       scheduleSwapQuoteRequest(
         requestId,
         scheduleQuoteRefresh,
-        quoteRateLimitedRef.current,
+        quoteFetchRunner,
+        delay,
       );
     } else {
       markSwapQuoteCycleIdle(requestId);
     }
-  }, [active, canRunQuoteRequest, scheduleQuoteRefresh]);
-
-  runQuoteCycleRef.current = runQuoteCycle;
-
-  useEffect(() => {
-    return swapFormStore.subscribe((state, prev) => {
-      if (
-        prev.isDragging &&
-        !state.isDragging &&
-        missedRefreshWhileDraggingRef.current
-      ) {
-        missedRefreshWhileDraggingRef.current = false;
-        if (state.committed && state.committed === prev.committed) {
-          runQuoteCycleRef.current();
-        }
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    return setSwapQuoteCycleRunner(runQuoteCycle);
-  }, [active, runQuoteCycle]);
-
-  useLayoutEffect(() => {
-    runQuoteCycle();
   }, [
-    runQuoteCycle,
+    active,
+    canRunQuoteRequest,
+    scheduleQuoteRefresh,
+    quoteFetchRunner,
     refreshId,
     canRequestQuote,
     userAddress,
@@ -871,6 +815,24 @@ export const useTokenPair = ({
     slippage,
     autoSlippage,
   ]);
+
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    return swapFormStore.subscribe((state, prev) => {
+      if (
+        prev.isDragging &&
+        !state.isDragging &&
+        missedRefreshWhileDraggingRef.current
+      ) {
+        missedRefreshWhileDraggingRef.current = false;
+        if (state.committed && state.committed === prev.committed) {
+          refreshQuotes(null);
+        }
+      }
+    });
+  }, [active, refreshQuotes]);
 
   const canUpdateActiveProvider = canRunQuoteRequest;
 

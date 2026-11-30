@@ -7,7 +7,13 @@ import { useSwapQuotePrebuild } from './useSwapQuotePrebuild';
 
 function setup() {
   const requestId = beginSwapQuoteCycle(true);
-  const build = jest.fn();
+  let builtKey = '';
+  const clearBuild = () => {
+    builtKey = '';
+  };
+  const build = jest.fn((key: string) => {
+    builtKey = key;
+  });
   const initialProps = { key: 'A', enabled: true, manual: false };
   const hook = renderHook(
     ({ key, enabled, manual }: typeof initialProps) =>
@@ -17,12 +23,13 @@ function setup() {
         manual,
         build,
         isPaused: () => false,
-        onCycleStart: jest.fn(),
-        onSchedule: jest.fn(),
+        hasBuildForKey: currentKey => currentKey === builtKey,
+        onCycleStart: clearBuild,
+        onSchedule: clearBuild,
       }),
     { initialProps },
   );
-  return { ...hook, build, requestId };
+  return { ...hook, build, clearBuild, requestId };
 }
 
 beforeEach(() => jest.useFakeTimers());
@@ -60,6 +67,17 @@ it('uses the final winner when the displayed route changes before the timer fire
   rerender({ key: 'B', enabled: true, manual: false });
   act(() => jest.advanceTimersByTime(1000));
   expect(build.mock.calls).toEqual([['B']]);
+});
+
+it('rebuilds when editing clears the transactions and the original quote returns', () => {
+  const { build, clearBuild, requestId, rerender } = setup();
+  act(() => finishSwapQuoteCycle(requestId));
+  act(() => jest.advanceTimersByTime(500));
+  rerender({ key: '', enabled: false, manual: false });
+  clearBuild();
+  rerender({ key: 'A', enabled: true, manual: false });
+  act(() => jest.advanceTimersByTime(500));
+  expect(build.mock.calls).toEqual([['A'], ['A']]);
 });
 
 it('discards a pending build on a new round or when the page leaves', () => {

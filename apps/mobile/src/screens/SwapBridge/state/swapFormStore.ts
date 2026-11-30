@@ -48,6 +48,17 @@ export function hasPendingSwapAmountInput(state: SwapFormState) {
 
 const INPUT_COMMIT_DELAY_MS = 300;
 
+// A newly committed keyboard edit has already waited for the input debounce.
+export function getQuoteRequestDelay(
+  form: SwapFormState,
+  previousAmount: string,
+  delay = INPUT_COMMIT_DELAY_MS,
+) {
+  return form.source === 'input' && form.committed !== previousAmount
+    ? Math.max(0, delay - INPUT_COMMIT_DELAY_MS)
+    : delay;
+}
+
 export function createSwapFormStore(
   control: { value: number } = swapAmountControl,
 ) {

@@ -1026,6 +1026,9 @@ const Swap = ({
       activeProviderCanAutoPreExec,
     manual: activeProviderIsManualQuote,
     isPaused: shouldPauseMiniSignerEffects,
+    hasBuildForKey: key =>
+      (builtSwapTxsKeyRef.current === key && !!txs?.length) ||
+      runBuildSwapTxsKeyRef.current === key,
     onCycleStart: clearSwapBuildCache,
     onSchedule: () => {
       clearSwapBuildCache();

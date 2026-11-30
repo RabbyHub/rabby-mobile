@@ -39,6 +39,7 @@ import BigNumber from 'bignumber.js';
 import { bridgeAmountControl } from '../state/bridgeAmountControl';
 import { useBridgeSlippage } from './slippage';
 import { areQuoteAmountsEqual } from '@/screens/SwapBridge/state/quoteAmount';
+import { getQuoteRequestDelay } from '@/screens/SwapBridge/state/swapFormStore';
 import { isNaN } from 'lodash';
 import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
 import { useAggregatorsList, useBridgeSupportedChains } from './atom';
@@ -520,6 +521,9 @@ export const useBridge = (
             cycleId: entry.loading ? undefined : fetchIdRef.current,
           };
           setOriSelectedBridgeQuote({ ...entry, manualClick: true });
+          if (!entry.loading && autoQuoteRefreshDeadlineRef.current === null) {
+            scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
+          }
         }
         return;
       }
@@ -1086,23 +1090,26 @@ export const useBridge = (
     refreshId,
   ]);
 
-  const [, cancelDebounce] = useDebounce(
-    () => {
-      getQuoteList();
-    },
-    300,
-    [getQuoteList],
-  );
-
+  const previousQuoteAmountRef = useRef(amount);
   useEffect(() => {
-    if (active) {
+    const delay = getQuoteRequestDelay(
+      bridgeAmountStore.getState(),
+      previousQuoteAmountRef.current,
+    );
+    previousQuoteAmountRef.current = amount;
+    if (!active) {
+      missedRefreshWhileDraggingRef.current = false;
+      fetchIdRef.current += 1;
+      cancelPendingQuoteFlush();
       return;
     }
-    missedRefreshWhileDraggingRef.current = false;
-    fetchIdRef.current += 1;
-    cancelPendingQuoteFlush();
-    cancelDebounce();
-  }, [active, cancelDebounce, cancelPendingQuoteFlush]);
+    if (!delay) {
+      getQuoteList();
+      return;
+    }
+    const timer = setTimeout(getQuoteList, delay);
+    return () => clearTimeout(timer);
+  }, [active, amount, cancelPendingQuoteFlush, getQuoteList]);
 
   const prevIsDraggingRef = useRef(isDragging);
   const prevAmountRef = useRef(amount);

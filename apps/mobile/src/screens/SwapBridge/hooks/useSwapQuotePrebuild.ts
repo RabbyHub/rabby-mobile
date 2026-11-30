@@ -14,6 +14,7 @@ export function useSwapQuotePrebuild({
   enabled,
   manual,
   isPaused,
+  hasBuildForKey,
   onCycleStart,
   onSchedule,
   build,
@@ -22,13 +23,13 @@ export function useSwapQuotePrebuild({
   enabled: boolean;
   manual: boolean;
   isPaused: () => boolean;
+  hasBuildForKey: (key: string) => boolean;
   onCycleStart: () => void;
   onSchedule: () => void;
   build: (key: string) => void;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const earlyBuildStarted = useRef(false);
-  const lastBuildKey = useRef('');
   const cancel = useCallback(() => {
     if (timer.current !== null) {
       clearTimeout(timer.current);
@@ -41,6 +42,7 @@ export function useSwapQuotePrebuild({
     if (
       !enabled ||
       isPaused() ||
+      hasBuildForKey(key) ||
       key !== buildKey ||
       requestId !== getSwapQuoteFetchId()
     ) {
@@ -49,7 +51,6 @@ export function useSwapQuotePrebuild({
     if (!manual && !swapQuoteStore.getState().quoteRequestFinished) {
       earlyBuildStarted.current = true;
     }
-    lastBuildKey.current = key;
     build(key);
   });
 
@@ -61,12 +62,11 @@ export function useSwapQuotePrebuild({
     // Build at most one early automatic quote. At the end, reuse it only
     // when the final winner has the same transaction inputs.
     if (
-      lastBuildKey.current === buildKey ||
+      hasBuildForKey(buildKey) ||
       (!manual && !quoteRequestFinished && earlyBuildStarted.current)
     ) {
       return;
     }
-    lastBuildKey.current = '';
     onSchedule();
     timer.current = setTimeout(
       () => run(buildKey, quoteRequestId),
@@ -78,7 +78,6 @@ export function useSwapQuotePrebuild({
     if (event.type === 'cycle-start') {
       cancel();
       earlyBuildStarted.current = false;
-      lastBuildKey.current = '';
       onCycleStart();
     } else if (!manual && event.requestId === getSwapQuoteFetchId()) {
       schedule();
@@ -86,6 +85,9 @@ export function useSwapQuotePrebuild({
   });
   useEffect(() => subscribeSwapQuoteLifecycle(onLifecycle), [onLifecycle]);
   useEffect(() => {
+    if (!buildKey) {
+      earlyBuildStarted.current = false;
+    }
     schedule();
     return cancel;
   }, [buildKey, cancel, enabled, manual, schedule]);

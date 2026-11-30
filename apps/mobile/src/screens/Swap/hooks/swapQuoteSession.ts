@@ -109,21 +109,9 @@ let pendingQuoteUpdates = new Map<string, TDexQuoteData>();
 let flushFrame: number | null = null;
 let quoteRefreshEnabled = false;
 let scheduleRefresh: (() => void) | null = null;
-let quoteCycleRunner: (() => void) | null = null;
-
 type SwapQuoteFetchRunner = (requestId: number) => Promise<void>;
 
-let quoteFetchRunner: SwapQuoteFetchRunner | null = null;
 let pendingRequestTimer: ReturnType<typeof setTimeout> | null = null;
-
-export function setSwapQuoteFetchRunner(runner: SwapQuoteFetchRunner | null) {
-  quoteFetchRunner = runner;
-  return () => {
-    if (runner && quoteFetchRunner === runner) {
-      quoteFetchRunner = null;
-    }
-  };
-}
 
 /**
  * Module-owned debounce for the quote request. A React debounce hook would keep
@@ -132,28 +120,28 @@ export function setSwapQuoteFetchRunner(runner: SwapQuoteFetchRunner | null) {
 export function scheduleSwapQuoteRequest(
   requestId: number,
   scheduleNextRefresh: () => void,
-  rateLimited: boolean,
+  request: SwapQuoteFetchRunner,
+  delay: number,
 ) {
   scheduleRefresh = scheduleNextRefresh;
   if (pendingRequestTimer !== null) {
     clearTimeout(pendingRequestTimer);
   }
-  const delay = rateLimited ? 5000 : 300;
-  pendingRequestTimer = setTimeout(() => {
+  const run = () => {
     pendingRequestTimer = null;
     if (requestId !== fetchId) {
       return;
     }
-    const runner = quoteFetchRunner;
-    if (!runner) {
-      markSwapQuoteCycleIdle(requestId);
-      return;
-    }
-    runner(requestId).catch(error => {
+    request(requestId).catch(error => {
       console.error('swap quote request failed', error);
       finishSwapQuoteCycle(requestId);
     });
-  }, delay);
+  };
+  if (delay > 0) {
+    pendingRequestTimer = setTimeout(run, delay);
+  } else {
+    run();
+  }
 }
 
 export function cancelSwapQuoteRequest() {
@@ -168,15 +156,6 @@ export function isSwapQuoteRefreshEnabled() {
   return quoteRefreshEnabled;
 }
 
-export function setSwapQuoteCycleRunner(runner: (() => void) | null) {
-  quoteCycleRunner = runner;
-  return () => {
-    if (runner && quoteCycleRunner === runner) {
-      quoteCycleRunner = null;
-    }
-  };
-}
-
 export function claimSwapQuoteSession(owner: object) {
   activeSessionOwner = owner;
   return () => {
@@ -184,15 +163,9 @@ export function claimSwapQuoteSession(owner: object) {
       activeSessionOwner = null;
       clearQuoteRefreshSession();
       cancelSwapQuotePendingWork();
+      swapQuoteStore.setState({ quoteList: [] });
     }
   };
-}
-
-/**
- * Entry point for the module-owned 20s timer.
- */
-export function requestSwapQuoteRefresh() {
-  quoteCycleRunner?.();
 }
 
 function requestRefreshScheduling() {
@@ -440,12 +413,6 @@ export function cancelSwapQuotePendingWork() {
   fetchId += 1;
   cancelPendingQuoteFlush();
   cancelSwapQuoteRequest();
-}
-
-/** Hidden scene: keep the store last-value semantics, only drop the list. */
-export function resetSwapQuoteListOnInactive() {
-  cancelPendingQuoteFlush();
-  swapQuoteStore.setState({ quoteList: [] });
 }
 
 export function clearSwapQuoteSession() {

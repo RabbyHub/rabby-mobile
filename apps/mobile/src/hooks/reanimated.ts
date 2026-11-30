@@ -10,7 +10,7 @@ import {
 
 type ExtractValueType<T> = T extends SharedValue<infer U> ? U : never;
 export function useValueFromSharedValue<T extends SharedValue<any>>(sv: T) {
-  const [value, setValue] = useState<ExtractValueType<T>>(sv.value);
+  const [value, setValue] = useState<ExtractValueType<T>>(() => sv.value);
   useAnimatedReaction(
     () => {
       return sv.value;
