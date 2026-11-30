@@ -77,7 +77,7 @@ describe('core/apis/recommendNonce', () => {
     expect(mocks.mockGetNonceByChain).not.toHaveBeenCalled();
   });
 
-  it('uses the larger value between standard on-chain and local transaction-history nonce', async () => {
+  it('uses only the on-chain nonce, ignoring local pending transactions', async () => {
     const { getRecommendNonce, mocks } = loadRecommendNonceModule();
     const account = {
       address: '0xabc',
@@ -96,7 +96,7 @@ describe('core/apis/recommendNonce', () => {
         chainId: 1,
         from: '0xabc',
       }),
-    ).resolves.toBe('0x7');
+    ).resolves.toBe('0x5');
 
     expect(mocks.mockRequestReadOnlyETHRpc).toHaveBeenCalledWith(
       {
@@ -106,7 +106,7 @@ describe('core/apis/recommendNonce', () => {
       'eth',
       account,
     );
-    expect(mocks.mockGetNonceByChain).toHaveBeenCalledWith('0xabc', 1);
+    expect(mocks.mockGetNonceByChain).not.toHaveBeenCalled();
   });
 
   it('reads Tempo keyed nonce with eth_call when a positive nonce key is provided', async () => {
@@ -187,6 +187,6 @@ describe('core/apis/recommendNonce', () => {
       'tempo',
       null,
     );
-    expect(mocks.mockGetNonceByChain).toHaveBeenCalledWith('0xabc', 999);
+    expect(mocks.mockGetNonceByChain).not.toHaveBeenCalled();
   });
 });

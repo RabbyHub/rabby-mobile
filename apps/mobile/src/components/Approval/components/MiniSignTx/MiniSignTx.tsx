@@ -982,7 +982,10 @@ export const MiniSignTx = ({
             updateNonce: true,
             pending_tx_list: [
               ...(await apisTransactionHistory.getPendingTxs({
-                recommendNonce,
+                // Pending txs before the batch's first nonce simulate ahead
+                // of it; with a preset nonce that is the caller's nonce.
+                recommendNonce:
+                  normalizeTxParams(txs[0]).nonce || recommendNonce,
                 address: currentAccount?.address,
                 chainId: tx.chainId,
               })),

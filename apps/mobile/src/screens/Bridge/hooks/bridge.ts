@@ -17,6 +17,7 @@ import {
   buildTempoBatchTransaction,
   shouldUseTempoBatchTransaction,
 } from '@/utils/tempo';
+import { createTxNonceSequencer } from '@/utils/txNonceSequencer';
 
 export const bridgeToken = async (
   {
@@ -156,6 +157,13 @@ export const bridgeToken = async (
       return;
     }
 
+    // Each of approve(0) -> approve -> bridge opens a signing page before the
+    // one before it is mined, so their nonces are preset in order.
+    const nonceSequencer =
+      shouldApprove || shouldTwoStepApprove
+        ? createTxNonceSequencer({ account, chainId: chainObj.id })
+        : undefined;
+
     if (shouldTwoStepApprove) {
       await approveToken({
         chainServerId: payTokenChainServerId,
@@ -171,6 +179,7 @@ export const bridgeToken = async (
         gasPrice,
         extra: { isBridge: true },
         account,
+        nonceSequencer,
       });
     }
 
@@ -189,12 +198,24 @@ export const bridgeToken = async (
         gasPrice,
         extra: { isBridge: true },
         account,
+        nonceSequencer,
       });
     }
 
     if (info) {
       await bridgeServiceApi.addTx(chainObj.enum, data, info);
     }
+    const bridgeTx = {
+      from: account.address,
+      to: to,
+      data: data || '0x',
+      value: `0x${new BigNumber(value || '0').toString(16)}`,
+      chainId: chainObj.id,
+      gasPrice: gasPrice
+        ? `0x${new BigNumber(gasPrice).toString(16)}`
+        : undefined,
+      isBridge: true,
+    };
     await sendRequest({
       data: {
         $ctx:
@@ -208,17 +229,7 @@ export const bridgeToken = async (
             : $ctx,
         method: 'eth_sendTransaction',
         params: [
-          {
-            from: account.address,
-            to: to,
-            data: data || '0x',
-            value: `0x${new BigNumber(value || '0').toString(16)}`,
-            chainId: chainObj.id,
-            gasPrice: gasPrice
-              ? `0x${new BigNumber(gasPrice).toString(16)}`
-              : undefined,
-            isBridge: true,
-          },
+          nonceSequencer ? await nonceSequencer.assign(bridgeTx) : bridgeTx,
         ],
       },
       session: INTERNAL_REQUEST_SESSION,

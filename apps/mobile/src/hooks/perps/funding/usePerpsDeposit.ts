@@ -1,3 +1,4 @@
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { sendRequest } from '@/core/apis/sendRequest';
 import type { Account } from '@/core/startupServices/preference';
@@ -108,25 +109,28 @@ export const usePerpsDeposit = ({
       };
 
       const handleFallback = async (): Promise<string | undefined> => {
-        const results: string[] = [];
-        for (const tx of txs) {
-          const result = await sendRequest({
-            data: {
-              method: 'eth_sendTransaction',
-              params: [tx],
-              $ctx: {
-                ga: {
-                  category: 'Perps',
-                  source: 'Perps',
-                  trigger: 'Perps',
+        // Each tx opens its own signing page before the previous one is
+        // mined, so their nonces are preset in order.
+        const results = await sendTxsWithPresetNonce({
+          txs,
+          account: currentPerpsAccount,
+          send: tx =>
+            sendRequest({
+              data: {
+                method: 'eth_sendTransaction',
+                params: [tx],
+                $ctx: {
+                  ga: {
+                    category: 'Perps',
+                    source: 'Perps',
+                    trigger: 'Perps',
+                  },
                 },
               },
-            },
-            session: INTERNAL_REQUEST_SESSION,
-            account: currentPerpsAccount,
-          });
-          results.push(result);
-        }
+              session: INTERNAL_REQUEST_SESSION,
+              account: currentPerpsAccount,
+            }),
+        });
         const signature = last(results);
         await handleSetHistory(signature || '');
         return signature;
