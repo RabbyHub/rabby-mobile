@@ -188,6 +188,7 @@ export default function StocksScreen() {
       {focused && !leaving && (selection || hours) && (
         <StockSheet
           modal={modal}
+          enableContentPanningGesture={hours && !selection}
           onDismiss={dismissed}
           onReadyChange={setSheetReady}>
           {selection ? (

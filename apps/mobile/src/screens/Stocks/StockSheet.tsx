@@ -13,11 +13,13 @@ export function StockSheet({
   modal,
   onDismiss,
   onReadyChange,
+  enableContentPanningGesture = false,
   children,
 }: {
   modal: React.RefObject<AppBottomSheetModal | null>;
   onDismiss: () => void;
   onReadyChange?: (ready: boolean) => void;
+  enableContentPanningGesture?: boolean;
   children: React.ReactNode;
 }) {
   const { colors2024 } = useTheme2024(),
@@ -66,7 +68,7 @@ export function StockSheet({
       enableDynamicSizing
       maxDynamicContentSize={height - insets.top - 12}
       enablePanDownToClose
-      enableContentPanningGesture={false}
+      enableContentPanningGesture={enableContentPanningGesture}
       backdropProps={{ opacity: 0.3 }}
       style={{
         borderTopLeftRadius: 20,
