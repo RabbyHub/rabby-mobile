@@ -49,7 +49,7 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
   const actions = swapFormStore.getState().actions;
 
   const displayValue = useMemo(() => {
-    if (source === 'input') {
+    if (source !== 'slider') {
       return draft;
     }
     return props.resolveSliderAmount(sliderValue)?.amount ?? '';

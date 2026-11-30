@@ -80,6 +80,16 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+it('keeps the zero placeholder editable as an empty string after initialization and reset', () => {
+  const rendered = render(card(fundedToken));
+  const inputValue = () => rendered.UNSAFE_getByType(SwapTokenItem).props.value;
+  expect(inputValue()).toBe('');
+  releaseSlider(rendered, 50);
+  expect(inputValue()).toBe('5');
+  act(actions.resetAmount);
+  expect(inputValue()).toBe('');
+});
+
 it('commits the released percentage when the same token balance arrives', () => {
   const rendered = render(card(unfundedToken));
   releaseSlider(rendered, 50);

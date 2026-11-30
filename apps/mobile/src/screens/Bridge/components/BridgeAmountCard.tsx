@@ -50,7 +50,7 @@ export const BridgeAmountCard = React.memo(function BridgeAmountCard(
   const { resolveSliderAmount, token } = props;
 
   const displayValue = useMemo(() => {
-    if (source === 'input') {
+    if (source !== 'slider') {
       return draft;
     }
     return props.resolveSliderAmount(sliderValue)?.amount ?? '';
