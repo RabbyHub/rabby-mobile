@@ -8,7 +8,9 @@ import { useTheme2024 } from '@/hooks/theme';
 import Back from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { stockApi } from '@/core/apis/stocks';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { navigateToProMarket } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
+import { useStockListResource } from './useStockListResource';
 import { StockList } from './StockList';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { StockDetailSheet } from './StockDetailSheet';
@@ -61,8 +63,9 @@ export default function StocksScreen() {
   const market = useStockResource('market', active, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
   );
-  const list = useStockResource('list', active, stockApi.list, 120000);
+  const list = useStockListResource(active);
   const sessionStart = market.data?.session_start_at;
+  const listTime = list.data?.server_time;
   const previousSession = useRef(sessionStart);
   const { retry: refreshList } = list;
   useEffect(() => {
@@ -72,38 +75,81 @@ export default function StocksScreen() {
     )
       refreshList();
     previousSession.current = sessionStart;
-  }, [sessionStart, refreshList]);
+    if (sessionStart != null && listTime != null && listTime < sessionStart)
+      refreshList();
+  }, [sessionStart, refreshList, listTime]);
   const [selection, select] = useState<StockSelection | null>(null);
   const [hours, setHours] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const pendingTrade = useRef<string | null>(null);
+  const [sheetReady, setSheetReady] = useState(false);
+  const cancelIntent = useRef<(() => void) | null>(null);
+  const tradeGeneration = useRef(0);
+  const canNavigate = useRef(active);
+  canNavigate.current = active;
+  useEffect(
+    () => () => {
+      canNavigate.current = false;
+      cancelIntent.current?.();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!active) {
+      tradeGeneration.current += 1;
+      cancelIntent.current?.();
+    }
+  }, [active]);
+  const pendingTrade = useRef<{
+    id: string;
+    generation: number;
+    ready: Promise<boolean>;
+  } | null>(null);
   const modal = useRef<AppBottomSheetModal>(null);
   const session = market.data?.session ?? list.data?.session;
   const open = useCallback((company: Stock) => {
     select({ company, symbol: company.symbol, range: '1d' });
   }, []);
-  const trade = useCallback((id: string) => {
-    if (!pendingTrade.current) {
-      pendingTrade.current = id;
-      modal.current?.dismiss();
+  const trade = useCallback((id: string, cancel: () => void) => {
+    if (pendingTrade.current || !canNavigate.current) {
+      cancel();
+      return;
     }
+    cancelIntent.current?.();
+    cancelIntent.current = cancel;
+    const ready = prepareTransactionNavigatorForPerpsNavigation().then(
+      () => true,
+      () => false,
+    );
+    pendingTrade.current = { id, generation: ++tradeGeneration.current, ready };
+    modal.current?.dismiss();
   }, []);
   const dismissed = useCallback(() => {
-    const id = pendingTrade.current;
+    const request = pendingTrade.current;
     pendingTrade.current = null;
-    if (!id) {
+    setSheetReady(false);
+    if (!request) {
       setHours(false);
       select(null);
       return;
     }
     setLeaving(true);
-    void navigateToPreferredPerps({
-      source: 'stocks',
+    void navigateToProMarket({
       navigation,
-      canonicalMarket: id,
-      simpleDetail: { market: id },
+      canonicalMarket: request.id,
+      prepareNavigator: async () => {
+        const ready = await request.ready;
+        if (
+          !ready ||
+          !canNavigate.current ||
+          request.generation !== tradeGeneration.current
+        )
+          throw new Error('Stock navigation is no longer ready');
+      },
     }).then(result => {
-      if (result === false) setLeaving(false);
+      if (result === false) {
+        cancelIntent.current?.();
+        setLeaving(false);
+      }
     });
   }, [navigation]);
   // The route and its selection survive the single Perps push. Mount a fresh
@@ -121,16 +167,16 @@ export default function StocksScreen() {
       }}>
       <QuoteFeed
         book={book}
-        active={active}
+        active={active && !!list.data}
         session={session}
         onTransition={market.retry}
       />
       <View
         style={{
           flexDirection: 'row',
-          height: 48,
+          height: 56,
           paddingHorizontal: 16,
-          gap: 8,
+          gap: 4,
           alignItems: 'center',
         }}>
         <Pressable
@@ -139,8 +185,8 @@ export default function StocksScreen() {
           hitSlop={8}
           onPress={() => navigation.goBack()}>
           <Back
-            width={20}
-            height={20}
+            width={24}
+            height={24}
             color={c['neutral-title-1']}
             style={{ transform: [{ rotate: '180deg' }] }}
           />
@@ -153,6 +199,7 @@ export default function StocksScreen() {
           onPress={() => setHours(true)}
           style={{
             height: 26,
+            marginLeft: 4,
             paddingHorizontal: 8,
             gap: 4,
             borderRadius: 13,
@@ -185,7 +232,10 @@ export default function StocksScreen() {
         </View>
       )}
       {focused && !leaving && (selection || hours) && (
-        <StockSheet modal={modal} onDismiss={dismissed}>
+        <StockSheet
+          modal={modal}
+          onDismiss={dismissed}
+          onReadyChange={setSheetReady}>
           {selection ? (
             <StockDetailSheet
               selection={selection}
@@ -194,6 +244,7 @@ export default function StocksScreen() {
               active={active}
               session={session ?? 'closed'}
               onTrade={trade}
+              settled={sheetReady}
             />
           ) : (
             <MarketSessionsSheet active={active} market={market.data} />

@@ -11,6 +11,7 @@ import type {
 async function get<T>(resource: string, params?: Record<string, string>) {
   const { data } = await openapi.request.get<T>('/v1/stock/' + resource, {
     params,
+    timeout: 10000,
   });
   return data;
 }

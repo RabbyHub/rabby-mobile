@@ -5,15 +5,18 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useWindowDimensions } from '@/core/dimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
 
 export function StockSheet({
   modal,
   onDismiss,
+  onReadyChange,
   children,
 }: {
   modal: React.RefObject<AppBottomSheetModal | null>;
   onDismiss: () => void;
+  onReadyChange?: (ready: boolean) => void;
   children: React.ReactNode;
 }) {
   const { colors2024 } = useTheme2024(),
@@ -35,6 +38,10 @@ export function StockSheet({
       })}
       ref={modal}
       onDismiss={onDismiss}
+      onChange={index => onReadyChange?.(index >= 0)}
+      onAnimate={(_, to) => {
+        if (to < 0) onReadyChange?.(false);
+      }}
       enableDynamicSizing
       maxDynamicContentSize={height - insets.top - 12}
       enablePanDownToClose
@@ -55,7 +62,7 @@ export function StockSheet({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: 12,
-          paddingBottom: Math.max(16, insets.bottom),
+          paddingBottom: getBottomButtonBottomOffset(insets.bottom),
           gap: 16,
         }}>
         {children}

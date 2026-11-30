@@ -1381,6 +1381,9 @@ export const HomeOverview = React.memo(() => {
           });
           break;
         case MultiHomeFeatTitle.Stocks:
+          void import('@/screens/Stocks/stockListResource')
+            .then(({ prefetchStockList }) => prefetchStockList())
+            .catch(() => undefined);
           navigation.push(RootNames.StackHomeNonTab, {
             screen: RootNames.Stocks,
           });

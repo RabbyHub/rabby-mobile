@@ -109,3 +109,20 @@ describe('resolveInitialPerpsProMarket', () => {
     expect(resolveInitialPerpsProMarket({ markets: [] })).toBeNull();
   });
 });
+
+it('keeps an exact stock intent unresolved until its canonical market arrives', () => {
+  const btc = market('BTC'),
+    stock = market('xyz:AAPL', 'xyz');
+  const request = {
+    navigationMarket: 'xyz:AAPL',
+    requireExactMarket: true,
+    sessionMarketKey: btc.marketKey,
+    navigationMarketCandidates: ['BTC'],
+  };
+  expect(
+    resolveInitialPerpsProMarket({ ...request, markets: [btc] }),
+  ).toBeNull();
+  expect(
+    resolveInitialPerpsProMarket({ ...request, markets: [btc, stock] }),
+  ).toBe(stock);
+});

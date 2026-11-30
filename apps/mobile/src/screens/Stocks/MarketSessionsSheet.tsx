@@ -5,8 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import NoticeIcon from '@/assets2024/icons/stocks/notice-calendar.svg';
 import { stockApi } from '@/core/apis/stocks';
+import { openApiStore } from '@/core/storage/openapiStore';
 import {
   buildLocalWeek,
+  coversLocalWeek,
+  localWeekRange,
   countdown,
   utcOffset,
   visibleNotices,
@@ -40,10 +43,20 @@ export function MarketSessionsSheet({
     { t, i18n } = useTranslation();
   const zone = getTimeZone();
   const localDate = new Date().toDateString();
+  const requestedWeek = localWeekRange(Date.now() / 1000);
   const resource = useStockResource(
-    ['sessions', zone, localDate, market?.session_start_at].join(':'),
+    [
+      'sessions',
+      openApiStore.host,
+      zone,
+      requestedWeek.start,
+      requestedWeek.end,
+      localDate,
+      market?.session_start_at,
+    ].join(':'),
     active,
     stockApi.sessions,
+    60000,
   );
   const [, tick] = useState(0);
   useEffect(() => {
@@ -82,7 +95,9 @@ export function MarketSessionsSheet({
   const [drag, setDrag] = useState<{ index: number; ratio: number } | null>(
     null,
   );
-  const [width, setWidth] = useState(0);
+  const [barWidth, setBarWidth] = useState(0);
+  const complete = !!data && coversLocalWeek(now, data);
+  useEffect(() => setDrag(null), [zone, midnight]);
   if (!data)
     return (
       <View
@@ -122,7 +137,7 @@ export function MarketSessionsSheet({
           ? currentPoint < event.end_at
           : event.start_at >= day.start && currentPoint < day.end),
     );
-  const showMarker = !!day && (!holiday || !!drag);
+  const showMarker = complete && !!day && (!holiday || !!drag);
   const until = countdown(current, now);
   const when = (sec: number) =>
     weekday.format(sec * 1000) + ' ' + time.format(sec * 1000);
@@ -189,13 +204,15 @@ export function MarketSessionsSheet({
   const inspect = (x: number, y: number) =>
     setDrag({
       index: Math.min(6, Math.max(0, Math.floor(y / 34))),
-      ratio: Math.max(0, Math.min(1, (x - 48) / Math.max(1, width - 60))),
+      ratio: Math.max(0, Math.min(1, (x - 49) / Math.max(1, barWidth))),
     });
-  const sampleDay = days.find(
-    d =>
-      d.segments.filter(p => p.session !== 'closed' && p.session !== 'unknown')
-        .length >= 4,
-  );
+  const sampleDay = day?.segments.some(
+    p => p.session !== 'closed' && p.session !== 'unknown',
+  )
+    ? day
+    : days.find(d =>
+        d.segments.some(p => p.session !== 'closed' && p.session !== 'unknown'),
+      );
   const ticks =
     sampleDay?.segments
       .filter(p => p.start !== sampleDay.start && p.session !== 'unknown')
@@ -217,7 +234,11 @@ export function MarketSessionsSheet({
                 ? current.closed_reason?.name ?? t('page.stocks.holiday')
                 : t('page.stocks.' + status)}
             </StockText>
-            <StockText size={13} height={16}>
+            <StockText
+              size={13}
+              height={16}
+              weight="medium"
+              color={c['neutral-body']}>
               {holiday
                 ? t('page.stocks.allDay')
                 : status === 'closed'
@@ -234,171 +255,218 @@ export function MarketSessionsSheet({
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 6,
+            gap: 4,
+            minHeight: 42,
             backgroundColor: c['orange-light-1'],
-            borderRadius: 8,
+            borderRadius: 6,
             padding: 12,
           }}>
-          <NoticeIcon width={16} height={16} color={c['orange-default']} />
+          <View
+            style={{
+              width: 18,
+              height: 18,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <NoticeIcon
+              width={14}
+              height={14.7005}
+              color={c['orange-default']}
+            />
+          </View>
           <StockText style={{ flex: 1 }} color={c['orange-default']}>
             {noticeText(n)}
           </StockText>
         </View>
       ))}
-      <View onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-        <View
-          style={{
-            height: showMarker ? 46 : 24,
-            marginLeft: 48,
-            marginRight: 12,
-            justifyContent: 'flex-end',
-          }}>
-          {sampleDay &&
-            ticks.map(p => (
-              <StockText
-                key={p.start}
-                size={11}
-                height={15}
-                color={c['neutral-foot']}
-                style={{
-                  position: 'absolute',
-                  left: Math.max(
-                    -10,
-                    Math.min(
-                      width - 92,
-                      ((p.start - sampleDay.start) /
-                        (sampleDay.end - sampleDay.start)) *
-                        (width - 60) -
-                        16,
-                    ),
-                  ),
-                  bottom: 3,
-                }}>
-                {time.format(p.start * 1000)}
-              </StockText>
-            ))}
-        </View>
-        <View
-          onStartShouldSetResponder={() => true}
-          onMoveShouldSetResponder={() => true}
-          onResponderGrant={e =>
-            inspect(e.nativeEvent.locationX, e.nativeEvent.locationY)
-          }
-          onResponderMove={e =>
-            inspect(e.nativeEvent.locationX, e.nativeEvent.locationY)
-          }
-          onResponderTerminate={() => setDrag(null)}
-          onResponderRelease={() => setDrag(null)}>
-          <View pointerEvents="none">
-            {days.map((d, i) => (
-              <View
-                key={d.start}
-                style={{
-                  height: 34,
-                  backgroundColor:
-                    i === currentIndex ? c['neutral-bg-0'] : undefined,
-                  borderRadius: 8,
-                  paddingHorizontal: 12,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}>
+      {complete ? (
+        <View>
+          <View
+            style={{
+              height: 46,
+              marginLeft: 49,
+              marginRight: 12,
+              justifyContent: 'flex-end',
+            }}>
+            {sampleDay &&
+              ticks.map(p => (
                 <StockText
-                  style={{ width: 36 }}
-                  size={12}
-                  height={16}
-                  weight="medium">
-                  {weekday.format((d.start + 3600) * 1000)}
-                </StockText>
-                <View
+                  key={p.start}
+                  size={11}
+                  height={15}
+                  color={c['neutral-foot']}
                   style={{
-                    flex: 1,
+                    position: 'absolute',
+                    left: Math.max(
+                      -10,
+                      Math.min(
+                        barWidth - 32,
+                        ((p.start - sampleDay.start) /
+                          (sampleDay.end - sampleDay.start)) *
+                          barWidth -
+                          16,
+                      ),
+                    ),
+                    bottom: 3,
+                  }}>
+                  {time.format(p.start * 1000)}
+                </StockText>
+              ))}
+          </View>
+          <View
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={e =>
+              inspect(e.nativeEvent.locationX, e.nativeEvent.locationY)
+            }
+            onResponderMove={e =>
+              inspect(e.nativeEvent.locationX, e.nativeEvent.locationY)
+            }
+            onResponderTerminate={() => setDrag(null)}
+            onResponderRelease={() => setDrag(null)}>
+            <View pointerEvents="none">
+              {days.map((d, i) => (
+                <View
+                  key={d.start}
+                  style={{
+                    height: 34,
+                    backgroundColor:
+                      i === currentIndex ? c['neutral-bg-0'] : undefined,
+                    borderRadius: 8,
+                    paddingHorizontal: 12,
                     flexDirection: 'row',
                     alignItems: 'center',
                   }}>
-                  {d.segments.map(p => (
-                    <View
-                      key={p.start}
-                      style={{ flex: p.end - p.start, paddingRight: 1 }}>
+                  <StockText
+                    style={{ width: 37 }}
+                    color={c['neutral-body']}
+                    size={13}
+                    height={16}
+                    weight="medium">
+                    {weekday.format((d.start + 3600) * 1000)}
+                  </StockText>
+                  <View
+                    onLayout={
+                      i === 0
+                        ? e => setBarWidth(e.nativeEvent.layout.width)
+                        : undefined
+                    }
+                    style={{
+                      flex: 1,
+                      height: 4,
+                    }}>
+                    {d.segments.map((p, segmentIndex) => (
                       <View
+                        key={p.start}
                         style={{
-                          height: 4,
-                          borderRadius: 2,
-                          backgroundColor:
-                            p.session === 'unknown'
-                              ? 'transparent'
-                              : c[sessionColor[p.session]],
-                          ...(p.session === 'unknown'
-                            ? {
-                                borderWidth: 1,
-                                borderStyle: 'dashed',
-                                borderColor: c['neutral-secondary'],
-                              }
-                            : {}),
-                        }}
-                      />
-                    </View>
-                  ))}
+                          position: 'absolute',
+                          left: `${
+                            (100 * (p.start - d.start)) / (d.end - d.start)
+                          }%`,
+                          width: `${
+                            (100 * (p.end - p.start)) / (d.end - d.start)
+                          }%`,
+                          paddingRight:
+                            segmentIndex < d.segments.length - 1 ? 3 : 0,
+                        }}>
+                        <View
+                          style={{
+                            height: 4,
+                            borderRadius: 2,
+                            backgroundColor:
+                              p.session === 'unknown'
+                                ? 'transparent'
+                                : c[sessionColor[p.session]],
+                          }}
+                        />
+                      </View>
+                    ))}
+                  </View>
                 </View>
-              </View>
-            ))}
+              ))}
+            </View>
           </View>
-        </View>
-        {showMarker && width > 0 && (
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: 48 + ratio * (width - 60),
-              alignItems: 'center',
-              width: 1,
-            }}>
-            <StockText
-              size={12}
-              height={18}
-              color={c['neutral-InvertHighlight']}
-              style={{
-                width: 46,
-                textAlign: 'center',
-                backgroundColor: c['market-tooltip'],
-                borderRadius: 4,
-              }}>
-              {time.format(currentPoint * 1000)}
-            </StockText>
+          {showMarker && barWidth > 0 && (
             <View
+              pointerEvents="none"
               style={{
-                flex: 1,
-                borderLeftWidth: 1,
-                borderStyle: 'dotted',
-                borderColor: c['neutral-info'],
-              }}
-            />
-          </View>
-        )}
-      </View>
-      {specialDay && (
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: 49 + ratio * barWidth,
+                alignItems: 'center',
+                width: 1,
+              }}>
+              <StockText
+                size={12}
+                height={18}
+                color={c['neutral-InvertHighlight']}
+                style={{
+                  width: 46,
+                  textAlign: 'center',
+                  backgroundColor: c['market-tooltip'],
+                  borderRadius: 4,
+                }}>
+                {time.format(currentPoint * 1000)}
+              </StockText>
+              <View
+                style={{
+                  flex: 1,
+                  borderLeftWidth: 1,
+                  borderStyle: 'dotted',
+                  borderColor: c['neutral-info'],
+                }}
+              />
+            </View>
+          )}
+        </View>
+      ) : (
+        <View
+          style={{
+            minHeight: 284,
+            gap: 12,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <StockText color={c['neutral-secondary']}>
+            {t('page.stocks.pendingHours')}
+          </StockText>
+          <StockText accessibilityRole="button" onPress={resource.retry}>
+            {t('page.stocks.retry')}
+          </StockText>
+        </View>
+      )}
+      {complete && specialDay && (
         <StockText size={12} color={c['neutral-secondary']}>
           {specialDay.name ?? t('page.stocks.' + specialDay.type)}
-        </StockText>
-      )}
-      {days.some(d => d.segments.some(p => p.session === 'unknown')) && (
-        <StockText size={12} color={c['neutral-secondary']}>
-          {t('page.stocks.pendingHours')}
         </StockText>
       )}
       <View
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
-          rowGap: 16,
           paddingHorizontal: 12,
           marginTop: 8,
         }}>
         {sessionOrder.map(id => (
-          <View key={id} style={{ width: '33.33%', gap: 4 }}>
-            <SessionIcon session={id} />
-            <StockText weight="bold" size={12} height={16}>
+          <View key={id} style={{ width: '33.33%', minHeight: 76, gap: 6 }}>
+            <View
+              style={{
+                width: 16,
+                height: 16,
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}>
+              <SessionIcon
+                session={id}
+                size={id === 'pre' || id === 'post' ? 14 : 16}
+              />
+            </View>
+            <StockText
+              weight="bold"
+              size={12}
+              height={16}
+              color={c['neutral-body']}>
               {t('page.stocks.' + id)}
             </StockText>
             <StockText size={12} height={16} color={c['neutral-secondary']}>

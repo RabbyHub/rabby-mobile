@@ -1,4 +1,10 @@
-import { buildLocalWeek, countdown, visibleNotices } from './marketCalendar';
+import {
+  buildLocalWeek,
+  coversLocalWeek,
+  localWeekRange,
+  countdown,
+  visibleNotices,
+} from './marketCalendar';
 import { stockTabs } from './stockListData';
 import {
   detailPoints,
@@ -158,4 +164,41 @@ it('keeps other notices in server order during a holiday and rounds the remainin
     hours: 1,
     minutes: 1,
   });
+});
+
+it('rejects a week whose authoritative range ends on Tuesday and accepts only ordered complete coverage', () => {
+  const local = (day: number, hour = 0) =>
+    new Date(2026, 10, day, hour).getTime() / 1000;
+  const now = local(30, 10);
+  const calendar: Sessions = {
+    server_time: now,
+    current: regular,
+    notices: [],
+    special_days: [],
+    range_start_at: local(22, 13),
+    range_end_at: local(31, 13),
+    segments: [],
+  };
+  const days = buildLocalWeek(now, calendar);
+  expect(days[0].segments.every(s => s.session !== 'unknown')).toBe(true);
+  expect(
+    days[1].segments.find(s => s.session === 'unknown')!.end -
+      days[1].segments.find(s => s.session === 'unknown')!.start,
+  ).toBe(11 * 3600);
+  expect(
+    days.slice(2).every(d => d.segments.every(s => s.session === 'unknown')),
+  ).toBe(true);
+  expect(coversLocalWeek(now, calendar)).toBe(false);
+  const range = localWeekRange(now);
+  calendar.range_end_at = range.end;
+  expect(coversLocalWeek(now, calendar)).toBe(true);
+  calendar.segments = [
+    {
+      session: 'regular',
+      start_at: range.start + 500,
+      end_at: range.start + 1000,
+    },
+    { session: 'pre', start_at: range.start + 600, end_at: range.start + 800 },
+  ];
+  expect(coversLocalWeek(now, calendar)).toBe(false);
 });
