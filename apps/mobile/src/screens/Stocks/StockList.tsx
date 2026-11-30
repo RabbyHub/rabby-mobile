@@ -5,13 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  FlatList,
-  Pressable,
-  ScrollView,
-  View,
-  type ViewToken,
-} from 'react-native';
+import { FlatList, View, type ViewToken } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useWindowDimensions } from '@/core/dimensions';
 import {
@@ -19,7 +13,7 @@ import {
   type PerpsProMarketPagerHandle,
 } from '@/screens/PerpsPro/components/market/PerpsProMarketPager';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
+import { StockTabs } from './StockTabs';
 import { StockRow } from './StockRow';
 import { stockTabs } from './stockListData';
 import { StockText } from './visual';
@@ -33,6 +27,7 @@ type StockPageProps = {
   book: QuoteStore;
   asOf: number;
   onOpen: (item: Stock) => void;
+  scrollOffset: React.MutableRefObject<number>;
 };
 function StockPage({
   rows,
@@ -41,8 +36,10 @@ function StockPage({
   book,
   asOf,
   onOpen,
+  scrollOffset,
 }: StockPageProps) {
   const { t } = useTranslation();
+  const initialOffset = useRef({ x: 0, y: scrollOffset.current });
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<Stock>[] }) => {
@@ -53,6 +50,13 @@ function StockPage({
   return (
     <FlatList
       data={rows}
+      contentOffset={initialOffset.current}
+      onScrollEndDrag={e => {
+        scrollOffset.current = e.nativeEvent.contentOffset.y;
+      }}
+      onMomentumScrollEnd={e => {
+        scrollOffset.current = e.nativeEvent.contentOffset.y;
+      }}
       keyExtractor={item => item.symbol}
       initialNumToRender={10}
       windowSize={3}
@@ -91,26 +95,29 @@ export function StockList({
   active: boolean;
   onOpen: (item: Stock) => void;
 }) {
-  const { t } = useTranslation(),
-    { colors2024: c } = useTheme2024();
-  const pager = useRef<PerpsProMarketPagerHandle>(null),
-    strip = useRef<ScrollView>(null);
+  const { t } = useTranslation();
+  const pager = useRef<PerpsProMarketPagerHandle>(null);
+  const offsets = useRef(new Map<string, { current: number }>()).current;
   const [selectedKey, setSelectedKey] = useState('all');
   const [preview, setPreview] = useState<number | null>(null);
+  const commandFrame = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (commandFrame.current != null)
+        cancelAnimationFrame(commandFrame.current);
+    },
+    [],
+  );
   const pagePosition = useRef(0);
   const indicator = useSharedValue(0);
   const { width: windowWidth } = useWindowDimensions();
   const [stripWidth, setStripWidth] = useState(windowWidth);
-  const chipFrames = useRef(
-    new Map<string, { x: number; width: number }>(),
-  ).current;
   const pages = useMemo(() => stockTabs(data, t('page.stocks.all')), [data, t]);
   const selected = Math.max(
     0,
     pages.findIndex(p => p.key === selectedKey),
   );
   const highlighted = preview ?? selected;
-  const key = pages[highlighted]?.key ?? 'all';
   useEffect(() => {
     if (pagePosition.current !== selected) {
       pagePosition.current = selected;
@@ -125,62 +132,27 @@ export function StockList({
     },
     [pages],
   );
-  useEffect(() => {
-    const frame = chipFrames.get(key);
-    if (frame)
-      strip.current?.scrollTo({
-        x: Math.max(0, frame.x - (stripWidth - frame.width) / 2),
-        animated: true,
-      });
-  }, [key, chipFrames, stripWidth]);
+  const selectTab = useCallback((i: number) => {
+    // Prepare a distant destination before the native transition starts.
+    setPreview(i);
+    if (commandFrame.current != null)
+      cancelAnimationFrame(commandFrame.current);
+    commandFrame.current = requestAnimationFrame(() => {
+      commandFrame.current = null;
+      pager.current?.setPage(i);
+    });
+  }, []);
   return (
-    <View style={{ flex: 1 }}>
-      <View
-        style={{ height: 42 }}
-        onLayout={e => setStripWidth(e.nativeEvent.layout.width)}>
-        <ScrollView
-          ref={strip}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{
-            alignItems: 'center',
-            paddingHorizontal: 16,
-          }}>
-          {pages.map((tab, i) => (
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: selected === i }}
-              key={tab.key}
-              onPress={() => pager.current?.setPage(i)}
-              onLayout={e => chipFrames.set(tab.key, e.nativeEvent.layout)}
-              style={{
-                backgroundColor:
-                  i === highlighted ? c['market-tab-selected'] : undefined,
-                borderRadius: 8,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                flexDirection: 'row',
-                gap: 4,
-              }}>
-              <StockText
-                weight="medium"
-                color={
-                  i === highlighted
-                    ? c['neutral-contrast']
-                    : c['neutral-secondary']
-                }>
-                {tab.name}
-              </StockText>
-              <StockText
-                color={
-                  i === highlighted ? c['neutral-contrast'] : c['neutral-info']
-                }>
-                {tab.count}
-              </StockText>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
+    <View
+      style={{ flex: 1 }}
+      onLayout={e => setStripWidth(e.nativeEvent.layout.width)}
+      pointerEvents={active ? 'auto' : 'none'}>
+      <StockTabs
+        tabs={pages}
+        selected={selected}
+        position={indicator}
+        onSelect={selectTab}
+      />
       <PerpsProMarketPager
         style={{ flex: 1, marginTop: 8 }}
         ref={pager}
@@ -194,8 +166,18 @@ export function StockList({
             key={tab.key}
             collapsable={false}
             style={{ flex: 1, paddingHorizontal: 12 }}>
-            {(Math.abs(selected - i) <= 1 || i === highlighted) && (
+            {(Math.abs(selected - i) <= 1 ||
+              (i >= Math.min(selected, highlighted) &&
+                i <= Math.max(selected, highlighted))) && (
               <StockPage
+                scrollOffset={
+                  offsets.get(tab.key) ??
+                  (() => {
+                    const offset = { current: 0 };
+                    offsets.set(tab.key, offset);
+                    return offset;
+                  })()
+                }
                 rows={tab.rows}
                 asOf={data.server_time}
                 book={book}

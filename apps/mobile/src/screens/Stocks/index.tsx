@@ -174,9 +174,9 @@ export default function StocksScreen() {
       <View
         style={{
           flexDirection: 'row',
-          height: 48,
+          height: 56,
           paddingHorizontal: 16,
-          gap: 8,
+          gap: 4,
           alignItems: 'center',
         }}>
         <Pressable
@@ -185,8 +185,8 @@ export default function StocksScreen() {
           hitSlop={8}
           onPress={() => navigation.goBack()}>
           <Back
-            width={20}
-            height={20}
+            width={24}
+            height={24}
             color={c['neutral-title-1']}
             style={{ transform: [{ rotate: '180deg' }] }}
           />
@@ -199,6 +199,7 @@ export default function StocksScreen() {
           onPress={() => setHours(true)}
           style={{
             height: 26,
+            marginLeft: 4,
             paddingHorizontal: 8,
             gap: 4,
             borderRadius: 13,
