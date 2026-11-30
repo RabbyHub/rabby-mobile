@@ -16,7 +16,6 @@ import type { SharedValue } from 'react-native-reanimated';
 import RcImgMoreFeaturesEmpty from '@/assets2024/icons/home/more-features-empty.svg';
 import RcIconDoubleArrowCC from '@/assets2024/icons/common/double-arrow-cc.svg';
 import { Text } from '@/components/Typography';
-import { Button } from '@/components2024/Button';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
 import { useWindowDimensions } from '@/core/dimensions';
 import { useTheme2024 } from '@/hooks/theme';
@@ -39,13 +38,12 @@ type HomeMoreFeaturesProps = {
   drawerScrollOffsetY: SharedValue<number>;
   scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
   isActive: boolean;
-  /** The empty state's way on to the website pages. */
-  onPressWebsites: () => void;
 };
 
 /**
  * First page of the second floor: the feature cards the user keeps off the
- * Home, or an empty state once every card lives on the Home.
+ * Home with the hint back to it, or an empty state once every card lives on
+ * the Home.
  *
  * It is a scroll view tied to the drawer gesture exactly like the website
  * lists, even though its content rarely scrolls: a page with no vertical
@@ -61,7 +59,6 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   drawerScrollOffsetY,
   scrollableStatus,
   isActive,
-  onPressWebsites,
 }: HomeMoreFeaturesProps) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
@@ -134,39 +131,27 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           animatedProps={animatedProps}>
-          {hasFeatures && <HomeFeatureGrid place="more" />}
-          <View
-            style={[
-              styles.swipeDownHint,
-              !hasFeatures && styles.swipeDownHintEmpty,
-            ]}>
-            <RcIconDoubleArrowCC
-              style={styles.swipeDownIcon}
-              color={colors2024['neutral-secondary']}
-            />
-            <Text style={styles.swipeDownHintText}>
-              {isEditing
-                ? t('page.home.moreFeatures.swipeDownEdit')
-                : t('page.home.moreFeatures.swipeDown')}
-            </Text>
-          </View>
-          {!hasFeatures && (
-            <View
-              style={[styles.empty, emptyPositionStyle]}
-              pointerEvents="box-none">
+          {hasFeatures ? (
+            <>
+              <HomeFeatureGrid place="more" />
+              <View style={styles.swipeDownHint}>
+                <RcIconDoubleArrowCC
+                  style={styles.swipeDownIcon}
+                  color={colors2024['neutral-secondary']}
+                />
+                <Text style={styles.swipeDownHintText}>
+                  {isEditing
+                    ? t('page.home.moreFeatures.swipeDownEdit')
+                    : t('page.home.moreFeatures.swipeDown')}
+                </Text>
+              </View>
+            </>
+          ) : (
+            <View style={[styles.empty, emptyPositionStyle]}>
               <RcImgMoreFeaturesEmpty width={163} height={126} />
               <Text style={styles.emptyText}>
                 {t('page.home.moreFeatures.empty')}
               </Text>
-              <Button
-                testID="home-more-features-empty-websites"
-                title={t('page.home.moreFeatures.goWebsites')}
-                noShadow
-                containerStyle={styles.emptyButtonContainer}
-                buttonStyle={styles.emptyButton}
-                titleStyle={styles.emptyButtonText}
-                onPress={onPressWebsites}
-              />
             </View>
           )}
         </Animated.ScrollView>
@@ -189,8 +174,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingBottom: 24,
     paddingHorizontal: ITEM_LAYOUT_PADDING_HORIZONTAL,
   },
-  // Out of the flow, so the hint above keeps its place at the top of the
-  // page and the group is centred on `emptyPositionStyle.top`.
+  // Out of the flow, so the group is centred on `emptyPositionStyle.top`
+  // whatever paddings the page has.
   empty: {
     position: 'absolute',
     left: 0,
@@ -211,34 +196,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlign: 'center',
     color: colors2024['neutral-secondary'],
   },
-  // 16 under the text: the group's own gap of 4, plus 12.
-  emptyButtonContainer: {
-    marginTop: 12,
-  },
-  // 34 high and 12 of padding on each side, both counting the shared
-  // Button's 1pt border.
-  emptyButton: {
-    width: 'auto',
-    height: 34,
-    paddingHorizontal: 11,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-  },
-  emptyButtonText: {
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '700',
-    fontSize: 14,
-    lineHeight: 18,
-  },
   swipeDownHint: {
     marginTop: 20,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  // With no cards the hint comes 20 under the title row, as it does under
-  // the cards: the content already starts `DRAWER_MORE_CONTENT_GAP` down.
-  swipeDownHintEmpty: {
-    marginTop: 20 - DRAWER_MORE_CONTENT_GAP,
   },
   swipeDownIcon: {
     transform: [{ rotate: '180deg' }],

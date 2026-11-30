@@ -34,7 +34,10 @@ import {
   isHomeFeatureMovable,
   type HomeFeaturePlace,
 } from '../../utils/homeFeatureLayout';
-import { HOME_FEATURE_CARD_HEIGHT } from './constants';
+import {
+  HOME_FEATURE_CARD_HEIGHT,
+  HOME_FEATURE_MOVE_DURATION,
+} from './constants';
 import { HomeFeatureCard } from './HomeFeatureCard';
 import {
   useHomeFeatureItems,
@@ -51,7 +54,7 @@ const COLUMNS = 2;
  * the gap; each takes 300ms on cubic-bezier(0.42, 0, 0.58, 1).
  */
 const MOVE_TIMING = {
-  duration: 300,
+  duration: HOME_FEATURE_MOVE_DURATION,
   easing: Easing.bezier(0.42, 0, 0.58, 1),
 };
 const PIXEL_RATIO = PixelRatio.get();

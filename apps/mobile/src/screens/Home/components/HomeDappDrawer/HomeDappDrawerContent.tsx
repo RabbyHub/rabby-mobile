@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -165,11 +166,23 @@ const useDappTab = ({
   };
 };
 
+/** What the drawer can ask of its pages from outside the pager. */
+export type HomeDappDrawerContentHandle = {
+  /** From "More Features", go to the website category last visited. */
+  showWebsites: () => void;
+};
+
 export const HomeDappDrawerContent: React.FC<{
+  ref?: React.Ref<HomeDappDrawerContentHandle>;
   drawerScrollableGesture: NativeGesture;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
-}> = ({ drawerScrollableGesture, drawerScrollOffsetY, scrollableStatus }) => {
+}> = ({
+  ref,
+  drawerScrollableGesture,
+  drawerScrollOffsetY,
+  scrollableStatus,
+}) => {
   const { styles } = useTheme2024({ getStyle });
 
   const { isExpanded } = homeDrawerAnimateMutable;
@@ -388,25 +401,20 @@ export const HomeDappDrawerContent: React.FC<{
     }
   }, [completeEditing, isEditing, startEditing]);
 
-  const handleToggleFeatureEditing = useCallback(() => {
+  const handleStartFeatureEditing = useCallback(() => {
     triggerImpact();
-    if (homeFeatureLayoutApi.isEditing()) {
-      homeFeatureLayoutApi.stopEditing();
-    } else {
-      homeFeatureLayoutApi.startEditing();
-    }
+    homeFeatureLayoutApi.startEditing();
   }, []);
 
   // The right-hand text button belongs to the page on screen: the feature
   // cards on "More Features", the bookmarks on the favorites category.
   const tabBarAction = useMemo<HomeDrawerTabBarAction | null>(() => {
     if (currentTab === MORE_TAB) {
-      // Nothing to edit from here once every card lives on the Home.
-      return hasMoreFeatures || isFeatureEditing
-        ? {
-            label: isFeatureEditing ? t('global.Done') : t('global.Edit'),
-            onPress: handleToggleFeatureEditing,
-          }
+      // "Edit" starts the session and the edit footer's check button ends
+      // it, so the row shows nothing while the cards are edited. Nor is
+      // there anything to edit from here once every card lives on the Home.
+      return hasMoreFeatures && !isFeatureEditing
+        ? { label: t('global.Edit'), onPress: handleStartFeatureEditing }
         : null;
     }
     if (currentTab === 'favorite') {
@@ -420,7 +428,7 @@ export const HomeDappDrawerContent: React.FC<{
   }, [
     currentTab,
     handle,
-    handleToggleFeatureEditing,
+    handleStartFeatureEditing,
     hasData,
     hasMoreFeatures,
     isEditing,
@@ -442,6 +450,9 @@ export const HomeDappDrawerContent: React.FC<{
     },
     [jumpToTab],
   );
+  useImperativeHandle(ref, () => ({ showWebsites: handlePressWebsitesTab }), [
+    handlePressWebsitesTab,
+  ]);
 
   const renderTabBar = useCallback(
     (props: TabBarProps<string>) => {
@@ -484,7 +495,6 @@ export const HomeDappDrawerContent: React.FC<{
           drawerScrollOffsetY={drawerScrollOffsetY}
           scrollableStatus={scrollableStatus}
           isActive={currentTab === tabKey}
-          onPressWebsites={handlePressWebsitesTab}
         />
       );
     }

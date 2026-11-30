@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { BackHandler, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { colord } from 'colord';
@@ -8,6 +14,7 @@ import Animated, {
   Extrapolate,
   interpolate,
   runOnJS,
+  runOnUI,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -18,22 +25,31 @@ import RcIconMoveDownCC from '@/assets2024/icons/home/IconMoveDownCC.svg';
 import { Text } from '@/components/Typography';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { useHomeTabIndex } from '@/hooks/navigation';
+import { svsLayout } from '@/hooks/useAppLayout';
 import { useTheme2024 } from '@/hooks/theme';
 import { triggerImpact } from '@/utils/common';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
   homeFeatureLayoutApi,
+  useHasMoreHomeFeatures,
+  useHasMovableFeaturesOnHome,
   useIsHomeFeatureEditing,
 } from '../../hooks/homeFeatureLayout';
-import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
-import { HOME_FEATURE_EDIT_FOOTER_HEIGHT } from './constants';
+import {
+  FIRST_FLOOR_REVEAL_END,
+  homeDrawerAnimateMutable,
+} from '../../hooks/useHomeDrawerAnimate';
+import {
+  HOME_FEATURE_EDIT_FOOTER_HEIGHT,
+  HOME_FEATURE_MOVE_DURATION,
+} from './constants';
 
 /** Stands in for the arrow icon inside the translated hint sentence. */
 const ARROW_SLOT = '￼';
 /** The gradient starts fading this far above the footer's own box. */
 const GRADIENT_OVERHANG = 25;
 
-const { pullPercent } = homeDrawerAnimateMutable;
+const { pullPercent, translateY, firstFloorRevealY } = homeDrawerAnimateMutable;
 
 function HintLine({
   text,
@@ -115,6 +131,39 @@ function HomeFeatureEditFooterContent({
     );
     return () => subscription.remove();
   }, [editing]);
+
+  // Sending the last movable card off a floor leaves nothing to edit there:
+  // follow the cards to the other floor, still editing. Only the moment a
+  // floor empties counts, not a floor that was already empty.
+  const hasHomeCards = useHasMovableFeaturesOnHome();
+  const hasMoreCards = useHasMoreHomeFeatures();
+  const hadCardsRef = useRef({ home: hasHomeCards, more: hasMoreCards });
+  useEffect(() => {
+    const had = hadCardsRef.current;
+    hadCardsRef.current = { home: hasHomeCards, more: hasMoreCards };
+    if (!editing) {
+      return;
+    }
+
+    if (had.more && !hasMoreCards) {
+      // The Home is already held at its end under the second floor.
+      translateY.value = withTiming(0);
+      return;
+    }
+    if (had.home && !hasHomeCards) {
+      // The two floors only line up with the Home at its end. Take it there
+      // while the hint closes the gap the card left, then bring the second
+      // floor up. Leaving edit mode in between calls it off.
+      firstFloorRevealY.value = FIRST_FLOOR_REVEAL_END;
+      const timer = setTimeout(() => {
+        runOnUI(() => {
+          'worklet';
+          translateY.value = withTiming(-svsLayout.screenLayout.value.height);
+        })();
+      }, HOME_FEATURE_MOVE_DURATION);
+      return () => clearTimeout(timer);
+    }
+  }, [editing, hasHomeCards, hasMoreCards]);
 
   const handleDone = useCallback(() => {
     triggerImpact();

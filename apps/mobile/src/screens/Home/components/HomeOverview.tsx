@@ -190,11 +190,27 @@ const {
   editingFloorTravel,
 } = homeDrawerAnimateMutable;
 
+/** From the last row of cards to the swipe-up hint, at least. */
+const SWIPE_UP_HINT_GAP = 36;
 /**
- * Bottom padding the swipe-up hint gets in edit mode: room for the edit
- * footer, so the last cards and the hint can scroll clear of it.
+ * Edit mode, with the Home at its end: from the swipe-up hint to the top of
+ * the edit footer.
  */
-const EDITING_SWIPE_UP_HINT_PADDING = HOME_FEATURE_EDIT_FOOTER_HEIGHT + 62;
+const EDITING_SWIPE_UP_HINT_ABOVE_FOOTER = 110;
+
+/**
+ * Bottom padding the swipe-up hint gets in edit mode. With the scroll
+ * content's own bottom padding it makes room for the edit footer, so the last
+ * cards and the hint can scroll clear of it.
+ */
+function getEditingSwipeUpHintPadding(bottomInset: number) {
+  'worklet';
+  return (
+    HOME_FEATURE_EDIT_FOOTER_HEIGHT +
+    EDITING_SWIPE_UP_HINT_ABOVE_FOOTER -
+    getScrollContainerPb(bottomInset)
+  );
+}
 /** Edit mode: from the swipe-up hint to the second floor's tab bar. */
 const EDITING_FLOOR_GAP = 12;
 /**
@@ -457,7 +473,13 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
 
   const startValues = useSharedValue({
     startedAtTop: scrollY.value <= 5,
-    startedAtBottom: false,
+    /**
+     * The second floor follows the finger: the list was at its end when the
+     * drag started, or has reached it since.
+     */
+    isPullingDrawer: false,
+    /** The drag's `translationY` when the second floor started to follow. */
+    pullOriginY: 0,
     hasImpactOnPandown: false,
     hasImpactOnPanup: false,
   });
@@ -494,7 +516,8 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         }
       })
       .onStart(() => {
-        startValues.value.startedAtBottom = getIsAtBottom(scrollY.value);
+        startValues.value.isPullingDrawer = getIsAtBottom(scrollY.value);
+        startValues.value.pullOriginY = 0;
         startValues.value.startedAtTop = scrollY.value <= 5;
         // Pin the first floor to its very end once, before the drawer starts
         // moving, so the content that stays visible above the drawer is always
@@ -503,17 +526,32 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         // smooth scroll running on its own timeline next to the finger-driven
         // translate: the list kept gliding while dragging back, then snapped
         // in line once the finger stopped.
-        if (startValues.value.startedAtBottom) {
+        if (startValues.value.isPullingDrawer) {
           scrollToEnd(true, false);
         }
       })
       .onUpdate(event => {
         panUp: {
-          if (startValues.value.startedAtBottom && event.translationY < 0) {
+          // A drag that starts short of the list's end scrolls the list
+          // first. Once the list is at its end, the same drag goes on to pull
+          // the second floor, counted from where the finger was by then: the
+          // user does not have to let go and drag again.
+          if (
+            !startValues.value.isPullingDrawer &&
+            event.translationY < 0 &&
+            getIsAtBottom(scrollY.value)
+          ) {
+            startValues.value.isPullingDrawer = true;
+            startValues.value.pullOriginY = event.translationY;
+            scrollToEnd(true, false);
+          }
+          const pullY = event.translationY - startValues.value.pullOriginY;
+
+          if (startValues.value.isPullingDrawer && pullY < 0) {
             // The floors follow the finger one to one, whatever distance
             // they travel.
             translateY.value =
-              event.translationY /
+              pullY /
               getFloorTravelRatio(
                 svsLayout.screenLayout.value.height,
                 editingFloorTravel.value,
@@ -536,9 +574,9 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
           }
 
           if (
-            startValues.value.startedAtBottom &&
+            startValues.value.isPullingDrawer &&
             hasOverThreshold() &&
-            event.translationY < 0
+            pullY < 0
           ) {
             !startValues.value.hasImpactOnPandown && impactOnFloorSwitch();
             startValues.value.hasImpactOnPandown = true;
@@ -564,7 +602,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         panUp: {
           const hasImpactOnPandown = startValues.value.hasImpactOnPandown;
 
-          if (startValues.value.startedAtBottom && hasOverThreshold()) {
+          if (startValues.value.isPullingDrawer && hasOverThreshold()) {
             translateY.value = withTiming(
               -svsLayout.screenLayout.value.height,
               undefined,
@@ -578,7 +616,8 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
               scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
             });
           }
-          startValues.value.startedAtBottom = false;
+          startValues.value.isPullingDrawer = false;
+          startValues.value.pullOriginY = 0;
           startValues.value.hasImpactOnPandown = false;
         }
 
@@ -646,16 +685,24 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     flex: 1,
     paddingTop: 0,
   },
+  // `flexGrow` alone keeps the content at least as tall as the list. The list
+  // grows while the drawer is pulled (the top header collapses) and shrinks
+  // back afterwards; a `minHeight: '100%'` here did not follow it back, which
+  // left the content, and the swipe-up hint at its end, a header too low.
+  // `minHeight: 0` drops the tab view's own minimum.
   scrollContainer: {
     flexGrow: 1,
-    minHeight: '100%',
+    minHeight: 0,
     paddingBottom: getScrollContainerPb(safeAreaInsets.bottom),
     // ...makeDebugBorder('orange'),
   },
   iosAbsIndicatorOffset: {
     paddingTop: 0,
   },
+  // `scrollViewInner` and `grid` grow with the scroll content, which is at
+  // least a screen tall: the spacer over the swipe-up hint takes that room.
   scrollViewInner: {
+    flexGrow: 1,
     marginTop: !SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING
       ? HOME_TOP_HEADER_SIZES.tabInnerHomeTopOffset
       : 0,
@@ -665,6 +712,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     // }),
   },
   grid: {
+    flexGrow: 1,
     marginTop: 0,
     width: '100%',
     paddingHorizontal: ITEM_LAYOUT_PADDING_HORIZONTAL,
@@ -679,14 +727,20 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 36,
     // ...makeDebugBorder('purple'),
+  },
+  swipeUpHintGap: {
+    height: SWIPE_UP_HINT_GAP,
+  },
+  swipeUpHintGrowingGap: {
+    minHeight: SWIPE_UP_HINT_GAP,
+    flexGrow: 1,
   },
   // Room for the edit footer, so the last cards and this hint can scroll
   // clear of it. It stays inside the hint's own box: the edit-mode floor
   // travel is measured from the end of this box, minus this padding.
   swipeUpHintEditing: {
-    paddingBottom: EDITING_SWIPE_UP_HINT_PADDING,
+    paddingBottom: getEditingSwipeUpHintPadding(safeAreaInsets.bottom),
   },
   swipeUpHintText: {
     marginTop: 4,
@@ -894,7 +948,7 @@ function HomeSwipeUpHint() {
   });
   const { t } = useTranslation();
   const isEditing = useIsHomeFeatureEditing();
-  const { safeHeaderTop } = useSafeSizes();
+  const { safeHeaderTop, safeOffBottom } = useSafeSizes();
 
   // Editing treats the two floors as one page: the second floor's tab bar
   // follows this hint at `EDITING_FLOOR_GAP`. The floors therefore travel
@@ -916,13 +970,14 @@ function HomeSwipeUpHint() {
       // With the Home scrolled to its end, from the hint's own bottom edge
       // to the bottom of the screen.
       const belowHint =
-        Math.max(0, contentHeight - contentEnd) + EDITING_SWIPE_UP_HINT_PADDING;
+        Math.max(0, contentHeight - contentEnd) +
+        getEditingSwipeUpHintPadding(safeOffBottom);
       return screenHeight - belowHint + EDITING_FLOOR_GAP - safeHeaderTop;
     },
     travel => {
       editingFloorTravel.value = travel;
     },
-    [isEditing, safeHeaderTop],
+    [isEditing, safeHeaderTop, safeOffBottom],
   );
 
   const hintStyle = useAnimatedStyle(
@@ -940,20 +995,28 @@ function HomeSwipeUpHint() {
   );
 
   return (
-    <Animated.View
-      style={[
-        styles.swipeUpHint,
-        isEditing && styles.swipeUpHintEditing,
-        hintStyle,
-      ]}
-      onLayout={swipeUpViewHandlers.onLayout}>
-      <RcIconDoubleArrowCC color={colors2024['neutral-secondary']} />
-      <Text style={styles.swipeUpHintText}>
-        {isEditing
-          ? t('page.home.swipeUp.editMore')
-          : t('page.home.swipeUp.more')}
-      </Text>
-    </Animated.View>
+    <>
+      {/* Takes the room the cards leave on the screen, which puts the hint at
+          the bottom. Editing keeps the hint right under the cards: the second
+          floor follows it there. */}
+      <View
+        style={isEditing ? styles.swipeUpHintGap : styles.swipeUpHintGrowingGap}
+      />
+      <Animated.View
+        style={[
+          styles.swipeUpHint,
+          isEditing && styles.swipeUpHintEditing,
+          hintStyle,
+        ]}
+        onLayout={swipeUpViewHandlers.onLayout}>
+        <RcIconDoubleArrowCC color={colors2024['neutral-secondary']} />
+        <Text style={styles.swipeUpHintText}>
+          {isEditing
+            ? t('page.home.swipeUp.editMore')
+            : t('page.home.swipeUp.more')}
+        </Text>
+      </Animated.View>
+    </>
   );
 }
 

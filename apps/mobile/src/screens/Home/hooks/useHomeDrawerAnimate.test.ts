@@ -1,6 +1,7 @@
 import {
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
+  getScrollContainerPb,
   shouldHoldFirstFloorAtEnd,
 } from './useHomeDrawerAnimate';
 
@@ -93,5 +94,28 @@ describe('getFirstFloorRevealOffset', () => {
 
   it('never asks for a negative offset', () => {
     expect(getFirstFloorRevealOffset(20, 19, viewportTop)).toBe(0);
+  });
+});
+
+describe('getScrollContainerPb', () => {
+  it('is the designed gap on iOS, whatever the home indicator takes', () => {
+    expect(getScrollContainerPb(0)).toBe(30);
+    expect(getScrollContainerPb(34)).toBe(30);
+  });
+
+  it('clears an Android navigation bar that is taller than the gap', () => {
+    jest.isolateModules(() => {
+      jest.doMock('@/core/native/utils', () => ({
+        ...jest.requireActual('@/core/native/utils'),
+        IS_ANDROID: true,
+        IS_IOS: false,
+      }));
+      const android: typeof import('./useHomeDrawerAnimate') = require('./useHomeDrawerAnimate');
+
+      expect(android.getScrollContainerPb(0)).toBe(30);
+      expect(android.getScrollContainerPb(24)).toBe(30);
+      expect(android.getScrollContainerPb(48)).toBe(48);
+    });
+    jest.dontMock('@/core/native/utils');
   });
 });

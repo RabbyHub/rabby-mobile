@@ -38,6 +38,11 @@ export function useHasMoreHomeFeatures() {
   return homeFeatureLayoutStore(state => state.more.length > 0);
 }
 
+/** Whether the Home still has a card that can be sent to "More Features". */
+export function useHasMovableFeaturesOnHome() {
+  return homeFeatureLayoutStore(state => state.home.length > 0);
+}
+
 export function useIsHomeFeatureEditing() {
   return homeFeatureEditStore(state => state.isEditing);
 }

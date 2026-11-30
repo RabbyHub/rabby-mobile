@@ -5,5 +5,11 @@
  */
 export const HOME_FEATURE_CARD_HEIGHT = 96;
 
+/**
+ * One step of a card move, in ms: the tapped card leaving the screen, then
+ * the cards left behind closing the gap.
+ */
+export const HOME_FEATURE_MOVE_DURATION = 300;
+
 /** Hint line + check button + their paddings, without the bottom inset. */
 export const HOME_FEATURE_EDIT_FOOTER_HEIGHT = 147;

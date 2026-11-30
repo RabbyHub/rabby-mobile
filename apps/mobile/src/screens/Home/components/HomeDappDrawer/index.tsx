@@ -1,7 +1,7 @@
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlatListProps } from 'react-native';
 import {
@@ -54,8 +54,14 @@ import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { Text } from '@/components/Typography';
 import MarketScreen from '@/screens/Market';
-import { HomeDappDrawerContent } from './HomeDappDrawerContent';
-import { DappDrawerTabsButton } from './DappDrawerTabsButton';
+import {
+  HomeDappDrawerContent,
+  type HomeDappDrawerContentHandle,
+} from './HomeDappDrawerContent';
+import {
+  DAPP_DRAWER_TABS_BUTTON_WIDTH,
+  DappDrawerTabsButton,
+} from './DappDrawerTabsButton';
 import {
   HOME_GESTURE_AXIS,
   beginHomeGesture,
@@ -84,6 +90,12 @@ const {
   drawerTabPosition,
   editingFloorTravel,
 } = homeDrawerAnimateMutable;
+
+/**
+ * On "More Features" the open-tab count is out of the search bar, and the
+ * search takes a press on the room it leaves at the bar's right end.
+ */
+const SEARCH_HIT_SLOP = { right: DAPP_DRAWER_TABS_BUTTON_WIDTH };
 
 /**
  * A drag distance on screen, expressed on the full-screen span `translateY`
@@ -460,15 +472,42 @@ export const HomeDappDrawer: React.FC<{
     };
   });
 
-  // Home and search belong to the websites: on "More Features" the bar keeps
-  // its place in the layout but is neither visible nor touchable.
+  // Home and search sit under both pages of the second floor. While the
+  // feature cards are edited the edit footer is drawn over this place, so the
+  // bar steps aside with the same fade: it keeps its room in the layout but
+  // is neither visible nor touchable.
   const footerStyle = useAnimatedStyle(() => {
+    const isEditing = editingFloorTravel.value > 0;
+    return {
+      opacity: withTiming(isEditing ? 0 : 1, { duration: 200 }),
+      pointerEvents: isEditing ? 'none' : 'auto',
+    };
+  });
+
+  // The open tabs are websites: their count shows in the bar on the website
+  // pages only and cross-fades with the swipe from "More Features". It keeps
+  // its room either way, so the placeholder stays centred in the bar.
+  const tabsButtonStyle = useAnimatedStyle(() => {
     const opacity = Math.min(Math.max(drawerTabPosition.value, 0), 1);
     return {
       opacity,
       pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
+
+  const contentRef = useRef<HomeDappDrawerContentHandle>(null);
+  const handlePressSearch = useCallback(() => {
+    // Searching is about the websites: from "More Features", bring their
+    // page up behind the search.
+    contentRef.current?.showWebsites();
+    setPartialBrowserState({
+      isShowBrowser: true,
+      isShowSearch: true,
+      searchText: '',
+      searchTabId: '',
+      trigger: 'home',
+    });
+  }, [setPartialBrowserState]);
 
   return (
     <GestureDetector gesture={drawerGesture}>
@@ -495,6 +534,7 @@ export const HomeDappDrawer: React.FC<{
                 </View> */}
                 {shouldMountContent ? (
                   <HomeDappDrawerContent
+                    ref={contentRef}
                     drawerScrollableGesture={drawerScrollableGesture}
                     drawerScrollOffsetY={drawerScrollOffsetY}
                     scrollableStatus={scrollableStatus}
@@ -585,16 +625,10 @@ export const HomeDappDrawer: React.FC<{
 
                 <View style={styles.searchBar}>
                   <TouchableOpacity
+                    testID="home-dapp-drawer-search"
                     style={styles.searchBarButton}
-                    onPress={() => {
-                      setPartialBrowserState({
-                        isShowBrowser: true,
-                        isShowSearch: true,
-                        searchText: '',
-                        searchTabId: '',
-                        trigger: 'home',
-                      });
-                    }}>
+                    hitSlop={SEARCH_HIT_SLOP}
+                    onPress={handlePressSearch}>
                     <RcNextSearchCC
                       width={20}
                       height={20}
@@ -606,7 +640,9 @@ export const HomeDappDrawer: React.FC<{
                     </Text>
                   </TouchableOpacity>
 
-                  <DappDrawerTabsButton />
+                  <Animated.View style={[styles.tabsButton, tabsButtonStyle]}>
+                    <DappDrawerTabsButton />
+                  </Animated.View>
                 </View>
               </Animated.View>
             </GestureDetector>
@@ -680,6 +716,10 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
       gap: 4,
       paddingLeft: 12,
+    },
+    // A row, so the button inside keeps the bar's full height to press.
+    tabsButton: {
+      flexDirection: 'row',
     },
     gradient: {
       padding: 12,

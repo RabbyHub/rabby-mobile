@@ -60,7 +60,8 @@ export const homeDrawerAnimateMutable = {
   /**
    * Where the first floor's own content ends inside its scroll view: the
    * bottom edge of the swipe-up hint's box. Whatever the scroll content has
-   * below it is padding.
+   * below it is padding. Outside edit mode the hint rests at the bottom of
+   * the screen when the cards leave room, so this is not where the cards end.
    */
   firstFloorContentEnd: makeMutable(0),
 
@@ -84,10 +85,17 @@ export const homeDrawerAnimateMutable = {
   /**
    * Page position of the second floor's own pager: 0 is "More Features",
    * 1 and up are the website categories. Written by the drawer's tab bar,
-   * read by whatever sits outside that pager (the drawer footer).
+   * read by whatever sits outside that pager (the open-tab count in the
+   * drawer footer).
    */
   drawerTabPosition: makeMutable(0),
 };
+
+/**
+ * As a `firstFloorRevealY` request: a point below anything the list holds,
+ * which takes the list to its end.
+ */
+export const FIRST_FLOOR_REVEAL_END = 1_000_000;
 
 const { editingFloorTravel } = homeDrawerAnimateMutable;
 
@@ -183,9 +191,20 @@ export function getFirstFloorRevealOffset(
   return Math.max(0, scrollY + pointY - viewportTop);
 }
 
+/** From the swipe-up hint to the end of the first floor, as designed. */
+const SWIPE_UP_HINT_BOTTOM_GAP = 30;
+
+/**
+ * Bottom padding of the first floor's scroll content: what is left under the
+ * swipe-up hint. The iOS home indicator lies lower than the hint, so the gap
+ * is the designed one there. Android's navigation bar can be taller than the
+ * gap, and the hint then stays clear of it.
+ */
 export function getScrollContainerPb(bottomInset: number) {
   'worklet';
-  return Math.max(IS_ANDROID ? Math.max(bottomInset, 16) : bottomInset, 48);
+  return IS_ANDROID
+    ? Math.max(bottomInset, SWIPE_UP_HINT_BOTTOM_GAP)
+    : SWIPE_UP_HINT_BOTTOM_GAP;
 }
 
 export function useHomeDrawerOpacityStyle() {
