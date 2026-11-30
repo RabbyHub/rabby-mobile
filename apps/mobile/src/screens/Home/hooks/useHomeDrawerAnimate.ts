@@ -143,6 +143,22 @@ export function getHomeFloorTravel(
 }
 
 /**
+ * Whether the second floor rests fully open. Nothing of the first floor shows
+ * then: it is off the screen, or in edit mode ends above the screen with its
+ * swipe-up hint faded out.
+ *
+ * The arguments are the shared values' current values, as for
+ * `getHomeFloorTravel`.
+ */
+export function isSecondFloorFullyOpen(
+  drawerTranslateY: number,
+  screenHeight: number,
+) {
+  'worklet';
+  return screenHeight > 0 && drawerTranslateY <= -screenHeight;
+}
+
+/**
  * Whether the first floor's list has to be held at its very end. Whatever
  * shows right above the second floor is that end, and the list's distance to
  * it keeps changing: its content resizes (a card moved up from the second
@@ -169,7 +185,7 @@ export function shouldHoldFirstFloorAtEnd(
   if (screenHeight <= 0) {
     return false;
   }
-  if (drawerTranslateY <= -screenHeight) {
+  if (isSecondFloorFullyOpen(drawerTranslateY, screenHeight)) {
     return true;
   }
 

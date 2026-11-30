@@ -96,6 +96,7 @@ import {
   getScrollContainerPb,
   homeDrawerAnimateMutable,
   impactOnFloorSwitch,
+  isSecondFloorFullyOpen,
   SCROLLABLE_STATUS,
   THRESHOLD_PERCENT,
   shouldHoldFirstFloorAtEnd,
@@ -213,6 +214,12 @@ function getEditingSwipeUpHintPadding(bottomInset: number) {
 }
 /** Edit mode: from the swipe-up hint to the second floor's tab bar. */
 const EDITING_FLOOR_GAP = 12;
+/**
+ * How long a resized first floor is pinned to its end again, frame by frame,
+ * while it waits to be mounted with its new size. The mount takes a frame or
+ * two; this only bounds the wait.
+ */
+const HOLD_AT_END_MAX_FRAMES = 60;
 /**
  * Edit mode: the hint ends its trip just under the top of the screen, right
  * above the second floor's tab bar, so it fades out over this last stretch.
@@ -428,6 +435,43 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       }
     },
     [scrollToEnd],
+  );
+
+  // A content height is reported once it is laid out, and the list may not
+  // be mounted with it yet: React resizes the content when edit mode starts
+  // or ends and when a card changes floors. The pin above then stops at the
+  // old end and nothing takes the list to the new one. With edit mode started
+  // on the second floor, the Home's last cards stayed in view behind it.
+  //
+  // Nothing tells this thread when the mount lands. So pin again on the
+  // frames that follow, until the list's own offset says it is at its end.
+  useAnimatedReaction(
+    () => scrollViewContentHeight.value,
+    (contentHeight, prevContentHeight) => {
+      if (prevContentHeight === null || contentHeight === prevContentHeight) {
+        return;
+      }
+      let framesLeft = HOLD_AT_END_MAX_FRAMES;
+      const pin = () => {
+        framesLeft -= 1;
+        if (
+          !shouldHoldFirstFloorAtEnd(
+            translateY.value,
+            svsLayout.screenLayout.value.height,
+            editingFloorTravel.value,
+          ) ||
+          getIsAtBottom(scrollY.value)
+        ) {
+          return;
+        }
+        scrollToEnd(true, false);
+        if (framesLeft > 0) {
+          requestAnimationFrame(pin);
+        }
+      };
+      requestAnimationFrame(pin);
+    },
+    [scrollToEnd, scrollY],
   );
 
   const uiOnScrollBack = useCallback<WorkletFunction>(
@@ -1160,17 +1204,20 @@ export const HomeOverview = React.memo(() => {
   });
 
   const mainStyle = useAnimatedStyle(() => {
+    const screenHeight = svsLayout.screenLayout.value.height;
     return {
       // overflow: 'hidden',
+      // The first floor has nothing to show while the second floor rests
+      // fully open, so it is not drawn then. A list that is a frame short of
+      // its end, right after its content was resized, cannot show through
+      // the second floor either.
+      opacity: isSecondFloorFullyOpen(translateY.value, screenHeight) ? 0 : 1,
       transform: [
         {
           // translateY: Math.min(HOME_TOP_HEADER_SIZES.scrollableListTopOffset * 2, translateY.value),
           translateY:
             Math.min(0, translateY.value) *
-            getFloorTravelRatio(
-              svsLayout.screenLayout.value.height,
-              editingFloorTravel.value,
-            ),
+            getFloorTravelRatio(screenHeight, editingFloorTravel.value),
         },
       ],
     };
