@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { createStore } from 'zustand/vanilla';
-import type { Quote, Quotes, Stamped } from './types';
+import type { Quote, Quotes, Session, Stamped } from './types';
 
 export function useActiveStockScreen(focused: boolean) {
   const [foreground, setForeground] = useState(
@@ -103,7 +103,8 @@ export function useStockResource<T extends Stamped>(
   };
 }
 
-type QuoteBook = { time: number; rows: Record<string, Quote> };
+type SessionQuote = Quote & { session: Session };
+type QuoteBook = { time: number; rows: Record<string, SessionQuote> };
 export const createQuoteBook = () =>
   createStore<QuoteBook>(() => ({ time: 0, rows: {} }));
 export type QuoteStore = ReturnType<typeof createQuoteBook>;
@@ -126,10 +127,13 @@ export function publishQuotes(book: QuoteStore, result: Quotes) {
   const prev = book.getState();
   if (result.server_time < prev.time) return;
   const rows: QuoteBook['rows'] = {};
-  for (const [symbol, quote] of Object.entries(result.quotes))
-    rows[symbol] = sameQuote(prev.rows[symbol], quote)
-      ? prev.rows[symbol]
-      : quote;
+  for (const [symbol, quote] of Object.entries(result.quotes)) {
+    const previous = prev.rows[symbol];
+    rows[symbol] =
+      previous?.session === result.session && sameQuote(previous, quote)
+        ? previous
+        : { ...quote, session: result.session };
+  }
   book.setState({ time: result.server_time, rows });
 }
 const idleSubscription = () => () => undefined;

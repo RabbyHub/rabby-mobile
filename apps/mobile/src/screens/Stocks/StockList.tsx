@@ -15,6 +15,7 @@ import type { Stock, StockListData, Session } from './types';
 type StockPageProps = {
   rows: Stock[];
   session: Session;
+  listSession: Session;
   active: boolean;
   book: QuoteStore;
   asOf: number;
@@ -25,6 +26,7 @@ const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 const StockPage = memo(function StockPage({
   rows,
   session,
+  listSession,
   active,
   book,
   asOf,
@@ -58,6 +60,7 @@ const StockPage = memo(function StockPage({
           book={book}
           asOf={asOf}
           session={session}
+          listSession={listSession}
           active={active && visible.has(item.symbol)}
           visible={visible.has(item.symbol)}
           onOpen={onOpen}
@@ -139,6 +142,7 @@ export function StockList({
                 and its scroll window; only the active page subscribes to quotes. */}
             <StockPage
               rows={tab.rows}
+              listSession={data.session}
               asOf={data.server_time}
               book={book}
               active={active && i === selected}

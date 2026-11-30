@@ -10,6 +10,7 @@ import { useStockQuote, type QuoteStore } from './useStockMarketData';
 export const StockRow = memo(function StockRow({
   item,
   session,
+  listSession,
   book,
   asOf,
   active,
@@ -18,6 +19,7 @@ export const StockRow = memo(function StockRow({
 }: {
   item: Stock;
   session: Session;
+  listSession: Session;
   book: QuoteStore;
   asOf: number;
   active: boolean;
@@ -25,7 +27,9 @@ export const StockRow = memo(function StockRow({
   onOpen: (item: Stock) => void;
 }) {
   const { colors2024: c, isLight } = useTheme2024();
-  const quote = useStockQuote(book, item.symbol, asOf, active) ?? item;
+  const currentQuote = useStockQuote(book, item.symbol, asOf, active);
+  const quote = currentQuote ?? item;
+  const quoteSession = currentQuote?.session ?? listSession;
   const live = session === 'regular' && item.sparkline.is_live;
   const price = live ? quote.price : null;
   const updatedAt = live ? quote.updated_at : null;
@@ -33,7 +37,10 @@ export const StockRow = memo(function StockRow({
     () => (visible ? sparkPoints(item.sparkline, price, updatedAt) : []),
     [item.sparkline, price, updatedAt, visible],
   );
-  const ext = session !== 'regular' ? quote.ext : null;
+  const ext =
+    session !== 'regular' && quoteSession !== 'regular' ? quote.ext : null;
+  // A response may carry the last trade from an earlier extended session.
+  const currentExt = ext?.session === quoteSession ? ext : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -123,14 +130,14 @@ export const StockRow = memo(function StockRow({
         </View>
         {ext && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            <SessionIcon session={ext.session} size={14} />
+            <SessionIcon session={quoteSession} size={14} />
             <StockText
               numberOfLines={1}
               adjustsFontSizeToFit
               size={12}
               height={16}
-              color={changeColor(c, ext.change_pct)}>
-              {formatPercent(ext.change_pct)}
+              color={changeColor(c, currentExt?.change_pct)}>
+              {currentExt ? formatPercent(currentExt.change_pct) : '--'}
             </StockText>
           </View>
         )}
