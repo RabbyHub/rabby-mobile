@@ -17,13 +17,15 @@ export function StockDetailSheet({
   active,
   session,
   onTrade,
+  settled,
 }: {
   selection: StockSelection;
   select: (selection: StockSelection) => void;
   book: QuoteStore;
   active: boolean;
   session: Session;
-  onTrade: (id: string) => void;
+  onTrade: (id: string, cancelIntent: () => void) => void;
+  settled: boolean;
 }) {
   const { symbol, range } = selection;
   const { t } = useTranslation(),
@@ -67,12 +69,15 @@ export function StockDetailSheet({
                     backgroundColor:
                       symbol === code.symbol ? c['neutral-bg-5'] : undefined,
                   }}>
-                  <StockText size={12} height={18} weight="bold">
+                  <StockText
+                    size={13}
+                    height={16}
+                    weight={symbol === code.symbol ? 'bold' : 'medium'}>
                     {code.symbol}
                   </StockText>
                   <StockText
-                    size={12}
-                    height={18}
+                    size={13}
+                    height={16}
                     color={c['neutral-secondary']}>
                     {code.class_name}
                   </StockText>
@@ -150,6 +155,7 @@ export function StockDetailSheet({
             key={pair.pair_id}
             pair={pair}
             active={active}
+            settled={settled}
             onTrade={onTrade}
           />
         </View>

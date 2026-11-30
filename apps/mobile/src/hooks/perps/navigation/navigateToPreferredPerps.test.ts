@@ -16,6 +16,7 @@ jest.mock('@/perfs/preloads', () => ({
 }));
 
 import {
+  navigateToProMarket,
   runPerpsHomeNavigation,
   runPreferredPerpsNavigation,
 } from './navigateToPreferredPerps';
@@ -134,32 +135,41 @@ describe('preferred Perps external navigation', () => {
     ]);
   });
 
-  it.each(['simple', 'pro'] as const)(
-    'returns directly to stocks from the %s market',
-    async mode => {
-      const { navigation, dependencies, push } = createHarness(mode);
-      const market = 'xyz:GOOGL';
-      await runPreferredPerpsNavigation(
+  it('opens stocks in exact Pro without waiting for preferences or creating a second intent', async () => {
+    const { navigation, dependencies, push } = createHarness('simple');
+    await navigateToProMarket({
+      navigation,
+      canonicalMarket: 'xyz:GOOGL',
+      prepareNavigator: dependencies.prepareNavigator,
+    });
+    expect(dependencies.prepareViewMode).not.toHaveBeenCalled();
+    expect(dependencies.startProIntent).not.toHaveBeenCalled();
+    expect(push.mock.calls).toEqual([
+      [
+        RootNames.StackTransaction,
         {
-          navigation,
-          canonicalMarket: market,
-          simpleDetail: { market },
-          source: 'stocks',
-        },
-        dependencies,
-      );
-      expect(push.mock.calls).toEqual([
-        [
-          RootNames.StackTransaction,
-          {
-            screen:
-              mode === 'simple' ? RootNames.PerpsMarketDetail : RootNames.Perps,
-            params: expect.objectContaining({ market }),
+          screen: RootNames.Perps,
+          params: {
+            market: 'xyz:GOOGL',
+            dappId: 'hyperliquid',
+            initialViewMode: 'pro',
+            requireExactMarket: true,
           },
-        ],
-      ]);
-    },
-  );
+        },
+      ],
+    ]);
+    push.mockClear();
+    expect(
+      await navigateToProMarket({
+        navigation,
+        canonicalMarket: 'xyz:GOOGL',
+        prepareNavigator: async () => {
+          throw new Error('load failed');
+        },
+      }),
+    ).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
 
   it('passes normalized DeFi candidates to Pro without guessing a market', async () => {
     const harness = createHarness('pro');

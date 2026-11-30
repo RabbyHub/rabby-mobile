@@ -429,6 +429,8 @@ export type TransactionNavigatorParamList = {
     dappId?: string;
     market?: string;
     marketCandidates?: string[];
+    initialViewMode?: 'pro';
+    requireExactMarket?: boolean;
   };
   [RootNames.PerpsMarketList]?: {};
   [RootNames.PerpsHistory]?: {

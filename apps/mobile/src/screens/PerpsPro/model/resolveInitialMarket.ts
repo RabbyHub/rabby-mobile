@@ -77,11 +77,13 @@ export const resolveInitialPerpsProMarket = ({
   navigationMarket,
   navigationMarketCandidates,
   sessionMarketKey,
+  requireExactMarket = false,
 }: {
   markets: PerpsProMarket[];
   navigationMarket?: string;
   navigationMarketCandidates?: readonly string[];
   sessionMarketKey?: string | null;
+  requireExactMarket?: boolean;
 }): PerpsProMarket | null => {
   if (navigationMarket) {
     const navigationMatch = markets.find(
@@ -91,6 +93,7 @@ export const resolveInitialPerpsProMarket = ({
       return navigationMatch;
     }
   }
+  if (requireExactMarket && navigationMarket) return null;
   const navigationCandidateMatch = resolvePerpsProNavigationMarketCandidates({
     markets,
     navigationMarketCandidates,

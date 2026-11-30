@@ -9,21 +9,26 @@ import { PerpsProMarketLogo } from '@/screens/PerpsPro/components/market/PerpsPr
 import Mark from '@/assets2024/icons/stocks/perps-mark.svg';
 import Chevron from '@/assets2024/icons/stocks/trade-chevron.svg';
 import { useTheme2024 } from '@/hooks/theme';
+import { formatPerpsProMarketSelectorPrice } from '@/screens/PerpsPro/utils/format';
 import { formatPercent } from './chartData';
 import { StockText, changeColor } from './visual';
+import { useStockPerpsPreparation } from './useStockPerpsPreparation';
 import type { Contract } from './types';
 
 export function StockPerpsCard({
   pair,
   onTrade,
   active,
+  settled,
 }: {
   pair: Contract;
-  onTrade: (id: string) => void;
+  onTrade: (id: string, cancelIntent: () => void) => void;
+  settled: boolean;
   active: boolean;
 }) {
   const { colors2024: c, isLight } = useTheme2024(),
     { t } = useTranslation();
+  const startIntent = useStockPerpsPreparation(pair.pair_id, active && settled);
   const market = perpsStore(s => s.marketDataMap[pair.pair_id]);
   const { fetchMarketData } = usePerpsStore();
   useEffect(() => {
@@ -45,21 +50,30 @@ export function StockPerpsCard({
     };
   }, [active, pair.pair_id]);
   const price = ctx?.markPx || market?.markPx;
+  const slash = pair.pair_name.lastIndexOf('/');
+  const base = slash < 0 ? pair.pair_name : pair.pair_name.slice(0, slash);
+  const quote = slash < 0 ? '' : pair.pair_name.slice(slash);
   const prev = Number(ctx?.prevDayPx || market?.prevDayPx);
   const change = price && prev > 0 ? Number(price) / prev - 1 : null;
   return (
-    <Pressable accessibilityRole="button" onPress={() => onTrade(pair.pair_id)}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onTrade(pair.pair_id, startIntent())}>
       <LinearGradient
         colors={[c['perps-card-start'], c['perps-card-end']]}
         style={{
           paddingHorizontal: 12,
           paddingVertical: 16,
           borderRadius: 12,
-          gap: 12,
+          gap: 14,
         }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Mark width={14} height={14} color={c['perps-accent']} />
-          <StockText size={12} height={16} color={c['neutral-secondary']}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <Mark width={16} height={16} color={c['perps-accent']} />
+          <StockText
+            size={12}
+            height={16}
+            weight="medium"
+            color={c['neutral-secondary']}>
             {t('page.stocks.availablePerps')}
           </StockText>
         </View>
@@ -70,19 +84,28 @@ export function StockPerpsCard({
             logoUrl={market?.logoUrl || ''}
             isLight={isLight}
           />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: 4 }}>
             <View
               style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
               <StockText weight="bold" size={16} height={20}>
-                {pair.pair_name}
+                {base}
+                <StockText
+                  weight="bold"
+                  size={14}
+                  height={18}
+                  color={c['neutral-foot']}>
+                  {quote}
+                </StockText>
               </StockText>
               <StockText
                 size={12}
                 height={16}
+                weight="medium"
                 color={c['neutral-foot']}
                 style={{
-                  backgroundColor: c['neutral-bg-5'],
+                  backgroundColor: c['neutral-bg-0'],
                   paddingHorizontal: 4,
+                  paddingVertical: 1,
                   borderRadius: 4,
                 }}>
                 {pair.max_leverage}x
@@ -90,16 +113,34 @@ export function StockPerpsCard({
             </View>
             <View
               style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-              <StockText>{price ? '$' + price : '—'}</StockText>
-              <StockText size={12} height={16} color={changeColor(c, change)}>
+              <StockText weight="medium" color={c['neutral-body']}>
+                {price
+                  ? '$' +
+                    formatPerpsProMarketSelectorPrice(
+                      Number(price),
+                      market?.pxDecimals,
+                    )
+                  : '—'}
+              </StockText>
+              <StockText
+                size={12}
+                height={16}
+                weight="medium"
+                color={changeColor(c, change)}>
                 {formatPercent(change)}
               </StockText>
             </View>
           </View>
-          <StockText color={c['perps-accent']}>
-            {t('page.stocks.trade')}
-          </StockText>
-          <Chevron width={14} height={14} color={c['perps-accent']} />
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <StockText
+              size={16}
+              height={20}
+              weight="medium"
+              color={c['perps-accent']}>
+              {t('page.stocks.trade')}
+            </StockText>
+            <Chevron width={20} height={20} color={c['perps-accent']} />
+          </View>
         </View>
       </LinearGradient>
     </Pressable>

@@ -8,7 +8,8 @@ import { useTheme2024 } from '@/hooks/theme';
 import Back from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { stockApi } from '@/core/apis/stocks';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { navigateToProMarket } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
 import { useStockListResource } from './useStockListResource';
 import { StockList } from './StockList';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
@@ -80,34 +81,75 @@ export default function StocksScreen() {
   const [selection, select] = useState<StockSelection | null>(null);
   const [hours, setHours] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const pendingTrade = useRef<string | null>(null);
+  const [sheetReady, setSheetReady] = useState(false);
+  const cancelIntent = useRef<(() => void) | null>(null);
+  const tradeGeneration = useRef(0);
+  const canNavigate = useRef(active);
+  canNavigate.current = active;
+  useEffect(
+    () => () => {
+      canNavigate.current = false;
+      cancelIntent.current?.();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!active) {
+      tradeGeneration.current += 1;
+      cancelIntent.current?.();
+    }
+  }, [active]);
+  const pendingTrade = useRef<{
+    id: string;
+    generation: number;
+    ready: Promise<boolean>;
+  } | null>(null);
   const modal = useRef<AppBottomSheetModal>(null);
   const session = market.data?.session ?? list.data?.session;
   const open = useCallback((company: Stock) => {
     select({ company, symbol: company.symbol, range: '1d' });
   }, []);
-  const trade = useCallback((id: string) => {
-    if (!pendingTrade.current) {
-      pendingTrade.current = id;
-      modal.current?.dismiss();
+  const trade = useCallback((id: string, cancel: () => void) => {
+    if (pendingTrade.current || !canNavigate.current) {
+      cancel();
+      return;
     }
+    cancelIntent.current?.();
+    cancelIntent.current = cancel;
+    const ready = prepareTransactionNavigatorForPerpsNavigation().then(
+      () => true,
+      () => false,
+    );
+    pendingTrade.current = { id, generation: ++tradeGeneration.current, ready };
+    modal.current?.dismiss();
   }, []);
   const dismissed = useCallback(() => {
-    const id = pendingTrade.current;
+    const request = pendingTrade.current;
     pendingTrade.current = null;
-    if (!id) {
+    setSheetReady(false);
+    if (!request) {
       setHours(false);
       select(null);
       return;
     }
     setLeaving(true);
-    void navigateToPreferredPerps({
-      source: 'stocks',
+    void navigateToProMarket({
       navigation,
-      canonicalMarket: id,
-      simpleDetail: { market: id },
+      canonicalMarket: request.id,
+      prepareNavigator: async () => {
+        const ready = await request.ready;
+        if (
+          !ready ||
+          !canNavigate.current ||
+          request.generation !== tradeGeneration.current
+        )
+          throw new Error('Stock navigation is no longer ready');
+      },
     }).then(result => {
-      if (result === false) setLeaving(false);
+      if (result === false) {
+        cancelIntent.current?.();
+        setLeaving(false);
+      }
     });
   }, [navigation]);
   // The route and its selection survive the single Perps push. Mount a fresh
@@ -189,7 +231,10 @@ export default function StocksScreen() {
         </View>
       )}
       {focused && !leaving && (selection || hours) && (
-        <StockSheet modal={modal} onDismiss={dismissed}>
+        <StockSheet
+          modal={modal}
+          onDismiss={dismissed}
+          onReadyChange={setSheetReady}>
           {selection ? (
             <StockDetailSheet
               selection={selection}
@@ -198,6 +243,7 @@ export default function StocksScreen() {
               active={active}
               session={session ?? 'closed'}
               onTrade={trade}
+              settled={sheetReady}
             />
           ) : (
             <MarketSessionsSheet active={active} market={market.data} />
