@@ -151,26 +151,27 @@ export function StockTabs({
     // the strip back to the old page while the destination is being prepared.
     if (Math.abs(position.value - index) < 0.001) following.value = true;
   };
-  const pillFrame = () => {
-    'worklet';
+  // Styles must capture this shared value directly. Hiding it behind a
+  // helper function leaves Reanimated without an input to subscribe to.
+  const pillFrame = useDerivedValue(() => {
     const frame = indicatorFrame.value;
     const left = Math.round(frame.x * pixelRatio) / pixelRatio;
     const right = Math.round((frame.x + frame.width) * pixelRatio) / pixelRatio;
     return { left, right, opacity: ready ? 1 : 0 };
-  };
+  });
   const leftCap = useAnimatedStyle(() => {
-    const frame = pillFrame();
+    const frame = pillFrame.value;
     return { opacity: frame.opacity, transform: [{ translateX: frame.left }] };
   });
   const rightCap = useAnimatedStyle(() => {
-    const frame = pillFrame();
+    const frame = pillFrame.value;
     return {
       opacity: frame.opacity,
       transform: [{ translateX: frame.right - 16 }],
     };
   });
   const middle = useAnimatedStyle(() => {
-    const frame = pillFrame();
+    const frame = pillFrame.value;
     return {
       opacity: frame.opacity,
       transform: [

@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
 type ScrollEvent = { contentOffset: { x: number } };
@@ -8,6 +9,31 @@ let mockScroll: {
   onScroll: (event: ScrollEvent) => void;
 };
 const mockScrollTo = jest.fn();
+
+// Native shared-value storage is the boundary fake; dependency discovery and
+// listener scheduling below use Reanimated's real mapper registry.
+function mockMutable<T>(initial: T) {
+  let value = initial;
+  const listeners = new Map<number, () => void>();
+  return {
+    _isReanimatedSharedValue: true,
+    get value() {
+      return value;
+    },
+    set value(next: T) {
+      if (Object.is(value, next)) return;
+      value = next;
+      listeners.forEach(listener => listener());
+    },
+    addListener: (id: number, listener: () => void) =>
+      listeners.set(id, listener),
+    removeListener: (id: number) => listeners.delete(id),
+  };
+}
+
+jest.mock('react-native-reanimated/src/threads', () => ({
+  runOnUI: (fn: unknown) => fn,
+}));
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({
@@ -22,19 +48,46 @@ jest.mock('@/components/Typography', () => ({
 jest.mock('react-native-reanimated', () => {
   const R = require('react');
   const RN = require('react-native');
+  const {
+    startMapper,
+    stopMapper,
+  } = require('react-native-reanimated/src/mappers');
   return {
     __esModule: true,
     default: { ScrollView: RN.ScrollView, View: RN.View },
     runOnUI: (fn: unknown) => fn,
     scrollTo: (...args: unknown[]) => mockScrollTo(...args),
     useAnimatedRef: () => R.useRef(null),
-    useSharedValue: (value: unknown) => R.useRef({ value }).current,
-    useDerivedValue: (updater: () => unknown) => ({
-      get value() {
-        return updater();
-      },
-    }),
-    useAnimatedStyle: (updater: () => object) => updater(),
+    useSharedValue: (value: unknown) => R.useRef(mockMutable(value)).current,
+    useDerivedValue: (
+      updater: (() => unknown) & { __closure?: Record<string, unknown> },
+    ) => {
+      const derived = R.useRef(mockMutable(updater())).current;
+      R.useEffect(() => {
+        const id = startMapper(
+          () => {
+            derived.value = updater();
+          },
+          Object.values(updater.__closure ?? {}),
+          [derived],
+        );
+        return () => stopMapper(id);
+      }, [updater, derived]);
+      return derived;
+    },
+    useAnimatedStyle: (
+      updater: (() => object) & { __closure?: Record<string, unknown> },
+    ) => {
+      const style = R.useRef(updater()).current;
+      R.useEffect(() => {
+        const id = startMapper(
+          () => Object.assign(style, updater()),
+          Object.values(updater.__closure ?? {}),
+        );
+        return () => stopMapper(id);
+      }, [updater, style]);
+      return style;
+    },
     useAnimatedScrollHandler: (handlers: typeof mockScroll) => {
       mockScroll = handlers;
       return (event: { nativeEvent: ScrollEvent }) =>
@@ -71,7 +124,7 @@ const frames = widths.map((width, i) => ({
 const content = widths.reduce((sum, value) => sum + value, 32);
 
 function setup(initial = 0, viewport = 390) {
-  const position = { value: initial } as SharedValue<number>;
+  const position = mockMutable(initial) as unknown as SharedValue<number>;
   const onSelect = jest.fn();
   const element = () => (
     <StockTabs
@@ -97,6 +150,34 @@ function setup(initial = 0, viewport = 390) {
 }
 
 beforeEach(() => jest.clearAllMocks());
+
+it('moves every background segment on shared progress without a React rerender', () => {
+  const { position } = setup();
+  const caps = screen.UNSAFE_getAllByType(View).filter(node => {
+    const style = StyleSheet.flatten(node.props.style);
+    return style?.position === 'absolute' && style?.height === 30;
+  });
+  expect(caps).toHaveLength(3);
+  for (const progress of [0.25, 0.75, 1, 0]) {
+    act(() => {
+      position.value = progress;
+    });
+    const left = 16 + 80 * progress;
+    const right = 96 + 160 * progress;
+    expect(StyleSheet.flatten(caps[0].props.style)).toMatchObject({
+      transform: [{ translateX: left }],
+    });
+    expect(StyleSheet.flatten(caps[1].props.style)).toMatchObject({
+      transform: [{ translateX: right - 16 }],
+    });
+    expect(StyleSheet.flatten(caps[2].props.style)).toMatchObject({
+      transform: [
+        { translateX: (left + right - 1) / 2 },
+        { scaleX: right - left - 16 },
+      ],
+    });
+  }
+});
 
 it.each([320, 382, 390])(
   'keeps every selected tab visible at a %s point content width',
