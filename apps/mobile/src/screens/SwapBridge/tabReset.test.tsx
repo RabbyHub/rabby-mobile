@@ -345,6 +345,23 @@ describe('Bridge tab form reset', () => {
     );
   }
 
+  it('keeps the quote cycle settled when an edit returns to the committed amount', async () => {
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('50'));
+    await settle();
+    await settle();
+    expect(result.current.allQuotesLoaded).toBe(true);
+    const requestId = result.current.quoteRequestId;
+
+    act(() => result.current.handleAmountChange('51'));
+    act(() => result.current.handleAmountChange('50'));
+    await settle();
+    expect(result.current.amount).toBe('50');
+    expect(result.current.quoteRequestId).toBe(requestId);
+    expect(result.current.allQuotesLoaded).toBe(true);
+  });
+
   it('clears the form and quotes on tab switch, preserving the pair', async () => {
     const { result, rerender } = setup();
     await settle();

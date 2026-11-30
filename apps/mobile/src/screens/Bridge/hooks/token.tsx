@@ -698,9 +698,6 @@ export const useBridge = (
           fromToken ? tokenAmountBn(fromToken) : new BigNumber(0),
         ),
       });
-      if (Number(v) > 0) {
-        setPending(true);
-      }
     },
     [bridgeAmountActions, fromToken],
   );
