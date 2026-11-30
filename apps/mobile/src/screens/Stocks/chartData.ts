@@ -62,7 +62,10 @@ export function sparkPoints(
     raw[raw.length - 1][1] = livePrice;
   return seriesPoints(raw, spark.interval, [open, spark.session_close_at]);
 }
-export function detailPoints(line: Kline, quote?: Quote) {
+export function detailPoints(
+  line: Kline,
+  quote?: Pick<Quote, 'price' | 'updated_at'>,
+) {
   const raw = line.points.slice();
   const last = raw[raw.length - 1];
   if (

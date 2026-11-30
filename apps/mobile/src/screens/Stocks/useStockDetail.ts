@@ -23,12 +23,17 @@ export function useStockDetail(
     () => stockApi.detail(symbol),
   );
   const line = useStockKline(symbol, range, sessionKey, active);
+  const live = session === 'regular' && !!line.data?.is_live;
   const quote = useStockQuote(
     book,
     symbol,
     line.data?.server_time ?? 0,
-    active,
+    active && live,
   );
+  // Extended-hours quotes belong to the list; these charts only show regular
+  // trading. Keep their input stable even if an unrelated parent renders.
+  const price = live ? quote?.price ?? null : null;
+  const updatedAt = live ? quote?.updated_at ?? null : null;
   const { data: candle, retry: refreshLine } = line;
   const lastBucket = useRef<string | null>(null);
   useEffect(() => {
@@ -37,7 +42,7 @@ export function useStockDetail(
       session !== 'regular' ||
       candle?.range !== range ||
       !candle?.is_live ||
-      !quote?.updated_at ||
+      updatedAt == null ||
       !candle.points.length
     )
       return;
@@ -46,22 +51,22 @@ export function useStockDetail(
       symbol,
       range,
       bucket,
-      Math.floor(quote.updated_at / candle.interval),
+      Math.floor(updatedAt / candle.interval),
     ].join('/');
     if (
-      quote.updated_at >= bucket + candle.interval &&
+      updatedAt >= bucket + candle.interval &&
       lastBucket.current !== bucketKey
     ) {
       lastBucket.current = bucketKey;
       refreshLine();
     }
-  }, [active, candle, refreshLine, symbol, range, session, quote?.updated_at]);
+  }, [active, candle, refreshLine, symbol, range, session, updatedAt]);
   const points = useMemo(
     () =>
       line.data
-        ? detailPoints(line.data, session === 'regular' ? quote : undefined)
+        ? detailPoints(line.data, { price, updated_at: updatedAt })
         : [],
-    [line.data, quote, session],
+    [line.data, price, updatedAt],
   );
   const codes = [
     { symbol: company.symbol, class_name: company.class_name },
