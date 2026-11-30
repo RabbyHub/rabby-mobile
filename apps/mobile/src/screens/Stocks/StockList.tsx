@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import PagerView from 'react-native-pager-view';
 import { useNativePagerController } from '@/components2024/NativePager/useNativePagerController';
 import { useTranslation } from 'react-i18next';
+import { useTheme2024 } from '@/hooks/theme';
 import { StockTabs } from './StockTabs';
 import { StockRow } from './StockRow';
 import { stockTabs } from './stockListData';
@@ -30,6 +31,7 @@ const StockPage = memo(function StockPage({
   onOpen,
 }: StockPageProps) {
   const { t } = useTranslation();
+  const { colors2024: c, isLight } = useTheme2024();
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<Stock>[] }) => {
@@ -43,7 +45,11 @@ const StockPage = memo(function StockPage({
       keyExtractor={item => item.symbol}
       initialNumToRender={10}
       windowSize={3}
-      style={{ borderRadius: 14, overflow: 'hidden' }}
+      style={{
+        borderRadius: 14,
+        overflow: 'hidden',
+        backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
+      }}
       getItemLayout={(_, index) => ({ length: 76, offset: 76 * index, index })}
       onViewableItemsChanged={onViewableItemsChanged}
       renderItem={({ item }) => (

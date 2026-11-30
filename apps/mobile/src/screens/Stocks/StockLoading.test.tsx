@@ -34,7 +34,7 @@ jest.mock('@/hooks/theme', () => ({
       'neutral-bg-1': '#fff',
       'neutral-info': '#c5c5cf',
     };
-    return { colors2024, styles: getStyle({ colors2024 }) };
+    return { colors2024, styles: getStyle({ colors2024, isLight: true }) };
   },
 }));
 jest.mock(

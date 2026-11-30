@@ -172,7 +172,7 @@ export function StockLoadingScreen() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024: c }) => ({
+const getStyle = createGetStyles2024(({ colors2024: c, isLight }) => ({
   screen: { flex: 1, backgroundColor: c['neutral-bg-0'] },
   header: {
     flexDirection: 'row',
@@ -206,6 +206,7 @@ const getStyle = createGetStyles2024(({ colors2024: c }) => ({
     marginHorizontal: 12,
     borderRadius: 14,
     overflow: 'hidden',
+    backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
   },
   row: {
     height: 76,
@@ -213,7 +214,7 @@ const getStyle = createGetStyles2024(({ colors2024: c }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: c['neutral-bg-1'],
+    backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
   },
   company: { flex: 1, gap: 4 },
   price: { width: '26%', alignItems: 'flex-end', gap: 4 },

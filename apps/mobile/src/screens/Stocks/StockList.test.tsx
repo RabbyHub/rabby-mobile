@@ -11,6 +11,12 @@ const mockRowUnmount = jest.fn();
 let mockDeferJS = false;
 let mockJSQueue: (() => void)[] = [];
 let mockPosition: SharedValue<number>;
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: () => ({
+    isLight: true,
+    colors2024: { 'neutral-bg-1': '#fff' },
+  }),
+}));
 jest.mock('react-i18next', () => {
   const t = (key: string) => key;
   return { useTranslation: () => ({ t }) };

@@ -24,7 +24,7 @@ export const StockRow = memo(function StockRow({
   visible: boolean;
   onOpen: (item: Stock) => void;
 }) {
-  const { colors2024: c } = useTheme2024();
+  const { colors2024: c, isLight } = useTheme2024();
   const quote = useStockQuote(book, item.symbol, asOf, active) ?? item;
   const live = session === 'regular' && item.sparkline.is_live;
   const price = live ? quote.price : null;
@@ -44,7 +44,7 @@ export const StockRow = memo(function StockRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        backgroundColor: c['neutral-bg-1'],
+        backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
       }}>
       <View style={{ flex: 1, gap: 4 }}>
         <StockText numberOfLines={1} size={16} height={20} weight="bold">
