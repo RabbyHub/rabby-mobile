@@ -5,6 +5,38 @@ export type CalendarDay = {
   end: number;
   segments: { start: number; end: number; session: Session | 'unknown' }[];
 };
+export function localWeekRange(now: number) {
+  const day = new Date(now * 1000);
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  const start = day.getTime() / 1000;
+  day.setDate(day.getDate() + 7);
+  return { start, end: day.getTime() / 1000 };
+}
+
+export function coversLocalWeek(now: number, calendar: Sessions) {
+  const { start, end } = localWeekRange(now);
+  if (
+    !Number.isFinite(calendar.range_start_at) ||
+    !Number.isFinite(calendar.range_end_at) ||
+    calendar.range_start_at > start ||
+    calendar.range_end_at < end
+  )
+    return false;
+  let previousEnd = calendar.range_start_at;
+  for (const part of calendar.segments) {
+    if (
+      !Number.isFinite(part.start_at) ||
+      !Number.isFinite(part.end_at) ||
+      part.start_at < previousEnd ||
+      part.end_at <= part.start_at ||
+      part.end_at > calendar.range_end_at
+    )
+      return false;
+    previousEnd = part.end_at;
+  }
+  return true;
+}
 // Date's local calendar operations follow the device IANA zone, including
 // midnight offset changes. Advancing by 86400 would shorten or extend DST rows.
 export function buildLocalWeek(now: number, calendar: Sessions): CalendarDay[] {
