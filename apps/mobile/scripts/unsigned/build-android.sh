@@ -1,21 +1,33 @@
 #!/usr/bin/env bash
-# Build the production-identity *unsigned* AAB, then hash it and write an
-# attestation (hash + toolchain + normalization list).
+# Build the production-identity *unsigned* AAB and/or APK, then hash the AAB
+# and write an attestation (hash + toolchain + normalization list).
 #
-# The same file is what a second machine rebuilds for cross-checking and what
-# the signing machine signs once both hashes agree.
+# Usage:
+#   build-android.sh [--channel production|regression] [--kind aab|apk|both]
+#                    [--out-dir <dir>]
+#   build-android.sh [production|regression] [<out-dir>]
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 project_dir="$(cd "$script_dir/../.." && pwd)"
 channel="${RABBY_MOBILE_UNSIGNED_CHANNEL:-production}"
-if [ "$#" -gt 0 ] && [ "$1" != "production" ] && [ "$1" != "regression" ]; then
-  out_dir="$1"
-else
-  if [ "$#" -gt 0 ]; then channel="$1"; fi
-  out_dir="$project_dir/dist/unsigned/$channel"
-fi
+kind="${RABBY_MOBILE_UNSIGNED_KIND:-aab}"
+out_dir=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --channel) channel="${2:-}"; shift 2 ;;
+    --kind) kind="${2:-}"; shift 2 ;;
+    --out-dir) out_dir="${2:-}"; shift 2 ;;
+    production|regression) channel="$1"; shift ;;
+    -h|--help) sed -n '3,12p' "$0"; exit 0 ;;
+    *) out_dir="$1"; shift ;;
+  esac
+done
+case "$channel" in production|regression) ;; *) echo "[unsigned] invalid channel: $channel" >&2; exit 2 ;; esac
+case "$kind" in aab|apk|both) ;; *) echo "[unsigned] --kind must be aab, apk or both" >&2; exit 2 ;; esac
+[ -n "$out_dir" ] || out_dir="$project_dir/dist/unsigned/$channel"
 artifact="$out_dir/app-release-unsigned.aab"
+apk_artifact="$out_dir/app-release-unsigned.apk"
 
 mkdir -p "$out_dir"
 
@@ -32,16 +44,25 @@ cd "$project_dir"
 
 unsigned_apply_canonical_env
 
+tasks=()
 if [ "$channel" = "production" ]; then
-  gradle_task="bundleReleaseUnsigned"
   output_subdir="releaseUnsigned"
   export RABBY_MOBILE_BUILD_ENV="production"
   export buildchannel="${buildchannel:-appstore}"
+  case "$kind" in
+    aab) tasks=(bundleReleaseUnsigned) ;;
+    apk) tasks=(assembleReleaseUnsigned) ;;
+    both) tasks=(bundleReleaseUnsigned assembleReleaseUnsigned) ;;
+  esac
 else
-  gradle_task="bundleSignonly"
   output_subdir="signonly"
   export RABBY_MOBILE_BUILD_ENV="regression"
   export buildchannel="${buildchannel:-selfhost-reg}"
+  case "$kind" in
+    aab) tasks=(bundleSignonly) ;;
+    apk) tasks=(assembleSignonly) ;;
+    both) tasks=(bundleSignonly assembleSignonly) ;;
+  esac
 fi
 
 export SENTRY_DISABLE_AUTO_UPLOAD="${SENTRY_DISABLE_AUTO_UPLOAD:-true}"
@@ -52,30 +73,47 @@ validate_rabbit_code || exit 1
 rm -f "$project_dir/android/app/src/main/assets/modules.json"
 unsigned_prepare_android_artifacts || exit $?
 export RABBY_UNSIGNED_REPO_ROOT="$(cd "$project_dir/../.." && pwd)"
-./android/gradlew -p ./android "$gradle_task" --no-daemon \
+./android/gradlew -p ./android "${tasks[@]}" --no-daemon \
   -I "$script_dir/unsigned.init.gradle" \
   -PreactNativeDevServerIp=127.0.0.1 \
   -Porg.gradle.parallel=false -Porg.gradle.caching=false || exit $?
 
-built_aab="$(find "$project_dir/android/app/build/outputs/bundle/$output_subdir" -type f -name '*.aab' | head -n 1)"
-[ -n "$built_aab" ] && [ -f "$built_aab" ] || {
-  echo "[unsigned] AAB not found under bundle/$output_subdir" >&2
-  exit 1
-}
-cp "$built_aab" "$artifact"
+if [ "$kind" != "apk" ]; then
+  built_aab="$(find "$project_dir/android/app/build/outputs/bundle/$output_subdir" -type f -name '*.aab' | head -n 1)"
+  [ -n "$built_aab" ] && [ -f "$built_aab" ] || {
+    echo "[unsigned] AAB not found under bundle/$output_subdir" >&2
+    exit 1
+  }
+  cp "$built_aab" "$artifact"
 
-# AGP walks build directories when it packages BUNDLE-METADATA entries, so the
-# container order depends on the machine's filesystem state. Rewrite the zip with
-# a canonical order before hashing; entry names and payloads are untouched.
-node "$script_dir/canonicalize-aab.mjs" "$artifact" || exit $?
+  # AGP walks build directories when it packages BUNDLE-METADATA entries, so the
+  # container order depends on the machine's filesystem state. Rewrite the zip
+  # with a canonical order before hashing; entry names and payloads are untouched.
+  node "$script_dir/canonicalize-aab.mjs" "$artifact" || exit $?
 
-node "$script_dir/hash.mjs" \
-  --platform android \
-  --channel "$channel" \
-  --artifact "$artifact" \
-  --bundle-entry base/assets/index.android.bundle \
-  --contract "stable-metro-module-ids" \
-  --contract "build-time-from-commit" \
-  --contract "fixed-build-root" \
-  --normalization "aab:container-order" \
-  --out "$out_dir"
+  node "$script_dir/hash.mjs" \
+    --platform android \
+    --channel "$channel" \
+    --artifact "$artifact" \
+    --bundle-entry base/assets/index.android.bundle \
+    --contract "stable-metro-module-ids" \
+    --contract "build-time-from-commit" \
+    --contract "fixed-build-root" \
+    --normalization "aab:container-order" \
+    --out "$out_dir"
+fi
+
+if [ "$kind" != "aab" ]; then
+  built_apk="$(find "$project_dir/android/app/build/outputs/apk/$output_subdir" -type f -name '*.apk' | head -n 1)"
+  [ -n "$built_apk" ] && [ -f "$built_apk" ] || {
+    echo "[unsigned] APK not found under apk/$output_subdir" >&2
+    exit 1
+  }
+  cp "$built_apk" "$apk_artifact"
+  if command -v sha256sum >/dev/null 2>&1; then
+    (cd "$out_dir" && sha256sum "$(basename "$apk_artifact")" > "$(basename "$apk_artifact").sha256")
+  else
+    (cd "$out_dir" && shasum -a 256 "$(basename "$apk_artifact")" > "$(basename "$apk_artifact").sha256")
+  fi
+  echo "[unsigned] APK: $apk_artifact"
+fi
