@@ -21,6 +21,8 @@ import Svg, {
 } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
+import { AutoFitText, type AutoFitTextMeasure } from '@/components/AutoFitText';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { StockText, changeColor } from './visual';
 import type { PricePoint } from './chartData';
 import type { Range } from './types';
@@ -85,16 +87,38 @@ export const StockChart = memo(function StockChart({
   );
   const last = points[points.length - 1];
   const currentPrice = !mini && live && scale ? last?.displayPrice : undefined;
-  // Reserve space using the longest label, capped to the actual content width.
-  // Native Text fits unusually long prices within this column on narrow screens.
-  const labelLength = Math.max(
-    currentPrice?.length ?? 0,
-    ...priceLabels.map(label => label.length),
+  const axisKey = scaleKey + ':' + i18n.language;
+  const [axisMeasurement, setAxisMeasurement] = useState({ key: '', width: 0 });
+  const measureAxis = useCallback(
+    (textWidth: number) => {
+      const nextWidth = Math.ceil(textWidth);
+      // Keep quotes from repeatedly stretching/shrinking the plot. A new
+      // stock, period or locale starts again with its own natural text widths.
+      setAxisMeasurement(previous =>
+        previous.key === axisKey && previous.width >= nextWidth
+          ? previous
+          : { key: axisKey, width: nextWidth },
+      );
+    },
+    [axisKey],
   );
+  const measureTick = useCallback(
+    ({ singleLineWidth }: AutoFitTextMeasure) => measureAxis(singleLineWidth),
+    [measureAxis],
+  );
+  const measureCurrentPrice = useCallback(
+    ({ singleLineWidth }: AutoFitTextMeasure) =>
+      measureAxis(singleLineWidth + 8),
+    [measureAxis],
+  );
+  // Measure unshrunk native text; fitted text must not feed back into sizing.
   const axisWidth = scale
-    ? Math.min(measured * 0.4, Math.max(52, labelLength * 8 + 8))
+    ? Math.min(
+        measured * 0.4,
+        axisMeasurement.key === axisKey ? axisMeasurement.width : 0,
+      )
     : 0;
-  const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 8 : 0));
+  const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 4 : 0));
   const height = mini ? 36 : 224;
   const [cursor, setCursor] = useState<number | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -229,7 +253,10 @@ export const StockChart = memo(function StockChart({
         onResponderTerminate={endInspection}>
         {width > 0 && first ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Svg width={width} height={height}>
+            <Svg
+              width={width}
+              height={height}
+              opacity={scale && !axisWidth ? 0 : 1}>
               <Defs>
                 <LinearGradient id="area" x1="0" y1="0" x2="0" y2="100%">
                   <Stop offset="0" stopColor={color} stopOpacity={0.27} />
@@ -320,6 +347,8 @@ export const StockChart = memo(function StockChart({
         )}
         {scale && width > 0 && (
           <View
+            key={axisKey}
+            testID="stock-chart-price-axis"
             pointerEvents="none"
             style={{
               position: 'absolute',
@@ -327,30 +356,30 @@ export const StockChart = memo(function StockChart({
               right: 0,
               width: axisWidth,
               height,
+              opacity: axisWidth ? 1 : 0,
             }}>
             {priceLabels.map((label, i) => (
-              <StockText
+              <AutoFitText
                 key={i}
-                size={11}
-                height={16}
+                testID={'stock-chart-price-tick-' + i}
+                text={label}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                color={c['neutral-secondary']}
-                style={{
-                  position: 'absolute',
-                  top: ticks[i] - 8,
-                  right: 4,
-                  left: 4,
-                  textAlign: 'right',
-                  opacity:
-                    currentPrice &&
-                    lastCoord &&
-                    Math.abs(ticks[i] - lastCoord.y) < 18
-                      ? 0
-                      : 1,
-                }}>
-                {label}
-              </StockText>
+                onMeasureTextWidth={measureTick}
+                style={[
+                  styles.priceTick,
+                  {
+                    top: ticks[i] - 8,
+                    color: c['neutral-secondary'],
+                    opacity:
+                      currentPrice &&
+                      lastCoord &&
+                      Math.abs(ticks[i] - lastCoord.y) < 18
+                        ? 0
+                        : 1,
+                  },
+                ]}
+              />
             ))}
             {currentPrice && lastCoord && (
               <View
@@ -365,16 +394,17 @@ export const StockChart = memo(function StockChart({
                   borderRadius: 4,
                   backgroundColor: color,
                 }}>
-                <StockText
-                  size={12}
-                  height={16}
-                  weight="medium"
+                <AutoFitText
+                  testID="stock-chart-current-price-text"
+                  text={currentPrice}
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  color={c['neutral-InvertHighlight']}
-                  style={{ textAlign: 'right' }}>
-                  {currentPrice}
-                </StockText>
+                  onMeasureTextWidth={measureCurrentPrice}
+                  style={[
+                    styles.currentPrice,
+                    { color: c['neutral-InvertHighlight'] },
+                  ]}
+                />
               </View>
             )}
           </View>
@@ -422,4 +452,22 @@ export const StockChart = memo(function StockChart({
       )}
     </View>
   );
+});
+
+const styles = StyleSheet.create({
+  priceTick: {
+    ...RoundedFontStyles.regular,
+    fontSize: 11,
+    lineHeight: 16,
+    position: 'absolute',
+    right: 0,
+    left: 0,
+    textAlign: 'left',
+  },
+  currentPrice: {
+    ...RoundedFontStyles.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'left',
+  },
 });
