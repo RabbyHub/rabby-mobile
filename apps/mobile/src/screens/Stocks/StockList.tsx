@@ -1,12 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  memo,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, memo, useMemo, useState } from 'react';
 import { FlatList, View, type ViewToken } from 'react-native';
 import Animated from 'react-native-reanimated';
 import PagerView from 'react-native-pager-view';
@@ -26,7 +18,6 @@ type StockPageProps = {
   book: QuoteStore;
   asOf: number;
   onOpen: (item: Stock) => void;
-  scrollOffset: React.MutableRefObject<number>;
 };
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 
@@ -37,10 +28,8 @@ const StockPage = memo(function StockPage({
   book,
   asOf,
   onOpen,
-  scrollOffset,
 }: StockPageProps) {
   const { t } = useTranslation();
-  const initialOffset = useRef({ x: 0, y: scrollOffset.current });
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<Stock>[] }) => {
@@ -51,13 +40,6 @@ const StockPage = memo(function StockPage({
   return (
     <FlatList
       data={rows}
-      contentOffset={initialOffset.current}
-      onScrollEndDrag={e => {
-        scrollOffset.current = e.nativeEvent.contentOffset.y;
-      }}
-      onMomentumScrollEnd={e => {
-        scrollOffset.current = e.nativeEvent.contentOffset.y;
-      }}
       keyExtractor={item => item.symbol}
       initialNumToRender={10}
       windowSize={3}
@@ -97,24 +79,10 @@ export function StockList({
   onOpen: (item: Stock) => void;
 }) {
   const { t } = useTranslation();
-  const offsets = useRef(new Map<string, { current: number }>()).current;
   const [selectedKey, setSelectedKey] = useState('all');
   const pages = useMemo(() => stockTabs(data, t('page.stocks.all')), [data, t]);
   const keys = useMemo(() => pages.map(page => page.key), [pages]);
   const selected = Math.max(0, keys.indexOf(selectedKey));
-  // Prepare the traversed range before issuing a native animated command.
-  // Keep queued ranges alive until the final destination has settled.
-  const [prepared, setPrepared] = useState<readonly string[]>([]);
-  const [command, setCommand] = useState<string | null>(null);
-  const onSettled = useCallback(() => {
-    setPrepared([]);
-  }, []);
-  useEffect(() => {
-    if (!active) {
-      setPrepared([]);
-      setCommand(null);
-    }
-  }, [active]);
   const {
     initialIndex,
     pagerRef,
@@ -128,30 +96,16 @@ export function StockList({
     activeTab: keys[selected],
     active,
     onChange: setSelectedKey,
-    onSettled,
     animateDistantTabs: true,
   });
   const select = useCallback(
     (index: number) => {
       const key = keys[index];
       if (!active || !key) return;
-      setPrepared(previous => {
-        const range = keys.slice(
-          Math.min(selected, index),
-          Math.max(selected, index) + 1,
-        );
-        return [...new Set([...previous, ...range])];
-      });
-      setCommand(key);
+      selectTab(key);
     },
-    [active, keys, selected],
+    [active, keys, selectTab],
   );
-  // The destination has committed before the native command can expose it.
-  useLayoutEffect(() => {
-    if (command === null) return;
-    selectTab(command);
-    setCommand(null);
-  }, [command, selectTab]);
   return (
     <View style={{ flex: 1 }} pointerEvents={active ? 'auto' : 'none'}>
       <StockTabs
@@ -175,24 +129,16 @@ export function StockList({
             key={tab.key}
             collapsable={false}
             style={{ flex: 1, paddingHorizontal: 12 }}>
-            {(Math.abs(selected - i) <= 1 || prepared.includes(tab.key)) && (
-              <StockPage
-                scrollOffset={
-                  offsets.get(tab.key) ??
-                  (() => {
-                    const offset = { current: 0 };
-                    offsets.set(tab.key, offset);
-                    return offset;
-                  })()
-                }
-                rows={tab.rows}
-                asOf={data.server_time}
-                book={book}
-                active={active && i === selected}
-                session={session}
-                onOpen={onOpen}
-              />
-            )}
+            {/* Native swipes can outrun JS settlement. Retain each virtual list
+                and its scroll window; only the active page subscribes to quotes. */}
+            <StockPage
+              rows={tab.rows}
+              asOf={data.server_time}
+              book={book}
+              active={active && i === selected}
+              session={session}
+              onOpen={onOpen}
+            />
           </View>
         ))}
       </AnimatedPagerView>

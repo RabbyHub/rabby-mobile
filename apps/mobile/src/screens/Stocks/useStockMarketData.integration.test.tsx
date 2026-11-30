@@ -169,6 +169,42 @@ it('subscribes by symbol and preserves row identity across unrelated quote chang
   unmount();
 });
 
+it('keeps retained inactive rows quiet and catches up when their page becomes active', () => {
+  const book = createQuoteBook();
+  const renders = jest.fn();
+  const { result, rerender, unmount } = renderHook(
+    ({ active }) => {
+      renders();
+      return useStockQuote(book, 'NVDA', 0, active);
+    },
+    { initialProps: { active: false } },
+  );
+  const before = renders.mock.calls.length;
+  act(() => {
+    for (const price of ['100.00', '101.00']) {
+      publishQuotes(book, {
+        server_time: 10,
+        session: 'regular',
+        quotes: {
+          NVDA: {
+            price,
+            change: null,
+            change_pct: null,
+            market_cap: null,
+            updated_at: 10,
+            ext: null,
+          },
+        },
+      });
+    }
+  });
+  expect(renders).toHaveBeenCalledTimes(before);
+  rerender({ active: true });
+  expect(result.current?.price).toBe('101.00');
+  expect(renders).toHaveBeenCalledTimes(before + 1);
+  unmount();
+});
+
 it('joins a prefetched list, reuses it on reentry, and refreshes only while active', async () => {
   jest.useFakeTimers();
   let finish!: (data: StockListData) => void;
