@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
@@ -7,6 +7,7 @@ import { useWindowDimensions } from '@/core/dimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
+import { StockChartInteractionContext } from './stockChartInteraction';
 
 export function StockSheet({
   modal,
@@ -22,6 +23,16 @@ export function StockSheet({
   const { colors2024 } = useTheme2024(),
     insets = useSafeAreaInsets(),
     { height } = useWindowDimensions();
+  const [inspecting, setInspecting] = useState(false);
+  const [chartEnabled, setChartEnabled] = useState(true);
+  const chartInteraction = useMemo(
+    () => ({ enabled: chartEnabled, setInspecting }),
+    [chartEnabled],
+  );
+  const endChartInteraction = useCallback(() => {
+    setChartEnabled(false);
+    setInspecting(false);
+  }, []);
   useEffect(() => {
     modal.current?.present();
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -37,10 +48,20 @@ export function StockSheet({
         linearGradientType: 'bg1',
       })}
       ref={modal}
-      onDismiss={onDismiss}
-      onChange={index => onReadyChange?.(index >= 0)}
+      onDismiss={() => {
+        endChartInteraction();
+        onDismiss();
+      }}
+      onChange={index => {
+        if (index < 0) endChartInteraction();
+        else setChartEnabled(true);
+        onReadyChange?.(index >= 0);
+      }}
       onAnimate={(_, to) => {
-        if (to < 0) onReadyChange?.(false);
+        if (to < 0) {
+          endChartInteraction();
+          onReadyChange?.(false);
+        }
       }}
       enableDynamicSizing
       maxDynamicContentSize={height - insets.top - 12}
@@ -58,15 +79,18 @@ export function StockSheet({
         height: 6,
         borderRadius: 3,
       }}>
-      <BottomSheetScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingTop: 12,
-          paddingBottom: getBottomButtonBottomOffset(insets.bottom),
-          gap: 16,
-        }}>
-        {children}
-      </BottomSheetScrollView>
+      <StockChartInteractionContext.Provider value={chartInteraction}>
+        <BottomSheetScrollView
+          scrollEnabled={!inspecting}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingTop: 12,
+            paddingBottom: getBottomButtonBottomOffset(insets.bottom),
+            gap: 16,
+          }}>
+          {children}
+        </BottomSheetScrollView>
+      </StockChartInteractionContext.Provider>
     </AppBottomSheetModal>
   );
 }
