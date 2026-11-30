@@ -2,14 +2,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
 
+// The signing/packaging lanes moved to RabbyHub/rabby-ci. Keep the contracts
+// for whichever simulator workflows still live in this repository, and skip
+// the ones that are no longer checked out here.
 const workflow = name =>
-  fs.readFile(
-    new URL(
-      `../../.github/workflows/ios_simulator_${name}.yml`,
-      import.meta.url,
-    ),
-    'utf8',
-  );
+  fs
+    .readFile(
+      new URL(
+        `../../.github/workflows/ios_simulator_${name}.yml`,
+        import.meta.url,
+      ),
+      'utf8',
+    )
+    .catch(error => {
+      if (error?.code === 'ENOENT') return null;
+      throw error;
+    });
 
 // Small source contracts complement actionlint. They do not execute GitHub's
 // scheduler, authenticate to AWS or prove native build/Simulator behavior.
@@ -178,9 +186,13 @@ test('simulator build pins UTF-8 locale before Ruby and CocoaPods preparation', 
   assert.doesNotMatch(steps, /^\s+(?:LANG|LC_ALL):/m);
 });
 
-test('local test jobs select the installed matrix Xcode while App build retains its selected compiler', async () => {
+test('local test jobs select the installed matrix Xcode while App build retains its selected compiler', async t => {
   for (const name of ['startup', 'probe']) {
     const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
     const startup = job(source, 'startup');
     assert.match(startup, /TEST_XCODE: \$\{\{ matrix.xcode \}\}/);
     assert.match(
@@ -422,9 +434,14 @@ test('startup readiness depends on native verification and required App transpor
   );
 });
 
-test('one runtime failure cannot cancel the other requested runtime jobs', async () => {
+test('one runtime failure cannot cancel the other requested runtime jobs', async t => {
   for (const name of ['startup', 'probe']) {
-    const startup = job(await workflow(name), 'startup');
+    const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
+    const startup = job(source, 'startup');
     assert.match(startup, /^      fail-fast: false$/m);
     assert.match(
       startup,
@@ -467,8 +484,13 @@ test('public app publication excludes release secrets and raw build logs and req
   );
 });
 
-test('S3 public relay verifies the original archive profile before upload and cannot run after failure', async () => {
-  const resolve = job(await workflow('probe'), 'resolve');
+test('S3 public relay verifies the original archive profile before upload and cannot run after failure', async t => {
+  const probe = await workflow('probe');
+  if (!probe) {
+    t.diagnostic('ios_simulator_probe.yml now lives in RabbyHub/rabby-ci');
+    return;
+  }
+  const resolve = job(probe, 'resolve');
   const relay = resolve.indexOf('id: relay');
   const gate = resolve.indexOf('probe.mjs verify-public');
   assert.ok(gate >= 0 && relay > gate);
@@ -515,9 +537,13 @@ test('local S3 archive is independent of startup and keeps the original build at
   );
 });
 
-test('manual S3 upload probe reuses exactly selected bytes and the automatic uploader', async () => {
+test('manual S3 upload probe reuses exactly selected bytes and the automatic uploader', async t => {
   const automatic = job(await workflow('startup'), 'archive');
   const manual = await workflow('archive');
+  if (!manual) {
+    t.diagnostic('ios_simulator_archive.yml now lives in RabbyHub/rabby-ci');
+    return;
+  }
   assert.match(manual, /workflow_dispatch:/);
   assert.doesNotMatch(manual, /^  push:|workflow_run:|workflow_call:/m);
   assert.match(job(manual, 'archive'), localTransferRunner);
@@ -559,9 +585,14 @@ test('manual S3 upload probe reuses exactly selected bytes and the automatic upl
   );
 });
 
-test('each archive job captures its own UTC timestamp once before checkout', async () => {
+test('each archive job captures its own UTC timestamp once before checkout', async t => {
   for (const name of ['startup', 'archive']) {
-    const archive = job(await workflow(name), 'archive');
+    const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
+    const archive = job(source, 'archive');
     const firstStep = archive.match(
       /^    steps:\n      - name: Capture archive job start \(UTC\)\n([\s\S]*?)(?=^      - )/m,
     );
@@ -591,14 +622,18 @@ test('each archive job captures its own UTC timestamp once before checkout', asy
     job(await workflow('startup'), 'build'),
     /ARCHIVE_JOB_STARTED_AT/,
   );
-  assert.doesNotMatch(
-    job(await workflow('probe'), 'resolve'),
-    /ARCHIVE_JOB_STARTED_AT/,
-  );
+  const probe = await workflow('probe');
+  if (probe) {
+    assert.doesNotMatch(job(probe, 'resolve'), /ARCHIVE_JOB_STARTED_AT/);
+  }
 });
 
-test('S3 startup probe never asks the expired original artifact for transport', async () => {
+test('S3 startup probe never asks the expired original artifact for transport', async t => {
   const source = await workflow('probe');
+  if (!source) {
+    t.diagnostic('ios_simulator_probe.yml now lives in RabbyHub/rabby-ci');
+    return;
+  }
   const resolve = job(source, 'resolve');
   const runner = resolve.match(
     /runs-on: \$\{\{ inputs.source_type == 's3' && fromJSON\('(\[[^\n]*\])'\) \|\| 'ubuntu-latest' \}\}/,
@@ -626,13 +661,17 @@ test('S3 startup probe never asks the expired original artifact for transport', 
   }
 });
 
-test('all S3 transfer jobs use the local default profile without login shells or embedded AWS credentials', async () => {
+test('all S3 transfer jobs use the local default profile without login shells or embedded AWS credentials', async t => {
   for (const [name, jobName] of [
     ['startup', 'archive'],
     ['archive', 'archive'],
     ['probe', 'resolve'],
   ]) {
     const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
     const transfer = job(source, jobName);
     const environment = transfer.match(/^    env:\n([\s\S]*?)(?=^    \w+:)/m);
     assert.ok(
@@ -665,19 +704,29 @@ test('all S3 transfer jobs use the local default profile without login shells or
   }
 });
 
-test('private S3 transfers keep exact locators instead of public URLs, presigning or hardcoded buckets', async () => {
+test('private S3 transfers keep exact locators instead of public URLs, presigning or hardcoded buckets', async t => {
   for (const [name, jobName] of [
     ['startup', 'archive'],
     ['archive', 'archive'],
     ['probe', 'resolve'],
   ]) {
-    const transfer = job(await workflow(name), jobName);
+    const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
+    const transfer = job(source, jobName);
     assert.doesNotMatch(
       transfer,
       /debank-(?:app-)?build-artifacts|download\.rabby\.io|\.s3[.-]|public-read|--acl|presign|no-verify-ssl|cloudfront/,
     );
   }
-  const resolve = job(await workflow('probe'), 'resolve');
+  const probe = await workflow('probe');
+  if (!probe) {
+    t.diagnostic('ios_simulator_probe.yml now lives in RabbyHub/rabby-ci');
+    return;
+  }
+  const resolve = job(probe, 'resolve');
   assert.match(resolve, /S3_ARCHIVE_KEY: \$\{\{ inputs.s3_archive_key \}\}/);
   assert.match(
     resolve,
