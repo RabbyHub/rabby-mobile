@@ -1,14 +1,15 @@
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-
 import {
-  createBridgeAmountStore,
-  type BridgeAmountState,
-} from './bridgeAmountStore';
+  createSwapFormStore,
+  type SwapFormState,
+} from '@/screens/SwapBridge/state/swapFormStore';
 
-export const bridgeAmountStore = createBridgeAmountStore();
+import { bridgeAmountControl } from './bridgeAmountControl';
+
+export const bridgeAmountStore = createSwapFormStore(bridgeAmountControl);
 
 export function useBridgeAmount<T>(
-  selector: (state: BridgeAmountState) => T,
+  selector: (state: SwapFormState) => T,
   equality: (left: T, right: T) => boolean = Object.is,
 ) {
   return useActivityStore(bridgeAmountStore, selector, equality, {

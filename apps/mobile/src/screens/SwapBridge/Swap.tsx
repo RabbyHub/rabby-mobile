@@ -51,7 +51,6 @@ import { buildDexSwap, dexSwap } from '../Swap/hooks/swap';
 import {
   getSwapQuoteListLength,
   useSwapQuoteList,
-  useSwapQuoteRefreshing,
 } from '../Swap/hooks/swapQuoteSession';
 import { Button } from '@/components2024/Button';
 import { SignRiskWarning } from '@/components/SignRiskWarning';
@@ -220,20 +219,13 @@ const SwapQuoteListOverlay = React.memo(function SwapQuoteListOverlay({
   return <QuoteList {...props} list={list} />;
 });
 
-/**
- * Submit button leaf: an in-place quote refresh must disable the button, but
- * only this leaf should re-render when that flag flips.
- */
 const SwapSubmitActionGate = React.memo(function SwapSubmitActionGate({
-  active,
   render,
 }: {
-  active: boolean;
-  render: (quoteUnavailable: boolean) => React.ReactNode;
+  render: (isDragging: boolean) => React.ReactNode;
 }) {
-  const quoteRefreshing = useSwapQuoteRefreshing(active);
   const isDragging = useSwapForm(state => state.isDragging);
-  return <>{render(quoteRefreshing || isDragging)}</>;
+  return <>{render(isDragging)}</>;
 });
 
 const Swap = ({
@@ -1703,8 +1695,7 @@ const Swap = ({
                 />
               ) : null}
               <SwapSubmitActionGate
-                active={sceneActive}
-                render={quoteUnavailable =>
+                render={isDragging =>
                   canShowDirectSubmit ? (
                     <DirectSignBtn
                       ref={directSignBtnRef}
@@ -1721,7 +1712,7 @@ const Swap = ({
                       }
                       disabled={
                         swapBtnDisabled ||
-                        quoteUnavailable ||
+                        isDragging ||
                         !canDirectSign ||
                         miniSignLoading ||
                         approveTxPending ||
@@ -1769,11 +1760,9 @@ const Swap = ({
                       title={btnText}
                       disabled={
                         isSupportedChain
-                          ? swapBtnDisabled ||
-                            riskConfirmDisabled ||
-                            quoteUnavailable
+                          ? swapBtnDisabled || riskConfirmDisabled || isDragging
                           : externalDapps.length > 0
-                          ? riskConfirmDisabled || quoteUnavailable
+                          ? riskConfirmDisabled || isDragging
                           : true
                       }
                     />
@@ -1794,7 +1783,7 @@ const Swap = ({
         {userAddress && payToken && receiveToken && chain ? (
           <SwapQuoteListOverlay
             loading={quoteLoading}
-            active={sceneActive}
+            active={sceneActive && quotesListVisible}
             visible={quotesListVisible}
             onClose={closeQuotesList}
             userAddress={userAddress}

@@ -134,16 +134,8 @@ export const useSelectTokens = ({
         : loadingState?.loading;
     }),
   );
-  const batchGetTokenList = useScopedActivityStore(
-    active,
-    useTokenList,
-    s => s.batchGetTokenList,
-  );
-  const getTokenList = useScopedActivityStore(
-    active,
-    useTokenList,
-    s => s.getTokenList,
-  );
+  const batchGetTokenList = useTokenList(s => s.batchGetTokenList);
+  const getTokenList = useTokenList(s => s.getTokenList);
 
   const { fetchAccountsAndTokenSettings, userTokenSettings } =
     useSelectTokensThreadSafe(active);

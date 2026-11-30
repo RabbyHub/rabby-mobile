@@ -48,7 +48,9 @@ export function hasPendingSwapAmountInput(state: SwapFormState) {
 
 const INPUT_COMMIT_DELAY_MS = 300;
 
-export function createSwapFormStore() {
+export function createSwapFormStore(
+  control: { value: number } = swapAmountControl,
+) {
   let commitTimer: ReturnType<typeof setTimeout> | null = null;
   const clearCommitTimer = () => {
     if (commitTimer) {
@@ -90,7 +92,7 @@ export function createSwapFormStore() {
       clearPendingSlider: () => set({ pendingSlider: null }),
       setAmountFromInput: ({ draft, slider }) => {
         clearCommitTimer();
-        swapAmountControl.value = slider;
+        control.value = slider;
         set({
           draft,
           passGasPrice: false,
@@ -125,7 +127,7 @@ export function createSwapFormStore() {
       },
       resetAmount: () => {
         clearCommitTimer();
-        swapAmountControl.value = 0;
+        control.value = 0;
         set({
           draft: '',
           committed: '',

@@ -116,9 +116,6 @@ const BridgeShowMore = ({
   onRefreshSwapQuotes,
   swapQuotesLoading,
   sourceKey,
-  approvalLoading,
-  approvalError,
-  onRetryApproval,
 }: {
   openQuotesList: () => void;
   sourceName: string;
@@ -162,10 +159,6 @@ const BridgeShowMore = ({
   swapQuotesLoading?: boolean;
   /** Identity of the displayed quote, used to fade a provider swap. */
   sourceKey?: string;
-  approvalLoading?: boolean;
-  /** Approve result failed for the current quote (orange warning + retry). */
-  approvalError?: boolean;
-  onRetryApproval?: () => void;
 }) => {
   const { t } = useTranslation();
   const { styles, colors2024, colors } = useTheme2024({ getStyle });
@@ -389,24 +382,6 @@ const BridgeShowMore = ({
         {priceImpactContent}
 
         {type === 'bridge' ? sourceContentRender() : null}
-
-        {/*
-          The failure banner is the only place where show-time is still tied to
-          the quote: it renders only after both the approve result failed and the
-          loading state above it (source selector / gas row) has finished, so it
-          never flickers in while the row is still resolving.
-        */}
-        {approvalError && !approvalLoading && !quoteLoading ? (
-          <WarningText style={{ marginTop: 10 }}>
-            {'Approve status failed. '}
-            <Text
-              onPress={onRetryApproval}
-              suppressHighlighting
-              style={styles.approvalRetryLink}>
-              {'Retry'}
-            </Text>
-          </WarningText>
-        ) : null}
 
         {!showSourceFallback && fromToken ? (
           <DirectSignGasInfo
@@ -1500,11 +1475,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   },
   arrowIcon: {
     transform: [{ rotate: '-90deg' }],
-  },
-  // Keep the retry link on the same font as every other WarningText body:
-  // only an underline, no weight/size override.
-  approvalRetryLink: {
-    textDecorationLine: 'underline',
   },
 
   gasAccountTip: {

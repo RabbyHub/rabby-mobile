@@ -15,14 +15,11 @@ import { clearQuoteRefreshSession } from './quoteRefreshScheduler';
 import { mergeSwapQuoteBatch } from './quoteResultBatch';
 import { useSwapForm } from '@/screens/SwapBridge/state/swapFormStores';
 import { hasPendingSwapAmountInput } from '@/screens/SwapBridge/state/swapFormStore';
-import { RequestRateLimiter } from './rateLimit';
 
 export type SwapQuoteStoreState = {
   quoteList: TDexQuoteData[];
   /** Waiting for the first displayable quote in the current round. */
   quoteLoading: boolean;
-  /** Submission stays disabled until the current round finishes. */
-  quoteRefreshing: boolean;
   quoteRequestFinished: boolean;
   quoteRequestId: number;
   activeProvider?: QuoteProvider;
@@ -32,7 +29,6 @@ export type SwapQuoteStoreState = {
 export const swapQuoteStore = zCreate<SwapQuoteStoreState>(() => ({
   quoteList: [],
   quoteLoading: false,
-  quoteRefreshing: false,
   quoteRequestFinished: true,
   quoteRequestId: 0,
   activeProvider: undefined,
@@ -108,6 +104,7 @@ let selectionContext: SwapQuoteSelectionContext = {
 };
 
 let fetchId = 0;
+let activeSessionOwner: object | null = null;
 let pendingQuoteUpdates = new Map<string, TDexQuoteData>();
 let flushFrame: number | null = null;
 let quoteRefreshEnabled = false;
@@ -118,11 +115,14 @@ type SwapQuoteFetchRunner = (requestId: number) => Promise<void>;
 
 let quoteFetchRunner: SwapQuoteFetchRunner | null = null;
 let pendingRequestTimer: ReturnType<typeof setTimeout> | null = null;
-const quoteRateLimiter = new RequestRateLimiter(1000 * 30, 10);
-let quoteRateLimited = false;
 
 export function setSwapQuoteFetchRunner(runner: SwapQuoteFetchRunner | null) {
   quoteFetchRunner = runner;
+  return () => {
+    if (runner && quoteFetchRunner === runner) {
+      quoteFetchRunner = null;
+    }
+  };
 }
 
 /**
@@ -132,18 +132,18 @@ export function setSwapQuoteFetchRunner(runner: SwapQuoteFetchRunner | null) {
 export function scheduleSwapQuoteRequest(
   requestId: number,
   scheduleNextRefresh: () => void,
+  rateLimited: boolean,
 ) {
   scheduleRefresh = scheduleNextRefresh;
   if (pendingRequestTimer !== null) {
     clearTimeout(pendingRequestTimer);
   }
-  const delay = quoteRateLimited ? 5000 : 300;
+  const delay = rateLimited ? 5000 : 300;
   pendingRequestTimer = setTimeout(() => {
     pendingRequestTimer = null;
     if (requestId !== fetchId) {
       return;
     }
-    quoteRateLimited = !!quoteRateLimiter.checkRateLimit();
     const runner = quoteFetchRunner;
     if (!runner) {
       markSwapQuoteCycleIdle(requestId);
@@ -170,6 +170,22 @@ export function isSwapQuoteRefreshEnabled() {
 
 export function setSwapQuoteCycleRunner(runner: (() => void) | null) {
   quoteCycleRunner = runner;
+  return () => {
+    if (runner && quoteCycleRunner === runner) {
+      quoteCycleRunner = null;
+    }
+  };
+}
+
+export function claimSwapQuoteSession(owner: object) {
+  activeSessionOwner = owner;
+  return () => {
+    if (activeSessionOwner === owner) {
+      activeSessionOwner = null;
+      clearQuoteRefreshSession();
+      cancelSwapQuotePendingWork();
+    }
+  };
 }
 
 /**
@@ -232,20 +248,8 @@ function recomputeSelectedProvider() {
   if (state.quoteLoading) {
     updates.quoteLoading = false;
   }
-  // Once the first quote is visible, settle its badge and source together.
-  if (
-    state.bestQuoteDex !== best.quote.name &&
-    (state.quoteRequestFinished || !state.activeProvider)
-  ) {
+  if (state.bestQuoteDex !== best.quote.name) {
     updates.bestQuoteDex = best.quote.name;
-  }
-
-  // Keep the first provider from this round visible as the other quotes arrive.
-  if (state.activeProvider && !state.quoteRequestFinished) {
-    if (Object.keys(updates).length) {
-      swapQuoteStore.setState(updates);
-    }
-    return;
   }
 
   const currentProvider = state.activeProvider;
@@ -318,6 +322,7 @@ function recomputeSelectedProvider() {
 
   quoteRefreshEnabled = true;
   swapQuoteStore.setState({ ...updates, activeProvider: nextProvider });
+  requestRefreshScheduling();
 }
 
 /**
@@ -388,7 +393,6 @@ export function beginSwapQuoteCycle(willRequest: boolean) {
     quoteRequestId: requestId,
     quoteRequestFinished: !willRequest,
     quoteLoading: willRequest,
-    quoteRefreshing: willRequest,
     activeProvider: undefined,
     bestQuoteDex: '',
   });
@@ -416,16 +420,9 @@ export function finishSwapQuoteCycle(id: number) {
   swapQuoteStore.setState({
     quoteRequestFinished: true,
     quoteLoading: false,
-    quoteRefreshing: false,
   });
   emitLifecycle({ type: 'cycle-finished', requestId: id });
   recomputeSelectedProvider();
-  // Arm the next auto refresh exactly once per cycle instead of resetting the
-  // countdown on every quote batch.
-  if (swapQuoteStore.getState().activeProvider) {
-    quoteRefreshEnabled = true;
-    requestRefreshScheduling();
-  }
 }
 
 export function markSwapQuoteCycleIdle(id: number) {
@@ -435,7 +432,6 @@ export function markSwapQuoteCycleIdle(id: number) {
   swapQuoteStore.setState({
     quoteRequestFinished: true,
     quoteLoading: false,
-    quoteRefreshing: false,
   });
   emitLifecycle({ type: 'cycle-finished', requestId: id });
 }
@@ -444,13 +440,12 @@ export function cancelSwapQuotePendingWork() {
   fetchId += 1;
   cancelPendingQuoteFlush();
   cancelSwapQuoteRequest();
-  swapQuoteStore.setState({ quoteRefreshing: false });
 }
 
 /** Hidden scene: keep the store last-value semantics, only drop the list. */
 export function resetSwapQuoteListOnInactive() {
   cancelPendingQuoteFlush();
-  swapQuoteStore.setState({ quoteList: [], quoteRefreshing: false });
+  swapQuoteStore.setState({ quoteList: [] });
 }
 
 export function clearSwapQuoteSession() {
@@ -462,7 +457,6 @@ export function clearSwapQuoteSession() {
   swapQuoteStore.setState({
     quoteList: [],
     quoteLoading: false,
-    quoteRefreshing: false,
     quoteRequestFinished: true,
     activeProvider: undefined,
     bestQuoteDex: '',
@@ -502,16 +496,6 @@ export function useSwapQuoteLoading(active: boolean) {
     state => state.quoteLoading,
     Object.is,
     { storeLabel: 'swap-quote-loading' },
-  );
-}
-
-export function useSwapQuoteRefreshing(active: boolean) {
-  return useScopedActivityStore(
-    active,
-    swapQuoteStore,
-    state => state.quoteRefreshing,
-    Object.is,
-    { storeLabel: 'swap-quote-refreshing' },
   );
 }
 

@@ -64,12 +64,6 @@ import type { SelectedBridgeQuote } from '../types';
 import { createBridgeInitializationController } from '../bridgeInitialization';
 import { getBridgeQuoteApproval } from '../utils/bridgeApproval';
 import {
-  BRIDGE_MOCK_SWITCHES,
-  getMockBridgeQuoteApproval,
-  isBridgeApprovalMockEnabled,
-  resetMockBridgeApprovalCycle,
-} from '../utils/bridgeApprovalMock';
-import {
   getBridgeQuoteKey,
   mergeBridgeQuoteBatch,
 } from '../utils/quoteResultBatch';
@@ -876,50 +870,8 @@ export const useBridge = (
     [setQuotesList],
   );
 
-  /**
-   * Re-runs the approve check for the selected quote. Reachable only while the
-   * failed quote is kept visible (mock switch `keepFailedQuote`); a real
-   * failure drops the quote and the next refresh cycle re-checks it.
-   */
-  const retrySelectedBridgeQuoteApproval = useCallback(async () => {
-    const quote = selectedBridgeQuoteRef.current;
-    if (!quote || !fromToken?.id || !currentAccount?.address) {
-      return;
-    }
-    if (!(Number(amount) > 0)) {
-      return;
-    }
-
-    const cycleId = fetchIdRef.current;
-    const quoteEntry = manualBridgeQuoteRef.current?.quote ?? quote;
-    publishBridgeQuoteApproval(cycleId, quoteEntry, {
-      approvalLoading: true,
-      approvalError: false,
-    });
-
-    try {
-      const approval = isBridgeApprovalMockEnabled()
-        ? await getMockBridgeQuoteApproval({
-            isRetry: true,
-            quoteKey: getBridgeQuoteKey(quote),
-          })
-        : await getBridgeQuoteApproval({
-            fromToken,
-            approveContractId: quote.approve_contract_id,
-            amount,
-            account: currentAccount,
-            allowanceCache: new Map(),
-          });
-      publishBridgeQuoteApproval(cycleId, quoteEntry, {
-        ...approval,
-        approvalError: false,
-      });
-    } catch {
-      publishBridgeQuoteApproval(cycleId, quoteEntry, { approvalError: true });
-    }
-  }, [amount, currentAccount, fromToken, publishBridgeQuoteApproval]);
-
   const [quoteRequestId, setQuoteRequestId] = useState(0);
+  const missedRefreshWhileDraggingRef = useRef(false);
   const [{ loading: quoteLoading, error: quotesError }, getQuoteList] =
     useAsyncFn(async () => {
       if (!active) {
@@ -938,9 +890,14 @@ export const useBridge = (
         fromChain &&
         toChain &&
         Number(amount) > 0 &&
-        aggregatorsList.length > 0 &&
-        !bridgeAmountStore.getState().isDragging
+        aggregatorsList.length > 0
       ) {
+        if (bridgeAmountStore.getState().isDragging) {
+          missedRefreshWhileDraggingRef.current = true;
+          setPending(false);
+          return;
+        }
+        missedRefreshWhileDraggingRef.current = false;
         try {
           setTokenRefreshId(e => e + 1);
 
@@ -954,21 +911,13 @@ export const useBridge = (
            * its approve result is patched in when it settles.
            */
           const requestQuoteApproval = (quote: Omit<BridgeQuote, 'tx'>) =>
-            isBridgeApprovalMockEnabled()
-              ? getMockBridgeQuoteApproval({
-                  quoteKey: getBridgeQuoteKey(quote as SelectedBridgeQuote),
-                })
-              : getBridgeQuoteApproval({
-                  fromToken,
-                  approveContractId: quote.approve_contract_id,
-                  amount,
-                  account: currentAccount,
-                  allowanceCache: allowanceRequestCache,
-                });
-
-          if (isBridgeApprovalMockEnabled()) {
-            resetMockBridgeApprovalCycle();
-          }
+            getBridgeQuoteApproval({
+              fromToken,
+              approveContractId: quote.approve_contract_id,
+              amount,
+              account: currentAccount,
+              allowanceCache: allowanceRequestCache,
+            });
 
           const getQUoteV2 = async () =>
             await Promise.allSettled(
@@ -1015,7 +964,6 @@ export const useBridge = (
                       ...quote,
                       loading: false,
                       approvalLoading: true,
-                      approvalError: false,
                     })),
                   );
 
@@ -1027,23 +975,10 @@ export const useBridge = (
                         publishBridgeQuoteApproval(
                           currentFetchId,
                           currentQuote,
-                          { ...approval, approvalError: false },
+                          approval,
                         );
                       } catch {
                         if (currentFetchId !== fetchIdRef.current) {
-                          return;
-                        }
-                        if (
-                          isBridgeApprovalMockEnabled() &&
-                          BRIDGE_MOCK_SWITCHES.approval.keepFailedQuote
-                        ) {
-                          // Demo only: keep the failed quote visible so the
-                          // orange banner + retry prototype stays inspectable.
-                          publishBridgeQuoteApproval(
-                            currentFetchId,
-                            currentQuote,
-                            { approvalError: true },
-                          );
                           return;
                         }
                         // A failed approve check makes the quote unusable, so
@@ -1064,7 +999,7 @@ export const useBridge = (
             flushPendingQuoteUpdates(currentFetchId);
 
             const hasUsableQuote = getBridgeQuoteListSnapshot().some(
-              quote => !quote.loading && !quote.approvalError,
+              quote => !quote.loading,
             );
             if (!hasUsableQuote) {
               setSelectedBridgeQuote(undefined);
@@ -1163,10 +1098,31 @@ export const useBridge = (
     if (active) {
       return;
     }
+    missedRefreshWhileDraggingRef.current = false;
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
     cancelDebounce();
   }, [active, cancelDebounce, cancelPendingQuoteFlush]);
+
+  const prevIsDraggingRef = useRef(isDragging);
+  const prevAmountRef = useRef(amount);
+  useEffect(() => {
+    const wasDragging = prevIsDraggingRef.current;
+    const prevAmount = prevAmountRef.current;
+    prevIsDraggingRef.current = isDragging;
+    prevAmountRef.current = amount;
+    if (wasDragging && !isDragging && missedRefreshWhileDraggingRef.current) {
+      missedRefreshWhileDraggingRef.current = false;
+      if (
+        active &&
+        amount === prevAmount &&
+        Number(amount) > 0 &&
+        canRequestQuote
+      ) {
+        setRefreshId(e => e + 1);
+      }
+    }
+  }, [active, amount, canRequestQuote, isDragging, setRefreshId]);
 
   useEffect(
     () => () => {
@@ -1196,12 +1152,7 @@ export const useBridge = (
             }),
           );
 
-      const includeFailedQuote =
-        isBridgeApprovalMockEnabled() &&
-        BRIDGE_MOCK_SWITCHES.approval.keepFailedQuote;
-      const best = getBestBridgeQuote(selectableQuoteList, toToken, {
-        includeApprovalError: includeFailedQuote,
-      });
+      const best = getBestBridgeQuote(selectableQuoteList, toToken);
       const manualSelection = manualBridgeQuoteRef.current;
       const manualEntry =
         manualSelection &&
@@ -1244,7 +1195,6 @@ export const useBridge = (
           }
           if (
             !manualEntry.loading &&
-            (!manualEntry.approvalError || includeFailedQuote) &&
             selectableQuoteList.includes(manualEntry)
           ) {
             if (manualEntry !== manualSelection.quote || !selectedBridgeQuote) {
@@ -1261,14 +1211,11 @@ export const useBridge = (
 
         const selectedQuoteInSync =
           !!selectedBridgeQuote &&
-          quoteList.some(
-            quote =>
-              quote === selectedBridgeQuote &&
-              (!quote.approvalError || includeFailedQuote),
-          );
+          quoteList.some(quote => quote === selectedBridgeQuote);
         const shouldUpdateSelectedQuote =
           !selectedBridgeQuote ||
           !selectedQuoteInSync ||
+          (selectedBridgeQuote.approvalLoading && !bestQuote.approvalLoading) ||
           best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
 
         if (shouldUpdateSelectedQuote) {
@@ -1538,9 +1485,7 @@ export const useBridge = (
   // current quote stays on screen, so `loading` must not make it undisplayable.
   // Only a row that failed its approve check removes the quote from display.
   const selectedBridgeQuoteLoaded =
-    !!selectedBridgeQuote &&
-    !!selectedBridgeQuoteEntry &&
-    !selectedBridgeQuoteEntry.approvalError;
+    !!selectedBridgeQuote && !!selectedBridgeQuoteEntry;
   /** Background refresh in flight while a quote is already on screen. */
   const quoteRefreshing =
     hasPendingBridgeQuote &&
@@ -1572,7 +1517,6 @@ export const useBridge = (
     !!selectedBridgeQuoteEntry &&
     !selectedBridgeQuoteEntry.loading &&
     !selectedBridgeQuoteEntry.approvalLoading &&
-    !selectedBridgeQuoteEntry.approvalError &&
     selectedBridgeQuoteEntry ===
       (manualBridgeQuoteRef.current?.quote ?? selectedBridgeQuote);
 
@@ -1619,7 +1563,6 @@ export const useBridge = (
     payTokenIsNativeToken,
 
     setSelectedBridgeQuote,
-    retrySelectedBridgeQuoteApproval,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
     quoteRefreshCountdown,

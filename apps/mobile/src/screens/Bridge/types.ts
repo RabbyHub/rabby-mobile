@@ -9,7 +9,6 @@ export interface SelectedBridgeQuote extends Omit<BridgeQuote, 'tx'> {
    * the quote itself, so the reserved approve slot tracks its own state.
    */
   approvalLoading?: boolean;
-  approvalError?: boolean;
   tx?: BridgeQuote['tx'];
   manualClick?: boolean;
 }

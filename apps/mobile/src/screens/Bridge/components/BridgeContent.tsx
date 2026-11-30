@@ -88,12 +88,6 @@ import {
 } from '@/core/bridgeSdkReport';
 import { getBridgeToTokenRawAmount } from '../utils/bridgeQuote';
 import { bumpQuoteTransition } from '../state/quoteTransitionControl';
-import {
-  BRIDGE_APPROVAL_MOCK_AMOUNT,
-  BRIDGE_APPROVAL_MOCK_AUTOOPEN_DELAY_MS,
-  BRIDGE_APPROVAL_MOCK_AUTOFILL_DELAY_MS,
-  BRIDGE_MOCK_SWITCHES,
-} from '../utils/bridgeApprovalMock';
 import { useMiniSignerEffectPause } from '@/hooks/useMiniSignerEffectPause';
 import {
   hasQuotePollingPauseReason,
@@ -338,13 +332,7 @@ const BridgeQuoteListOverlay = React.memo(function BridgeQuoteListOverlay({
   ...props
 }: BridgeQuoteListOverlayProps) {
   const list = useBridgeQuoteList(active);
-  // A quote whose approve check failed is not a usable route: hide it, exactly
-  // as if that quote had never arrived.
-  const visibleList = useMemo(
-    () => list.filter(quote => !quote.approvalError),
-    [list],
-  );
-  return <QuoteList {...props} list={visibleList} />;
+  return <QuoteList {...props} list={list} />;
 });
 
 export const BridgeContent = ({
@@ -440,7 +428,6 @@ export const BridgeContent = ({
     selectedBridgeQuoteCanSubmit,
 
     setSelectedBridgeQuote,
-    retrySelectedBridgeQuoteApproval,
 
     slippage,
     slippageState,
@@ -1389,6 +1376,7 @@ export const BridgeContent = ({
       !amountAvailable ||
       quoteLoading ||
       !selectedBridgeQuote ||
+      !selectedBridgeQuoteCanSubmit ||
       !quoteListLength
     ) {
       return;
@@ -1421,6 +1409,7 @@ export const BridgeContent = ({
     regressionScenario,
     sceneActive,
     selectedBridgeQuote,
+    selectedBridgeQuoteCanSubmit,
     toToken,
   ]);
 
@@ -1573,42 +1562,6 @@ export const BridgeContent = ({
     handleAmountChange(value);
   });
 
-  // Demo switches (off by default, see `utils/bridgeApprovalMock.ts`). These
-  // are navigation/scaffolding only; the approval mock itself is independent.
-  useEffect(() => {
-    if (!__DEV__ || !BRIDGE_MOCK_SWITCHES.demo.autoFillAmount) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      handleBridgeAmountChange(BRIDGE_APPROVAL_MOCK_AMOUNT);
-    }, BRIDGE_APPROVAL_MOCK_AUTOFILL_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [handleBridgeAmountChange]);
-
-  useEffect(() => {
-    if (!__DEV__ || !BRIDGE_MOCK_SWITCHES.demo.autoOpenQuoteList) {
-      return;
-    }
-    const timer = setTimeout(
-      () => setQuoteVisible(true),
-      BRIDGE_APPROVAL_MOCK_AUTOOPEN_DELAY_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [setQuoteVisible]);
-
-  useEffect(() => {
-    if (!__DEV__ || !BRIDGE_MOCK_SWITCHES.demo.autoRetryFailedQuote) {
-      return;
-    }
-    if (!selectedBridgeQuote?.approvalError) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      retrySelectedBridgeQuoteApproval();
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, [selectedBridgeQuote?.approvalError, retrySelectedBridgeQuoteApproval]);
-
   const handleToTokenChange = useMemoizedFn((token: TokenItem) => {
     setToToken(token);
   });
@@ -1721,9 +1674,6 @@ export const BridgeContent = ({
     <BridgeShowMore
       insufficient={inSufficient}
       duration={selectedBridgeQuote?.duration}
-      approvalLoading={!!selectedBridgeQuote?.approvalLoading}
-      approvalError={!!selectedBridgeQuote?.approvalError}
-      onRetryApproval={retrySelectedBridgeQuoteApproval}
       supportDirectSign={canShowDirectSubmit}
       openFeePopup={openFeePopup}
       sourceName={selectedBridgeQuote?.aggregator.name || ''}
@@ -1998,7 +1948,7 @@ export const BridgeContent = ({
 
         {fromToken && toToken && Number(amount) > 0 ? (
           <BridgeQuoteListOverlay
-            active={sceneActive}
+            active={sceneActive && quoteVisible}
             loading={quoteDisplayLoading}
             visible={quoteVisible}
             onClose={() => {

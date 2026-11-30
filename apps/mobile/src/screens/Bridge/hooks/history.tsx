@@ -7,6 +7,10 @@ import { atom, getDefaultStore, useSetAtom } from 'jotai';
 import { useScopedActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { zCreate } from '@/core/utils/reexports';
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
+import {
+  ensureServiceApiReady,
+  isServiceApiReady,
+} from '@/core/serviceApi/createDeferredServiceApi';
 import { bridgeServiceApi } from '@/core/serviceApi/bridge';
 import { getTransactionHistoryRecentPendingSnapshot } from '@/core/serviceApi/transactionHistory';
 import type { BridgeHistory } from '@rabby-wallet/rabby-api/dist/types';
@@ -103,6 +107,7 @@ async function pollBridgePendingRemote(session: BridgePendingPollerSession) {
     );
   } else {
     await bridgeServiceApi.setOpenBridgeHistoryTs(session.address);
+    if (bridgePendingPoller !== session) return;
   }
   bridgeJotaiStore.set(
     pendingCountAtom,
@@ -112,12 +117,20 @@ async function pollBridgePendingRemote(session: BridgePendingPollerSession) {
 
 /** Module-level poller: periodic requests must not live in a React component. */
 export function startBridgePendingPolling(address: string, timer: number) {
-  if (bridgePendingPoller?.address === address) return;
   stopBridgePendingPolling();
   const session: BridgePendingPollerSession = { address };
   bridgePendingPoller = session;
   bridgeJotaiStore.set(bridgeTxDataPendingAtom, null);
   setBridgePendingLocal(fetchLocalBridgePendingTx(address));
+  if (!isServiceApiReady('transactionHistoryService')) {
+    ensureServiceApiReady('transactionHistoryService')
+      .then(() => {
+        if (bridgePendingPoller === session) {
+          refreshBridgePendingLocal();
+        }
+      })
+      .catch(() => undefined);
+  }
 
   const runRemote = async () => {
     if (bridgePendingPoller !== session) return;
@@ -131,6 +144,11 @@ export function startBridgePendingPolling(address: string, timer: number) {
     }
   };
   runRemote();
+  return () => {
+    if (bridgePendingPoller === session) {
+      stopBridgePendingPolling();
+    }
+  };
 }
 
 export function stopBridgePendingPolling() {
@@ -161,13 +179,9 @@ export const usePollBridgePendingNumber = (timer = 10000, enabled = true) => {
 
   useEffect(() => {
     if (!enabled || !address) {
-      stopBridgePendingPolling();
       return;
     }
-    startBridgePendingPolling(address, timer);
-    return () => {
-      stopBridgePendingPolling();
-    };
+    return startBridgePendingPolling(address, timer);
   }, [address, enabled, timer]);
 
   const localPendingTxData = useScopedActivityStore(

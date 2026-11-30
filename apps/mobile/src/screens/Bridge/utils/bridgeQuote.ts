@@ -66,7 +66,6 @@ export const isSameBridgeQuote = (
 export const getBestBridgeQuote = (
   quotes: SelectedBridgeQuote[],
   receiveToken: TokenItem,
-  options?: { includeApprovalError?: boolean },
 ) => {
   return quotes.reduce<
     | {
@@ -75,17 +74,19 @@ export const getBestBridgeQuote = (
       }
     | undefined
   >((best, quote) => {
-    if (quote.loading) {
-      return best;
-    }
-    // A quote whose approve check failed is unusable by default; the mock
-    // switch `keepFailedQuote` opts in to keep it selectable for the demo.
-    if (quote.approvalError && !options?.includeApprovalError) {
+    if (
+      quote.loading ||
+      (quote.approvalLoading && best && !best.quote.approvalLoading)
+    ) {
       return best;
     }
 
     const score = bridgeQuoteScore(quote, receiveToken);
-    if (!best || score.gt(best.score)) {
+    if (
+      !best ||
+      (best.quote.approvalLoading && !quote.approvalLoading) ||
+      score.gt(best.score)
+    ) {
       return { quote, score };
     }
 

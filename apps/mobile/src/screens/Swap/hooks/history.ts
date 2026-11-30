@@ -302,6 +302,7 @@ async function pollSwapPendingRemote(session: SwapPendingPollerSession) {
     );
   } else {
     await swapServiceApi.setOpenSwapHistoryTs(session.address);
+    if (swapPendingPoller !== session) return;
   }
   jotaiStore.set(swapPendingTxDataAtom, txData?.[0] || null);
 }
@@ -321,7 +322,6 @@ function pollSwapPendingLocal(session: SwapPendingPollerSession) {
 
 /** Module-level poller: periodic requests must not live in a React component. */
 export function startSwapPendingPolling(address: string, timer: number) {
-  if (swapPendingPoller?.address === address) return;
   stopSwapPendingPolling();
   const session: SwapPendingPollerSession = { address };
   swapPendingPoller = session;
@@ -349,6 +349,11 @@ export function startSwapPendingPolling(address: string, timer: number) {
   };
   runRemote();
   session.localTimer = setTimeout(() => pollSwapPendingLocal(session), 1000);
+  return () => {
+    if (swapPendingPoller === session) {
+      stopSwapPendingPolling();
+    }
+  };
 }
 
 export function stopSwapPendingPolling() {
@@ -380,13 +385,9 @@ export const usePollSwapPendingNumber = (timer = 10000, enabled = true) => {
 
   useEffect(() => {
     if (!enabled || !address) {
-      stopSwapPendingPolling();
       return;
     }
-    startSwapPendingPolling(address, timer);
-    return () => {
-      stopSwapPendingPolling();
-    };
+    return startSwapPendingPolling(address, timer);
   }, [address, enabled, timer]);
 
   const localPendingTxData = useScopedActivityStore(

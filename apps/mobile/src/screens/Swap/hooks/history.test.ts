@@ -1,10 +1,15 @@
+import { act, renderHook } from '@testing-library/react-native';
 import { openapi } from '@/core/request';
 import {
   ensureServiceApiReady,
   isServiceApiReady,
 } from '@/core/serviceApi/createDeferredServiceApi';
 import { getTransactionHistoryRecentPendingSnapshot } from '@/core/serviceApi/transactionHistory';
-import { startSwapPendingPolling, stopSwapPendingPolling } from './history';
+import {
+  startSwapPendingPolling,
+  stopSwapPendingPolling,
+  usePollSwapPendingNumber,
+} from './history';
 
 jest.mock('@/core/request', () => ({
   openapi: { getSwapTradeList: jest.fn(async () => ({ history_list: [] })) },
@@ -19,7 +24,10 @@ jest.mock('@/core/serviceApi/swap', () => ({
 jest.mock('@/core/serviceApi/transactionHistory', () => ({
   getTransactionHistoryRecentPendingSnapshot: jest.fn(() => null),
 }));
-jest.mock('@/hooks/accountsSwitcher', () => ({}));
+jest.mock('@/hooks/accountsSwitcher', () => {
+  const account = { address: '0x1' };
+  return { useSceneAccountInfo: () => ({ finalSceneCurrentAccount: account }) };
+});
 
 const readLocalPending = jest.mocked(
   getTransactionHistoryRecentPendingSnapshot,
@@ -79,5 +87,28 @@ describe('Swap pending history readiness', () => {
       ['0x2', 'swap'],
       ['0x2', 'swap'],
     ]);
+  });
+
+  it('keeps polling when the previous Swap page unmounts after focus returns', async () => {
+    jest.useFakeTimers();
+    const usePage = (focused: boolean) =>
+      usePollSwapPendingNumber(5000, focused);
+    const first = renderHook(usePage, { initialProps: true });
+    try {
+      await act(async () => {});
+      first.rerender(false);
+      const second = renderHook(usePage, { initialProps: true });
+      await act(async () => {});
+      first.rerender(true);
+      await act(async () => {});
+      second.unmount();
+
+      const calls = jest.mocked(openapi.getSwapTradeList).mock.calls.length;
+      await act(async () => jest.advanceTimersByTimeAsync(5000));
+      expect(openapi.getSwapTradeList).toHaveBeenCalledTimes(calls + 1);
+    } finally {
+      first.unmount();
+      jest.useRealTimers();
+    }
   });
 });

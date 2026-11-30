@@ -168,13 +168,10 @@ export const GestureSlider = ({
 
   // Host-owned control channel: only applied when no gesture is active.
   useAnimatedReaction(
-    () => (controlValue ? controlValue.value : null),
+    () => (controlValue && !active.value ? controlValue.value : null),
     next => {
       'worklet';
       if (!controlValue || next === null) {
-        return;
-      }
-      if (active.value) {
         return;
       }
       if (Math.abs(position.value - next) > 1e-6) {
