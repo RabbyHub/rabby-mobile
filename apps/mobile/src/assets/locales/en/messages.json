@@ -960,6 +960,10 @@
       "moreWallets": "More wallets"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Set Password",
+        "desc": "Add a password for extra protection."
+      },
       "services": {
         "swap": "Swap",
         "bridge": "Bridge",

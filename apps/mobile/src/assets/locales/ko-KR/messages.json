@@ -714,6 +714,10 @@
       }
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "비밀번호 설정",
+        "desc": "비밀번호를 추가해 보안을 한층 강화하세요."
+      },
       "services": {
         "send": "보내기",
         "bridge": "브리지",

@@ -1183,6 +1183,10 @@
       "tokenCustomized": "Token này đã được thêm vào danh sách tùy chỉnh"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Đặt mật khẩu",
+        "desc": "Thêm mật khẩu để tăng cường bảo vệ."
+      },
       "services": {
         "swap": "Hoán đổi",
         "send": "Gửi",

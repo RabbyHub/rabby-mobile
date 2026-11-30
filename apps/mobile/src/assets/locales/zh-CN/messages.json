@@ -775,6 +775,10 @@
       "Balance": "余额"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "设置密码",
+        "desc": "设置密码，为钱包多加一层保护"
+      },
       "services": {
         "receive": "接收",
         "history": "交易记录",
