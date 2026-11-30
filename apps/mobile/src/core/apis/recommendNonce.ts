@@ -3,7 +3,6 @@ import { t } from 'i18next';
 import { decodeFunctionResult, encodeFunctionData } from 'viem';
 import { Abis as TempoAbis, Addresses as TempoAddresses } from 'viem/tempo';
 
-import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { Account } from '@/types/account';
 import { findChain } from '@/utils/chain';
 import { isTempoChain } from '@/utils/tempoChain';
@@ -81,6 +80,9 @@ export const getRecommendNonce = async ({
     return `0x${onChainNonce.toString(16)}`;
   }
 
+  // Only the chain's count: local pending txs are no longer counted, so a
+  // dropped one cannot hold the nonce up. Built-in flows that send several
+  // txs in a row preset their nonces instead (see utils/txNonceSequencer).
   const onChainNonce = await requestReadOnlyETHRpc(
     {
       method: 'eth_getTransactionCount',
@@ -89,7 +91,5 @@ export const getRecommendNonce = async ({
     chain.serverId,
     account,
   );
-  const localNonce =
-    (await transactionHistoryServiceApi.getNonceByChain(from, chainId)) || 0;
-  return `0x${BigNumber.max(onChainNonce, localNonce).toString(16)}`;
+  return `0x${new BigNumber(onChainNonce).toString(16)}`;
 };

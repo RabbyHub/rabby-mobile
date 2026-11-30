@@ -1,3 +1,4 @@
+import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type BigNumber from 'bignumber.js';
 import PQueue from 'p-queue';
@@ -155,6 +156,12 @@ export const useBatchRevokeTask = ({
   const queueRef = React.useRef(
     new PQueue({ concurrency: 1, autoStart: true }),
   );
+  // Each revoke waits for the one before it to be mined, but the RPC may
+  // still report the old nonce right after the receipt.
+  const nonceFloor = React.useMemo(
+    () => createSentTxNonceFloor({ account: currentAccount }),
+    [currentAccount],
+  );
   const [list, setList] = React.useState<AssetApprovalSpenderWithStatus[]>([]);
   const [revokeList, setRevokeList] = React.useState<
     ApprovalSpenderItemToBeRevoked[]
@@ -194,7 +201,9 @@ export const useBatchRevokeTask = ({
           cloneItem.$status!.status = 'pending';
           setList(prev => updateAssetApprovalSpender(prev, cloneItem));
           try {
-            const tx = await buildTx(revokeItem, currentAccount);
+            const tx = await nonceFloor.assign(
+              await buildTx(revokeItem, currentAccount),
+            );
             if (
               currentAccount?.type === KEYRING_TYPE.SimpleKeyring ||
               currentAccount?.type === KEYRING_TYPE.HdKeyring
@@ -229,6 +238,7 @@ export const useBatchRevokeTask = ({
                 },
                 account: currentAccount,
               });
+              await nonceFloor.commit(tx.chainId, result.txHash);
               // update status
               cloneItem.$status = {
                 status: 'success',
@@ -240,6 +250,7 @@ export const useBatchRevokeTask = ({
                 txs: [tx],
                 account: currentAccount!,
               });
+              await nonceFloor.commit(tx.chainId, result.txHash);
 
               // update status
               cloneItem.$status = {
@@ -276,6 +287,7 @@ export const useBatchRevokeTask = ({
     [
       revokeList,
       currentAccount,
+      nonceFloor,
       gasAccount.sig,
       gasAccount.accountId,
       sendMiniTransactions,

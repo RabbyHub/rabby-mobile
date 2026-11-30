@@ -430,8 +430,22 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     type: swapPreferMEVGuarded ? 'mev' : 'default',
   });
 
+  // Built-in flows that send several txs in a row preset each nonce, so the
+  // signing page must keep it instead of recomputing one per page. A Safe tx
+  // carries its Safe nonce, which keeps its own handling below.
+  const hasPresetNonce =
+    origin === INTERNAL_REQUEST_ORIGIN &&
+    !!nonce &&
+    currentAccountType !== KEYRING_TYPE.GnosisKeyring;
+
   let updateNonce = true;
-  if (isCancel || isSpeedUp || (nonce && from === to) || nonceChanged) {
+  if (
+    isCancel ||
+    isSpeedUp ||
+    (nonce && from === to) ||
+    nonceChanged ||
+    hasPresetNonce
+  ) {
     updateNonce = false;
   }
 
@@ -475,7 +489,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     authorizationList:
       params?.$ctx?.eip7702RevokeAuthorization || authorizationList,
   });
-  const [realNonce, setRealNonce] = useState('');
+  const [realNonce, setRealNonce] = useState<string>(
+    hasPresetNonce ? String(nonce) : '',
+  );
   const [gasLimit, setGasLimit] = useState<string | undefined>(undefined);
   const [safeInfo, setSafeInfo] = useState<BasicSafeInfo | null>(null);
   const [maxPriorityFee, setMaxPriorityFee] = useState(0);
@@ -857,8 +873,17 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
             });
           }
         }
+        // A preset nonce is signed as is; still compare it with the chain so
+        // a stale one shows the nonce-too-low warning.
+        const validateNonce = hasPresetNonce
+          ? await getRecommendNonce({
+              tx,
+              chainId,
+              account: currentAccount,
+            })
+          : recommendNonce;
         if (sequence !== explainSequence.current) return;
-        setRecommendNonce(recommendNonce);
+        setRecommendNonce(validateNonce);
       } catch (e) {
         if (await apiCustomRPC.hasCustomRPC(chain.enum)) {
           setIsShowCustomRPCErrorModal(true);

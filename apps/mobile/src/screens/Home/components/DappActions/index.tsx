@@ -1,3 +1,4 @@
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
 import {
@@ -174,16 +175,21 @@ export const DappActions = ({
         }
       } else {
         try {
-          for await (const tx of txs) {
-            await sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount!,
-            });
-          }
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          await sendTxsWithPresetNonce({
+            txs,
+            account: currentAccount!,
+            send: tx =>
+              sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                },
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount!,
+              }),
+          });
           setTimeout(() => {
             onRefresh?.();
           }, 500);
