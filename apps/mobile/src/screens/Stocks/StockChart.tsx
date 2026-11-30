@@ -25,6 +25,7 @@ import { StockText, changeColor } from './visual';
 import type { PricePoint } from './chartData';
 import type { Range } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
+import { stockPriceScale, type StockPriceScale } from './stockPriceScale';
 
 type Props = {
   points: PricePoint[];
@@ -48,7 +49,52 @@ export const StockChart = memo(function StockChart({
   const { t, i18n } = useTranslation();
   const [measured, setWidth] = useState(0);
   const { enabled, setInspecting } = useContext(StockChartInteractionContext);
-  const width = mini ? 60 : measured;
+  const scaleKey = inspectionKey ?? range;
+  const [retainedScale, setRetainedScale] = useState<{
+    key: string;
+    scale: StockPriceScale | null;
+  }>({ key: scaleKey, scale: null });
+  const scale = useMemo(
+    () =>
+      mini
+        ? null
+        : stockPriceScale(
+            points,
+            retainedScale.key === scaleKey ? retainedScale.scale : null,
+          ),
+    [mini, points, retainedScale, scaleKey],
+  );
+  // Adjust this component's state before committing a changed range. Effects
+  // would briefly draw the new stock against the old stock's price axis.
+  if (retainedScale.key !== scaleKey || retainedScale.scale !== scale) {
+    setRetainedScale({ key: scaleKey, scale });
+  }
+  const priceFormatter = useMemo(
+    () =>
+      mini
+        ? undefined
+        : new Intl.NumberFormat(i18n.language, {
+            minimumFractionDigits: scale?.fractionDigits ?? 2,
+            maximumFractionDigits: scale?.fractionDigits ?? 2,
+          }),
+    [i18n.language, scale?.fractionDigits, mini],
+  );
+  const priceLabels = useMemo(
+    () => scale?.ticks.map(price => priceFormatter!.format(price)) ?? [],
+    [scale, priceFormatter],
+  );
+  const last = points[points.length - 1];
+  const currentPrice = !mini && live && scale ? last?.displayPrice : undefined;
+  // Reserve space using the longest label, capped to the actual content width.
+  // Native Text fits unusually long prices within this column on narrow screens.
+  const labelLength = Math.max(
+    currentPrice?.length ?? 0,
+    ...priceLabels.map(label => label.length),
+  );
+  const axisWidth = scale
+    ? Math.min(measured * 0.4, Math.max(52, labelLength * 8 + 8))
+    : 0;
+  const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 8 : 0));
   const height = mini ? 36 : 224;
   const [cursor, setCursor] = useState<number | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -73,8 +119,8 @@ export const StockChart = memo(function StockChart({
   const geometry = useMemo(() => {
     const prices = points.map(p => p.price);
     if (mini && reference != null) prices.push(reference);
-    const lo = Math.min(...prices),
-      hi = Math.max(...prices);
+    const lo = scale?.min ?? Math.min(...prices),
+      hi = scale?.max ?? Math.max(...prices);
     const pad = mini ? 2 : 10;
     const y = (p: number) =>
       hi === lo
@@ -87,11 +133,15 @@ export const StockChart = memo(function StockChart({
     const path = coords
       .map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(2) + ' ' + p.y.toFixed(2))
       .join(' ');
-    return { coords, path, base: reference != null ? y(reference) : height };
-  }, [points, width, height, reference, mini]);
-  const { coords, path, base } = geometry;
-  const first = points[0],
-    last = points[points.length - 1];
+    return {
+      coords,
+      path,
+      base: reference != null ? y(reference) : height,
+      ticks: scale?.ticks.map(y) ?? [],
+    };
+  }, [points, width, height, reference, mini, scale]);
+  const { coords, path, base, ticks } = geometry;
+  const first = points[0];
   const down = c['trading-down'],
     up = c['green-default'];
   const color = changeColor(
@@ -128,10 +178,23 @@ export const StockChart = memo(function StockChart({
         : new Intl.DateTimeFormat(
             i18n.language,
             range === '1d'
-              ? { hour: '2-digit', minute: '2-digit', hour12: false }
+              ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
               : { month: '2-digit', day: '2-digit' },
           ),
     [i18n.language, range, mini],
+  );
+  const inspectionFormatter = useMemo(
+    () =>
+      mini
+        ? undefined
+        : new Intl.DateTimeFormat(i18n.language, {
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+          }),
+    [i18n.language, mini],
   );
   const labels = mini
     ? []
@@ -179,6 +242,16 @@ export const StockChart = memo(function StockChart({
                   <Rect y={baseY} width={width} height={height - baseY} />
                 </ClipPath>
               </Defs>
+              {ticks.map((y, i) => (
+                <Line
+                  key={i}
+                  x2={width}
+                  y1={y}
+                  y2={y}
+                  stroke={c['neutral-line']}
+                  strokeDasharray="2 3"
+                />
+              ))}
               {mini && reference != null ? (
                 <>
                   <Line
@@ -209,6 +282,15 @@ export const StockChart = memo(function StockChart({
                   <Path d={path} stroke={color} fill="none" strokeWidth={1.5} />
                 </>
               )}
+              {currentPrice && lastCoord && (
+                <Line
+                  x2={width}
+                  y1={lastCoord.y}
+                  y2={lastCoord.y}
+                  stroke={color}
+                  strokeDasharray="3 3"
+                />
+              )}
               {(live || points.length === 1) && (
                 <Circle
                   cx={lastCoord.x}
@@ -236,8 +318,70 @@ export const StockChart = memo(function StockChart({
             {mini ? '—' : t('page.stocks.noData')}
           </StockText>
         )}
+        {scale && width > 0 && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              width: axisWidth,
+              height,
+            }}>
+            {priceLabels.map((label, i) => (
+              <StockText
+                key={i}
+                size={11}
+                height={16}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                color={c['neutral-secondary']}
+                style={{
+                  position: 'absolute',
+                  top: ticks[i] - 8,
+                  right: 4,
+                  left: 4,
+                  textAlign: 'right',
+                  opacity:
+                    currentPrice &&
+                    lastCoord &&
+                    Math.abs(ticks[i] - lastCoord.y) < 18
+                      ? 0
+                      : 1,
+                }}>
+                {label}
+              </StockText>
+            ))}
+            {currentPrice && lastCoord && (
+              <View
+                testID="stock-chart-current-price"
+                style={{
+                  position: 'absolute',
+                  top: lastCoord.y - 10,
+                  right: 0,
+                  left: 0,
+                  paddingHorizontal: 4,
+                  paddingVertical: 2,
+                  borderRadius: 4,
+                  backgroundColor: color,
+                }}>
+                <StockText
+                  size={12}
+                  height={16}
+                  weight="medium"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  color={c['neutral-InvertHighlight']}
+                  style={{ textAlign: 'right' }}>
+                  {currentPrice}
+                </StockText>
+              </View>
+            )}
+          </View>
+        )}
         {active && selected && !mini && (
           <View
+            testID="stock-chart-tooltip"
             pointerEvents="none"
             style={{
               position: 'absolute',
@@ -251,12 +395,7 @@ export const StockChart = memo(function StockChart({
               size={12}
               height={16}
               color={c['neutral-InvertHighlight']}>
-              {new Date(active.time * 1000).toLocaleString(i18n.language, {
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+              {inspectionFormatter?.format(active.time * 1000)}
               {'\n$' + active.displayPrice}
             </StockText>
           </View>
@@ -268,6 +407,7 @@ export const StockChart = memo(function StockChart({
             flexDirection: 'row',
             justifyContent: 'space-between',
             marginTop: 8,
+            width,
           }}>
           {labels.map((v, i) => (
             <StockText

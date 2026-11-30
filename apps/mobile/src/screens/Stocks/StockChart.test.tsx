@@ -1,7 +1,15 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native';
 import { ScrollView, View } from 'react-native';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
+
+let mockLanguage = 'en-US';
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({ colors2024: new Proxy({}, { get: () => '#888' }) }),
@@ -9,7 +17,7 @@ jest.mock('@/hooks/theme', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: 'en-US' },
+    i18n: { language: mockLanguage },
   }),
 }));
 jest.mock('./visual', () => ({
@@ -74,9 +82,15 @@ const points = [
   { time: 1700000600, price: 110, displayPrice: '110.00', x: 1 },
 ];
 const modal = React.createRef<AppBottomSheetModal>();
-const fixture = (key = 'A:1d', showChart = true) => (
+const fixture = (
+  key = 'A:1d',
+  showChart = true,
+  props: Partial<React.ComponentProps<typeof StockChart>> = {},
+) => (
   <StockSheet modal={modal} onDismiss={jest.fn()}>
-    {showChart && <StockChart points={points} live inspectionKey={key} />}
+    {showChart && (
+      <StockChart points={points} live inspectionKey={key} {...props} />
+    )}
   </StockSheet>
 );
 const plot = () =>
@@ -90,15 +104,20 @@ const hold = () => {
   fireEvent(plot(), 'responderGrant', touch());
   act(() => jest.advanceTimersByTime(250));
 };
-const setup = () => {
-  const rendered = render(fixture());
+const setup = (
+  props: Partial<React.ComponentProps<typeof StockChart>> = {},
+) => {
+  const rendered = render(fixture('A:1d', true, props));
   const frame = screen
     .UNSAFE_getAllByType(View)
     .find(view => view.props.onLayout)!;
   fireEvent(frame, 'layout', { nativeEvent: { layout: { width: 300 } } });
   return rendered;
 };
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  mockLanguage = 'en-US';
+  jest.useFakeTimers();
+});
 afterEach(() => jest.useRealTimers());
 
 it('retains inspection during vertical and diagonal moves, then restores scrolling on release', () => {
@@ -115,6 +134,72 @@ it('retains inspection during vertical and diagonal moves, then restores scrolli
   fireEvent(plot(), 'responderRelease');
   expect(screen.queryByText(/\$/)).toBeNull();
   expect(scrollEnabled()).toBe(true);
+});
+
+it.each(['en-US', 'zh-CN'])(
+  'uses 00–23 hours in inspection for %s',
+  language => {
+    mockLanguage = language;
+    const localTimes = [
+      new Date(2026, 10, 30, 0, 15),
+      new Date(2026, 10, 30, 18, 45),
+    ];
+    setup({
+      points: points.map((point, i) => ({
+        ...point,
+        time: localTimes[i].getTime() / 1000,
+      })),
+    });
+    hold();
+    expect(
+      within(screen.getByTestId('stock-chart-tooltip')).getByText(/00:15/),
+    ).toBeTruthy();
+    fireEvent(plot(), 'responderMove', touch(290));
+    expect(
+      within(screen.getByTestId('stock-chart-tooltip')).getByText(/18:45/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/AM|PM/)).toBeNull();
+  },
+);
+
+it('keeps a live price separate from inspection and resets the scale for another stock', () => {
+  const { rerender } = setup();
+  expect(
+    within(screen.getByTestId('stock-chart-current-price')).getByText('110.00'),
+  ).toBeTruthy();
+  expect(screen.getByText('95.00')).toBeTruthy();
+  expect(screen.getByText('115.00')).toBeTruthy();
+  hold();
+  expect(
+    within(screen.getByTestId('stock-chart-tooltip')).getByText(/\$100\.00/),
+  ).toBeTruthy();
+  expect(
+    within(screen.getByTestId('stock-chart-current-price')).getByText('110.00'),
+  ).toBeTruthy();
+  const updated = [
+    points[0],
+    { ...points[1], price: 111, displayPrice: '111.00' },
+  ];
+  rerender(fixture('A:1d', true, { points: updated }));
+  expect(screen.getByText('95.00')).toBeTruthy();
+  expect(screen.getByText('115.00')).toBeTruthy();
+  expect(
+    within(screen.getByTestId('stock-chart-current-price')).getByText('111.00'),
+  ).toBeTruthy();
+  rerender(
+    fixture('B:1d', true, {
+      points: points.map(p => ({
+        ...p,
+        price: p.price / 10,
+        displayPrice: (p.price / 10).toFixed(2),
+      })),
+      live: false,
+    }),
+  );
+  expect(screen.queryByTestId('stock-chart-tooltip')).toBeNull();
+  expect(screen.queryByTestId('stock-chart-current-price')).toBeNull();
+  expect(screen.getByText('9.50')).toBeTruthy();
+  expect(screen.queryByText('115.00')).toBeNull();
 });
 
 it('allows a normal scroll to cancel a pending long press without a late tooltip', () => {
