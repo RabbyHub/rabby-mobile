@@ -37,6 +37,7 @@ import {
 } from '../utils/bridgeQuote';
 import BigNumber from 'bignumber.js';
 import { useBridgeSlippage } from './slippage';
+import { areQuoteAmountsEqual } from '@/screens/SwapBridge/state/quoteAmount';
 import { isNaN } from 'lodash';
 import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
 import { useAggregatorsList, useBridgeSupportedChains } from './atom';
@@ -290,7 +291,9 @@ export const useBridge = (
 
   const amount = useBridgeAmount(state => state.committed);
   const hasUncommittedInput = useBridgeAmount(
-    state => state.source === 'input' && state.draft !== state.committed,
+    state =>
+      state.source === 'input' &&
+      !areQuoteAmountsEqual(state.draft, state.committed),
   );
   const isMaxAmount = useBridgeAmount(state => state.isMax);
   const bridgeAmountActions = bridgeAmountStore.getState().actions;

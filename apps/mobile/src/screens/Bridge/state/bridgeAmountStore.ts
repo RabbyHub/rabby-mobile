@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 
 import type { PendingSliderGesture } from '@/screens/Swap/hooks/pendingSlider';
+import { areQuoteAmountsEqual } from '@/screens/SwapBridge/state/quoteAmount';
 import { bridgeAmountControl } from './bridgeAmountControl';
 
 export type BridgeAmountSource = 'slider' | 'input' | 'external';
@@ -106,7 +107,7 @@ export function createBridgeAmountStore() {
       commitAmount: () => {
         clearCommitTimer();
         const { draft, committed } = get();
-        if (draft !== committed) {
+        if (!areQuoteAmountsEqual(draft, committed)) {
           set({ committed: draft });
         }
       },

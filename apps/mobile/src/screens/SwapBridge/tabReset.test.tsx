@@ -469,6 +469,15 @@ describe('Bridge tab form reset', () => {
     act(() => result.current.setQuotesList([quote]));
     expect(result.current.selectedBridgeQuote).toBe(quote);
 
+    act(() => result.current.handleAmountChange('50.0'));
+    expect(bridgeAmountStore.getState().draft).toBe('50.0');
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+    await settle();
+    expect(result.current.quoteRequestId).toBe(requestId);
+    expect(result.current.selectedBridgeQuote).toBe(quote);
+
+    act(() => result.current.handleAmountChange('50.000000000000000001'));
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
     act(() => result.current.handleAmountChange('51'));
     expect(result.current.quoteLoading).toBe(true);
     expect(result.current.selectedBridgeQuote).toBeUndefined();
