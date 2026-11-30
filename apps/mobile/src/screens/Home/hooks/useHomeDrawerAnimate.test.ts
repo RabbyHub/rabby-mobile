@@ -2,6 +2,7 @@ import {
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
   getScrollContainerPb,
+  isSecondFloorFullyOpen,
   shouldHoldFirstFloorAtEnd,
 } from './useHomeDrawerAnimate';
 
@@ -32,6 +33,27 @@ describe('getHomeFloorTravel', () => {
 
   it('passes an unmeasured screen through', () => {
     expect(getHomeFloorTravel(0, 548)).toBe(0);
+  });
+});
+
+describe('isSecondFloorFullyOpen', () => {
+  const screenHeight = 852;
+
+  it('is true once the drawer has travelled a full screen', () => {
+    expect(isSecondFloorFullyOpen(-screenHeight, screenHeight)).toBe(true);
+    expect(isSecondFloorFullyOpen(-screenHeight - 1, screenHeight)).toBe(true);
+  });
+
+  it('is false anywhere short of that', () => {
+    // The first floor is back in view from the first point of the way down.
+    expect(isSecondFloorFullyOpen(-screenHeight + 1, screenHeight)).toBe(false);
+    expect(isSecondFloorFullyOpen(-400, screenHeight)).toBe(false);
+    expect(isSecondFloorFullyOpen(0, screenHeight)).toBe(false);
+  });
+
+  it('is false before the screen is measured', () => {
+    // A drawer at 0 over a screen of 0 is closed, not open.
+    expect(isSecondFloorFullyOpen(0, 0)).toBe(false);
   });
 });
 
