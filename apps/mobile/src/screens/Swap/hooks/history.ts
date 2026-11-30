@@ -14,6 +14,10 @@ import { uniqBy } from 'lodash';
 import { useCallback, useEffect, useRef } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import { refreshIdAtom } from './atom';
+import {
+  ensureServiceApiReady,
+  isServiceApiReady,
+} from '@/core/serviceApi/createDeferredServiceApi';
 import { swapServiceApi } from '@/core/serviceApi/swap';
 import {
   getTransactionHistoryRecentPendingSnapshot,
@@ -322,6 +326,15 @@ export function startSwapPendingPolling(address: string, timer: number) {
   const session: SwapPendingPollerSession = { address };
   swapPendingPoller = session;
   setSwapPendingLocal(fetchLocalSwapPendingTx(address));
+  if (!isServiceApiReady('transactionHistoryService')) {
+    void ensureServiceApiReady('transactionHistoryService')
+      .then(() => {
+        if (swapPendingPoller === session) {
+          refreshSwapPendingLocal();
+        }
+      })
+      .catch(() => undefined);
+  }
 
   const runRemote = async () => {
     if (swapPendingPoller !== session) return;
