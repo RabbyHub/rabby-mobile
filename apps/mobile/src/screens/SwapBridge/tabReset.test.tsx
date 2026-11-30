@@ -14,6 +14,7 @@ import {
   swapQuoteStore,
 } from '../Swap/hooks/swapQuoteSession';
 import { useBridge } from '../Bridge/hooks/token';
+import { getBridgeQuoteApproval } from '../Bridge/utils/bridgeApproval';
 import type { SelectedBridgeQuote } from '../Bridge/types';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { swapFormStore } from './state/swapFormStores';
@@ -211,6 +212,7 @@ beforeEach(() => {
   mockPayMarketStatus = undefined;
   mockWaitForGas = undefined;
   mockBridgeAggregators.length = 0;
+  jest.mocked(getBridgeQuotes).mockClear();
   // The amount stores are scene singletons; start every case from a clean form.
   swapFormStore.getState().actions.resetAmount();
   bridgeAmountStore.getState().actions.resetAmount();
@@ -225,6 +227,14 @@ async function settle() {
   await act(async () => {
     jest.advanceTimersByTime(350);
   });
+}
+
+function delayedResult<T>(value: T) {
+  let finish!: () => void;
+  const promise = new Promise<T>(resolve => {
+    finish = () => resolve(value);
+  });
+  return { promise, finish };
 }
 
 describe('Swap tab form reset', () => {
@@ -426,6 +436,73 @@ describe('Bridge tab form reset', () => {
       },
     );
   }
+
+  it.each([1, 2])(
+    'enables the current automatic quote once when allowance settles (%i providers)',
+    async providerCount => {
+      const route = {
+        ...bridgeRoute('primary', 1),
+        approve_contract_id: '0x00000000000000000000000000000000000000bb',
+      };
+      const quotes = jest.mocked(getBridgeQuotes);
+      mockBridgeAggregators.push({ id: 'primary' });
+      quotes.mockResolvedValueOnce([route]);
+      const otherProvider = delayedResult<SelectedBridgeQuote[]>([]);
+      if (providerCount === 2) {
+        mockBridgeAggregators.push({ id: 'other' });
+        quotes.mockReturnValueOnce(otherProvider.promise);
+      }
+      const allowance = delayedResult({
+        shouldApproveToken: true,
+        shouldTwoStepApprove: false,
+      });
+      jest
+        .mocked(getBridgeQuoteApproval)
+        .mockReturnValueOnce(allowance.promise);
+
+      const readiness: boolean[] = [];
+      const { result } = renderHook(
+        () => {
+          const bridge = useBridge(false);
+          React.useLayoutEffect(() => {
+            readiness.push(bridge.selectedBridgeQuoteCanSubmit);
+          }, [bridge.selectedBridgeQuoteCanSubmit]);
+          return bridge;
+        },
+        { wrapper: Wrapper },
+      );
+      await settle();
+      act(() => result.current.setFromToken(mockToToken));
+      await settle();
+      act(() => result.current.handleAmountChange('1'));
+      await settle();
+      await settle();
+      await settle(); // Publish the price before resolving allowance.
+      expect(result.current.selectedBridgeQuote?.approvalLoading).toBe(true);
+      const countdown = result.current.quoteRefreshCountdown!;
+      await act(async () => allowance.finish());
+      await settle();
+      expect(readiness).toEqual([false, true]);
+      expect(result.current.quoteRefreshCountdown).toBe(countdown);
+      await act(async () => otherProvider.finish());
+      expect(readiness).toEqual([false, true]);
+
+      const refresh = delayedResult([route]);
+      quotes.mockReturnValueOnce(refresh.promise);
+      await act(async () => {
+        jest.advanceTimersByTime(countdown.deadline - Date.now());
+      });
+      expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+      await settle();
+      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(1);
+      expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+      await act(async () => refresh.finish());
+      expect(readiness).toEqual([false, true, false, true]);
+      expect(result.current.quoteRefreshCountdown!.deadline).toBeGreaterThan(
+        countdown.deadline,
+      );
+    },
+  );
 
   it('keeps a manual route current until that route is removed', async () => {
     const { result } = setup();

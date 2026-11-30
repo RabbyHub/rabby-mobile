@@ -315,6 +315,7 @@ export const useBridge = (
     quote: SelectedBridgeQuote;
     cycleId: number | undefined;
   }>(undefined);
+  const autoSelectionCycleRef = useRef<number | undefined>(undefined);
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
@@ -511,9 +512,15 @@ export const useBridge = (
         return;
       }
 
+      const sameRouteInCurrentCycle =
+        !manualBridgeQuoteRef.current &&
+        autoSelectionCycleRef.current === fetchIdRef.current &&
+        isSameBridgeQuote(selectedBridgeQuoteRef.current, quote);
       manualBridgeQuoteRef.current = undefined;
-      clearExpiredTimer();
-      if (quote) {
+      autoSelectionCycleRef.current = quote ? fetchIdRef.current : undefined;
+      if (!quote) {
+        clearExpiredTimer();
+      } else if (!sameRouteInCurrentCycle) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
       setOriSelectedBridgeQuote(quote);
@@ -815,38 +822,18 @@ export const useBridge = (
     [flushPendingQuoteUpdates],
   );
 
-  /**
-   * The list update also refreshes a manual selection with the current row.
-   * An automatic selection shares the updated row without restarting its timer.
-   */
   const publishBridgeQuoteApproval = useCallback(
     (
       cycleId: number,
       quote: SelectedBridgeQuote,
       patch: Partial<SelectedBridgeQuote>,
     ) => {
-      if (cycleId !== fetchIdRef.current) {
-        return;
-      }
-
-      const nextQuote: SelectedBridgeQuote = {
-        ...quote,
-        loading: false,
-        approvalLoading: false,
-        ...patch,
-      };
-      scheduleQuoteUpdates(cycleId, [nextQuote]);
-
-      const currentSelected = selectedBridgeQuoteRef.current;
-      if (
-        !manualBridgeQuoteRef.current &&
-        currentSelected &&
-        isSameBridgeQuote(currentSelected, quote)
-      ) {
-        setOriSelectedBridgeQuote(nextQuote);
-      }
+      // Selection follows the published row, including during an approval retry.
+      scheduleQuoteUpdates(cycleId, [
+        { ...quote, loading: false, approvalLoading: false, ...patch },
+      ]);
     },
-    [scheduleQuoteUpdates, setOriSelectedBridgeQuote],
+    [scheduleQuoteUpdates],
   );
 
   /**
@@ -880,8 +867,7 @@ export const useBridge = (
 
     const cycleId = fetchIdRef.current;
     const quoteEntry = manualBridgeQuoteRef.current?.quote ?? quote;
-    setOriSelectedBridgeQuote({
-      ...quote,
+    publishBridgeQuoteApproval(cycleId, quoteEntry, {
       approvalLoading: true,
       approvalError: false,
     });
@@ -906,13 +892,7 @@ export const useBridge = (
     } catch {
       publishBridgeQuoteApproval(cycleId, quoteEntry, { approvalError: true });
     }
-  }, [
-    amount,
-    currentAccount,
-    fromToken,
-    publishBridgeQuoteApproval,
-    setOriSelectedBridgeQuote,
-  ]);
+  }, [amount, currentAccount, fromToken, publishBridgeQuoteApproval]);
 
   const [quoteRequestId, setQuoteRequestId] = useState(0);
   const [{ loading: quoteLoading, error: quotesError }, getQuoteList] =
@@ -1562,15 +1542,14 @@ export const useBridge = (
   const selectedBridgeQuoteCanSubmit =
     !isDragging &&
     !hasUncommittedInput &&
-    !!selectedBridgeQuote &&
-    !selectedBridgeQuote.approvalLoading &&
-    !selectedBridgeQuote.approvalError &&
-    (!selectedBridgeQuote.manualClick ||
-      (!waitingForQuoteRequest &&
-        selectedBridgeQuoteMeetsPriceThreshold &&
-        !!selectedBridgeQuoteEntry &&
-        !selectedBridgeQuoteEntry.loading &&
-        selectedBridgeQuoteEntry === manualBridgeQuoteRef.current?.quote));
+    !waitingForQuoteRequest &&
+    selectedBridgeQuoteMeetsPriceThreshold &&
+    !!selectedBridgeQuoteEntry &&
+    !selectedBridgeQuoteEntry.loading &&
+    !selectedBridgeQuoteEntry.approvalLoading &&
+    !selectedBridgeQuoteEntry.approvalError &&
+    selectedBridgeQuoteEntry ===
+      (manualBridgeQuoteRef.current?.quote ?? selectedBridgeQuote);
 
   return {
     clearExpiredTimer,

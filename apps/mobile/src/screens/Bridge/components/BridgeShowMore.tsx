@@ -25,12 +25,10 @@ import {
   getBridgeDurationColor,
 } from '../utils/duration';
 import { tokenPriceImpact } from '../hooks/token';
-import { AppSwitch, Tip } from '@/components';
+import { AppSwitch } from '@/components';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
-import RcIconLock from '@/assets2024/icons/bridge/IconLock.svg';
-import { ShimmerBlock } from './ShimmerBlock';
 import { QuoteFlux, QuoteSourceSwap } from './QuoteTransition';
 import { formatGasHeaderUsdValue, formatTokenAmount } from '@/utils/number';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
@@ -121,7 +119,6 @@ const BridgeShowMore = ({
   approvalLoading,
   approvalError,
   onRetryApproval,
-  shouldApproveToken,
 }: {
   openQuotesList: () => void;
   sourceName: string;
@@ -165,13 +162,10 @@ const BridgeShowMore = ({
   swapQuotesLoading?: boolean;
   /** Identity of the displayed quote, used to fade a provider swap. */
   sourceKey?: string;
-  /** Reserved approve slot: shimmer while the approve result is unknown. */
   approvalLoading?: boolean;
   /** Approve result failed for the current quote (orange warning + retry). */
   approvalError?: boolean;
   onRetryApproval?: () => void;
-  /** Approve result is known and requires an approve step (lock icon). */
-  shouldApproveToken?: boolean;
 }) => {
   const { t } = useTranslation();
   const { styles, colors2024, colors } = useTheme2024({ getStyle });
@@ -282,28 +276,6 @@ const BridgeShowMore = ({
       const content = (
         <>
           {isBestQuote ? BestQuoteContent : QuoteContent}
-          {/*
-            No reserved width here: the approve slot (shimmer / lock) only
-            exists while there is something to show, so an already-approved
-            quote does not keep an empty gap before the duration.
-          */}
-          {type === 'bridge' && (approvalLoading || shouldApproveToken) ? (
-            <View style={styles.approvalSlot}>
-              {approvalLoading ? (
-                <ShimmerBlock size={16} />
-              ) : (
-                <Tip
-                  content={t(
-                    'page.bridge.need-to-approve-token-before-bridge',
-                  )}>
-                  <RcIconLock
-                    color={colors2024['neutral-foot']}
-                    style={styles.approvalLock}
-                  />
-                </Tip>
-              )}
-            </View>
-          ) : null}
           {type === 'bridge' && (sourceLogo || sourceName) ? (
             <Text style={[styles.sourceName, { color: durationColor }]}>
               {' · '}
@@ -1528,17 +1500,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   },
   arrowIcon: {
     transform: [{ rotate: '-90deg' }],
-  },
-  approvalSlot: {
-    width: 20,
-    height: 20,
-    marginLeft: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  approvalLock: {
-    width: 16,
-    height: 16,
   },
   // Keep the retry link on the same font as every other WarningText body:
   // only an underline, no weight/size override.
