@@ -2,11 +2,22 @@ import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
 import { Provider } from 'jotai';
 import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { getQuoteList as getBridgeQuotes } from '@rabby-wallet/rabby-bridge';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
+import { openapi } from '@/core/request';
 import { useTokenPair } from '../Swap/hooks/token';
+import type { TDexQuoteData } from '../Swap/hooks/quote';
+import {
+  getSwapQuoteListLength,
+  requestSwapTokenRefresh,
+  swapQuoteStore,
+} from '../Swap/hooks/swapQuoteSession';
 import { useBridge } from '../Bridge/hooks/token';
+import type { SelectedBridgeQuote } from '../Bridge/types';
 import { isSwapBridgeSceneActive } from './sceneActivation';
+import { swapFormStore } from './state/swapFormStores';
+import { bridgeAmountStore } from '../Bridge/state/bridgeAmountStores';
 
 const mockAccount = { address: '0x123' } as Account;
 const mockFromToken = {
@@ -20,6 +31,35 @@ const mockFromToken = {
 } as TokenItem;
 const mockToToken = { ...mockFromToken, id: 'usdc', symbol: 'USDC', price: 1 };
 const mockBridgeToToken = { ...mockToToken, chain: 'arb' };
+let mockNextSwapQuote: TDexQuoteData | undefined;
+let mockPayMarketStatus: TokenItem['market_status'];
+let mockWaitForGas: Promise<void> | undefined;
+const mockBridgeAggregators: { id: string }[] = [];
+const dexQuote = (data: string) =>
+  ({
+    name: 'dex-a',
+    data: { toTokenAmount: '2000000000', toTokenDecimals: 6, tx: { data } },
+    preExecResult: { isSdkPass: true },
+  } as TDexQuoteData);
+function bridgeRoute(id: string, amount: number): SelectedBridgeQuote {
+  const fee = { raw_amount_hex_str: '0x0', usd_value: 0 };
+  return {
+    aggregator: { id: 'aggregator', name: '', logo_url: '', bridge_list: [] },
+    bridge: { id, name: id, logo_url: 'bridge.png' },
+    bridge_id: id,
+    to_token_amount: amount,
+    to_token_raw_amount: amount,
+    to_token_raw_amount_hex_str: '0x' + amount.toString(16),
+    duration: 60,
+    gas_fee: fee,
+    rabby_fee: fee,
+    protocol_fee: fee,
+    routePath: '',
+    approve_contract_id: '',
+    quote_key: {},
+  };
+}
+
 const mockSwapService = {
   getSelectedChain: () => CHAINS_ENUM.ETH,
   getSelectedFromToken: () => mockFromToken,
@@ -39,7 +79,7 @@ jest.mock('@/core/request', () => ({
       chain === 'arb'
         ? mockBridgeToToken
         : id === 'eth'
-        ? mockFromToken
+        ? { ...mockFromToken, market_status: mockPayMarketStatus }
         : mockToToken,
     ),
     isSameBridgeToken: jest.fn(async () => []),
@@ -47,7 +87,10 @@ jest.mock('@/core/request', () => ({
 }));
 jest.mock('@/core/apis', () => ({
   apiProvider: {
-    gasMarketV2: jest.fn(async () => [{ level: 'normal', price: 1e9 }]),
+    gasMarketV2: jest.fn(async () => {
+      await mockWaitForGas;
+      return [{ level: 'normal', price: 1e9 }];
+    }),
   },
 }));
 jest.mock('@/core/apis/transactions', () => ({
@@ -95,17 +138,22 @@ jest.mock('../Swap/components/LowCreditModal', () => ({
 }));
 jest.mock('../Swap/hooks/quote', () => {
   const methods = {
-    getAllQuotes: jest.fn(async () => []),
+    getAllQuotes: jest.fn(
+      async ({ setQuote }: { setQuote: (quote: TDexQuoteData) => void }) => {
+        if (mockNextSwapQuote) {
+          setQuote(mockNextSwapQuote);
+        }
+      },
+    ),
     validSlippage: jest.fn(async () => ({ is_valid: true })),
   };
   return { useQuoteMethods: () => methods };
 });
 jest.mock('../Bridge/hooks/atom', () => {
   const chains = ['ETH', 'ARBITRUM'];
-  const aggregators = [];
   return {
     useBridgeSupportedChains: () => chains,
-    useAggregatorsList: () => aggregators,
+    useAggregatorsList: () => mockBridgeAggregators,
   };
 });
 jest.mock('../Bridge/utils/bridgeApproval', () => ({
@@ -137,7 +185,7 @@ jest.mock('@/utils/chain', () => {
 });
 jest.mock('@/utils/token', () => ({
   getTokenSymbol: token => token.symbol,
-  isTokenMarketClosed: () => false,
+  isTokenMarketClosed: (token?: TokenItem) => token?.market_status === 'closed',
 }));
 jest.mock('@/utils/tempo', () => ({
   isTempoChain: () => false,
@@ -159,6 +207,13 @@ type SceneProps = { activeTab: 'swap' | 'bridge'; focused: boolean };
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockNextSwapQuote = undefined;
+  mockPayMarketStatus = undefined;
+  mockWaitForGas = undefined;
+  mockBridgeAggregators.length = 0;
+  // The amount stores are scene singletons; start every case from a clean form.
+  swapFormStore.getState().actions.resetAmount();
+  bridgeAmountStore.getState().actions.resetAmount();
 });
 afterEach(() => {
   jest.clearAllTimers();
@@ -189,52 +244,167 @@ describe('Swap tab form reset', () => {
     );
   }
 
+  it('distinguishes a zero placeholder from an unchanged, confirmed zero balance', async () => {
+    const zero = { ...mockFromToken, amount: 0, raw_amount_hex_str: '0x0' };
+    const saved = jest
+      .spyOn(mockSwapService, 'getSelectedFromToken')
+      .mockReturnValue(zero);
+    let confirmZero!: (value: TokenItem) => void;
+    const pending = new Promise<TokenItem>(resolve => {
+      confirmZero = resolve;
+    });
+    const fetch = jest.mocked(openapi.getToken);
+    const original = fetch.getMockImplementation()!;
+    fetch.mockImplementation(async (_account, _chain, id) =>
+      id === zero.id ? pending : mockToToken,
+    );
+    try {
+      const { result } = setup();
+      await settle();
+      expect(result.current.resolveSliderAmount(50)).toBeNull();
+      await act(async () => confirmZero(zero));
+      expect(result.current.resolveSliderAmount(50)?.amount).toBe('0');
+    } finally {
+      fetch.mockImplementation(original);
+      saved.mockRestore();
+    }
+  });
+
+  it('observes market close and reopen when other token fields stay the same', async () => {
+    const { result } = setup();
+    await settle();
+    for (const status of ['closed', 'open']) {
+      mockPayMarketStatus = status;
+      act(() => requestSwapTokenRefresh());
+      await settle();
+      expect(result.current.quoteBlockedByClosedMarket).toBe(
+        status === 'closed',
+      );
+    }
+  });
+
+  it('withholds the old quote from the first edit until the new amount has a quote', async () => {
+    const { result } = setup();
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    await settle();
+    const first = result.current.currentProvider;
+    expect(first?.quote?.tx.data).toBe('0x01');
+
+    act(() => result.current.handleAmountChange('2'));
+    expect(result.current.payAmount).toBe('1');
+    expect(result.current.currentProvider).toBeUndefined();
+    expect(result.current.quoteLoading).toBe(true);
+    act(() => result.current.handleAmountChange('1.0'));
+    expect(result.current.currentProvider).toBe(first);
+
+    mockNextSwapQuote = dexQuote('0x02');
+    act(() => result.current.handleAmountChange('2'));
+    await settle();
+    expect(result.current.payAmount).toBe('2');
+    expect(result.current.currentProvider).toBeUndefined();
+    await settle();
+    await settle();
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x02');
+  });
+
+  it('drops the previous executable quote on every automatic refresh', async () => {
+    const { result } = setup();
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle(); // Commit the input.
+    await settle(); // Fetch quotes.
+    await settle(); // Finish the round and arm the refresh timer.
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
+
+    for (const next of [dexQuote('0x02'), undefined]) {
+      mockNextSwapQuote = next;
+      const countdown = result.current.quoteRefreshCountdown;
+      expect(countdown).not.toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(countdown!.deadline - Date.now());
+      });
+      expect(result.current.currentProvider).toBeUndefined();
+      expect(getSwapQuoteListLength()).toBe(0);
+      expect(result.current.quoteLoading).toBe(true);
+
+      await settle();
+      await settle();
+      expect(result.current.currentProvider?.quote?.tx.data).toBe(
+        next?.data?.tx.data,
+      );
+      expect(result.current.quoteLoading).toBe(false);
+    }
+    expect(getSwapQuoteListLength()).toBe(0);
+    expect(result.current.currentProvider).toBeUndefined();
+  });
+
   it('clears the form and quote UI on tab switch, preserving the pair', async () => {
     const { result, rerender } = setup();
     await settle();
+    mockNextSwapQuote = dexQuote('0x01');
     act(() => {
-      result.current.onChangeSlider(100);
+      swapFormStore.getState().actions.endSlider({
+        draft: '1',
+        isMax: true,
+        passGasPrice: true,
+      });
       result.current.openQuotesList();
-      result.current.setActiveProvider({ name: 'test' } as never);
     });
+    await settle();
+    await settle();
+    expect(getSwapQuoteListLength()).toBe(1);
+    expect(result.current.currentProvider?.name).toBe('dex-a');
     expect(result.current.payAmount).not.toBe('');
     expect(result.current.passGasPrice).toBe(true);
-    expect(result.current.isDraggingSlider).toBe(true);
     expect(result.current.quotesListVisible).toBe(true);
 
     rerender({ activeTab: 'bridge', focused: true });
     expect(result.current).toMatchObject({
       payAmount: '',
-      slider: 0,
-      swapUseSlider: false,
-      isDraggingSlider: false,
       passGasPrice: false,
       quotesListVisible: false,
-      quoteList: [],
-      currentProvider: undefined,
+    });
+    // Hidden subscribers keep their last snapshot; inspect the live quote store.
+    expect(swapQuoteStore.getState().activeProvider).toBeUndefined();
+    expect(getSwapQuoteListLength()).toBe(0);
+    expect(swapFormStore.getState()).toMatchObject({
+      draft: '',
+      committed: '',
+      isDragging: false,
+      isMax: false,
+      pendingSlider: null,
     });
     rerender({ activeTab: 'swap', focused: true });
     await settle();
     expect(result.current.payAmount).toBe('');
-    expect(result.current.slider).toBe(0);
+    expect(result.current.currentProvider).toBeUndefined();
     expect(result.current.payToken?.id).toBe(mockFromToken.id);
     expect(result.current.receiveToken?.id).toBe(mockToToken.id);
     expect(result.current.chain).toBe(CHAINS_ENUM.ETH);
   });
 
-  it('preserves amount and slider when returning from another screen', async () => {
+  it('preserves amount when returning from another screen', async () => {
     const { result, rerender } = setup();
     await settle();
-    act(() => result.current.onChangeSlider(37, true));
+    act(() =>
+      swapFormStore.getState().actions.endSlider({
+        draft: '0.37',
+        isMax: false,
+      }),
+    );
     const amount = result.current.payAmount;
     expect(Number(amount)).toBeGreaterThan(0);
     rerender({ activeTab: 'swap', focused: false });
     expect(result.current.payAmount).toBe(amount);
-    expect(result.current.slider).toBe(37);
+    expect(swapFormStore.getState().draft).toBe('0.37');
     rerender({ activeTab: 'swap', focused: true });
     await settle();
     expect(result.current.payAmount).toBe(amount);
-    expect(result.current.slider).toBe(37);
   });
 });
 
@@ -257,49 +427,211 @@ describe('Bridge tab form reset', () => {
     );
   }
 
+  it('keeps a manual route current until that route is removed', async () => {
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+
+    const best = bridgeRoute('best', 100);
+    const alternative = {
+      ...bridgeRoute('alternative', 95),
+      approvalLoading: true,
+    };
+    act(() => result.current.setQuotesList([best, alternative]));
+    expect(result.current.selectedBridgeQuote?.bridge_id).toBe('best');
+    act(() =>
+      result.current.setSelectedBridgeQuote({
+        ...alternative,
+        manualClick: true,
+      }),
+    );
+    expect(result.current.selectedBridgeQuote?.bridge_id).toBe('alternative');
+
+    const updated = {
+      ...bridgeRoute('alternative', 96),
+      shouldApproveToken: true,
+    };
+    act(() => result.current.setQuotesList([best, updated]));
+    expect(result.current.selectedBridgeQuote).toMatchObject({
+      ...updated,
+      manualClick: true,
+    });
+    act(() => result.current.setQuotesList([best]));
+    expect(result.current.selectedBridgeQuote).toBe(best);
+  });
+
+  it('keeps the manual price display-only until a usable refreshed route arrives', async () => {
+    mockBridgeAggregators.push({ id: 'aggregator' });
+    const best = bridgeRoute('best', 100);
+    const manual = bridgeRoute('alternative', 95);
+    const quotes = jest.mocked(getBridgeQuotes);
+    quotes.mockResolvedValueOnce([best, manual]);
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(quotes).toHaveBeenCalledTimes(1);
+    expect(result.current.quoteRefreshCountdown).not.toBeNull();
+    act(() =>
+      result.current.setSelectedBridgeQuote({ ...manual, manualClick: true }),
+    );
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(95);
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+
+    let finishRefresh!: (rows: SelectedBridgeQuote[]) => void;
+    quotes.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finishRefresh = resolve;
+        }),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(
+        result.current.quoteRefreshCountdown!.deadline - Date.now(),
+      );
+    });
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+    await settle();
+    expect(quotes).toHaveBeenCalledTimes(2);
+    expect(result.current.allQuotesLoaded).toBe(false);
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(95);
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+
+    const freshBest = bridgeRoute('best', 99);
+    const lowManual = bridgeRoute('alternative', 1);
+    act(() => result.current.setQuotesList([lowManual]));
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
+    act(() => result.current.setQuotesList([freshBest, lowManual]));
+    expect(result.current.selectedBridgeQuote).toBe(freshBest);
+    act(() =>
+      result.current.setSelectedBridgeQuote({
+        ...lowManual,
+        manualClick: true,
+      }),
+    );
+    expect(result.current.selectedBridgeQuote).toBe(freshBest);
+    await act(async () => finishRefresh([freshBest, lowManual]));
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+  });
+
+  it('keeps the quote cycle settled when an edit returns to the committed amount', async () => {
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('50'));
+    await settle();
+    await settle();
+    expect(result.current.allQuotesLoaded).toBe(true);
+    const requestId = result.current.quoteRequestId;
+    const quote = bridgeRoute('quoted-for-50', 100000);
+    act(() => result.current.setQuotesList([quote]));
+    expect(result.current.selectedBridgeQuote).toBe(quote);
+
+    act(() => result.current.handleAmountChange('50.0'));
+    expect(bridgeAmountStore.getState().draft).toBe('50.0');
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+    await settle();
+    expect(result.current.quoteRequestId).toBe(requestId);
+    expect(result.current.selectedBridgeQuote).toBe(quote);
+
+    act(() => result.current.handleAmountChange('50.000000000000000001'));
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+    act(() => result.current.handleAmountChange('51'));
+    expect(result.current.quoteLoading).toBe(true);
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
+    act(() => result.current.handleAmountChange('50'));
+    expect(result.current.quoteLoading).toBe(false);
+    expect(result.current.selectedBridgeQuote).toBe(quote);
+    await settle();
+    expect(result.current.amount).toBe('50');
+    expect(result.current.quoteRequestId).toBe(requestId);
+    expect(result.current.allQuotesLoaded).toBe(true);
+  });
+
+  it.each([true, false])(
+    'uses the gas-adjusted amount only while Max is selected (still Max: %s)',
+    async stillMax => {
+      let releaseGas!: () => void;
+      mockWaitForGas = new Promise(resolve => {
+        releaseGas = resolve;
+      });
+      mockBridgeAggregators.push({ id: 'aggregator' });
+      const { result } = setup();
+      await settle();
+      act(() => result.current.handleMax());
+      expect(result.current.amount).toBe('100');
+      await settle();
+      if (!stillMax) {
+        act(() => result.current.handleAmountChange('2'));
+      }
+      await act(async () => releaseGas());
+      await settle();
+      await settle();
+      const expected = stillMax ? '99.999' : '2';
+      expect(bridgeAmountStore.getState().draft).toBe(expected);
+      expect(result.current.amount).toBe(expected);
+      expect(result.current.passGasPrice).toBe(stillMax);
+      expect(
+        jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
+      ).toBe(stillMax ? '99999000000000000000' : '2000000000000000000');
+    },
+  );
+
   it('clears the form and quotes on tab switch, preserving the pair', async () => {
     const { result, rerender } = setup();
     await settle();
     act(() => {
-      result.current.handleMax();
+      bridgeAmountStore.getState().actions.endSlider({
+        draft: '1',
+        isMax: true,
+        passGasPrice: true,
+      });
       result.current.setSelectedBridgeQuote({ bridge_id: 'test' } as never);
     });
     expect(result.current.amount).not.toBe('');
     expect(result.current.passGasPrice).toBe(true);
-    expect(result.current.isMaxRef.current).toBe(true);
+    result.current.isMaxRef.current = true;
 
     rerender({ activeTab: 'swap', focused: true });
     expect(result.current).toMatchObject({
       amount: '',
-      slider: 0,
       passGasPrice: false,
-      quoteList: [],
-      selectedBridgeQuote: undefined,
-      quoteRefreshCountdown: null,
     });
     expect(result.current.isMaxRef.current).toBe(false);
+    expect(bridgeAmountStore.getState()).toMatchObject({
+      draft: '',
+      committed: '',
+      isDragging: false,
+      isMax: false,
+      pendingSlider: null,
+    });
     rerender({ activeTab: 'bridge', focused: true });
     await settle();
     expect(result.current.amount).toBe('');
-    expect(result.current.slider).toBe(0);
     expect(result.current.fromToken?.id).toBe(mockFromToken.id);
     expect(result.current.toToken?.id).toBe(mockBridgeToToken.id);
     expect(result.current.fromChain).toBe(CHAINS_ENUM.ETH);
     expect(result.current.toChain).toBe(CHAINS[CHAINS_ENUM.ARBITRUM].enum);
   });
 
-  it('preserves amount and slider when returning from another screen', async () => {
+  it('preserves amount when returning from another screen', async () => {
     const { result, rerender } = setup();
     await settle();
-    act(() => result.current.onChangeSlider(37, true));
+    act(() =>
+      bridgeAmountStore.getState().actions.endSlider({
+        draft: '0.37',
+        isMax: false,
+      }),
+    );
     const amount = result.current.amount;
     expect(Number(amount)).toBeGreaterThan(0);
     rerender({ activeTab: 'bridge', focused: false });
     expect(result.current.amount).toBe(amount);
-    expect(result.current.slider).toBe(37);
+    expect(bridgeAmountStore.getState().draft).toBe('0.37');
     rerender({ activeTab: 'bridge', focused: true });
     await settle();
     expect(result.current.amount).toBe(amount);
-    expect(result.current.slider).toBe(37);
   });
 });

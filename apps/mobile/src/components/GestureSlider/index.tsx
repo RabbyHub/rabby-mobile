@@ -35,6 +35,12 @@ type Props = {
    */
   progressValue?: SharedValue<number>;
   /**
+   * Two-way control channel for hosts that own the amount in a store. The
+   * gesture writes it, and host writes move the thumb while no gesture is
+   * active. When provided, the legacy controlled `value` echo is disabled.
+   */
+  controlValue?: SharedValue<number>;
+  /**
    * Keep the native touch surface mounted. Set this to `false` while the host
    * screen is not the active scene: the track/thumb stay visible (so the slider
    * is already on screen when a pager reveals the page), but no native gesture
@@ -84,6 +90,7 @@ export const GestureSlider = ({
   onSlidingComplete,
   onValueChange,
   progressValue,
+  controlValue,
   step = 0,
   style,
   thumbStyle,
@@ -159,6 +166,24 @@ export const GestureSlider = ({
     [position, progressValue],
   );
 
+  // Host-owned control channel: only applied when no gesture is active.
+  useAnimatedReaction(
+    () => (controlValue ? controlValue.value : null),
+    next => {
+      'worklet';
+      if (!controlValue || next === null) {
+        return;
+      }
+      if (active.value) {
+        return;
+      }
+      if (Math.abs(position.value - next) > 1e-6) {
+        position.value = next;
+      }
+    },
+    [controlValue, active, position],
+  );
+
   useLayoutEffect(() => {
     current.current = {
       configuration,
@@ -186,14 +211,18 @@ export const GestureSlider = ({
     };
   }, [configuration, active, pointer]);
   useLayoutEffect(() => {
-    // A controlled echo must not rewind a gesture that has advanced on the UI thread.
+    // In controlValue mode the host owns the thumb channel; the legacy value
+    // echo stays only for consumers that do not pass controlValue.
+    if (controlValue) {
+      return;
+    }
     runOnUI((next: number) => {
       'worklet';
       if (!active.value) {
         position.value = next;
       }
     })(boundedValue);
-  }, [boundedValue, configuration, active, position]);
+  }, [boundedValue, configuration, active, position, controlValue]);
 
   const begin = useCallback(
     (id: number, initial: number, next: number) => {
@@ -281,6 +310,9 @@ export const GestureSlider = ({
           startLeft.value =
             ((position.value - minimumValue) / (maximumValue - minimumValue)) *
             travel;
+          if (controlValue) {
+            controlValue.value = position.value;
+          }
           runOnJS(begin)(session.value, initial, position.value);
         })
         .onTouchesMove((event, manager) => {
@@ -310,6 +342,9 @@ export const GestureSlider = ({
             return;
           }
           position.value = next;
+          if (controlValue) {
+            controlValue.value = next;
+          }
           runOnJS(change)(session.value, next);
         })
         .onTouchesUp((event, manager) => {
@@ -339,6 +374,9 @@ export const GestureSlider = ({
             return;
           }
           active.value = false;
+          if (controlValue) {
+            controlValue.value = position.value;
+          }
           runOnJS(finish)(session.value);
         }),
     [
@@ -357,6 +395,7 @@ export const GestureSlider = ({
       session,
       startX,
       startLeft,
+      controlValue,
       begin,
       change,
       finish,

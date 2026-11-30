@@ -11,5 +11,12 @@ export const HOME_FEATURE_CARD_HEIGHT = 96;
  */
 export const HOME_FEATURE_MOVE_DURATION = 300;
 
+/**
+ * How much the card under a long press grows as edit mode starts, until the
+ * finger is up. The cards are 12 apart, so at this scale, overshoot included,
+ * a lifted card stays clear of its neighbours.
+ */
+export const HOME_FEATURE_LIFT_SCALE = 1.06;
+
 /** Hint line + check button + their paddings, without the bottom inset. */
 export const HOME_FEATURE_EDIT_FOOTER_HEIGHT = 147;

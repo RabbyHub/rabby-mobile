@@ -3,17 +3,23 @@ import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
+  withSpring,
   withTiming,
   runOnJS,
 } from 'react-native-reanimated';
 
 const LONG_PRESS_MIN_DURATION = 400;
+/** For a long press that must not fire: a duration no touch reaches. */
+const LONG_PRESS_NEVER = 24 * 60 * 60 * 1000;
+/** A quick pop with a slight overshoot, up and back down. */
+const LIFT_SPRING = { mass: 1, damping: 18, stiffness: 320 };
 
 export const FastTouchable = ({
   style,
   children = null,
   activeOpacity = 0.2,
   disabled = false,
+  longPressScale,
   testID,
   onPress: prop_onPress,
   onLongPress: prop_onLongPress,
@@ -22,10 +28,17 @@ export const FastTouchable = ({
   activeOpacity?: number;
   /** Ignore touches without unmounting the gesture, e.g. while editing. */
   disabled?: boolean;
+  /**
+   * Lifts the view when a long press fires: it grows to this scale and stays
+   * there until the finger is up, like an icon picked up on the iOS home
+   * screen. Needs `onLongPress`.
+   */
+  longPressScale?: number;
   onPress?: () => void;
   onLongPress?: () => void;
 }) => {
   const opacity = useSharedValue(1);
+  const scale = useSharedValue(1);
 
   const onPress = useCallback(() => {
     prop_onPress?.();
@@ -51,21 +64,39 @@ export const FastTouchable = ({
 
   // The long press outranks the tap: holding fires only the long press, a
   // quick touch still ends as a tap once the long press has failed.
+  //
+  // A disabled long press is kept from firing, not switched off. Switching a
+  // gesture off cancels a press that is being held, and the press that turns
+  // `disabled` on (it starts edit mode) is still down then: its touch-up is
+  // what lets a lifted view down again.
   const gesture = prop_onLongPress
     ? Gesture.Exclusive(
         Gesture.LongPress()
-          .enabled(!disabled)
-          .minDuration(LONG_PRESS_MIN_DURATION)
+          .minDuration(disabled ? LONG_PRESS_NEVER : LONG_PRESS_MIN_DURATION)
           .onStart(() => {
+            // The tap that dimmed the view only ends with the touch, so the
+            // press feedback is taken back here: what was held is in full
+            // view from now on.
+            opacity.value = withTiming(1, { duration: 100 });
+            if (longPressScale) {
+              scale.value = withSpring(longPressScale, LIFT_SPRING);
+            }
             runOnJS(onLongPress)();
+          })
+          .onFinalize(() => {
+            if (scale.value !== 1) {
+              scale.value = withSpring(1, LIFT_SPRING);
+            }
           }),
         tapGesture,
       )
     : tapGesture;
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
+  const animatedStyle = useAnimatedStyle(() =>
+    longPressScale
+      ? { opacity: opacity.value, transform: [{ scale: scale.value }] }
+      : { opacity: opacity.value },
+  );
 
   return (
     <GestureDetector gesture={gesture}>
