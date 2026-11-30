@@ -187,7 +187,8 @@ export function MarketSessionsSheet({
                 pre: 'opensIn',
                 overnight: 'opensIn',
               } as const
-            )[status],
+            )[status] +
+            (until.hours === 0 ? 'Minutes' : ''),
           until,
         )
       : '—';
