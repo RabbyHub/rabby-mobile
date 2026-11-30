@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { NativeGesture } from 'react-native-gesture-handler';
@@ -9,7 +9,10 @@ import Animated, {
   useAnimatedProps,
   useAnimatedRef,
   useAnimatedScrollHandler,
+  useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withTiming,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -29,7 +32,10 @@ import {
   SCROLLABLE_DECELERATION_RATE_MAPPER,
   SCROLLABLE_STATUS,
 } from '../../hooks/useHomeDrawerAnimate';
-import { HOME_FEATURE_EDIT_FOOTER_HEIGHT } from '../HomeFeatures/constants';
+import {
+  HOME_FEATURE_AUTO_MOVE_DURATION,
+  HOME_FEATURE_EDIT_FOOTER_HEIGHT,
+} from '../HomeFeatures/constants';
 import { HomeFeatureGrid } from '../HomeFeatures/HomeFeatureGrid';
 import { DRAWER_MORE_CONTENT_GAP, DRAWER_TOP_BAR_HEIGHT } from './constants';
 
@@ -42,8 +48,8 @@ type HomeMoreFeaturesProps = {
 
 /**
  * First page of the second floor: the feature cards the user keeps off the
- * Home with the hint back to it, or an empty state once every card lives on
- * the Home.
+ * Home, with a hint back to it while they are edited, or an empty state once
+ * every card lives on the Home.
  *
  * It is a scroll view tied to the drawer gesture exactly like the website
  * lists, even though its content rarely scrolls: a page with no vertical
@@ -75,6 +81,25 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
     }),
     [safeHeaderTop, windowHeight],
   );
+
+  // The page empties when its last card is sent to the Home, and the floors
+  // then go back to the Home by themselves. The empty state waits for that
+  // trip to be over, so it does not flash by on the way out.
+  const hadFeaturesRef = useRef(hasFeatures);
+  const emptyOpacity = useSharedValue(hasFeatures ? 0 : 1);
+  useEffect(() => {
+    const hadFeatures = hadFeaturesRef.current;
+    hadFeaturesRef.current = hasFeatures;
+    if (hasFeatures) {
+      emptyOpacity.value = 0;
+    } else if (hadFeatures) {
+      emptyOpacity.value = withDelay(
+        HOME_FEATURE_AUTO_MOVE_DURATION,
+        withTiming(1, { duration: 200 }),
+      );
+    }
+  }, [emptyOpacity, hasFeatures]);
+  const emptyStyle = useAnimatedStyle(() => ({ opacity: emptyOpacity.value }));
 
   const scrollableRef = useAnimatedRef<Animated.ScrollView>();
   const localScrollOffsetY = useSharedValue(0);
@@ -134,25 +159,26 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
           {hasFeatures ? (
             <>
               <HomeFeatureGrid place="more" />
-              <View style={styles.swipeDownHint}>
-                <RcIconDoubleArrowCC
-                  style={styles.swipeDownIcon}
-                  color={colors2024['neutral-secondary']}
-                />
-                <Text style={styles.swipeDownHintText}>
-                  {isEditing
-                    ? t('page.home.moreFeatures.swipeDownEdit')
-                    : t('page.home.moreFeatures.swipeDown')}
-                </Text>
-              </View>
+              {isEditing ? (
+                <View style={styles.swipeDownHint}>
+                  <RcIconDoubleArrowCC
+                    style={styles.swipeDownIcon}
+                    color={colors2024['neutral-secondary']}
+                  />
+                  <Text style={styles.swipeDownHintText}>
+                    {t('page.home.moreFeatures.swipeDownEdit')}
+                  </Text>
+                </View>
+              ) : null}
             </>
           ) : (
-            <View style={[styles.empty, emptyPositionStyle]}>
+            <Animated.View
+              style={[styles.empty, emptyPositionStyle, emptyStyle]}>
               <RcImgMoreFeaturesEmpty width={163} height={126} />
               <Text style={styles.emptyText}>
                 {t('page.home.moreFeatures.empty')}
               </Text>
-            </View>
+            </Animated.View>
           )}
         </Animated.ScrollView>
       </GestureDetector>

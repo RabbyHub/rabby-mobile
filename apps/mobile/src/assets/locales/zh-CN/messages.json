@@ -831,12 +831,12 @@
       "moreFeatures": {
         "title": "更多功能",
         "empty": "暂无更多功能",
-        "swipeDown": "下滑返回首页",
         "swipeDownEdit": "下滑编辑首页"
       },
       "featureEdit": {
         "removeHint": "点击 {{arrow}} 将功能从首页移出",
-        "addHint": "点击 {{arrow}} 将功能移动至首页"
+        "addHint": "点击 {{arrow}} 将功能移动至首页",
+        "notMovable": "该模块不可移动"
       },
       "DappDrawer": {
         "favorite": "收藏",

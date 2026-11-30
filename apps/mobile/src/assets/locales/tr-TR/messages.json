@@ -999,12 +999,12 @@
       "moreFeatures": {
         "title": "Daha Fazla Özellik",
         "empty": "Başka özellik yok",
-        "swipeDown": "Ana sayfaya dönmek için aşağı kaydırın",
         "swipeDownEdit": "Ana sayfayı düzenlemek için aşağı kaydırın"
       },
       "featureEdit": {
         "removeHint": "Bir özelliği ana sayfadan kaldırmak için {{arrow}} simgesine dokunun",
-        "addHint": "Bir özelliği ana sayfaya eklemek için {{arrow}} simgesine dokunun"
+        "addHint": "Bir özelliği ana sayfaya eklemek için {{arrow}} simgesine dokunun",
+        "notMovable": "Bu özellik taşınamaz"
       },
       "DappDrawer": {
         "search": "Arama",

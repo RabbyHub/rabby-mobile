@@ -35,7 +35,6 @@ const PIXEL_RATIO = PixelRatio.get();
 
 export type HomeDrawerTabBarAction = {
   label: string;
-  disabled?: boolean;
   onPress: () => void;
 };
 
@@ -106,19 +105,16 @@ export function HomeDrawerTabBar({
     0,
     ((width ?? 0) - INDICATOR_PADDING_X * 2 - INDICATOR_GAP) / 2,
   );
-  // Shuttle, as on the first floor: each slot clips its own plate, so the
-  // fill never crosses the gap between the two segments. Offsets are snapped
-  // to device pixels so the plates do not shimmer while they travel.
-  const leftPlateStyle = useAnimatedStyle(() => {
-    const progress = Math.min(Math.max(indexDecimal.value, 0), 1);
-    const offset = Math.round(progress * slotWidth * PIXEL_RATIO) / PIXEL_RATIO;
-    return { transform: [{ translateX: offset }] };
-  }, [slotWidth]);
-  const rightPlateStyle = useAnimatedStyle(() => {
+  // One bar that travels from slot to slot and is seen crossing the gap
+  // between them. Two plates, each clipped by its own slot, read as the bar
+  // passing underneath the strip. The offset is snapped to device pixels so
+  // the bar does not shimmer while it travels.
+  const barStyle = useAnimatedStyle(() => {
     const progress = Math.min(Math.max(indexDecimal.value, 0), 1);
     const offset =
-      Math.round((progress - 1) * slotWidth * PIXEL_RATIO) / PIXEL_RATIO;
-    return { transform: [{ translateX: offset }] };
+      Math.round(progress * (slotWidth + INDICATOR_GAP) * PIXEL_RATIO) /
+      PIXEL_RATIO;
+    return { width: slotWidth, transform: [{ translateX: offset }] };
   }, [slotWidth]);
 
   const moreTitleStyle = useAnimatedStyle(() => ({
@@ -181,9 +177,7 @@ export function HomeDrawerTabBar({
           {action ? (
             <TouchableOpacity
               testID="home-drawer-tab-action"
-              disabled={action.disabled}
               hitSlop={ACTION_HIT_SLOP}
-              style={action.disabled ? styles.actionDisabled : undefined}
               onPress={action.onPress}>
               <Text style={styles.action}>{action.label}</Text>
             </TouchableOpacity>
@@ -193,16 +187,18 @@ export function HomeDrawerTabBar({
               testID="home-drawer-tab-more"
               style={styles.indicatorSlot}
               hitSlop={INDICATOR_HIT_SLOP}
-              onPress={onPressMore}>
-              <Animated.View style={[styles.indicatorPlate, leftPlateStyle]} />
-            </Pressable>
+              onPress={onPressMore}
+            />
             <Pressable
               testID="home-drawer-tab-websites"
               style={styles.indicatorSlot}
               hitSlop={INDICATOR_HIT_SLOP}
-              onPress={onPressWebsites}>
-              <Animated.View style={[styles.indicatorPlate, rightPlateStyle]} />
-            </Pressable>
+              onPress={onPressWebsites}
+            />
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.indicatorBar, barStyle]}
+            />
           </View>
         </View>
       </GestureDetector>
@@ -273,9 +269,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontWeight: '700',
   },
-  actionDisabled: {
-    opacity: 0.5,
-  },
   indicatorRow: {
     position: 'absolute',
     left: INDICATOR_PADDING_X,
@@ -290,11 +283,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: '100%',
     borderRadius: 12,
     borderCurve: 'continuous',
-    overflow: 'hidden',
     backgroundColor: colors2024['neutral-line'],
   },
-  indicatorPlate: {
-    width: '100%',
+  // Out of the row's flow: it rests on the first slot and is moved from there.
+  indicatorBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
     height: '100%',
     borderRadius: 12,
     borderCurve: 'continuous',

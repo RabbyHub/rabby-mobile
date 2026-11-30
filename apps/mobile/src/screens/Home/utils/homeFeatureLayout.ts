@@ -169,6 +169,39 @@ export function moveHomeFeature(
   });
 }
 
+/** What decides where the cards are being edited. */
+export type HomeFeatureEditState = {
+  editing: boolean;
+  /** The Home has a card that can be sent to "More Features". */
+  hasHomeCards: boolean;
+  /** "More Features" has a card. */
+  hasMoreCards: boolean;
+};
+
+/**
+ * The floor editing has to go on at by itself after a change, or null to
+ * stay. Editing follows the cards that can be edited:
+ * - the last card of "More Features" was sent to the Home: the Home;
+ * - the Home's last movable card was sent away, or editing starts on a Home
+ *   that has none: "More Features".
+ * Only those moments count, not a floor that has been empty all along.
+ */
+export function getHomeFeatureEditFloorSwitch(
+  prev: HomeFeatureEditState,
+  next: HomeFeatureEditState,
+): HomeFeaturePlace | null {
+  if (!next.editing) {
+    return null;
+  }
+  if (prev.hasMoreCards && !next.hasMoreCards) {
+    return 'home';
+  }
+  if ((prev.hasHomeCards || !prev.editing) && !next.hasHomeCards) {
+    return 'more';
+  }
+  return null;
+}
+
 /**
  * How far a card travels when it is sent to the other floor: straight
  * towards that floor until it is off the screen, and one card height

@@ -12,6 +12,7 @@ import { svsLayout, useSafeSizes } from '@/hooks/useAppLayout';
 
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  cancelAnimation,
   clamp,
   Extrapolate,
   interpolate,
@@ -76,10 +77,16 @@ import useProtocol from '@/store/protocols';
 import { apisLending } from '../../Lending/hooks';
 import { HomeCenterArea } from '../components/HomeCenterArea';
 import { HomeDappDrawer } from '../components/HomeDappDrawer';
-import { HOME_FEATURE_EDIT_FOOTER_HEIGHT } from './HomeFeatures/constants';
+import {
+  HOME_FEATURE_AUTO_MOVE_DURATION,
+  HOME_FEATURE_EDIT_FOOTER_HEIGHT,
+} from './HomeFeatures/constants';
 import { HomeFeatureEditFooter } from './HomeFeatures/HomeFeatureEditFooter';
 import { HomeFeatureGrid } from './HomeFeatures/HomeFeatureGrid';
-import { useIsHomeFeatureEditing } from '../hooks/homeFeatureLayout';
+import {
+  useHasMoreHomeFeatures,
+  useIsHomeFeatureEditing,
+} from '../hooks/homeFeatureLayout';
 import { MultiAddressHomeHeader } from '../components/MultiAddressHomeHeader';
 import {
   refreshSuccessAndFailList,
@@ -90,6 +97,7 @@ import { TabsScrollView } from '@/components/customized/react-native-collapsible
 import type { RNGHScrollView } from '@/components/customized/reexports';
 import { RNGHRefreshControl } from '@/components/customized/reexports';
 import {
+  getAutoScrollOffset,
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
   getPullThreshold,
@@ -225,6 +233,8 @@ const HOLD_AT_END_MAX_FRAMES = 60;
  * above the second floor's tab bar, so it fades out over this last stretch.
  */
 const EDITING_SWIPE_UP_HINT_FADE_PERCENT = 20;
+/** The list scrolling by itself, to the cards that can be edited. */
+const AUTO_SCROLL_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
 
 /**
  * Share of a full screen the two floors travel: `translateY` spans a screen,
@@ -376,21 +386,28 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     },
   );
 
-  // The feature grid asks for a point of the list to be brought up under the
-  // header: its first movable card, when editing starts from a pinned one.
+  // The list scrolling by itself. The feature grid asks for a point of it to
+  // be brought up under the header (its first movable card, when editing
+  // starts from a pinned one), and the edit footer asks for its end before
+  // it switches floors.
   //
-  // Where to scroll is worked out here, on the UI thread, where the scroll
-  // position and the frames are at hand. The scroll itself is sent from JS.
-  // Edit mode adds room under the cards for its footer, and a list still
-  // mounted with the old layout stops at its old end. A command from JS is
-  // carried out after the layouts committed before it are mounted; one issued
-  // from this thread would run ahead of them.
-  const revealListOffset = useCallback(
-    (offset: number) => {
-      scrollableRef.current?.scrollTo({ y: offset, animated: true });
-    },
-    [scrollableRef],
-  );
+  // It is scrolled from here, frame by frame. The native animated scroll has
+  // a speed of its own, too quick for a move the user did not make.
+  //
+  // Where the list is heading is worked out again on every frame. What is
+  // asked for often lies past the end of the list, and that end is still on
+  // its way when the request comes: edit mode adds room under the cards for
+  // its footer, and a content height is only reported once it is mounted.
+  // Each frame covers its share of what is left to the end known by then, so
+  // the list arrives on time wherever the end turns out to be, and never
+  // asks for an offset the mounted list does not have yet.
+  const autoScrollProgress = useSharedValue(1);
+  /** `autoScrollProgress` on the frame the list was last moved. */
+  const autoScrollPrevProgress = useSharedValue(1);
+  /** The offset asked for; the list may end before it. */
+  const autoScrollRequest = useSharedValue(0);
+  /** The offset last sent to the list. */
+  const autoScrollOffset = useSharedValue(0);
   useAnimatedReaction(
     () => firstFloorRevealY.value,
     pointY => {
@@ -398,17 +415,71 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         return;
       }
       firstFloorRevealY.value = -1;
+      // Held at its end under the second floor: there is nothing to bring up.
+      if (
+        shouldHoldFirstFloorAtEnd(
+          translateY.value,
+          svsLayout.screenLayout.value.height,
+          editingFloorTravel.value,
+        )
+      ) {
+        return;
+      }
       const viewport = measure(scrollableRef);
       if (!viewport) {
         return;
       }
 
-      // Past the end of the list the native scroll view stops at the end.
-      runOnJS(revealListOffset)(
-        getFirstFloorRevealOffset(scrollY.value, pointY, viewport.pageY),
+      autoScrollRequest.value = getFirstFloorRevealOffset(
+        scrollY.value,
+        pointY,
+        viewport.pageY,
       );
+      autoScrollOffset.value = scrollY.value;
+      autoScrollPrevProgress.value = 0;
+      autoScrollProgress.value = 0;
+      autoScrollProgress.value = withTiming(1, AUTO_SCROLL_TIMING);
     },
-    [scrollableRef, scrollY, revealListOffset],
+    [scrollableRef, scrollY],
+  );
+  useAnimatedReaction(
+    () => autoScrollProgress.value,
+    progress => {
+      const prevProgress = autoScrollPrevProgress.value;
+      if (progress <= prevProgress) {
+        return;
+      }
+      // The floors started to move: from here the list is held at its end.
+      if (
+        shouldHoldFirstFloorAtEnd(
+          translateY.value,
+          svsLayout.screenLayout.value.height,
+          editingFloorTravel.value,
+        )
+      ) {
+        cancelAnimation(autoScrollProgress);
+        return;
+      }
+      const contentHeight = scrollViewContentHeight.value;
+      const layoutHeight = scrollViewLayoutHeight.value;
+      if (contentHeight <= 0 || layoutHeight <= 0) {
+        return;
+      }
+
+      const offset = getAutoScrollOffset(
+        autoScrollOffset.value,
+        Math.min(
+          autoScrollRequest.value,
+          Math.max(0, contentHeight - layoutHeight),
+        ),
+        prevProgress,
+        progress,
+      );
+      autoScrollOffset.value = offset;
+      autoScrollPrevProgress.value = progress;
+      scrollTo(scrollableRef, 0, offset, false);
+    },
+    [scrollableRef],
   );
 
   // The list is pinned to its end when the drawer starts to move and when it
@@ -560,6 +631,8 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         }
       })
       .onStart(() => {
+        // The finger takes the list over from a scroll it was making itself.
+        cancelAnimation(autoScrollProgress);
         startValues.value.isPullingDrawer = getIsAtBottom(scrollY.value);
         startValues.value.pullOriginY = 0;
         startValues.value.startedAtTop = scrollY.value <= 5;
@@ -772,6 +845,12 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     justifyContent: 'center',
     alignItems: 'center',
     // ...makeDebugBorder('purple'),
+  },
+  swipeUpHintContent: {
+    alignItems: 'center',
+  },
+  swipeUpHintContentHidden: {
+    opacity: 0,
   },
   swipeUpHintGap: {
     height: SWIPE_UP_HINT_GAP,
@@ -992,7 +1071,21 @@ function HomeSwipeUpHint() {
   });
   const { t } = useTranslation();
   const isEditing = useIsHomeFeatureEditing();
+  const hasMoreFeatures = useHasMoreHomeFeatures();
   const { safeHeaderTop, safeOffBottom } = useSafeSizes();
+
+  // While editing, the hint points at the cards kept on the second floor.
+  // With every card on the Home there is nothing up there to edit, so it is
+  // not shown. It keeps its box either way: the floors are placed by it.
+  //
+  // It goes at once, with the render that starts editing: a plain style, so
+  // "edit More" is never spelled out for a frame first. It comes back with a
+  // fade, when the first card lands on the second floor.
+  const isShown = !isEditing || hasMoreFeatures;
+  const shown = useSharedValue(isShown ? 1 : 0);
+  useEffect(() => {
+    shown.value = isShown ? withTiming(1, { duration: 200 }) : 0;
+  }, [isShown, shown]);
 
   // Editing treats the two floors as one page: the second floor's tab bar
   // follows this hint at `EDITING_FLOOR_GAP`. The floors therefore travel
@@ -1026,14 +1119,16 @@ function HomeSwipeUpHint() {
 
   const hintStyle = useAnimatedStyle(
     () => ({
-      opacity: isEditing
-        ? interpolate(
-            pullPercent.value,
-            [-100, EDITING_SWIPE_UP_HINT_FADE_PERCENT - 100],
-            [0, 1],
-            Extrapolate.CLAMP,
-          )
-        : 1,
+      opacity:
+        shown.value *
+        (isEditing
+          ? interpolate(
+              pullPercent.value,
+              [-100, EDITING_SWIPE_UP_HINT_FADE_PERCENT - 100],
+              [0, 1],
+              Extrapolate.CLAMP,
+            )
+          : 1),
     }),
     [isEditing],
   );
@@ -1053,12 +1148,18 @@ function HomeSwipeUpHint() {
           hintStyle,
         ]}
         onLayout={swipeUpViewHandlers.onLayout}>
-        <RcIconDoubleArrowCC color={colors2024['neutral-secondary']} />
-        <Text style={styles.swipeUpHintText}>
-          {isEditing
-            ? t('page.home.swipeUp.editMore')
-            : t('page.home.swipeUp.more')}
-        </Text>
+        <View
+          style={[
+            styles.swipeUpHintContent,
+            !isShown && styles.swipeUpHintContentHidden,
+          ]}>
+          <RcIconDoubleArrowCC color={colors2024['neutral-secondary']} />
+          <Text style={styles.swipeUpHintText}>
+            {isEditing
+              ? t('page.home.swipeUp.editMore')
+              : t('page.home.swipeUp.more')}
+          </Text>
+        </View>
       </Animated.View>
     </>
   );

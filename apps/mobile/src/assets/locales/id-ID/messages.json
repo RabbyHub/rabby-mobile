@@ -999,12 +999,12 @@
       "moreFeatures": {
         "title": "Fitur Lainnya",
         "empty": "Tidak ada fitur lainnya",
-        "swipeDown": "Geser ke bawah untuk kembali ke Beranda",
         "swipeDownEdit": "Geser ke bawah untuk mengedit Beranda"
       },
       "featureEdit": {
         "removeHint": "Ketuk {{arrow}} untuk menghapus fitur dari Beranda",
-        "addHint": "Ketuk {{arrow}} untuk menambahkan fitur ke Beranda"
+        "addHint": "Ketuk {{arrow}} untuk menambahkan fitur ke Beranda",
+        "notMovable": "Fitur ini tidak dapat dipindahkan"
       },
       "DappDrawer": {
         "empty": "Tidak ada situs web yang ditambahkan ke favorit",
