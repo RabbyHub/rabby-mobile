@@ -18,24 +18,24 @@ const {
   Points,
   ConvertDust,
   MemeCoin,
-  Stocks,
   Swap,
   Bridge,
   Send,
   Receive,
   Perps,
   Lending,
+  Stocks,
 } = MultiHomeFeatTitle;
 
 describe('homeFeatureLayout', () => {
   it('starts with Gas deposit and Approvals on the second floor', () => {
     expect(getDefaultHomeFeatureLayout()).toEqual({
-      home: [History, Market, Points, ConvertDust, MemeCoin, Stocks],
+      home: [History, Market, Points, ConvertDust, MemeCoin],
       more: [GasAccount, Approvals],
     });
   });
 
-  it('keeps the Home grid order: Lending after Perps, Stocks last after Memecoin', () => {
+  it('keeps the Home grid order: Lending and Stocks after Perps, Memecoin last', () => {
     expect([
       ...HOME_PINNED_FEATURES,
       ...getDefaultHomeFeatureLayout().home,
@@ -46,12 +46,12 @@ describe('homeFeatureLayout', () => {
       Receive,
       Perps,
       Lending,
+      Stocks,
       History,
       Market,
       Points,
       ConvertDust,
       MemeCoin,
-      Stocks,
     ]);
   });
 
@@ -70,12 +70,12 @@ describe('homeFeatureLayout', () => {
 
       const moved = moveHomeFeature(layout, History, 'more');
       expect(moved).toEqual({
-        home: [Market, Points, ConvertDust, MemeCoin, Stocks],
+        home: [Market, Points, ConvertDust, MemeCoin],
         more: [History, GasAccount, Approvals],
       });
 
       expect(moveHomeFeature(moved, History, 'home')).toEqual({
-        home: [History, Market, Points, ConvertDust, MemeCoin, Stocks],
+        home: [History, Market, Points, ConvertDust, MemeCoin],
         more: [GasAccount, Approvals],
       });
     });
@@ -94,7 +94,6 @@ describe('homeFeatureLayout', () => {
         Points,
         ConvertDust,
         MemeCoin,
-        Stocks,
       ]);
     });
 
@@ -122,7 +121,7 @@ describe('homeFeatureLayout', () => {
     it('keeps a valid stored layout as it is', () => {
       const stored = {
         home: [MemeCoin, History],
-        more: [Market, GasAccount, Approvals, Points, ConvertDust, Stocks],
+        more: [Market, GasAccount, Approvals, Points, ConvertDust],
       };
 
       expect(normalizeHomeFeatureLayout(stored)).toEqual(stored);
@@ -146,21 +145,32 @@ describe('homeFeatureLayout', () => {
       });
 
       expect(normalized).toEqual({
-        home: [History, Market, Stocks],
+        home: [History, Market],
         more: [GasAccount, Approvals, Points, ConvertDust, MemeCoin],
       });
     });
 
+    it('drops a stored card that is pinned now', () => {
+      // Stocks was a movable card in an earlier build of this branch.
+      const normalized = normalizeHomeFeatureLayout({
+        home: [History, Market, Points, ConvertDust, MemeCoin, Stocks],
+        more: [GasAccount, Approvals],
+      });
+
+      expect(normalized).toEqual(getDefaultHomeFeatureLayout());
+      expect(isHomeFeatureMovable(Stocks)).toBe(false);
+    });
+
     it('puts a card the stored layout does not know on its default floor', () => {
-      // As if Points, Convert Dust, Memecoin, Stocks and Approvals shipped
-      // after this layout was saved.
+      // As if Points, Convert Dust, Memecoin and Approvals shipped after this
+      // layout was saved.
       const normalized = normalizeHomeFeatureLayout({
         home: [Market],
         more: [History, GasAccount],
       });
 
       expect(normalized).toEqual({
-        home: [Market, Points, ConvertDust, MemeCoin, Stocks],
+        home: [Market, Points, ConvertDust, MemeCoin],
         more: [History, GasAccount, Approvals],
       });
     });

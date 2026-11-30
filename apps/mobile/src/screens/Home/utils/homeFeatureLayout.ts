@@ -13,7 +13,8 @@ export type HomeFeatureLayout = Record<HomeFeaturePlace, MultiHomeFeatTitle[]>;
  * Always on Home, always first, never editable.
  *
  * Together with the movable cards below this is the order of the Home grid:
- * Lending follows Perps, and Stocks closes the grid after Memecoin.
+ * Lending follows Perps, Stocks closes the pinned cards and Memecoin closes
+ * the grid.
  */
 export const HOME_PINNED_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Swap,
@@ -22,6 +23,7 @@ export const HOME_PINNED_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Receive,
   MultiHomeFeatTitle.Perps,
   MultiHomeFeatTitle.Lending,
+  MultiHomeFeatTitle.Stocks,
 ];
 
 /** Cards the user can move between the two floors, in their default order. */
@@ -33,7 +35,6 @@ export const HOME_MOVABLE_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Points,
   MultiHomeFeatTitle.ConvertDust,
   MultiHomeFeatTitle.MemeCoin,
-  MultiHomeFeatTitle.Stocks,
 ];
 
 /** Movable cards that start on the second floor. */
