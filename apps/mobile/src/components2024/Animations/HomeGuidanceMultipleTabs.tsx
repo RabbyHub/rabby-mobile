@@ -598,7 +598,7 @@ const getDefaultBeforeNodeStyle = createGetStyles2024(
   },
   ({ colors2024 }) => ({
     container: {
-      height: 6,
+      height: HOME_TOP_HEADER_SIZES.headerIndicatorHeight,
       width: '100%',
       backgroundColor: 'transparent',
       justifyContent: 'center',

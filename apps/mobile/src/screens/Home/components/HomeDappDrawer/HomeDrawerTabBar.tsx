@@ -241,6 +241,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   // header, so the two floors line up when one replaces the other.
   header: {
     height: DRAWER_TOP_BAR_HEIGHT,
+    paddingTop: HOME_TOP_HEADER_SIZES.headerTitlePaddingTop,
     paddingHorizontal: INDICATOR_PADDING_X,
     flexDirection: 'row',
     alignItems: 'center',
