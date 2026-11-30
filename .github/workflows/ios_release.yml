@@ -44,6 +44,9 @@ defaults:
   run:
     shell: bash -ieol pipefail {0}
 
+permissions:
+  contents: read
+
 env:
   BUILD_TARGET_PLATFORM: ios
 

@@ -1,8 +1,10 @@
 import { stringUtils } from '@rabby-wallet/base-utils';
 
-export const isPossibleDomain = (str: string) => {
-  var domainRegex = /^(?:\S(?:\S{0,61}\S)?\.)+\S{2,}$/;
+// Labels exclude '.', so each label ends at a fixed dot and the regex cannot
+// backtrack exponentially on inputs such as `!` + `!.!` repeated.
+const domainRegex = /^(?:[^\s.](?:[^\s.]{0,61}[^\s.])?\.)+\S{2,}$/;
 
+export const isPossibleDomain = (str: string) => {
   return domainRegex.test(str);
 };
 

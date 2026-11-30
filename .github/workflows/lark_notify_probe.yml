@@ -11,6 +11,9 @@ on:
           - 'mobile-local'
         default: 'mobile'
 
+permissions:
+  contents: read
+
 jobs:
   probe:
     name: Probe notification on iOS runner

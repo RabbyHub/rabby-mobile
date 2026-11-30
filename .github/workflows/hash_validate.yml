@@ -8,6 +8,9 @@ on:
       - publish/*
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   # --- Job 1: 构建 Android ---
   build-android:

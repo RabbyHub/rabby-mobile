@@ -75,6 +75,9 @@ defaults:
   run:
     shell: bash -ieol pipefail {0}
 
+permissions:
+  contents: read
+
 jobs:
   setup:
     name: Build
