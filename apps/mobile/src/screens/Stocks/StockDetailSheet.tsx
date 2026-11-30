@@ -1,0 +1,159 @@
+import React from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useTheme2024 } from '@/hooks/theme';
+import { useTranslation } from 'react-i18next';
+import { useStockDetail, type StockSelection } from './useStockDetail';
+import { StockChart } from './StockChart';
+import { StockPerpsCard } from './StockPerpsCard';
+import { StockText } from './visual';
+import type { QuoteStore } from './useStockMarketData';
+import type { Range, Session } from './types';
+
+const periods: Range[] = ['1d', '1w', '1m', '6m', '1y'];
+export function StockDetailSheet({
+  selection,
+  select,
+  book,
+  active,
+  session,
+  onTrade,
+}: {
+  selection: StockSelection;
+  select: (selection: StockSelection) => void;
+  book: QuoteStore;
+  active: boolean;
+  session: Session;
+  onTrade: (id: string) => void;
+}) {
+  const { symbol, range } = selection;
+  const { t } = useTranslation(),
+    { colors2024: c } = useTheme2024();
+  const { detail, line, points, codes, name, pair } = useStockDetail(
+    selection,
+    book,
+    active,
+    session,
+  );
+  return (
+    <>
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <View style={{ gap: 12 }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <StockText
+              numberOfLines={1}
+              style={{ flexShrink: 1 }}
+              size={codes.length > 1 ? 20 : 18}
+              height={codes.length > 1 ? 24 : 22}
+              weight="bold">
+              {name}
+            </StockText>
+            <StockText color={c['neutral-secondary']}>{symbol}</StockText>
+          </View>
+          {codes.length > 1 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {codes.map(code => (
+                <Pressable
+                  key={code.symbol}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: symbol === code.symbol }}
+                  onPress={() => select({ ...selection, symbol: code.symbol })}
+                  style={{
+                    flexDirection: 'row',
+                    gap: 4,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    backgroundColor:
+                      symbol === code.symbol ? c['neutral-bg-5'] : undefined,
+                  }}>
+                  <StockText size={12} height={18} weight="bold">
+                    {code.symbol}
+                  </StockText>
+                  <StockText
+                    size={12}
+                    height={18}
+                    color={c['neutral-secondary']}>
+                    {code.class_name}
+                  </StockText>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+        {detail.error && !detail.data && (
+          <StockText onPress={detail.retry}>{t('page.stocks.retry')}</StockText>
+        )}
+        {line.data ? (
+          <StockChart
+            key={symbol + range}
+            points={points}
+            live={session === 'regular' && line.data.is_live}
+            range={range}
+            reference={
+              line.data.prev_close === null
+                ? undefined
+                : Number(line.data.prev_close)
+            }
+            domain={
+              line.data.session_open_at != null &&
+              line.data.session_close_at != null
+                ? [line.data.session_open_at, line.data.session_close_at]
+                : undefined
+            }
+          />
+        ) : (
+          <View
+            style={{
+              height: 248,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}>
+            {line.error ? (
+              <StockText onPress={line.retry}>
+                {t('page.stocks.retry')}
+              </StockText>
+            ) : (
+              <ActivityIndicator />
+            )}
+          </View>
+        )}
+        <View style={{ flexDirection: 'row' }}>
+          {periods.map(value => (
+            <Pressable
+              key={value}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: value === range }}
+              onPress={() => select({ ...selection, range: value })}
+              style={{
+                height: 24,
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 5,
+                backgroundColor:
+                  value === range ? c['neutral-bg-5'] : undefined,
+              }}>
+              <StockText
+                size={12}
+                height={16}
+                weight={value === range ? 'bold' : 'medium'}>
+                {value === '1w' ? '7D' : value.toUpperCase()}
+              </StockText>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      {pair && (
+        <View style={{ paddingHorizontal: 12, marginTop: 8 }}>
+          <StockPerpsCard
+            key={pair.pair_id}
+            pair={pair}
+            active={active}
+            onTrade={onTrade}
+          />
+        </View>
+      )}
+    </>
+  );
+}

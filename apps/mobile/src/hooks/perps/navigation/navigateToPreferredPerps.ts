@@ -155,13 +155,12 @@ export const runPreferredPerpsNavigation = async (
       return 'pro' as const;
     }
 
-    request.navigation.push(RootNames.StackTransaction, {
-      screen: RootNames.Perps,
-      params: {
-        account: request.account,
-        dappId: 'hyperliquid',
-      },
-    });
+    if (request.source !== 'stocks' || !request.simpleDetail) {
+      request.navigation.push(RootNames.StackTransaction, {
+        screen: RootNames.Perps,
+        params: { account: request.account, dappId: 'hyperliquid' },
+      });
+    }
     if (request.simpleDetail) {
       request.navigation.push(RootNames.StackTransaction, {
         screen: RootNames.PerpsMarketDetail,

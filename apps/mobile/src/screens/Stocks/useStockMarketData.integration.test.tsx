@@ -1,0 +1,166 @@
+import { act, renderHook } from '@testing-library/react-native';
+import { openapi } from '@/core/request';
+import { useStockDetail } from './useStockDetail';
+import {
+  createQuoteBook,
+  publishQuotes,
+  useStockQuote,
+  useStockResource,
+} from './useStockMarketData';
+import type { Quote, Stock, Range } from './types';
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+it('loads the selected share class and range and removes the primary contract on GOOG', async () => {
+  const company: Stock = {
+    symbol: 'GOOGL',
+    name: 'Alphabet',
+    class_name: 'Class A',
+    siblings: [{ symbol: 'GOOG', class_name: 'Class C' }],
+    tags: [],
+    perps: { pair_id: 'xyz:GOOGL', pair_name: 'GOOGL', max_leverage: 20 },
+    price: '274.83',
+    change: null,
+    change_pct: null,
+    market_cap: null,
+    ext: null,
+    updated_at: 10,
+    sparkline: {
+      trade_date: null,
+      session_open_at: null,
+      session_close_at: null,
+      is_live: false,
+      interval: 120,
+      prev_close: null,
+      points: [],
+    },
+  };
+  const book = createQuoteBook();
+  const http = jest
+    .mocked(openapi.request.get)
+    .mockImplementation(async (path, config) => {
+      const { symbol, range } = config?.params;
+      return {
+        data: path.endsWith('/detail')
+          ? {
+              ...company,
+              symbol,
+              perps: symbol === 'GOOG' ? null : company.perps,
+              server_time: 10,
+            }
+          : {
+              ...company.sparkline,
+              range,
+              symbol,
+              server_time: 10,
+              points: [[10, symbol === 'GOOG' ? '272.28' : '274.83']],
+            },
+      };
+    });
+  const { result, rerender, unmount } = renderHook(
+    ({ symbol, range }: { symbol: string; range: Range }) =>
+      useStockDetail({ company, symbol, range }, book, true, 'closed'),
+    { initialProps: { symbol: 'GOOGL', range: '1d' as Range } },
+  );
+  await act(async () => {});
+  expect(result.current.pair?.pair_id).toBe('xyz:GOOGL');
+  await act(async () => rerender({ symbol: 'GOOG', range: '1w' }));
+  expect(http).toHaveBeenCalledWith('/v1/stock/kline', {
+    params: { symbol: 'GOOG', range: '1w' },
+  });
+  expect(result.current.codes.map(code => code.symbol)).toEqual([
+    'GOOGL',
+    'GOOG',
+  ]);
+  expect(result.current.pair).toBeNull();
+  expect(result.current.points[0].displayPrice).toBe('272.28');
+  unmount();
+});
+
+it('discards late responses after a symbol/range switch and suspends polling while inactive', async () => {
+  jest.useFakeTimers();
+  let resolveOld!: (r: { server_time: number; symbol: string }) => void;
+  const read = jest.fn((symbol: string) =>
+    symbol === 'GOOGL'
+      ? new Promise<{ server_time: number; symbol: string }>(resolve => {
+          resolveOld = resolve;
+        })
+      : Promise.resolve({ server_time: 10, symbol }),
+  );
+  const { result, rerender, unmount } = renderHook(
+    ({ symbol, active }) =>
+      useStockResource(symbol + ':1d', active, () => read(symbol), 5000),
+    { initialProps: { symbol: 'GOOGL', active: true } },
+  );
+  await act(async () => rerender({ symbol: 'GOOG', active: true }));
+  expect(result.current.data?.symbol).toBe('GOOG');
+  await act(async () => resolveOld({ server_time: 99, symbol: 'GOOGL' }));
+  expect(result.current.data?.symbol).toBe('GOOG');
+  rerender({ symbol: 'GOOG', active: false });
+  await act(async () => {
+    jest.advanceTimersByTime(10000);
+  });
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(async () => rerender({ symbol: 'GOOG', active: true }));
+  expect(read).toHaveBeenCalledTimes(3);
+  unmount();
+});
+
+it('keeps a cached response across rate limiting and respects Retry-After on manual retry', async () => {
+  jest.useFakeTimers();
+  const read = jest
+    .fn()
+    .mockResolvedValueOnce({ server_time: 1 })
+    .mockRejectedValueOnce({ response: { headers: { 'retry-after': '20' } } })
+    .mockResolvedValue({ server_time: 2 });
+  const { result, unmount } = renderHook(() =>
+    useStockResource('quotes', true, read, 5000),
+  );
+  await act(async () => {});
+  await act(async () => {
+    jest.advanceTimersByTime(5000);
+  });
+  expect(result.current.error).toBe(true);
+  expect(result.current.data?.server_time).toBe(1);
+  act(() => result.current.retry());
+  await act(async () => {
+    jest.advanceTimersByTime(19999);
+  });
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    jest.advanceTimersByTime(1);
+  });
+  expect(result.current.data?.server_time).toBe(2);
+  unmount();
+});
+
+it('subscribes by symbol and preserves row identity across unrelated quote changes and late packets', () => {
+  const book = createQuoteBook();
+  const quote: Quote = {
+    price: '10.00',
+    change: '0',
+    change_pct: 0,
+    market_cap: 50,
+    updated_at: 10,
+    ext: null,
+  };
+  const feed = (time: number, price: string) =>
+    publishQuotes(book, {
+      server_time: time,
+      session: 'regular',
+      quotes: { GOOG: { ...quote }, GOOGL: { ...quote, price } },
+    });
+  feed(10, '15');
+  const selected = jest.fn(() => useStockQuote(book, 'GOOG', 10));
+  const { result, unmount } = renderHook(selected);
+  const initial = result.current;
+  const renders = selected.mock.calls.length;
+  act(() => feed(15, '16'));
+  act(() => feed(11, '17'));
+  expect(selected).toHaveBeenCalledTimes(renders);
+  expect(result.current).toBe(initial);
+  expect(book.getState().rows.GOOGL.price).toBe('16');
+  unmount();
+});

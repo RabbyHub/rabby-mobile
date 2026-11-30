@@ -134,6 +134,33 @@ describe('preferred Perps external navigation', () => {
     ]);
   });
 
+  it.each(['simple', 'pro'] as const)(
+    'returns directly to stocks from the %s market',
+    async mode => {
+      const { navigation, dependencies, push } = createHarness(mode);
+      const market = 'xyz:GOOGL';
+      await runPreferredPerpsNavigation(
+        {
+          navigation,
+          canonicalMarket: market,
+          simpleDetail: { market },
+          source: 'stocks',
+        },
+        dependencies,
+      );
+      expect(push.mock.calls).toEqual([
+        [
+          RootNames.StackTransaction,
+          {
+            screen:
+              mode === 'simple' ? RootNames.PerpsMarketDetail : RootNames.Perps,
+            params: expect.objectContaining({ market }),
+          },
+        ],
+      ]);
+    },
+  );
+
   it('passes normalized DeFi candidates to Pro without guessing a market', async () => {
     const harness = createHarness('pro');
 
