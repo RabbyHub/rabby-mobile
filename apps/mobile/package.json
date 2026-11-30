@@ -71,7 +71,7 @@
     "sign-only:full:all": "node ./scripts/sign-only/one-shot.mjs --platform all",
     "sign-only:test": "node --test ./scripts/sign-only/publish.test.mjs ./scripts/sign-only/one-shot.test.mjs",
     "unsigned:android": "bash ./scripts/unsigned/build-android.sh",
-    "unsigned:ios": "bash ./scripts/unsigned/build-ios.sh",
+    "unsigned:ios": "bash ./scripts/unsigned/build-unsigned-ios.sh",
     "unsigned:sentry": "node ./scripts/unsigned/upload-sentry.mjs",
     "unsigned:sign-android": "bash ./scripts/unsigned/sign-android.sh"
   },
