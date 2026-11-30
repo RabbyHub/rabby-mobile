@@ -130,7 +130,7 @@ export function startBridgePendingPolling(address: string, timer: number) {
       session.remoteTimer = setTimeout(runRemote, timer);
     }
   };
-  void runRemote();
+  runRemote();
 }
 
 export function stopBridgePendingPolling() {
@@ -141,7 +141,7 @@ export function stopBridgePendingPolling() {
 
 export function refreshBridgePendingRemote() {
   if (!bridgePendingPoller) return;
-  void pollBridgePendingRemote(bridgePendingPoller).catch(() => undefined);
+  pollBridgePendingRemote(bridgePendingPoller).catch(() => undefined);
 }
 
 export function refreshBridgePendingLocal() {

@@ -327,7 +327,7 @@ export function startSwapPendingPolling(address: string, timer: number) {
   swapPendingPoller = session;
   setSwapPendingLocal(fetchLocalSwapPendingTx(address));
   if (!isServiceApiReady('transactionHistoryService')) {
-    void ensureServiceApiReady('transactionHistoryService')
+    ensureServiceApiReady('transactionHistoryService')
       .then(() => {
         if (swapPendingPoller === session) {
           refreshSwapPendingLocal();
@@ -347,7 +347,7 @@ export function startSwapPendingPolling(address: string, timer: number) {
       session.remoteTimer = setTimeout(runRemote, timer);
     }
   };
-  void runRemote();
+  runRemote();
   session.localTimer = setTimeout(() => pollSwapPendingLocal(session), 1000);
 }
 
@@ -360,7 +360,7 @@ export function stopSwapPendingPolling() {
 
 export function refreshSwapPendingRemote() {
   if (!swapPendingPoller) return;
-  void pollSwapPendingRemote(swapPendingPoller).catch(() => undefined);
+  pollSwapPendingRemote(swapPendingPoller).catch(() => undefined);
 }
 
 export function refreshSwapPendingLocal() {
