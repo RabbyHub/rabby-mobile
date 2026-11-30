@@ -48,6 +48,9 @@ jest.mock('./visual', () => ({
 jest.mock('./useStockListResource', () => ({
   useStockListResource: () => mockList,
 }));
+jest.mock('./useStockSessionsResource', () => ({
+  useStockSessionsPrefetch: jest.fn(),
+}));
 jest.mock('@/core/apis/stocks', () => ({
   stockApi: {
     market: jest.fn(() => new Promise(() => {})),

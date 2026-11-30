@@ -4,18 +4,15 @@ import { getTimeZone } from 'react-native-localize';
 import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import NoticeIcon from '@/assets2024/icons/stocks/notice-calendar.svg';
-import { stockApi } from '@/core/apis/stocks';
-import { openApiStore } from '@/core/storage/openapiStore';
 import {
   buildLocalWeek,
   coversLocalWeek,
-  localWeekRange,
   countdown,
   utcOffset,
   visibleNotices,
 } from './marketCalendar';
 import { SessionIcon, sessionColor, StockText } from './visual';
-import { useStockResource } from './useStockMarketData';
+import { useStockSessionsResource } from './useStockSessionsResource';
 import type { Market, Notice, Session } from './types';
 
 const sessionOrder: Session[] = [
@@ -42,22 +39,7 @@ export function MarketSessionsSheet({
   const { colors2024: c } = useTheme2024(),
     { t, i18n } = useTranslation();
   const zone = getTimeZone();
-  const localDate = new Date().toDateString();
-  const requestedWeek = localWeekRange(Date.now() / 1000);
-  const resource = useStockResource(
-    [
-      'sessions',
-      openApiStore.host,
-      zone,
-      requestedWeek.start,
-      requestedWeek.end,
-      localDate,
-      market?.session_start_at,
-    ].join(':'),
-    active,
-    stockApi.sessions,
-    60000,
-  );
+  const resource = useStockSessionsResource(active, market?.session_start_at);
   const [, tick] = useState(0);
   useEffect(() => {
     if (active) {
@@ -68,9 +50,7 @@ export function MarketSessionsSheet({
   const data = resource.data;
   const now =
     (data?.server_time ?? Date.now() / 1000) +
-    (resource.received != null
-      ? (performance.now() - resource.received) / 1000
-      : 0);
+    (data ? (performance.now() - resource.received) / 1000 : 0);
   const midnight = new Date(now * 1000).setHours(0, 0, 0, 0) / 1000;
   const days = useMemo(
     () => (data ? buildLocalWeek(midnight, data) : []),

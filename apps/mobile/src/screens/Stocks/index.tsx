@@ -8,6 +8,7 @@ import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { navigateToProMarket } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
 import { useStockListResource } from './useStockListResource';
+import { useStockSessionsPrefetch } from './useStockSessionsResource';
 import { StockList } from './StockList';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { StockDetailSheet } from './StockDetailSheet';
@@ -78,6 +79,10 @@ export default function StocksScreen() {
   const [hours, setHours] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [sheetReady, setSheetReady] = useState(false);
+  useStockSessionsPrefetch(
+    active && !!list.data && !!market.data && !selection && !hours,
+    sessionStart,
+  );
   const cancelIntent = useRef<(() => void) | null>(null);
   const tradeGeneration = useRef(0);
   const canNavigate = useRef(active);
