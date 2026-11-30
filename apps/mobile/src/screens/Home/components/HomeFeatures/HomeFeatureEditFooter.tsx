@@ -40,14 +40,20 @@ import {
   homeDrawerAnimateMutable,
 } from '../../hooks/useHomeDrawerAnimate';
 import {
+  getHomeFeatureEditFloorSwitch,
+  type HomeFeatureEditState,
+} from '../../utils/homeFeatureLayout';
+import {
+  HOME_FEATURE_AUTO_MOVE_DURATION,
   HOME_FEATURE_EDIT_FOOTER_HEIGHT,
-  HOME_FEATURE_MOVE_DURATION,
 } from './constants';
 
 /** Stands in for the arrow icon inside the translated hint sentence. */
 const ARROW_SLOT = '￼';
 /** The gradient starts fading this far above the footer's own box. */
 const GRADIENT_OVERHANG = 25;
+/** The floors switching by themselves. */
+const AUTO_SWITCH_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
 
 const { pullPercent, translateY, firstFloorRevealY } = homeDrawerAnimateMutable;
 
@@ -132,35 +138,41 @@ function HomeFeatureEditFooterContent({
     return () => subscription.remove();
   }, [editing]);
 
-  // Sending the last movable card off a floor leaves nothing to edit there:
-  // follow the cards to the other floor, still editing. Only the moment a
-  // floor empties counts, not a floor that was already empty.
+  // Editing goes on where there is a card to edit, and the floors follow it
+  // there by themselves (`getHomeFeatureEditFloorSwitch`).
   const hasHomeCards = useHasMovableFeaturesOnHome();
   const hasMoreCards = useHasMoreHomeFeatures();
-  const hadCardsRef = useRef({ home: hasHomeCards, more: hasMoreCards });
+  const editStateRef = useRef<HomeFeatureEditState>({
+    editing: false,
+    hasHomeCards,
+    hasMoreCards,
+  });
   useEffect(() => {
-    const had = hadCardsRef.current;
-    hadCardsRef.current = { home: hasHomeCards, more: hasMoreCards };
-    if (!editing) {
-      return;
-    }
+    const prev = editStateRef.current;
+    const next = { editing, hasHomeCards, hasMoreCards };
+    editStateRef.current = next;
 
-    if (had.more && !hasMoreCards) {
+    const floor = getHomeFeatureEditFloorSwitch(prev, next);
+    if (floor === 'home') {
       // The Home is already held at its end under the second floor.
-      translateY.value = withTiming(0);
+      translateY.value = withTiming(0, AUTO_SWITCH_TIMING);
       return;
     }
-    if (had.home && !hasHomeCards) {
+    if (floor === 'more') {
       // The two floors only line up with the Home at its end. Take it there
-      // while the hint closes the gap the card left, then bring the second
-      // floor up. Leaving edit mode in between calls it off.
+      // first, then bring the second floor up. Leaving edit mode in between
+      // calls it off. Editing started on the second floor asks for nothing
+      // new here: the Home is held at its end and the floor is already up.
       firstFloorRevealY.value = FIRST_FLOOR_REVEAL_END;
       const timer = setTimeout(() => {
         runOnUI(() => {
           'worklet';
-          translateY.value = withTiming(-svsLayout.screenLayout.value.height);
+          translateY.value = withTiming(
+            -svsLayout.screenLayout.value.height,
+            AUTO_SWITCH_TIMING,
+          );
         })();
-      }, HOME_FEATURE_MOVE_DURATION);
+      }, HOME_FEATURE_AUTO_MOVE_DURATION);
       return () => clearTimeout(timer);
     }
   }, [editing, hasHomeCards, hasMoreCards]);

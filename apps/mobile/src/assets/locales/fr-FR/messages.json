@@ -838,12 +838,12 @@
       "moreFeatures": {
         "title": "Plus de fonctionnalités",
         "empty": "Aucune autre fonctionnalité",
-        "swipeDown": "Faites glisser vers le bas pour revenir à l'accueil",
         "swipeDownEdit": "Faites glisser vers le bas pour modifier l'accueil"
       },
       "featureEdit": {
         "removeHint": "Touchez {{arrow}} pour retirer une fonctionnalité de l'accueil",
-        "addHint": "Touchez {{arrow}} pour ajouter une fonctionnalité à l'accueil"
+        "addHint": "Touchez {{arrow}} pour ajouter une fonctionnalité à l'accueil",
+        "notMovable": "Cette fonctionnalité ne peut pas être déplacée"
       },
       "DappDrawer": {
         "favorite": "Favori",

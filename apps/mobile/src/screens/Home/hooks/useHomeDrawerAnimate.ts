@@ -207,6 +207,37 @@ export function getFirstFloorRevealOffset(
   return Math.max(0, scrollY + pointY - viewportTop);
 }
 
+/**
+ * One frame of the first floor's list scrolling by itself: the offset to
+ * send, given the one sent on the frame before.
+ *
+ * `progress` runs from 0 to 1 over the scroll, `prevProgress` is its value
+ * on the frame before. `target` may change between frames (the end of the
+ * list moves while its content is resized): each frame covers its share of
+ * what is left to the target known by then. With a target that stays put
+ * this is the plain interpolation from where the scroll started; with one
+ * that moves, the offset never jumps and still lands on the target as
+ * `progress` reaches 1.
+ */
+export function getAutoScrollOffset(
+  offset: number,
+  target: number,
+  prevProgress: number,
+  progress: number,
+) {
+  'worklet';
+  if (progress >= 1) {
+    return target;
+  }
+  if (progress <= prevProgress) {
+    return offset;
+  }
+  return (
+    offset +
+    ((target - offset) * (progress - prevProgress)) / (1 - prevProgress)
+  );
+}
+
 /** From the swipe-up hint to the end of the first floor, as designed. */
 const SWIPE_UP_HINT_BOTTOM_GAP = 30;
 

@@ -983,12 +983,12 @@
       "moreFeatures": {
         "title": "More Features",
         "empty": "No More Features",
-        "swipeDown": "Swipe down to back Home",
         "swipeDownEdit": "Swipe down to edit Home"
       },
       "featureEdit": {
         "removeHint": "Tap {{arrow}} to remove a feature from Home",
-        "addHint": "Tap {{arrow}} to add a feature to Home"
+        "addHint": "Tap {{arrow}} to add a feature to Home",
+        "notMovable": "This feature can't be moved"
       },
       "DappDrawer": {
         "emptyAndroid": "No DApp added to favorites",

@@ -929,12 +929,12 @@
       "moreFeatures": {
         "title": "Más funciones",
         "empty": "No hay más funciones",
-        "swipeDown": "Desliza hacia abajo para volver a Inicio",
         "swipeDownEdit": "Desliza hacia abajo para editar Inicio"
       },
       "featureEdit": {
         "removeHint": "Toca {{arrow}} para quitar una función de Inicio",
-        "addHint": "Toca {{arrow}} para añadir una función a Inicio"
+        "addHint": "Toca {{arrow}} para añadir una función a Inicio",
+        "notMovable": "Esta función no se puede mover"
       },
       "DappDrawer": {
         "favorite": "Favorito",

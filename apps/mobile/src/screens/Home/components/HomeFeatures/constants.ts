@@ -12,6 +12,13 @@ export const HOME_FEATURE_CARD_HEIGHT = 96;
 export const HOME_FEATURE_MOVE_DURATION = 300;
 
 /**
+ * A move the Home makes by itself while the cards are edited, in ms: going
+ * to the other floor, or scrolling its list to the cards that can be edited.
+ * Slower than a move the finger asked for, so the eye can follow it.
+ */
+export const HOME_FEATURE_AUTO_MOVE_DURATION = 450;
+
+/**
  * How much the card under a long press grows as edit mode starts, until the
  * finger is up. The cards are 12 apart, so at this scale, overshoot included,
  * a lifted card stays clear of its neighbours.

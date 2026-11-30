@@ -737,12 +737,12 @@
       "moreFeatures": {
         "title": "더 많은 기능",
         "empty": "추가 기능이 없습니다",
-        "swipeDown": "아래로 스와이프하여 홈으로 돌아가기",
         "swipeDownEdit": "아래로 스와이프하여 홈 편집하기"
       },
       "featureEdit": {
         "removeHint": "{{arrow}} 탭하여 홈에서 기능 제거",
-        "addHint": "{{arrow}} 탭하여 홈에 기능 추가"
+        "addHint": "{{arrow}} 탭하여 홈에 기능 추가",
+        "notMovable": "이 기능은 이동할 수 없습니다"
       },
       "DappDrawer": {
         "search": "검색",

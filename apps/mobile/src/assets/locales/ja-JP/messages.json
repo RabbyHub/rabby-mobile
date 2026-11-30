@@ -860,12 +860,12 @@
       "moreFeatures": {
         "title": "その他の機能",
         "empty": "その他の機能はありません",
-        "swipeDown": "下にスワイプしてホームに戻る",
         "swipeDownEdit": "下にスワイプしてホームを編集"
       },
       "featureEdit": {
         "removeHint": "{{arrow}} をタップして機能をホームから外す",
-        "addHint": "{{arrow}} をタップして機能をホームに追加"
+        "addHint": "{{arrow}} をタップして機能をホームに追加",
+        "notMovable": "この機能は移動できません"
       },
       "DappDrawer": {
         "favorite": "お気に入り",

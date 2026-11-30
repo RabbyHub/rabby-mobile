@@ -2,6 +2,7 @@ import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import {
   HOME_FEATURES,
   getEmptyHomeFeatureChoices,
+  getHomeFeatureEditFloorSwitch,
   getHomeFeatureLayout,
   getHomeFeatureLeaveOffset,
   isHomeFeatureMovable,
@@ -293,6 +294,74 @@ describe('isSameHomeFeatureChoices', () => {
     expect(isSameHomeFeatureChoices(undefined, none)).toBe(false);
     expect(isSameHomeFeatureChoices({ home: [] }, none)).toBe(false);
     expect(isSameHomeFeatureChoices({ home: 'x', more: [] }, none)).toBe(false);
+  });
+});
+
+describe('getHomeFeatureEditFloorSwitch', () => {
+  const editing = { editing: true, hasHomeCards: true, hasMoreCards: true };
+  const idle = { ...editing, editing: false };
+
+  it('stays when cards are left to edit on both floors', () => {
+    expect(getHomeFeatureEditFloorSwitch(editing, editing)).toBeNull();
+    expect(getHomeFeatureEditFloorSwitch(idle, editing)).toBeNull();
+  });
+
+  it('goes back to the Home once the last card of More Features is sent there', () => {
+    expect(
+      getHomeFeatureEditFloorSwitch(editing, {
+        ...editing,
+        hasMoreCards: false,
+      }),
+    ).toBe('home');
+  });
+
+  it("goes up to More Features once the Home's last movable card is sent away", () => {
+    expect(
+      getHomeFeatureEditFloorSwitch(editing, {
+        ...editing,
+        hasHomeCards: false,
+      }),
+    ).toBe('more');
+  });
+
+  it('goes up to More Features when editing starts on a Home with nothing to move', () => {
+    expect(
+      getHomeFeatureEditFloorSwitch(
+        { ...idle, hasHomeCards: false },
+        { ...editing, hasHomeCards: false },
+      ),
+    ).toBe('more');
+  });
+
+  it('stays on the Home when editing starts with More Features empty', () => {
+    expect(
+      getHomeFeatureEditFloorSwitch(
+        { ...idle, hasMoreCards: false },
+        { ...editing, hasMoreCards: false },
+      ),
+    ).toBeNull();
+  });
+
+  it('does not move again for a floor that was already empty', () => {
+    const noHomeCards = { ...editing, hasHomeCards: false };
+    const noMoreCards = { ...editing, hasMoreCards: false };
+    expect(getHomeFeatureEditFloorSwitch(noHomeCards, noHomeCards)).toBeNull();
+    expect(getHomeFeatureEditFloorSwitch(noMoreCards, noMoreCards)).toBeNull();
+  });
+
+  it('never moves outside edit mode', () => {
+    expect(
+      getHomeFeatureEditFloorSwitch(editing, {
+        ...idle,
+        hasHomeCards: false,
+      }),
+    ).toBeNull();
+    expect(
+      getHomeFeatureEditFloorSwitch(editing, {
+        ...idle,
+        hasMoreCards: false,
+      }),
+    ).toBeNull();
   });
 });
 

@@ -1,4 +1,5 @@
 import {
+  getAutoScrollOffset,
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
   getScrollContainerPb,
@@ -116,6 +117,73 @@ describe('getFirstFloorRevealOffset', () => {
 
   it('never asks for a negative offset', () => {
     expect(getFirstFloorRevealOffset(20, 19, viewportTop)).toBe(0);
+  });
+});
+
+describe('getAutoScrollOffset', () => {
+  /** Runs a whole scroll; `targetAt` gives the target known on each frame. */
+  function run(
+    start: number,
+    progresses: number[],
+    targetAt: (progress: number) => number,
+  ) {
+    let offset = start;
+    let prevProgress = 0;
+    return progresses.map(progress => {
+      offset = getAutoScrollOffset(
+        offset,
+        targetAt(progress),
+        prevProgress,
+        progress,
+      );
+      prevProgress = progress;
+      return offset;
+    });
+  }
+
+  it('is the plain interpolation while the target stays put', () => {
+    const offsets = run(100, [0.25, 0.5, 0.75, 1], () => 300);
+    expect(offsets[0]).toBeCloseTo(150);
+    expect(offsets[1]).toBeCloseTo(200);
+    expect(offsets[2]).toBeCloseTo(250);
+    expect(offsets[3]).toBe(300);
+  });
+
+  it('lands on a target that moved on the way, without a jump', () => {
+    // The end of the list is reported 200 further once edit mode is laid
+    // out, a quarter of the way in.
+    const offsets = run(0, [0.25, 0.5, 0.75, 1], progress =>
+      progress <= 0.25 ? 100 : 300,
+    );
+    expect(offsets[0]).toBeCloseTo(25);
+    // A third of what is left to the new target, not a third of the way.
+    expect(offsets[1]).toBeCloseTo(25 + 275 / 3);
+    expect(offsets[3]).toBe(300);
+    for (let index = 1; index < offsets.length; index++) {
+      expect(offsets[index]).toBeGreaterThan(offsets[index - 1]);
+    }
+  });
+
+  it('waits at the end it knows until a further one is reported', () => {
+    // Already at the old end, which is all the list has for two frames.
+    const offsets = run(120, [0.1, 0.2, 0.6, 1], progress =>
+      progress <= 0.2 ? 120 : 320,
+    );
+    expect(offsets[0]).toBe(120);
+    expect(offsets[1]).toBe(120);
+    expect(offsets[2]).toBeCloseTo(220);
+    expect(offsets[3]).toBe(320);
+  });
+
+  it('comes back when the target ends up behind it', () => {
+    const offsets = run(0, [0.5, 1], progress => (progress <= 0.5 ? 400 : 100));
+    expect(offsets[0]).toBeCloseTo(200);
+    expect(offsets[1]).toBe(100);
+  });
+
+  it('stays put on a frame that makes no progress', () => {
+    expect(getAutoScrollOffset(80, 300, 0.4, 0.4)).toBe(80);
+    expect(getAutoScrollOffset(80, 300, 0.4, 0.3)).toBe(80);
   });
 });
 

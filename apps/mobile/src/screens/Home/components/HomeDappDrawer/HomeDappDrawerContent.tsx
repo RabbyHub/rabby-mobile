@@ -418,11 +418,13 @@ export const HomeDappDrawerContent: React.FC<{
         : null;
     }
     if (currentTab === 'favorite') {
-      return {
-        label: isEditing ? t('global.Done') : t('global.Edit'),
-        disabled: !hasData,
-        onPress: handle,
-      };
+      // Without a bookmark there is nothing to edit either.
+      return hasData
+        ? {
+            label: isEditing ? t('global.Done') : t('global.Edit'),
+            onPress: handle,
+          }
+        : null;
     }
     return null;
   }, [

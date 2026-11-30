@@ -1,9 +1,11 @@
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import RcIconMoveDownCC from '@/assets2024/icons/home/IconMoveDownCC.svg';
 import { FastTouchable } from '@/components/Perf/FastTouchable';
 import { Text } from '@/components/Typography';
+import { toast } from '@/components2024/Toast';
 import type { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { useAppLanguage } from '@/hooks/lang';
 import { useTheme2024 } from '@/hooks/theme';
@@ -18,7 +20,10 @@ type HomeFeatureCardProps = {
   item: HomeFeatureItem;
   /** Edit mode is on: the card stops opening its feature. */
   editing: boolean;
-  /** Shows the dashed outline and the move arrow while editing. */
+  /**
+   * While editing, a movable card shows the dashed outline and the move
+   * arrow, and a pinned one answers a tap by saying it cannot be moved.
+   */
   movable: boolean;
   /** Which way the arrow points: down leaves Home, up goes back to it. */
   moveDirection: 'down' | 'up';
@@ -37,22 +42,29 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
   onMove,
 }: HomeFeatureCardProps) {
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { t } = useTranslation();
   const { currentLanguage } = useAppLanguage();
   const isZhLang = currentLanguage === 'zh-CN' || currentLanguage === 'zh-Hant';
   const { shouldShowNewTag, markVisited } = useHomeFeatureNewTag(item.key);
   const showMove = editing && movable;
 
   const handlePress = useCallback(() => {
+    if (editing) {
+      // Only a pinned card takes a tap while editing.
+      toast.show(t('page.home.featureEdit.notMovable'));
+      return;
+    }
     console.debug('[perf] touched menu', item.key);
     onPress(item.key);
     markVisited();
-  }, [item.key, markVisited, onPress]);
+  }, [editing, item.key, markVisited, onPress, t]);
 
   return (
     <FastTouchable
       style={styles.card}
       testID={`home-feature-card-${item.key}`}
-      disabled={editing}
+      disabled={showMove}
+      longPressDisabled={editing}
       longPressScale={HOME_FEATURE_LIFT_SCALE}
       onPress={handlePress}
       onLongPress={onLongPress}>

@@ -875,12 +875,12 @@
       "moreFeatures": {
         "title": "更多功能",
         "empty": "暫無更多功能",
-        "swipeDown": "下滑返回首頁",
         "swipeDownEdit": "下滑編輯首頁"
       },
       "featureEdit": {
         "removeHint": "點擊 {{arrow}} 將功能從首頁移出",
-        "addHint": "點擊 {{arrow}} 將功能移動至首頁"
+        "addHint": "點擊 {{arrow}} 將功能移動至首頁",
+        "notMovable": "該模組不可移動"
       },
       "DappDrawer": {
         "emptyAndroid": "尚未將 DApp 加入收藏",
