@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
 import { Provider } from 'jotai';
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { useTokenPair } from '../Swap/hooks/token';
@@ -127,12 +127,19 @@ jest.mock('@/constant/swap', () => ({
   getDefaultSwapToTokenItem: () => mockToToken,
 }));
 jest.mock('@/utils/chain', () => {
-  const { CHAINS: chains } = require('@debank/common');
+  const {
+    DEFAULT_CHAIN_LIST: chains,
+  } = require('@/constant/default-chain-data');
+  const byEnum = chain => chains.find((item: any) => item.enum === chain);
   return {
-    findChainByEnum: chain => chains[chain],
+    findChainByEnum: (chain, options) =>
+      byEnum(chain) ||
+      (options?.fallback
+        ? byEnum(options.fallback === true ? 'ETH' : options.fallback)
+        : null),
     findChainByServerID: id =>
-      Object.values(chains).find((chain: any) => chain.serverId === id),
-    findChain: ({ enum: chain }) => chains[chain],
+      chains.find((chain: any) => chain.serverId === id),
+    findChain: ({ enum: chain }) => byEnum(chain),
   };
 });
 jest.mock('@/utils/token', () => ({
@@ -285,7 +292,7 @@ describe('Bridge tab form reset', () => {
     expect(result.current.fromToken?.id).toBe(mockFromToken.id);
     expect(result.current.toToken?.id).toBe(mockBridgeToToken.id);
     expect(result.current.fromChain).toBe(CHAINS_ENUM.ETH);
-    expect(result.current.toChain).toBe(CHAINS[CHAINS_ENUM.ARBITRUM].enum);
+    expect(result.current.toChain).toBe(CHAINS_ENUM.ARBITRUM);
   });
 
   it('preserves amount and slider when returning from another screen', async () => {

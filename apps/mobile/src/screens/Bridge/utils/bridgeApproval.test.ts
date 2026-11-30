@@ -5,7 +5,6 @@ const mockGetERC20Allowance = jest.fn();
 jest.mock('@/core/apis/provider', () => ({
   getERC20Allowance: (...args: unknown[]) => mockGetERC20Allowance(...args),
 }));
-jest.mock('@debank/common', () => ({ CHAINS_ENUM: { ETH: 'ETH' } }));
 jest.mock('@/utils/chain', () => ({
   findChain: ({ serverId }: { serverId: string }) =>
     serverId === 'eth'

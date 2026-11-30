@@ -1,4 +1,4 @@
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { WrapTokenAddressMap } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
@@ -31,7 +31,7 @@ import { useQuoteMethods } from './quote';
 import { formatTokenAmountInput } from '@/utils/number';
 import { getTokenSymbol, isTokenMarketClosed } from '@/utils/token';
 import { useDebounceFn, useRequest } from 'ahooks';
-import { findChainByEnum } from '@/utils/chain';
+import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
 import { useLowCreditState } from '../components/LowCreditModal';
 import { trigger } from 'react-native-haptic-feedback';
@@ -312,7 +312,7 @@ const useTokenInfo = ({
       if (userAddress && token?.id && chain) {
         const data = await openapi.getToken(
           userAddress,
-          findChainByEnum(chain)?.serverId || CHAINS[chain].serverId,
+          findChainByEnum(chain)!.serverId,
           token.id,
         );
         return { ...data, tokenId: token.id };
@@ -436,10 +436,7 @@ export const useTokenPair = ({
     [markExplicitSwapSelection, swapService],
   );
 
-  const chainInfo = useMemo(
-    () => findChainByEnum(chain) || CHAINS[chain],
-    [chain],
-  );
+  const chainInfo = useMemo(() => findChainByEnum(chain)!, [chain]);
 
   const [payAmount, setPayAmount] = useState('');
   const [quoteList, setQuotesList] = useState<TDexQuoteData[]>([]);
@@ -1361,9 +1358,7 @@ export const useTokenPair = ({
 
   useEffect(() => {
     if (searchObj.chain && searchObj.payTokenId) {
-      const target = Object.values(CHAINS).find(
-        item => item.serverId === searchObj.chain,
-      );
+      const target = findChainByServerID(searchObj.chain);
       if (target) {
         setChain(target?.enum);
         setPayToken({

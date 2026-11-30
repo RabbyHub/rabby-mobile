@@ -17,7 +17,7 @@ import type { AbstractProject } from '@/screens/Home/types';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
 import { mergeTokenSecurityFields } from '@/utils/tokenSecurityFlags';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
 import { useRoute, useFocusEffect } from '@react-navigation/native';
 import { useMemoizedFn, useRequest } from 'ahooks';
