@@ -1,11 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View, Pressable } from 'react-native';
+import { View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
-import Back from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { stockApi } from '@/core/apis/stocks';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { navigateToProMarket } from '@/hooks/perps/navigation/navigateToPreferredPerps';
@@ -16,7 +13,8 @@ import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { StockDetailSheet } from './StockDetailSheet';
 import type { StockSelection } from './useStockDetail';
 import { StockSheet } from './StockSheet';
-import { SessionIcon, StockText } from './visual';
+import { StockText } from './visual';
+import { StockListSkeleton, StockScreenLayout } from './StockLoading';
 import {
   createQuoteBook,
   publishQuotes,
@@ -56,9 +54,7 @@ export default function StocksScreen() {
   const navigation = useRabbyAppNavigation(),
     focused = useIsFocused(),
     active = useActiveStockScreen(focused);
-  const { t } = useTranslation(),
-    { colors2024: c } = useTheme2024(),
-    insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [book] = useState(createQuoteBook);
   const market = useStockResource('market', active, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
@@ -158,61 +154,13 @@ export default function StocksScreen() {
     if (!focused) setLeaving(false);
   }, [focused]);
   return (
-    <View
-      style={{
-        flex: 1,
-        paddingTop: insets.top,
-        paddingBottom: insets.bottom,
-        backgroundColor: c['neutral-bg-0'],
-      }}>
+    <StockScreenLayout session={session} onHours={() => setHours(true)}>
       <QuoteFeed
         book={book}
         active={active && !!list.data}
         session={session}
         onTransition={market.retry}
       />
-      <View
-        style={{
-          flexDirection: 'row',
-          height: 56,
-          paddingHorizontal: 16,
-          gap: 4,
-          alignItems: 'center',
-        }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('global.backButton')}
-          hitSlop={8}
-          onPress={() => navigation.goBack()}>
-          <Back
-            width={24}
-            height={24}
-            color={c['neutral-title-1']}
-            style={{ transform: [{ rotate: '180deg' }] }}
-          />
-        </Pressable>
-        <StockText size={20} height={24} weight="heavy">
-          {t('page.stocks.title')}
-        </StockText>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setHours(true)}
-          style={{
-            height: 26,
-            marginLeft: 4,
-            paddingHorizontal: 8,
-            gap: 4,
-            borderRadius: 13,
-            backgroundColor: c['neutral-bg-1'],
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}>
-          {session && <SessionIcon session={session} size={14} />}
-          <StockText color={c['neutral-foot']}>
-            {session ? t('page.stocks.' + session) : '—'}
-          </StockText>
-        </Pressable>
-      </View>
       {list.data && session ? (
         <StockList
           data={list.data}
@@ -221,15 +169,16 @@ export default function StocksScreen() {
           book={book}
           onOpen={open}
         />
-      ) : (
+      ) : list.error ? (
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          {list.error ? (
-            <StockText onPress={list.retry}>{t('page.stocks.retry')}</StockText>
-          ) : (
-            <ActivityIndicator />
-          )}
+          <StockText onPress={list.retry}>{t('page.stocks.retry')}</StockText>
         </View>
+      ) : (
+        <StockListSkeleton
+          active={active && !selection && !hours}
+          session={session}
+        />
       )}
       {focused && !leaving && (selection || hours) && (
         <StockSheet
@@ -252,6 +201,6 @@ export default function StocksScreen() {
           )}
         </StockSheet>
       )}
-    </View>
+    </StockScreenLayout>
   );
 }
