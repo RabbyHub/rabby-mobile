@@ -22,6 +22,7 @@ const PAGE_DRAWN_ROUTES = [
   'rootNavigator.tsx::DappWebViewStubOnHome',
   'DappsNavigator.tsx::Dapps',
   'HomeNonTabNavigator.tsx::Search',
+  'HomeNonTabNavigator.tsx::Stocks',
   'SettingsNavigator.tsx::CustomTestnet',
   'TransactionNavigator.tsx::Perps',
   'TransactionNavigator.tsx::PerpsSearch',

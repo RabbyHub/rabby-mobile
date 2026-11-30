@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View, Pressable } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useTranslation } from 'react-i18next';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
@@ -59,6 +60,7 @@ export default function StocksScreen() {
   const { t } = useTranslation(),
     { colors2024: c } = useTheme2024(),
     insets = useSafeAreaInsets();
+  const columnInset = useSystemColumnInset();
   const [book] = useState(createQuoteBook);
   const market = useStockResource('market', active, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
@@ -163,6 +165,8 @@ export default function StocksScreen() {
         flex: 1,
         paddingTop: insets.top,
         paddingBottom: insets.bottom,
+        paddingLeft: columnInset.left,
+        paddingRight: columnInset.right,
         backgroundColor: c['neutral-bg-0'],
       }}>
       <QuoteFeed
