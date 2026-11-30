@@ -170,6 +170,15 @@ const useToken = (type: 'from' | 'to', active: boolean) => {
   const isInitializedRef = useRef(false);
 
   const [token, setToken] = useState<TokenItem & { tokenId?: string }>();
+  const balanceKey = useMemo(
+    () =>
+      JSON.stringify([
+        userAddress?.toLowerCase(),
+        chain,
+        token?.id?.toLowerCase(),
+      ]),
+    [userAddress, chain, token?.id],
+  );
 
   // 同步 chain 状态到 ref，保持状态持久化
   useEffect(() => {
@@ -208,24 +217,30 @@ const useToken = (type: 'from' | 'to', active: boolean) => {
           findChainByEnum(chain)!.serverId,
           token.id,
         );
-        return { ...data, tokenId: token.id };
+        return { balanceKey, token: { ...data, tokenId: token.id } };
       }
     },
     active,
-    [refreshId, userAddress, token?.id, chain],
+    [refreshId, userAddress, token?.id, chain, balanceKey],
   );
 
+  // A selected token can show a placeholder zero before its balance is applied.
+  const confirmedBalance = useRef<typeof value>(undefined);
   useDebounce(
     () => {
-      if (active && value && !error && !loading) {
-        setToken(value);
+      if (active && value?.balanceKey === balanceKey && !error && !loading) {
+        confirmedBalance.current = value;
+        setToken(value.token);
       }
     },
     300,
-    [active, value, error, loading],
+    [active, value, error, loading, balanceKey],
   );
 
-  return [chain, token, setToken, switchChain] as const;
+  const balanceLoaded =
+    confirmedBalance.current?.balanceKey === balanceKey &&
+    confirmedBalance.current.token === token;
+  return [chain, token, setToken, switchChain, balanceLoaded] as const;
 };
 
 export const useBridge = (
@@ -245,10 +260,13 @@ export const useBridge = (
 
   const setRefreshId = useSetRefreshId();
 
-  const [fromChain, fromToken, setFromToken, switchFromChain] = useToken(
-    'from',
-    active,
-  );
+  const [
+    fromChain,
+    fromToken,
+    setFromToken,
+    switchFromChain,
+    fromBalanceLoaded,
+  ] = useToken('from', active);
   const [toChain, toToken, setToToken, switchToChain] = useToken('to', active);
   const latestFromChainRef = useRef(fromChain);
   latestFromChainRef.current = fromChain;
@@ -700,8 +718,12 @@ export const useBridge = (
       if (!fromToken) {
         return null;
       }
+      const balance = tokenAmountBn(fromToken);
+      if (balance.isZero() && !fromBalanceLoaded) {
+        return null;
+      }
       return resolveSliderAmount({
-        balance: tokenAmountBn(fromToken),
+        balance,
         value,
         isGasToken: fromTokenIsGasToken,
         gasTokenDecimals,
@@ -710,6 +732,7 @@ export const useBridge = (
       });
     },
     [
+      fromBalanceLoaded,
       fromToken,
       fromTokenIsGasToken,
       gasLimit,
@@ -759,15 +782,17 @@ export const useBridge = (
     setClickMaxBtnCount(e => e + 1);
   }, [bridgeAmountActions, fromToken, resolveBridgeSliderAmount]);
 
-  useEffect(() => {
-    if (tabSelected) {
+  useLayoutEffect(() => {
+    if (!active || !tabSelected) {
       return;
     }
-    // The scene store owns the amount; reset it while the tab is hidden so the
-    // inactive page does not keep quoting a stale form (see `tabSelected`).
-    isMaxRef.current = false;
-    bridgeAmountActions.resetAmount();
-  }, [bridgeAmountActions, tabSelected]);
+    return () => {
+      // Discard late responses before another Bridge page uses the shared list.
+      fetchIdRef.current += 1;
+      isMaxRef.current = false;
+      bridgeAmountActions.resetAmount();
+    };
+  }, [active, bridgeAmountActions, tabSelected]);
 
   const pendingQuoteUpdatesRef = useRef(new Map<string, SelectedBridgeQuote>());
   const quoteFlushFrameRef = useRef<number | null>(null);

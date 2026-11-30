@@ -88,6 +88,10 @@ export const BridgeAmountCard = React.memo(function BridgeAmountCard(
       if (!resolved) {
         return false;
       }
+      if (tokenAmountBn(token).isZero()) {
+        actions.resetAmount();
+        return true;
+      }
       actions.endSlider({
         draft: resolved.amount,
         isMax: value === 100,
@@ -95,42 +99,42 @@ export const BridgeAmountCard = React.memo(function BridgeAmountCard(
       });
       return true;
     },
-    [actions, resolveSliderAmount],
+    [actions, resolveSliderAmount, token],
   );
 
   const handleGestureComplete = useCallback(
     (value: number) => {
+      if (!bridgeAmountStore.getState().isDragging) {
+        return;
+      }
       // The from token (and its balance) may not be loaded yet when the page is
       // just opened. The gesture still moves the slider, so remember it instead
       // of dropping it, and commit it as soon as the token is available.
-      const pending = {
-        value,
-        tokenId: token?.id,
-        chainId: token?.chain,
-      };
-      if (!token?.amount) {
-        actions.deferSlider(pending);
-        return;
-      }
       if (!commitSliderValue(value)) {
-        actions.deferSlider(pending);
+        actions.deferSlider({
+          value,
+          tokenId: token?.id,
+          chainId: token?.chain,
+        });
       }
     },
-    [actions, commitSliderValue, token?.amount, token?.chain, token?.id],
+    [actions, commitSliderValue, token?.chain, token?.id],
   );
 
   useEffect(() => {
-    if (!pendingSlider || !token?.amount) {
+    if (
+      !pendingSlider ||
+      !token ||
+      bridgeAmountStore.getState().pendingSlider !== pendingSlider
+    ) {
       return;
     }
     if (!shouldReplayPendingSlider(pendingSlider, token)) {
       actions.clearPendingSlider();
       return;
     }
-    if (!commitSliderValue(pendingSlider.value)) {
-      actions.clearPendingSlider();
-    }
-  }, [actions, pendingSlider, token, token?.amount, commitSliderValue]);
+    commitSliderValue(pendingSlider.value);
+  }, [actions, pendingSlider, token, commitSliderValue]);
 
   return (
     <BridgeToken

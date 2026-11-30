@@ -129,7 +129,11 @@ export function setSwapQuoteFetchRunner(runner: SwapQuoteFetchRunner | null) {
  * Module-owned debounce for the quote request. A React debounce hook would keep
  * loading state inside the swap screen and re-render it on every refresh.
  */
-export function scheduleSwapQuoteRequest(requestId: number) {
+export function scheduleSwapQuoteRequest(
+  requestId: number,
+  scheduleNextRefresh: () => void,
+) {
+  scheduleRefresh = scheduleNextRefresh;
   if (pendingRequestTimer !== null) {
     clearTimeout(pendingRequestTimer);
   }
@@ -153,6 +157,7 @@ export function scheduleSwapQuoteRequest(requestId: number) {
 }
 
 export function cancelSwapQuoteRequest() {
+  scheduleRefresh = null;
   if (pendingRequestTimer !== null) {
     clearTimeout(pendingRequestTimer);
     pendingRequestTimer = null;
@@ -161,10 +166,6 @@ export function cancelSwapQuoteRequest() {
 
 export function isSwapQuoteRefreshEnabled() {
   return quoteRefreshEnabled;
-}
-
-export function setSwapQuoteRefreshScheduler(scheduler: (() => void) | null) {
-  scheduleRefresh = scheduler;
 }
 
 export function setSwapQuoteCycleRunner(runner: (() => void) | null) {
@@ -180,7 +181,9 @@ export function requestSwapQuoteRefresh() {
 
 function requestRefreshScheduling() {
   clearQuoteRefreshSession();
-  scheduleRefresh?.();
+  if (quoteRefreshEnabled) {
+    scheduleRefresh?.();
+  }
 }
 
 export function applySwapQuoteProvider(
@@ -453,6 +456,7 @@ export function resetSwapQuoteListOnInactive() {
 export function clearSwapQuoteSession() {
   fetchId += 1;
   cancelPendingQuoteFlush();
+  cancelSwapQuoteRequest();
   quoteRefreshEnabled = false;
   clearQuoteRefreshSession();
   swapQuoteStore.setState({

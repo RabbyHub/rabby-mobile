@@ -5,6 +5,8 @@ import { GestureSlider } from '@/components/GestureSlider';
 import { SliderBubblePortal } from '../Swap/components/Slider';
 import { SwapTokenItem } from '../Swap/components/Token';
 import BridgeToken from '../Bridge/components/BridgeToken';
+import { BridgeAmountCard } from '../Bridge/components/BridgeAmountCard';
+import { bridgeAmountStore } from '../Bridge/state/bridgeAmountStores';
 
 let mockSliderMounts = 0;
 let mockSliderUnmounts = 0;
@@ -55,6 +57,7 @@ jest.mock('@/hooks/useAutoFocusInput', () => () => ({
   inputRef: { current: null },
 }));
 jest.mock('@/utils/chain', () => ({ findChainByEnum: () => undefined }));
+jest.mock('@/utils/tempo', () => ({}));
 jest.mock('@/utils/number', () => ({
   formatTokenAmount: String,
   formatTokenAmountInput: String,
@@ -72,6 +75,31 @@ jest.mock('react-native-linear-gradient', () => () => null);
 beforeEach(() => {
   mockSliderMounts = 0;
   mockSliderUnmounts = 0;
+});
+
+it('discards a late Bridge slider release after the amount is cleared', () => {
+  const ui = render(
+    <BridgeAmountCard
+      account={null}
+      handleMax={jest.fn()}
+      onChangeToken={jest.fn()}
+      onChangeChain={jest.fn()}
+      onInputChange={jest.fn()}
+      resolveSliderAmount={() => null}
+    />,
+  );
+  const slider = ui.UNSAFE_getByType(GestureSlider);
+  act(() => slider.props.onSlidingStart());
+  expect(bridgeAmountStore.getState().isDragging).toBe(true);
+  act(() => {
+    bridgeAmountStore.getState().actions.resetAmount();
+    slider.props.onSlidingComplete(50);
+  });
+  expect(bridgeAmountStore.getState()).toMatchObject({
+    draft: '',
+    committed: '',
+    pendingSlider: null,
+  });
 });
 
 it.each(['swap', 'bridge'] as const)(

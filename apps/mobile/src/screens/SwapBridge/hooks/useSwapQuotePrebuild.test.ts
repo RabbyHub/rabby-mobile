@@ -1,0 +1,77 @@
+import { act, renderHook } from '@testing-library/react-native';
+import {
+  beginSwapQuoteCycle,
+  finishSwapQuoteCycle,
+} from '../../Swap/hooks/swapQuoteSession';
+import { useSwapQuotePrebuild } from './useSwapQuotePrebuild';
+
+function setup() {
+  const requestId = beginSwapQuoteCycle(true);
+  const build = jest.fn();
+  const initialProps = { key: 'A', enabled: true, manual: false };
+  const hook = renderHook(
+    ({ key, enabled, manual }: typeof initialProps) =>
+      useSwapQuotePrebuild({
+        buildKey: key,
+        enabled,
+        manual,
+        build,
+        isPaused: () => false,
+        onCycleStart: jest.fn(),
+        onSchedule: jest.fn(),
+      }),
+    { initialProps },
+  );
+  return { ...hook, build, requestId };
+}
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
+
+it.each([350, 650])(
+  'builds the unchanged winner once when the round finishes at %i ms',
+  delay => {
+    const { build, requestId } = setup();
+    act(() => jest.advanceTimersByTime(delay));
+    act(() => finishSwapQuoteCycle(requestId));
+    act(() => jest.advanceTimersByTime(1000));
+    expect(build.mock.calls).toEqual([['A']]);
+  },
+);
+
+it('builds a better final quote after the early build was used', () => {
+  const { build, requestId, rerender } = setup();
+  act(() => jest.advanceTimersByTime(500));
+  rerender({ key: 'B', enabled: true, manual: false });
+  act(() => jest.advanceTimersByTime(500));
+  expect(build.mock.calls).toEqual([['A']]);
+  act(() => finishSwapQuoteCycle(requestId));
+  act(() => jest.advanceTimersByTime(500));
+  expect(build.mock.calls).toEqual([['A'], ['B']]);
+});
+
+it('uses the final winner when the displayed route changes before the timer fires', () => {
+  const { build, requestId, rerender } = setup();
+  act(() => jest.advanceTimersByTime(350));
+  act(() => finishSwapQuoteCycle(requestId));
+  rerender({ key: 'B', enabled: true, manual: false });
+  act(() => jest.advanceTimersByTime(1000));
+  expect(build.mock.calls).toEqual([['B']]);
+});
+
+it('discards a pending build on a new round or when the page leaves', () => {
+  const { build, requestId, rerender } = setup();
+  act(() => {
+    beginSwapQuoteCycle(true);
+    finishSwapQuoteCycle(requestId);
+  });
+  act(() => jest.advanceTimersByTime(500));
+  expect(build).not.toHaveBeenCalled();
+  rerender({ key: 'B', enabled: true, manual: true });
+  rerender({ key: 'B', enabled: false, manual: true });
+  act(() => jest.advanceTimersByTime(500));
+  expect(build).not.toHaveBeenCalled();
+});

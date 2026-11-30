@@ -80,7 +80,6 @@ import {
   scheduleSwapQuoteRequest,
   setSwapQuoteFetchRunner,
   resetSwapQuoteListOnInactive,
-  setSwapQuoteRefreshScheduler,
   setSwapQuoteSelectionContext,
   useSwapQuoteActiveProvider,
   requestSwapQuoteRefresh,
@@ -294,9 +293,9 @@ export const useTokenPair = ({
     clearQuoteRefreshSession();
   }, []);
 
-  const scheduleQuoteRefresh = useCallback((delay: number) => {
+  const scheduleQuoteRefresh = useCallback(() => {
     scheduleQuoteRefreshSession({
-      delay,
+      delay: SWAP_QUOTE_REFRESH_INTERVAL,
       paused: autoQuoteRefreshPausedRef.current,
       shouldFire: () =>
         shouldScheduleQuotePolling({
@@ -336,15 +335,6 @@ export const useTokenPair = ({
   > = useCallback(p => {
     applySwapQuoteProvider(p);
   }, []);
-
-  useEffect(() => {
-    setSwapQuoteRefreshScheduler(() =>
-      scheduleQuoteRefresh(SWAP_QUOTE_REFRESH_INTERVAL),
-    );
-    return () => {
-      setSwapQuoteRefreshScheduler(null);
-    };
-  }, [scheduleQuoteRefresh]);
 
   const [payToken, setPayToken, payBalanceLoaded] = useTokenInfo({
     userAddress,
@@ -831,11 +821,11 @@ export const useTokenPair = ({
     }
     const requestId = beginSwapQuoteCycle(canRunQuoteRequest);
     if (canRunQuoteRequest) {
-      scheduleSwapQuoteRequest(requestId);
+      scheduleSwapQuoteRequest(requestId, scheduleQuoteRefresh);
     } else {
       markSwapQuoteCycleIdle(requestId);
     }
-  }, [active, canRunQuoteRequest]);
+  }, [active, canRunQuoteRequest, scheduleQuoteRefresh]);
 
   useEffect(() => {
     setSwapQuoteCycleRunner(runQuoteCycle);
@@ -1014,15 +1004,15 @@ export const useTokenPair = ({
     { storeLabel: 'swap-quote-refresh-countdown' },
   );
 
-  useEffect(() => {
-    if (tabSelected) {
+  useLayoutEffect(() => {
+    if (!active || !tabSelected) {
       return;
     }
-    // The scene store owns the amount; reset it while the tab is hidden so the
-    // inactive page does not keep quoting a stale form (see `tabSelected`).
-    formActions.resetAmount();
-    setQuotesListVisible(false);
-  }, [formActions, tabSelected]);
+    return () => {
+      formActions.resetAmount();
+      setQuotesListVisible(false);
+    };
+  }, [active, formActions, tabSelected]);
 
   useFocusEffect(
     useCallback(() => {

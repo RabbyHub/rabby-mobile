@@ -50,7 +50,6 @@ import { refreshIdAtom, useRabbyFeeVisible } from '../Swap/hooks/atom';
 import { buildDexSwap, dexSwap } from '../Swap/hooks/swap';
 import {
   getSwapQuoteListLength,
-  subscribeSwapQuoteLifecycle,
   useSwapQuoteList,
   useSwapQuoteRefreshing,
 } from '../Swap/hooks/swapQuoteSession';
@@ -110,6 +109,7 @@ import { Text } from '@/components/Typography';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
 import { FormValuesOnSubmit, createAmountComparer } from '@/utils/form';
+import { useSwapQuotePrebuild } from './hooks/useSwapQuotePrebuild';
 import { useMiniSignerEffectPause } from '@/hooks/useMiniSignerEffectPause';
 import {
   hasQuotePollingPauseReason,
@@ -129,7 +129,6 @@ import {
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
 const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
-const BUILD_SWAP_TXS_DEBOUNCE_MS = 500;
 
 type SwapRouteProps = CompositeScreenProps<
   NativeStackScreenProps<
@@ -866,45 +865,6 @@ const Swap = ({
     ReturnType<typeof runBuildSwapTxs> | undefined
   >(undefined);
   const runBuildSwapTxsKeyRef = useRef('');
-  const buildSwapTxsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const swapAutoPreExecRef = useRef({
-    requestId: 0,
-    earlyBuildKey: '',
-    finalBuildKey: '',
-    manualBuildKey: '',
-  });
-  const quoteRequestIdRef = useRef(0);
-  const allQuotesLoadedRef = useRef(false);
-
-  // Quote lifecycle is a module-level event stream instead of React state, so
-  // starting/completing a quote cycle does not re-render the swap screen.
-  useEffect(() => {
-    return subscribeSwapQuoteLifecycle(event => {
-      if (event.type === 'cycle-start') {
-        quoteRequestIdRef.current = event.requestId;
-        allQuotesLoadedRef.current = false;
-        swapAutoPreExecRef.current = {
-          requestId: event.requestId,
-          earlyBuildKey: '',
-          finalBuildKey: '',
-          manualBuildKey: '',
-        };
-        builtSwapTxsKeyRef.current = '';
-        prefetchedSwapTxsKeyRef.current = '';
-        runBuildSwapTxsRef.current = undefined;
-        runBuildSwapTxsKeyRef.current = '';
-        if (buildSwapTxsTimerRef.current) {
-          clearTimeout(buildSwapTxsTimerRef.current);
-          buildSwapTxsTimerRef.current = null;
-        }
-      } else if (event.type === 'cycle-finished') {
-        allQuotesLoadedRef.current = true;
-      }
-    });
-  }, []);
-
   const runBuildSwapTxsForKey = useMemoizedFn((buildKey: string) => {
     const buildPromise = runBuildSwapTxs(buildKey);
     runBuildSwapTxsRef.current = buildPromise;
@@ -1057,6 +1017,31 @@ const Swap = ({
     },
   });
 
+  const shouldPauseMiniSignerEffects =
+    useMiniSignerEffectPause(miniSignLoading);
+  const clearSwapBuildCache = useCallback(() => {
+    builtSwapTxsKeyRef.current = '';
+    prefetchedSwapTxsKeyRef.current = '';
+    runBuildSwapTxsRef.current = undefined;
+    runBuildSwapTxsKeyRef.current = '';
+  }, []);
+  const cancelSwapPrebuild = useSwapQuotePrebuild({
+    buildKey: activeProviderBuildKey,
+    enabled:
+      sceneActive &&
+      !swapBtnDisabled &&
+      canShowDirectSubmit &&
+      activeProviderCanAutoPreExec,
+    manual: activeProviderIsManualQuote,
+    isPaused: shouldPauseMiniSignerEffects,
+    onCycleStart: clearSwapBuildCache,
+    onSchedule: () => {
+      clearSwapBuildCache();
+      mutateTxs([]);
+    },
+    build: runBuildSwapTxsForKey,
+  });
+
   const [sourceName, sourceLogo] = useMemo(() => {
     if (activeProvider?.name) {
       if (isWrapToken) {
@@ -1162,10 +1147,7 @@ const Swap = ({
         setIsSubmitting(true);
         setReloadTxRefreshPaused(true);
 
-        if (buildSwapTxsTimerRef.current) {
-          clearTimeout(buildSwapTxsTimerRef.current);
-          buildSwapTxsTimerRef.current = null;
-        }
+        cancelSwapPrebuild();
 
         const currentBuildKey = activeProviderBuildKeyRef.current;
         const canReuseCurrentTxs =
@@ -1379,8 +1361,6 @@ const Swap = ({
   ) : null;
 
   // ===== 直连预构建 =====
-  const shouldPauseMiniSignerEffects =
-    useMiniSignerEffectPause(miniSignLoading);
 
   useEffect(() => {
     if (!sceneActive) {
@@ -1446,122 +1426,14 @@ const Swap = ({
       return;
     }
     if (!activeProvider) {
-      if (buildSwapTxsTimerRef.current) {
-        clearTimeout(buildSwapTxsTimerRef.current);
-        buildSwapTxsTimerRef.current = null;
-      }
-      builtSwapTxsKeyRef.current = '';
-      prefetchedSwapTxsKeyRef.current = '';
-      runBuildSwapTxsRef.current = undefined;
-      runBuildSwapTxsKeyRef.current = '';
+      clearSwapBuildCache();
       mutateTxs([]);
     }
-  }, [activeProvider, mutateTxs, shouldPauseMiniSignerEffects]);
-
-  useEffect(() => {
-    const clearBuildTimer = () => {
-      if (buildSwapTxsTimerRef.current) {
-        clearTimeout(buildSwapTxsTimerRef.current);
-        buildSwapTxsTimerRef.current = null;
-      }
-    };
-
-    if (!sceneActive || shouldPauseMiniSignerEffects()) {
-      return clearBuildTimer;
-    }
-    if (
-      swapBtnDisabled ||
-      !canShowDirectSubmit ||
-      !activeProviderBuildKey ||
-      !activeProviderCanAutoPreExec
-    ) {
-      return clearBuildTimer;
-    }
-
-    const tracker = swapAutoPreExecRef.current;
-    const currentQuoteRequestId = quoteRequestIdRef.current;
-    if (tracker.requestId !== currentQuoteRequestId) {
-      tracker.requestId = currentQuoteRequestId;
-      tracker.earlyBuildKey = '';
-      tracker.finalBuildKey = '';
-      tracker.manualBuildKey = '';
-    }
-
-    const allQuotesLoaded = allQuotesLoadedRef.current;
-    const phase = allQuotesLoaded ? 'final' : 'early';
-    if (activeProviderIsManualQuote) {
-      if (tracker.manualBuildKey === activeProviderBuildKey) {
-        return clearBuildTimer;
-      }
-    } else {
-      if (!allQuotesLoaded && tracker.earlyBuildKey) {
-        return clearBuildTimer;
-      }
-      if (allQuotesLoaded) {
-        if (
-          tracker.finalBuildKey === activeProviderBuildKey ||
-          tracker.earlyBuildKey === activeProviderBuildKey
-        ) {
-          tracker.finalBuildKey = activeProviderBuildKey;
-          return clearBuildTimer;
-        }
-      }
-    }
-
-    builtSwapTxsKeyRef.current = '';
-    prefetchedSwapTxsKeyRef.current = '';
-    mutateTxs([]);
-    runBuildSwapTxsRef.current = undefined;
-    runBuildSwapTxsKeyRef.current = '';
-
-    const scheduledBuildKey = activeProviderBuildKey;
-    const scheduledQuoteRequestId = currentQuoteRequestId;
-    const scheduledIsManualQuote = activeProviderIsManualQuote;
-    buildSwapTxsTimerRef.current = setTimeout(() => {
-      buildSwapTxsTimerRef.current = null;
-      const latestTracker = swapAutoPreExecRef.current;
-      if (
-        quoteRequestIdRef.current !== scheduledQuoteRequestId ||
-        latestTracker.requestId !== scheduledQuoteRequestId ||
-        activeProviderBuildKeyRef.current !== scheduledBuildKey
-      ) {
-        return;
-      }
-
-      if (scheduledIsManualQuote) {
-        if (latestTracker.manualBuildKey === scheduledBuildKey) {
-          return;
-        }
-        latestTracker.manualBuildKey = scheduledBuildKey;
-      } else if (phase === 'early') {
-        if (allQuotesLoadedRef.current || latestTracker.earlyBuildKey) {
-          return;
-        }
-        latestTracker.earlyBuildKey = scheduledBuildKey;
-      } else {
-        if (
-          !allQuotesLoadedRef.current ||
-          latestTracker.finalBuildKey === scheduledBuildKey
-        ) {
-          return;
-        }
-        latestTracker.finalBuildKey = scheduledBuildKey;
-      }
-
-      runBuildSwapTxsForKey(scheduledBuildKey);
-    }, BUILD_SWAP_TXS_DEBOUNCE_MS);
-
-    return clearBuildTimer;
   }, [
-    activeProviderBuildKey,
-    activeProviderCanAutoPreExec,
-    activeProviderIsManualQuote,
-    canShowDirectSubmit,
+    activeProvider,
+    clearSwapBuildCache,
     mutateTxs,
-    runBuildSwapTxsForKey,
-    sceneActive,
     shouldPauseMiniSignerEffects,
-    swapBtnDisabled,
   ]);
 
   useEffect(
