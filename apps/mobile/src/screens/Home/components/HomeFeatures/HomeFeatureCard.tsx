@@ -10,6 +10,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useHomeFeatureNewTag } from '../../hooks/useHomeFeatureNewTag';
 import { NewTag } from '../NewTag';
+import { HOME_FEATURE_LIFT_SCALE } from './constants';
 import { HomeFeatureBadge } from './HomeFeatureBadge';
 import type { HomeFeatureItem } from './useHomeFeatureMenu';
 
@@ -52,6 +53,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
       style={styles.card}
       testID={`home-feature-card-${item.key}`}
       disabled={editing}
+      longPressScale={HOME_FEATURE_LIFT_SCALE}
       onPress={handlePress}
       onLongPress={onLongPress}>
       <View style={styles.badgeWrapper}>
