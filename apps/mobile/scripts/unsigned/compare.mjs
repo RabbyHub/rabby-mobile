@@ -2,7 +2,10 @@
 /**
  * Compare two attest.json files produced by two independent builders.
  *
- * Exit code 0 means: same toolchain, same normalization list, same hashes.
+ * Exit code 0 means: same normalization list, same contracts/hashes. Toolchain
+ * differences are reported as warnings because two builders can produce the
+ * same artifact with slightly different host tool versions (for example a Node
+ * patch release); the artifact comparison is the authoritative check.
  */
 import fs from 'node:fs';
 
@@ -16,11 +19,22 @@ const a = JSON.parse(fs.readFileSync(aPath, 'utf8'));
 const b = JSON.parse(fs.readFileSync(bPath, 'utf8'));
 
 const failures = [];
+const warnings = [];
 const notes = [];
 
 function compare(label, left, right) {
   if (JSON.stringify(left) !== JSON.stringify(right)) {
     failures.push(
+      `${label}\n    A: ${JSON.stringify(left)}\n    B: ${JSON.stringify(
+        right,
+      )}`,
+    );
+  }
+}
+
+function compareToolchain(label, left, right) {
+  if (JSON.stringify(left) !== JSON.stringify(right)) {
+    warnings.push(
       `${label}\n    A: ${JSON.stringify(left)}\n    B: ${JSON.stringify(
         right,
       )}`,
@@ -51,7 +65,7 @@ const COMPARED_TOOLCHAIN_KEYS = [
   'build_tools_version',
 ];
 for (const key of COMPARED_TOOLCHAIN_KEYS) {
-  compare(`toolchain.${key}`, a.toolchain?.[key], b.toolchain?.[key]);
+  compareToolchain(`toolchain.${key}`, a.toolchain?.[key], b.toolchain?.[key]);
 }
 for (const key of Object.keys(a.toolchain || {})) {
   if (COMPARED_TOOLCHAIN_KEYS.includes(key)) continue;
@@ -95,6 +109,11 @@ if (a.builder?.host !== b.builder?.host) {
   notes.push(
     `built on different machines: ${a.builder?.host} vs ${b.builder?.host}`,
   );
+}
+
+if (warnings.length) {
+  console.error(`WARNING (${warnings.length})`);
+  for (const warning of warnings) console.error(`  - ${warning}`);
 }
 
 if (failures.length) {
