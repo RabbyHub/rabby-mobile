@@ -1,16 +1,15 @@
 import BigNumber from 'bignumber.js';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  useAmountForm,
+  useAmountFormValue,
+} from '@/screens/SwapBridge/state/amountForm';
 import { trigger } from 'react-native-haptic-feedback';
 
 import type { Account } from '@/core/startupServices/preference';
 import { useValueFromSharedValue } from '@/hooks/reanimated';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import { CHAINS_ENUM } from '@debank/common';
-import {
-  bridgeAmountStore,
-  useBridgeAmount,
-} from '../state/bridgeAmountStores';
-import { bridgeAmountControl } from '../state/bridgeAmountControl';
 import {
   tokenAmountBn,
   type SliderAmountResult,
@@ -41,10 +40,13 @@ type BridgeAmountCardProps = {
 export const BridgeAmountCard = React.memo(function BridgeAmountCard(
   props: BridgeAmountCardProps,
 ) {
-  const sliderValue = useValueFromSharedValue(bridgeAmountControl);
-  const isDragging = useBridgeAmount(state => state.isDragging);
-  const draft = useBridgeAmount(state => state.draft);
-  const pendingSlider = useBridgeAmount(state => state.pendingSlider);
+  const { store: bridgeAmountStore, control: bridgeAmountControl } =
+    useAmountForm();
+  const active = props.sceneActive ?? true;
+  const sliderValue = useValueFromSharedValue(bridgeAmountControl, active);
+  const isDragging = useAmountFormValue(state => state.isDragging);
+  const draft = useAmountFormValue(state => state.draft);
+  const pendingSlider = useAmountFormValue(state => state.pendingSlider);
   const actions = bridgeAmountStore.getState().actions;
   const { resolveSliderAmount, token } = props;
 
@@ -118,7 +120,7 @@ export const BridgeAmountCard = React.memo(function BridgeAmountCard(
         });
       }
     },
-    [actions, commitSliderValue, token?.chain, token?.id],
+    [actions, commitSliderValue, bridgeAmountStore, token?.chain, token?.id],
   );
 
   useEffect(() => {
@@ -134,7 +136,7 @@ export const BridgeAmountCard = React.memo(function BridgeAmountCard(
       return;
     }
     commitSliderValue(pendingSlider.value);
-  }, [actions, pendingSlider, token, commitSliderValue]);
+  }, [actions, pendingSlider, bridgeAmountStore, token, commitSliderValue]);
 
   return (
     <BridgeToken
@@ -155,7 +157,7 @@ export const BridgeAmountCard = React.memo(function BridgeAmountCard(
       excludeChains={props.excludeChains}
       inSufficient={insufficient}
       slider={sliderValue}
-      controlValue={bridgeAmountControl}
+      controlValue={active ? bridgeAmountControl : undefined}
       onGestureStart={handleGestureStart}
       onGestureComplete={handleGestureComplete}
     />

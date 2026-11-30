@@ -9,7 +9,6 @@ import { getTokenSymbol } from '@/utils/token';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { BottomSheetModalMethods } from '@gorhom/bottom-sheet/src/types';
 import BigNumber from 'bignumber.js';
-import { useSetAtom } from 'jotai';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
@@ -19,7 +18,6 @@ import {
   useSwapSettings,
   useSwapViewDexIdList,
 } from '../hooks';
-import { refreshIdAtom } from '../hooks/atom';
 import { isSwapWrapToken } from '../utils';
 import { QuoteListLoading, QuoteLoading } from './loading';
 import {
@@ -285,16 +283,13 @@ export const Quotes = ({
   );
 };
 
-export const QuoteList = (props: QuotesProps) => {
+export const QuoteList = ({
+  refreshQuote,
+  ...props
+}: QuotesProps & { refreshQuote: () => void }) => {
   const { visible, onClose } = props;
   const bottomRef = useRef<BottomSheetModalMethods>(null);
   const presentedRef = useRef(false);
-
-  const refresh = useSetAtom(refreshIdAtom);
-
-  const refreshQuote = React.useCallback(() => {
-    refresh(e => e + 1);
-  }, [refresh]);
 
   const { t } = useTranslation();
 

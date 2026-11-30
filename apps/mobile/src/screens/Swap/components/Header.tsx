@@ -4,34 +4,26 @@ import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import {
-  useClearSwapHistoryRedDot,
+  useMarkSwapHistoryOpened,
   useSwapTxHistoryVisible,
 } from '../hooks/history';
 import { SwapTxHistory } from './SwapTxHistory';
 
 export const SwapHeader = ({
   isForMultipleAddress,
-  clearSwapHistoryRedDot,
 }: {
   isForMultipleAddress: boolean;
-  clearSwapHistoryRedDot?: () => number | Promise<number>;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const [recentShowTime, setRecentShowTime] = React.useState<number>(0);
-  const clearSwapHistoryRedDotFromScene = useClearSwapHistoryRedDot();
+  const markOpened = useMarkSwapHistoryOpened();
 
   const { setVisible } = useSwapTxHistoryVisible();
 
   const openSwapHistory = React.useCallback(async () => {
     setVisible(true);
-    const currentTs = (
-      clearSwapHistoryRedDot || clearSwapHistoryRedDotFromScene
-    )();
-    const resolvedCurrentTs = await currentTs;
-    if (resolvedCurrentTs) {
-      setRecentShowTime(resolvedCurrentTs);
-    }
-  }, [setVisible, clearSwapHistoryRedDot, clearSwapHistoryRedDotFromScene]);
+    setRecentShowTime((await markOpened()) || 0);
+  }, [setVisible, markOpened]);
 
   return (
     <View style={styles.container}>

@@ -11,6 +11,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  useAmountForm,
+  useAmountFormValue,
+} from '@/screens/SwapBridge/state/amountForm';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 import useDebounce from 'react-use/lib/useDebounce';
 import { openapi } from '@/core/request';
@@ -21,25 +25,18 @@ import {
   amountToSlider,
   resolveSliderAmount,
 } from '@/screens/SwapBridge/state/swapFormMath';
-import {
-  bridgeAmountStore,
-  useBridgeAmount,
-} from '../state/bridgeAmountStores';
-import {
-  bridgeQuoteListStore,
-  getBridgeQuoteList as getBridgeQuoteListSnapshot,
-  setBridgeQuoteList,
-} from '../state/bridgeQuoteListStore';
+import { createBridgeQuoteListStore } from '../state/bridgeQuoteListStore';
 import {
   bridgeQuoteScore,
   getBestBridgeQuote,
   isSameBridgeQuote,
 } from '../utils/bridgeQuote';
 import BigNumber from 'bignumber.js';
-import { bridgeAmountControl } from '../state/bridgeAmountControl';
 import { useBridgeSlippage } from './slippage';
-import { areQuoteAmountsEqual } from '@/screens/SwapBridge/state/quoteAmount';
-import { getQuoteRequestDelay } from '@/screens/SwapBridge/state/swapFormStore';
+import {
+  getQuoteRequestDelay,
+  hasPendingSwapAmountInput,
+} from '@/screens/SwapBridge/state/swapFormStore';
 import { isNaN } from 'lodash';
 import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
 import { useAggregatorsList, useBridgeSupportedChains } from './atom';
@@ -304,19 +301,20 @@ export const useBridge = (
     }
   }, [active, setToToken, toChain, toToken]);
 
-  const amount = useBridgeAmount(state => state.committed);
-  const hasUncommittedInput = useBridgeAmount(
-    state =>
-      state.source === 'input' &&
-      !areQuoteAmountsEqual(state.draft, state.committed),
-  );
-  const isDragging = useBridgeAmount(state => state.isDragging);
-  const isMaxAmount = useBridgeAmount(state => state.isMax);
+  const { store: bridgeAmountStore, control: bridgeAmountControl } =
+    useAmountForm();
+  const amount = useAmountFormValue(state => state.committed);
+  const hasUncommittedInput = useAmountFormValue(hasPendingSwapAmountInput);
+  const isDragging = useAmountFormValue(state => state.isDragging);
+  const isMaxAmount = useAmountFormValue(state => state.isMax);
   const bridgeAmountActions = bridgeAmountStore.getState().actions;
 
   const slippageObj = useBridgeSlippage();
 
   const fetchIdRef = useRef(0);
+  const [inFlightAllowances] = useState(
+    () => new Map<string, Promise<string>>(),
+  );
   const [selectedBridgeQuote, setOriSelectedBridgeQuote] = useState<
     SelectedBridgeQuote | undefined
   >();
@@ -447,7 +445,8 @@ export const useBridge = (
     fromChain,
   ]);
 
-  const setQuotesList = setBridgeQuoteList;
+  const [quoteListStore] = useState(createBridgeQuoteListStore);
+  const setQuotesList = quoteListStore.getState().setList;
 
   const stopExpiredTimer = useCallback(() => {
     if (expiredTimer.current) {
@@ -512,9 +511,9 @@ export const useBridge = (
   const setSelectedBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
       if (quote?.manualClick) {
-        const entry = getBridgeQuoteListSnapshot().find(item =>
-          isSameBridgeQuote(item, quote),
-        );
+        const entry = quoteListStore
+          .getState()
+          .list.find(item => isSameBridgeQuote(item, quote));
         if (entry) {
           manualBridgeQuoteRef.current = {
             quote: entry,
@@ -541,7 +540,7 @@ export const useBridge = (
       }
       setOriSelectedBridgeQuote(quote);
     },
-    [clearExpiredTimer, scheduleQuoteRefresh],
+    [clearExpiredTimer, scheduleQuoteRefresh, quoteListStore],
   );
 
   const setAutoQuoteRefreshPaused = useCallback(
@@ -650,7 +649,7 @@ export const useBridge = (
     [chainInfo.serverId, currentAccount],
   );
 
-  const passGasPrice = useBridgeAmount(state => state.passGasPrice);
+  const passGasPrice = useAmountFormValue(state => state.passGasPrice);
   const isMaxRef = useRef(false);
   const [clickMaxBtnCount, setClickMaxBtnCount] = useState(0);
 
@@ -778,7 +777,12 @@ export const useBridge = (
       passGasPrice: resolved.useGasPrice,
     });
     setClickMaxBtnCount(e => e + 1);
-  }, [bridgeAmountActions, fromToken, resolveBridgeSliderAmount]);
+  }, [
+    bridgeAmountActions,
+    bridgeAmountControl,
+    fromToken,
+    resolveBridgeSliderAmount,
+  ]);
 
   useLayoutEffect(() => {
     if (!active || !tabSelected) {
@@ -907,7 +911,9 @@ export const useBridge = (
 
           setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
 
-          const allowanceRequestCache = new Map<string, Promise<string>>();
+          // Capture pending reads before fetching prices. They can settle while
+          // this round's prices are on the wire; settled reads expire after the round.
+          const allowanceRequestCache = new Map(inFlightAllowances);
 
           /**
            * The approve (allowance) check runs in parallel with the quote
@@ -921,6 +927,7 @@ export const useBridge = (
               amount,
               account: currentAccount,
               allowanceCache: allowanceRequestCache,
+              inFlightAllowances,
             });
 
           const getQUoteV2 = async () =>
@@ -1002,9 +1009,9 @@ export const useBridge = (
           if (currentFetchId === fetchIdRef.current) {
             flushPendingQuoteUpdates(currentFetchId);
 
-            const hasUsableQuote = getBridgeQuoteListSnapshot().some(
-              quote => !quote.loading,
-            );
+            const hasUsableQuote = quoteListStore
+              .getState()
+              .list.some(quote => !quote.loading);
             if (!hasUsableQuote) {
               setSelectedBridgeQuote(undefined);
             }
@@ -1030,6 +1037,10 @@ export const useBridge = (
       amount,
       feeRate,
       slippageObj.slippage,
+      inFlightAllowances,
+      quoteListStore,
+      setQuotesList,
+      bridgeAmountStore,
       flushPendingQuoteUpdates,
       scheduleQuoteUpdates,
     ]);
@@ -1042,6 +1053,7 @@ export const useBridge = (
     }
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
+    inFlightAllowances.clear();
     setQuoteRequestId(fetchIdRef.current);
     setQuotesList([]);
     setSelectedBridgeQuote(undefined);
@@ -1058,6 +1070,7 @@ export const useBridge = (
     feeRate,
     slippageObj.slippage,
     cancelPendingQuoteFlush,
+    inFlightAllowances,
     setQuotesList,
     setSelectedBridgeQuote,
   ]);
@@ -1109,7 +1122,13 @@ export const useBridge = (
     }
     const timer = setTimeout(getQuoteList, delay);
     return () => clearTimeout(timer);
-  }, [active, amount, cancelPendingQuoteFlush, getQuoteList]);
+  }, [
+    active,
+    amount,
+    bridgeAmountStore,
+    cancelPendingQuoteFlush,
+    getQuoteList,
+  ]);
 
   const prevIsDraggingRef = useRef(isDragging);
   const prevAmountRef = useRef(amount);
@@ -1147,7 +1166,7 @@ export const useBridge = (
     }
 
     const runSelection = () => {
-      const quoteList = getBridgeQuoteListSnapshot();
+      const quoteList = quoteListStore.getState().list;
       const selectableQuoteList = bridgeQuoteRequestFinished
         ? quoteList
         : quoteList.filter(quote =>
@@ -1232,10 +1251,11 @@ export const useBridge = (
     };
 
     runSelection();
-    return bridgeQuoteListStore.subscribe(runSelection);
+    return quoteListStore.subscribe(runSelection);
   }, [
     active,
     bridgeQuoteRequestFinished,
+    quoteListStore,
     fromToken,
     amount,
     toToken,
@@ -1484,9 +1504,9 @@ export const useBridge = (
   });
 
   const selectedBridgeQuoteEntry = selectedBridgeQuote
-    ? getBridgeQuoteListSnapshot().find(quote =>
-        isSameBridgeQuote(quote, selectedBridgeQuote),
-      )
+    ? quoteListStore
+        .getState()
+        .list.find(quote => isSameBridgeQuote(quote, selectedBridgeQuote))
     : undefined;
   // A soft (same-amount) refresh marks every row as `loading` again while the
   // current quote stays on screen, so `loading` must not make it undisplayable.
@@ -1527,6 +1547,21 @@ export const useBridge = (
     selectedBridgeQuoteEntry ===
       (manualBridgeQuoteRef.current?.quote ?? selectedBridgeQuote);
 
+  const isDisplayedQuoteCurrent = () => {
+    const form = bridgeAmountStore.getState();
+    return (
+      active &&
+      selectedBridgeQuoteCanSubmit &&
+      fetchIdRef.current === quoteRequestId &&
+      selectedBridgeQuoteRef.current === selectedBridgeQuote &&
+      !!selectedBridgeQuoteEntry &&
+      quoteListStore.getState().list.includes(selectedBridgeQuoteEntry) &&
+      !form.isDragging &&
+      !hasPendingSwapAmountInput(form) &&
+      form.committed === amount
+    );
+  };
+
   return {
     clearExpiredTimer,
 
@@ -1555,11 +1590,13 @@ export const useBridge = (
     quoteRefreshing: !hasUncommittedInput && quoteRefreshing,
     allQuotesLoaded: bridgeQuoteRequestFinished,
     quoteRequestId,
+    quoteListStore,
     setQuotesList,
 
     bestQuoteId,
     selectedBridgeQuote: hasUncommittedInput ? undefined : selectedBridgeQuote,
     selectedBridgeQuoteCanSubmit,
+    isDisplayedQuoteCurrent,
 
     gasLimit,
     gasList,

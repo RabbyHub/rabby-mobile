@@ -1,114 +1,118 @@
+import { jest as clock } from '@jest/globals';
 import { act, renderHook } from '@testing-library/react-native';
+import type { SwapTxHistoryItem } from '@/core/services/transactionHistory';
 import { openapi } from '@/core/request';
 import {
   ensureServiceApiReady,
   isServiceApiReady,
 } from '@/core/serviceApi/createDeferredServiceApi';
-import { getTransactionHistoryRecentPendingSnapshot } from '@/core/serviceApi/transactionHistory';
 import {
-  startSwapPendingPolling,
-  stopSwapPendingPolling,
-  usePollSwapPendingNumber,
+  getTransactionHistoryRecentPendingSnapshot,
+  getTransactionHistoryRecentTxSnapshot,
+} from '@/core/serviceApi/transactionHistory';
+import { swapServiceApi } from '@/core/serviceApi/swap';
+import {
+  useLocalPendingSwap,
+  useMarkSwapHistoryOpened,
+  useSwapHistory,
 } from './history';
 
+let mockAddress = '0x1';
+jest.mock('@/hooks/accountsSwitcher', () => ({
+  useSceneAccountInfo: () => ({
+    finalSceneCurrentAccount: { address: mockAddress },
+  }),
+}));
 jest.mock('@/core/request', () => ({
-  openapi: { getSwapTradeList: jest.fn(async () => ({ history_list: [] })) },
+  openapi: {
+    getSwapTradeList: jest.fn(async () => ({ history_list: [], total_cnt: 0 })),
+  },
 }));
 jest.mock('@/core/serviceApi/createDeferredServiceApi', () => ({
   ensureServiceApiReady: jest.fn(),
-  isServiceApiReady: jest.fn(() => false),
+  isServiceApiReady: jest.fn(),
 }));
 jest.mock('@/core/serviceApi/swap', () => ({
-  swapServiceApi: { getOpenSwapHistoryTs: jest.fn(async () => 1) },
+  swapServiceApi: {
+    getOpenSwapHistoryTs: jest.fn(async () => 1),
+    setOpenSwapHistoryTs: jest.fn(async () => {}),
+  },
 }));
 jest.mock('@/core/serviceApi/transactionHistory', () => ({
   getTransactionHistoryRecentPendingSnapshot: jest.fn(() => null),
+  getTransactionHistoryRecentTxSnapshot: jest.fn(),
 }));
-jest.mock('@/hooks/accountsSwitcher', () => {
-  const account = { address: '0x1' };
-  return { useSceneAccountInfo: () => ({ finalSceneCurrentAccount: account }) };
+
+const readPending = jest.mocked(getTransactionHistoryRecentPendingSnapshot);
+let ready!: () => void;
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  mockAddress = '0x1';
+  jest.mocked(isServiceApiReady).mockReturnValue(false);
+  jest.mocked(ensureServiceApiReady).mockReturnValue(
+    new Promise(resolve => {
+      ready = resolve;
+    }),
+  );
+  readPending.mockReturnValue(null);
+});
+afterEach(() => jest.useRealTimers());
+
+it('reads again when local history becomes ready and ignores the account that left', async () => {
+  const page = renderHook(() => useLocalPendingSwap(true));
+  mockAddress = '0x2';
+  page.rerender(undefined);
+  await act(async () => ready());
+  expect(readPending.mock.calls).toEqual([
+    ['0x1', 'swap'],
+    ['0x2', 'swap'],
+    ['0x2', 'swap'],
+  ]);
 });
 
-const readLocalPending = jest.mocked(
-  getTransactionHistoryRecentPendingSnapshot,
-);
+it('does not read again after leaving before local history is ready', async () => {
+  const page = renderHook(() => useLocalPendingSwap(true));
+  page.unmount();
+  await act(async () => ready());
+  expect(readPending.mock.calls).toEqual([['0x1', 'swap']]);
+});
 
-describe('Swap pending history readiness', () => {
-  let ready: Promise<void>;
-  let markReady: () => void;
-
-  beforeEach(() => {
-    ready = new Promise(resolve => {
-      markReady = resolve;
-    });
-    jest.mocked(isServiceApiReady).mockReturnValue(false);
-    jest.mocked(ensureServiceApiReady).mockReturnValue(ready);
+it('tracks a broadcast through completion locally without polling the remote list', async () => {
+  const page = renderHook(() => {
+    useSwapHistory(false);
+    return useLocalPendingSwap(true);
   });
+  const tx = {
+    address: mockAddress,
+    status: 'pending',
+    chainId: 1,
+    hash: '0x123',
+  } as SwapTxHistoryItem;
+  readPending.mockReturnValue(tx);
+  act(() => page.result.current.refreshLocal());
+  expect(page.result.current.localPendingTxData).toBe(tx);
+  jest
+    .mocked(getTransactionHistoryRecentTxSnapshot)
+    .mockReturnValue({ ...tx, status: 'success' });
+  await act(async () => clock.advanceTimersByTimeAsync(1000));
+  expect(page.result.current.localPendingTxData?.status).toBe('success');
+  await act(async () => clock.advanceTimersByTimeAsync(29_000));
+  expect(getTransactionHistoryRecentTxSnapshot).toHaveBeenCalledTimes(1);
+  expect(openapi.getSwapTradeList).not.toHaveBeenCalled();
+  act(() => page.result.current.clearLocal());
+  expect(page.result.current.localPendingTxData).toBeNull();
+});
 
-  afterEach(() => {
-    stopSwapPendingPolling();
-    jest.clearAllMocks();
+it('keeps the first-visit timestamp used for unread rows when opening history', async () => {
+  const read = jest.mocked(swapServiceApi.getOpenSwapHistoryTs);
+  read.mockResolvedValueOnce(0).mockResolvedValueOnce(123);
+  const page = renderHook(() => {
+    useLocalPendingSwap(true);
+    return useMarkSwapHistoryOpened();
   });
-
-  it('reads local pending history again after the service becomes ready', async () => {
-    startSwapPendingPolling('0x1', 5000);
-    expect(readLocalPending).toHaveBeenCalledTimes(1);
-    expect(openapi.getSwapTradeList).toHaveBeenCalledTimes(1);
-
-    markReady();
-    await ready;
-
-    expect(readLocalPending.mock.calls).toEqual([
-      ['0x1', 'swap'],
-      ['0x1', 'swap'],
-    ]);
-    expect(openapi.getSwapTradeList).toHaveBeenCalledTimes(1);
-  });
-
-  it('skips the readiness read after stopping the poller', async () => {
-    startSwapPendingPolling('0x1', 5000);
-    stopSwapPendingPolling();
-
-    markReady();
-    await ready;
-
-    expect(readLocalPending.mock.calls).toEqual([['0x1', 'swap']]);
-  });
-
-  it('reads only the current account after the service becomes ready', async () => {
-    startSwapPendingPolling('0x1', 5000);
-    startSwapPendingPolling('0x2', 5000);
-
-    markReady();
-    await ready;
-
-    expect(readLocalPending.mock.calls).toEqual([
-      ['0x1', 'swap'],
-      ['0x2', 'swap'],
-      ['0x2', 'swap'],
-    ]);
-  });
-
-  it('keeps polling when the previous Swap page unmounts after focus returns', async () => {
-    jest.useFakeTimers();
-    const usePage = (focused: boolean) =>
-      usePollSwapPendingNumber(5000, focused);
-    const first = renderHook(usePage, { initialProps: true });
-    try {
-      await act(async () => {});
-      first.rerender(false);
-      const second = renderHook(usePage, { initialProps: true });
-      await act(async () => {});
-      first.rerender(true);
-      await act(async () => {});
-      second.unmount();
-
-      const calls = jest.mocked(openapi.getSwapTradeList).mock.calls.length;
-      await act(async () => jest.advanceTimersByTimeAsync(5000));
-      expect(openapi.getSwapTradeList).toHaveBeenCalledTimes(calls + 1);
-    } finally {
-      first.unmount();
-      jest.useRealTimers();
-    }
-  });
+  await act(async () => {});
+  expect(swapServiceApi.setOpenSwapHistoryTs).toHaveBeenCalledWith('0x1');
+  await expect(page.result.current()).resolves.toBe(123);
+  expect(swapServiceApi.setOpenSwapHistoryTs).toHaveBeenCalledTimes(2);
 });

@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useMemoizedFn } from 'ahooks';
-import {
-  getSwapQuoteFetchId,
-  subscribeSwapQuoteLifecycle,
-  swapQuoteStore,
-  type SwapQuoteLifecycleEvent,
-} from '../../Swap/hooks/swapQuoteSession';
+import type { SwapQuoteSession } from '../../Swap/hooks/swapQuoteSession';
 
 const BUILD_DELAY_MS = 500;
 
 export function useSwapQuotePrebuild({
+  session,
   buildKey,
   enabled,
   manual,
@@ -19,6 +15,7 @@ export function useSwapQuotePrebuild({
   onSchedule,
   build,
 }: {
+  session: SwapQuoteSession;
   buildKey: string;
   enabled: boolean;
   manual: boolean;
@@ -44,11 +41,11 @@ export function useSwapQuotePrebuild({
       isPaused() ||
       hasBuildForKey(key) ||
       key !== buildKey ||
-      requestId !== getSwapQuoteFetchId()
+      !session.isCurrent(requestId)
     ) {
       return;
     }
-    if (!manual && !swapQuoteStore.getState().quoteRequestFinished) {
+    if (!manual && !session.store.getState().quoteRequestFinished) {
       earlyBuildStarted.current = true;
     }
     build(key);
@@ -58,7 +55,7 @@ export function useSwapQuotePrebuild({
     if (!enabled || !buildKey || isPaused() || timer.current !== null) {
       return;
     }
-    const { quoteRequestId, quoteRequestFinished } = swapQuoteStore.getState();
+    const { quoteRequestId, quoteRequestFinished } = session.store.getState();
     // Build at most one early automatic quote. At the end, reuse it only
     // when the final winner has the same transaction inputs.
     if (
@@ -74,16 +71,28 @@ export function useSwapQuotePrebuild({
     );
   });
 
-  const onLifecycle = useMemoizedFn((event: SwapQuoteLifecycleEvent) => {
-    if (event.type === 'cycle-start') {
-      cancel();
-      earlyBuildStarted.current = false;
-      onCycleStart();
-    } else if (!manual && event.requestId === getSwapQuoteFetchId()) {
-      schedule();
-    }
+  const resetCycle = useMemoizedFn(() => {
+    cancel();
+    earlyBuildStarted.current = false;
+    onCycleStart();
   });
-  useEffect(() => subscribeSwapQuoteLifecycle(onLifecycle), [onLifecycle]);
+  const scheduleFinal = useMemoizedFn(() => {
+    if (!manual) schedule();
+  });
+  useEffect(
+    () =>
+      session.store.subscribe((next, previous) => {
+        if (next.quoteRequestId !== previous.quoteRequestId) {
+          resetCycle();
+        } else if (
+          next.quoteRequestFinished &&
+          !previous.quoteRequestFinished
+        ) {
+          scheduleFinal();
+        }
+      }),
+    [session, resetCycle, scheduleFinal],
+  );
   useEffect(() => {
     if (!buildKey) {
       earlyBuildStarted.current = false;

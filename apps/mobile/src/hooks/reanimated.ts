@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   cancelAnimation,
   makeMutable,
@@ -9,15 +9,29 @@ import {
 } from 'react-native-reanimated';
 
 type ExtractValueType<T> = T extends SharedValue<infer U> ? U : never;
-export function useValueFromSharedValue<T extends SharedValue<any>>(sv: T) {
+export function useValueFromSharedValue<T extends SharedValue<any>>(
+  sv: T,
+  enabled = true,
+) {
   const [value, setValue] = useState<ExtractValueType<T>>(() => sv.value);
+  const source = enabled ? sv : undefined;
+  const listening = useRef(enabled);
+  useLayoutEffect(() => {
+    listening.current = enabled;
+    return () => {
+      listening.current = false;
+    };
+  }, [enabled]);
+  const publish = useCallback((next: ExtractValueType<T>) => {
+    // A UI-thread callback can already be queued when the screen loses focus.
+    if (listening.current) setValue(next);
+  }, []);
   useAnimatedReaction(
-    () => {
-      return sv.value;
+    () => source?.value,
+    next => {
+      if (source) runOnJS(publish)(next);
     },
-    value => {
-      runOnJS(setValue)(value);
-    },
+    [source, publish],
   );
 
   return value;

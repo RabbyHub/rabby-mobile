@@ -423,6 +423,7 @@ export const SwapTxHistory = ({
       {/* Keep the list mounted while the sheet is closed so its data and
           layout stay warm; only the paged read is gated by visibility. */}
       <HistoryList
+        key={currentAccount?.address?.toLowerCase()}
         onGotoDetail={goToDetail}
         recentShowTime={recentShowTime}
         enabled={visible}

@@ -22,7 +22,7 @@ import { TwpStepApproveModal } from '@/screens/Swap/components/TwoStepApproveMod
 import BigNumber from 'bignumber.js';
 import { QuoteList } from './BridgeQuotes';
 import {
-  getBridgeQuoteListLength,
+  type BridgeQuoteListStore,
   useBridgeQuoteList,
 } from '../state/bridgeQuoteListStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,7 +87,7 @@ import {
   shouldStopBridgeBuildRetry,
 } from '@/core/bridgeSdkReport';
 import { getBridgeToTokenRawAmount } from '../utils/bridgeQuote';
-import { bumpQuoteTransition } from '../state/quoteTransitionControl';
+import { BridgeQuoteTransitionContext } from '../state/quoteTransitionControl';
 import { useMiniSignerEffectPause } from '@/hooks/useMiniSignerEffectPause';
 import {
   hasQuotePollingPauseReason,
@@ -106,10 +106,7 @@ import {
   RootNames,
 } from '@/constant/layout';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
-import {
-  BridgePendingTransactionsController,
-  type BridgePendingTransactionsControllerRef,
-} from './BridgePendingTransactionsController';
+import { BridgeScreenHeaderOptions } from './BridgeHeader';
 
 /** Bridge form snapshot for validation during auth */
 export interface BridgeFormSnapshot {
@@ -325,13 +322,14 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
 type BridgeQuoteListOverlayProps = Omit<
   React.ComponentProps<typeof QuoteList>,
   'list'
-> & { active: boolean };
+> & { active: boolean; store: BridgeQuoteListStore };
 
 const BridgeQuoteListOverlay = React.memo(function BridgeQuoteListOverlay({
   active,
+  store,
   ...props
 }: BridgeQuoteListOverlayProps) {
-  const list = useBridgeQuoteList(active);
+  const list = useBridgeQuoteList(active, store);
   return <QuoteList {...props} list={list} />;
 });
 
@@ -353,8 +351,6 @@ export const BridgeContent = ({
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const { styles } = useTheme2024({ getStyle });
-  const pendingTransactionsRef =
-    useRef<BridgePendingTransactionsControllerRef>(null);
 
   const [twoStepApproveModalVisible, setTwoStepApproveModalVisible] =
     useState(false);
@@ -421,11 +417,13 @@ export const BridgeContent = ({
     quoteRefreshing,
     allQuotesLoaded,
     quoteRequestId,
+    quoteListStore,
     setQuotesList,
 
     bestQuoteId,
     selectedBridgeQuote,
     selectedBridgeQuoteCanSubmit,
+    isDisplayedQuoteCurrent,
 
     setSelectedBridgeQuote,
 
@@ -459,13 +457,14 @@ export const BridgeContent = ({
   } = useBridge(isForMultipleAddress, { active: sceneActive, tabSelected });
 
   // Quote batches publish through the store; length is read at render time.
-  const quoteListLength = getBridgeQuoteListLength();
+  const quoteListLength = quoteListStore.getState().list.length;
   const selectedBridgeQuoteRef = useRef(selectedBridgeQuote);
   selectedBridgeQuoteRef.current = selectedBridgeQuote;
 
   // Single trigger for the quote transition animations: when the displayed best
   // quote switches source, bump a shared token once. Every affected value reacts
   // to it on the UI thread, so they start on the same frame.
+  const quoteTransition = React.useContext(BridgeQuoteTransitionContext);
   const sourceKey = selectedBridgeQuote
     ? `${selectedBridgeQuote.aggregator.id}:${selectedBridgeQuote.bridge_id}`
     : '';
@@ -476,8 +475,8 @@ export const BridgeContent = ({
     if (!prev || !sourceKey || prev === sourceKey || originQuoteLoading) {
       return;
     }
-    bumpQuoteTransition();
-  }, [sourceKey, originQuoteLoading]);
+    quoteTransition?.set(value => value + 1);
+  }, [quoteTransition, sourceKey, originQuoteLoading]);
 
   const isRegressionBridgePairMatched = useMemo(() => {
     const params = route.params;
@@ -689,6 +688,7 @@ export const BridgeContent = ({
   const [fetchingBridgeQuote, setFetchingBridgeQuote] = useState(false);
 
   const gotoBridge = useMemoizedFn(async () => {
+    if (!isDisplayedQuoteCurrent()) return;
     if (
       !inSufficient &&
       fromToken &&
@@ -732,6 +732,7 @@ export const BridgeContent = ({
             }),
           { retries: 1 },
         );
+        if (!isDisplayedQuoteCurrent()) return;
         const addBridgeTxHistoryObj = {
           address: currentAccount?.address!,
           fromChainId: findChainByServerID(fromToken?.chain || '')?.id || 0,
@@ -791,12 +792,9 @@ export const BridgeContent = ({
           },
           addBridgeTxHistoryObj,
         );
-        pendingTransactionsRef.current?.refreshLocal();
         handleAmountChange('');
-        setTimeout(() => {
-          pendingTransactionsRef.current?.refreshRemote();
-        }, 500);
       } catch (error) {
+        if (!isDisplayedQuoteCurrent()) return;
         toast.info((error as any)?.message || String(error));
         setQuotesList(pre =>
           pre?.filter(
@@ -1225,7 +1223,7 @@ export const BridgeContent = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
-    if (!selectedBridgeQuoteCanSubmit) {
+    if (!isDisplayedQuoteCurrent()) {
       return;
     }
 
@@ -1273,6 +1271,7 @@ export const BridgeContent = ({
           }
         }
 
+        if (!isDisplayedQuoteCurrent()) return;
         if (!currentTxs?.length) {
           toast.info('please retry');
           throw new Error('no txs');
@@ -1306,11 +1305,7 @@ export const BridgeContent = ({
 
         prefetchedBridgeTxsKeyRef.current = '';
         mutateTxs(undefined);
-        pendingTransactionsRef.current?.refreshLocal();
         handleAmountChange('');
-        setTimeout(() => {
-          pendingTransactionsRef.current?.refreshRemote();
-        }, 500);
       } catch (error: any) {
         console.log('bridge mini sign error', error);
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
@@ -1327,7 +1322,7 @@ export const BridgeContent = ({
             refresh(e => e + 1);
           }, 10 * 1000);
         } else {
-          await gotoBridge();
+          if (isDisplayedQuoteCurrent()) await gotoBridge();
         }
       } finally {
         setReloadTxRefreshPaused(false);
@@ -1743,12 +1738,11 @@ export const BridgeContent = ({
         {isForMultipleAddress && !disableAccountSwitcherModal && (
           <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
         )}
-        <BridgePendingTransactionsController
-          isForMultipleAddress={isForMultipleAddress}
-          ref={pendingTransactionsRef}
-          disableHeaderRight={disableHeaderRight}
-          enabled={sceneActive}
-        />
+        {!disableHeaderRight && (
+          <BridgeScreenHeaderOptions
+            isForMultipleAddress={isForMultipleAddress}
+          />
+        )}
         <KeyboardAwareScrollView
           style={styles.container}
           contentContainerStyle={{
@@ -1948,6 +1942,7 @@ export const BridgeContent = ({
 
         {fromToken && toToken && Number(amount) > 0 ? (
           <BridgeQuoteListOverlay
+            store={quoteListStore}
             active={sceneActive && quoteVisible}
             loading={quoteDisplayLoading}
             visible={quoteVisible}

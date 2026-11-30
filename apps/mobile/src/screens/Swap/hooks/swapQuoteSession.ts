@@ -1,8 +1,12 @@
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 
-import { zCreate } from '@/core/utils/reexports';
+import { createStore } from 'zustand/vanilla';
 import { useScopedActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
+import {
+  hasPendingSwapAmountInput,
+  type SwapFormStore,
+} from '@/screens/SwapBridge/state/swapFormStore';
 import type { QuoteProvider, TDexQuoteData } from './quote';
 import {
   canDisplaySwapProviderBeforeAllQuotesLoaded,
@@ -11,10 +15,8 @@ import {
   getBestSwapQuote,
   getSwapProviderScore,
 } from './quoteSelection';
-import { clearQuoteRefreshSession } from './quoteRefreshScheduler';
+import { getQuotePollingResumeDelay } from '@/utils/quotePolling';
 import { mergeSwapQuoteBatch } from './quoteResultBatch';
-import { useSwapForm } from '@/screens/SwapBridge/state/swapFormStores';
-import { hasPendingSwapAmountInput } from '@/screens/SwapBridge/state/swapFormStore';
 
 export type SwapQuoteStoreState = {
   quoteList: TDexQuoteData[];
@@ -24,70 +26,8 @@ export type SwapQuoteStoreState = {
   quoteRequestId: number;
   activeProvider?: QuoteProvider;
   bestQuoteDex: string;
+  countdown: { startedAt: number; deadline: number } | null;
 };
-
-export const swapQuoteStore = zCreate<SwapQuoteStoreState>(() => ({
-  quoteList: [],
-  quoteLoading: false,
-  quoteRequestFinished: true,
-  quoteRequestId: 0,
-  activeProvider: undefined,
-  bestQuoteDex: '',
-}));
-
-export type SwapQuoteLifecycleEvent =
-  | { type: 'cycle-start'; requestId: number }
-  | { type: 'cycle-finished'; requestId: number };
-
-type SwapQuoteLifecycleListener = (event: SwapQuoteLifecycleEvent) => void;
-
-const lifecycleListeners = new Set<SwapQuoteLifecycleListener>();
-
-const tokenRefreshListeners = new Set<() => void>();
-
-/**
- * Non-render trigger for "refresh the pay/receive token snapshot". Subscribing
- * with a React state atom made every quote cycle re-render the swap screen.
- */
-export function requestSwapTokenRefresh() {
-  tokenRefreshListeners.forEach(listener => {
-    try {
-      listener();
-    } catch (error) {
-      console.error('swap token refresh listener failed', error);
-    }
-  });
-}
-
-export function subscribeSwapTokenRefresh(listener: () => void) {
-  tokenRefreshListeners.add(listener);
-  return () => {
-    tokenRefreshListeners.delete(listener);
-  };
-}
-
-/**
- * Non-render subscription for orchestration (for example the swap tx prebuild
- * tracker). Rendering consumers use the selectors below instead.
- */
-export function subscribeSwapQuoteLifecycle(
-  listener: SwapQuoteLifecycleListener,
-) {
-  lifecycleListeners.add(listener);
-  return () => {
-    lifecycleListeners.delete(listener);
-  };
-}
-
-function emitLifecycle(event: SwapQuoteLifecycleEvent) {
-  lifecycleListeners.forEach(listener => {
-    try {
-      listener(event);
-    } catch (error) {
-      console.error('swap-quote lifecycle listener failed', error);
-    }
-  });
-}
 
 type SwapQuoteSelectionContext = {
   canUpdateActiveProvider: boolean;
@@ -97,380 +37,259 @@ type SwapQuoteSelectionContext = {
   inSufficient: boolean;
 };
 
-let selectionContext: SwapQuoteSelectionContext = {
-  canUpdateActiveProvider: false,
-  payAmount: '',
-  inSufficient: false,
-};
+const REFRESH_INTERVAL = 20_000;
 
-let fetchId = 0;
-let activeSessionOwner: object | null = null;
-let pendingQuoteUpdates = new Map<string, TDexQuoteData>();
-let flushFrame: number | null = null;
-let quoteRefreshEnabled = false;
-let scheduleRefresh: (() => void) | null = null;
-type SwapQuoteFetchRunner = (requestId: number) => Promise<void>;
+export function createSwapQuoteSession(onRefresh: () => void) {
+  const store = createStore<SwapQuoteStoreState>()(() => ({
+    quoteList: [],
+    quoteLoading: false,
+    quoteRequestFinished: true,
+    quoteRequestId: 0,
+    bestQuoteDex: '',
+    countdown: null,
+  }));
+  let selectionContext: SwapQuoteSelectionContext = {
+    canUpdateActiveProvider: false,
+    payAmount: '',
+    inSufficient: false,
+  };
+  let requestTimer: ReturnType<typeof setTimeout> | undefined;
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  let flushFrame: number | undefined;
+  let paused = false;
+  const pending = new Map<string, TDexQuoteData>();
+  const isCurrent = (id: number) => id === store.getState().quoteRequestId;
 
-let pendingRequestTimer: ReturnType<typeof setTimeout> | null = null;
-
-/**
- * Module-owned debounce for the quote request. A React debounce hook would keep
- * loading state inside the swap screen and re-render it on every refresh.
- */
-export function scheduleSwapQuoteRequest(
-  requestId: number,
-  scheduleNextRefresh: () => void,
-  request: SwapQuoteFetchRunner,
-  delay: number,
-) {
-  scheduleRefresh = scheduleNextRefresh;
-  if (pendingRequestTimer !== null) {
-    clearTimeout(pendingRequestTimer);
+  function clearRefresh() {
+    clearTimeout(refreshTimer);
+    if (store.getState().countdown) store.setState({ countdown: null });
   }
-  const run = () => {
-    pendingRequestTimer = null;
-    if (requestId !== fetchId) {
+
+  function fireRefresh() {
+    if (paused || !store.getState().countdown) return;
+    clearRefresh();
+    onRefresh();
+  }
+
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    const startedAt = Date.now();
+    store.setState({
+      countdown: { startedAt, deadline: startedAt + REFRESH_INTERVAL },
+    });
+    if (!paused) refreshTimer = setTimeout(fireRefresh, REFRESH_INTERVAL);
+  }
+
+  function setRefreshPaused(next: boolean) {
+    if (paused === next) return;
+    paused = next;
+    clearTimeout(refreshTimer);
+    const delay = getQuotePollingResumeDelay({
+      deadline: store.getState().countdown?.deadline,
+    });
+    if (paused || delay === null) return;
+    if (delay === 0) fireRefresh();
+    else refreshTimer = setTimeout(fireRefresh, delay);
+  }
+
+  function hasCurrentRow(provider: QuoteProvider) {
+    return store
+      .getState()
+      .quoteList.some(
+        row =>
+          !row.loading &&
+          row.name === provider.name &&
+          row.data === provider.quote &&
+          row.preExecResult === provider.preExecResult,
+      );
+  }
+
+  function setProvider(next: React.SetStateAction<QuoteProvider | undefined>) {
+    const provider =
+      typeof next === 'function' ? next(store.getState().activeProvider) : next;
+    if (provider && !hasCurrentRow(provider)) return;
+    store.setState({ activeProvider: provider });
+    if (provider) scheduleRefresh();
+    else clearRefresh();
+  }
+
+  function recomputeSelectedProvider() {
+    const context = selectionContext;
+    if (!context.canUpdateActiveProvider || !context.receiveToken?.id) {
       return;
     }
-    request(requestId).catch(error => {
-      console.error('swap quote request failed', error);
-      finishSwapQuoteCycle(requestId);
+    const receiveToken = context.receiveToken;
+
+    const state = store.getState();
+    const selectableQuoteList = state.quoteRequestFinished
+      ? state.quoteList
+      : state.quoteList.filter(quote =>
+          canDisplaySwapQuoteBeforeAllQuotesLoaded({
+            quote,
+            payToken: context.payToken,
+            payAmount: context.payAmount,
+            receiveToken,
+          }),
+        );
+
+    const best = getBestSwapQuote({
+      quoteList: selectableQuoteList,
+      receiveToken,
+      inSufficient: context.inSufficient,
     });
-  };
-  if (delay > 0) {
-    pendingRequestTimer = setTimeout(run, delay);
-  } else {
-    run();
-  }
-}
 
-export function cancelSwapQuoteRequest() {
-  scheduleRefresh = null;
-  if (pendingRequestTimer !== null) {
-    clearTimeout(pendingRequestTimer);
-    pendingRequestTimer = null;
-  }
-}
-
-export function isSwapQuoteRefreshEnabled() {
-  return quoteRefreshEnabled;
-}
-
-export function claimSwapQuoteSession(owner: object) {
-  activeSessionOwner = owner;
-  return () => {
-    if (activeSessionOwner === owner) {
-      activeSessionOwner = null;
-      clearQuoteRefreshSession();
-      cancelSwapQuotePendingWork();
-      swapQuoteStore.setState({ quoteList: [] });
-    }
-  };
-}
-
-function requestRefreshScheduling() {
-  clearQuoteRefreshSession();
-  if (quoteRefreshEnabled) {
-    scheduleRefresh?.();
-  }
-}
-
-export function applySwapQuoteProvider(
-  next:
-    | QuoteProvider
-    | undefined
-    | ((prev: QuoteProvider | undefined) => QuoteProvider | undefined),
-) {
-  const prev = swapQuoteStore.getState().activeProvider;
-  const resolved = typeof next === 'function' ? next(prev) : next;
-  quoteRefreshEnabled = !!resolved;
-  swapQuoteStore.setState({ activeProvider: resolved });
-  requestRefreshScheduling();
-}
-
-function recomputeSelectedProvider() {
-  const context = selectionContext;
-  if (!context.canUpdateActiveProvider || !context.receiveToken?.id) {
-    return;
-  }
-  const receiveToken = context.receiveToken;
-
-  const state = swapQuoteStore.getState();
-  const selectableQuoteList = state.quoteRequestFinished
-    ? state.quoteList
-    : state.quoteList.filter(quote =>
-        canDisplaySwapQuoteBeforeAllQuotesLoaded({
-          quote,
-          payToken: context.payToken,
-          payAmount: context.payAmount,
-          receiveToken,
-        }),
-      );
-
-  const best = getBestSwapQuote({
-    quoteList: selectableQuoteList,
-    receiveToken,
-    inSufficient: context.inSufficient,
-  });
-
-  if (!best) {
-    return;
-  }
-
-  const updates: Partial<SwapQuoteStoreState> = {};
-  if (state.quoteLoading) {
-    updates.quoteLoading = false;
-  }
-  if (state.bestQuoteDex !== best.quote.name) {
-    updates.bestQuoteDex = best.quote.name;
-  }
-
-  const currentProvider = state.activeProvider;
-  const currentProviderScore = currentProvider
-    ? getSwapProviderScore({
-        provider: currentProvider,
-        receiveToken,
-        inSufficient: context.inSufficient,
-      })
-    : null;
-  const currentProviderLoaded =
-    !!currentProvider &&
-    state.quoteList.some(
-      quote => !quote.loading && quote.name === currentProvider.name,
-    );
-
-  if (currentProviderLoaded && currentProvider.manualClick) {
-    const canDisplayCurrentProvider =
-      state.quoteRequestFinished ||
-      canDisplaySwapProviderBeforeAllQuotesLoaded({
-        provider: currentProvider!,
-        payToken: context.payToken,
-        payAmount: context.payAmount,
-        receiveToken,
-      });
-
-    if (canDisplayCurrentProvider) {
-      if (Object.keys(updates).length) {
-        swapQuoteStore.setState(updates);
+    if (!best) {
+      // A manually chosen quote with a failed gas estimate can still be valid.
+      // It remains selectable only while its actual row belongs to this round.
+      if (state.activeProvider && !hasCurrentRow(state.activeProvider)) {
+        setProvider(undefined);
       }
       return;
     }
-  }
 
-  if (
-    currentProviderLoaded &&
-    currentProviderScore &&
-    !best.score.gt(currentProviderScore)
-  ) {
-    if (Object.keys(updates).length) {
-      swapQuoteStore.setState(updates);
+    const updates: Partial<SwapQuoteStoreState> = {};
+    if (state.quoteLoading) {
+      updates.quoteLoading = false;
     }
-    return;
-  }
-
-  const nextProvider = createSwapQuoteProvider({
-    quote: best.quote,
-    receiveToken,
-  });
-
-  // Quotes refresh in batches; rebuilding an identical provider object would
-  // re-render every consumer for a value that did not change. Only publish when
-  // the visible quote data actually moved.
-  if (
-    currentProvider &&
-    currentProvider.name === nextProvider.name &&
-    currentProvider.actualReceiveAmount === nextProvider.actualReceiveAmount &&
-    currentProvider.gasUsd === nextProvider.gasUsd &&
-    currentProvider.shouldApproveToken === nextProvider.shouldApproveToken &&
-    currentProvider.shouldTwoStepApprove ===
-      nextProvider.shouldTwoStepApprove &&
-    currentProvider.preExecResult?.gasPrice ===
-      nextProvider.preExecResult?.gasPrice
-  ) {
-    if (Object.keys(updates).length) {
-      swapQuoteStore.setState(updates);
+    if (state.bestQuoteDex !== best.quote.name) {
+      updates.bestQuoteDex = best.quote.name;
     }
-    return;
+
+    const currentProvider = state.activeProvider;
+    const currentProviderScore = currentProvider
+      ? getSwapProviderScore({
+          provider: currentProvider,
+          receiveToken,
+          inSufficient: context.inSufficient,
+        })
+      : null;
+    const currentEntry = currentProvider && hasCurrentRow(currentProvider);
+    const keepCurrent =
+      currentProvider &&
+      currentEntry &&
+      ((currentProvider.manualClick &&
+        (state.quoteRequestFinished ||
+          canDisplaySwapProviderBeforeAllQuotesLoaded({
+            provider: currentProvider,
+            payToken: context.payToken,
+            payAmount: context.payAmount,
+            receiveToken,
+          }))) ||
+        (currentProviderScore && !best.score.gt(currentProviderScore)));
+    if (keepCurrent) {
+      if (Object.keys(updates).length) store.setState(updates);
+      return;
+    }
+    store.setState({
+      ...updates,
+      activeProvider: createSwapQuoteProvider({
+        quote: best.quote,
+        receiveToken,
+      }),
+    });
+    scheduleRefresh();
   }
 
-  quoteRefreshEnabled = true;
-  swapQuoteStore.setState({ ...updates, activeProvider: nextProvider });
-  requestRefreshScheduling();
+  function flush(id: number) {
+    if (!isCurrent(id)) return;
+    if (flushFrame !== undefined) cancelAnimationFrame(flushFrame);
+    flushFrame = undefined;
+    if (!pending.size) return;
+    const updates = Array.from(pending.values());
+    pending.clear();
+    store.setState(state => ({
+      quoteList: mergeSwapQuoteBatch(state.quoteList, updates),
+    }));
+    recomputeSelectedProvider();
+  }
+
+  function pushQuote(id: number, quote: TDexQuoteData) {
+    if (!isCurrent(id)) return;
+    pending.set(quote.name, quote);
+    if (flushFrame === undefined) {
+      flushFrame = requestAnimationFrame(() => flush(id));
+    }
+  }
+
+  function beginCycle(willRequest: boolean) {
+    clearTimeout(requestTimer);
+    clearTimeout(refreshTimer);
+    if (flushFrame !== undefined) cancelAnimationFrame(flushFrame);
+    flushFrame = undefined;
+    pending.clear();
+    const id = store.getState().quoteRequestId + 1;
+    store.setState({
+      quoteRequestId: id,
+      quoteList: [],
+      quoteLoading: willRequest,
+      quoteRequestFinished: !willRequest,
+      bestQuoteDex: '',
+      activeProvider: undefined,
+      countdown: null,
+    });
+    return id;
+  }
+
+  function finishCycle(id: number) {
+    if (!isCurrent(id)) return;
+    flush(id);
+    if (!isCurrent(id)) return;
+    store.setState({ quoteRequestFinished: true, quoteLoading: false });
+    recomputeSelectedProvider();
+  }
+
+  function scheduleRequest(
+    id: number,
+    request: (id: number) => Promise<void>,
+    delay: number,
+  ) {
+    clearTimeout(requestTimer);
+    const run = () => {
+      if (!isCurrent(id)) return;
+      request(id).catch(error => {
+        console.error('swap quote request failed', error);
+        finishCycle(id);
+      });
+    };
+    if (delay > 0) requestTimer = setTimeout(run, delay);
+    else run();
+  }
+
+  return {
+    store,
+    getQuoteListLength: () => store.getState().quoteList.length,
+    isCurrent,
+    beginCycle,
+    finishCycle,
+    scheduleRequest,
+    pushQuote,
+    clearRefresh,
+    setRefreshPaused,
+    setProvider,
+    setSelectionContext(context: SwapQuoteSelectionContext) {
+      selectionContext = context;
+      recomputeSelectedProvider();
+    },
+  };
 }
 
-/**
- * Called from the swap hook whenever the quote inputs change. Kept as a plain
- * function so the selection logic does not need a React effect on the quote
- * list.
- */
-export function setSwapQuoteSelectionContext(
-  context: SwapQuoteSelectionContext,
+export type SwapQuoteSession = ReturnType<typeof createSwapQuoteSession>;
+
+export function useSwapQuoteList(
+  active: boolean,
+  formStore: SwapFormStore,
+  quoteStore: SwapQuoteSession['store'],
 ) {
-  selectionContext = context;
-  recomputeSelectedProvider();
-}
-
-function cancelPendingQuoteFlush() {
-  if (flushFrame !== null) {
-    cancelAnimationFrame(flushFrame);
-    flushFrame = null;
-  }
-  pendingQuoteUpdates.clear();
-}
-
-function flushPendingQuoteUpdates(id: number) {
-  flushFrame = null;
-  if (id !== fetchId) {
-    pendingQuoteUpdates.clear();
-    return;
-  }
-
-  const updates = Array.from(pendingQuoteUpdates.values());
-  pendingQuoteUpdates.clear();
-  if (!updates.length) {
-    return;
-  }
-
-  swapQuoteStore.setState(state => ({
-    quoteList: mergeSwapQuoteBatch(state.quoteList, updates),
-  }));
-  recomputeSelectedProvider();
-}
-
-function schedulePendingQuoteFlush(id: number) {
-  if (flushFrame !== null) {
-    return;
-  }
-  flushFrame = requestAnimationFrame(() => {
-    flushPendingQuoteUpdates(id);
-  });
-}
-
-export function getSwapQuoteFetchId() {
-  return fetchId;
-}
-
-export function getSwapQuoteListLength() {
-  return swapQuoteStore.getState().quoteList.length;
-}
-
-export function beginSwapQuoteCycle(willRequest: boolean) {
-  fetchId += 1;
-  const requestId = fetchId;
-  cancelPendingQuoteFlush();
-  cancelSwapQuoteRequest();
-  quoteRefreshEnabled = false;
-  clearQuoteRefreshSession();
-  swapQuoteStore.setState({
-    quoteList: [],
-    quoteRequestId: requestId,
-    quoteRequestFinished: !willRequest,
-    quoteLoading: willRequest,
-    activeProvider: undefined,
-    bestQuoteDex: '',
-  });
-
-  emitLifecycle({ type: 'cycle-start', requestId });
-  return requestId;
-}
-
-export function pushSwapQuoteUpdate(id: number, quote: TDexQuoteData) {
-  if (id !== fetchId) {
-    return;
-  }
-  pendingQuoteUpdates.set(quote.name, quote);
-  schedulePendingQuoteFlush(id);
-}
-
-export function finishSwapQuoteCycle(id: number) {
-  if (id !== fetchId) {
-    return;
-  }
-  flushPendingQuoteUpdates(id);
-  if (id !== fetchId) {
-    return;
-  }
-  swapQuoteStore.setState({
-    quoteRequestFinished: true,
-    quoteLoading: false,
-  });
-  emitLifecycle({ type: 'cycle-finished', requestId: id });
-  recomputeSelectedProvider();
-}
-
-export function markSwapQuoteCycleIdle(id: number) {
-  if (id !== fetchId) {
-    return;
-  }
-  swapQuoteStore.setState({
-    quoteRequestFinished: true,
-    quoteLoading: false,
-  });
-  emitLifecycle({ type: 'cycle-finished', requestId: id });
-}
-
-export function cancelSwapQuotePendingWork() {
-  fetchId += 1;
-  cancelPendingQuoteFlush();
-  cancelSwapQuoteRequest();
-}
-
-export function clearSwapQuoteSession() {
-  fetchId += 1;
-  cancelPendingQuoteFlush();
-  cancelSwapQuoteRequest();
-  quoteRefreshEnabled = false;
-  clearQuoteRefreshSession();
-  swapQuoteStore.setState({
-    quoteList: [],
-    quoteLoading: false,
-    quoteRequestFinished: true,
-    activeProvider: undefined,
-    bestQuoteDex: '',
-  });
-}
-
-/** Input change (amount/token/slippage): stale quotes are dropped, the cycle
- * effect below decides when the next request starts. */
-export function clearSwapQuoteList() {
-  swapQuoteStore.setState({ quoteList: [] });
-}
-
-export function useSwapQuoteActiveProvider(active: boolean) {
-  return useScopedActivityStore(
+  const pendingInput = useScopedActivityStore(
     active,
-    swapQuoteStore,
-    state => state.activeProvider,
+    formStore,
+    hasPendingSwapAmountInput,
     Object.is,
-    { storeLabel: 'swap-quote-active-provider' },
+    { storeLabel: 'swap-quote-input' },
   );
-}
-
-export function useSwapQuoteBestDex(active: boolean) {
-  return useScopedActivityStore(
-    active,
-    swapQuoteStore,
-    state => state.bestQuoteDex,
-    Object.is,
-    { storeLabel: 'swap-quote-best-dex' },
-  );
-}
-
-export function useSwapQuoteLoading(active: boolean) {
-  return useScopedActivityStore(
-    active,
-    swapQuoteStore,
-    state => state.quoteLoading,
-    Object.is,
-    { storeLabel: 'swap-quote-loading' },
-  );
-}
-
-export function useSwapQuoteList(active: boolean) {
-  const pendingInput = useSwapForm(hasPendingSwapAmountInput);
   const list = useScopedActivityStore(
     active,
-    swapQuoteStore,
+    quoteStore,
     state => state.quoteList,
     Object.is,
     { storeLabel: 'swap-quote-list' },

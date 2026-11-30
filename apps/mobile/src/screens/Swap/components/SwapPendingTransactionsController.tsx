@@ -7,11 +7,10 @@ import React, {
 } from 'react';
 import { SwapHeader } from './Header';
 import { PendingTxItem } from './PendingTxItem';
-import { usePollSwapPendingNumber } from '../hooks';
+import { useLocalPendingSwap } from '../hooks';
 
 export type SwapPendingTransactionsControllerRef = {
   refreshLocal: () => void;
-  refreshRemote: () => void;
 };
 
 type SwapPendingTransactionsControllerProps = {
@@ -37,33 +36,12 @@ export const SwapPendingTransactionsController = forwardRef<
     ref,
   ) => {
     const { setNavigationOptions } = useSafeSetNavigationOptions();
-    const {
-      runAsync: runFetchPendingCount,
-      localPendingTxData,
-      clearLocalPendingTxData,
-      runFetchLocalPendingTx,
-      clearSwapHistoryRedDot,
-    } = usePollSwapPendingNumber(5000, enabled);
-
-    useImperativeHandle(
-      ref,
-      () => ({
-        refreshLocal: runFetchLocalPendingTx,
-        refreshRemote: () => {
-          runFetchPendingCount();
-        },
-      }),
-      [runFetchLocalPendingTx, runFetchPendingCount],
-    );
-
+    const { localPendingTxData, clearLocal, refreshLocal } =
+      useLocalPendingSwap(enabled);
+    useImperativeHandle(ref, () => ({ refreshLocal }), [refreshLocal]);
     const headerRight = useCallback(
-      () => (
-        <SwapHeader
-          isForMultipleAddress={isForMultipleAddress}
-          clearSwapHistoryRedDot={clearSwapHistoryRedDot}
-        />
-      ),
-      [clearSwapHistoryRedDot, isForMultipleAddress],
+      () => <SwapHeader isForMultipleAddress={isForMultipleAddress} />,
+      [isForMultipleAddress],
     );
 
     useEffect(() => {
@@ -91,7 +69,7 @@ export const SwapPendingTransactionsController = forwardRef<
         type="swap"
         isForMultipleAddress={isForMultipleAddress}
         data={localPendingTxData}
-        clearLocalPendingTxData={clearLocalPendingTxData}
+        clearLocalPendingTxData={clearLocal}
       />
     );
   },

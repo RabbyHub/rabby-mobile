@@ -1,3 +1,5 @@
+import { jest as jestTimers } from '@jest/globals';
+import { AmountFormProvider, createAmountForm } from './state/amountForm';
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
 import { AutoShrinkAmountTextInput } from '@/components/AutoShrinkAmountTextInput';
@@ -6,7 +8,8 @@ import { SliderBubblePortal } from '../Swap/components/Slider';
 import { SwapTokenItem } from '../Swap/components/Token';
 import BridgeToken from '../Bridge/components/BridgeToken';
 import { BridgeAmountCard } from '../Bridge/components/BridgeAmountCard';
-import { bridgeAmountStore } from '../Bridge/state/bridgeAmountStores';
+import { SwapAmountCard } from '../Swap/components/SwapAmountCard';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 
 let mockSliderMounts = 0;
 let mockSliderUnmounts = 0;
@@ -77,25 +80,104 @@ beforeEach(() => {
   mockSliderUnmounts = 0;
 });
 
+it.each(['swap', 'bridge'] as const)(
+  '%s freezes the background card and catches up to the current thumb on focus',
+  async scene => {
+    jest.useFakeTimers();
+    const form = createAmountForm();
+    const { control } = form;
+    const commits = jest.fn();
+    const card = (active: boolean, pageForm = form, onRender = commits) => (
+      <StoreActivityBoundary active={active} label="amount-card">
+        <AmountFormProvider value={pageForm}>
+          <React.Profiler id="amount" onRender={onRender}>
+            {scene === 'swap' ? (
+              <SwapAmountCard
+                sceneActive={active}
+                chainId="eth"
+                onTokenChange={jest.fn()}
+                onValueChange={jest.fn()}
+                resolveSliderAmount={() => null}
+              />
+            ) : (
+              <BridgeAmountCard
+                sceneActive={active}
+                account={null}
+                handleMax={jest.fn()}
+                onChangeChain={jest.fn()}
+                onChangeToken={jest.fn()}
+                onInputChange={jest.fn()}
+                resolveSliderAmount={() => null}
+              />
+            )}
+          </React.Profiler>
+        </AmountFormProvider>
+      </StoreActivityBoundary>
+    );
+    const flush = () =>
+      act(async () => jestTimers.advanceTimersByTimeAsync(50));
+    try {
+      control.value = 0;
+      const ui = render(card(true));
+      await flush();
+      ui.rerender(card(false));
+      await flush();
+      const otherForm = createAmountForm();
+      const other = render(card(true, otherForm, jest.fn()));
+      commits.mockClear();
+      for (let percentage = 4; percentage <= 96; percentage += 4) {
+        act(() => {
+          otherForm.control.value = percentage;
+        });
+        await flush();
+        expect(other.UNSAFE_getByType(GestureSlider).props.value).toBe(
+          percentage,
+        );
+      }
+      expect(commits).not.toHaveBeenCalled();
+      other.unmount();
+      for (const percentage of [12, 43, 82]) {
+        act(() => {
+          control.value = percentage;
+        });
+        await flush();
+      }
+      expect(commits).not.toHaveBeenCalled();
+      expect(ui.UNSAFE_getByType(GestureSlider).props.value).toBe(0);
+      ui.rerender(card(true));
+      await flush();
+      expect(ui.UNSAFE_getByType(GestureSlider).props.value).toBe(82);
+      ui.unmount();
+    } finally {
+      control.value = 0;
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  },
+);
+
 it('discards a late Bridge slider release after the amount is cleared', () => {
+  const form = createAmountForm();
   const ui = render(
-    <BridgeAmountCard
-      account={null}
-      handleMax={jest.fn()}
-      onChangeToken={jest.fn()}
-      onChangeChain={jest.fn()}
-      onInputChange={jest.fn()}
-      resolveSliderAmount={() => null}
-    />,
+    <AmountFormProvider value={form}>
+      <BridgeAmountCard
+        account={null}
+        handleMax={jest.fn()}
+        onChangeToken={jest.fn()}
+        onChangeChain={jest.fn()}
+        onInputChange={jest.fn()}
+        resolveSliderAmount={() => null}
+      />
+    </AmountFormProvider>,
   );
   const slider = ui.UNSAFE_getByType(GestureSlider);
   act(() => slider.props.onSlidingStart());
-  expect(bridgeAmountStore.getState().isDragging).toBe(true);
+  expect(form.store.getState().isDragging).toBe(true);
   act(() => {
-    bridgeAmountStore.getState().actions.resetAmount();
+    form.store.getState().actions.resetAmount();
     slider.props.onSlidingComplete(50);
   });
-  expect(bridgeAmountStore.getState()).toMatchObject({
+  expect(form.store.getState()).toMatchObject({
     draft: '',
     committed: '',
     pendingSlider: null,

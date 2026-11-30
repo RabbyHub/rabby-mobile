@@ -2,7 +2,6 @@ import { createStore } from 'zustand/vanilla';
 
 import type { PendingSliderGesture } from '@/screens/Swap/hooks/pendingSlider';
 import { areQuoteAmountsEqual } from './quoteAmount';
-import { swapAmountControl } from './swapAmountControl';
 
 export type SwapAmountSource = 'slider' | 'input' | 'external';
 
@@ -59,9 +58,9 @@ export function getQuoteRequestDelay(
     : delay;
 }
 
-export function createSwapFormStore(
-  control: { value: number } = swapAmountControl,
-) {
+export type SwapFormStore = ReturnType<typeof createSwapFormStore>;
+
+export function createSwapFormStore(control: { value: number }) {
   let commitTimer: ReturnType<typeof setTimeout> | null = null;
   const clearCommitTimer = () => {
     if (commitTimer) {

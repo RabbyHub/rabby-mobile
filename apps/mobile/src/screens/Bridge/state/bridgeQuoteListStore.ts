@@ -3,35 +3,33 @@ import { createStore } from 'zustand/vanilla';
 import { useScopedActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import type { SelectedBridgeQuote } from '../types';
 
-export type BridgeQuoteListState = {
+type BridgeQuoteListState = {
   list: SelectedBridgeQuote[];
+  setList: (
+    update:
+      | SelectedBridgeQuote[]
+      | ((list: SelectedBridgeQuote[]) => SelectedBridgeQuote[]),
+  ) => void;
 };
 
-export const bridgeQuoteListStore = createStore<BridgeQuoteListState>()(() => ({
-  list: [],
-}));
-
-export function setBridgeQuoteList(
-  updater:
-    | SelectedBridgeQuote[]
-    | ((prev: SelectedBridgeQuote[]) => SelectedBridgeQuote[]),
-) {
-  bridgeQuoteListStore.setState(state => ({
-    list: typeof updater === 'function' ? updater(state.list) : updater,
+export const createBridgeQuoteListStore = () =>
+  createStore<BridgeQuoteListState>()(set => ({
+    list: [],
+    setList: update =>
+      set(state => ({
+        list: typeof update === 'function' ? update(state.list) : update,
+      })),
   }));
-}
 
-export const getBridgeQuoteList = () => bridgeQuoteListStore.getState().list;
+export type BridgeQuoteListStore = ReturnType<
+  typeof createBridgeQuoteListStore
+>;
 
-export const getBridgeQuoteListLength = () =>
-  bridgeQuoteListStore.getState().list.length;
-
-export function useBridgeQuoteList(active: boolean) {
-  return useScopedActivityStore(
-    active,
-    bridgeQuoteListStore,
-    state => state.list,
-    Object.is,
-    { storeLabel: 'bridge-quote-list' },
-  );
+export function useBridgeQuoteList(
+  active: boolean,
+  store: BridgeQuoteListStore,
+) {
+  return useScopedActivityStore(active, store, state => state.list, Object.is, {
+    storeLabel: 'bridge-quote-list',
+  });
 }

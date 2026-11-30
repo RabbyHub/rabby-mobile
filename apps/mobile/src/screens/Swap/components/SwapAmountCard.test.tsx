@@ -1,13 +1,15 @@
+import {
+  AmountFormProvider,
+  createAmountForm,
+} from '@/screens/SwapBridge/state/amountForm';
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 
-import { swapAmountControl } from '@/screens/SwapBridge/state/swapAmountControl';
 import {
   resolveSliderAmount,
   tokenAmountBn,
 } from '@/screens/SwapBridge/state/swapFormMath';
-import { swapFormStore } from '@/screens/SwapBridge/state/swapFormStores';
 import { SwapAmountCard } from './SwapAmountCard';
 import { SwapTokenItem } from './Token';
 
@@ -42,25 +44,29 @@ const fundedToken = {
   amount: 10,
   raw_amount_hex_str: '0x8ac7230489e80000',
 };
+const form = createAmountForm();
+const { store: swapFormStore, control: swapAmountControl } = form;
 const { actions } = swapFormStore.getState();
 
 function card(token: TokenItem, balanceLoaded = true) {
   return (
-    <SwapAmountCard
-      token={token}
-      chainId={token.chain}
-      onTokenChange={jest.fn()}
-      onValueChange={jest.fn()}
-      resolveSliderAmount={value =>
-        !balanceLoaded
-          ? null
-          : resolveSliderAmount({
-              balance: tokenAmountBn(token),
-              value,
-              isGasToken: false,
-            })
-      }
-    />
+    <AmountFormProvider value={form}>
+      <SwapAmountCard
+        token={token}
+        chainId={token.chain}
+        onTokenChange={jest.fn()}
+        onValueChange={jest.fn()}
+        resolveSliderAmount={value =>
+          !balanceLoaded
+            ? null
+            : resolveSliderAmount({
+                balance: tokenAmountBn(token),
+                value,
+                isGasToken: false,
+              })
+        }
+      />
+    </AmountFormProvider>
   );
 }
 

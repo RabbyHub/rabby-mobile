@@ -16,6 +16,7 @@ import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { RootNames } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
 import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
+import { AmountFormProvider, createAmountForm } from './state/amountForm';
 import {
   type GetNestedScreenRouteProp,
   type TransactionNavigatorParamList,
@@ -71,8 +72,7 @@ function SwapBridgeActivationProbe({
   return null;
 }
 
-// The business form and its subscriptions stay unchanged; only the scene
-// activity reaches this boundary, so pager previews never activate quotes.
+// Each mounted tab owns its input debounce and slider, including during stack transitions.
 const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
   tab,
   tabSelected,
@@ -84,6 +84,7 @@ const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
   sceneActive: boolean;
   isForMultipleAddress: boolean;
 }) {
+  const [form] = useState(createAmountForm);
   const Component =
     tab === 'swap'
       ? isForMultipleAddress
@@ -106,13 +107,15 @@ const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
     <StoreActivityBoundary
       active={sceneActive}
       label={`swap-bridge-scene:${tab}`}>
-      <Component
-        disableHeaderRight
-        disableAccountSwitcherModal
-        tabSelected={tabSelected}
-        sceneActive={sceneActive}
-        diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
-      />
+      <AmountFormProvider value={form}>
+        <Component
+          disableHeaderRight
+          disableAccountSwitcherModal
+          tabSelected={tabSelected}
+          sceneActive={sceneActive}
+          diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
+        />
+      </AmountFormProvider>
     </StoreActivityBoundary>
   );
 });

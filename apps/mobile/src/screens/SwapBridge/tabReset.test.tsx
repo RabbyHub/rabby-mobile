@@ -1,28 +1,23 @@
 import React from 'react';
 import { act, render, renderHook } from '@testing-library/react-native';
 import { Provider } from 'jotai';
+import { AmountFormProvider, createAmountForm } from './state/amountForm';
 import { CHAINS, CHAINS_ENUM } from '@debank/common';
 import { getQuoteList as getBridgeQuotes } from '@rabby-wallet/rabby-bridge';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { openapi } from '@/core/request';
+import { getERC20Allowance } from '@/core/apis/provider';
+import { useSwapHistory } from '../Swap/hooks/history';
 import { useTokenPair } from '../Swap/hooks/token';
 import { useQuoteMethods, type TDexQuoteData } from '../Swap/hooks/quote';
-import {
-  getSwapQuoteListLength,
-  requestSwapTokenRefresh,
-  swapQuoteStore,
-} from '../Swap/hooks/swapQuoteSession';
+import { useSwapQuoteList } from '../Swap/hooks/swapQuoteSession';
 import { useBridge } from '../Bridge/hooks/token';
 import { BridgeAmountCard } from '../Bridge/components/BridgeAmountCard';
 import BridgeToken from '../Bridge/components/BridgeToken';
-import { bridgeAmountControl } from '../Bridge/state/bridgeAmountControl';
-import { getBridgeQuoteList } from '../Bridge/state/bridgeQuoteListStore';
 import { getBridgeQuoteApproval } from '../Bridge/utils/bridgeApproval';
 import type { SelectedBridgeQuote } from '../Bridge/types';
 import { isSwapBridgeSceneActive } from './sceneActivation';
-import { swapFormStore } from './state/swapFormStores';
-import { bridgeAmountStore } from '../Bridge/state/bridgeAmountStores';
 
 const mockAccount = { address: '0x123' } as Account;
 const mockFromToken = {
@@ -91,6 +86,10 @@ jest.mock('@/core/request', () => ({
         ? { ...mockFromToken, market_status: mockPayMarketStatus }
         : mockToToken,
     ),
+    getSwapTradeList: jest.fn(async () => ({
+      history_list: [{ tx_id: '0xhistory', chain: 'eth', status: 'Pending' }],
+      total_cnt: 1,
+    })),
     isSameBridgeToken: jest.fn(async () => []),
   },
 }));
@@ -171,6 +170,7 @@ jest.mock('../Bridge/hooks/atom', () => {
 jest.mock('../Bridge/utils/bridgeApproval', () => ({
   getBridgeQuoteApproval: jest.fn(),
 }));
+jest.mock('@/core/apis/provider', () => ({ getERC20Allowance: jest.fn() }));
 jest.mock('../Bridge/components/BridgeToken', () => ({
   __esModule: true,
   default: () => null,
@@ -215,8 +215,16 @@ jest.mock('@/screens/GasAccount/utils/depositFlowRuntime', () => ({
   isGasAccountDepositFlowActive: () => false,
 }));
 
-function Wrapper({ children }: React.PropsWithChildren) {
-  return <Provider>{children}</Provider>;
+function createPage() {
+  const form = createAmountForm();
+  function Wrapper({ children }: React.PropsWithChildren) {
+    return (
+      <Provider>
+        <AmountFormProvider value={form}>{children}</AmountFormProvider>
+      </Provider>
+    );
+  }
+  return { form, wrapper: Wrapper };
 }
 
 type SceneProps = { activeTab: 'swap' | 'bridge'; focused: boolean };
@@ -229,9 +237,6 @@ beforeEach(() => {
   mockWaitForGas = undefined;
   mockBridgeAggregators.length = 0;
   jest.mocked(getBridgeQuotes).mockClear();
-  // The amount stores are scene singletons; start every case from a clean form.
-  swapFormStore.getState().actions.resetAmount();
-  bridgeAmountStore.getState().actions.resetAmount();
 });
 afterEach(() => {
   jest.clearAllTimers();
@@ -253,9 +258,44 @@ function delayedResult<T>(value: T) {
   return { promise, finish };
 }
 
+it.each(['swap', 'bridge'] as const)(
+  'keeps new input on the returning %s screen when the popped screen unmounts',
+  async scene => {
+    function useSwapPage(active: boolean) {
+      const { payAmount: amount, handleAmountChange } = useTokenPair({
+        account: mockAccount,
+        active,
+      });
+      return { amount, handleAmountChange };
+    }
+    function useBridgePage(active: boolean) {
+      const { amount, handleAmountChange } = useBridge(false, { active });
+      return { amount, handleAmountChange };
+    }
+    const usePage = scene === 'swap' ? useSwapPage : useBridgePage;
+    const first = renderHook(usePage, {
+      initialProps: true,
+      wrapper: createPage().wrapper,
+    });
+    await settle();
+    first.rerender(false);
+    const second = renderHook(usePage, {
+      initialProps: true,
+      wrapper: createPage().wrapper,
+    });
+    await settle();
+    first.rerender(true);
+    act(() => first.result.current.handleAmountChange('7'));
+    second.unmount();
+    await settle();
+    expect(first.result.current.amount).toBe('7');
+  },
+);
+
 describe('Swap tab form reset', () => {
   function setup() {
-    return renderHook(
+    const { form, wrapper } = createPage();
+    const hook = renderHook(
       ({ activeTab, focused }: SceneProps) =>
         useTokenPair({
           account: mockAccount,
@@ -266,8 +306,9 @@ describe('Swap tab form reset', () => {
           }),
           tabSelected: activeTab === 'swap',
         }),
-      { initialProps: { activeTab: 'swap', focused: true }, wrapper: Wrapper },
+      { initialProps: { activeTab: 'swap', focused: true }, wrapper },
     );
+    return { ...hook, form };
   }
 
   it('distinguishes a zero placeholder from an unchanged, confirmed zero balance', async () => {
@@ -305,7 +346,7 @@ describe('Swap tab form reset', () => {
       logo_url: 'updated.png',
     };
     jest.mocked(openapi.getToken).mockResolvedValueOnce(updated);
-    act(() => requestSwapTokenRefresh());
+    act(() => result.current.refreshTokens());
     await settle();
     expect(result.current.payToken).toMatchObject(updated);
   });
@@ -349,7 +390,7 @@ describe('Swap tab form reset', () => {
     await settle();
     for (const status of ['closed', 'open']) {
       mockPayMarketStatus = status;
-      act(() => requestSwapTokenRefresh());
+      act(() => result.current.refreshTokens());
       await settle();
       expect(result.current.quoteBlockedByClosedMarket).toBe(
         status === 'closed',
@@ -406,7 +447,9 @@ describe('Swap tab form reset', () => {
 
     await act(async () => better.finish());
     await settle();
-    expect(swapQuoteStore.getState().quoteRequestFinished).toBe(false);
+    expect(
+      result.current.quoteSession.store.getState().quoteRequestFinished,
+    ).toBe(false);
     expect(result.current.currentProvider?.name).toBe('dex-b');
     expect(result.current.quoteRefreshCountdown!.deadline).toBeGreaterThan(
       firstCountdown.deadline,
@@ -436,7 +479,9 @@ describe('Swap tab form reset', () => {
     await settle();
     await settle();
     expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
-    expect(swapQuoteStore.getState().quoteRequestFinished).toBe(false);
+    expect(
+      result.current.quoteSession.store.getState().quoteRequestFinished,
+    ).toBe(false);
     const countdown = result.current.quoteRefreshCountdown;
     expect(countdown).not.toBeNull();
 
@@ -484,6 +529,154 @@ describe('Swap tab form reset', () => {
     expect(result.current.currentProvider?.quote?.tx.data).toBe('0x02');
   });
 
+  it('updates a quote sheet rendered outside its form provider as soon as the user edits', async () => {
+    const { result, form } = setup();
+    const sheet = renderHook(() =>
+      useSwapQuoteList(true, form.store, result.current.quoteSession.store),
+    );
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(sheet.result.current).toHaveLength(1);
+    act(() => result.current.handleAmountChange('2'));
+    expect(sheet.result.current).toHaveLength(0);
+    mockNextSwapQuote = dexQuote('0x02');
+    await settle();
+    await settle();
+    expect(sheet.result.current[0]?.data?.tx.data).toBe('0x02');
+  });
+
+  it('keeps the active Swap quote and timer when another Swap screen mounts inactive', async () => {
+    const { result } = setup();
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    await settle();
+    const deadline = result.current.quoteRefreshCountdown?.deadline;
+    expect(deadline).toBeDefined();
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
+    const hidden = renderHook(
+      () =>
+        useTokenPair({
+          account: mockAccount,
+          active: false,
+          tabSelected: false,
+        }),
+      { wrapper: createPage().wrapper },
+    );
+    await settle();
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
+    expect(result.current.quoteRefreshCountdown?.deadline).toBe(deadline);
+    hidden.unmount();
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
+  });
+
+  it('starts a newly mounted inactive Swap page with its own empty quote', async () => {
+    const first = setup();
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => first.result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(first.result.current.currentProvider?.quote?.tx.data).toBe('0x01');
+    const hidden = renderHook(
+      () => useTokenPair({ account: mockAccount, active: false }),
+      { wrapper: createPage().wrapper },
+    );
+    expect(hidden.result.current.currentProvider).toBeUndefined();
+    expect(hidden.result.current.quoteRefreshCountdown).toBeNull();
+  });
+
+  it('polls unfinished Swap history without replacing a live quote', async () => {
+    const { result } = renderHook(
+      () => {
+        const pair = useTokenPair({ account: mockAccount });
+        useSwapHistory();
+        return pair;
+      },
+      { wrapper: createPage().wrapper },
+    );
+    mockNextSwapQuote = dexQuote('0x01');
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    const current = result.current.currentProvider;
+    expect(current?.quote?.tx.data).toBe('0x01');
+    const history = jest.mocked(openapi.getSwapTradeList);
+    const calls = history.mock.calls.length;
+    mockNextSwapQuote = dexQuote('0x02');
+    await act(async () => jest.advanceTimersByTime(2100));
+    await settle();
+    await settle();
+    expect(history.mock.calls.length).toBeGreaterThan(calls);
+    expect(result.current.currentProvider).toBe(current);
+  });
+
+  it('rejects a tap from an earlier quote sheet after the same DEX refreshes', async () => {
+    const { result } = setup();
+    await settle();
+    mockNextSwapQuote = dexQuote('0x01');
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    const old = result.current.currentProvider!;
+    const previousQuoteIsCurrent = result.current.isDisplayedQuoteCurrent;
+    expect(previousQuoteIsCurrent()).toBe(true);
+    const deadline = result.current.quoteRefreshCountdown!.deadline;
+    mockNextSwapQuote = dexQuote('0x02');
+    await act(async () => jest.advanceTimersByTime(deadline - Date.now()));
+    await settle();
+    await settle();
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x02');
+    expect(previousQuoteIsCurrent()).toBe(false);
+    expect(result.current.isDisplayedQuoteCurrent()).toBe(true);
+    act(() => result.current.setActiveProvider({ ...old, manualClick: true }));
+    expect(result.current.currentProvider?.quote?.tx.data).toBe('0x02');
+  });
+
+  it('does not publish lower-ranked quotes to the main Swap page while a round is in flight', async () => {
+    const commits = jest.fn();
+    const page = renderHook(
+      () => {
+        const pair = useTokenPair({ account: mockAccount });
+        React.useLayoutEffect(() => {
+          commits();
+        });
+        return pair;
+      },
+      { wrapper: createPage().wrapper },
+    );
+    await settle();
+    const quotes = Array.from({ length: 24 }, (_, i) =>
+      delayedResult(
+        dexQuote('0x02', { name: 'dex-' + i, toTokenAmount: '1000000000' }),
+      ),
+    );
+    mockNextSwapQuote = dexQuote('0x01');
+    mockLaterSwapQuotes = quotes.map(item => item.promise);
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    jest.mocked(getAllQuotes).mockClear();
+    act(() => page.result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(page.result.current.currentProvider?.name).toBe('dex-a');
+    commits.mockClear();
+    for (const quote of quotes.slice(0, -1)) {
+      await act(async () => quote.finish());
+      await act(async () => jest.advanceTimersByTime(20));
+    }
+    expect(commits).toHaveBeenCalledTimes(0);
+    expect(getAllQuotes).toHaveBeenCalledTimes(1);
+    await act(async () => quotes[quotes.length - 1].finish());
+    await settle();
+    expect(page.result.current.currentProvider?.name).toBe('dex-a');
+  });
+
   it('drops the previous executable quote on every automatic refresh', async () => {
     const { result } = setup();
     await settle();
@@ -502,7 +695,9 @@ describe('Swap tab form reset', () => {
         jest.advanceTimersByTime(countdown!.deadline - Date.now());
       });
       expect(result.current.currentProvider).toBeUndefined();
-      expect(getSwapQuoteListLength()).toBe(0);
+      expect(
+        result.current.quoteSession.store.getState().quoteList.length,
+      ).toBe(0);
       expect(result.current.quoteLoading).toBe(true);
 
       await settle();
@@ -512,17 +707,19 @@ describe('Swap tab form reset', () => {
       );
       expect(result.current.quoteLoading).toBe(false);
     }
-    expect(getSwapQuoteListLength()).toBe(0);
+    expect(result.current.quoteSession.store.getState().quoteList.length).toBe(
+      0,
+    );
     expect(result.current.currentProvider).toBeUndefined();
     expect(result.current.quoteRefreshCountdown).toBeNull();
   });
 
   it('clears the form and quote UI on tab switch, preserving the pair', async () => {
-    const { result, rerender } = setup();
+    const { result, rerender, form } = setup();
     await settle();
     mockNextSwapQuote = dexQuote('0x01');
     act(() => {
-      swapFormStore.getState().actions.endSlider({
+      form.store.getState().actions.endSlider({
         draft: '1',
         isMax: true,
         passGasPrice: true,
@@ -531,7 +728,9 @@ describe('Swap tab form reset', () => {
     });
     await settle();
     await settle();
-    expect(getSwapQuoteListLength()).toBe(1);
+    expect(result.current.quoteSession.store.getState().quoteList.length).toBe(
+      1,
+    );
     expect(result.current.currentProvider?.name).toBe('dex-a');
     expect(result.current.payAmount).not.toBe('');
     expect(result.current.passGasPrice).toBe(true);
@@ -544,9 +743,13 @@ describe('Swap tab form reset', () => {
       quotesListVisible: false,
     });
     // Hidden subscribers keep their last snapshot; inspect the live quote store.
-    expect(swapQuoteStore.getState().activeProvider).toBeUndefined();
-    expect(getSwapQuoteListLength()).toBe(0);
-    expect(swapFormStore.getState()).toMatchObject({
+    expect(
+      result.current.quoteSession.store.getState().activeProvider,
+    ).toBeUndefined();
+    expect(result.current.quoteSession.store.getState().quoteList.length).toBe(
+      0,
+    );
+    expect(form.store.getState()).toMatchObject({
       draft: '',
       committed: '',
       isDragging: false,
@@ -571,12 +774,12 @@ describe('Swap tab form reset', () => {
     expect(first.result.current.payAmount).toBe('2');
     act(() => first.result.current.handleAmountChange('20'));
     first.rerender({ activeTab: 'swap', focused: false });
-    expect(swapFormStore.getState()).toMatchObject({
+    expect(first.form.store.getState()).toMatchObject({
       draft: '',
       committed: '',
     });
     await settle();
-    expect(swapFormStore.getState().committed).toBe('');
+    expect(first.form.store.getState().committed).toBe('');
 
     const second = setup();
     await settle();
@@ -587,7 +790,7 @@ describe('Swap tab form reset', () => {
     await settle();
     expect(second.result.current.quoteRefreshCountdown).not.toBeNull();
     second.unmount();
-    expect(swapFormStore.getState()).toMatchObject({
+    expect(second.form.store.getState()).toMatchObject({
       draft: '',
       committed: '',
     });
@@ -611,14 +814,17 @@ describe('Swap tab form reset', () => {
       const countdown = first.result.current.quoteRefreshCountdown;
       expect(countdown).not.toBeNull();
       expect(countdown!.deadline - countdown!.startedAt).toBe(20_000);
-      const previousId = swapQuoteStore.getState().quoteRequestId;
+      const previousId =
+        first.result.current.quoteSession.store.getState().quoteRequestId;
       mockNextSwapQuote = dexQuote(data);
       act(() => {
         jest.advanceTimersByTime(countdown!.deadline - Date.now());
       });
       await settle();
       await settle();
-      expect(swapQuoteStore.getState().quoteRequestId).toBe(previousId + 1);
+      expect(
+        first.result.current.quoteSession.store.getState().quoteRequestId,
+      ).toBe(previousId + 1);
       expect(first.result.current.currentProvider?.quote?.tx.data).toBe(data);
     }
   });
@@ -626,6 +832,7 @@ describe('Swap tab form reset', () => {
   it('keeps auto-refresh working when the original Swap page focuses before the second unmounts', async () => {
     const first = setup();
     await settle();
+    first.rerender({ activeTab: 'swap', focused: false });
     const second = setup();
     await settle();
     mockNextSwapQuote = dexQuote('0x01');
@@ -650,23 +857,26 @@ describe('Swap tab form reset', () => {
     const countdown = first.result.current.quoteRefreshCountdown;
     expect(countdown).not.toBeNull();
 
-    const previousId = swapQuoteStore.getState().quoteRequestId;
+    const previousId =
+      first.result.current.quoteSession.store.getState().quoteRequestId;
     mockNextSwapQuote = dexQuote('0x03');
     act(() => {
       jest.advanceTimersByTime(countdown!.deadline - Date.now());
     });
     await settle();
     await settle();
-    expect(swapQuoteStore.getState().quoteRequestId).toBe(previousId + 1);
+    expect(
+      first.result.current.quoteSession.store.getState().quoteRequestId,
+    ).toBe(previousId + 1);
     expect(first.result.current.currentProvider?.quote?.tx.data).toBe('0x03');
   });
 
   it('replays a Swap quote refresh missed while dragging when released at the same amount', async () => {
-    const { result } = setup();
+    const { result, form } = setup();
     await settle();
     mockNextSwapQuote = dexQuote('0x01');
     act(() =>
-      swapFormStore.getState().actions.endSlider({
+      form.store.getState().actions.endSlider({
         draft: '5',
         isMax: false,
       }),
@@ -676,7 +886,7 @@ describe('Swap tab form reset', () => {
     const countdown = result.current.quoteRefreshCountdown;
     expect(countdown).not.toBeNull();
 
-    act(() => swapFormStore.getState().actions.beginSlider());
+    act(() => form.store.getState().actions.beginSlider());
     mockNextSwapQuote = dexQuote('0x02');
     act(() => {
       jest.advanceTimersByTime(countdown!.deadline - Date.now());
@@ -685,7 +895,7 @@ describe('Swap tab form reset', () => {
     expect(result.current.currentProvider?.quote?.tx.data).toBe('0x01');
 
     act(() =>
-      swapFormStore.getState().actions.endSlider({
+      form.store.getState().actions.endSlider({
         draft: '5',
         isMax: false,
       }),
@@ -699,7 +909,8 @@ describe('Swap tab form reset', () => {
 
 describe('Bridge tab form reset', () => {
   function setup() {
-    return renderHook(
+    const { form, wrapper } = createPage();
+    const hook = renderHook(
       ({ activeTab, focused }: SceneProps) =>
         useBridge(false, {
           active: isSwapBridgeSceneActive({
@@ -711,9 +922,10 @@ describe('Bridge tab form reset', () => {
         }),
       {
         initialProps: { activeTab: 'bridge', focused: true },
-        wrapper: Wrapper,
+        wrapper,
       },
     );
+    return { ...hook, form };
   }
 
   it.each([
@@ -757,7 +969,8 @@ describe('Bridge tab form reset', () => {
         );
       }
       try {
-        const ui = render(<Form />, { wrapper: Wrapper });
+        const { form, wrapper } = createPage();
+        const ui = render(<Form />, { wrapper });
         const card = () => ui.UNSAFE_getByType(BridgeToken).props;
         await settle();
         act(() => card().onChangeToken(zero));
@@ -768,16 +981,16 @@ describe('Bridge tab form reset', () => {
         }
         act(() => {
           card().onGestureStart();
-          bridgeAmountControl.value = 50;
+          form.control.value = 50;
           card().onGestureComplete(50);
         });
         if (!loadedAtRelease) {
-          expect(bridgeAmountStore.getState().pendingSlider?.value).toBe(50);
+          expect(form.store.getState().pendingSlider?.value).toBe(50);
           await act(async () => response.finish());
           await settle();
         }
-        expect(bridgeAmountStore.getState().pendingSlider).toBeNull();
-        expect(bridgeAmountControl.value).toBe(firstBalance ? 50 : 0);
+        expect(form.store.getState().pendingSlider).toBeNull();
+        expect(form.control.value).toBe(firstBalance ? 50 : 0);
         expect(card().value).toBe(firstBalance ? '5' : '');
         act(() => card().onChangeToken(funded));
         expect(card().value).toBe(firstBalance ? '5' : '');
@@ -819,7 +1032,7 @@ describe('Bridge tab form reset', () => {
           }, [bridge.selectedBridgeQuoteCanSubmit]);
           return bridge;
         },
-        { wrapper: Wrapper },
+        { wrapper: createPage().wrapper },
       );
       await settle();
       act(() => result.current.setFromToken(mockToToken));
@@ -908,7 +1121,7 @@ describe('Bridge tab form reset', () => {
           await settle();
         }
 
-        expect(getBridgeQuoteList()).toContainEqual(
+        expect(result.current.quoteListStore.getState().list).toContainEqual(
           expect.objectContaining({
             bridge_id: 'better',
             approvalLoading: true,
@@ -927,9 +1140,14 @@ describe('Bridge tab form reset', () => {
     },
   );
 
-  it.each(['before', 'after'] as const)(
-    'ignores an unmounted Bridge response arriving %s the new quote',
-    async arrival => {
+  it.each([
+    { arrival: 'before', unmounted: true },
+    { arrival: 'after', unmounted: true },
+    { arrival: 'before', unmounted: false },
+    { arrival: 'after', unmounted: false },
+  ])(
+    'ignores a previous Bridge response arriving $arrival the new quote (previous page unmounted: $unmounted)',
+    async ({ arrival, unmounted }) => {
       mockBridgeAggregators.push({ id: 'aggregator' });
       const oldQuote = delayedResult([bridgeRoute('same-route', 1900)]);
       const newQuote = delayedResult([bridgeRoute('same-route', 3900)]);
@@ -945,7 +1163,7 @@ describe('Bridge tab form reset', () => {
       expect(quotes.mock.lastCall?.[1].fromTokenRawAmount).toBe(
         '1000000000000000000',
       );
-      first.unmount();
+      if (unmounted) first.unmount();
 
       const { result } = setup();
       await settle();
@@ -964,10 +1182,41 @@ describe('Bridge tab form reset', () => {
       if (arrival === 'after') {
         await act(async () => oldQuote.finish());
       }
+      if (!unmounted) first.unmount();
       expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(3900);
       expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
     },
   );
+
+  it('keeps the active Bridge quote when another Bridge screen mounts inactive', async () => {
+    mockBridgeAggregators.push({ id: 'aggregator' });
+    jest
+      .mocked(getBridgeQuotes)
+      .mockResolvedValueOnce([bridgeRoute('ready', 98)]);
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+    const hidden = renderHook(
+      () => useBridge(false, { active: false, tabSelected: false }),
+      {
+        wrapper: createPage().wrapper,
+      },
+    );
+    await settle();
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(98);
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+    hidden.unmount();
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+    const previousQuoteIsCurrent = result.current.isDisplayedQuoteCurrent;
+    expect(previousQuoteIsCurrent()).toBe(true);
+    act(() => {
+      result.current.handleAmountChange('2');
+      expect(previousQuoteIsCurrent()).toBe(false);
+    });
+  });
 
   it('quotes the typed Bridge amount after one debounce', async () => {
     mockBridgeAggregators.push({ id: 'aggregator' });
@@ -982,6 +1231,63 @@ describe('Bridge tab form reset', () => {
       jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
     ).toBe('12000000000000000000');
   });
+
+  it.each(['before', 'after'] as const)(
+    'uses a slow allowance that resolves %s the refreshed price arrives',
+    async order => {
+      mockBridgeAggregators.push({ id: 'aggregator' });
+      const route = {
+        ...bridgeRoute('route', 100),
+        approve_contract_id: '0x00000000000000000000000000000000000000bb',
+      };
+      const updated = delayedResult([{ ...route, to_token_amount: 98 }]);
+      const prices = jest.mocked(getBridgeQuotes);
+      prices
+        .mockResolvedValueOnce([route])
+        .mockReturnValueOnce(updated.promise);
+      const allowance = delayedResult('0');
+      const read = jest.mocked(getERC20Allowance);
+      read.mockImplementation(() => allowance.promise);
+      const approval = jest.mocked(getBridgeQuoteApproval);
+      approval.mockImplementation(
+        jest.requireActual('../Bridge/utils/bridgeApproval')
+          .getBridgeQuoteApproval,
+      );
+      try {
+        const { result } = setup();
+        await settle();
+        act(() => result.current.setFromToken(mockToToken));
+        await settle();
+        act(() => result.current.handleAmountChange('1'));
+        await settle();
+        await settle();
+        const deadline = result.current.quoteRefreshCountdown!.deadline;
+        await act(async () => jest.advanceTimersByTime(deadline - Date.now()));
+        await settle();
+        expect(prices).toHaveBeenCalledTimes(2);
+        expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+        if (order === 'before') {
+          await act(async () => allowance.finish());
+          expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+          await act(async () => updated.finish());
+        } else {
+          await act(async () => updated.finish());
+          expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+          await act(async () => allowance.finish());
+        }
+        await settle();
+        expect(read).toHaveBeenCalledTimes(1);
+        expect(result.current.selectedBridgeQuote).toMatchObject({
+          to_token_amount: 98,
+          shouldApproveToken: true,
+        });
+        expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+      } finally {
+        approval.mockReset();
+        read.mockReset();
+      }
+    },
+  );
 
   it('keeps polling after picking a fresh route while the old one is loading', async () => {
     mockBridgeAggregators.push({ id: 'a' }, { id: 'b' });
@@ -1107,7 +1413,7 @@ describe('Bridge tab form reset', () => {
   });
 
   it('keeps the quote cycle settled when an edit returns to the committed amount', async () => {
-    const { result } = setup();
+    const { result, form } = setup();
     await settle();
     act(() => result.current.handleAmountChange('50'));
     await settle();
@@ -1119,7 +1425,7 @@ describe('Bridge tab form reset', () => {
     expect(result.current.selectedBridgeQuote).toBe(quote);
 
     act(() => result.current.handleAmountChange('50.0'));
-    expect(bridgeAmountStore.getState().draft).toBe('50.0');
+    expect(form.store.getState().draft).toBe('50.0');
     expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
     await settle();
     expect(result.current.quoteRequestId).toBe(requestId);
@@ -1147,7 +1453,7 @@ describe('Bridge tab form reset', () => {
         releaseGas = resolve;
       });
       mockBridgeAggregators.push({ id: 'aggregator' });
-      const { result } = setup();
+      const { result, form } = setup();
       await settle();
       act(() => result.current.handleMax());
       expect(result.current.amount).toBe('100');
@@ -1159,7 +1465,7 @@ describe('Bridge tab form reset', () => {
       await settle();
       await settle();
       const expected = stillMax ? '99.999' : '2';
-      expect(bridgeAmountStore.getState().draft).toBe(expected);
+      expect(form.store.getState().draft).toBe(expected);
       expect(result.current.amount).toBe(expected);
       expect(result.current.passGasPrice).toBe(stillMax);
       expect(
@@ -1169,10 +1475,10 @@ describe('Bridge tab form reset', () => {
   );
 
   it('clears the form and quotes on tab switch, preserving the pair', async () => {
-    const { result, rerender } = setup();
+    const { result, rerender, form } = setup();
     await settle();
     act(() => {
-      bridgeAmountStore.getState().actions.endSlider({
+      form.store.getState().actions.endSlider({
         draft: '1',
         isMax: true,
         passGasPrice: true,
@@ -1189,7 +1495,7 @@ describe('Bridge tab form reset', () => {
       passGasPrice: false,
     });
     expect(result.current.isMaxRef.current).toBe(false);
-    expect(bridgeAmountStore.getState()).toMatchObject({
+    expect(form.store.getState()).toMatchObject({
       draft: '',
       committed: '',
       isDragging: false,
@@ -1213,12 +1519,12 @@ describe('Bridge tab form reset', () => {
     expect(first.result.current.amount).toBe('2');
     act(() => first.result.current.handleAmountChange('20'));
     first.rerender({ activeTab: 'bridge', focused: false });
-    expect(bridgeAmountStore.getState()).toMatchObject({
+    expect(first.form.store.getState()).toMatchObject({
       draft: '',
       committed: '',
     });
     await settle();
-    expect(bridgeAmountStore.getState().committed).toBe('');
+    expect(first.form.store.getState().committed).toBe('');
 
     const second = setup();
     await settle();
@@ -1226,7 +1532,7 @@ describe('Bridge tab form reset', () => {
     await settle();
     expect(second.result.current.amount).toBe('7');
     second.unmount();
-    expect(bridgeAmountStore.getState()).toMatchObject({
+    expect(second.form.store.getState()).toMatchObject({
       draft: '',
       committed: '',
     });
@@ -1243,11 +1549,11 @@ describe('Bridge tab form reset', () => {
     });
     const quotes = jest.mocked(getBridgeQuotes);
     quotes.mockResolvedValueOnce([bridgeRoute('route-a', 100)]);
-    const { result } = setup();
+    const { result, form } = setup();
     await settle();
 
     act(() =>
-      bridgeAmountStore.getState().actions.endSlider({
+      form.store.getState().actions.endSlider({
         draft: '5',
         isMax: false,
       }),
@@ -1258,7 +1564,7 @@ describe('Bridge tab form reset', () => {
     const countdown = result.current.quoteRefreshCountdown;
     expect(countdown).not.toBeNull();
 
-    act(() => bridgeAmountStore.getState().actions.beginSlider());
+    act(() => form.store.getState().actions.beginSlider());
     quotes.mockResolvedValueOnce([bridgeRoute('route-a', 200)]);
     act(() => {
       jest.advanceTimersByTime(countdown!.deadline - Date.now());
@@ -1267,7 +1573,7 @@ describe('Bridge tab form reset', () => {
     expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(100);
 
     act(() =>
-      bridgeAmountStore.getState().actions.endSlider({
+      form.store.getState().actions.endSlider({
         draft: '5',
         isMax: false,
       }),

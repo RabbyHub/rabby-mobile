@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { quoteTransitionToken } from '../state/quoteTransitionControl';
+import { BridgeQuoteTransitionContext } from '../state/quoteTransitionControl';
 
 const FLUX_MIN_OPACITY = 0.45;
 const FLUX_DIP_MS = 200;
@@ -34,24 +34,21 @@ const easeOutQuad = Easing.out(Easing.quad);
  */
 export function useQuoteFluxStyle(enabled: boolean) {
   const opacity = useSharedValue(1);
-  const enabledSv = useSharedValue(enabled ? 1 : 0);
+  const transition = React.useContext(BridgeQuoteTransitionContext);
+  const source = enabled ? transition : null;
 
   useEffect(() => {
-    enabledSv.value = enabled ? 1 : 0;
-    if (enabled) {
+    if (source) {
       return;
     }
     cancelAnimation(opacity);
-    opacity.value = withTiming(1, { duration: 160, easing: easeOutQuad });
-  }, [enabled, enabledSv, opacity]);
+    opacity.value = 1;
+  }, [source, opacity]);
 
   useAnimatedReaction(
-    () => quoteTransitionToken.value,
+    () => source?.value ?? null,
     (token, previousToken) => {
-      if (previousToken === null || token === previousToken) {
-        return;
-      }
-      if (!enabledSv.value) {
+      if (previousToken === null || token === null || token === previousToken) {
         return;
       }
       // Bounded sequence: dip, recover, short tail. A new token restarts it
@@ -66,6 +63,7 @@ export function useQuoteFluxStyle(enabled: boolean) {
         withTiming(1, { duration: FLUX_TAIL_MS }),
       );
     },
+    [source, opacity],
   );
 
   return useAnimatedStyle(() => ({ opacity: opacity.value }));

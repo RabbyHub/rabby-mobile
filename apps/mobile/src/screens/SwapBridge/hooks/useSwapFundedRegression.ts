@@ -57,7 +57,7 @@ type UseSwapFundedRegressionParams = {
   ) => void;
   setReceiveToken: (token?: TokenItem) => void;
   setRiskChecked: Dispatch<SetStateAction<boolean>>;
-  refresh: (updater: (value: number) => number) => void;
+  refresh: () => void;
   handleSwap: (params?: { ignoreGasFee?: boolean }) => Promise<void>;
   saveFormSnapshot: () => void;
 };
@@ -339,7 +339,7 @@ export function useSwapFundedRegression({
           chain: chainServerId,
         });
       }
-      refresh(e => e + 1);
+      refresh();
       return;
     }
 

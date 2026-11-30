@@ -2,6 +2,7 @@ import React from 'react';
 import { TextInput, View } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
+import { useAmountForm, useAmountFormValue } from './state/amountForm';
 import { RootNames } from '@/constant/layout';
 
 const mockSetNavigationOptions = jest.fn();
@@ -45,7 +46,7 @@ jest.mock('@rabby-wallet/rn-collapsible-scene-view', () => {
     ) => React.ReactElement | null;
     testID?: string;
   }) => {
-    const seen = ReactModule.useRef<Set<string>>(new Set());
+    const seen = ReactModule.useRef(new Set<string>());
     seen.current.add(requestedKey);
     return ReactModule.createElement(
       RNView,
@@ -161,7 +162,8 @@ function MockScene({
   sceneActive: boolean;
   tabSelected: boolean;
 }) {
-  const [value, setValue] = React.useState('');
+  const { store } = useAmountForm();
+  const value = useAmountFormValue(state => state.draft);
   React.useEffect(() => {
     mockSceneMounts[kind] += 1;
   }, [kind]);
@@ -179,7 +181,9 @@ function MockScene({
       <TextInput
         testID={`${kind}-amount`}
         value={value}
-        onChangeText={setValue}
+        onChangeText={draft =>
+          store.getState().actions.endSlider({ draft, isMax: false })
+        }
       />
     </View>
   );

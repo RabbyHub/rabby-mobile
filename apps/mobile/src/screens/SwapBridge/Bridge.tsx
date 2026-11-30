@@ -4,6 +4,8 @@ import {
   useSceneAccountInfo,
 } from '@/hooks/accountsSwitcher';
 import React from 'react';
+import { useSharedValue } from 'react-native-reanimated';
+import { BridgeQuoteTransitionContext } from '../Bridge/state/quoteTransitionControl';
 import { BridgeContent } from '../Bridge/components/BridgeContent';
 import {
   QuoteVisibleProvider,
@@ -27,18 +29,22 @@ export const Bridge = ({
   sceneActive = true,
   tabSelected = true,
 }: BridgeProps) => {
+  const transition = useSharedValue(0);
   return (
     <SettingVisibleProvider>
       <RefreshIdProvider>
         <QuoteVisibleProvider>
-          <BridgeContent
-            isForMultipleAddress={isForMultipleAddress}
-            disableHeaderRight={disableHeaderRight}
-            disableAccountSwitcherModal={disableAccountSwitcherModal}
-            diagnosticActive={diagnosticActive}
-            sceneActive={sceneActive}
-            tabSelected={tabSelected}
-          />
+          <BridgeQuoteTransitionContext.Provider
+            value={sceneActive ? transition : null}>
+            <BridgeContent
+              isForMultipleAddress={isForMultipleAddress}
+              disableHeaderRight={disableHeaderRight}
+              disableAccountSwitcherModal={disableAccountSwitcherModal}
+              diagnosticActive={diagnosticActive}
+              sceneActive={sceneActive}
+              tabSelected={tabSelected}
+            />
+          </BridgeQuoteTransitionContext.Provider>
         </QuoteVisibleProvider>
       </RefreshIdProvider>
     </SettingVisibleProvider>

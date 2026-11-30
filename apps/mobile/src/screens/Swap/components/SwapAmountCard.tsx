@@ -1,15 +1,14 @@
 import BigNumber from 'bignumber.js';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  useAmountForm,
+  useAmountFormValue,
+} from '@/screens/SwapBridge/state/amountForm';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { trigger } from 'react-native-haptic-feedback';
 
 import type { Account } from '@/core/startupServices/preference';
 import { useValueFromSharedValue } from '@/hooks/reanimated';
-import {
-  swapFormStore,
-  useSwapForm,
-} from '@/screens/SwapBridge/state/swapFormStores';
-import { swapAmountControl } from '@/screens/SwapBridge/state/swapAmountControl';
 import {
   tokenAmountBn,
   type SliderAmountResult,
@@ -40,10 +39,12 @@ type SwapAmountCardProps = {
 export const SwapAmountCard = React.memo(function SwapAmountCard(
   props: SwapAmountCardProps,
 ) {
-  const sliderValue = useValueFromSharedValue(swapAmountControl);
-  const isDragging = useSwapForm(state => state.isDragging);
-  const draft = useSwapForm(state => state.draft);
-  const pendingSlider = useSwapForm(state => state.pendingSlider);
+  const { store: swapFormStore, control: swapAmountControl } = useAmountForm();
+  const active = props.sceneActive ?? true;
+  const sliderValue = useValueFromSharedValue(swapAmountControl, active);
+  const isDragging = useAmountFormValue(state => state.isDragging);
+  const draft = useAmountFormValue(state => state.draft);
+  const pendingSlider = useAmountFormValue(state => state.pendingSlider);
   const { token, resolveSliderAmount } = props;
   const actions = swapFormStore.getState().actions;
 
@@ -117,7 +118,7 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
         });
       }
     },
-    [actions, commitSliderValue, token?.chain, token?.id],
+    [actions, commitSliderValue, swapFormStore, token?.chain, token?.id],
   );
 
   // Replay a gesture captured before the balance was ready; a manual amount
@@ -135,7 +136,7 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
       return;
     }
     commitSliderValue(pendingSlider.value);
-  }, [actions, commitSliderValue, pendingSlider, token]);
+  }, [actions, commitSliderValue, pendingSlider, swapFormStore, token]);
 
   return (
     <SwapTokenItem
@@ -143,7 +144,7 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
       sceneActive={props.sceneActive}
       inSufficient={insufficient}
       slider={sliderValue}
-      controlValue={swapAmountControl}
+      controlValue={active ? swapAmountControl : undefined}
       value={displayValue}
       onValueChange={props.onValueChange}
       onGestureStart={handleGestureStart}

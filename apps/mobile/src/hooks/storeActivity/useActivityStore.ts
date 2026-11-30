@@ -1,5 +1,5 @@
 import { useStoreWithEqualityFn } from 'zustand/traditional';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 import {
   createStoreActivityScope,
@@ -56,12 +56,7 @@ export function useScopedActivityStore<State, Selected>(
     scope.setActive(active);
   }, [active, scope]);
 
-  useEffect(() => {
-    return () => {
-      scope.dispose();
-    };
-  }, [scope]);
-
+  // The last React subscriber releases the source. The scope survives effect replay.
   const activityStore = scope.bindStore(store, options.storeLabel);
   return useStoreWithEqualityFn(activityStore, selector, equalityFn);
 }
