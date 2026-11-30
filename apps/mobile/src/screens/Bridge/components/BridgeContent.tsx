@@ -1257,6 +1257,10 @@ export const BridgeContent = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
+    if (!selectedBridgeQuote || selectedBridgeQuoteNotSubmittable) {
+      return;
+    }
+
     // // leave here for debug __DEV__ mode: don't actually submit, just console.debug and clear form
     // if (__DEV__) {
     //   console.debug('[Bridge] DEV mode - Skipping actual transaction submission');

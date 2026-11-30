@@ -37,6 +37,25 @@ const dexQuote = (data: string) =>
     data: { toTokenAmount: '2000000000', toTokenDecimals: 6, tx: { data } },
     preExecResult: { isSdkPass: true },
   } as TDexQuoteData);
+function bridgeRoute(id: string, amount: number): SelectedBridgeQuote {
+  const fee = { raw_amount_hex_str: '0x0', usd_value: 0 };
+  return {
+    aggregator: { id: 'aggregator', name: '', logo_url: '', bridge_list: [] },
+    bridge: { id, name: id, logo_url: 'bridge.png' },
+    bridge_id: id,
+    to_token_amount: amount,
+    to_token_raw_amount: amount,
+    to_token_raw_amount_hex_str: '0x' + amount.toString(16),
+    duration: 60,
+    gas_fee: fee,
+    rabby_fee: fee,
+    protocol_fee: fee,
+    routePath: '',
+    approve_contract_id: '',
+    quote_key: {},
+  };
+}
+
 const mockSwapService = {
   getSelectedChain: () => CHAINS_ENUM.ETH,
   getSelectedFromToken: () => mockFromToken,
@@ -353,24 +372,11 @@ describe('Bridge tab form reset', () => {
     await settle();
     await settle();
 
-    const fee = { raw_amount_hex_str: '0x0', usd_value: 0 };
-    const route = (id: string, amount: number): SelectedBridgeQuote => ({
-      aggregator: { id: 'aggregator', name: '', logo_url: '', bridge_list: [] },
-      bridge: { id, name: id, logo_url: '' },
-      bridge_id: id,
-      to_token_amount: amount,
-      to_token_raw_amount: amount,
-      to_token_raw_amount_hex_str: '0x' + amount.toString(16),
-      duration: 60,
-      gas_fee: fee,
-      rabby_fee: fee,
-      protocol_fee: fee,
-      routePath: '',
-      approve_contract_id: '',
-      quote_key: {},
-    });
-    const best = route('best', 100);
-    const alternative = { ...route('alternative', 95), approvalLoading: true };
+    const best = bridgeRoute('best', 100);
+    const alternative = {
+      ...bridgeRoute('alternative', 95),
+      approvalLoading: true,
+    };
     act(() => result.current.setQuotesList([best, alternative]));
     expect(result.current.selectedBridgeQuote?.bridge_id).toBe('best');
     act(() =>
@@ -381,7 +387,10 @@ describe('Bridge tab form reset', () => {
     );
     expect(result.current.selectedBridgeQuote?.bridge_id).toBe('alternative');
 
-    const updated = { ...route('alternative', 96), shouldApproveToken: true };
+    const updated = {
+      ...bridgeRoute('alternative', 96),
+      shouldApproveToken: true,
+    };
     act(() => result.current.setQuotesList([best, updated]));
     expect(result.current.selectedBridgeQuote).toMatchObject({
       ...updated,
@@ -399,9 +408,16 @@ describe('Bridge tab form reset', () => {
     await settle();
     expect(result.current.allQuotesLoaded).toBe(true);
     const requestId = result.current.quoteRequestId;
+    const quote = bridgeRoute('quoted-for-50', 100000);
+    act(() => result.current.setQuotesList([quote]));
+    expect(result.current.selectedBridgeQuote).toBe(quote);
 
     act(() => result.current.handleAmountChange('51'));
+    expect(result.current.quoteLoading).toBe(true);
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
     act(() => result.current.handleAmountChange('50'));
+    expect(result.current.quoteLoading).toBe(false);
+    expect(result.current.selectedBridgeQuote).toBe(quote);
     await settle();
     expect(result.current.amount).toBe('50');
     expect(result.current.quoteRequestId).toBe(requestId);

@@ -289,6 +289,9 @@ export const useBridge = (
   }, [active, setToToken, toChain, toToken]);
 
   const amount = useBridgeAmount(state => state.committed);
+  const hasUncommittedInput = useBridgeAmount(
+    state => state.source === 'input' && state.draft !== state.committed,
+  );
   const isMaxAmount = useBridgeAmount(state => state.isMax);
   const bridgeAmountActions = bridgeAmountStore.getState().actions;
 
@@ -1563,14 +1566,14 @@ export const useBridge = (
     showLoss,
 
     openQuotesList,
-    quoteLoading: quoteDisplayLoading,
-    quoteRefreshing,
+    quoteLoading: hasUncommittedInput || quoteDisplayLoading,
+    quoteRefreshing: !hasUncommittedInput && quoteRefreshing,
     allQuotesLoaded: bridgeQuoteRequestFinished,
     quoteRequestId,
     setQuotesList,
 
     bestQuoteId,
-    selectedBridgeQuote,
+    selectedBridgeQuote: hasUncommittedInput ? undefined : selectedBridgeQuote,
 
     gasLimit,
     gasList,
