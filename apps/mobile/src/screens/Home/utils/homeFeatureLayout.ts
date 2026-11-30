@@ -6,17 +6,22 @@ import { MultiHomeFeatTitle } from '@/constant/newStyle';
  */
 export type HomeFeaturePlace = 'home' | 'more';
 
-/** The cards the user moved, in display order. Pinned cards are not stored. */
+/** Every card of each floor, pinned ones included, in display order. */
 export type HomeFeatureLayout = Record<HomeFeaturePlace, MultiHomeFeatTitle[]>;
 
 /**
- * Always on Home, always first, never editable.
- *
- * Together with the movable cards below this is the order of the Home grid:
- * Lending follows Perps, Stocks closes the pinned cards and Memecoin closes
- * the grid.
+ * What the user decided by hand: the cards they put on Home and the cards
+ * they sent to More Features. A card in neither list follows the default.
+ * This is what is stored; where a card shows is worked out from it by
+ * `getHomeFeatureLayout`.
  */
-export const HOME_PINNED_FEATURES: readonly MultiHomeFeatTitle[] = [
+export type HomeFeatureChoices = Record<HomeFeaturePlace, MultiHomeFeatTitle[]>;
+
+/**
+ * Every feature card, in display order. Each floor shows its own cards in
+ * this order: Lending and Stocks follow Perps and Memecoin closes the grid.
+ */
+export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Swap,
   MultiHomeFeatTitle.Bridge,
   MultiHomeFeatTitle.Send,
@@ -24,10 +29,6 @@ export const HOME_PINNED_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Perps,
   MultiHomeFeatTitle.Lending,
   MultiHomeFeatTitle.Stocks,
-];
-
-/** Cards the user can move between the two floors, in their default order. */
-export const HOME_MOVABLE_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.GasAccount,
   MultiHomeFeatTitle.History,
   MultiHomeFeatTitle.Market,
@@ -37,109 +38,135 @@ export const HOME_MOVABLE_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.MemeCoin,
 ];
 
-/** Movable cards that start on the second floor. */
-const DEFAULT_MORE_FEATURES: readonly MultiHomeFeatTitle[] = [
-  MultiHomeFeatTitle.GasAccount,
-  MultiHomeFeatTitle.Approvals,
-];
+/** Always on Home and never editable, whatever the user chose. */
+const PINNED_FEATURES = new Set<MultiHomeFeatTitle>([
+  MultiHomeFeatTitle.Swap,
+  MultiHomeFeatTitle.Bridge,
+  MultiHomeFeatTitle.Send,
+  MultiHomeFeatTitle.Receive,
+  MultiHomeFeatTitle.Perps,
+  MultiHomeFeatTitle.Lending,
+  MultiHomeFeatTitle.Stocks,
+]);
 
-const MOVABLE_FEATURE_SET = new Set<MultiHomeFeatTitle>(HOME_MOVABLE_FEATURES);
-const DEFAULT_MORE_FEATURE_SET = new Set<MultiHomeFeatTitle>(
-  DEFAULT_MORE_FEATURES,
-);
+/**
+ * On Home until the user sends them to More Features. A card that is neither
+ * here nor pinned starts on More Features.
+ */
+const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
+  MultiHomeFeatTitle.History,
+  MultiHomeFeatTitle.Market,
+  MultiHomeFeatTitle.Points,
+  MultiHomeFeatTitle.ConvertDust,
+  MultiHomeFeatTitle.MemeCoin,
+]);
 
+const KNOWN_FEATURES = new Set<MultiHomeFeatTitle>(HOME_FEATURES);
+
+/** Whether the user can move the card between the two floors. */
 export function isHomeFeatureMovable(key: MultiHomeFeatTitle) {
-  return MOVABLE_FEATURE_SET.has(key);
+  return KNOWN_FEATURES.has(key) && !PINNED_FEATURES.has(key);
 }
 
-export function getDefaultHomeFeatureLayout(): HomeFeatureLayout {
-  return {
-    home: HOME_MOVABLE_FEATURES.filter(
-      key => !DEFAULT_MORE_FEATURE_SET.has(key),
-    ),
-    more: HOME_MOVABLE_FEATURES.filter(key =>
-      DEFAULT_MORE_FEATURE_SET.has(key),
-    ),
-  };
-}
-
-function pickKnownKeys(input: unknown, seen: Set<MultiHomeFeatTitle>) {
-  const result: MultiHomeFeatTitle[] = [];
-  if (!Array.isArray(input)) {
-    return result;
-  }
-
-  for (const key of input) {
-    if (!MOVABLE_FEATURE_SET.has(key) || seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    result.push(key);
-  }
-
-  return result;
+/** Nothing chosen yet: every card is where it starts. */
+export function getEmptyHomeFeatureChoices(): HomeFeatureChoices {
+  return { home: [], more: [] };
 }
 
 /**
- * Make a persisted layout safe to render: unknown or duplicated keys are
- * dropped, and a movable card the stored layout does not know yet (a feature
- * added by a later release) is appended to the floor it starts on.
+ * Where every card shows. A card is on Home when it is pinned, when the user
+ * put it there, or when it starts there and the user did not send it away:
+ *
+ *   home = pinned | (default home - chosen more) | chosen home
+ *   more = every card - home
+ *
+ * So pinned outranks the user's choices, and those outrank the defaults. A
+ * default changed by a later release reaches every card the user never
+ * moved.
  */
-export function normalizeHomeFeatureLayout(input: unknown): HomeFeatureLayout {
-  const stored = (input && typeof input === 'object' ? input : {}) as Partial<
-    Record<HomeFeaturePlace, unknown>
-  >;
-  const seen = new Set<MultiHomeFeatTitle>();
-  const layout: HomeFeatureLayout = {
-    home: pickKnownKeys(stored.home, seen),
-    more: pickKnownKeys(stored.more, seen),
-  };
+export function getHomeFeatureLayout(
+  choices: HomeFeatureChoices,
+): HomeFeatureLayout {
+  const chosenHome = new Set(choices.home);
+  const chosenMore = new Set(choices.more);
+  const layout: HomeFeatureLayout = { home: [], more: [] };
 
-  for (const key of HOME_MOVABLE_FEATURES) {
-    if (seen.has(key)) {
-      continue;
-    }
-    layout[DEFAULT_MORE_FEATURE_SET.has(key) ? 'more' : 'home'].push(key);
+  for (const key of HOME_FEATURES) {
+    const onHome =
+      PINNED_FEATURES.has(key) ||
+      chosenHome.has(key) ||
+      (DEFAULT_HOME_FEATURES.has(key) && !chosenMore.has(key));
+    layout[onHome ? 'home' : 'more'].push(key);
   }
 
   return layout;
 }
 
-export function isSameHomeFeatureLayout(
-  a: HomeFeatureLayout,
-  b: HomeFeatureLayout,
-) {
-  return (['home', 'more'] as const).every(
-    place =>
-      a[place].length === b[place].length &&
-      a[place].every((key, index) => key === b[place][index]),
-  );
+/** The known keys of a stored list, once each, in display order. */
+function pickKnownKeys(input: unknown, taken?: Set<MultiHomeFeatTitle>) {
+  if (!Array.isArray(input)) {
+    return [];
+  }
+
+  const picked = new Set<MultiHomeFeatTitle>(input);
+  return HOME_FEATURES.filter(key => picked.has(key) && !taken?.has(key));
 }
 
 /**
- * Move a card to the other floor. It lands first among the movable cards
- * there, which is where the design drops it. Returns the same object when
+ * Make stored choices safe to use: keys this release does not know and
+ * duplicates are dropped, and a card stored on both sides counts as put on
+ * Home. A choice for a pinned card is kept; it has no effect while the card
+ * is pinned.
+ */
+export function normalizeHomeFeatureChoices(
+  input: unknown,
+): HomeFeatureChoices {
+  const stored = (input && typeof input === 'object' ? input : {}) as Partial<
+    Record<HomeFeaturePlace, unknown>
+  >;
+  const home = pickKnownKeys(stored.home);
+
+  return { home, more: pickKnownKeys(stored.more, new Set(home)) };
+}
+
+export function isSameHomeFeatureChoices(a: unknown, b: HomeFeatureChoices) {
+  const stored = (a && typeof a === 'object' ? a : {}) as Partial<
+    Record<HomeFeaturePlace, unknown>
+  >;
+
+  return (['home', 'more'] as const).every(place => {
+    const list = stored[place];
+    return (
+      Array.isArray(list) &&
+      list.length === b[place].length &&
+      list.every((key, index) => key === b[place][index])
+    );
+  });
+}
+
+/**
+ * Move a card to the other floor, as the user's own choice: it is recorded
+ * for the floor it goes to and taken back from the other. The card shows
+ * there at its place in `HOME_FEATURES`. Returns the same object when
  * nothing changes so store subscribers are not notified.
  */
 export function moveHomeFeature(
-  layout: HomeFeatureLayout,
+  choices: HomeFeatureChoices,
   key: MultiHomeFeatTitle,
   to: HomeFeaturePlace,
-): HomeFeatureLayout {
-  if (!isHomeFeatureMovable(key)) {
-    return layout;
+): HomeFeatureChoices {
+  if (
+    !isHomeFeatureMovable(key) ||
+    getHomeFeatureLayout(choices)[to].includes(key)
+  ) {
+    return choices;
   }
 
   const from: HomeFeaturePlace = to === 'home' ? 'more' : 'home';
-  if (!layout[from].includes(key)) {
-    return layout;
-  }
-
-  return {
-    ...layout,
-    [from]: layout[from].filter(item => item !== key),
-    [to]: [key, ...layout[to].filter(item => item !== key)],
-  };
+  return normalizeHomeFeatureChoices({
+    [to]: [...choices[to], key],
+    [from]: choices[from].filter(item => item !== key),
+  });
 }
 
 /**
