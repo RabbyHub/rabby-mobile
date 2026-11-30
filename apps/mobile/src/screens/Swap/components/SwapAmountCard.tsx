@@ -41,19 +41,15 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
   props: SwapAmountCardProps,
 ) {
   const sliderValue = useValueFromSharedValue(swapAmountControl);
-  const source = useSwapForm(state => state.source);
   const isDragging = useSwapForm(state => state.isDragging);
   const draft = useSwapForm(state => state.draft);
   const pendingSlider = useSwapForm(state => state.pendingSlider);
   const { token, resolveSliderAmount } = props;
   const actions = swapFormStore.getState().actions;
 
-  const displayValue = useMemo(() => {
-    if (source !== 'slider') {
-      return draft;
-    }
-    return props.resolveSliderAmount(sliderValue)?.amount ?? '';
-  }, [draft, props, sliderValue, source]);
+  const displayValue = isDragging
+    ? resolveSliderAmount(sliderValue)?.amount ?? ''
+    : draft;
 
   const insufficient = useMemo(() => {
     const amount = new BigNumber(displayValue || 0);

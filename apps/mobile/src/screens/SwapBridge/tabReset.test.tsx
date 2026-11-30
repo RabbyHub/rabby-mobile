@@ -33,6 +33,7 @@ const mockToToken = { ...mockFromToken, id: 'usdc', symbol: 'USDC', price: 1 };
 const mockBridgeToToken = { ...mockToToken, chain: 'arb' };
 let mockNextSwapQuote: TDexQuoteData | undefined;
 let mockPayMarketStatus: TokenItem['market_status'];
+let mockWaitForGas: Promise<void> | undefined;
 const mockBridgeAggregators: { id: string }[] = [];
 const dexQuote = (data: string) =>
   ({
@@ -86,7 +87,10 @@ jest.mock('@/core/request', () => ({
 }));
 jest.mock('@/core/apis', () => ({
   apiProvider: {
-    gasMarketV2: jest.fn(async () => [{ level: 'normal', price: 1e9 }]),
+    gasMarketV2: jest.fn(async () => {
+      await mockWaitForGas;
+      return [{ level: 'normal', price: 1e9 }];
+    }),
   },
 }));
 jest.mock('@/core/apis/transactions', () => ({
@@ -205,6 +209,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockNextSwapQuote = undefined;
   mockPayMarketStatus = undefined;
+  mockWaitForGas = undefined;
   mockBridgeAggregators.length = 0;
   // The amount stores are scene singletons; start every case from a clean form.
   swapFormStore.getState().actions.resetAmount();
@@ -544,6 +549,35 @@ describe('Bridge tab form reset', () => {
     expect(result.current.quoteRequestId).toBe(requestId);
     expect(result.current.allQuotesLoaded).toBe(true);
   });
+
+  it.each([true, false])(
+    'uses the gas-adjusted amount only while Max is selected (still Max: %s)',
+    async stillMax => {
+      let releaseGas!: () => void;
+      mockWaitForGas = new Promise(resolve => {
+        releaseGas = resolve;
+      });
+      mockBridgeAggregators.push({ id: 'aggregator' });
+      const { result } = setup();
+      await settle();
+      act(() => result.current.handleMax());
+      expect(result.current.amount).toBe('100');
+      await settle();
+      if (!stillMax) {
+        act(() => result.current.handleAmountChange('2'));
+      }
+      await act(async () => releaseGas());
+      await settle();
+      await settle();
+      const expected = stillMax ? '99.999' : '2';
+      expect(bridgeAmountStore.getState().draft).toBe(expected);
+      expect(result.current.amount).toBe(expected);
+      expect(result.current.passGasPrice).toBe(stillMax);
+      expect(
+        jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
+      ).toBe(stillMax ? '99999000000000000000' : '2000000000000000000');
+    },
+  );
 
   it('clears the form and quotes on tab switch, preserving the pair', async () => {
     const { result, rerender } = setup();

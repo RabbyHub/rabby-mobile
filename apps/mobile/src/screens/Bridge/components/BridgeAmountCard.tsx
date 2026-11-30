@@ -42,19 +42,15 @@ export const BridgeAmountCard = React.memo(function BridgeAmountCard(
   props: BridgeAmountCardProps,
 ) {
   const sliderValue = useValueFromSharedValue(bridgeAmountControl);
-  const source = useBridgeAmount(state => state.source);
   const isDragging = useBridgeAmount(state => state.isDragging);
   const draft = useBridgeAmount(state => state.draft);
   const pendingSlider = useBridgeAmount(state => state.pendingSlider);
   const actions = bridgeAmountStore.getState().actions;
   const { resolveSliderAmount, token } = props;
 
-  const displayValue = useMemo(() => {
-    if (source !== 'slider') {
-      return draft;
-    }
-    return props.resolveSliderAmount(sliderValue)?.amount ?? '';
-  }, [draft, props, sliderValue, source]);
+  const displayValue = isDragging
+    ? resolveSliderAmount(sliderValue)?.amount ?? ''
+    : draft;
 
   const insufficient = useMemo(() => {
     const amount = new BigNumber(displayValue || 0);

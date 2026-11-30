@@ -36,6 +36,7 @@ import {
   isSameBridgeQuote,
 } from '../utils/bridgeQuote';
 import BigNumber from 'bignumber.js';
+import { bridgeAmountControl } from '../state/bridgeAmountControl';
 import { useBridgeSlippage } from './slippage';
 import { areQuoteAmountsEqual } from '@/screens/SwapBridge/state/quoteAmount';
 import { isNaN } from 'lodash';
@@ -72,6 +73,7 @@ import {
   getBridgeQuoteKey,
   mergeBridgeQuoteBatch,
 } from '../utils/quoteResultBatch';
+import { useSyncMaxAmount } from '@/screens/SwapBridge/hooks/useSyncMaxAmount';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
 
@@ -295,6 +297,7 @@ export const useBridge = (
       state.source === 'input' &&
       !areQuoteAmountsEqual(state.draft, state.committed),
   );
+  const isDragging = useBridgeAmount(state => state.isDragging);
   const isMaxAmount = useBridgeAmount(state => state.isMax);
   const bridgeAmountActions = bridgeAmountStore.getState().actions;
 
@@ -708,6 +711,12 @@ export const useBridge = (
     ],
   );
 
+  useSyncMaxAmount(
+    active,
+    bridgeAmountStore.getState,
+    resolveBridgeSliderAmount,
+  );
+
   const handleAmountChange = useCallback(
     (e: string) => {
       const v = formatTokenAmountInput(e, fromToken?.decimals);
@@ -734,6 +743,7 @@ export const useBridge = (
     if (!resolved) {
       return;
     }
+    bridgeAmountControl.value = 100;
     bridgeAmountActions.endSlider({
       draft: resolved.amount,
       isMax: true,
@@ -1550,6 +1560,7 @@ export const useBridge = (
   // The refresh is pending during the debounce, before the request marks its rows as loading.
   const waitingForQuoteRequest = pending && !quoteLoading;
   const selectedBridgeQuoteCanSubmit =
+    !isDragging &&
     !hasUncommittedInput &&
     !!selectedBridgeQuote &&
     !selectedBridgeQuote.approvalLoading &&

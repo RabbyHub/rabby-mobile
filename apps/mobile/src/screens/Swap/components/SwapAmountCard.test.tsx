@@ -109,6 +109,7 @@ it('commits the released percentage when the same token balance arrives', () => 
     }),
   );
   expect(swapFormStore.getState().committed).toBe('5');
+  expect(rendered.UNSAFE_getByType(SwapTokenItem).props.value).toBe('5');
 });
 
 it.each([true, false])(

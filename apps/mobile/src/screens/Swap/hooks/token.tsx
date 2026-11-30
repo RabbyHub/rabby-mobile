@@ -52,6 +52,7 @@ import {
   type PersistedSwapSelectionStatus,
 } from './initialSelection';
 import { useSwapService } from '../swapServiceDependencies';
+import { useSyncMaxAmount } from '@/screens/SwapBridge/hooks/useSyncMaxAmount';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
 import { hasPendingSwapAmountInput } from '@/screens/SwapBridge/state/swapFormStore';
@@ -991,6 +992,8 @@ export const useTokenPair = ({
       payTokenIsGasToken,
     ],
   );
+
+  useSyncMaxAmount(active, swapFormStore.getState, resolveAmountForSlider);
 
   /* slider end*/
 

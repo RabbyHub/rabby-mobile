@@ -70,6 +70,10 @@ export function createBridgeAmountStore() {
       deferSlider: pending => {
         clearCommitTimer();
         set({
+          draft: '',
+          committed: '',
+          isMax: false,
+          passGasPrice: false,
           source: 'slider',
           isDragging: false,
           pendingSlider: pending,

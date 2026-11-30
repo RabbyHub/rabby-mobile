@@ -69,7 +69,7 @@ import {
 import { SwapTokenItem } from '../Swap/components/Token';
 import { SwapAmountCard } from '../Swap/components/SwapAmountCard';
 import { hasPendingSwapAmountInput } from './state/swapFormStore';
-import { swapFormStore } from './state/swapFormStores';
+import { swapFormStore, useSwapForm } from './state/swapFormStores';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
@@ -184,7 +184,11 @@ function SwapActivationDataProbe({
 
 function isCurrentSwapAmount(quotedAmount: string) {
   const form = swapFormStore.getState();
-  return !hasPendingSwapAmountInput(form) && form.committed === quotedAmount;
+  return (
+    !form.isDragging &&
+    !hasPendingSwapAmountInput(form) &&
+    form.committed === quotedAmount
+  );
 }
 
 type SwapQuotesSheetProps = Omit<
@@ -226,10 +230,11 @@ const SwapSubmitActionGate = React.memo(function SwapSubmitActionGate({
   render,
 }: {
   active: boolean;
-  render: (quoteRefreshing: boolean) => React.ReactNode;
+  render: (quoteUnavailable: boolean) => React.ReactNode;
 }) {
   const quoteRefreshing = useSwapQuoteRefreshing(active);
-  return <>{render(quoteRefreshing)}</>;
+  const isDragging = useSwapForm(state => state.isDragging);
+  return <>{render(quoteRefreshing || isDragging)}</>;
 });
 
 const Swap = ({
@@ -1827,7 +1832,7 @@ const Swap = ({
               ) : null}
               <SwapSubmitActionGate
                 active={sceneActive}
-                render={quoteRefreshing =>
+                render={quoteUnavailable =>
                   canShowDirectSubmit ? (
                     <DirectSignBtn
                       ref={directSignBtnRef}
@@ -1844,7 +1849,7 @@ const Swap = ({
                       }
                       disabled={
                         swapBtnDisabled ||
-                        quoteRefreshing ||
+                        quoteUnavailable ||
                         !canDirectSign ||
                         miniSignLoading ||
                         approveTxPending ||
@@ -1894,9 +1899,9 @@ const Swap = ({
                         isSupportedChain
                           ? swapBtnDisabled ||
                             riskConfirmDisabled ||
-                            quoteRefreshing
+                            quoteUnavailable
                           : externalDapps.length > 0
-                          ? riskConfirmDisabled || quoteRefreshing
+                          ? riskConfirmDisabled || quoteUnavailable
                           : true
                       }
                     />
