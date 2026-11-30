@@ -6,6 +6,7 @@ import { changeColor, SessionIcon, StockText } from './visual';
 import { formatCap, formatPercent, sparkPoints } from './chartData';
 import type { Stock, Session } from './types';
 import { useStockQuote, type QuoteStore } from './useStockMarketData';
+import { stockListLayout as layout } from './stockListLayout';
 
 export const StockRow = memo(function StockRow({
   item,
@@ -45,15 +46,11 @@ export const StockRow = memo(function StockRow({
     <Pressable
       accessibilityRole="button"
       onPress={() => onOpen(item)}
-      style={{
-        height: 76,
-        padding: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
-      }}>
-      <View style={{ flex: 1, gap: 4 }}>
+      style={[
+        layout.row,
+        { backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'] },
+      ]}>
+      <View style={layout.company}>
         <StockText numberOfLines={1} size={16} height={20} weight="bold">
           {item.name}
         </StockText>
@@ -70,77 +67,97 @@ export const StockRow = memo(function StockRow({
             <View
               style={{
                 paddingHorizontal: 4,
+                paddingVertical: 1,
                 borderRadius: 4,
                 backgroundColor: c['neutral-bg-5'],
               }}>
-              <StockText size={12} height={16} color={c['neutral-foot']}>
+              <StockText
+                size={12}
+                height={16}
+                weight="medium"
+                color={c['neutral-foot']}>
                 {item.perps.max_leverage}x
               </StockText>
             </View>
           )}
         </View>
       </View>
-      {visible ? (
-        <StockChart
-          mini
-          live={live}
-          points={points}
-          reference={
-            item.sparkline.prev_close === null
-              ? undefined
-              : Number(item.sparkline.prev_close)
-          }
-        />
-      ) : (
-        <View style={{ width: 60, height: 36 }} />
-      )}
-      <View style={{ width: '26%', alignItems: 'flex-end', gap: 4 }}>
-        <StockText
-          size={16}
-          height={20}
-          weight="bold"
-          numberOfLines={1}
-          adjustsFontSizeToFit>
-          {quote.price ?? '—'}
-        </StockText>
-        <StockText size={13} height={16} color={c['neutral-secondary']}>
-          {formatCap(quote.market_cap)}
-        </StockText>
-      </View>
-      <View style={{ width: 60, gap: 4, alignItems: 'flex-end' }}>
-        <View
-          style={{
-            width: 60,
-            height: session === 'regular' ? 32 : 24,
-            borderRadius: 6,
-            paddingHorizontal: 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: changeColor(c, quote.change_pct),
-          }}>
-          <StockText
-            size={13}
-            height={16}
-            weight="bold"
-            color={c['neutral-InvertHighlight']}
-            numberOfLines={1}
-            adjustsFontSizeToFit>
-            {formatPercent(quote.change_pct)}
-          </StockText>
-        </View>
-        {ext && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            <SessionIcon session={quoteSession} size={14} />
+      <View style={layout.market}>
+        {visible ? (
+          <StockChart
+            mini
+            live={live}
+            points={points}
+            reference={
+              item.sparkline.prev_close === null
+                ? undefined
+                : Number(item.sparkline.prev_close)
+            }
+          />
+        ) : (
+          <View style={layout.chart} />
+        )}
+        <View style={layout.quote}>
+          <View style={layout.price}>
+            <View style={layout.priceLine}>
+              <StockText
+                size={16}
+                height={20}
+                weight="bold"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={layout.numericText}>
+                {quote.price ?? '—'}
+              </StockText>
+            </View>
             <StockText
+              size={13}
+              height={16}
+              color={c['neutral-secondary']}
               numberOfLines={1}
               adjustsFontSizeToFit
-              size={12}
-              height={16}
-              color={changeColor(c, currentExt?.change_pct)}>
-              {currentExt ? formatPercent(currentExt.change_pct) : '--'}
+              style={layout.numericText}>
+              {formatCap(quote.market_cap)}
             </StockText>
           </View>
-        )}
+          <View style={layout.change}>
+            <View
+              style={{
+                width: 60,
+                height: session === 'regular' ? 32 : 24,
+                borderRadius: 6,
+                paddingHorizontal: 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: changeColor(c, quote.change_pct),
+              }}>
+              <StockText
+                size={13}
+                height={16}
+                weight="bold"
+                color={c['neutral-InvertHighlight']}
+                numberOfLines={1}
+                adjustsFontSizeToFit>
+                {formatPercent(quote.change_pct)}
+              </StockText>
+            </View>
+            {ext && (
+              <View style={layout.extended}>
+                <SessionIcon session={quoteSession} size={14} />
+                <StockText
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  size={12}
+                  height={16}
+                  weight="medium"
+                  style={layout.extendedText}
+                  color={changeColor(c, currentExt?.change_pct)}>
+                  {currentExt ? formatPercent(currentExt.change_pct) : '--'}
+                </StockText>
+              </View>
+            )}
+          </View>
+        </View>
       </View>
     </Pressable>
   );

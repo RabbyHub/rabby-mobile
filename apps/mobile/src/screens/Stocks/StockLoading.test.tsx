@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Animated, AppState, View } from 'react-native';
+import { Animated, AppState, StyleSheet, View } from 'react-native';
 import type { StockListData } from './types';
 
 const mockBack = jest.fn();
@@ -139,11 +139,7 @@ it('limits placeholders to the measured viewport and adapts after resizing', () 
   const rows = () =>
     screen
       .UNSAFE_getAllByType(View)
-      .filter(view =>
-        Array.isArray(view.props.children)
-          ? view.props.children.length === 4 && view.props.style?.height === 76
-          : false,
-      );
+      .filter(view => StyleSheet.flatten(view.props.style)?.height === 76);
   fireEvent(loading, 'layout', { nativeEvent: { layout: { height: 430 } } });
   expect(rows()).toHaveLength(5);
   fireEvent(loading, 'layout', { nativeEvent: { layout: { height: 240 } } });

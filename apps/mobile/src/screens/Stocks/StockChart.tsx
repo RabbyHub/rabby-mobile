@@ -259,7 +259,7 @@ export const StockChart = memo(function StockChart({
                     y1={baseY}
                     y2={baseY}
                     stroke={c['neutral-info']}
-                    strokeDasharray="1 2"
+                    strokeDasharray="0.5 2"
                   />
                   {[
                     ['above', up],
