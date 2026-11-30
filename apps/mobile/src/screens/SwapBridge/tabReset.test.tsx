@@ -8,6 +8,7 @@ import { useTokenPair } from '../Swap/hooks/token';
 import type { TDexQuoteData } from '../Swap/hooks/quote';
 import {
   getSwapQuoteListLength,
+  requestSwapTokenRefresh,
   swapQuoteStore,
 } from '../Swap/hooks/swapQuoteSession';
 import { useBridge } from '../Bridge/hooks/token';
@@ -28,6 +29,7 @@ const mockFromToken = {
 const mockToToken = { ...mockFromToken, id: 'usdc', symbol: 'USDC', price: 1 };
 const mockBridgeToToken = { ...mockToToken, chain: 'arb' };
 let mockNextSwapQuote: TDexQuoteData | undefined;
+let mockPayMarketStatus: TokenItem['market_status'];
 const dexQuote = (data: string) =>
   ({
     name: 'dex-a',
@@ -53,7 +55,7 @@ jest.mock('@/core/request', () => ({
       chain === 'arb'
         ? mockBridgeToToken
         : id === 'eth'
-        ? mockFromToken
+        ? { ...mockFromToken, market_status: mockPayMarketStatus }
         : mockToToken,
     ),
     isSameBridgeToken: jest.fn(async () => []),
@@ -157,7 +159,7 @@ jest.mock('@/utils/chain', () => {
 });
 jest.mock('@/utils/token', () => ({
   getTokenSymbol: token => token.symbol,
-  isTokenMarketClosed: () => false,
+  isTokenMarketClosed: (token?: TokenItem) => token?.market_status === 'closed',
 }));
 jest.mock('@/utils/tempo', () => ({
   isTempoChain: () => false,
@@ -180,6 +182,7 @@ type SceneProps = { activeTab: 'swap' | 'bridge'; focused: boolean };
 beforeEach(() => {
   jest.useFakeTimers();
   mockNextSwapQuote = undefined;
+  mockPayMarketStatus = undefined;
   // The amount stores are scene singletons; start every case from a clean form.
   swapFormStore.getState().actions.resetAmount();
   bridgeAmountStore.getState().actions.resetAmount();
@@ -212,6 +215,19 @@ describe('Swap tab form reset', () => {
       { initialProps: { activeTab: 'swap', focused: true }, wrapper: Wrapper },
     );
   }
+
+  it('observes market close and reopen when other token fields stay the same', async () => {
+    const { result } = setup();
+    await settle();
+    for (const status of ['closed', 'open']) {
+      mockPayMarketStatus = status;
+      act(() => requestSwapTokenRefresh());
+      await settle();
+      expect(result.current.quoteBlockedByClosedMarket).toBe(
+        status === 'closed',
+      );
+    }
+  });
 
   it('drops the previous executable quote on every automatic refresh', async () => {
     const { result } = setup();

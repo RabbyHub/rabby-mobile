@@ -110,6 +110,7 @@ const isSameTokenSnapshot = (prev?: TokenItem, next?: TokenItem) =>
   prev.price === next.price &&
   prev.amount === next.amount &&
   prev.raw_amount_hex_str === next.raw_amount_hex_str &&
+  prev.market_status === next.market_status &&
   prev.low_credit_score === next.low_credit_score;
 
 const useTokenInfo = ({
