@@ -1,7 +1,8 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
+import Svg, { Rect } from 'react-native-svg';
 
 type ScrollEvent = { contentOffset: { x: number } };
 let mockScroll: {
@@ -37,7 +38,13 @@ jest.mock('react-native-reanimated/src/threads', () => ({
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({
-    colors2024: new Proxy({}, { get: (_target, key) => String(key) }),
+    colors2024: new Proxy(
+      {},
+      {
+        get: (_target, key) =>
+          key === 'market-tab-selected' ? '#fff' : String(key),
+      },
+    ),
     isLight: true,
   }),
 }));
@@ -52,9 +59,26 @@ jest.mock('react-native-reanimated', () => {
     startMapper,
     stopMapper,
   } = require('react-native-reanimated/src/mappers');
+  const useAnimatedUpdater = (
+    updater: (() => object) & { __closure?: Record<string, unknown> },
+  ) => {
+    const output = R.useRef(updater()).current;
+    R.useEffect(() => {
+      const id = startMapper(
+        () => Object.assign(output, updater()),
+        Object.values(updater.__closure ?? {}),
+      );
+      return () => stopMapper(id);
+    }, [updater, output]);
+    return output;
+  };
   return {
     __esModule: true,
-    default: { ScrollView: RN.ScrollView, View: RN.View },
+    default: {
+      ScrollView: RN.ScrollView,
+      View: RN.View,
+      createAnimatedComponent: (Component: React.ComponentType) => Component,
+    },
     runOnUI: (fn: unknown) => fn,
     scrollTo: (...args: unknown[]) => mockScrollTo(...args),
     useAnimatedRef: () => R.useRef(null),
@@ -75,19 +99,8 @@ jest.mock('react-native-reanimated', () => {
       }, [updater, derived]);
       return derived;
     },
-    useAnimatedStyle: (
-      updater: (() => object) & { __closure?: Record<string, unknown> },
-    ) => {
-      const style = R.useRef(updater()).current;
-      R.useEffect(() => {
-        const id = startMapper(
-          () => Object.assign(style, updater()),
-          Object.values(updater.__closure ?? {}),
-        );
-        return () => stopMapper(id);
-      }, [updater, style]);
-      return style;
-    },
+    useAnimatedStyle: useAnimatedUpdater,
+    useAnimatedProps: useAnimatedUpdater,
     useAnimatedScrollHandler: (handlers: typeof mockScroll) => {
       mockScroll = handlers;
       return (event: { nativeEvent: ScrollEvent }) =>
@@ -150,34 +163,44 @@ function setup(initial = 0, viewport = 390) {
 }
 
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => jest.restoreAllMocks());
 
-it('moves every background segment on shared progress without a React rerender', () => {
-  const { position } = setup();
-  const caps = screen.UNSAFE_getAllByType(View).filter(node => {
-    const style = StyleSheet.flatten(node.props.style);
-    return style?.position === 'absolute' && style?.height === 30;
-  });
-  expect(caps).toHaveLength(3);
-  for (const progress of [0.25, 0.75, 1, 0]) {
-    act(() => {
-      position.value = progress;
+it.each([2, 3.3125, 3.5])(
+  'keeps one rounded outline following progress without a React rerender at %s pixel density',
+  density => {
+    jest.spyOn(PixelRatio, 'get').mockReturnValue(density);
+    const { position } = setup();
+    expect(screen.UNSAFE_getAllByType(Rect)).toHaveLength(1);
+    const rect = screen.UNSAFE_getByType(Rect);
+    expect(rect.props).toMatchObject({ y: 6, height: 30, rx: 8, ry: 8 });
+    expect(screen.UNSAFE_getByType(Svg).props).toMatchObject({
+      width: content,
+      height: 42,
     });
-    const left = 16 + 80 * progress;
-    const right = 96 + 160 * progress;
-    expect(StyleSheet.flatten(caps[0].props.style)).toMatchObject({
-      transform: [{ translateX: left }],
-    });
-    expect(StyleSheet.flatten(caps[1].props.style)).toMatchObject({
-      transform: [{ translateX: right - 16 }],
-    });
-    expect(StyleSheet.flatten(caps[2].props.style)).toMatchObject({
-      transform: [
-        { translateX: (left + right - 1) / 2 },
-        { scaleX: right - left - 16 },
-      ],
-    });
-  }
-});
+    // Bounds through narrow -> wide -> narrow, a distant tab, and back.
+    for (const [progress, left, right] of [
+      [0, 16, 96],
+      [0.375, 46, 156],
+      [1, 96, 256],
+      [1.5, 176, 296],
+      [2, 256, 336],
+      [7, 876, 1076],
+      [0, 16, 96],
+    ]) {
+      act(() => {
+        position.value = progress;
+      });
+      const { x, width, opacity, transform } = rect.props.animatedProps;
+      expect(x * density).toBeCloseTo(Math.round(left * density));
+      expect((x + width) * density).toBeCloseTo(Math.round(right * density));
+      expect(opacity).toBe(1);
+      // SVG draws one outline at its final width; no rounded native view is
+      // scaled, so a one-pixel layout rounding error cannot be magnified.
+      expect(transform).toBeUndefined();
+      expect(rect.props).toMatchObject({ height: 30, rx: 8, ry: 8 });
+    }
+  },
+);
 
 it.each([320, 382, 390])(
   'keeps every selected tab visible at a %s point content width',
