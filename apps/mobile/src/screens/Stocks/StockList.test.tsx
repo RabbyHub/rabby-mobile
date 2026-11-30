@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { Stock, StockListData } from './types';
 
@@ -107,21 +108,58 @@ const setup = () =>
     />,
   );
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => jest.restoreAllMocks());
 
-it('prepares only the distant destination and jumps without animating through intermediate lists', () => {
-  setup();
-  expect(screen.getAllByTestId('row-c')).toHaveLength(1);
-  fireEvent.press(screen.getByTestId('tab-e'));
-  expect(mockJump).toHaveBeenCalledWith(5);
-  expect(mockSetPage).not.toHaveBeenCalled();
-  expect(mockPosition.value).toBe(5);
-  expect(screen.getAllByTestId('row-e')).toHaveLength(2);
-  expect(screen.getAllByTestId('row-c')).toHaveLength(1);
-  fireEvent(screen.getByTestId('stock-pager'), 'pageSelected', {
-    nativeEvent: { position: 5 },
+const settle = (position: number) => {
+  const pager = screen.getByTestId('stock-pager');
+  fireEvent(pager, 'pageScrollStateChanged', {
+    nativeEvent: { pageScrollState: 'settling' },
   });
-  expect(screen.queryByTestId('row-c')).toBeNull();
-  expect(mockJump).toHaveBeenCalledTimes(1);
+  fireEvent(pager, 'pageSelected', { nativeEvent: { position } });
+  fireEvent(pager, 'pageScrollStateChanged', {
+    nativeEvent: { pageScrollState: 'idle' },
+  });
+};
+
+it.each(['ios', 'android'] as const)(
+  'follows native progress through a prepared distant transition on %s',
+  platform => {
+    jest.replaceProperty(Platform, 'OS', platform);
+    setup();
+    expect(screen.getAllByTestId('row-c')).toHaveLength(1);
+    fireEvent.press(screen.getByTestId('tab-e'));
+    expect(mockSetPage).toHaveBeenCalledWith(5);
+    expect(mockJump).not.toHaveBeenCalled();
+    expect(mockPosition.value).toBe(0);
+    expect(screen.getAllByTestId('row-e')).toHaveLength(2);
+    expect(screen.getAllByTestId('row-c')).toHaveLength(2);
+    const calls = mockRowRender.mock.calls.length;
+    for (const position of [0.2, 1.5, 3.8, 4.9]) {
+      fireEvent(screen.getByTestId('stock-pager'), 'pageScroll', {
+        nativeEvent: { position: Math.floor(position), offset: position % 1 },
+      });
+      expect(mockPosition.value).toBe(position);
+    }
+    expect(mockRowRender).toHaveBeenCalledTimes(calls);
+    settle(5);
+    expect(mockPosition.value).toBe(5);
+    expect(screen.queryByTestId('row-c')).toBeNull();
+  },
+);
+
+it('keeps queued ranges until the latest tab settles and releases a return to the original tab', () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  setup();
+  fireEvent.press(screen.getByTestId('tab-e'));
+  fireEvent.press(screen.getByTestId('tab-b'));
+  fireEvent.press(screen.getByTestId('tab-all'));
+  settle(5);
+  expect(mockSetPage.mock.calls).toEqual([[5], [0]]);
+  expect(screen.getAllByTestId('row-c')).toHaveLength(2);
+  settle(0);
+  expect(mockPosition.value).toBe(0);
+  expect(screen.getAllByTestId('row-c')).toHaveLength(1);
+  expect(mockJump).not.toHaveBeenCalled();
 });
 
 it('keeps the list tree stable during fractional progress and publishes only after native settle', () => {

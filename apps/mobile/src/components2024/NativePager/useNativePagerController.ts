@@ -36,12 +36,17 @@ export function useNativePagerController<T extends string>({
   active,
   onChange,
   onInteraction = noop,
+  onSettled = noop,
+  animateDistantTabs = false,
 }: {
   tabs: readonly T[];
   activeTab: T;
   active: boolean;
   onChange: (tab: T) => void;
   onInteraction?: () => void;
+  onSettled?: () => void;
+  // The caller must prepare the traversed pages before issuing a distant tap.
+  animateDistantTabs?: boolean;
 }) {
   const initialIndex = Math.max(0, tabs.indexOf(activeTab));
   const waitForProgrammaticIdle = Platform.OS === 'android';
@@ -104,6 +109,9 @@ export function useNativePagerController<T extends string>({
       if (!tab) {
         return;
       }
+      // Also release prepared pages when a queued request returns to the
+      // already committed tab, which deliberately does not emit onChange.
+      onSettled();
       if (tab === activeTabRef.current) {
         if (awaitingCommittedTabRef.current === tab) {
           awaitingCommittedTabRef.current = null;
@@ -117,7 +125,7 @@ export function useNativePagerController<T extends string>({
       onInteraction();
       onChange(tab);
     },
-    [onInteraction, onChange, tabs],
+    [onInteraction, onChange, onSettled, tabs],
   );
 
   const dispatchProgrammaticPageCommand = useCallback(
@@ -187,7 +195,7 @@ export function useNativePagerController<T extends string>({
         return;
       }
       const epoch = pageTransitionEpoch.value + 1;
-      const animated = Math.abs(target - origin) === 1;
+      const animated = animateDistantTabs || Math.abs(target - origin) === 1;
       latestDesiredRef.current = { epoch, position: target };
       runOnUI(configureProgrammaticTransitionOnUI)(
         epoch,
@@ -196,7 +204,11 @@ export function useNativePagerController<T extends string>({
         animated,
       );
     },
-    [configureProgrammaticTransitionOnUI, pageTransitionEpoch],
+    [
+      animateDistantTabs,
+      configureProgrammaticTransitionOnUI,
+      pageTransitionEpoch,
+    ],
   );
 
   const handleGestureBegan = useCallback(

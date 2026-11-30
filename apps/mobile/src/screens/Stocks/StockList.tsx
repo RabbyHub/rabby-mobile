@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useEffect,
   useLayoutEffect,
   memo,
   useMemo,
@@ -101,14 +102,19 @@ export function StockList({
   const pages = useMemo(() => stockTabs(data, t('page.stocks.all')), [data, t]);
   const keys = useMemo(() => pages.map(page => page.key), [pages]);
   const selected = Math.max(0, keys.indexOf(selectedKey));
-  // Keep commanded destinations alive until the native transition commits.
-  // A distant tap prepares only that destination, never all intervening pages.
+  // Prepare the traversed range before issuing a native animated command.
+  // Keep queued ranges alive until the final destination has settled.
   const [prepared, setPrepared] = useState<readonly string[]>([]);
   const [command, setCommand] = useState<string | null>(null);
-  const onSelected = useCallback((key: string) => {
-    setSelectedKey(key);
+  const onSettled = useCallback(() => {
     setPrepared([]);
   }, []);
+  useEffect(() => {
+    if (!active) {
+      setPrepared([]);
+      setCommand(null);
+    }
+  }, [active]);
   const {
     initialIndex,
     pagerRef,
@@ -121,18 +127,24 @@ export function StockList({
     tabs: keys,
     activeTab: keys[selected],
     active,
-    onChange: onSelected,
+    onChange: setSelectedKey,
+    onSettled,
+    animateDistantTabs: true,
   });
   const select = useCallback(
     (index: number) => {
       const key = keys[index];
-      if (!key) return;
-      setPrepared(previous =>
-        previous.includes(key) ? previous : [...previous, key],
-      );
+      if (!active || !key) return;
+      setPrepared(previous => {
+        const range = keys.slice(
+          Math.min(selected, index),
+          Math.max(selected, index) + 1,
+        );
+        return [...new Set([...previous, ...range])];
+      });
       setCommand(key);
     },
-    [keys],
+    [active, keys, selected],
   );
   // The destination has committed before the native command can expose it.
   useLayoutEffect(() => {

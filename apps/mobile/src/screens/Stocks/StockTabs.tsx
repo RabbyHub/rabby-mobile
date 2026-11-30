@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
+  runOnUI,
   scrollTo,
   useAnimatedReaction,
   useAnimatedRef,
@@ -65,9 +66,8 @@ function Label({
   );
 }
 
-// Like History, both the pill and strip consume UI-thread pager progress.
-// Manual strip scrolling owns its offset until momentum ends, then preserves
-// its bias; later React commits must not pull the user's strip back.
+// The pill and strip follow the same native pager progress on the UI runtime.
+// Manual browsing lasts until the pager moves or the measured geometry changes.
 export function StockTabs({
   tabs,
   selected,
@@ -84,10 +84,8 @@ export function StockTabs({
   const [frames, setFrames] = useState<Record<string, Frame>>({});
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
-  const offset = useSharedValue(0),
-    manual = useSharedValue(false),
-    bias = useSharedValue(0),
-    biasVersion = useSharedValue('');
+  const offset = useSharedValue(0);
+  const following = useSharedValue(true);
   const layouts = useMemo(
     () =>
       tabs.every(tab => frames[tab.key]?.width > 0)
@@ -97,93 +95,68 @@ export function StockTabs({
   );
   const maximum = Math.max(0, content - viewport);
   const pixelRatio = PixelRatio.get();
-  const anchors = useMemo(() => {
-    const values: number[] = [];
-    layouts.forEach((frame, i) => {
-      const centered = Math.max(
-        0,
-        Math.min(maximum, frame.x + frame.width / 2 - viewport / 2),
-      );
-      const previous = layouts[i - 1];
-      // Bound travel by both pill edges, as in the History strip. Otherwise a
-      // wide-to-narrow tab can momentarily appear to move backwards.
-      const budget = previous
-        ? Math.max(
-            0,
-            Math.min(
-              frame.x - previous.x,
-              frame.x + frame.width - previous.x - previous.width,
-            ),
-          )
-        : 0;
-      values.push(
-        i
-          ? Math.max(values[i - 1], Math.min(centered, values[i - 1] + budget))
-          : centered,
-      );
-    });
-    return values.map(x => ({ x, width: 0 }));
-  }, [layouts, maximum, viewport]);
+  const ready = layouts.length > 0 && viewport > 0 && content > 0;
   const version = JSON.stringify([viewport, content, layouts]);
-  const naturalOffset = () => {
-    'worklet';
-    return getPerpsProTabIndicatorFrame(position.value, anchors).x;
-  };
-  const updateBias = (x: number) => {
-    'worklet';
-    offset.value = x;
-    bias.value = x - naturalOffset();
-    biasVersion.value = version;
-  };
+  const indicatorFrame = useDerivedValue(() =>
+    getPerpsProTabIndicatorFrame(position.value, layouts),
+  );
   useAnimatedReaction(
-    () =>
-      manual.value || !layouts.length
-        ? null
-        : Math.max(
-            0,
-            Math.min(
-              maximum,
-              naturalOffset() +
-                (biasVersion.value === version ? bias.value : 0),
-            ),
-          ),
-    target => {
-      if (target !== null && Math.abs(target - offset.value) > 0.5)
-        scrollTo(strip, Math.round(target * pixelRatio) / pixelRatio, 0, false);
+    () => ({ position: position.value, version }),
+    (next, previous) => {
+      if (
+        previous &&
+        (next.position !== previous.position ||
+          next.version !== previous.version)
+      ) {
+        following.value = true;
+      }
     },
-    [layouts, anchors, maximum, version, pixelRatio],
+    [position, version],
+  );
+  useAnimatedReaction(
+    () => {
+      if (!following.value || !ready) return null;
+      const frame = indicatorFrame.value;
+      return {
+        target: Math.max(
+          0,
+          Math.min(maximum, frame.x + frame.width / 2 - viewport / 2),
+        ),
+        actual: offset.value,
+      };
+    },
+    value => {
+      if (value && Math.abs(value.target - value.actual) > 0.5) {
+        scrollTo(
+          strip,
+          Math.round(value.target * pixelRatio) / pixelRatio,
+          0,
+          false,
+        );
+      }
+    },
+    [ready, maximum, viewport, pixelRatio],
   );
   const scroll = useAnimatedScrollHandler({
-    onBeginDrag: e => {
-      manual.value = true;
-      updateBias(e.contentOffset.x);
-    },
-    onEndDrag: e => {
-      updateBias(e.contentOffset.x);
-      manual.value =
-        Math.abs(e.velocity?.x ?? 0) > 0.01 ||
-        Math.abs(
-          (e.targetContentOffset?.x ?? e.contentOffset.x) - e.contentOffset.x,
-        ) > 0.5;
-    },
-    onMomentumBegin: () => {
-      manual.value = true;
-    },
-    onMomentumEnd: e => {
-      updateBias(e.contentOffset.x);
-      manual.value = false;
+    onBeginDrag: () => {
+      following.value = false;
     },
     onScroll: e => {
       offset.value = e.contentOffset.x;
-      if (manual.value) updateBias(e.contentOffset.x);
     },
   });
+  const resumeSelectedTab = (index: number) => {
+    'worklet';
+    // A different tab resumes on native progress, so its press cannot pull
+    // the strip back to the old page while the destination is being prepared.
+    if (Math.abs(position.value - index) < 0.001) following.value = true;
+  };
   const pillFrame = () => {
     'worklet';
-    const frame = getPerpsProTabIndicatorFrame(position.value, layouts);
+    const frame = indicatorFrame.value;
     const left = Math.round(frame.x * pixelRatio) / pixelRatio;
     const right = Math.round((frame.x + frame.width) * pixelRatio) / pixelRatio;
-    return { left, right, opacity: layouts.length ? 1 : 0 };
+    return { left, right, opacity: ready ? 1 : 0 };
   };
   const leftCap = useAnimatedStyle(() => {
     const frame = pillFrame();
@@ -210,11 +183,12 @@ export function StockTabs({
     <Animated.ScrollView
       ref={strip}
       horizontal
+      bounces={false}
       showsHorizontalScrollIndicator={false}
       scrollEventThrottle={16}
       onScroll={scroll}
       onLayout={e => setViewport(e.nativeEvent.layout.width)}
-      onContentSizeChange={setContent}
+      onContentSizeChange={width => setContent(width)}
       style={styles.strip}
       contentContainerStyle={styles.content}
       testID="stock-tabs">
@@ -250,7 +224,10 @@ export function StockTabs({
           key={tab.key}
           accessibilityRole="tab"
           accessibilityState={{ selected: i === selected }}
-          onPress={() => onSelect(i)}
+          onPress={() => {
+            runOnUI(resumeSelectedTab)(i);
+            onSelect(i);
+          }}
           onLayout={e => {
             const { x, width } = e.nativeEvent.layout;
             setFrames(prev =>
@@ -261,7 +238,7 @@ export function StockTabs({
           }}
           style={[
             styles.tab,
-            !layouts.length &&
+            !ready &&
               i === selected && { backgroundColor: c['market-tab-selected'] },
           ]}>
           <Label tab={tab} index={i} position={position} />
