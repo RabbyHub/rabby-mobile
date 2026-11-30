@@ -44,7 +44,7 @@ const fundedToken = {
 };
 const { actions } = swapFormStore.getState();
 
-function card(token: TokenItem) {
+function card(token: TokenItem, balanceLoaded = true) {
   return (
     <SwapAmountCard
       token={token}
@@ -52,11 +52,13 @@ function card(token: TokenItem) {
       onTokenChange={jest.fn()}
       onValueChange={jest.fn()}
       resolveSliderAmount={value =>
-        resolveSliderAmount({
-          balance: tokenAmountBn(token),
-          value,
-          isGasToken: false,
-        })
+        !balanceLoaded
+          ? null
+          : resolveSliderAmount({
+              balance: tokenAmountBn(token),
+              value,
+              isGasToken: false,
+            })
       }
     />
   );
@@ -91,7 +93,7 @@ it('keeps the zero placeholder editable as an empty string after initialization 
 });
 
 it('commits the released percentage when the same token balance arrives', () => {
-  const rendered = render(card(unfundedToken));
+  const rendered = render(card(unfundedToken, false));
   releaseSlider(rendered, 50);
   expect(swapFormStore.getState().committed).toBe('');
 
@@ -109,6 +111,20 @@ it('commits the released percentage when the same token balance arrives', () => 
   expect(swapFormStore.getState().committed).toBe('5');
 });
 
+it.each([true, false])(
+  'drops a percentage once a zero balance is known (initially loaded: %s)',
+  initiallyLoaded => {
+    const rendered = render(card(unfundedToken, initiallyLoaded));
+    releaseSlider(rendered, 100);
+    rendered.rerender(card(unfundedToken));
+    expect(swapFormStore.getState().pendingSlider).toBeNull();
+    expect(swapAmountControl.value).toBe(0);
+    rendered.rerender(card(fundedToken));
+    expect(swapFormStore.getState().committed).toBe('');
+    expect(swapFormStore.getState().isMax).toBe(false);
+  },
+);
+
 it.each([
   [
     'manual input',
@@ -119,7 +135,7 @@ it.each([
 ] as const)(
   'lets a newer %s supersede the gesture',
   (_name, update, expected) => {
-    const rendered = render(card(unfundedToken));
+    const rendered = render(card(unfundedToken, false));
     releaseSlider(rendered, 50);
     act(update);
     act(() => {
@@ -132,7 +148,7 @@ it.each([
 );
 
 it('discards the gesture when another token is selected before funding', () => {
-  const rendered = render(card(unfundedToken));
+  const rendered = render(card(unfundedToken, false));
   releaseSlider(rendered, 50);
 
   rendered.rerender(card({ ...unfundedToken, id: 'usdc' }));
@@ -141,7 +157,7 @@ it('discards the gesture when another token is selected before funding', () => {
 });
 
 it('ignores a release delivered after the form is reset', () => {
-  const rendered = render(card(unfundedToken));
+  const rendered = render(card(unfundedToken, false));
   const slider = rendered.UNSAFE_getByType(SwapTokenItem);
   act(() => {
     slider.props.onGestureStart();

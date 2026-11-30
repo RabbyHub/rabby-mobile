@@ -5,6 +5,7 @@ import { CHAINS, CHAINS_ENUM } from '@debank/common';
 import { getQuoteList as getBridgeQuotes } from '@rabby-wallet/rabby-bridge';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
+import { openapi } from '@/core/request';
 import { useTokenPair } from '../Swap/hooks/token';
 import type { TDexQuoteData } from '../Swap/hooks/quote';
 import {
@@ -237,6 +238,32 @@ describe('Swap tab form reset', () => {
       { initialProps: { activeTab: 'swap', focused: true }, wrapper: Wrapper },
     );
   }
+
+  it('distinguishes a zero placeholder from an unchanged, confirmed zero balance', async () => {
+    const zero = { ...mockFromToken, amount: 0, raw_amount_hex_str: '0x0' };
+    const saved = jest
+      .spyOn(mockSwapService, 'getSelectedFromToken')
+      .mockReturnValue(zero);
+    let confirmZero!: (value: TokenItem) => void;
+    const pending = new Promise<TokenItem>(resolve => {
+      confirmZero = resolve;
+    });
+    const fetch = jest.mocked(openapi.getToken);
+    const original = fetch.getMockImplementation()!;
+    fetch.mockImplementation(async (_account, _chain, id) =>
+      id === zero.id ? pending : mockToToken,
+    );
+    try {
+      const { result } = setup();
+      await settle();
+      expect(result.current.resolveSliderAmount(50)).toBeNull();
+      await act(async () => confirmZero(zero));
+      expect(result.current.resolveSliderAmount(50)?.amount).toBe('0');
+    } finally {
+      fetch.mockImplementation(original);
+      saved.mockRestore();
+    }
+  });
 
   it('observes market close and reopen when other token fields stay the same', async () => {
     const { result } = setup();

@@ -45,7 +45,7 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
   const isDragging = useSwapForm(state => state.isDragging);
   const draft = useSwapForm(state => state.draft);
   const pendingSlider = useSwapForm(state => state.pendingSlider);
-  const { token } = props;
+  const { token, resolveSliderAmount } = props;
   const actions = swapFormStore.getState().actions;
 
   const displayValue = useMemo(() => {
@@ -85,13 +85,32 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
     actions.beginSlider();
   }, [actions, sliderValue]);
 
+  const commitSliderValue = useCallback(
+    (value: number) => {
+      const resolved = resolveSliderAmount(value);
+      if (!resolved) {
+        return false;
+      }
+      if (tokenAmountBn(token).isZero()) {
+        actions.resetAmount();
+      } else {
+        actions.endSlider({
+          draft: resolved.amount,
+          isMax: value === 100,
+          passGasPrice: resolved.useGasPrice,
+        });
+      }
+      return true;
+    },
+    [actions, resolveSliderAmount, token],
+  );
+
   const handleGestureComplete = useCallback(
     (value: number) => {
       if (!swapFormStore.getState().isDragging) {
         return;
       }
-      const resolved = token?.amount ? props.resolveSliderAmount(value) : null;
-      if (!resolved) {
+      if (!commitSliderValue(value)) {
         // The pay token (and its balance) may not be loaded yet when the page
         // just opened. Keep the gesture, scoped to that token, and commit it as
         // soon as the token's balance is available.
@@ -100,15 +119,9 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
           tokenId: token?.id,
           chainId: token?.chain,
         });
-        return;
       }
-      actions.endSlider({
-        draft: resolved.amount,
-        isMax: value === 100,
-        passGasPrice: resolved.useGasPrice,
-      });
     },
-    [actions, props, token?.amount, token?.chain, token?.id],
+    [actions, commitSliderValue, token?.chain, token?.id],
   );
 
   // Replay a gesture captured before the balance was ready; a manual amount
@@ -125,20 +138,8 @@ export const SwapAmountCard = React.memo(function SwapAmountCard(
       actions.clearPendingSlider();
       return;
     }
-    if (!token.amount) {
-      return;
-    }
-    const resolved = props.resolveSliderAmount(pendingSlider.value);
-    if (!resolved) {
-      actions.clearPendingSlider();
-      return;
-    }
-    actions.endSlider({
-      draft: resolved.amount,
-      isMax: pendingSlider.value === 100,
-      passGasPrice: resolved.useGasPrice,
-    });
-  }, [actions, pendingSlider, props, token]);
+    commitSliderValue(pendingSlider.value);
+  }, [actions, commitSliderValue, pendingSlider, token]);
 
   return (
     <SwapTokenItem

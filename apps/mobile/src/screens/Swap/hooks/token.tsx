@@ -128,12 +128,12 @@ const useTokenInfo = ({
   const [token, setToken] = useState<
     (TokenItem & { tokenId?: string }) | undefined
   >(defaultToken);
-  const tokenIdRef = useRef(token?.id);
-  tokenIdRef.current = token?.id;
+  const tokenId = token?.id;
+  const balanceKey = JSON.stringify([userAddress, chain, tokenId]);
+  const [loadedBalanceKey, setLoadedBalanceKey] = useState<string>();
   const requestIdRef = useRef(0);
 
   const refreshToken = useCallback(() => {
-    const tokenId = tokenIdRef.current;
     if (!enabled || !userAddress || !tokenId || !chain) {
       return;
     }
@@ -155,11 +155,12 @@ const useTokenInfo = ({
         setToken(prev =>
           isSameTokenSnapshot(prev, next) ? prev : (next as TokenItem),
         );
+        setLoadedBalanceKey(balanceKey);
       })
       .catch(error => {
         console.error('token info error', chain, tokenId, error);
       });
-  }, [chain, enabled, userAddress]);
+  }, [balanceKey, chain, enabled, tokenId, userAddress]);
 
   const refreshTokenRef = useRef(refreshToken);
   useEffect(() => {
@@ -167,17 +168,18 @@ const useTokenInfo = ({
   }, [refreshToken]);
 
   useEffect(() => {
-    if (!enabled) {
-      return;
-    }
+    setLoadedBalanceKey(prev => (prev === balanceKey ? prev : undefined));
     refreshToken();
-  }, [enabled, refreshToken, token?.id]);
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, [balanceKey, refreshToken]);
 
   useEffect(() => {
     return subscribeSwapTokenRefresh(() => refreshTokenRef.current());
   }, []);
 
-  return [token, setToken] as const;
+  return [token, setToken, loadedBalanceKey === balanceKey] as const;
 };
 
 export const useSlippage = () => {
@@ -343,7 +345,7 @@ export const useTokenPair = ({
     };
   }, [scheduleQuoteRefresh]);
 
-  const [payToken, setPayToken] = useTokenInfo({
+  const [payToken, setPayToken, payBalanceLoaded] = useTokenInfo({
     userAddress,
     chain,
     defaultToken: defaultSelectedFromToken || getChainDefaultToken(chain),
@@ -968,7 +970,7 @@ export const useTokenPair = ({
   /* slider */
   const resolveAmountForSlider = useCallback(
     (value: number) => {
-      if (!payToken) {
+      if (!payToken || (!payBalanceLoaded && !payToken.amount)) {
         return null;
       }
       return resolveSliderAmount({
@@ -980,7 +982,14 @@ export const useTokenPair = ({
         gasLimit,
       });
     },
-    [gasLimit, gasTokenDecimals, normalGasPrice, payToken, payTokenIsGasToken],
+    [
+      gasLimit,
+      gasTokenDecimals,
+      normalGasPrice,
+      payBalanceLoaded,
+      payToken,
+      payTokenIsGasToken,
+    ],
   );
 
   /* slider end*/
