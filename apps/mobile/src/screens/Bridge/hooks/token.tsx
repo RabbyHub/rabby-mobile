@@ -1184,12 +1184,25 @@ export const useBridge = (
       const best = getBestBridgeQuote(selectableQuoteList, toToken, {
         includeApprovalError: includeFailedQuote,
       });
+      const manualSelection = manualBridgeQuoteRef.current;
+      const manualEntry =
+        manualSelection &&
+        quoteList.find(quote =>
+          isSameBridgeQuote(quote, manualSelection.quote),
+        );
       if (!best) {
-        // Nothing usable in this round (yet). While a soft refresh is still in
-        // flight the current quote stays on screen; only a settled round with
-        // no usable quote behaves like "no quote received".
-        if (bridgeQuoteRequestFinished && selectedBridgeQuote) {
+        if (
+          bridgeQuoteRequestFinished &&
+          (selectedBridgeQuote || manualSelection)
+        ) {
           setSelectedBridgeQuote(undefined);
+        } else if (
+          manualSelection &&
+          selectedBridgeQuote &&
+          !manualEntry?.loading
+        ) {
+          // The route was removed or its fresh price is below the early display threshold.
+          setOriSelectedBridgeQuote(undefined);
         }
         return;
       }
@@ -1207,37 +1220,24 @@ export const useBridge = (
               },
         );
 
-        const manualSelection = manualBridgeQuoteRef.current;
-        if (manualSelection) {
-          const entry = quoteList.find(
-            quote =>
-              isSameBridgeQuote(quote, manualSelection.quote) &&
-              (!quote.approvalError || includeFailedQuote),
-          );
-          if (entry) {
-            const canDisplay =
-              !entry.loading &&
-              (bridgeQuoteRequestFinished ||
-                canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-                  quote: entry,
-                  fromToken,
-                  toToken,
-                  amount,
-                }));
-            if (canDisplay) {
-              if (entry !== manualSelection.quote) {
-                const cycleId = fetchIdRef.current;
-                manualBridgeQuoteRef.current = { quote: entry, cycleId };
-                setOriSelectedBridgeQuote({ ...entry, manualClick: true });
-                if (cycleId !== manualSelection.cycleId) {
-                  scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
-                }
+        if (manualSelection && manualEntry) {
+          if (manualEntry.loading && !bridgeQuoteRequestFinished) {
+            return;
+          }
+          if (
+            !manualEntry.loading &&
+            (!manualEntry.approvalError || includeFailedQuote) &&
+            selectableQuoteList.includes(manualEntry)
+          ) {
+            if (manualEntry !== manualSelection.quote || !selectedBridgeQuote) {
+              const cycleId = fetchIdRef.current;
+              manualBridgeQuoteRef.current = { quote: manualEntry, cycleId };
+              setOriSelectedBridgeQuote({ ...manualEntry, manualClick: true });
+              if (cycleId !== manualSelection.cycleId) {
+                scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
               }
-              return;
             }
-            if (!bridgeQuoteRequestFinished) {
-              return;
-            }
+            return;
           }
         }
 
@@ -1528,19 +1528,35 @@ export const useBridge = (
     hasPendingBridgeQuote &&
     !!selectedBridgeQuote &&
     !!selectedBridgeQuoteEntry;
-  const selectedBridgeQuoteCanDisplay =
-    !!toToken &&
-    selectedBridgeQuoteLoaded &&
-    (bridgeQuoteRequestFinished ||
-      quoteRefreshing ||
+  const selectedBridgeQuoteMeetsPriceThreshold =
+    bridgeQuoteRequestFinished ||
+    (!!toToken &&
+      !!selectedBridgeQuote &&
       canDisplayBridgeQuoteBeforeAllQuotesLoaded({
         quote: selectedBridgeQuote,
         fromToken,
         toToken,
         amount,
       }));
+  const selectedBridgeQuoteCanDisplay =
+    !!toToken &&
+    selectedBridgeQuoteLoaded &&
+    (quoteRefreshing || selectedBridgeQuoteMeetsPriceThreshold);
   const quoteDisplayLoading =
     !selectedBridgeQuoteCanDisplay && hasPendingBridgeQuote;
+  // The refresh is pending during the debounce, before the request marks its rows as loading.
+  const waitingForQuoteRequest = pending && !quoteLoading;
+  const selectedBridgeQuoteCanSubmit =
+    !hasUncommittedInput &&
+    !!selectedBridgeQuote &&
+    !selectedBridgeQuote.approvalLoading &&
+    !selectedBridgeQuote.approvalError &&
+    (!selectedBridgeQuote.manualClick ||
+      (!waitingForQuoteRequest &&
+        selectedBridgeQuoteMeetsPriceThreshold &&
+        !!selectedBridgeQuoteEntry &&
+        !selectedBridgeQuoteEntry.loading &&
+        selectedBridgeQuoteEntry === manualBridgeQuoteRef.current?.quote));
 
   return {
     clearExpiredTimer,
@@ -1574,6 +1590,7 @@ export const useBridge = (
 
     bestQuoteId,
     selectedBridgeQuote: hasUncommittedInput ? undefined : selectedBridgeQuote,
+    selectedBridgeQuoteCanSubmit,
 
     gasLimit,
     gasList,

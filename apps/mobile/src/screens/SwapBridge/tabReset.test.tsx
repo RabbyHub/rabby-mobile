@@ -2,6 +2,7 @@ import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
 import { Provider } from 'jotai';
 import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { getQuoteList as getBridgeQuotes } from '@rabby-wallet/rabby-bridge';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { useTokenPair } from '../Swap/hooks/token';
@@ -31,6 +32,7 @@ const mockToToken = { ...mockFromToken, id: 'usdc', symbol: 'USDC', price: 1 };
 const mockBridgeToToken = { ...mockToToken, chain: 'arb' };
 let mockNextSwapQuote: TDexQuoteData | undefined;
 let mockPayMarketStatus: TokenItem['market_status'];
+const mockBridgeAggregators: { id: string }[] = [];
 const dexQuote = (data: string) =>
   ({
     name: 'dex-a',
@@ -144,10 +146,9 @@ jest.mock('../Swap/hooks/quote', () => {
 });
 jest.mock('../Bridge/hooks/atom', () => {
   const chains = ['ETH', 'ARBITRUM'];
-  const aggregators = [];
   return {
     useBridgeSupportedChains: () => chains,
-    useAggregatorsList: () => aggregators,
+    useAggregatorsList: () => mockBridgeAggregators,
   };
 });
 jest.mock('../Bridge/utils/bridgeApproval', () => ({
@@ -203,6 +204,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockNextSwapQuote = undefined;
   mockPayMarketStatus = undefined;
+  mockBridgeAggregators.length = 0;
   // The amount stores are scene singletons; start every case from a clean form.
   swapFormStore.getState().actions.resetAmount();
   bridgeAmountStore.getState().actions.resetAmount();
@@ -398,6 +400,61 @@ describe('Bridge tab form reset', () => {
     });
     act(() => result.current.setQuotesList([best]));
     expect(result.current.selectedBridgeQuote).toBe(best);
+  });
+
+  it('keeps the manual price display-only until a usable refreshed route arrives', async () => {
+    mockBridgeAggregators.push({ id: 'aggregator' });
+    const best = bridgeRoute('best', 100);
+    const manual = bridgeRoute('alternative', 95);
+    const quotes = jest.mocked(getBridgeQuotes);
+    quotes.mockResolvedValueOnce([best, manual]);
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(quotes).toHaveBeenCalledTimes(1);
+    expect(result.current.quoteRefreshCountdown).not.toBeNull();
+    act(() =>
+      result.current.setSelectedBridgeQuote({ ...manual, manualClick: true }),
+    );
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(95);
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
+
+    let finishRefresh!: (rows: SelectedBridgeQuote[]) => void;
+    quotes.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finishRefresh = resolve;
+        }),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(
+        result.current.quoteRefreshCountdown!.deadline - Date.now(),
+      );
+    });
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+    await settle();
+    expect(quotes).toHaveBeenCalledTimes(2);
+    expect(result.current.allQuotesLoaded).toBe(false);
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(95);
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(false);
+
+    const freshBest = bridgeRoute('best', 99);
+    const lowManual = bridgeRoute('alternative', 1);
+    act(() => result.current.setQuotesList([lowManual]));
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
+    act(() => result.current.setQuotesList([freshBest, lowManual]));
+    expect(result.current.selectedBridgeQuote).toBe(freshBest);
+    act(() =>
+      result.current.setSelectedBridgeQuote({
+        ...lowManual,
+        manualClick: true,
+      }),
+    );
+    expect(result.current.selectedBridgeQuote).toBe(freshBest);
+    await act(async () => finishRefresh([freshBest, lowManual]));
+    expect(result.current.selectedBridgeQuoteCanSubmit).toBe(true);
   });
 
   it('keeps the quote cycle settled when an edit returns to the committed amount', async () => {

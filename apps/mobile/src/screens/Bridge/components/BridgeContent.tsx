@@ -437,6 +437,7 @@ export const BridgeContent = ({
 
     bestQuoteId,
     selectedBridgeQuote,
+    selectedBridgeQuoteCanSubmit,
 
     setSelectedBridgeQuote,
     retrySelectedBridgeQuoteApproval,
@@ -882,16 +883,9 @@ export const BridgeContent = ({
     bestQuoteId.aggregatorId === selectedBridgeQuote.aggregator.id &&
     bestQuoteId.bridgeId === selectedBridgeQuote.bridge_id;
   const selectedBridgeQuoteIsManualQuote = !!selectedBridgeQuote?.manualClick;
-  // While the approve (allowance) result is unknown or failed, the quote is
-  // displayed but must never be submitted or pre-executed: building now could
-  // produce a bridge tx without the required approve step.
-  const selectedBridgeQuoteNotSubmittable =
-    !!selectedBridgeQuote &&
-    (!!selectedBridgeQuote.approvalLoading ||
-      !!selectedBridgeQuote.approvalError);
   const selectedBridgeQuoteCanAutoPreExec =
     (selectedBridgeQuoteIsBestQuote || selectedBridgeQuoteIsManualQuote) &&
-    !selectedBridgeQuoteNotSubmittable;
+    selectedBridgeQuoteCanSubmit;
   const builtBridgeTxsKeyRef = useRef('');
   const prefetchedBridgeTxsKeyRef = useRef('');
 
@@ -1092,8 +1086,7 @@ export const BridgeContent = ({
   const quoteLoading =
     originQuoteLoading ||
     buildingTxsLoading ||
-    (!!selectedBridgeQuote &&
-      !selectedBridgeQuoteNotSubmittable &&
+    (selectedBridgeQuoteCanSubmit &&
       (canUseMiniTx ? !txs?.length : false) &&
       !inSufficient);
   /**
@@ -1257,7 +1250,7 @@ export const BridgeContent = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
-    if (!selectedBridgeQuote || selectedBridgeQuoteNotSubmittable) {
+    if (!selectedBridgeQuoteCanSubmit) {
       return;
     }
 
@@ -1398,12 +1391,9 @@ export const BridgeContent = ({
     !fromToken ||
     !toToken ||
     !amountAvailable ||
-    !selectedBridgeQuote ||
     quoteLoading ||
     !quoteListLength ||
-    // Same reason as `selectedBridgeQuoteCanAutoPreExec`: never submit before
-    // the approve result is known, nor after it failed.
-    selectedBridgeQuoteNotSubmittable;
+    !selectedBridgeQuoteCanSubmit;
 
   useEffect(() => {
     if (
@@ -1766,10 +1756,7 @@ export const BridgeContent = ({
 
       return;
     }
-    if (
-      selectedBridgeQuote.approvalLoading ||
-      selectedBridgeQuote.approvalError
-    ) {
+    if (!selectedBridgeQuoteCanSubmit) {
       return;
     }
     if (selectedBridgeQuote?.shouldTwoStepApprove) {
