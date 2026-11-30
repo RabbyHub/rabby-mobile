@@ -10,6 +10,7 @@ import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
 import RcIconMarketCC from '@/assets2024/icons/home/IconMarketCC.svg';
 import RcIconConvertDustCC from '@/assets2024/icons/home/IconDustCC.svg';
+import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
 import RcIconMemeCoinCC from '@/assets2024/icons/home/IconMemeCoinCC.svg';
 
 import { RootNames } from '@/constant/layout';
@@ -1054,6 +1055,11 @@ export const HomeOverview = React.memo(() => {
           title: t('page.home.services.meme'),
           icon: RcIconMemeCoinCC,
         },
+        {
+          key: MultiHomeFeatTitle.Stocks,
+          title: t('page.stocks.title'),
+          icon: RcIconStocks,
+        },
       ].filter(Boolean) as {
         key: MultiHomeFeatTitle;
         title: string;
@@ -1372,6 +1378,11 @@ export const HomeOverview = React.memo(() => {
           navigation.push(RootNames.StackTransaction, {
             screen: RootNames.ConvertDust,
             params: {},
+          });
+          break;
+        case MultiHomeFeatTitle.Stocks:
+          navigation.push(RootNames.StackHomeNonTab, {
+            screen: RootNames.Stocks,
           });
           break;
         case MultiHomeFeatTitle.MemeCoin:

@@ -28,3 +28,10 @@ export const MarketScreen = registerAppScreen<
   loader: () => import('@/screens/Market'),
   name: RootNames.Market,
 });
+
+export const StocksScreen = registerAppScreen<
+  typeof import('@/screens/Stocks').default
+>({
+  loader: () => import('@/screens/Stocks'),
+  name: RootNames.Stocks,
+});
