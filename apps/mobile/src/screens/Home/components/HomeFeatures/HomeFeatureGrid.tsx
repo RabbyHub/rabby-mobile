@@ -25,12 +25,11 @@ import { triggerImpact } from '@/utils/common';
 import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
 import {
   homeFeatureLayoutApi,
-  useHomeMovableFeatures,
+  useHomeFeatures,
   useIsHomeFeatureEditing,
 } from '../../hooks/homeFeatureLayout';
 import {
   getHomeFeatureLeaveOffset,
-  HOME_PINNED_FEATURES,
   isHomeFeatureMovable,
   type HomeFeaturePlace,
 } from '../../utils/homeFeatureLayout';
@@ -217,7 +216,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
 }: {
   place: HomeFeaturePlace;
 }) {
-  const movableKeys = useHomeMovableFeatures(place);
+  const featureKeys = useHomeFeatures(place);
   const editing = useIsHomeFeatureEditing();
   const featureItems = useHomeFeatureItems();
   const handlePress = useHomeFeaturePress();
@@ -232,19 +231,17 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
   );
   const columnStep = snapToPixel((rowWidth - itemWidth) / (COLUMNS - 1));
 
-  const items = useMemo(() => {
-    const keys =
-      place === 'home'
-        ? [...HOME_PINNED_FEATURES, ...movableKeys]
-        : movableKeys;
-    return keys.reduce<HomeFeatureItem[]>((result, key) => {
-      const item = featureItems.get(key);
-      if (item) {
-        result.push(item);
-      }
-      return result;
-    }, []);
-  }, [featureItems, movableKeys, place]);
+  const items = useMemo(
+    () =>
+      featureKeys.reduce<HomeFeatureItem[]>((result, key) => {
+        const item = featureItems.get(key);
+        if (item) {
+          result.push(item);
+        }
+        return result;
+      }, []),
+    [featureItems, featureKeys],
+  );
 
   // Height is a layout prop, so this is the one place a layout pass rides an
   // animation. It only runs for the 300ms of a card move, a discrete tap,
@@ -264,7 +261,11 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
     height: animatedHeight.value,
   }));
 
-  const hasMovableCards = movableKeys.length > 0;
+  // The slot of the first card that can be edited, or -1 without one.
+  const firstMovableIndex = useMemo(
+    () => items.findIndex(item => isHomeFeatureMovable(item.key)),
+    [items],
+  );
   const handleLongPress = useCallback(
     (key: MultiHomeFeatTitle) => {
       if (homeFeatureLayoutApi.isEditing()) {
@@ -276,11 +277,10 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
       // A pinned card cannot be edited itself, and the cards that can may be
       // further down the Home. Bring the first of them up under the header,
       // one grid gap below it.
-      if (isHomeFeatureMovable(key) || !hasMovableCards) {
+      if (isHomeFeatureMovable(key) || firstMovableIndex < 0) {
         return;
       }
-      const firstMovableTop =
-        getSlotY(HOME_PINNED_FEATURES.length) - ITEM_GRID_GAP;
+      const firstMovableTop = getSlotY(firstMovableIndex) - ITEM_GRID_GAP;
       runOnUI(() => {
         'worklet';
         const gridFrame = measure(gridRef);
@@ -289,7 +289,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
         }
       })();
     },
-    [gridRef, hasMovableCards],
+    [gridRef, firstMovableIndex],
   );
 
   const handleMove = useCallback(
