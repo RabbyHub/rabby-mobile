@@ -1,0 +1,70 @@
+import type { MarketState, Notice, Sessions, Session } from './types';
+
+export type CalendarDay = {
+  start: number;
+  end: number;
+  segments: { start: number; end: number; session: Session | 'unknown' }[];
+};
+// Date's local calendar operations follow the device IANA zone, including
+// midnight offset changes. Advancing by 86400 would shorten or extend DST rows.
+export function buildLocalWeek(now: number, calendar: Sessions): CalendarDay[] {
+  const midnight = new Date(now * 1000);
+  midnight.setHours(0, 0, 0, 0);
+  midnight.setDate(midnight.getDate() - ((midnight.getDay() + 6) % 7));
+  const days: CalendarDay[] = [];
+  for (let i = 0; i < 7; i++) {
+    const start = midnight.getTime() / 1000;
+    midnight.setDate(midnight.getDate() + 1);
+    const end = midnight.getTime() / 1000;
+    const segments: CalendarDay['segments'] = [];
+    let cursor = start;
+    const append = (until: number, session: Session | 'unknown') => {
+      const stop = Math.min(end, until);
+      if (stop > cursor) {
+        segments.push({ start: cursor, end: stop, session });
+        cursor = stop;
+      }
+    };
+    append(calendar.range_start_at, 'unknown');
+    for (const part of calendar.segments) {
+      if (part.start_at >= end) break;
+      if (part.end_at <= cursor) continue;
+      append(part.start_at, 'closed');
+      append(part.end_at, part.session);
+    }
+    append(calendar.range_end_at, 'closed');
+    append(end, 'unknown');
+    days.push({ start, end, segments });
+  }
+  return days;
+}
+export function utcOffset(seconds: number) {
+  const offset = -new Date(seconds * 1000).getTimezoneOffset(),
+    abs = Math.abs(offset);
+  return (
+    'UTC' +
+    (offset < 0 ? '−' : '+') +
+    Math.floor(abs / 60) +
+    (abs % 60 ? ':' + String(abs % 60).padStart(2, '0') : '')
+  );
+}
+export function countdown(market: MarketState, now: number) {
+  const until =
+    market.session === 'regular' || market.session === 'post'
+      ? market.session_end_at
+      : market.next_regular_open_at;
+  if (until == null) return null;
+  const minutes = Math.max(0, Math.ceil((until - now) / 60));
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+}
+export function visibleNotices(market: MarketState, notices: Notice[]) {
+  return notices.filter(
+    n =>
+      !(
+        market.session === 'closed' &&
+        market.closed_reason?.type === 'holiday' &&
+        n.type === 'holiday' &&
+        n.name === market.closed_reason.name
+      ),
+  );
+}

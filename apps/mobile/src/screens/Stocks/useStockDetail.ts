@@ -1,0 +1,78 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { stockApi } from '@/core/apis/stocks';
+import { detailPoints } from './chartData';
+import {
+  useStockQuote,
+  useStockResource,
+  type QuoteStore,
+} from './useStockMarketData';
+import type { Stock, Range, Session } from './types';
+
+export type StockSelection = { company: Stock; symbol: string; range: Range };
+export function useStockDetail(
+  { company, symbol, range }: StockSelection,
+  book: QuoteStore,
+  active: boolean,
+  session: Session,
+) {
+  const detail = useStockResource(
+    'detail:' + symbol + ':' + session,
+    active,
+    () => stockApi.detail(symbol),
+  );
+  const line = useStockResource(
+    symbol + ':' + range + ':' + session,
+    active,
+    () => stockApi.kline(symbol, range),
+    data => (data.is_live && range === '1d' ? 120000 : 0),
+  );
+  const quote = useStockQuote(
+    book,
+    symbol,
+    line.data?.server_time ?? 0,
+    active,
+  );
+  const { data: candle, retry: refreshLine } = line;
+  const lastBucket = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      session !== 'regular' ||
+      !candle?.is_live ||
+      !quote?.updated_at ||
+      !candle.points.length
+    )
+      return;
+    const bucket = candle.points[candle.points.length - 1][0];
+    const bucketKey = [
+      symbol,
+      range,
+      bucket,
+      Math.floor(quote.updated_at / candle.interval),
+    ].join('/');
+    if (
+      quote.updated_at >= bucket + candle.interval &&
+      lastBucket.current !== bucketKey
+    ) {
+      lastBucket.current = bucketKey;
+      refreshLine();
+    }
+  }, [candle, refreshLine, symbol, range, session, quote?.updated_at]);
+  const points = useMemo(
+    () =>
+      line.data
+        ? detailPoints(line.data, session === 'regular' ? quote : undefined)
+        : [],
+    [line.data, quote, session],
+  );
+  const codes = [
+    { symbol: company.symbol, class_name: company.class_name },
+    ...company.siblings,
+  ];
+  const name = detail.data?.name ?? company.name;
+  const pair = detail.data
+    ? detail.data.perps
+    : symbol === company.symbol
+    ? company.perps
+    : null;
+  return { detail, line, points, codes, name, pair };
+}

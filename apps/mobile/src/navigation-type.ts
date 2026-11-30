@@ -152,6 +152,7 @@ export type HomeNavigatorParamsList = {
 export type HomeNonTabNavigatorParamsList = {
   [RootNames.Search]?: {};
   [RootNames.Market]?: {};
+  [RootNames.Stocks]: undefined;
   [RootNames.Watchlist]?: {};
   [RootNames.Meme]?: {};
 };

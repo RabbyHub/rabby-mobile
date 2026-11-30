@@ -10,6 +10,7 @@ import {
 } from '@/hooks/navigation';
 import {
   MarketScreen,
+  StocksScreen,
   MemeScreen,
   SearchScreen,
   WatchlistScreen,
@@ -81,6 +82,11 @@ export default function HomeNonTabNavigator() {
           animation: 'none',
           gestureEnabled: true,
         }}
+      />
+      <HomeNonTabStack.Screen
+        name={RootNames.Stocks}
+        component={withScreenPropsInjection(StocksScreen)}
+        options={{ headerShown: false, gestureEnabled: true }}
       />
       <HomeNonTabStack.Screen
         name={RootNames.Market}

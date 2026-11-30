@@ -1,0 +1,259 @@
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+import Svg, {
+  Path,
+  Rect,
+  Defs,
+  LinearGradient,
+  Stop,
+  Circle,
+  Line,
+  ClipPath,
+  G,
+} from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
+import { useTheme2024 } from '@/hooks/theme';
+import { StockText, changeColor } from './visual';
+import type { PricePoint } from './chartData';
+import type { Range } from './types';
+
+type Props = {
+  points: PricePoint[];
+  reference?: number;
+  mini?: boolean;
+  live: boolean;
+  range?: Range;
+  domain?: [number, number];
+};
+export const StockChart = memo(function StockChart({
+  points,
+  reference,
+  mini = false,
+  live,
+  range = '1d',
+  domain,
+}: Props) {
+  const { colors2024: c } = useTheme2024();
+  const { t, i18n } = useTranslation();
+  const [measured, setWidth] = useState(0);
+  const width = mini ? 60 : measured;
+  const height = mini ? 36 : 224;
+  const [cursor, setCursor] = useState<number | null>(null);
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const inspecting = useRef(false);
+  const touchX = useRef(0);
+  useEffect(() => () => clearTimeout(hold.current), []);
+  const endInspection = () => {
+    clearTimeout(hold.current);
+    inspecting.current = false;
+    setCursor(null);
+  };
+  const geometry = useMemo(() => {
+    const prices = points.map(p => p.price);
+    if (mini && reference != null) prices.push(reference);
+    const lo = Math.min(...prices),
+      hi = Math.max(...prices);
+    const pad = mini ? 2 : 10;
+    const y = (p: number) =>
+      hi === lo
+        ? height / 2
+        : pad + ((hi - p) / (hi - lo)) * (height - 2 * pad);
+    const coords = points.map(p => ({
+      x: p.x * (width - 2) + 1,
+      y: y(p.price),
+    }));
+    const path = coords
+      .map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(2) + ' ' + p.y.toFixed(2))
+      .join(' ');
+    return { coords, path, base: reference != null ? y(reference) : height };
+  }, [points, width, height, reference, mini]);
+  const { coords, path, base } = geometry;
+  const first = points[0],
+    last = points[points.length - 1];
+  const down = c['trading-down'],
+    up = c['green-default'];
+  const color = changeColor(
+    c,
+    last && first ? last.price - (reference ?? first.price) : null,
+  );
+  const active = cursor === null ? undefined : points[cursor];
+  const selected = cursor === null ? undefined : coords[cursor];
+  const lastCoord = coords[coords.length - 1];
+  const nearest = (x: number) => {
+    let best = 0;
+    for (let i = 1; i < coords.length; i++)
+      if (Math.abs(coords[i].x - x) < Math.abs(coords[best].x - x)) best = i;
+    return best;
+  };
+  const baseY = Math.max(0, Math.min(height, base));
+  const fillTo = mini && reference != null ? baseY : height;
+  const area = lastCoord
+    ? path +
+      ' L' +
+      lastCoord.x +
+      ' ' +
+      fillTo +
+      ' L' +
+      coords[0].x +
+      ' ' +
+      fillTo +
+      ' Z'
+    : '';
+  const formatter = useMemo(
+    () =>
+      mini
+        ? undefined
+        : new Intl.DateTimeFormat(
+            i18n.language,
+            range === '1d'
+              ? { hour: '2-digit', minute: '2-digit', hour12: false }
+              : { month: '2-digit', day: '2-digit' },
+          ),
+    [i18n.language, range, mini],
+  );
+  const labels = mini
+    ? []
+    : domain
+    ? [domain[0], (domain[0] + domain[1]) / 2, domain[1]]
+    : first
+    ? [first.time, points[nearest(width / 2)]?.time, last.time]
+    : [];
+  return (
+    <View
+      style={mini ? { width: 60, height: 36 } : undefined}
+      onLayout={mini ? undefined : e => setWidth(e.nativeEvent.layout.width)}>
+      <View
+        style={{ height, justifyContent: 'center', alignItems: 'center' }}
+        onStartShouldSetResponder={() => !mini && !!points.length}
+        onResponderGrant={e => {
+          touchX.current = e.nativeEvent.locationX;
+          hold.current = setTimeout(() => {
+            inspecting.current = true;
+            setCursor(nearest(touchX.current));
+          }, 250);
+        }}
+        onResponderMove={e => {
+          touchX.current = e.nativeEvent.locationX;
+          if (inspecting.current) setCursor(nearest(touchX.current));
+        }}
+        onResponderRelease={endInspection}
+        onResponderTerminate={endInspection}>
+        {width > 0 && first ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Svg width={width} height={height}>
+              <Defs>
+                <LinearGradient id="area" x1="0" y1="0" x2="0" y2="100%">
+                  <Stop offset="0" stopColor={color} stopOpacity={0.27} />
+                  <Stop offset="1" stopColor={color} stopOpacity={0} />
+                </LinearGradient>
+                <ClipPath id="above">
+                  <Rect width={width} height={baseY} />
+                </ClipPath>
+                <ClipPath id="below">
+                  <Rect y={baseY} width={width} height={height - baseY} />
+                </ClipPath>
+              </Defs>
+              {mini && reference != null ? (
+                <>
+                  <Line
+                    x2={width}
+                    y1={baseY}
+                    y2={baseY}
+                    stroke={c['neutral-info']}
+                    strokeDasharray="1 2"
+                  />
+                  {[
+                    ['above', up],
+                    ['below', down],
+                  ].map(([id, stroke]) => (
+                    <G key={id} clipPath={'url(#' + id + ')'}>
+                      <Path d={area} fill={stroke} opacity={0.14} />
+                      <Path
+                        d={path}
+                        fill="none"
+                        stroke={stroke}
+                        strokeWidth={1}
+                      />
+                    </G>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <Path d={area} fill="url(#area)" />
+                  <Path d={path} stroke={color} fill="none" strokeWidth={1.5} />
+                </>
+              )}
+              {(live || points.length === 1) && (
+                <Circle
+                  cx={lastCoord.x}
+                  cy={lastCoord.y}
+                  r={mini ? 2 : 3}
+                  fill={color}
+                />
+              )}
+              {selected && (
+                <>
+                  <Line
+                    x1={selected.x}
+                    x2={selected.x}
+                    y2={height}
+                    stroke={c['neutral-secondary']}
+                    strokeDasharray="2 2"
+                  />
+                  <Circle cx={selected.x} cy={selected.y} r={3} fill={color} />
+                </>
+              )}
+            </Svg>
+          </View>
+        ) : (
+          <StockText color={c['neutral-secondary']}>
+            {mini ? '—' : t('page.stocks.noData')}
+          </StockText>
+        )}
+        {active && selected && !mini && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: Math.max(0, Math.min(width - 126, selected.x - 63)),
+              backgroundColor: c['market-tooltip'],
+              padding: 6,
+              borderRadius: 8,
+            }}>
+            <StockText
+              size={12}
+              height={16}
+              color={c['neutral-InvertHighlight']}>
+              {new Date(active.time * 1000).toLocaleString(i18n.language, {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+              {'\n$' + active.displayPrice}
+            </StockText>
+          </View>
+        )}
+      </View>
+      {!mini && (
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            marginTop: 8,
+          }}>
+          {labels.map((v, i) => (
+            <StockText
+              key={i}
+              size={12}
+              height={16}
+              color={c['neutral-secondary']}>
+              {formatter?.format(v * 1000)}
+            </StockText>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+});

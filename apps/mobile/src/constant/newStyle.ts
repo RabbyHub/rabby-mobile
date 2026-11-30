@@ -12,6 +12,7 @@ export enum MultiHomeFeatTitle {
   Buy = 'Buy',
   Search = 'Search',
   Market = 'Market',
+  Stocks = 'Stocks',
   Watchlist = 'Watchlist',
   Meme = 'Meme',
   Perps = 'Perps',
