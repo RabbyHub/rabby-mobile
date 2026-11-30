@@ -24,6 +24,7 @@ type Props = {
   live: boolean;
   range?: Range;
   domain?: [number, number];
+  inspectionKey?: string;
 };
 export const StockChart = memo(function StockChart({
   points,
@@ -32,6 +33,7 @@ export const StockChart = memo(function StockChart({
   live,
   range = '1d',
   domain,
+  inspectionKey,
 }: Props) {
   const { colors2024: c } = useTheme2024();
   const { t, i18n } = useTranslation();
@@ -48,6 +50,11 @@ export const StockChart = memo(function StockChart({
     inspecting.current = false;
     setCursor(null);
   };
+  useEffect(() => {
+    clearTimeout(hold.current);
+    inspecting.current = false;
+    setCursor(null);
+  }, [inspectionKey]);
   const geometry = useMemo(() => {
     const prices = points.map(p => p.price);
     if (mini && reference != null) prices.push(reference);

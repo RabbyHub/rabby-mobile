@@ -243,6 +243,7 @@ export default function StocksScreen() {
               book={book}
               active={active}
               session={session ?? 'closed'}
+              sessionKey={`${session ?? 'closed'}:${sessionStart ?? 0}`}
               onTrade={trade}
               settled={sheetReady}
             />

@@ -7,9 +7,10 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  useDerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
-import { Text } from '@/components/Typography';
+import { Text, AnimatedText } from '@/components/Typography';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { ThemeColors2024 } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
@@ -30,11 +31,16 @@ function Label({
   const { colors2024: c, isLight } = useTheme2024();
   const selectedCount =
     ThemeColors2024[isLight ? 'dark' : 'light']['neutral-foot'];
-  const activeStyle = useAnimatedStyle(() => ({
-    opacity: Math.round(position.value) === index ? 1 : 0,
-  }));
-  const inactiveStyle = useAnimatedStyle(() => ({
-    opacity: Math.round(position.value) === index ? 0 : 1,
+  const selectedIndex = useDerivedValue(() => Math.round(position.value));
+  const labelStyle = useAnimatedStyle(() => {
+    const active = selectedIndex.value === index;
+    return {
+      color: active ? c['neutral-contrast'] : c['neutral-secondary'],
+      ...(active ? RoundedFontStyles.bold : RoundedFontStyles.medium),
+    };
+  });
+  const countStyle = useAnimatedStyle(() => ({
+    color: selectedIndex.value === index ? selectedCount : c['neutral-info'],
   }));
   return (
     <View style={styles.label}>
@@ -45,51 +51,16 @@ function Label({
           style={[styles.text, RoundedFontStyles.bold, styles.measure]}>
           {tab.name}
         </Text>
-        <Animated.View style={[styles.visible, inactiveStyle]}>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.text,
-              RoundedFontStyles.medium,
-              { color: c['neutral-secondary'] },
-            ]}>
-            {tab.name}
-          </Text>
-        </Animated.View>
-        <Animated.View style={[styles.visible, activeStyle]}>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.text,
-              RoundedFontStyles.bold,
-              { color: c['neutral-contrast'] },
-            ]}>
-            {tab.name}
-          </Text>
-        </Animated.View>
+        <AnimatedText
+          numberOfLines={1}
+          style={[styles.text, styles.visibleText, labelStyle]}>
+          {tab.name}
+        </AnimatedText>
       </View>
-      <View>
-        <Animated.View style={inactiveStyle}>
-          <Text
-            style={[
-              styles.text,
-              RoundedFontStyles.regular,
-              { color: c['neutral-info'] },
-            ]}>
-            {tab.count}
-          </Text>
-        </Animated.View>
-        <Animated.View style={[styles.visible, activeStyle]}>
-          <Text
-            style={[
-              styles.text,
-              RoundedFontStyles.regular,
-              { color: selectedCount },
-            ]}>
-            {tab.count}
-          </Text>
-        </Animated.View>
-      </View>
+      <AnimatedText
+        style={[styles.text, RoundedFontStyles.regular, countStyle]}>
+        {tab.count}
+      </AnimatedText>
     </View>
   );
 }
@@ -315,5 +286,5 @@ const styles = StyleSheet.create({
   label: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   text: { fontSize: 14, lineHeight: 18 },
   measure: { opacity: 0 },
-  visible: { ...StyleSheet.absoluteFillObject, alignItems: 'center' },
+  visibleText: { ...StyleSheet.absoluteFillObject, textAlign: 'center' },
 });

@@ -1,17 +1,15 @@
 import React, {
   useCallback,
-  useEffect,
+  useLayoutEffect,
+  memo,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { FlatList, View, type ViewToken } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
-import { useWindowDimensions } from '@/core/dimensions';
-import {
-  PerpsProMarketPager,
-  type PerpsProMarketPagerHandle,
-} from '@/screens/PerpsPro/components/market/PerpsProMarketPager';
+import Animated from 'react-native-reanimated';
+import PagerView from 'react-native-pager-view';
+import { useNativePagerController } from '@/components2024/NativePager/useNativePagerController';
 import { useTranslation } from 'react-i18next';
 import { StockTabs } from './StockTabs';
 import { StockRow } from './StockRow';
@@ -29,7 +27,9 @@ type StockPageProps = {
   onOpen: (item: Stock) => void;
   scrollOffset: React.MutableRefObject<number>;
 };
-function StockPage({
+const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
+
+const StockPage = memo(function StockPage({
   rows,
   session,
   active,
@@ -81,7 +81,7 @@ function StockPage({
       }
     />
   );
-}
+});
 export function StockList({
   data,
   session,
@@ -96,79 +96,74 @@ export function StockList({
   onOpen: (item: Stock) => void;
 }) {
   const { t } = useTranslation();
-  const pager = useRef<PerpsProMarketPagerHandle>(null);
   const offsets = useRef(new Map<string, { current: number }>()).current;
   const [selectedKey, setSelectedKey] = useState('all');
-  const [preview, setPreview] = useState<number | null>(null);
-  const commandFrame = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (commandFrame.current != null)
-        cancelAnimationFrame(commandFrame.current);
-    },
-    [],
-  );
-  const pagePosition = useRef(0);
-  const indicator = useSharedValue(0);
-  const { width: windowWidth } = useWindowDimensions();
-  const [stripWidth, setStripWidth] = useState(windowWidth);
   const pages = useMemo(() => stockTabs(data, t('page.stocks.all')), [data, t]);
-  const selected = Math.max(
-    0,
-    pages.findIndex(p => p.key === selectedKey),
-  );
-  const highlighted = preview ?? selected;
-  useEffect(() => {
-    if (pagePosition.current !== selected) {
-      pagePosition.current = selected;
-      pager.current?.setPageWithoutAnimation(selected);
-    }
-  }, [selected]);
-  const onSelected = useCallback(
-    (i: number) => {
-      pagePosition.current = i;
-      setSelectedKey(pages[i]?.key ?? 'all');
-      setPreview(null);
-    },
-    [pages],
-  );
-  const selectTab = useCallback((i: number) => {
-    // Prepare a distant destination before the native transition starts.
-    setPreview(i);
-    if (commandFrame.current != null)
-      cancelAnimationFrame(commandFrame.current);
-    commandFrame.current = requestAnimationFrame(() => {
-      commandFrame.current = null;
-      pager.current?.setPage(i);
-    });
+  const keys = useMemo(() => pages.map(page => page.key), [pages]);
+  const selected = Math.max(0, keys.indexOf(selectedKey));
+  // Keep commanded destinations alive until the native transition commits.
+  // A distant tap prepares only that destination, never all intervening pages.
+  const [prepared, setPrepared] = useState<readonly string[]>([]);
+  const [command, setCommand] = useState<string | null>(null);
+  const onSelected = useCallback((key: string) => {
+    setSelectedKey(key);
+    setPrepared([]);
   }, []);
+  const {
+    initialIndex,
+    pagerRef,
+    visualPosition,
+    selectTab,
+    handlePageScroll,
+    handlePageSelected,
+    handlePageScrollStateChanged,
+  } = useNativePagerController({
+    tabs: keys,
+    activeTab: keys[selected],
+    active,
+    onChange: onSelected,
+  });
+  const select = useCallback(
+    (index: number) => {
+      const key = keys[index];
+      if (!key) return;
+      setPrepared(previous =>
+        previous.includes(key) ? previous : [...previous, key],
+      );
+      setCommand(key);
+    },
+    [keys],
+  );
+  // The destination has committed before the native command can expose it.
+  useLayoutEffect(() => {
+    if (command === null) return;
+    selectTab(command);
+    setCommand(null);
+  }, [command, selectTab]);
   return (
-    <View
-      style={{ flex: 1 }}
-      onLayout={e => setStripWidth(e.nativeEvent.layout.width)}
-      pointerEvents={active ? 'auto' : 'none'}>
+    <View style={{ flex: 1 }} pointerEvents={active ? 'auto' : 'none'}>
       <StockTabs
         tabs={pages}
         selected={selected}
-        position={indicator}
-        onSelect={selectTab}
+        position={visualPosition}
+        onSelect={select}
       />
-      <PerpsProMarketPager
+      <AnimatedPagerView
         style={{ flex: 1, marginTop: 8 }}
-        ref={pager}
-        initialPage={0}
-        pageWidth={stripWidth}
-        indicatorPosition={indicator}
-        onPagePreview={setPreview}
-        onPageSelected={onSelected}>
+        ref={pagerRef}
+        initialPage={initialIndex}
+        scrollEnabled={active}
+        offscreenPageLimit={1}
+        onPageScroll={handlePageScroll}
+        onPageScrollStateChanged={handlePageScrollStateChanged}
+        onPageSelected={handlePageSelected}
+        testID="stock-pager">
         {pages.map((tab, i) => (
           <View
             key={tab.key}
             collapsable={false}
             style={{ flex: 1, paddingHorizontal: 12 }}>
-            {(Math.abs(selected - i) <= 1 ||
-              (i >= Math.min(selected, highlighted) &&
-                i <= Math.max(selected, highlighted))) && (
+            {(Math.abs(selected - i) <= 1 || prepared.includes(tab.key)) && (
               <StockPage
                 scrollOffset={
                   offsets.get(tab.key) ??
@@ -188,7 +183,7 @@ export function StockList({
             )}
           </View>
         ))}
-      </PerpsProMarketPager>
+      </AnimatedPagerView>
     </View>
   );
 }
