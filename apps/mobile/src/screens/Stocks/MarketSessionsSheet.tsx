@@ -1,22 +1,28 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-reanimated';
 import { getTimeZone } from 'react-native-localize';
 import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import NoticeIcon from '@/assets2024/icons/stocks/notice-calendar.svg';
-import { stockApi } from '@/core/apis/stocks';
-import { openApiStore } from '@/core/storage/openapiStore';
 import {
   buildLocalWeek,
   coversLocalWeek,
-  localWeekRange,
   countdown,
   utcOffset,
   visibleNotices,
 } from './marketCalendar';
 import { SessionIcon, sessionColor, StockText } from './visual';
-import { useStockResource } from './useStockMarketData';
+import { useStockSessionsResource } from './useStockSessionsResource';
 import type { Market, Notice, Session } from './types';
+import { StockChartInteractionContext } from './stockChartInteraction';
 
 const sessionOrder: Session[] = [
   'pre',
@@ -39,25 +45,11 @@ export function MarketSessionsSheet({
   active: boolean;
   market?: Market;
 }) {
-  const { colors2024: c } = useTheme2024(),
+  const { colors2024: c, isLight } = useTheme2024(),
     { t, i18n } = useTranslation();
+  const { enabled, setInspecting } = useContext(StockChartInteractionContext);
   const zone = getTimeZone();
-  const localDate = new Date().toDateString();
-  const requestedWeek = localWeekRange(Date.now() / 1000);
-  const resource = useStockResource(
-    [
-      'sessions',
-      openApiStore.host,
-      zone,
-      requestedWeek.start,
-      requestedWeek.end,
-      localDate,
-      market?.session_start_at,
-    ].join(':'),
-    active,
-    stockApi.sessions,
-    60000,
-  );
+  const resource = useStockSessionsResource(active, market?.session_start_at);
   const [, tick] = useState(0);
   useEffect(() => {
     if (active) {
@@ -68,9 +60,7 @@ export function MarketSessionsSheet({
   const data = resource.data;
   const now =
     (data?.server_time ?? Date.now() / 1000) +
-    (resource.received != null
-      ? (performance.now() - resource.received) / 1000
-      : 0);
+    (data ? (performance.now() - resource.received) / 1000 : 0);
   const midnight = new Date(now * 1000).setHours(0, 0, 0, 0) / 1000;
   const days = useMemo(
     () => (data ? buildLocalWeek(midnight, data) : []),
@@ -97,7 +87,47 @@ export function MarketSessionsSheet({
   );
   const [barWidth, setBarWidth] = useState(0);
   const complete = !!data && coversLocalWeek(now, data);
-  useEffect(() => setDrag(null), [zone, midnight]);
+  const inspect = useCallback(
+    (x: number, y: number) =>
+      setDrag({
+        index: Math.min(6, Math.max(0, Math.floor(y / 34))),
+        ratio: Math.max(0, Math.min(1, (x - 49) / Math.max(1, barWidth))),
+      }),
+    [barWidth],
+  );
+  const beginInspection = useCallback(
+    (x: number, y: number) => {
+      setInspecting(true);
+      inspect(x, y);
+    },
+    [inspect, setInspecting],
+  );
+  const endInspection = useCallback(() => {
+    setDrag(null);
+    setInspecting(false);
+  }, [setInspecting]);
+  useEffect(() => {
+    endInspection();
+    return () => setInspecting(false);
+  }, [zone, midnight, active, enabled, complete, endInspection, setInspecting]);
+  const calendarGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(active && enabled && complete)
+        .manualActivation(true)
+        .shouldCancelWhenOutside(false)
+        .onTouchesDown((event, manager) => {
+          const touch = event.changedTouches[0];
+          if (!touch) return;
+          // Claim this region on the UI thread before the sheet can pan.
+          // Ownership lasts until release, even when the finger leaves it.
+          manager.activate();
+          runOnJS(beginInspection)(touch.x, touch.y);
+        })
+        .onUpdate(event => runOnJS(inspect)(event.x, event.y))
+        .onFinalize(() => runOnJS(endInspection)()),
+    [active, enabled, complete, beginInspection, inspect, endInspection],
+  );
   if (!data)
     return (
       <View
@@ -201,11 +231,6 @@ export function MarketSessionsSheet({
         : '')
     );
   }
-  const inspect = (x: number, y: number) =>
-    setDrag({
-      index: Math.min(6, Math.max(0, Math.floor(y / 34))),
-      ratio: Math.max(0, Math.min(1, (x - 49) / Math.max(1, barWidth))),
-    });
   const sampleDay = day?.segments.some(
     p => p.session !== 'closed' && p.session !== 'unknown',
   )
@@ -313,79 +338,73 @@ export function MarketSessionsSheet({
                 </StockText>
               ))}
           </View>
-          <View
-            onStartShouldSetResponder={() => true}
-            onMoveShouldSetResponder={() => true}
-            onResponderGrant={e =>
-              inspect(e.nativeEvent.locationX, e.nativeEvent.locationY)
-            }
-            onResponderMove={e =>
-              inspect(e.nativeEvent.locationX, e.nativeEvent.locationY)
-            }
-            onResponderTerminate={() => setDrag(null)}
-            onResponderRelease={() => setDrag(null)}>
-            <View pointerEvents="none">
-              {days.map((d, i) => (
-                <View
-                  key={d.start}
-                  style={{
-                    height: 34,
-                    backgroundColor:
-                      i === currentIndex ? c['neutral-bg-0'] : undefined,
-                    borderRadius: 8,
-                    paddingHorizontal: 12,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                  }}>
-                  <StockText
-                    style={{ width: 37 }}
-                    color={c['neutral-body']}
-                    size={13}
-                    height={16}
-                    weight="medium">
-                    {weekday.format((d.start + 3600) * 1000)}
-                  </StockText>
+          <GestureDetector gesture={calendarGesture}>
+            <View collapsable={false}>
+              <View pointerEvents="none">
+                {days.map((d, i) => (
                   <View
-                    onLayout={
-                      i === 0
-                        ? e => setBarWidth(e.nativeEvent.layout.width)
-                        : undefined
-                    }
+                    key={d.start}
                     style={{
-                      flex: 1,
-                      height: 4,
+                      height: 34,
+                      backgroundColor:
+                        i === currentIndex
+                          ? c[isLight ? 'neutral-bg-0' : 'neutral-bg-2']
+                          : undefined,
+                      borderRadius: 8,
+                      paddingHorizontal: 12,
+                      flexDirection: 'row',
+                      alignItems: 'center',
                     }}>
-                    {d.segments.map((p, segmentIndex) => (
-                      <View
-                        key={p.start}
-                        style={{
-                          position: 'absolute',
-                          left: `${
-                            (100 * (p.start - d.start)) / (d.end - d.start)
-                          }%`,
-                          width: `${
-                            (100 * (p.end - p.start)) / (d.end - d.start)
-                          }%`,
-                          paddingRight:
-                            segmentIndex < d.segments.length - 1 ? 3 : 0,
-                        }}>
+                    <StockText
+                      style={{ width: 37 }}
+                      color={c['neutral-body']}
+                      size={13}
+                      height={16}
+                      weight="medium">
+                      {weekday.format((d.start + 3600) * 1000)}
+                    </StockText>
+                    <View
+                      onLayout={
+                        i === 0
+                          ? e => setBarWidth(e.nativeEvent.layout.width)
+                          : undefined
+                      }
+                      style={{
+                        flex: 1,
+                        height: 4,
+                      }}>
+                      {d.segments.map((p, segmentIndex) => (
                         <View
+                          key={p.start}
                           style={{
-                            height: 4,
-                            borderRadius: 2,
-                            backgroundColor:
-                              p.session === 'unknown'
-                                ? 'transparent'
-                                : c[sessionColor[p.session]],
-                          }}
-                        />
-                      </View>
-                    ))}
+                            position: 'absolute',
+                            left: `${
+                              (100 * (p.start - d.start)) / (d.end - d.start)
+                            }%`,
+                            width: `${
+                              (100 * (p.end - p.start)) / (d.end - d.start)
+                            }%`,
+                            paddingRight:
+                              segmentIndex < d.segments.length - 1 ? 3 : 0,
+                          }}>
+                          <View
+                            style={{
+                              height: 4,
+                              borderRadius: 2,
+                              backgroundColor:
+                                p.session === 'unknown'
+                                  ? 'transparent'
+                                  : c[sessionColor[p.session]],
+                            }}
+                          />
+                        </View>
+                      ))}
+                    </View>
                   </View>
-                </View>
-              ))}
+                ))}
+              </View>
             </View>
-          </View>
+          </GestureDetector>
           {showMarker && barWidth > 0 && (
             <View
               pointerEvents="none"

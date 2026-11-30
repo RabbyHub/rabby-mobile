@@ -1,5 +1,7 @@
+import React from 'react';
 import { RootNames } from '@/constant/layout';
 import { registerAppScreen } from '@/perfs/apis';
+import { StockLoadingScreen } from '@/screens/Stocks/StockLoading';
 
 export const SearchScreen = registerAppScreen<
   typeof import('@/screens/Search').default
@@ -34,4 +36,5 @@ export const StocksScreen = registerAppScreen<
 >({
   loader: () => import('@/screens/Stocks'),
   name: RootNames.Stocks,
+  placeholder: React.createElement(StockLoadingScreen),
 });

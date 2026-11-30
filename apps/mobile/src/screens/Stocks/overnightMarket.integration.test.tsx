@@ -2,6 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
+import { fireGestureHandler } from 'react-native-gesture-handler/jest-utils';
 import { Path } from 'react-native-svg';
 import { openapi } from '@/core/request';
 import { StockRow } from './StockRow';
@@ -146,26 +148,44 @@ it('ends the holiday inspection label exactly when the holiday-night session beg
       .UNSAFE_getAllByType(View)
       .find(view => view.props.onLayout)!;
     fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 240 } } });
-    const calendar = screen
-      .UNSAFE_getAllByType(View)
-      .find(view => view.props.onMoveShouldSetResponder)!;
+    const gesture = screen.UNSAFE_getByType(GestureDetector).props
+      .gesture as ReturnType<typeof Gesture.Pan>;
     const days = buildLocalWeek(now, data);
     const inspect = (time: number) => {
       const index = days.findIndex(day => day.start <= time && time < day.end);
       const day = days[index];
-      fireEvent(calendar, 'responderGrant', {
-        nativeEvent: {
-          locationX: 49 + ((time - day.start) / (day.end - day.start)) * 240,
-          locationY: (index + 0.5) * 34,
-        },
-      });
+      const touch = {
+        id: 0,
+        x: 49 + ((time - day.start) / (day.end - day.start)) * 240,
+        y: (index + 0.5) * 34,
+        absoluteX: 0,
+        absoluteY: 0,
+      };
+      act(() =>
+        gesture.handlers.onTouchesDown!(
+          {
+            handlerTag: gesture.handlerTag,
+            numberOfTouches: 1,
+            state: State.BEGAN,
+            eventType: 1,
+            changedTouches: [touch],
+            allTouches: [touch],
+          },
+          {
+            begin: jest.fn(),
+            activate: jest.fn(),
+            end: jest.fn(),
+            fail: jest.fn(),
+          },
+        ),
+      );
     };
     expect(screen.getAllByText('Thanksgiving')).toHaveLength(1);
     inspect(end - 1);
     expect(screen.getAllByText('Thanksgiving')).toHaveLength(2);
     inspect(end);
     expect(screen.getAllByText('Thanksgiving')).toHaveLength(1);
-    fireEvent(calendar, 'responderRelease');
+    act(() => fireGestureHandler(gesture));
   } finally {
     page.unmount();
     jest.useRealTimers();

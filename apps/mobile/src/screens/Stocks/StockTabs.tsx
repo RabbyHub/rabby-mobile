@@ -3,6 +3,7 @@ import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   runOnUI,
   scrollTo,
+  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
@@ -11,6 +12,7 @@ import Animated, {
   useDerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
+import Svg, { Rect, type RectProps } from 'react-native-svg';
 import { Text, AnimatedText } from '@/components/Typography';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { ThemeColors2024 } from '@/constant/theme';
@@ -19,6 +21,8 @@ import { getPerpsProTabIndicatorFrame } from '@/screens/PerpsPro/components/comm
 
 type Tab = { key: string; name: string; count: number };
 type Frame = { x: number; width: number };
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 function Label({
   tab,
@@ -151,33 +155,13 @@ export function StockTabs({
     // the strip back to the old page while the destination is being prepared.
     if (Math.abs(position.value - index) < 0.001) following.value = true;
   };
-  const pillFrame = () => {
-    'worklet';
+  // Draw one outline at its final size. Scaling a 1dp native middle segment
+  // magnifies pixel rounding on fractional-density screens and exposes seams.
+  const pillProps = useAnimatedProps<RectProps>(() => {
     const frame = indicatorFrame.value;
     const left = Math.round(frame.x * pixelRatio) / pixelRatio;
     const right = Math.round((frame.x + frame.width) * pixelRatio) / pixelRatio;
-    return { left, right, opacity: ready ? 1 : 0 };
-  };
-  const leftCap = useAnimatedStyle(() => {
-    const frame = pillFrame();
-    return { opacity: frame.opacity, transform: [{ translateX: frame.left }] };
-  });
-  const rightCap = useAnimatedStyle(() => {
-    const frame = pillFrame();
-    return {
-      opacity: frame.opacity,
-      transform: [{ translateX: frame.right - 16 }],
-    };
-  });
-  const middle = useAnimatedStyle(() => {
-    const frame = pillFrame();
-    return {
-      opacity: frame.opacity,
-      transform: [
-        { translateX: (frame.left + frame.right - 1) / 2 },
-        { scaleX: Math.max(0, frame.right - frame.left - 16) },
-      ],
-    };
+    return { x: left, width: right - left, opacity: ready ? 1 : 0 };
   });
   return (
     <Animated.ScrollView
@@ -192,33 +176,22 @@ export function StockTabs({
       style={styles.strip}
       contentContainerStyle={styles.content}
       testID="stock-tabs">
-      <View
+      <Svg
+        width={content}
+        height={42}
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={StyleSheet.absoluteFill}>
-        <Animated.View
-          style={[
-            styles.pillCap,
-            { backgroundColor: c['market-tab-selected'] },
-            leftCap,
-          ]}
+        <AnimatedRect
+          animatedProps={pillProps}
+          y={6}
+          height={30}
+          rx={8}
+          ry={8}
+          fill={c['market-tab-selected']}
         />
-        <Animated.View
-          style={[
-            styles.pillCap,
-            { backgroundColor: c['market-tab-selected'] },
-            rightCap,
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.pillMiddle,
-            { backgroundColor: c['market-tab-selected'] },
-            middle,
-          ]}
-        />
-      </View>
+      </Svg>
       {tabs.map((tab, i) => (
         <Pressable
           key={tab.key}
@@ -251,15 +224,6 @@ const styles = StyleSheet.create({
   strip: { flexGrow: 0, height: 42 },
   content: { paddingHorizontal: 16, alignItems: 'center' },
   tab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  pillCap: {
-    position: 'absolute',
-    top: 6,
-    left: 0,
-    width: 16,
-    height: 30,
-    borderRadius: 8,
-  },
-  pillMiddle: { position: 'absolute', top: 6, left: 0, width: 1, height: 30 },
   label: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   text: { fontSize: 14, lineHeight: 18 },
   measure: { opacity: 0 },

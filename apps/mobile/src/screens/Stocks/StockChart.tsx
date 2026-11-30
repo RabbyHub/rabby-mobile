@@ -1,4 +1,12 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { View, StyleSheet } from 'react-native';
 import Svg, {
   Path,
@@ -16,6 +24,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { StockText, changeColor } from './visual';
 import type { PricePoint } from './chartData';
 import type { Range } from './types';
+import { StockChartInteractionContext } from './stockChartInteraction';
 
 type Props = {
   points: PricePoint[];
@@ -38,23 +47,29 @@ export const StockChart = memo(function StockChart({
   const { colors2024: c } = useTheme2024();
   const { t, i18n } = useTranslation();
   const [measured, setWidth] = useState(0);
+  const { enabled, setInspecting } = useContext(StockChartInteractionContext);
   const width = mini ? 60 : measured;
   const height = mini ? 36 : 224;
   const [cursor, setCursor] = useState<number | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inspecting = useRef(false);
   const touchX = useRef(0);
-  useEffect(() => () => clearTimeout(hold.current), []);
-  const endInspection = () => {
+  const canInspect = enabled && !mini && width > 0 && points.length > 0;
+  const releaseInspection = useCallback(() => {
     clearTimeout(hold.current);
-    inspecting.current = false;
+    if (inspecting.current) {
+      inspecting.current = false;
+      setInspecting(false);
+    }
+  }, [setInspecting]);
+  const endInspection = useCallback(() => {
+    releaseInspection();
     setCursor(null);
-  };
+  }, [releaseInspection]);
   useEffect(() => {
-    clearTimeout(hold.current);
-    inspecting.current = false;
-    setCursor(null);
-  }, [inspectionKey]);
+    endInspection();
+    return releaseInspection;
+  }, [inspectionKey, canInspect, endInspection, releaseInspection]);
   const geometry = useMemo(() => {
     const prices = points.map(p => p.price);
     if (mini && reference != null) prices.push(reference);
@@ -131,11 +146,15 @@ export const StockChart = memo(function StockChart({
       onLayout={mini ? undefined : e => setWidth(e.nativeEvent.layout.width)}>
       <View
         style={{ height, justifyContent: 'center', alignItems: 'center' }}
-        onStartShouldSetResponder={() => !mini && !!points.length}
+        onStartShouldSetResponder={() => canInspect}
+        onResponderTerminationRequest={() => !inspecting.current}
         onResponderGrant={e => {
+          if (!canInspect) return;
+          clearTimeout(hold.current);
           touchX.current = e.nativeEvent.locationX;
           hold.current = setTimeout(() => {
             inspecting.current = true;
+            setInspecting(true);
             setCursor(nearest(touchX.current));
           }, 250);
         }}
