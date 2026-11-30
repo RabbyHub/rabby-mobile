@@ -294,6 +294,7 @@ export const useBridge = (
 
   const slippageObj = useBridgeSlippage();
 
+  const fetchIdRef = useRef(0);
   const [selectedBridgeQuote, setOriSelectedBridgeQuote] = useState<
     SelectedBridgeQuote | undefined
   >();
@@ -301,6 +302,10 @@ export const useBridge = (
     selectedBridgeQuote,
   );
   selectedBridgeQuoteRef.current = selectedBridgeQuote;
+  const manualBridgeQuoteRef = useRef<{
+    quote: SelectedBridgeQuote;
+    cycleId: number | undefined;
+  }>(undefined);
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
@@ -483,11 +488,23 @@ export const useBridge = (
 
   const setSelectedBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
-      if (!quote?.manualClick) {
-        clearExpiredTimer();
+      if (quote?.manualClick) {
+        const entry = getBridgeQuoteListSnapshot().find(item =>
+          isSameBridgeQuote(item, quote),
+        );
+        if (entry) {
+          manualBridgeQuoteRef.current = {
+            quote: entry,
+            cycleId: entry.loading ? undefined : fetchIdRef.current,
+          };
+          setOriSelectedBridgeQuote({ ...entry, manualClick: true });
+        }
+        return;
       }
 
-      if (!quote?.manualClick && quote) {
+      manualBridgeQuoteRef.current = undefined;
+      clearExpiredTimer();
+      if (quote) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
       setOriSelectedBridgeQuote(quote);
@@ -729,7 +746,6 @@ export const useBridge = (
     bridgeAmountActions.resetAmount();
   }, [bridgeAmountActions, tabSelected]);
 
-  const fetchIdRef = useRef(0);
   const pendingQuoteUpdatesRef = useRef(new Map<string, SelectedBridgeQuote>());
   const quoteFlushFrameRef = useRef<number | null>(null);
 
@@ -784,9 +800,8 @@ export const useBridge = (
   );
 
   /**
-   * Applies the (late) approve result of one quote to both the quote list and
-   * the current selection. The selection is patched through the raw setter so
-   * the 20s refresh countdown is not restarted by a mere approval update.
+   * The list update also refreshes a manual selection with the current row.
+   * An automatic selection shares the updated row without restarting its timer.
    */
   const publishBridgeQuoteApproval = useCallback(
     (
@@ -806,10 +821,12 @@ export const useBridge = (
       };
       scheduleQuoteUpdates(cycleId, [nextQuote]);
 
-      // Share the exact same object with the selection so the selector can use
-      // identity to tell "same row" from "row replaced by a fresh result".
       const currentSelected = selectedBridgeQuoteRef.current;
-      if (currentSelected && isSameBridgeQuote(currentSelected, quote)) {
+      if (
+        !manualBridgeQuoteRef.current &&
+        currentSelected &&
+        isSameBridgeQuote(currentSelected, quote)
+      ) {
         setOriSelectedBridgeQuote(nextQuote);
       }
     },
@@ -846,6 +863,7 @@ export const useBridge = (
     }
 
     const cycleId = fetchIdRef.current;
+    const quoteEntry = manualBridgeQuoteRef.current?.quote ?? quote;
     setOriSelectedBridgeQuote({
       ...quote,
       approvalLoading: true,
@@ -865,12 +883,12 @@ export const useBridge = (
             account: currentAccount,
             allowanceCache: new Map(),
           });
-      publishBridgeQuoteApproval(cycleId, quote, {
+      publishBridgeQuoteApproval(cycleId, quoteEntry, {
         ...approval,
         approvalError: false,
       });
     } catch {
-      publishBridgeQuoteApproval(cycleId, quote, { approvalError: true });
+      publishBridgeQuoteApproval(cycleId, quoteEntry, { approvalError: true });
     }
   }, [
     amount,
@@ -1186,9 +1204,40 @@ export const useBridge = (
               },
         );
 
-        // Identity check: `selectedBridgeQuote` is the exact object published
-        // into the list (approval patches share it), so a different object
-        // means the row was replaced by a fresh quote result.
+        const manualSelection = manualBridgeQuoteRef.current;
+        if (manualSelection) {
+          const entry = quoteList.find(
+            quote =>
+              isSameBridgeQuote(quote, manualSelection.quote) &&
+              (!quote.approvalError || includeFailedQuote),
+          );
+          if (entry) {
+            const canDisplay =
+              !entry.loading &&
+              (bridgeQuoteRequestFinished ||
+                canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+                  quote: entry,
+                  fromToken,
+                  toToken,
+                  amount,
+                }));
+            if (canDisplay) {
+              if (entry !== manualSelection.quote) {
+                const cycleId = fetchIdRef.current;
+                manualBridgeQuoteRef.current = { quote: entry, cycleId };
+                setOriSelectedBridgeQuote({ ...entry, manualClick: true });
+                if (cycleId !== manualSelection.cycleId) {
+                  scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
+                }
+              }
+              return;
+            }
+            if (!bridgeQuoteRequestFinished) {
+              return;
+            }
+          }
+        }
+
         const selectedQuoteInSync =
           !!selectedBridgeQuote &&
           quoteList.some(
@@ -1196,21 +1245,6 @@ export const useBridge = (
               quote === selectedBridgeQuote &&
               (!quote.approvalError || includeFailedQuote),
           );
-        if (selectedQuoteInSync && selectedBridgeQuote?.manualClick) {
-          const canDisplaySelectedQuote =
-            bridgeQuoteRequestFinished ||
-            canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-              quote: selectedBridgeQuote,
-              fromToken,
-              toToken,
-              amount,
-            });
-
-          if (canDisplaySelectedQuote) {
-            return;
-          }
-        }
-
         const shouldUpdateSelectedQuote =
           !selectedBridgeQuote ||
           !selectedQuoteInSync ||
@@ -1233,6 +1267,7 @@ export const useBridge = (
     toToken?.id,
     toToken?.price,
     selectedBridgeQuote,
+    scheduleQuoteRefresh,
     setSelectedBridgeQuote,
   ]);
 

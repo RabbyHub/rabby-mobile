@@ -12,6 +12,7 @@ import {
   swapQuoteStore,
 } from '../Swap/hooks/swapQuoteSession';
 import { useBridge } from '../Bridge/hooks/token';
+import type { SelectedBridgeQuote } from '../Bridge/types';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { swapFormStore } from './state/swapFormStores';
 import { bridgeAmountStore } from '../Bridge/state/bridgeAmountStores';
@@ -344,6 +345,51 @@ describe('Bridge tab form reset', () => {
       },
     );
   }
+
+  it('keeps a manual route current until that route is removed', async () => {
+    const { result } = setup();
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+
+    const fee = { raw_amount_hex_str: '0x0', usd_value: 0 };
+    const route = (id: string, amount: number): SelectedBridgeQuote => ({
+      aggregator: { id: 'aggregator', name: '', logo_url: '', bridge_list: [] },
+      bridge: { id, name: id, logo_url: '' },
+      bridge_id: id,
+      to_token_amount: amount,
+      to_token_raw_amount: amount,
+      to_token_raw_amount_hex_str: '0x' + amount.toString(16),
+      duration: 60,
+      gas_fee: fee,
+      rabby_fee: fee,
+      protocol_fee: fee,
+      routePath: '',
+      approve_contract_id: '',
+      quote_key: {},
+    });
+    const best = route('best', 100);
+    const alternative = { ...route('alternative', 95), approvalLoading: true };
+    act(() => result.current.setQuotesList([best, alternative]));
+    expect(result.current.selectedBridgeQuote?.bridge_id).toBe('best');
+    act(() =>
+      result.current.setSelectedBridgeQuote({
+        ...alternative,
+        manualClick: true,
+      }),
+    );
+    expect(result.current.selectedBridgeQuote?.bridge_id).toBe('alternative');
+
+    const updated = { ...route('alternative', 96), shouldApproveToken: true };
+    act(() => result.current.setQuotesList([best, updated]));
+    expect(result.current.selectedBridgeQuote).toMatchObject({
+      ...updated,
+      manualClick: true,
+    });
+    act(() => result.current.setQuotesList([best]));
+    expect(result.current.selectedBridgeQuote).toBe(best);
+  });
 
   it('keeps the quote cycle settled when an edit returns to the committed amount', async () => {
     const { result } = setup();
