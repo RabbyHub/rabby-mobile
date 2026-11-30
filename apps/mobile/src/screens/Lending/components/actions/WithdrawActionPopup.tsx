@@ -1,3 +1,4 @@
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, {
@@ -469,24 +470,29 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
             return;
           }
         } else {
-          for (const tx of activeTxs) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType:
-                      CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: activeTxs,
+            account: currentAccount,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      customActionTitleType:
+                        CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
 
         const txId = last(results);

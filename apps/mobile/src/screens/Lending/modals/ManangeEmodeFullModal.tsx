@@ -1,3 +1,4 @@
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { last, noop } from 'lodash';
@@ -316,25 +317,30 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
             return;
           }
         } else {
-          for (const tx of manageEmodeTx) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType: wantDisableEmode
-                      ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
-                      : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: manageEmodeTx,
+            account: currentAccount,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      customActionTitleType: wantDisableEmode
+                        ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
+                        : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
 
         const txId = last(results);

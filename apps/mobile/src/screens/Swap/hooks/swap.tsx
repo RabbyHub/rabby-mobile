@@ -22,6 +22,10 @@ import {
   buildTempoBatchTransaction,
   shouldUseTempoBatchTransaction,
 } from '@/utils/tempo';
+import {
+  createTxNonceSequencer,
+  type TxNonceSequencer,
+} from '@/utils/txNonceSequencer';
 
 export const approveToken = async ({
   chainServerId,
@@ -33,6 +37,7 @@ export const approveToken = async ({
   extra,
   isBuild,
   account,
+  nonceSequencer,
 }: {
   chainServerId: string;
   id: string;
@@ -47,6 +52,8 @@ export const approveToken = async ({
   };
   isBuild?: boolean;
   account: Account;
+  /** Presets the nonce when more txs follow this approve. */
+  nonceSequencer?: TxNonceSequencer;
 }) => {
   if (!account) {
     throw new Error(i18n.t('background.error.noCurrentAccount'));
@@ -98,7 +105,11 @@ export const approveToken = async ({
       ...extra,
     };
   }
-  return await sendRequest(
+  const sequencer = isBuild ? undefined : nonceSequencer;
+  if (sequencer) {
+    tx = await sequencer.assign(tx);
+  }
+  const res = await sendRequest(
     {
       data: {
         $ctx,
@@ -110,6 +121,8 @@ export const approveToken = async ({
     },
     isBuild,
   );
+  await sequencer?.commit(res as string);
+  return res;
 };
 
 export const dexSwap = async (
@@ -260,6 +273,13 @@ export const dexSwap = async (
       return;
     }
 
+    // Each of approve(0) -> approve -> swap opens a signing page before the
+    // one before it is mined, so their nonces are preset in order.
+    const nonceSequencer =
+      needApprove || shouldTwoStepApprove
+        ? createTxNonceSequencer({ account, chainId: chainObj.id })
+        : undefined;
+
     if (shouldTwoStepApprove) {
       // unTriggerTxCounter.increase(3);
 
@@ -277,6 +297,7 @@ export const dexSwap = async (
         gasPrice,
         extra: { isSwap: true, swapPreferMEVGuarded },
         account,
+        nonceSequencer,
       });
 
       // unTriggerTxCounter.decrease();
@@ -300,6 +321,7 @@ export const dexSwap = async (
         gasPrice,
         extra: { isSwap: true, swapPreferMEVGuarded },
         account,
+        nonceSequencer,
       });
 
       // unTriggerTxCounter.decrease();
@@ -308,6 +330,19 @@ export const dexSwap = async (
     if (postSwapParams) {
       await swapServiceApi.addTx(chain, quote.tx.data, postSwapParams);
     }
+
+    const swapTx = {
+      from: quote.tx.from,
+      to: quote.tx.to,
+      data: quote.tx.data || '0x',
+      value: `0x${new BigNumber(quote.tx.value || '0').toString(16)}`,
+      chainId: chainObj.id,
+      gasPrice: gasPrice
+        ? `0x${new BigNumber(gasPrice).toString(16)}`
+        : undefined,
+      isSwap: true,
+      swapPreferMEVGuarded,
+    };
 
     await sendRequest({
       data: {
@@ -321,20 +356,7 @@ export const dexSwap = async (
               }
             : $ctx,
         method: 'eth_sendTransaction',
-        params: [
-          {
-            from: quote.tx.from,
-            to: quote.tx.to,
-            data: quote.tx.data || '0x',
-            value: `0x${new BigNumber(quote.tx.value || '0').toString(16)}`,
-            chainId: chainObj.id,
-            gasPrice: gasPrice
-              ? `0x${new BigNumber(gasPrice).toString(16)}`
-              : undefined,
-            isSwap: true,
-            swapPreferMEVGuarded,
-          },
-        ],
+        params: [nonceSequencer ? await nonceSequencer.assign(swapTx) : swapTx],
       },
       session: INTERNAL_REQUEST_SESSION,
       account,

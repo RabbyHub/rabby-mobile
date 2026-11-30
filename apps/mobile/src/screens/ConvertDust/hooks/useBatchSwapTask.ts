@@ -1,3 +1,4 @@
+import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
 import type { Account } from '@/core/startupServices/preference';
 import { DEX } from '@/constant/swap';
 import { waitForTxCompleted } from '@/utils/waitForTxCompleted';
@@ -252,6 +253,12 @@ export const useBatchSwapTask = (options: {
   const queueRef = React.useRef(
     new PQueue({ concurrency: 1, autoStart: true }),
   );
+  // Each group waits for the one before it to be mined, but the RPC may
+  // still report the old nonce right after the receipt.
+  const nonceFloor = useMemo(
+    () => (account ? createSentTxNonceFloor({ account }) : undefined),
+    [account],
+  );
   const [list, setList] = React.useState<TokenItem[]>([]);
   const [statusDict, setStatusDict] = React.useState<
     Record<string, TaskItemStatus>
@@ -457,7 +464,10 @@ export const useBatchSwapTask = (options: {
               ? txs.map(tx => [tx])
               : [txs];
 
-            for (const txsGroup of txsArray) {
+            for (const rawTxsGroup of txsArray) {
+              const txsGroup = nonceFloor
+                ? await nonceFloor.assignGroup(rawTxsGroup)
+                : rawTxsGroup;
               await prefetch({
                 txs: txsGroup,
                 onPreExecChange(p) {
@@ -482,6 +492,9 @@ export const useBatchSwapTask = (options: {
               // });
 
               result.txHash = last(res) || '';
+              if (result.txHash && txsGroup[0]) {
+                await nonceFloor?.commit(txsGroup[0].chainId, result.txHash);
+              }
               if (result.txHash) {
                 try {
                   await waitForTxCompleted({

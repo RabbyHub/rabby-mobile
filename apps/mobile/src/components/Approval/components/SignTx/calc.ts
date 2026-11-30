@@ -10,7 +10,6 @@ import {
   DEFAULT_GAS_LIMIT_RATIO,
   MINIMUM_GAS_LIMIT,
 } from '@/constant/gas';
-import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { findChain } from '@/utils/chain';
 import type { Account } from '@/core/startupServices/preference';
 import i18n from '@/utils/i18n';
@@ -121,6 +120,8 @@ export const getRecommendNonce = async ({
     return `0x${onChainNonce.toString(16)}`;
   }
 
+  // Only the chain's count, as in core/apis/recommendNonce: built-in flows
+  // that send several txs in a row preset their nonces instead.
   const onChainNonce = await apiProvider.requestETHRpc(
     {
       method: 'eth_getTransactionCount',
@@ -129,9 +130,7 @@ export const getRecommendNonce = async ({
     chain.serverId,
     account,
   );
-  const localNonce =
-    (await transactionHistoryServiceApi.getNonceByChain(tx.from, chainId)) || 0;
-  return `0x${BigNumber.max(onChainNonce, localNonce).toString(16)}`;
+  return `0x${new BigNumber(onChainNonce).toString(16)}`;
 };
 
 export const getGasTokenBalance = async ({

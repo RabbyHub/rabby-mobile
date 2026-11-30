@@ -620,8 +620,10 @@ export class SignatureSteps {
       });
     });
 
+    // Pending txs before the batch's first nonce simulate ahead of it; with a
+    // preset nonce that is the caller's nonce, not the chain's.
     const pending_tx_list_promise = apisTransactionHistory.getPendingTxs({
-      recommendNonce: baseRecommendNonce,
+      recommendNonce: tempTxs[0]?.nonce || baseRecommendNonce,
       address: account.address,
       chainId: txs[0].chainId,
     });
@@ -1000,6 +1002,9 @@ export class SignatureSteps {
 
     try {
       const txHashes: { txHash: string }[] = [];
+      // The first tx sent again in this retry takes the retry nonce and the
+      // ones after it follow in order, so no two share a nonce.
+      let firstRetryIndex: number | null = null;
       for (; i < txsCalc.length; i++) {
         if (txsCalc[i].hash) {
           continue;
@@ -1007,12 +1012,19 @@ export class SignatureSteps {
         let tx = txsCalc[i].tx;
         if (isRetry) {
           tx = retryTxs[i];
+          if (firstRetryIndex === null) {
+            firstRetryIndex = i;
+          }
 
           const retryType = await getRetryTxType();
           switch (retryType) {
             case 'nonce': {
               const recommendNonce = await getRetryTxRecommendNonce();
-              tx.nonce = recommendNonce;
+              tx.nonce = intToHex(
+                new BigNumber(recommendNonce)
+                  .plus(i - firstRetryIndex)
+                  .toNumber(),
+              );
               break;
             }
 
