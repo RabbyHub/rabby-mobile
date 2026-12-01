@@ -1,4 +1,5 @@
 import {
+  getAutoFloorUpStep,
   getAutoScrollOffset,
   getFirstFloorClearOffset,
   getFirstFloorRevealOffset,
@@ -137,6 +138,94 @@ describe('getFirstFloorClearOffset', () => {
   it('leaves the list where it is when the point is clear already', () => {
     expect(getFirstFloorClearOffset(120, 683, lineY)).toBe(120);
     expect(getFirstFloorClearOffset(120, 400, lineY)).toBe(120);
+  });
+});
+
+describe('getAutoFloorUpStep', () => {
+  /**
+   * Runs a whole trip to the second floor. `listEndAt` gives the list's end
+   * as known on each frame. Returns where the list and the floors are after
+   * each frame.
+   */
+  function run(
+    progresses: number[],
+    listEndAt: (progress: number) => number,
+    travel: number,
+  ) {
+    let offset = 0;
+    let floor = 0;
+    let prevProgress = 0;
+    return progresses.map(progress => {
+      const step = getAutoFloorUpStep(
+        Math.max(0, listEndAt(progress) - offset),
+        travel - floor,
+        prevProgress,
+        progress,
+      );
+      offset += step.scroll;
+      floor += step.floor;
+      prevProgress = progress;
+      return { offset, floor, moved: step.scroll + step.floor };
+    });
+  }
+
+  it('moves the page as one piece: the list first, then the floors', () => {
+    const frames = run([0.1, 0.25, 0.5, 1], () => 100, 500);
+
+    // 600 in all, at the pace of the progress.
+    expect(frames[0]!.offset).toBeCloseTo(60);
+    expect(frames[0]!.floor).toBeCloseTo(0);
+    expect(frames[1]!.offset).toBeCloseTo(100);
+    expect(frames[1]!.floor).toBeCloseTo(50);
+    expect(frames[2]!.offset).toBeCloseTo(100);
+    expect(frames[2]!.floor).toBeCloseTo(200);
+    expect(frames[3]!.offset).toBeCloseTo(100);
+    expect(frames[3]!.floor).toBeCloseTo(500);
+  });
+
+  it('keeps one pace across the point where the list ends', () => {
+    const frames = run([0.2, 0.4, 0.6, 0.8, 1], () => 150, 350);
+
+    // Even progress, even steps: the page does not slow down or stop where
+    // the scroll hands over to the floors.
+    frames.forEach(frame => expect(frame.moved).toBeCloseTo(100));
+  });
+
+  it('gives the floors nothing while the list has some way to go', () => {
+    const step = getAutoFloorUpStep(80, 500, 0, 0.1);
+
+    expect(step.scroll).toBeCloseTo(58);
+    expect(step.floor).toBe(0);
+  });
+
+  it('takes up a list end that turns up late', () => {
+    // The edit layout is mounted after the first frame: the list has no way
+    // to go at first, and 100 from the second frame on.
+    const frames = run(
+      [0.1, 0.25, 0.5, 1],
+      progress => (progress < 0.25 ? 0 : 100),
+      500,
+    );
+
+    // The floors start, then wait for the list.
+    expect(frames[0]!.floor).toBeCloseTo(50);
+    expect(frames[1]!.floor).toBeCloseTo(50);
+    expect(frames[1]!.offset).toBeGreaterThan(0);
+    // The page itself never stops, and both arrive.
+    frames.forEach(frame => expect(frame.moved).toBeGreaterThan(0));
+    expect(frames[3]!.offset).toBeCloseTo(100);
+    expect(frames[3]!.floor).toBeCloseTo(500);
+  });
+
+  it('does nothing on a frame that does not advance', () => {
+    expect(getAutoFloorUpStep(100, 500, 0.5, 0.5)).toEqual({
+      scroll: 0,
+      floor: 0,
+    });
+  });
+
+  it('has nothing to do once both are there', () => {
+    expect(getAutoFloorUpStep(0, 0, 0.5, 1)).toEqual({ scroll: 0, floor: 0 });
   });
 });
 
