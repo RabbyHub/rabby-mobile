@@ -1,28 +1,25 @@
 import { openapi } from '@/core/request';
+import type { ViewToken } from 'react-native';
+import type { TokenDetailWithPriceCurve } from '@rabby-wallet/rabby-api/dist/types';
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef } from 'react';
 import { useSetAtom } from 'jotai';
 
-import { marketRealtimePriceAtom } from '../atom';
+import { marketRealtimePriceAtom } from '../../Market/atom';
 
-export const useMarketVisibleTokenPriceRefresh = (activeTab: string) => {
+export const useWatchlistPriceRefresh = (hasTokens: boolean) => {
   const setMarketRealtimePrice = useSetAtom(marketRealtimePriceAtom);
   const isScreenFocused = useIsFocused();
-  const activeTabRef = useRef(activeTab);
-  const visibleUuidsRef = useRef<Record<string, string[]>>({});
+  const visibleUuidsRef = useRef<string[]>([]);
   const refreshLockRef = useRef(false);
 
   useEffect(() => {
-    activeTabRef.current = activeTab;
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (!isScreenFocused) {
+    if (!isScreenFocused || !hasTokens) {
       return;
     }
 
     const timer = setInterval(() => {
-      const visibleUuids = visibleUuidsRef.current[activeTabRef.current] || [];
+      const visibleUuids = visibleUuidsRef.current;
 
       if (!visibleUuids.length || refreshLockRef.current) {
         return;
@@ -38,7 +35,7 @@ export const useMarketVisibleTokenPriceRefresh = (activeTab: string) => {
           }));
         })
         .catch(error => {
-          console.error('market refresh visible token prices error', error);
+          console.error('watchlist refresh visible token prices error', error);
         })
         .finally(() => {
           refreshLockRef.current = false;
@@ -48,9 +45,18 @@ export const useMarketVisibleTokenPriceRefresh = (activeTab: string) => {
     return () => {
       clearInterval(timer);
     };
-  }, [isScreenFocused, setMarketRealtimePrice]);
+  }, [hasTokens, isScreenFocused, setMarketRealtimePrice]);
 
-  return useCallback((tabId: string, uuids: string[]) => {
-    visibleUuidsRef.current[tabId] = uuids;
-  }, []);
+  return useCallback(
+    ({
+      viewableItems,
+    }: {
+      viewableItems: ViewToken<TokenDetailWithPriceCurve>[];
+    }) => {
+      visibleUuidsRef.current = viewableItems.map(
+        ({ item }) => `${item.chain}:${item.id}`,
+      );
+    },
+    [],
+  );
 };

@@ -6,7 +6,6 @@ import { createCustomNativeStackNavigator as createNativeStackNavigator } from '
 import { HomeNonTabNavigatorParamsList } from '@/navigation-type';
 import { useStackScreenConfig } from '@/hooks/navigation';
 import {
-  MarketScreen,
   MemeScreen,
   SearchScreen,
   WatchlistScreen,
@@ -49,34 +48,11 @@ export default function HomeNonTabNavigator() {
         }}
       />
       <HomeNonTabStack.Screen
-        name={RootNames.Market}
-        component={withScreenPropsInjection(MarketScreen)}
-        options={mergeScreenOptions({
-          title: t('page.home.services.market'),
-          ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
-          },
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-        })}
-      />
-      <HomeNonTabStack.Screen
         name={RootNames.Watchlist}
         component={withScreenPropsInjection(WatchlistScreen)}
         options={mergeScreenOptions({
-          title: t('page.home.services.watchlist'),
+          title: t('page.market.tabs.watchlist'),
           ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerStyle: {
-            backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
-          },
           headerTitleStyle: {
             fontSize: 20,
             ...RoundedFontStyles.heavy,

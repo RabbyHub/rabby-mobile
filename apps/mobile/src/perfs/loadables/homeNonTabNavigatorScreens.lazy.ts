@@ -21,10 +21,3 @@ export const MemeScreen = registerAppScreen<
   loader: () => import('@/screens/Meme'),
   name: RootNames.Meme,
 });
-
-export const MarketScreen = registerAppScreen<
-  typeof import('@/screens/Market').default
->({
-  loader: () => import('@/screens/Market'),
-  name: RootNames.Market,
-});

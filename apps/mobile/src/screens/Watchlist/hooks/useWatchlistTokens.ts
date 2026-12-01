@@ -20,7 +20,6 @@ export const watchlistTokensAtom = atom<TokenDetailWithPriceCurve[]>(
 
 export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   const [data, setData] = useAtom(watchlistTokensAtom);
-  const [hasData, setHasData] = useState(false);
   const [loading, setLoading] = useState(false);
   // token级别缓存，key为chainId:tokenId
   const cacheRef = useRef<Map<string, TokenDetailWithPriceCurve>>(new Map());
@@ -29,11 +28,10 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   const getWatchlistTokens = useCallback(
     async (force = false, chainId?: string) => {
       try {
-        if (noData) {
+        const { pinedQueue = [] } = await getDisplayUserTokenSettings();
+        if (noData && pinedQueue.length > 0) {
           setLoading(true);
         }
-        const { pinedQueue = [] } = await getDisplayUserTokenSettings();
-        setHasData(pinedQueue.length > 0);
         // 生成所有token的key
         const allKeys = pinedQueue
           .filter(t =>
@@ -102,7 +100,6 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   return {
     data,
     handleFetchTokens,
-    hasData,
     loading,
   };
 };

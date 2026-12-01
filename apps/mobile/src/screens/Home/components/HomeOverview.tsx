@@ -8,7 +8,7 @@ import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
-import RcIconMarketCC from '@/assets2024/icons/home/IconMarketCC.svg';
+import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import RcIconConvertDustCC from '@/assets2024/icons/home/IconDustCC.svg';
 import RcIconMemeCoinCC from '@/assets2024/icons/home/IconMemeCoinCC.svg';
 
@@ -1022,9 +1022,9 @@ export const HomeOverview = React.memo(() => {
           icon: RcIconHistoryCC,
         },
         {
-          key: MultiHomeFeatTitle.Market,
-          title: t('page.home.services.market'),
-          icon: RcIconMarketCC,
+          key: MultiHomeFeatTitle.Watchlist,
+          title: t('page.market.tabs.watchlist'),
+          icon: RcIconWatchlistCC,
         },
         {
           key: MultiHomeFeatTitle.Approvals,
@@ -1178,9 +1178,9 @@ export const HomeOverview = React.memo(() => {
   );
 
   // const { toggleUseAllAccountsOnScene } = useSwitchSceneCurrentAccount();
-  const handlePressMarket = useCallback(() => {
+  const handlePressWatchlist = useCallback(() => {
     navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
-      screen: RootNames.Market,
+      screen: RootNames.Watchlist,
       params: {},
     });
   }, [navigation]);
@@ -1342,8 +1342,8 @@ export const HomeOverview = React.memo(() => {
             }),
           );
           break;
-        case MultiHomeFeatTitle.Market: {
-          handlePressMarket();
+        case MultiHomeFeatTitle.Watchlist: {
+          handlePressWatchlist();
           break;
         }
         case MultiHomeFeatTitle.Ecosystem:
@@ -1385,7 +1385,7 @@ export const HomeOverview = React.memo(() => {
     },
     [
       dismissConvertDustBanner,
-      handlePressMarket,
+      handlePressWatchlist,
       handlePressReceive,
       navigation,
     ],
