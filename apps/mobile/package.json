@@ -62,10 +62,6 @@
     "vbundle:ios": "react-native-bundle-visualizer --platform=ios --entry-file=./index.js",
     "verify:local-pages": "node ./scripts/verify-local-page-assets.cjs",
     "postversion": "react-native-version --never-amend",
-    "sign-only:android": "bash ./scripts/sign-only/build-unsigned-android.sh && node ./scripts/sign-only/publish.mjs --platform android --file .sign-only/app-signonly-unsigned.apk --prepare",
-    "sign-only:upload:android": "node ./scripts/sign-only/publish.mjs --platform android --file .sign-only/app-signonly-unsigned.apk --prepare",
-    "sign-only:upload:ios": "node ./scripts/sign-only/publish.mjs --platform ios --file .sign-only/RabbyMobile.xcarchive.zip --prepare",
-    "sign-only:test": "node --test ./scripts/sign-only/publish.test.mjs",
     "unsigned:android": "bash ./scripts/unsigned/build-android.sh",
     "unsigned:android:apk": "bash ./scripts/unsigned/build-android.sh --kind apk",
     "unsigned:ios": "bash ./scripts/unsigned/build-unsigned-ios.sh"

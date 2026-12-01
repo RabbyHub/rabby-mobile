@@ -6,10 +6,10 @@ default `build_mode=ci` checks this repository out, runs the unsigned build
 (`apps/mobile/scripts/unsigned/build-unsigned-ios.sh` for iOS), signs it on the
 selected macOS runner and publishes the result.
 
-This directory keeps only `publish.mjs`, which prepares a manual broker request
-for the legacy "upload a locally built artifact" flow, plus
-`build-unsigned-android.sh` for local unsigned builds. Signing, publishing and
-notification helpers all live in the private packaging repository.
+This directory only keeps `build-unsigned-android.sh` for local unsigned
+builds. The public repository never signs, uploads or triggers a release: the
+request CLI, signing, publishing and notification all live in the private
+packaging repository.
 
 ## Build an unsigned package locally
 
@@ -33,85 +33,10 @@ The Android script writes `dist/unsigned/production/app-release-unsigned.apk`
 or `.aab` depending on `--kind`; the iOS script writes
 `dist/unsigned/production/RabbyMobile.xcarchive` (plus a `.zip`).
 
-## Upload and trigger the legacy broker flow
+## Signing and publishing
 
-The legacy flow uploads an unsigned artifact to the fe-opcode broker and prints
-a `gh workflow run` command for the private sign-only workflow. It needs a
-fe-opcode JWT. The dashboard stores one in `localStorage` after login; the JWT
-login tab can also produce one. Keep it in an ignored environment variable
-rather than command history.
-
-```bash
-export OPFE_SIGN_ONLY_SERVICE_URL=https://rabby-fe-opcode-service.dbkops.com
-export OPFE_SIGN_ONLY_TOKEN='<fe-opcode JWT>'
-
-node scripts/sign-only/publish.mjs \
-  --platform android \
-  --file dist/unsigned/production/app-release-unsigned.apk \
-  --source-sha "$(git rev-parse HEAD)" \
-  --prepare
-```
-
-The command prints a `gh workflow run ...` command. Run that command yourself
-with your own GitHub identity; fe-opcode does not store a GitHub token or
-trigger workflows on your behalf. Add `--notify-lark` to request the CI/CD Lark
-notification after signing.
-
-`--workflow-ref` rewrites the `--ref` of the prepared `gh workflow run`
-command, i.e. the branch in the workflow's own repository. It does **not**
-select the rabby-mobile build branch; the private workflow takes that as a
-separate `build_ref` input.
-
-The private workflow only downloads from the broker path for the same sign
-request, requires the SHA-256 passed to the workflow to match the downloaded
-artifact, and refuses packages marked as built from a dirty source tree. The
-dirty flag is best-effort build metadata, not an attestation: `publish.mjs`
-always reports the real `git status` result, so only trigger signing from
-reviewed commits.
-
-Signing requests can also be prepared from the `仅签名打包` page in the
-fe-opcode dashboard, including the Lark notification toggle.
-
-## Signing controls
-
-Who can dispatch the private workflow is governed by the private CI repository
-access; restrict it to the trusted release group. The Android
-credential must be a dedicated regression keystore that is never shared with
-the Play upload or store key.
-
-## Runner keychain
-
-The iOS job does not depend on the operator's login keychain. The private
-workflow creates a per-run keychain under `$RUNNER_TEMP`, imports the `match`
-certificate into it, sets the key partition list, seeds the WWDR
-intermediates and removes stale same-name provisioning profiles from both
-`~/Library/MobileDevice/Provisioning Profiles` and Xcode's
-`~/Library/Developer/Xcode/UserData/Provisioning Profiles` cache.
-
-## Artifact download proxy
-
-The download step honors the `SIGN_ONLY_DOWNLOAD_PROXY` repository variable or
-the ambient `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` environment. It forces
-HTTP/1.1 and retries transient failures; use this on machines where a direct
-connection to `download.rabby.io` is slow or drops HTTP/2 streams.
-
-## Upload through a proxy
-
-`publish.mjs` PUTs the artifact directly to a presigned S3 URL. When the direct
-cross-border upload is too slow, route only that upload through an HTTP proxy:
-
-```bash
-node scripts/sign-only/publish.mjs \
-  --platform android \
-  --file dist/unsigned/production/app-release-unsigned.apk \
-  --prepare --proxy http://127.0.0.1:7890
-```
-
-`OPFE_SIGN_ONLY_PROXY` works as the environment-variable equivalent. The proxy
-must accept HTTP `CONNECT`; credentials in the URL are supported.
-
-Run the publisher tests with:
-
-```bash
-yarn sign-only:test
-```
+Uploading and triggering the private sign-only workflow is owned by the private
+packaging repository. Build the unsigned artifact here, then use that
+repository's `scripts/sign-only/request.mjs` with the developer's own `gh`
+identity. Nothing in this public repository can dispatch a signing or release
+workflow.
