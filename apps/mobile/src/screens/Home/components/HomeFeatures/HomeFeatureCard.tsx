@@ -16,6 +16,16 @@ import { HOME_FEATURE_LIFT_SCALE } from './constants';
 import { HomeFeatureBadge } from './HomeFeatureBadge';
 import type { HomeFeatureItem } from './useHomeFeatureMenu';
 
+/**
+ * For the toast a pinned card shows in edit mode. A toast is at most 80% of
+ * the window wide, which is a few points short of this sentence in English
+ * on a 393pt phone and on the iPhone Duo's outer screen (a 382pt column), so
+ * its last word went to a second line. With these margins the toast is as
+ * wide as the sentence needs there: 335pt on iOS, 320dp on Android. A longer
+ * translation still wraps, in a wider box.
+ */
+const NOT_MOVABLE_TOAST_OPTIONS = { containerStyle: { marginHorizontal: 16 } };
+
 type HomeFeatureCardProps = {
   item: HomeFeatureItem;
   /** Edit mode is on: the card stops opening its feature. */
@@ -58,7 +68,10 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
   const handlePress = useCallback(() => {
     if (editing) {
       // Only a pinned card takes a tap while editing.
-      toast.show(t('page.home.featureEdit.notMovable'));
+      toast.show(
+        t('page.home.featureEdit.notMovable'),
+        NOT_MOVABLE_TOAST_OPTIONS,
+      );
       return;
     }
     console.debug('[perf] touched menu', item.key);
