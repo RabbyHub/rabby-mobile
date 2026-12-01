@@ -1,4 +1,12 @@
+import 'react-native-gesture-handler/jestSetup';
 import React from 'react';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+  PointerType,
+  State,
+} from 'react-native-gesture-handler';
 import {
   act,
   fireEvent,
@@ -11,6 +19,11 @@ import { Text } from '@/components/Typography';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 
 let mockLanguage = 'en-US';
+
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  runOnJS: (fn: Function) => fn,
+}));
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({ colors2024: new Proxy({}, { get: () => '#888' }) }),
@@ -91,23 +104,41 @@ const fixture = (
   showChart = true,
   props: Partial<React.ComponentProps<typeof StockChart>> = {},
 ) => (
-  <StockSheet modal={modal} onDismiss={jest.fn()}>
-    {showChart && (
-      <StockChart points={points} live inspectionKey={key} {...props} />
-    )}
-  </StockSheet>
+  <GestureHandlerRootView>
+    <StockSheet modal={modal} onDismiss={jest.fn()}>
+      {showChart && (
+        <StockChart points={points} live inspectionKey={key} {...props} />
+      )}
+    </StockSheet>
+  </GestureHandlerRootView>
 );
-const plot = () =>
-  screen.UNSAFE_getAllByType(View).find(view => view.props.onResponderGrant)!;
+const gesture = () =>
+  screen.UNSAFE_getByType(GestureDetector).props.gesture as ReturnType<
+    typeof Gesture.Pan
+  >;
 const scrollEnabled = () =>
   screen.UNSAFE_getByType(ScrollView).props.scrollEnabled;
 const touch = (x = 10, y = 20) => ({
-  nativeEvent: { locationX: x, locationY: y },
+  handlerTag: gesture().handlerTag,
+  state: State.ACTIVE,
+  oldState: State.BEGAN,
+  numberOfPointers: 1,
+  pointerType: PointerType.TOUCH,
+  x,
+  y,
+  absoluteX: x,
+  absoluteY: y,
+  translationX: 0,
+  translationY: 0,
+  velocityX: 0,
+  velocityY: 0,
 });
-const hold = () => {
-  fireEvent(plot(), 'responderGrant', touch());
-  act(() => jest.advanceTimersByTime(250));
-};
+// Native recognition/competition needs device coverage. Drive its callbacks
+// here to protect inspection, lifecycle cleanup and tooltip placement.
+const hold = () => act(() => gesture().handlers.onStart!(touch()));
+const move = (x: number, y?: number) =>
+  act(() => gesture().handlers.onUpdate!(touch(x, y)));
+const release = () => act(() => gesture().handlers.onFinalize!(touch(), true));
 // Node cannot lay out native glyphs. Supply the platform measurements while
 // keeping AutoFitText and the chart's width/alignment logic real.
 const measurePrices = (tickWidth = 32, currentWidth = 36) => {
@@ -148,15 +179,20 @@ afterEach(() => jest.useRealTimers());
 it('retains inspection during vertical and diagonal moves, then restores scrolling on release', () => {
   setup();
   expect(scrollEnabled()).toBe(true);
-  expect(plot().props.onResponderTerminationRequest()).toBe(true);
+  expect(screen.getByTestId('sheet').props.enableContentPanningGesture).toBe(
+    true,
+  );
+  expect(screen.getByTestId('sheet').props.waitFor.current.handlerTag).toBe(
+    gesture().handlerTag,
+  );
+  expect(gesture().config.activateAfterLongPress).toBe(250);
   hold();
   expect(scrollEnabled()).toBe(false);
-  expect(plot().props.onResponderTerminationRequest()).toBe(false);
-  fireEvent(plot(), 'responderMove', touch(10, 180));
+  move(10, 180);
   expect(screen.getByText(/\$100\.00/)).toBeTruthy();
-  fireEvent(plot(), 'responderMove', touch(290, -20));
+  move(290, -20);
   expect(screen.getByText(/\$110\.00/)).toBeTruthy();
-  fireEvent(plot(), 'responderRelease');
+  release();
   expect(screen.queryByText(/\$/)).toBeNull();
   expect(scrollEnabled()).toBe(true);
 });
@@ -172,11 +208,11 @@ it('keeps the measured tooltip centered or against the plot edge as its width ch
   measureTooltip(84);
   expect(tooltip()).toHaveStyle({ transform: [{ translateX: 0 }] });
   const width = drawing().props.width;
-  fireEvent(plot(), 'responderMove', touch(width / 2));
+  move(width / 2);
   expect(tooltip()).toHaveStyle({
     transform: [{ translateX: width / 2 - 42 }],
   });
-  fireEvent(plot(), 'responderMove', touch(width));
+  move(width);
   expect(tooltip()).toHaveStyle({ transform: [{ translateX: width - 84 }] });
   measureTooltip(140);
   expect(tooltip()).toHaveStyle({ transform: [{ translateX: width - 140 }] });
@@ -210,7 +246,7 @@ it.each(['en-US', 'zh-CN'])(
     expect(
       within(screen.getByTestId('stock-chart-tooltip')).getByText(/00:15/),
     ).toBeTruthy();
-    fireEvent(plot(), 'responderMove', touch(290));
+    move(290);
     expect(
       within(screen.getByTestId('stock-chart-tooltip')).getByText(/18:45/),
     ).toBeTruthy();
@@ -316,12 +352,11 @@ it('caps long prices to the content width and remeasures a new stock or locale',
   });
 });
 
-it('allows a normal scroll to cancel a pending long press without a late tooltip', () => {
+it('leaves a failed long press available to scrolling without showing a tooltip', () => {
   setup();
-  fireEvent(plot(), 'responderGrant', touch());
-  act(() => jest.advanceTimersByTime(100));
-  expect(plot().props.onResponderTerminationRequest()).toBe(true);
-  fireEvent(plot(), 'responderTerminate');
+  act(() =>
+    gesture().handlers.onFinalize!({ ...touch(), state: State.FAILED }, false),
+  );
   act(() => jest.advanceTimersByTime(300));
   expect(screen.queryByText(/\$/)).toBeNull();
   expect(scrollEnabled()).toBe(true);
@@ -331,17 +366,24 @@ it.each(['cancel', 'selection', 'unmount', 'close'] as const)(
   'releases the sheet scroll lock on %s',
   end => {
     const { rerender } = setup();
+    const previousGesture = gesture();
+    const previousTouch = touch();
     hold();
     expect(scrollEnabled()).toBe(false);
-    if (end === 'cancel') fireEvent(plot(), 'responderTerminate');
+    if (end === 'cancel') release();
     if (end === 'selection') rerender(fixture('B:1w'));
     if (end === 'unmount') rerender(fixture('A:1d', false));
     if (end === 'close')
       fireEvent(screen.getByTestId('sheet'), 'animate', 0, -1);
     expect(screen.queryByText(/\$/)).toBeNull();
     expect(scrollEnabled()).toBe(true);
+    if (end !== 'cancel') {
+      act(() => previousGesture.handlers.onStart!(previousTouch));
+      expect(screen.queryByText(/\$/)).toBeNull();
+      expect(scrollEnabled()).toBe(true);
+    }
     if (end === 'close') {
-      expect(plot().props.onStartShouldSetResponder()).toBe(false);
+      expect(gesture().config.enabled).toBe(false);
       fireEvent(screen.getByTestId('sheet'), 'change', 0);
       hold();
       expect(screen.getByText(/\$100\.00/)).toBeTruthy();

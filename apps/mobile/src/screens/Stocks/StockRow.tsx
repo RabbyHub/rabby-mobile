@@ -146,11 +146,9 @@ export const StockRow = memo(function StockRow({
                 <SessionIcon session={quoteSession} size={14} />
                 <StockText
                   numberOfLines={1}
-                  adjustsFontSizeToFit
                   size={13}
                   height={16}
                   weight="medium"
-                  style={layout.extendedText}
                   color={changeColor(c, currentExt?.change_pct)}>
                   {currentExt ? formatPercent(currentExt.change_pct) : '--'}
                 </StockText>

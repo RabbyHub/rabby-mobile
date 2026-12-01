@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme2024 } from '@/hooks/theme';
 
-export function useStockScrollIndicator(active: boolean, bottomInset: number) {
+export function useStockScrollIndicator(active: boolean) {
   const { colors2024 } = useTheme2024();
   const offset = useSharedValue(0);
   const opacity = useSharedValue(0);
@@ -49,8 +49,8 @@ export function useStockScrollIndicator(active: boolean, bottomInset: number) {
     return () => cancelAnimation(opacity);
   }, [active, opacity]);
 
-  // Start below the rounded top corner; stop above the system gesture area.
-  const trackHeight = Math.max(0, viewportHeight - bottomInset - 18);
+  // The viewport excludes the safe area. Keep both ends inside its corners.
+  const trackHeight = Math.max(0, viewportHeight - 28);
   const scrollable = viewportHeight > 0 && contentHeight > viewportHeight;
   const thumbHeight = scrollable
     ? Math.min(

@@ -168,10 +168,10 @@ it('keeps the lazy fallback and loaded screen clear of changing system columns',
       );
       expect(style).toMatchObject({
         paddingTop: 54,
+        paddingBottom: 34,
         paddingLeft: left,
         paddingRight: right,
       });
-      expect(style.paddingBottom ?? 0).toBe(0);
     }
     page.unmount();
   }
