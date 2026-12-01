@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+#
+# NOTE (2026-11-30): every public-repo caller has been removed. The only
+# remaining caller is RabbyHub/rabby-ci's feature-test iOS lane. Delete this
+# script once that lane switches to:
+#   apps/mobile/scripts/unsigned/build-unsigned-ios.sh
+#   + rabby-ci scripts/mobile/sign-ios.sh
+#   + rabby-ci scripts/mobile/publish-ios.sh
 
 script_dir="$( cd "$( dirname "$0"  )" && pwd  )"
 project_dir=$(dirname $script_dir)

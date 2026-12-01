@@ -3,14 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
 
+// The signing/packaging lanes moved to RabbyHub/rabby-ci. Keep the contracts
+// for whichever simulator workflows still live in this repository, and skip
+// the ones that are no longer checked out here.
 const workflow = name =>
-  fs.readFile(
-    new URL(
-      `../../.github/workflows/ios_simulator_${name}.yml`,
-      import.meta.url,
-    ),
-    'utf8',
-  );
+  fs
+    .readFile(
+      new URL(
+        `../../.github/workflows/ios_simulator_${name}.yml`,
+        import.meta.url,
+      ),
+      'utf8',
+    )
+    .catch(error => {
+      if (error?.code === 'ENOENT') return null;
+      throw error;
+    });
 
 function job(source, name) {
   const match = source.match(
@@ -44,9 +52,13 @@ function binding(block, key, expression, indent = 6) {
   assert.equal(line[1], '${{ ' + expression + ' }}');
 }
 
-test('startup and probe each have one opt-out finalizer calling the same workflow', async () => {
+test('startup and probe each have one opt-out finalizer calling the same workflow', async t => {
   for (const name of ['startup', 'probe']) {
     const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
     const input = source.match(
       /^      SKIP_NOTIFY_LARK:\n([\s\S]*?)(?=^      \w+:|^\S)/m,
     );
@@ -85,7 +97,7 @@ test('startup and probe each have one opt-out finalizer calling the same workflo
   }
 });
 
-test('notification preserves original startup, probe and archive dependency boundaries', async () => {
+test('notification preserves original startup, probe and archive dependency boundaries', async t => {
   const startup = await workflow('startup');
   for (const [name, expected] of [
     ['build', ['matrix']],
@@ -95,11 +107,15 @@ test('notification preserves original startup, probe and archive dependency boun
   ])
     assert.deepEqual(needs(job(startup, name)), expected);
   const probe = await workflow('probe');
-  assert.deepEqual(needs(job(probe, 'startup')), ['resolve']);
-  assert.deepEqual(needs(job(probe, 'summary')), ['resolve', 'startup']);
+  if (probe) {
+    assert.deepEqual(needs(job(probe, 'startup')), ['resolve']);
+    assert.deepEqual(needs(job(probe, 'summary')), ['resolve', 'startup']);
+  } else {
+    t.diagnostic('ios_simulator_probe.yml now lives in RabbyHub/rabby-ci');
+  }
   for (const [source, names] of [
     [startup, ['matrix', 'build', 'archive', 'startup', 'summary']],
-    [probe, ['resolve', 'startup', 'summary']],
+    ...(probe ? [[probe, ['resolve', 'startup', 'summary']]] : []),
   ])
     for (const name of names)
       assert.doesNotMatch(
@@ -206,9 +222,13 @@ test('shared notification checks out the caller SHA and performs one dependency-
   assert.doesNotMatch(sends[0], /--dry-run|\|\|\s*true|continue-on-error/);
 });
 
-test('callers pass only the existing webhook pair and only the shared send receives it', async () => {
+test('callers pass only the existing webhook pair and only the shared send receives it', async t => {
   for (const name of ['startup', 'probe']) {
     const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
     const notify = job(source, 'notify');
     for (const suffix of ['URL', 'SECRET'])
       binding(
@@ -249,9 +269,14 @@ test('callers pass only the existing webhook pair and only the shared send recei
   );
 });
 
-test('callers bind current results and probe source to the common sender inputs', async () => {
+test('callers bind current results and probe source to the common sender inputs', async t => {
   for (const name of ['startup', 'probe']) {
-    const notify = job(await workflow(name), 'notify');
+    const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
+    const notify = job(source, 'notify');
     assert.match(notify, new RegExp(`^      mode: ${name}$`, 'm'));
     for (const [key, expression] of [
       ['needs_json', 'toJSON(needs)'],
@@ -295,9 +320,14 @@ test('callers bind current results and probe source to the common sender inputs'
     binding(notify, key, expression, 10);
 });
 
-test('both summary owners expose their compact report even on a failed result', async () => {
+test('both summary owners expose their compact report even on a failed result', async t => {
   for (const name of ['startup', 'probe']) {
-    const summary = job(await workflow(name), 'summary');
+    const source = await workflow(name);
+    if (!source) {
+      t.diagnostic(`ios_simulator_${name}.yml now lives in RabbyHub/rabby-ci`);
+      continue;
+    }
+    const summary = job(source, 'summary');
     binding(
       summary,
       'notification_report',
@@ -327,8 +357,12 @@ test('both summary owners expose their compact report even on a failed result', 
   assert.match(publish, /archive\.mjs upload/);
 });
 
-test('manual archive does not notify or invoke the shared notification workflow', async () => {
+test('manual archive does not notify or invoke the shared notification workflow', async t => {
   const source = await workflow('archive');
+  if (!source) {
+    t.diagnostic('ios_simulator_archive.yml now lives in RabbyHub/rabby-ci');
+    return;
+  }
   assert.doesNotMatch(
     source,
     /^  notify:|notify\.mjs|ios_simulator_notify|LARK_CHAT_(?:URL|SECRET)/m,

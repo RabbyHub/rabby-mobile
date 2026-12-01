@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       execution_environment:
-        description: Prefer mobile-local; hosted must be selected explicitly
+        description: Run on GitHub-hosted unless the trusted local Mac is explicitly selected
         type: choice
         options: ['mobile-local', 'hosted']
-        default: 'mobile-local'
+        default: 'hosted'
       build_xcode:
         description: App compiler (mobile-local requires 27.1; hosted also supports 26.3)
         type: choice
@@ -49,7 +49,7 @@ permissions:
   contents: read
 
 env:
-  EXECUTION_ENVIRONMENT: ${{ inputs.execution_environment || 'mobile-local' }}
+  EXECUTION_ENVIRONMENT: ${{ inputs.execution_environment || 'hosted' }}
   RABBY_MOBILE_POD_USE_CACHE: 'true'
 
 # Independent of Feature Test/release; never cancel their builds or delivery.
