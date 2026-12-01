@@ -675,21 +675,6 @@ export function usesAndroidAuthBoundKey(type: KEYCHAIN_AUTH_TYPES) {
   );
 }
 
-/** A failed move to an auth-bound key waits this long before it is retried. */
-export const AUTH_BOUND_MIGRATION_RETRY_DELAY_MS = 24 * 60 * 60 * 1000;
-
-function isAuthBoundMigrationCoolingDown(now = Date.now()) {
-  const failedAt = keychainMMKV.getNumber(
-    KEYCHAIN_MMKV_KEYS.AUTH_BOUND_MIGRATION_FAILED_AT,
-  );
-  if (typeof failedAt !== 'number') {
-    return false;
-  }
-
-  const elapsed = now - failedAt;
-  return elapsed >= 0 && elapsed < AUTH_BOUND_MIGRATION_RETRY_DELAY_MS;
-}
-
 const KEY_PERMANENTLY_INVALIDATED_PATTERN =
   /KeyPermanentlyInvalidated|permanently invalidated/i;
 
@@ -1713,17 +1698,12 @@ export function createBusinessKeychainApi({
     }
 
     const isBiometricAuthType = isAuthenticatedByBiometrics();
-    let targetAuthType = isBiometricAuthType
+    const targetAuthType = isBiometricAuthType
       ? getDefaultBiometricsAuthenticationType()
       : authType;
-    let migratesToAuthBoundKey =
+    const migratesToAuthBoundKey =
       usesAndroidAuthBoundKey(targetAuthType) &&
       storage !== KEYCHAIN_STORAGE_TYPES.AES_GCM;
-
-    if (migratesToAuthBoundKey && isAuthBoundMigrationCoolingDown()) {
-      targetAuthType = KEYCHAIN_AUTH_TYPES.BIOMETRICS_OR_PASSCODE;
-      migratesToAuthBoundKey = false;
-    }
 
     const rewrite = (reason: StoredCredentialsRewrite['reason']) => ({
       reason,
@@ -1770,9 +1750,6 @@ export function createBusinessKeychainApi({
       await setGenericPassword(plainPassword, rewrite.authType, {
         vaultKeyString,
       });
-      if (rewrite.migratesToAuthBoundKey) {
-        keychainMMKV.delete(KEYCHAIN_MMKV_KEYS.AUTH_BOUND_MIGRATION_FAILED_AT);
-      }
       traceAndroidKeychainPerf('stored_credentials_rewrite_end', {
         ...logContext,
         elapsedMs: Date.now() - startedAt,
@@ -1798,18 +1775,13 @@ export function createBusinessKeychainApi({
   /**
    * Writing behind an auth-bound key replaces the key under the shared alias
    * before it can prompt, so a cancelled or failed move leaves the old entry
-   * unreadable. Write it back without key-level authentication, and wait a day
-   * before the next attempt.
+   * unreadable. Write it back without key-level authentication; the next
+   * biometric read tries the move again.
    */
   async function restoreUnauthenticatedEntry(
     plainPassword: string,
     vaultKeyString?: string,
   ) {
-    keychainMMKV.set(
-      KEYCHAIN_MMKV_KEYS.AUTH_BOUND_MIGRATION_FAILED_AT,
-      Date.now(),
-    );
-
     try {
       await setGenericPassword(
         plainPassword,
