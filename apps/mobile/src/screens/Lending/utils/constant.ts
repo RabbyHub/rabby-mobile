@@ -1,3 +1,14 @@
+import { CUSTOM_HISTORY_ACTION } from '@/types/history';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+
+// Lending 交易共用的 ga：交易历史按 customAction 归类，预执行按 preExecScope 只回放
+// Lending 自己的 pending 交易。prefetch 也必须带上，签名器会按交易指纹复用 prefetch
+// 的预执行结果，openDirect 时不会重新预执行。
+export const LENDING_TX_GA = {
+  customAction: CUSTOM_HISTORY_ACTION.LENDING,
+  preExecScope: PRE_EXEC_SCOPE.Lending,
+} as const;
+
 // 个人剩余借款安全边际系数
 export const BORROW_SAFE_MARGIN = 0.99;
 

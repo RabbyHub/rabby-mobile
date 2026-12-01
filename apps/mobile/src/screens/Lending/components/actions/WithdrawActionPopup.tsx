@@ -38,6 +38,7 @@ import {
   API_ETH_MOCK_ADDRESS,
   HF_RISK_CHECKBOX_THRESHOLD,
   MAX_CLICK_WITHDRAW_HF_THRESHOLD,
+  LENDING_TX_GA,
 } from '../../utils/constant';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 import { CheckBoxRect } from '@/components2024/CheckBox';
@@ -45,10 +46,7 @@ import { useMiniSigner } from '@/hooks/useSigner';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { useRefreshHistoryId } from '../../hooks';
 import wrapperToken from '../../config/wrapperToken';
 import { calculateMaxWithdrawAmount } from '../../utils/calculateMaxWithdrawAmount';
@@ -76,7 +74,6 @@ import {
   BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import {
   getNativeWithdrawApprovalAmount,
   getNativeWithdrawRequiredAllowance,
@@ -455,8 +452,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
             results = await openDirect({
               txs: activeTxs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                preExecScope: PRE_EXEC_SCOPE.Lending,
+                ...LENDING_TX_GA,
                 customActionTitleType:
                   CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
               },
@@ -484,8 +480,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
                   params: [tx],
                   $ctx: {
                     ga: {
-                      customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                      preExecScope: PRE_EXEC_SCOPE.Lending,
+                      ...LENDING_TX_GA,
                       customActionTitleType:
                         CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
                     },
@@ -573,6 +568,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: activeTxs,
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
