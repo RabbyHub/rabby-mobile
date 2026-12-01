@@ -75,6 +75,13 @@ export const homeDrawerAnimateMutable = {
   editingFloorTravel: makeMutable(0),
 
   /**
+   * Whether a swipe up on the Home pulls the second floor
+   * (`canSwipeToSecondFloor`). Written by the swipe-up hint, which shows
+   * under the same rule.
+   */
+  secondFloorSwipeEnabled: makeMutable(true),
+
+  /**
    * Asks the first floor's list to scroll a point of its content up to the
    * top of its viewport: that point's Y in the window right now, or -1 when
    * nothing is asked. Whoever owns the list consumes the request and resets

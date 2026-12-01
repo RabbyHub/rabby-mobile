@@ -1,6 +1,7 @@
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import {
   HOME_FEATURES,
+  canSwipeToSecondFloor,
   cancelHomeFeatureEditing,
   confirmHomeFeatureEditing,
   getEmptyHomeFeatureChoices,
@@ -395,6 +396,21 @@ describe('edit session', () => {
     // Pinned, and already on that floor.
     expect(moveHomeFeatureInSession(session, Swap, 'more')).toBe(session);
     expect(moveHomeFeatureInSession(session, GasAccount, 'home')).toBe(session);
+  });
+});
+
+describe('canSwipeToSecondFloor', () => {
+  it('always leads on outside edit mode', () => {
+    expect(canSwipeToSecondFloor(false, true)).toBe(true);
+    expect(canSwipeToSecondFloor(false, false)).toBe(true);
+  });
+
+  it('leads on in edit mode while More Features has a card', () => {
+    expect(canSwipeToSecondFloor(true, true)).toBe(true);
+  });
+
+  it('does not in edit mode with every card on the Home', () => {
+    expect(canSwipeToSecondFloor(true, false)).toBe(false);
   });
 });
 

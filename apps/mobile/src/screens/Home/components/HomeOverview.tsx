@@ -87,6 +87,7 @@ import {
   useHasMoreHomeFeatures,
   useIsHomeFeatureEditing,
 } from '../hooks/homeFeatureLayout';
+import { canSwipeToSecondFloor } from '../utils/homeFeatureLayout';
 import { MultiAddressHomeHeader } from '../components/MultiAddressHomeHeader';
 import {
   refreshSuccessAndFailList,
@@ -197,6 +198,7 @@ const {
   firstFloorContentEnd,
   firstFloorRevealY,
   editingFloorTravel,
+  secondFloorSwipeEnabled,
 } = homeDrawerAnimateMutable;
 
 /** From the last row of cards to the swipe-up hint, at least. */
@@ -633,7 +635,8 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       .onStart(() => {
         // The finger takes the list over from a scroll it was making itself.
         cancelAnimation(autoScrollProgress);
-        startValues.value.isPullingDrawer = getIsAtBottom(scrollY.value);
+        startValues.value.isPullingDrawer =
+          secondFloorSwipeEnabled.value && getIsAtBottom(scrollY.value);
         startValues.value.pullOriginY = 0;
         startValues.value.startedAtTop = scrollY.value <= 5;
         // Pin the first floor to its very end once, before the drawer starts
@@ -655,6 +658,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
           // user does not have to let go and drag again.
           if (
             !startValues.value.isPullingDrawer &&
+            secondFloorSwipeEnabled.value &&
             event.translationY < 0 &&
             getIsAtBottom(scrollY.value)
           ) {
@@ -1095,10 +1099,14 @@ function HomeSwipeUpHint() {
   // It goes at once, with the render that starts editing: a plain style, so
   // "edit More" is never spelled out for a frame first. It comes back with a
   // fade, when the first card lands on the second floor.
-  const isShown = !isEditing || hasMoreFeatures;
+  //
+  // The swipe goes with the hint: where it is not shown, a swipe up does not
+  // pull the second floor either.
+  const isShown = canSwipeToSecondFloor(isEditing, hasMoreFeatures);
   const shown = useSharedValue(isShown ? 1 : 0);
   useEffect(() => {
     shown.value = isShown ? withTiming(1, { duration: 200 }) : 0;
+    secondFloorSwipeEnabled.value = isShown;
   }, [isShown, shown]);
 
   // Editing treats the two floors as one page: the second floor's tab bar
