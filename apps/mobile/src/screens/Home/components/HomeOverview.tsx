@@ -1062,6 +1062,20 @@ function DeferredHomeDappDrawer({
 }
 
 /**
+ * Lets no touch through to what it wraps while the feature cards are edited:
+ * nothing above the cards opens or switches anything then. A drag that starts
+ * on it still scrolls the list. The switch is flipped on the UI thread, so
+ * entering or leaving edit mode renders nothing here.
+ */
+function HomeFeatureEditTouchLock({ children }: { children: React.ReactNode }) {
+  const lockStyle = useAnimatedStyle(() => ({
+    pointerEvents: editingFloorTravel.value > 0 ? 'none' : 'auto',
+  }));
+
+  return <Animated.View style={lockStyle}>{children}</Animated.View>;
+}
+
+/**
  * The hint under the cards. It reads the edit state itself, so entering or
  * leaving edit mode repaints this line and not the whole overview.
  */
@@ -1367,9 +1381,11 @@ export const HomeOverview = React.memo(() => {
             <Animated.View
               style={[styles.scrollViewInner]}
               onLayout={scrollViewInnerHandlers.onLayout}>
-              <MultiAddressHomeHeader onRefresh={onRefresh} />
+              <HomeFeatureEditTouchLock>
+                <MultiAddressHomeHeader onRefresh={onRefresh} />
 
-              <HomeCenterArea />
+                <HomeCenterArea />
+              </HomeFeatureEditTouchLock>
               <View style={styles.grid}>
                 <HomeFeatureGrid place="home" />
                 <HomeSwipeUpHint />

@@ -257,9 +257,13 @@ export function getScrollContainerPb(bottomInset: number) {
 export function useHomeDrawerOpacityStyle() {
   const tabsOpacity = homeDrawerAnimateMutable.tabsOpacity;
   const pullPercent = homeDrawerAnimateMutable.pullPercent;
+  // The header takes no touch while it is faded out under the drawer, nor
+  // while the feature cards are edited: none of its entries opens anything
+  // then.
   const opacityStyle = useAnimatedStyle(() => ({
     opacity: tabsOpacity.value,
-    pointerEvents: tabsOpacity.value < 0.1 ? 'none' : 'auto',
+    pointerEvents:
+      tabsOpacity.value < 0.1 || editingFloorTravel.value > 0 ? 'none' : 'auto',
   }));
 
   return { pullPercent, tabsOpacity, opacityStyle };

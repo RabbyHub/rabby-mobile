@@ -40,6 +40,7 @@ export type HomeDappDrawerAndroidTab<T extends string> = {
 export function HomeDappDrawerAndroidTabs<T extends string>({
   tabs,
   initialTabName,
+  swipeEnabled = true,
   drawerScrollableGesture,
   renderTabBar,
   onTabChange,
@@ -47,6 +48,8 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
 }: {
   tabs: readonly HomeDappDrawerAndroidTab<T>[];
   initialTabName?: T;
+  /** Whether a sideways drag turns the page. A tab press always does. */
+  swipeEnabled?: boolean;
   drawerScrollableGesture: NativeGesture;
   /** Tab bars are name-agnostic, as the iOS container hands them out. */
   renderTabBar?: (props: TabBarProps<string>) => React.ReactElement | null;
@@ -159,6 +162,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   const androidSwipeGesture = useMemo(
     () =>
       Gesture.Pan()
+        .enabled(swipeEnabled)
         .manualActivation(true)
         .maxPointers(1)
         .shouldCancelWhenOutside(false)
@@ -266,6 +270,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
       notifyTabChange,
       pageWidth,
       setPagerSwipeActive,
+      swipeEnabled,
       tabs,
       touchStartX,
       touchStartY,

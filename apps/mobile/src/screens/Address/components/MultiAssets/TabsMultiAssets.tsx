@@ -1,4 +1,4 @@
-import React, { useCallback, type ReactNode } from 'react';
+import React, { useCallback, useEffect, type ReactNode } from 'react';
 import { InteractionManager, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
@@ -19,6 +19,7 @@ import { ProtocolList } from './ProtocolList';
 import { TokenList } from './TokenList';
 import { IS_IOS } from '@/core/native/utils';
 import { HomeOverview } from '@/screens/Home/components/HomeOverview';
+import { useIsHomeFeatureEditing } from '@/screens/Home/hooks/homeFeatureLayout';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 
@@ -138,6 +139,21 @@ const HomeTabActivityBoundary = ({
   );
 };
 
+/**
+ * The Home's cards are edited on the overview page, so there is no swiping
+ * to the asset pages while they are. It is its own component so that starting
+ * or ending an edit renders this and nothing else of the Home's tabs.
+ */
+function HomeTabsEditSwipeLock() {
+  const isEditing = useIsHomeFeatureEditing();
+
+  useEffect(() => {
+    homeTabScrollerRef.current?.setSwipeEnabled(!isEditing);
+  }, [isEditing]);
+
+  return null;
+}
+
 export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const isScreenFocused = useIsFocused();
@@ -158,6 +174,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
         <TabsTopHeader />
       </RenderActivityBoundary>
       <HomeCustomMaterialTabBar />
+      <HomeTabsEditSwipeLock />
       <MultiAssetsContainer
         ref={homeTabScrollerRef}
         onIndexChange={onIndexChange}

@@ -51,7 +51,10 @@ import {
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { ChainListItem } from '@/components2024/SelectChainWithDistribute';
 import { useTranslation } from 'react-i18next';
-import { useHomeDrawerOpacityStyle } from '../hooks/useHomeDrawerAnimate';
+import {
+  homeDrawerAnimateMutable,
+  useHomeDrawerOpacityStyle,
+} from '../hooks/useHomeDrawerAnimate';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import {
   apisHomeTabIndex,
@@ -62,6 +65,8 @@ import CustomLabel from './Tabs/CustomLabel';
 import { getHomeTabIndicatorWidth } from '../utils/homeTabIndicator';
 import { usePagerOffsetStrategy } from '../pagerOffsetStrategy';
 import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
+
+const { editingFloorTravel } = homeDrawerAnimateMutable;
 
 type ItemLayout = {
   width: number;
@@ -735,10 +740,15 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
   // Keep the native sibling order stable while PagerView is settling. Changing
   // zIndex here can detach/reinsert the pager under Fabric and stop its scroll.
   // The transparent overlay must not consume touches outside its children.
+  // Its children take none either while the feature cards are edited: a tap
+  // on a rail would leave the overview.
   const containerStyle = useAnimatedStyle(() => {
     return {
       opacity: tabsOpacity.value,
-      pointerEvents: tabsOpacity.value < 0.1 ? 'none' : 'box-none',
+      pointerEvents:
+        tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
+          ? 'none'
+          : 'box-none',
     };
   });
 
