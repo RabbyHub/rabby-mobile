@@ -130,5 +130,5 @@ Completed internal release with custom notes:
 
 - [`scripts/google-play.sh`](../scripts/google-play.sh)
 - [`scripts/fns.sh`](../scripts/fns.sh)
-- [`scripts/deploy-android.sh`](../scripts/deploy-android.sh)
+- the private packaging pipeline (unsigned production build, signing/publish lane)
 - [`src/changeLogs/`](../src/changeLogs)
