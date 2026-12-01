@@ -109,17 +109,18 @@ function HomeFeatureEditFooterContent({
   }, [editing, onHidden, visible]);
 
   // Editing is about the two floors of the overview only: leaving them by
-  // any route ends it instead of leaving a mode on that nothing shows.
+  // any route ends it instead of leaving a mode on that nothing shows. Only
+  // the check button keeps the session's moves, so these ways out drop them.
   useEffect(() => {
     if (tabIndex !== 0) {
-      homeFeatureLayoutApi.stopEditing();
+      homeFeatureLayoutApi.cancelEditing();
     }
   }, [tabIndex]);
 
   useFocusEffect(
     useCallback(() => {
       return () => {
-        homeFeatureLayoutApi.stopEditing();
+        homeFeatureLayoutApi.cancelEditing();
       };
     }, []),
   );
@@ -131,7 +132,7 @@ function HomeFeatureEditFooterContent({
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        homeFeatureLayoutApi.stopEditing();
+        homeFeatureLayoutApi.cancelEditing();
         return true;
       },
     );
@@ -179,7 +180,7 @@ function HomeFeatureEditFooterContent({
 
   const handleDone = useCallback(() => {
     triggerImpact();
-    homeFeatureLayoutApi.stopEditing();
+    homeFeatureLayoutApi.confirmEditing();
   }, []);
 
   const containerStyle = useAnimatedStyle(() => ({

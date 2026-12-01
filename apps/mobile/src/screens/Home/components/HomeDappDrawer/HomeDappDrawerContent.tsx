@@ -242,8 +242,8 @@ export const HomeDappDrawerContent: React.FC<{
       }
       setActiveTab(tab);
       // The cards are edited on the Home and on "More Features" only, so
-      // moving on to the websites ends the session.
-      homeFeatureLayoutApi.stopEditing();
+      // moving on to the websites ends the session, unconfirmed.
+      homeFeatureLayoutApi.cancelEditing();
     },
     [setActiveTab],
   );
