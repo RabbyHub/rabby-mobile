@@ -99,6 +99,7 @@ import {
 // } from './validation';
 import { TxTypeComponent } from './TxTypeComponent';
 import { normalizeTxParams } from './util';
+import { createPreExecRetry } from './preExecRetry';
 import { getStyles } from './style';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import Safe from '@rabby-wallet/gnosis-sdk';
@@ -199,6 +200,8 @@ interface BlockInfo {
   uncles: string[];
 }
 
+type PreExecTxRequest = Parameters<typeof openapi.preExecTx>[0];
+
 const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   const { isGnosis } = params;
   const currentAccount = params.isGnosis ? params.account! : $account;
@@ -275,6 +278,16 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   const actionData = preparedActions?.actions[0]?.data || {};
   const actionRequireData = preparedActions?.actions[0]?.requireData || null;
   const explainSequence = useRef(0);
+  const explainRef = useRef<
+    ((retryRequest?: PreExecTxRequest) => Promise<void>) | null
+  >(null);
+  const [preExecRetry] = useState(() =>
+    createPreExecRetry<PreExecTxRequest>({
+      preExec: request => openapi.preExecTx(request),
+      // The latest render's explain, so the refresh sees current state.
+      onSuccess: request => explainRef.current?.(request),
+    }),
+  );
   const { t } = useTranslation();
   const [preprocessSuccess, setPreprocessSuccess] = useState(true);
   const [chainId, setChainId] = useState<number>(
@@ -475,6 +488,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     authorizationList:
       params?.$ctx?.eip7702RevokeAuthorization || authorizationList,
   });
+  // The dapp's own gas limit; a gas selection later writes into tx.gas.
+  const dappGasLimitRef = useRef(tx.gas);
   const [realNonce, setRealNonce] = useState('');
   const [gasLimit, setGasLimit] = useState<string | undefined>(undefined);
   const [safeInfo, setSafeInfo] = useState<BasicSafeInfo | null>(null);
@@ -841,7 +856,25 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   const [isShowCustomRPCErrorModal, setIsShowCustomRPCErrorModal] =
     useState(false);
 
-  const explainTx = async (address: string, sequence: number) => {
+  /**
+   * `refresh`: re-explain after a pre-exec retry succeeded. The page keeps
+   * showing the current result meanwhile, so nothing is applied unless the
+   * pre-exec succeeds again, everything is applied in one batch with the new
+   * actions, and what the user already changed (nonce, gas limit) is kept.
+   */
+  const explainTx = async (
+    address: string,
+    sequence: number,
+    { refresh = false }: { refresh?: boolean } = {},
+  ): Promise<{ preExecRetryRequest?: PreExecTxRequest } | void> => {
+    const deferredUpdates: (() => void)[] = [];
+    const update = (apply: () => void) => {
+      if (refresh) {
+        deferredUpdates.push(apply);
+      } else {
+        apply();
+      }
+    };
     let recommendNonce = updateNonce ? '0x0' : tx.nonce || '0x0';
     if (!isGnosisAccount) {
       try {
@@ -858,16 +891,23 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
           }
         }
         if (sequence !== explainSequence.current) return;
-        setRecommendNonce(recommendNonce);
+        // Without updateNonce this is just tx.nonce - on refresh that may be
+        // the user's own nonce, which is not a recommendation.
+        if (!refresh || updateNonce) {
+          const nextRecommendNonce = recommendNonce;
+          update(() => setRecommendNonce(nextRecommendNonce));
+        }
       } catch (e) {
-        if (await apiCustomRPC.hasCustomRPC(chain.enum)) {
+        // A refresh only retries later; the page stays as it is.
+        if (!refresh && (await apiCustomRPC.hasCustomRPC(chain.enum))) {
           setIsShowCustomRPCErrorModal(true);
         }
         throw e;
       }
     }
     if (updateNonce && !isGnosisAccount) {
-      setRealNonce(recommendNonce);
+      const nextRealNonce = recommendNonce;
+      update(() => setRealNonce(nextRealNonce));
     } // do not overwrite nonce if from === to(cancel transaction)
 
     const explainNonce = (updateNonce ? recommendNonce : tx.nonce) || '0x1';
@@ -917,77 +957,107 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
             currentAccount,
           );
 
-    const preExecPromise = openapi
-      .preExecTx({
-        tx: {
-          ...tx,
-          nonce: explainNonce, // set a mock nonce for explain if dapp not set it
-          data: tx.data,
-          value: tx.value || '0x0',
-          gas: tx.gas || '', // set gas limit if dapp not set
-        },
-        origin: origin || '',
-        address,
-        updateNonce,
-        pending_tx_list: await pendingTxListPromise,
-        delegate_call: delegateCall,
-      })
-      .then(async res => {
-        if (sequence !== explainSequence.current) return;
-        let estimateGas = 0;
-        if (res.gas.success) {
-          estimateGas = res.gas.gas_limit || res.gas.gas_used;
-        }
-        const { gas, needRatio, gasUsed } = await getRecommendGas({
-          gasUsed: res.gas.gas_used,
-          gas: estimateGas,
-          tx,
-          chainId,
-        });
-        if (sequence !== explainSequence.current) return;
+    const preExecRequest: PreExecTxRequest = {
+      tx: {
+        ...tx,
+        nonce: explainNonce, // set a mock nonce for explain if dapp not set it
+        data: tx.data,
+        value: tx.value || '0x0',
+        gas: tx.gas || '', // set gas limit if dapp not set
+      },
+      origin: origin || '',
+      address,
+      updateNonce,
+      pending_tx_list: await pendingTxListPromise,
+      delegate_call: delegateCall,
+    };
+    // On refresh, estimate from the dapp's gas limit as the first explain did,
+    // not from one a gas selection derived from the failed pre-exec.
+    const gasTx = refresh ? { ...tx, gas: dappGasLimitRef.current } : tx;
+    const preExecPromise = openapi.preExecTx(preExecRequest).then(async res => {
+      if (sequence !== explainSequence.current) return;
+      // Failed again: keep what is on screen and let the caller retry.
+      if (refresh && !res.pre_exec.success) return res;
+      let estimateGas = 0;
+      if (res.gas.success) {
+        estimateGas = res.gas.gas_limit || res.gas.gas_used;
+      }
+      const { gas, needRatio, gasUsed } = await getRecommendGas({
+        gasUsed: res.gas.gas_used,
+        gas: estimateGas,
+        tx: gasTx,
+        chainId,
+      });
+      if (sequence !== explainSequence.current) return;
+      update(() => {
         setGasUsed(gasUsed);
         setRecommendGasLimit(`0x${gas.toString(16)}`);
-        let block = null;
-        try {
-          block = await blockPromise;
-          if (sequence !== explainSequence.current) return;
-          setBlockInfo(block);
-        } catch (e) {
-          // DO NOTHING
-        }
+      });
+      let block = null;
+      try {
+        block = await blockPromise;
         if (sequence !== explainSequence.current) return;
-        if (tx.gas && origin === INTERNAL_REQUEST_ORIGIN) {
-          setGasLimit(intToHex(Number(tx.gas))); // use origin gas as gasLimit when tx is an internal tx with gasLimit(i.e. for SendMax native token)
-        } else if (!gasLimit) {
-          const {
-            gasLimit: _gasLimit,
-            recommendGasLimitRatio: _recommendGasLimitRatio,
-          } = await calcGasLimit({
-            chain,
-            tx,
-            gas,
-            selectedGas: selectedGas,
-            nativeTokenBalance,
-            explainTx: res,
-            needRatio,
-            account: currentAccount,
-            preparedBlock: blockPromise,
-            gasTokenDecimals: gasToken?.decimals || 18,
-            checkTxValueInBalance,
-          });
-          if (sequence !== explainSequence.current) return;
+        const nextBlock = block;
+        update(() => setBlockInfo(nextBlock));
+      } catch (e) {
+        // DO NOTHING
+      }
+      if (sequence !== explainSequence.current) return;
+      if (tx.gas && origin === INTERNAL_REQUEST_ORIGIN) {
+        const internalGasLimit = intToHex(Number(tx.gas));
+        update(() => setGasLimit(internalGasLimit)); // use origin gas as gasLimit when tx is an internal tx with gasLimit(i.e. for SendMax native token)
+      } else if (refresh ? !manuallyChangeGasLimit : !gasLimit) {
+        // The gas limit from a failed pre-exec is only a guess, so a refresh
+        // recalculates it unless the user set it by hand.
+        const {
+          gasLimit: _gasLimit,
+          recommendGasLimitRatio: _recommendGasLimitRatio,
+        } = await calcGasLimit({
+          chain,
+          tx: gasTx,
+          gas,
+          selectedGas: selectedGas,
+          nativeTokenBalance,
+          explainTx: res,
+          needRatio,
+          account: currentAccount,
+          preparedBlock: blockPromise,
+          gasTokenDecimals: gasToken?.decimals || 18,
+          checkTxValueInBalance,
+        });
+        if (sequence !== explainSequence.current) return;
+        update(() => {
           setRecommendGasLimitRatio(_recommendGasLimitRatio);
           setGasLimit(_gasLimit);
-        }
+        });
+      }
+      update(() => {
         setTxDetail(res);
-
         setPreprocessSuccess(res.pre_exec.success);
-        return res;
       });
+      return res;
+    });
+
+    // Hands the new actions over together with everything held back above,
+    // so a refresh replaces the old result in a single render.
+    const applyPreparedActions = (
+      prepared: PreparedSecurityActions<ParsedTransactionActionData>,
+    ) => {
+      if (refresh) {
+        // The old result stops being signable the moment the new one
+        // replaces it.
+        security.invalidate();
+        deferredUpdates.forEach(apply => apply());
+      }
+      setPreparedActions(prepared);
+    };
 
     return parseTxPromise.then(async actionData => {
       return preExecPromise.then(async res => {
         if (!res || sequence !== explainSequence.current) return;
+        if (refresh && !res.pre_exec.success) {
+          return { preExecRetryRequest: preExecRequest };
+        }
         let parsed: ParsedTransactionActionData,
           requiredData: ActionRequireData;
         if (actionData.action?.type === 'multi_actions') {
@@ -1060,7 +1130,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
           if (sequence !== explainSequence.current) return;
           parsed = parsedActions[0];
           requiredData = requireDataList[0];
-          setPreparedActions({
+          applyPreparedActions({
             type: 'multi',
             actions: parsedActions.map((data, index) => ({
               data,
@@ -1123,7 +1193,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
             },
           });
           if (sequence !== explainSequence.current) return;
-          setPreparedActions({
+          applyPreparedActions({
             type: 'single',
             actions: [{ data: parsed, requireData: requiredData, ctx }],
           });
@@ -1150,21 +1220,58 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               },
             },
           ));
+
+        return {
+          preExecRetryRequest: res.pre_exec.success
+            ? undefined
+            : preExecRequest,
+        };
       });
     });
   };
 
-  const explain = async () => {
-    invalidateSecurity();
+  /**
+   * A failed pre-exec is often transient (node lag, a tx it depends on still
+   * pending), so it is retried every second. `retryRequest` means a retry of
+   * that request just succeeded: refresh in place instead of reloading the
+   * page, and keep retrying if the refresh fails. A later explain, tx change,
+   * cancel or unmount moves the sequence on and ends the retry.
+   */
+  const explain = async (retryRequest?: PreExecTxRequest) => {
+    const refresh = !!retryRequest;
+    preExecRetry.cancel();
+    if (refresh) {
+      explainSequence.current += 1;
+    } else {
+      invalidateSecurity();
+    }
     const sequence = explainSequence.current;
+    const isCurrent = () => sequence === explainSequence.current;
     try {
-      await explainTx(currentAccount.address, sequence);
-      if (sequence === explainSequence.current) setIsReady(true);
+      const result = await explainTx(currentAccount.address, sequence, {
+        refresh,
+      });
+      if (!isCurrent()) {
+        return;
+      }
+      if (!refresh) {
+        setIsReady(true);
+      }
+      if (result?.preExecRetryRequest) {
+        preExecRetry.schedule(result.preExecRetryRequest, isCurrent);
+      }
     } catch (e: any) {
+      if (retryRequest) {
+        if (isCurrent()) {
+          preExecRetry.schedule(retryRequest, isCurrent);
+        }
+        return;
+      }
       console.error(e);
       toast.show(e.message || JSON.stringify(e));
     }
   };
+  explainRef.current = explain;
 
   const handleGnosisConfirm = async (account: Account) => {
     if (!safeInfo) {
@@ -2049,6 +2156,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     },
     [],
   );
+
+  useEffect(() => () => preExecRetry.cancel(), [preExecRetry]);
 
   useGasAccountSnapshotActivation();
 
