@@ -1,18 +1,10 @@
-import type { IManageToken } from '@/core/startupServices/preference';
 import type { TokenDetailWithPriceCurve } from '@rabby-wallet/rabby-api/dist/types';
 import { openapi } from '@/core/request';
 import { atom, useAtom } from 'jotai';
+import chunk from 'lodash/chunk';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { getWatchlistTopCache } from '../cache';
 import { getDisplayUserTokenSettings } from '@/hooks/useTokenSettings';
-
-const chunkArray = (arr: IManageToken[], size: number): IManageToken[][] => {
-  const chunks: IManageToken[][] = [];
-  for (let i = 0; i < arr.length; i += size) {
-    chunks.push(arr.slice(i, i + size));
-  }
-  return chunks;
-};
 
 export const watchlistTokensAtom = atom<TokenDetailWithPriceCurve[]>(
   getWatchlistTopCache(),
@@ -45,17 +37,7 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
         }
         // 分批请求未缓存的token
         let newTokenDetails: TokenDetailWithPriceCurve[] = [];
-        const batches = chunkArray(
-          pinedQueue.filter(t =>
-            needFetchKeys.includes(`${t.chainId}:${t.tokenId}`),
-          ),
-          50,
-        );
-        for (const batch of batches) {
-          const batchKeys = batch.map(i => `${i.chainId}:${i.tokenId}`);
-          if (batchKeys.length === 0) {
-            continue;
-          }
+        for (const batchKeys of chunk(needFetchKeys, 50)) {
           const batchDetails = await openapi.getTokensDetailByUuids(batchKeys);
           // 更新缓存
           batchDetails.forEach(token => {
