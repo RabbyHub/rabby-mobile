@@ -11,7 +11,7 @@ import { TokenDetailWithPriceCurve } from '@rabby-wallet/rabby-api/dist/types';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Tip } from '@/components/Tip';
 import { useTheme2024 } from '@/hooks/theme';
-import { marketRealtimePriceAtom } from '@/screens/Market/atom';
+import { watchlistRealtimePriceAtom } from '../atom';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { ellipsisOverflowedText } from '@/utils/text';
@@ -22,7 +22,7 @@ import { Skeleton } from '@rneui/themed';
 import { isLpToken } from '@/utils/lpToken';
 import LpTokenIcon from '@/screens/Home/components/LpTokenIcon';
 import { Text } from '@/components/Typography';
-import { formatPercentageKMB } from '@/screens/Market/utils/formatPercentageKMB';
+import { formatPercentageKMB } from '@/utils/formatPercentageKMB';
 import { isNumber } from 'lodash';
 import { useAtomValue } from 'jotai';
 import { selectAtom } from 'jotai/utils';
@@ -113,7 +113,7 @@ const TokenListItemComponent = ({
   const uuid = `${item.chain}:${item.id}`;
   const realtimePrice = useAtomValue(
     React.useMemo(
-      () => selectAtom(marketRealtimePriceAtom, state => state[uuid]),
+      () => selectAtom(watchlistRealtimePriceAtom, state => state[uuid]),
       [uuid],
     ),
   );

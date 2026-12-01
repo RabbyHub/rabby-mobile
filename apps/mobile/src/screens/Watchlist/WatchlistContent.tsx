@@ -20,7 +20,7 @@ import {
   watchlistChangeSortAtom,
   watchlistTokenSortAtom,
 } from './sort';
-import { marketRealtimePriceAtom } from '../Market/atom';
+import { watchlistRealtimePriceAtom } from './atom';
 import { setWatchlistTopCache } from './cache';
 
 const VIEWABILITY_CONFIG = {
@@ -40,10 +40,10 @@ function WatchlistSkeleton() {
 
 export function WatchlistContent() {
   const { styles } = useTheme2024({ getStyle });
-  const setMarketRealtimePrice = useSetAtom(marketRealtimePriceAtom);
+  const setRealtimePrice = useSetAtom(watchlistRealtimePriceAtom);
   const clearCurrentListRealtimePrice = useCallback(() => {
-    setMarketRealtimePrice({});
-  }, [setMarketRealtimePrice]);
+    setRealtimePrice({});
+  }, [setRealtimePrice]);
   const {
     data: watchlistTokens,
     handleFetchTokens,

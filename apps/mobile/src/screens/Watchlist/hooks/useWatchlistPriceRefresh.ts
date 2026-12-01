@@ -5,10 +5,10 @@ import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef } from 'react';
 import { useSetAtom } from 'jotai';
 
-import { marketRealtimePriceAtom } from '../../Market/atom';
+import { watchlistRealtimePriceAtom } from '../atom';
 
 export const useWatchlistPriceRefresh = (hasTokens: boolean) => {
-  const setMarketRealtimePrice = useSetAtom(marketRealtimePriceAtom);
+  const setRealtimePrice = useSetAtom(watchlistRealtimePriceAtom);
   const isScreenFocused = useIsFocused();
   const visibleUuidsRef = useRef<string[]>([]);
   const refreshLockRef = useRef(false);
@@ -29,7 +29,7 @@ export const useWatchlistPriceRefresh = (hasTokens: boolean) => {
       openapi
         .getTokenPriceList({ uuids: visibleUuids })
         .then(priceMap => {
-          setMarketRealtimePrice(prev => ({
+          setRealtimePrice(prev => ({
             ...prev,
             ...priceMap,
           }));
@@ -45,7 +45,7 @@ export const useWatchlistPriceRefresh = (hasTokens: boolean) => {
     return () => {
       clearInterval(timer);
     };
-  }, [hasTokens, isScreenFocused, setMarketRealtimePrice]);
+  }, [hasTokens, isScreenFocused, setRealtimePrice]);
 
   return useCallback(
     ({
