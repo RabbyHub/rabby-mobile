@@ -1411,7 +1411,8 @@
           "no": "İptal et"
         },
         "failedAndTipTitle": "Kilid açma başarısız oldu",
-        "usePassword": "Şifre ile açma işlemi için geçiş yapıldı."
+        "usePassword": "Şifre ile açma işlemi için geçiş yapıldı.",
+        "keyInvalidated": "Bu cihazdaki biyometrik veriler değişti. Yeniden açmak için şifrenizle kilidi açın."
       },
       "unlocking": "Açma"
     },

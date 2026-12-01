@@ -1431,6 +1431,7 @@
       "biometrics": {
         "failedAndTipTitle": "Unlock failed",
         "usePassword": "Switched to use password to unlock.",
+        "keyInvalidated": "Biometrics on this device changed. Unlock with your password to turn it on again.",
         "enableBiometricAlert": {
           "title": "Enable {{ bioType }}",
           "content": "Do you want to enable {{ bioType }} to Unlock Rabby Wallet？",

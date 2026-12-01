@@ -1161,6 +1161,7 @@
       "biometrics": {
         "failedAndTipTitle": "ロック解除に失敗しました",
         "usePassword": "パスワードでのロック解除に切り替えました。",
+        "keyInvalidated": "この端末の生体認証情報が変更されました。パスワードでロックを解除してから、もう一度オンにしてください。",
         "enableBiometricAlert": {
           "title": "{{ bioType }} を有効にする",
           "no": "キャンセル",
