@@ -108,15 +108,12 @@ import {
   updateQuotePollingPauseReason,
 } from '@/utils/quotePolling';
 import ArrowDownSVG from '@/assets/icons/common/arrow-down-cc.svg';
-import {
-  ensureFeatureActivation,
-  markFeatureActivation,
-} from '@/core/utils/featureActivationDiagnostics';
 import { shouldClearConsumedSwapNavigationParams } from './navigationParams';
+import { SwapActivationDataProbe } from './diagnostics/activation';
 import {
   useSwapFundedRegression,
   type SwapFundedBroadcastSuccessPayload,
-} from './hooks/useSwapFundedRegression';
+} from './diagnostics/useSwapFundedRegression';
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
 const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
@@ -137,41 +134,6 @@ type SwapProps = PropsForAccountSwitchScreen<{
   sceneActive?: boolean;
   tabSelected?: boolean;
 }>;
-
-function SwapActivationDataProbe({
-  currentAddress,
-  payTokenChain,
-  payTokenId,
-  receiveTokenChain,
-  receiveTokenId,
-}: {
-  currentAddress?: string;
-  payTokenChain?: string;
-  payTokenId?: string;
-  receiveTokenChain?: string;
-  receiveTokenId?: string;
-}) {
-  useEffect(() => {
-    if (!currentAddress || !payTokenId || !receiveTokenId) {
-      return;
-    }
-
-    const cycleId = ensureFeatureActivation('swap', 'swap_data_probe');
-    markFeatureActivation('swap', 'data-ready', {
-      cycleId,
-      reason: 'swap_token_pair_ready',
-      detail: `${payTokenChain}:${payTokenId}->${receiveTokenChain}:${receiveTokenId}`,
-    });
-  }, [
-    currentAddress,
-    payTokenChain,
-    payTokenId,
-    receiveTokenChain,
-    receiveTokenId,
-  ]);
-
-  return null;
-}
 
 const Swap = ({
   isForMultipleAddress = false,

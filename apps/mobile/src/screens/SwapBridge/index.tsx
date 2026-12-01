@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
   RootScenePager,
@@ -22,17 +22,14 @@ import {
 } from '@/navigation-type';
 import { createGetStyles2024 } from '@/utils/styles';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
-import { useFeatureActivationDiagnostics } from '@/hooks/useFeatureActivationDiagnostics';
-import {
-  ensureFeatureActivation,
-  markFeatureActivation,
-} from '@/core/utils/featureActivationDiagnostics';
-import {
-  useRegressionScenario,
-  useRegressionScenarioComponentAction,
-} from '@/devtools/regressionScenarios/react';
 
 import { Bridge } from './Bridge';
+import {
+  SwapBridgeActivationProbe,
+  useSwapBridgeContentRenderMark,
+  useSwapBridgeRouteRenderMark,
+} from './diagnostics/activation';
+import { useSwapBridgeTabRegression } from './diagnostics/useTabRegression';
 import Swap from './Swap';
 import { TokenInfoPopup } from '../Swap/components/TokenInfoPopup';
 import { withSwapService } from '../Swap/swapServiceDependencies';
@@ -59,15 +56,6 @@ type SwapBridgeRoute = GetNestedScreenRouteProp<
 type SwapBridgeScreenProps = {
   isForMultipleAddress?: boolean;
 };
-
-function SwapBridgeActivationProbe({
-  activeTab,
-}: {
-  activeTab: SwapBridgeTab;
-}) {
-  useFeatureActivationDiagnostics(activeTab);
-  return null;
-}
 
 // The business form and its subscriptions stay unchanged; only the scene
 // activity reaches this boundary, so pager previews never activate quotes.
@@ -113,18 +101,7 @@ function SwapBridgeScreenContent({
       >
     >();
   const activeTab = getSwapBridgeActiveTab(route.params);
-  const didMarkContentRender = useRef(false);
-  if (!didMarkContentRender.current) {
-    didMarkContentRender.current = true;
-    const activationCycleId = ensureFeatureActivation(
-      activeTab,
-      'swap_bridge_content_render_fallback',
-    );
-    markFeatureActivation(activeTab, 'content-render-start', {
-      cycleId: activationCycleId,
-      reason: 'swap_bridge_content_render_started',
-    });
-  }
+  useSwapBridgeContentRenderMark(activeTab);
   const [visitedScenes, setVisitedScenes] = useState(() =>
     createInitialMountedSwapBridgeScenes(activeTab),
   );
@@ -153,48 +130,7 @@ function SwapBridgeScreenContent({
     return () => cancelIdleCallback(idle);
   }, [pagerEnabled, prewarm]);
   const { styles } = useTheme2024({ getStyle });
-  const regressionScenario = useRegressionScenario<'SwapBridge'>();
-
-  const activateTabForRegression = useCallback(
-    async (tab: SwapBridgeTab) => {
-      navigation.setParams({ activeTab: tab });
-      await new Promise<void>(resolve => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
-    },
-    [navigation],
-  );
-  const activateSwapForRegression = useCallback(
-    () => activateTabForRegression('swap'),
-    [activateTabForRegression],
-  );
-  const activateBridgeForRegression = useCallback(
-    () => activateTabForRegression('bridge'),
-    [activateTabForRegression],
-  );
-
-  useRegressionScenarioComponentAction(
-    'swap-bridge.activate-swap',
-    activateSwapForRegression,
-  );
-  useRegressionScenarioComponentAction(
-    'swap-bridge.activate-bridge',
-    activateBridgeForRegression,
-  );
-
-  useEffect(() => {
-    if (
-      !regressionScenario.active ||
-      regressionScenario.scenario !== 'swap-bridge'
-    ) {
-      return;
-    }
-    regressionScenario.report('assertion', {
-      assertion: `swap-bridge-${activeTab}-active`,
-      passed: true,
-      activeTab,
-    });
-  }, [activeTab, regressionScenario]);
+  useSwapBridgeTabRegression(activeTab, navigation);
 
   // The route param is the settled tab; the pager only moves it on settle.
   useRootScenePagerBackGesture({
@@ -265,18 +201,7 @@ const SwapBridgeScreenBase = withSwapService(SwapBridgeScreenContent, {
 function SwapBridgeScreenRouteEntry(props: SwapBridgeScreenProps) {
   const route = useRoute<SwapBridgeRoute>();
   const initialTab = getSwapBridgeActiveTab(route.params);
-  const didMarkRouteRender = useRef(false);
-  if (!didMarkRouteRender.current) {
-    didMarkRouteRender.current = true;
-    const cycleId = ensureFeatureActivation(
-      initialTab,
-      'swap_bridge_route_render_fallback',
-    );
-    markFeatureActivation(initialTab, 'route-render-start', {
-      cycleId,
-      reason: 'swap_bridge_route_render_started',
-    });
-  }
+  useSwapBridgeRouteRenderMark(initialTab);
 
   return <SwapBridgeScreenBase {...props} />;
 }

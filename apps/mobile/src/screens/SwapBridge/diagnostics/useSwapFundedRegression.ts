@@ -18,7 +18,7 @@ import {
   isSameAmountValue,
   readRegressionSwapChain,
   readRegressionUsdParam,
-} from '../util';
+} from './regressionUtils';
 
 const DEFAULT_REGRESSION_TARGET_USD = '0.1';
 const DEFAULT_REGRESSION_MAX_TOTAL_USD = '1';
