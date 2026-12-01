@@ -35,12 +35,12 @@ export const stockListLayout = StyleSheet.create({
     justifyContent: 'center',
   },
   numericText: { maxWidth: '100%', textAlign: 'center' },
-  change: { width: 60, gap: 4, alignItems: 'center' },
+  // Let the extended quote keep its native font size. The market group's
+  // flexible gap gives way before the price column needs to shrink.
+  change: { minWidth: 60, flexShrink: 0, gap: 4, alignItems: 'center' },
   extended: {
-    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
   },
-  extendedText: { flexShrink: 1 },
 });

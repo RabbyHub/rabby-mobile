@@ -2,7 +2,6 @@ import React, { useCallback, memo, useMemo, useState } from 'react';
 import { View, type ViewToken } from 'react-native';
 import Animated from 'react-native-reanimated';
 import PagerView from 'react-native-pager-view';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNativePagerController } from '@/components2024/NativePager/useNativePagerController';
 import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
@@ -36,8 +35,7 @@ const StockPage = memo(function StockPage({
 }: StockPageProps) {
   const { t } = useTranslation();
   const { colors2024: c, isLight } = useTheme2024();
-  const { bottom } = useSafeAreaInsets();
-  const { indicator, ...scrollProps } = useStockScrollIndicator(active, bottom);
+  const { indicator, ...scrollProps } = useStockScrollIndicator(active);
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<Stock>[] }) => {
@@ -46,20 +44,20 @@ const StockPage = memo(function StockPage({
     [],
   );
   return (
-    <View style={{ flex: 1 }}>
+    <View
+      style={{
+        flex: 1,
+        borderRadius: 14,
+        overflow: 'hidden',
+        backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
+      }}>
       <Animated.FlatList
         {...scrollProps}
         data={rows}
         keyExtractor={item => item.symbol}
         initialNumToRender={10}
         windowSize={3}
-        style={{
-          borderTopLeftRadius: 14,
-          borderTopRightRadius: 14,
-          overflow: 'hidden',
-          backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
-        }}
-        contentContainerStyle={{ paddingBottom: bottom }}
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         getItemLayout={(_, index) => ({
