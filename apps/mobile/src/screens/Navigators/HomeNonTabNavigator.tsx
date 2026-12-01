@@ -1,10 +1,16 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import 'react-native-gesture-handler';
+import { StyleSheet } from 'react-native';
+import RcNextSearchCC from '@/assets/icons/common/next-search-cc.svg';
+import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { makeHeadersPresets, RootNames } from '@/constant/layout';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import { HomeNonTabNavigatorParamsList } from '@/navigation-type';
-import { useStackScreenConfig } from '@/hooks/navigation';
+import {
+  useRabbyAppNavigation,
+  useStackScreenConfig,
+} from '@/hooks/navigation';
 import {
   StocksScreen,
   SearchScreen,
@@ -12,10 +18,36 @@ import {
 } from '@/perfs/loadables/homeNonTabNavigatorScreens';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
-import { createGetStyles2024 } from '@/utils/styles';
 
 const HomeNonTabStack =
   createNativeStackNavigator<HomeNonTabNavigatorParamsList>();
+
+function WatchlistSearchButton() {
+  const { colors2024 } = useTheme2024();
+  const navigation = useRabbyAppNavigation();
+
+  return (
+    <CustomTouchableOpacity
+      as="RNGHTouchableOpacity"
+      hitSlop={10}
+      style={styles.searchButton}
+      onPress={() => {
+        // Push a separate stack so Watchlist and its native header slide together.
+        navigation.push(RootNames.StackHomeNonTab, {
+          screen: RootNames.Search,
+          params: {},
+        });
+      }}>
+      <RcNextSearchCC
+        width={20}
+        height={20}
+        color={colors2024['neutral-title-1']}
+      />
+    </CustomTouchableOpacity>
+  );
+}
+
+const renderWatchlistHeaderRight = () => <WatchlistSearchButton />;
 
 export default function HomeNonTabNavigator() {
   const { colors, colors2024 } = useTheme2024();
@@ -58,6 +90,7 @@ export default function HomeNonTabNavigator() {
         options={mergeScreenOptions({
           title: t('page.market.tabs.watchlist'),
           ...headerPresets.withBgCard1_2024,
+          headerRight: renderWatchlistHeaderRight,
           headerTitleStyle: {
             fontSize: 20,
             ...RoundedFontStyles.heavy,
@@ -69,12 +102,9 @@ export default function HomeNonTabNavigator() {
   );
 }
 
-const getHeaderStyles = createGetStyles2024(() => ({
-  headerRight: {
-    width: 28,
-    height: 28,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
+const styles = StyleSheet.create({
+  searchButton: {
+    paddingRight: 4,
+    paddingVertical: 4,
   },
-}));
+});
