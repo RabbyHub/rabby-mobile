@@ -389,6 +389,7 @@ const SendBizMockObserverInner = React.memo(
     const sendBizMockCallbacks = useSendTokenInternalShallowSelector(ctx => ({
       handleFieldChange: ctx.callbacks.handleFieldChange,
       submitForm: ctx.callbacks.submitForm,
+      submitFormForConfirmation: ctx.callbacks.submitFormForConfirmation,
       saveCurrentFormValuesSnapshot:
         ctx.callbacks.saveCurrentFormValuesSnapshot,
       handleCurrentTokenChange: ctx.callbacks.handleCurrentTokenChange,
@@ -461,7 +462,7 @@ const SendBizMockObserverInner = React.memo(
       testID: 'send-submit-button',
       handler: () => {
         sendBizMockCallbacks.saveCurrentFormValuesSnapshot();
-        sendBizMockCallbacks.submitForm();
+        sendBizMockCallbacks.submitFormForConfirmation();
       },
     });
 
@@ -783,6 +784,7 @@ function SendScreen({
     sendTokenEvents,
     formValues,
     submitForm,
+    submitFormForConfirmation,
     handleFieldChange,
     handleClickMaxButton,
     onChangeSlider,
@@ -1310,6 +1312,7 @@ function SendScreen({
       callbacks: {
         handleCurrentTokenChange,
         submitForm,
+        submitFormForConfirmation,
         handleFieldChange,
         checkCexSupport,
         handleClickMaxButton,
@@ -1337,6 +1340,7 @@ function SendScreen({
       handleClickMaxButton,
       handleCurrentTokenChange,
       submitForm,
+      submitFormForConfirmation,
       handleFieldChange,
       handleGasLevelChanged,
       handleIgnoreGasFeeChange,
