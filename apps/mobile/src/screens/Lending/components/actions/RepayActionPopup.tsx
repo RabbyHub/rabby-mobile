@@ -42,10 +42,7 @@ import { debounce, last, noop } from 'lodash';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { useRefreshHistoryId } from '../../hooks';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { apiProvider } from '@/core/apis';
@@ -57,6 +54,7 @@ import { CHAINS_ENUM } from '@debank/common';
 import {
   API_ETH_MOCK_ADDRESS,
   REPAY_AMOUNT_MULTIPLIER,
+  LENDING_TX_GA,
 } from '../../utils/constant';
 import { displayGhoForMintableMarket } from '../../utils/supply';
 import {
@@ -75,7 +73,6 @@ import {
   RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { naviPush } from '@/utils/navigation';
 import { isUserCancelledError } from '../../utils/error';
 
@@ -489,8 +486,7 @@ const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
             results = await openDirect({
               txs: txsForMiniApproval,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                preExecScope: PRE_EXEC_SCOPE.Lending,
+                ...LENDING_TX_GA,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY,
               },
             });
@@ -512,8 +508,7 @@ const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
                 params: [tx],
                 $ctx: {
                   ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    preExecScope: PRE_EXEC_SCOPE.Lending,
+                    ...LENDING_TX_GA,
                     customActionTitleType:
                       CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY,
                   },
@@ -690,6 +685,7 @@ const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: txsForMiniApproval?.length ? txsForMiniApproval : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }

@@ -25,10 +25,7 @@ import { Button } from '@/components2024/Button';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { toast } from '@/components2024/Toast';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
@@ -39,6 +36,7 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import {
   API_ETH_MOCK_ADDRESS,
   HF_RISK_CHECKBOX_THRESHOLD,
+  LENDING_TX_GA,
 } from '../utils/constant';
 import { CheckBoxRect } from '@/components2024/CheckBox';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -52,7 +50,6 @@ import {
   RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { useCollateralWaring } from '../hooks/useCollateralWaring';
 import { Text } from '@/components/Typography';
 
@@ -317,8 +314,7 @@ function ToggleCollateralContent({}: {}) {
             results = await openDirect({
               txs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                preExecScope: PRE_EXEC_SCOPE.Lending,
+                ...LENDING_TX_GA,
                 customActionTitleType:
                   currentToggleReserve?.usageAsCollateralEnabledOnUser
                     ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
@@ -347,8 +343,7 @@ function ToggleCollateralContent({}: {}) {
                 params: [tx],
                 $ctx: {
                   ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    preExecScope: PRE_EXEC_SCOPE.Lending,
+                    ...LENDING_TX_GA,
                     customActionTitleType:
                       currentToggleReserve?.usageAsCollateralEnabledOnUser
                         ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
@@ -407,6 +402,7 @@ function ToggleCollateralContent({}: {}) {
     ) {
       prefetchMiniSigner({
         txs: txs?.length ? txs : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
