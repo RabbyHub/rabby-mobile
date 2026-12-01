@@ -942,6 +942,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Establecer Contraseña",
+        "desc": "Añade una contraseña para mayor protección."
+      },
       "services": {
         "bridge": "Bridge",
         "swap": "Intercambiar",
@@ -1561,6 +1565,7 @@
       "biometrics": {
         "failedAndTipTitle": "Desbloqueo fallido",
         "usePassword": "Cambiado a usar contraseña para desbloquear.",
+        "keyInvalidated": "La biometría de este dispositivo ha cambiado. Desbloquea con tu contraseña para volver a activarla.",
         "enableBiometricAlert": {
           "yes": "Sí",
           "content": "¿Deseas habilitar {{ bioType }} para desbloquear Rabby Wallet?",

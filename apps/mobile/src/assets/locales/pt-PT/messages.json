@@ -971,6 +971,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Definir palavra-passe",
+        "desc": "Adicione uma palavra-passe para proteção extra."
+      },
       "services": {
         "send": "Enviar",
         "approvals": "Aprovações",
@@ -1642,6 +1646,7 @@
       "biometrics": {
         "failedAndTipTitle": "Falha no desbloqueio",
         "usePassword": "Alterado para desbloqueio com palavra-passe.",
+        "keyInvalidated": "A biometria deste dispositivo foi alterada. Desbloqueie com a sua palavra-passe para a voltar a ativar.",
         "enableBiometricAlert": {
           "yes": "Sim",
           "no": "Cancelar",

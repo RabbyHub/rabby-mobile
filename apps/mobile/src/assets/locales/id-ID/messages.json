@@ -979,6 +979,10 @@
       "moreWallets": "Lebih Banyak Dompet"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Atur Kata Sandi",
+        "desc": "Tambahkan kata sandi untuk perlindungan ekstra."
+      },
       "services": {
         "swap": "Tukar",
         "send": "Kirim",
@@ -1411,7 +1415,8 @@
           "no": "Batalkan"
         },
         "failedAndTipTitle": "Pembukaan gagal",
-        "usePassword": "Beralih ke penggunaan kata sandi untuk membuka kunci."
+        "usePassword": "Beralih ke penggunaan kata sandi untuk membuka kunci.",
+        "keyInvalidated": "Biometrik di perangkat ini berubah. Buka kunci dengan kata sandi untuk mengaktifkannya kembali."
       },
       "unlocking": "Membuka Kunci"
     },
