@@ -26,7 +26,7 @@ cp "$out_dir/app-release-unsigned.apk" "$output_path"
 
 # The cloud sign-only lane used to prove the rabbit code reached the APK. Keep
 # the same gate here so a broken local build never reaches the broker.
-if ! unzip -p "$output_path" 'classes*.dex' 2>/dev/null | strings | grep -Fq "$RABBY_MOBILE_CODE"; then
+if ! unzip -p "$output_path" 'classes*.dex' 2>/dev/null | strings | grep -F "$RABBY_MOBILE_CODE" >/dev/null; then
   echo "RABBY_MOBILE_CODE was not injected into the unsigned APK" >&2
   exit 1
 fi
