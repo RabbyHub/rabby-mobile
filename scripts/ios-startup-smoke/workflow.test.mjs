@@ -445,7 +445,7 @@ test('one runtime failure cannot cancel the other requested runtime jobs', async
     assert.match(startup, /^      fail-fast: false$/m);
     assert.match(
       startup,
-      /^      max-parallel: \$\{\{ inputs.execution_environment != 'hosted' && 1 \|\| 5 \}\}$/m,
+      /^      max-parallel: \$\{\{ inputs\.execution_environment == 'mobile-local' && 1 \|\| 5 \}\}$/m,
     );
     assert.match(startup, /^      cancel-in-progress: false$/m);
     assert.match(startup, /^      queue: max$/m);
@@ -733,4 +733,29 @@ test('private S3 transfers keep exact locators instead of public URLs, presignin
     /archive\.mjs fetch "\$S3_ARCHIVE_KEY" "\$EVIDENCE_ROOT\/app"/,
   );
   assert.doesNotMatch(resolve, /\bcurl\b|\bwget\b/);
+});
+
+test('publish pushes normalize the hosted fallback before step conditions', async () => {
+  const source = await workflow('startup');
+  assert.match(
+    source,
+    /^  EXECUTION_ENVIRONMENT: \$\{\{ inputs\.execution_environment \|\| 'hosted' \}\}$/m,
+  );
+  assert.doesNotMatch(source, /^        if: inputs\.execution_environment/m);
+  assert.match(
+    source,
+    /^        if: env\.EXECUTION_ENVIRONMENT == 'hosted'$/m,
+  );
+  assert.match(
+    source,
+    /^      group: \$\{\{ inputs\.execution_environment == 'mobile-local'/m,
+  );
+  assert.match(
+    source,
+    /^      max-parallel: \$\{\{ inputs\.execution_environment == 'mobile-local' && 1 \|\| 5 \}\}$/m,
+  );
+  assert.match(
+    source,
+    /^      execution_environment: \$\{\{ inputs\.execution_environment \|\| 'hosted' \}\}$/m,
+  );
 });

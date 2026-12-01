@@ -105,7 +105,7 @@ jobs:
     timeout-minutes: 120
     # Shared with both workflows' test jobs; never cancel a running local build.
     concurrency:
-      group: ${{ inputs.execution_environment != 'hosted' && 'rabby-ios-simulator-mobile-local' || format('ios-simulator-build-{0}-{1}', github.run_id, github.run_attempt) }}
+      group: ${{ inputs.execution_environment == 'mobile-local' && 'rabby-ios-simulator-mobile-local' || format('ios-simulator-build-{0}-{1}', github.run_id, github.run_attempt) }}
       cancel-in-progress: false
       queue: max
     defaults:
@@ -140,15 +140,15 @@ jobs:
           fi
       # Only disposable hosted VMs may change global Xcode selection.
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
-        if: inputs.execution_environment == 'hosted'
+        if: env.EXECUTION_ENVIRONMENT == 'hosted'
         with:
           xcode-version: ${{ inputs.build_xcode || '27.1' }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        if: inputs.execution_environment == 'hosted'
+        if: env.EXECUTION_ENVIRONMENT == 'hosted'
         with:
           node-version: '22'
       - name: Use persistent runner Node and project Ruby
-        if: inputs.execution_environment != 'hosted'
+        if: env.EXECUTION_ENVIRONMENT != 'hosted'
         run: |
           source "$HOME/.nvm/nvm.sh"
           nvm use "$(tr -d '\r\n' < .nvmrc)"
@@ -160,7 +160,7 @@ jobs:
           printf '%s\n' "$(dirname "$(command -v ruby)")" "$(dirname "$(command -v bundle)")" >> "$GITHUB_PATH"
           printf 'GEM_HOME=%s\nGEM_PATH=%s\n' "$GEM_HOME" "$GEM_PATH" >> "$GITHUB_ENV"
       - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1
-        if: inputs.execution_environment == 'hosted'
+        if: env.EXECUTION_ENVIRONMENT == 'hosted'
         with:
           ruby-version: '2.7.4'
           bundler: '2.4.22'
@@ -178,7 +178,7 @@ jobs:
           df -h "$RUNNER_TEMP"
           node --test apps/mobile/scripts/ci/build-ios-simulator.test.cjs apps/mobile/scripts/metro-bundle-cli.test.cjs
       - name: Prepare the compiler's iOS platform components
-        if: inputs.execution_environment == 'hosted'
+        if: env.EXECUTION_ENVIRONMENT == 'hosted'
         run: |
           SDK_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
           xcodebuild -downloadPlatform iOS -buildVersion "$SDK_VERSION" -architectureVariant arm64 \
@@ -283,7 +283,7 @@ jobs:
     if: ${{ !cancelled() && needs.matrix.result == 'success' && needs.matrix.outputs.build_only == 'false' && needs.build.outputs.native_result == 'success' && needs.build.outputs.public_app_allowed == 'true' && needs.build.outputs.artifact_result == 'success' && needs.build.outputs.artifact_id != '' }}
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.execution_environment != 'hosted' && 1 || 5 }}
+      max-parallel: ${{ inputs.execution_environment == 'mobile-local' && 1 || 5 }}
       matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
     name: Startup iOS ${{ matrix.runtime }}
     runs-on: ${{ matrix.runner }}
@@ -432,7 +432,7 @@ jobs:
       needs_json: ${{ toJSON(needs) }}
       notification_report: ${{ needs.summary.outputs.notification_report }}
       requested_majors: ${{ needs.matrix.outputs.requested_majors || 'invalid' }}
-      execution_environment: ${{ inputs.execution_environment || 'mobile-local' }}
+      execution_environment: ${{ inputs.execution_environment || 'hosted' }}
       build_only: ${{ needs.matrix.outputs.build_only == 'true' }}
       build_xcode: ${{ inputs.build_xcode || '27.1' }}
     secrets:

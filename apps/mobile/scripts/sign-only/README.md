@@ -1,8 +1,8 @@
 # Sign-only packages
 
 The weekly regression package is built, signed, published and optionally
-announced by **`RabbyHub/rabby-ci`** (`rabby-mobile-sign-only.yml`). Its default
-`build_mode=ci` checks this repository out, runs the unsigned build
+announced by the private CI repository (`rabby-mobile-sign-only.yml`). Its
+default `build_mode=ci` checks this repository out, runs the unsigned build
 (`apps/mobile/scripts/unsigned/build-unsigned-ios.sh` for iOS), signs it on the
 selected macOS runner and publishes the result.
 
@@ -16,16 +16,22 @@ for the legacy "upload a locally built artifact" flow.
 Use the unsigned build scripts:
 
 ```bash
-# Android APK
-bash scripts/unsigned/build-android.sh
+# Android APK (production identity, unsigned)
+bash scripts/unsigned/build-android.sh \
+  --channel production --kind apk --out-dir dist/unsigned/production
+
+# Android AAB (production identity, unsigned; the default kind)
+bash scripts/unsigned/build-android.sh \
+  --channel production --kind aab --out-dir dist/unsigned/production
 
 # iOS archive (macOS only; install Pods first if needed)
 yarn ios:installpod
-bash scripts/unsigned/build-unsigned-ios.sh
+bash scripts/unsigned/build-unsigned-ios.sh dist/unsigned/production
 ```
 
-The Android script writes its result under `dist/unsigned/android`; the iOS
-script writes `dist/unsigned/ios/RabbyMobile.xcarchive` (plus a `.zip`).
+The Android script writes `dist/unsigned/production/app-release-unsigned.apk`
+or `.aab` depending on `--kind`; the iOS script writes
+`dist/unsigned/production/RabbyMobile.xcarchive` (plus a `.zip`).
 
 ## Upload and trigger the legacy broker flow
 
@@ -41,7 +47,7 @@ export OPFE_SIGN_ONLY_TOKEN='<fe-opcode JWT>'
 
 node scripts/sign-only/publish.mjs \
   --platform android \
-  --file dist/unsigned/android/app-release-unsigned.apk \
+  --file dist/unsigned/production/app-release-unsigned.apk \
   --source-sha "$(git rev-parse HEAD)" \
   --prepare
 ```
@@ -68,8 +74,8 @@ fe-opcode dashboard, including the Lark notification toggle.
 
 ## Signing controls
 
-Who can dispatch the private workflow is governed by the `RabbyHub/rabby-ci`
-repository access; restrict it to the trusted release group. The Android
+Who can dispatch the private workflow is governed by the private CI repository
+access; restrict it to the trusted release group. The Android
 credential must be a dedicated regression keystore that is never shared with
 the Play upload or store key.
 
@@ -97,7 +103,7 @@ cross-border upload is too slow, route only that upload through an HTTP proxy:
 ```bash
 node scripts/sign-only/publish.mjs \
   --platform android \
-  --file dist/unsigned/android/app-release-unsigned.apk \
+  --file dist/unsigned/production/app-release-unsigned.apk \
   --prepare --proxy http://127.0.0.1:7890
 ```
 

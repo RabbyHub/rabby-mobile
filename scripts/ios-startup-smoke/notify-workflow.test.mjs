@@ -289,7 +289,7 @@ test('callers bind current results and probe source to the common sender inputs'
       ],
       [
         'execution_environment',
-        "inputs.execution_environment || 'mobile-local'",
+        "inputs.execution_environment || 'hosted'",
       ],
     ])
       binding(notify, key, expression);
