@@ -9,7 +9,7 @@ import RcIconConvertDustCC from '@/assets2024/icons/home/IconDustCC.svg';
 import RcIconGasAccountCC from '@/assets2024/icons/home/IconGasAccountCC.svg';
 import RcIconHistoryCC from '@/assets2024/icons/home/IconHistoryCC.svg';
 import RcIconLending from '@/assets2024/icons/home/IconLending.svg';
-import RcIconMarketCC from '@/assets2024/icons/home/IconMarketCC.svg';
+import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import RcIconMemeCoinCC from '@/assets2024/icons/home/IconMemeCoinCC.svg';
 import RcIconPerps from '@/assets2024/icons/home/IconPerps.svg';
 import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
@@ -98,9 +98,9 @@ export function useHomeFeatureItems() {
         icon: RcIconHistoryCC,
       },
       {
-        key: MultiHomeFeatTitle.Market,
-        title: t('page.home.services.market'),
-        icon: RcIconMarketCC,
+        key: MultiHomeFeatTitle.Watchlist,
+        title: t('page.market.tabs.watchlist'),
+        icon: RcIconWatchlistCC,
       },
       {
         key: MultiHomeFeatTitle.Approvals,
@@ -146,13 +146,6 @@ export function useHomeFeaturePress() {
       }
     };
   }, []);
-
-  const handlePressMarket = useCallback(() => {
-    navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
-      screen: RootNames.Market,
-      params: {},
-    });
-  }, [navigation]);
 
   const navigateToReceive = useCallback(
     async (account: Account) => {
@@ -311,10 +304,12 @@ export function useHomeFeaturePress() {
             }),
           );
           break;
-        case MultiHomeFeatTitle.Market: {
-          handlePressMarket();
+        case MultiHomeFeatTitle.Watchlist:
+          navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
+            screen: RootNames.Watchlist,
+            params: {},
+          });
           break;
-        }
         case MultiHomeFeatTitle.Ecosystem:
           break;
         case MultiHomeFeatTitle.Perps:
@@ -360,11 +355,6 @@ export function useHomeFeaturePress() {
           break;
       }
     },
-    [
-      dismissConvertDustBanner,
-      handlePressMarket,
-      handlePressReceive,
-      navigation,
-    ],
+    [dismissConvertDustBanner, handlePressReceive, navigation],
   );
 }
