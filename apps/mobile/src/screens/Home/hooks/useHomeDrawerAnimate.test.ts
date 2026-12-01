@@ -1,5 +1,6 @@
 import {
   getAutoScrollOffset,
+  getFirstFloorClearOffset,
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
   getScrollContainerPb,
@@ -117,6 +118,25 @@ describe('getFirstFloorRevealOffset', () => {
 
   it('never asks for a negative offset', () => {
     expect(getFirstFloorRevealOffset(20, 19, viewportTop)).toBe(0);
+  });
+});
+
+describe('getFirstFloorClearOffset', () => {
+  // An iPhone 16: the edit footer starts at 705, a card rests 22 above it.
+  const lineY = 683;
+
+  it('lifts a point under the line up to it', () => {
+    // The last card's bottom edge, with the Home at its top.
+    expect(getFirstFloorClearOffset(0, 741, lineY)).toBe(58);
+  });
+
+  it('adds to what is already scrolled', () => {
+    expect(getFirstFloorClearOffset(120, 741, lineY)).toBe(178);
+  });
+
+  it('leaves the list where it is when the point is clear already', () => {
+    expect(getFirstFloorClearOffset(120, 683, lineY)).toBe(120);
+    expect(getFirstFloorClearOffset(120, 400, lineY)).toBe(120);
   });
 });
 

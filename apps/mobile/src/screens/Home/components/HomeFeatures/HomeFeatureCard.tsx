@@ -28,7 +28,13 @@ type HomeFeatureCardProps = {
   /** Which way the arrow points: down leaves Home, up goes back to it. */
   moveDirection: 'down' | 'up';
   onPress: (key: MultiHomeFeatTitle) => void;
+  /** The long press fires and lifts the card. */
   onLongPress: () => void;
+  /**
+   * That press is over and the card is let down: the finger came up
+   * (`released`), or it moved on and the press was called off.
+   */
+  onLongPressEnd: (released: boolean) => void;
   onMove: () => void;
 };
 
@@ -39,6 +45,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
   moveDirection,
   onPress,
   onLongPress,
+  onLongPressEnd,
   onMove,
 }: HomeFeatureCardProps) {
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
@@ -67,7 +74,8 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
       longPressDisabled={editing}
       longPressScale={HOME_FEATURE_LIFT_SCALE}
       onPress={handlePress}
-      onLongPress={onLongPress}>
+      onLongPress={onLongPress}
+      onLongPressEnd={onLongPressEnd}>
       <View style={styles.badgeWrapper}>
         <View style={styles.iconWrapper}>
           <item.icon

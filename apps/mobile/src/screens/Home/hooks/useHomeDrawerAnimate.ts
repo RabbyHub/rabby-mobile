@@ -75,12 +75,27 @@ export const homeDrawerAnimateMutable = {
   editingFloorTravel: makeMutable(0),
 
   /**
+   * Whether a swipe up on the Home pulls the second floor
+   * (`canSwipeToSecondFloor`). Written by the swipe-up hint, which shows
+   * under the same rule.
+   */
+  secondFloorSwipeEnabled: makeMutable(true),
+
+  /**
    * Asks the first floor's list to scroll a point of its content up to the
    * top of its viewport: that point's Y in the window right now, or -1 when
    * nothing is asked. Whoever owns the list consumes the request and resets
    * it.
    */
   firstFloorRevealY: makeMutable(-1),
+
+  /**
+   * Asks the first floor's list to lift a point of its content clear of the
+   * edit footer: that point's Y in the window right now, or -1 when nothing
+   * is asked. The list only scrolls further for it, never back. Whoever owns
+   * the list consumes the request and resets it.
+   */
+  firstFloorClearY: makeMutable(-1),
 
   /**
    * Page position of the second floor's own pager: 0 is "More Features",
@@ -205,6 +220,22 @@ export function getFirstFloorRevealOffset(
 ) {
   'worklet';
   return Math.max(0, scrollY + pointY - viewportTop);
+}
+
+/**
+ * The scroll offset that lifts a point of the first floor's list up to a
+ * line across the window (the top of the edit footer, less a gap). `pointY`
+ * and `lineY` are window coordinates at the current `scrollY`. A point that
+ * is already above the line leaves the offset as it is: the list is never
+ * scrolled back for this.
+ */
+export function getFirstFloorClearOffset(
+  scrollY: number,
+  pointY: number,
+  lineY: number,
+) {
+  'worklet';
+  return scrollY + Math.max(0, pointY - lineY);
 }
 
 /**

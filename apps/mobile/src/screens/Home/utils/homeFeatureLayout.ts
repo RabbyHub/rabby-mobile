@@ -292,6 +292,16 @@ export function getHomeFeatureEditFloorSwitch(
 }
 
 /**
+ * Whether the Home leads on to the second floor: always outside edit mode,
+ * and while the cards are edited only if "More Features" has a card. With
+ * every card on the Home there is nothing up there to edit, so the swipe-up
+ * hint is not shown and the swipe does not pull the floor.
+ */
+export function canSwipeToSecondFloor(editing: boolean, hasMoreCards: boolean) {
+  return !editing || hasMoreCards;
+}
+
+/**
  * How far a card travels when it is sent to the other floor: straight
  * towards that floor until it is off the screen, and one card height
  * further, as in the design's motion. Positive (down) from Home, negative

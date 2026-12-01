@@ -24,6 +24,7 @@ export const FastTouchable = ({
   testID,
   onPress: prop_onPress,
   onLongPress: prop_onLongPress,
+  onLongPressEnd: prop_onLongPressEnd,
 }: RNViewProps & {
   children?: React.ReactNode;
   activeOpacity?: number;
@@ -38,7 +39,14 @@ export const FastTouchable = ({
    */
   longPressScale?: number;
   onPress?: () => void;
+  /** The long press fires: the finger has been down long enough. */
   onLongPress?: () => void;
+  /**
+   * A long press that fired is over. `released` says how: true when the
+   * finger came up, false when it moved on (to scroll, say) and the press was
+   * called off. Needs `onLongPress`.
+   */
+  onLongPressEnd?: (released: boolean) => void;
 }) => {
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
@@ -50,6 +58,13 @@ export const FastTouchable = ({
   const onLongPress = useCallback(() => {
     prop_onLongPress?.();
   }, [prop_onLongPress]);
+
+  const onLongPressEnd = useCallback(
+    (released: boolean) => {
+      prop_onLongPressEnd?.(released);
+    },
+    [prop_onLongPressEnd],
+  );
 
   const tapGesture = Gesture.Tap()
     .enabled(!disabled)
@@ -68,10 +83,9 @@ export const FastTouchable = ({
   // The long press outranks the tap: holding fires only the long press, a
   // quick touch still ends as a tap once the long press has failed.
   //
-  // A disabled long press is kept from firing, not switched off. Switching a
-  // gesture off cancels a press that is being held, and the press that turns
-  // `disabled` on (it starts edit mode) is still down then: its touch-up is
-  // what lets a lifted view down again.
+  // A disabled long press is kept from firing, not switched off: switching a
+  // gesture off cancels a press that is being held, and a duration no touch
+  // reaches needs no such care.
   const gesture = prop_onLongPress
     ? Gesture.Exclusive(
         Gesture.LongPress()
@@ -89,6 +103,10 @@ export const FastTouchable = ({
               scale.value = withSpring(longPressScale, LIFT_SPRING);
             }
             runOnJS(onLongPress)();
+          })
+          .onEnd((_event, success) => {
+            // Only a long press that fired gets here, however it ended.
+            runOnJS(onLongPressEnd)(success);
           })
           .onFinalize(() => {
             if (scale.value !== 1) {
