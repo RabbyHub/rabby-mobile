@@ -17,6 +17,7 @@ import Animated, {
 import type { SharedValue } from 'react-native-reanimated';
 
 import RcImgMoreFeaturesEmpty from '@/assets2024/icons/home/more-features-empty.svg';
+import RcImgMoreFeaturesEmptyDark from '@/assets2024/icons/home/more-features-empty-dark.svg';
 import RcIconDoubleArrowCC from '@/assets2024/icons/common/double-arrow-cc.svg';
 import { Text } from '@/components/Typography';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
@@ -66,7 +67,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   scrollableStatus,
   isActive,
 }: HomeMoreFeaturesProps) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
   const isEditing = useIsHomeFeatureEditing();
@@ -174,7 +175,14 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
           ) : (
             <Animated.View
               style={[styles.empty, emptyPositionStyle, emptyStyle]}>
-              <RcImgMoreFeaturesEmpty width={163} height={126} />
+              {/* The same box as the favorites and history empty states, and
+                  like them one drawing per theme: the light one has white
+                  sheets, which glare on the dark background. */}
+              {isLight ? (
+                <RcImgMoreFeaturesEmpty width={163} height={126} />
+              ) : (
+                <RcImgMoreFeaturesEmptyDark width={163} height={126} />
+              )}
               <Text style={styles.emptyText}>
                 {t('page.home.moreFeatures.empty')}
               </Text>
