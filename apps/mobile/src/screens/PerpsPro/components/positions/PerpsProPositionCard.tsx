@@ -1,4 +1,3 @@
-import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcIconEdit from '@/assets2024/icons/perps/PerpsProEdit.svg';
 import RcManageMargin from '@/assets2024/icons/perps/PerpsProAvailableAdd.svg';
 import RcIconSwitchUnit from '@/assets2024/icons/perps/PerpsProPositionUnitSwitch.svg';
@@ -912,7 +911,7 @@ export const PerpsProPositionCard: React.FC<{
 PerpsProPositionCard.displayName = 'PerpsProPositionCard';
 
 // Figma 86609:329983 / 87900:107683: 12pt-inset cards, 12pt apart;
-// metric labels 12/500, values 14/700.
+// Metric labels use 13/500; values keep their existing sizes and natural digits.
 const METRIC_VALUE_GAP = 6;
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
@@ -983,12 +982,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   label: {
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '500',
-    lineHeight: 16,
+    lineHeight: 18,
   },
   emphasizedValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -997,7 +995,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 4,
   },
   positiveValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -1006,7 +1003,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 4,
   },
   negativeValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -1039,7 +1035,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
   },
   metricLabelSpacer: {
-    height: 16,
+    height: 18,
   },
   metricValueSpacer: {
     height: METRIC_VALUE_GAP + 18,
@@ -1078,7 +1074,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   fittedValueContainer: { alignSelf: 'stretch' },
   rightFittedValue: { alignItems: 'flex-end' },
   value: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: METRIC_VALUE_FONT_SIZE,
@@ -1093,7 +1088,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: METRIC_VALUE_GAP,
   },
   marginValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     flexShrink: 1,
     minWidth: 0,
     color: colors2024['neutral-title-1'],
@@ -1129,8 +1123,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   tpslTitle: {
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
   },
   tpslValues: {
     gap: 2,
