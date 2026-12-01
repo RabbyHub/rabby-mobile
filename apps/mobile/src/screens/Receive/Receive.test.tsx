@@ -115,15 +115,6 @@ jest.mock('@/utils/chain', () => ({
 jest.mock('@/components/Chain/TestnetChainLogo', () => ({
   TestnetChainLogo: () => null,
 }));
-jest.mock('@debank/common', () => ({
-  CHAINS_ENUM: {
-    ETH: 'ETH',
-    BASE: 'BASE',
-    ARBITRUM: 'ARBITRUM',
-    OP: 'OP',
-    BSC: 'BSC',
-  },
-}));
 jest.mock('@/hooks/useChainList', () => ({
   useMainnetChainList: () =>
     ['POLYGON', 'BSC', 'ETH', 'ARBITRUM', 'BASE'].map(chain => ({

@@ -4,7 +4,7 @@ import { DEX } from '@/constant/swap';
 import { waitForTxCompleted } from '@/utils/waitForTxCompleted';
 import { useMiniSigner } from '@/hooks/useSigner';
 import type { findChain } from '@/utils/chain';
-import type { Chain, CHAINS_ENUM } from '@debank/common';
+import type { Chain, CHAINS_ENUM } from '@/types/chain';
 import type {
   ExplainTxResponse,
   TokenItem,

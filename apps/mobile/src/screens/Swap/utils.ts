@@ -1,4 +1,4 @@
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { isSwapWrapToken as matchSwapWrapToken } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
@@ -11,14 +11,11 @@ export const tokenAmountBn = (token: TokenItem) => {
 };
 
 export function getSwapNativeTokenAddress(chain: CHAINS_ENUM) {
-  return (
-    findChainByEnum(chain)?.nativeTokenAddress ||
-    CHAINS[chain].nativeTokenAddress
-  );
+  return findChainByEnum(chain)!.nativeTokenAddress;
 }
 
 export function getSwapChainId(chain: CHAINS_ENUM) {
-  return findChainByEnum(chain)?.id || CHAINS[chain].id;
+  return findChainByEnum(chain)!.id;
 }
 
 export function isSwapWrapToken(

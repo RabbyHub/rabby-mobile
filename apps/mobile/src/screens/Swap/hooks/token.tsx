@@ -1,4 +1,4 @@
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { WrapTokenAddressMap } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
@@ -25,7 +25,7 @@ import type { QuoteProvider } from './quote';
 import { useQuoteMethods } from './quote';
 import { formatTokenAmountInput } from '@/utils/number';
 import { getTokenSymbol, isTokenMarketClosed } from '@/utils/token';
-import { findChainByEnum } from '@/utils/chain';
+import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
 import { useLowCreditState } from '../components/LowCreditModal';
 import { apiProvider } from '@/core/apis';
@@ -135,16 +135,13 @@ const useTokenInfo = ({
   const requestIdRef = useRef(0);
 
   const refreshToken = useCallback(() => {
-    if (!enabled || !userAddress || !tokenId || !chain) {
+    const serverId = findChainByEnum(chain)?.serverId;
+    if (!enabled || !userAddress || !tokenId || !serverId) {
       return;
     }
     const requestId = ++requestIdRef.current;
     openapi
-      .getToken(
-        userAddress,
-        findChainByEnum(chain)?.serverId || CHAINS[chain].serverId,
-        tokenId,
-      )
+      .getToken(userAddress, serverId, tokenId)
       .then(data => {
         if (requestId !== requestIdRef.current) {
           return;
@@ -264,10 +261,7 @@ export const useTokenPair = ({
     [markExplicitSwapSelection, swapService],
   );
 
-  const chainInfo = useMemo(
-    () => findChainByEnum(chain) || CHAINS[chain],
-    [chain],
-  );
+  const chainInfo = useMemo(() => findChainByEnum(chain)!, [chain]);
 
   const payAmount = useSwapForm(state => state.committed);
   const hasPendingInput = useSwapForm(hasPendingSwapAmountInput);
@@ -946,9 +940,7 @@ export const useTokenPair = ({
 
   useEffect(() => {
     if (searchObj.chain && searchObj.payTokenId) {
-      const target = Object.values(CHAINS).find(
-        item => item.serverId === searchObj.chain,
-      );
+      const target = findChainByServerID(searchObj.chain);
       if (target) {
         setChain(target?.enum);
         setPayToken({

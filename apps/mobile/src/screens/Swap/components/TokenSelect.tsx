@@ -26,7 +26,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { AssetAvatar } from '@/components';
 import { ellipsisOverflowedText } from '@/utils/text';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import type { Account } from '@/core/startupServices/preference';
 import { useCustomTestnetStore } from '@/store/customTestnet';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';

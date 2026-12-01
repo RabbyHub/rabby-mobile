@@ -14,7 +14,7 @@ import { tokenAmountBn } from '@/screens/Swap/utils';
 import { ChainInfo } from './ChainInfo';
 import BridgeToTokenSelect from './BridgeToTokenSelect';
 import { findChainByEnum } from '@/utils/chain';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import {
   formatTokenAmount,
   formatTokenAmountInput,

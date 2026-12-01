@@ -5,7 +5,7 @@ import { trigger } from 'react-native-haptic-feedback';
 import type { Account } from '@/core/startupServices/preference';
 import { useValueFromSharedValue } from '@/hooks/reanimated';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import {
   bridgeAmountStore,
   useBridgeAmount,

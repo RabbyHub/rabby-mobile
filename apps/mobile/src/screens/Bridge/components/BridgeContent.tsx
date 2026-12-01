@@ -47,7 +47,7 @@ import {
   type TokenItemMaybeWithOwner,
   useSwitchSceneAccountOnSelectedTokenWithOwner,
 } from '@/databases/hooks/token';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { useExternalSwapBridgeDapps } from '@/components/ExternalSwapBridgeDappPopup/hook';
 import {

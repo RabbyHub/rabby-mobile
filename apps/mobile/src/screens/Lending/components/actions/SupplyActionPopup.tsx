@@ -57,7 +57,7 @@ import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureMana
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import { SUPPLY_UI_SAFE_MARGIN } from '../../utils/constant';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { ReserveErrorTip } from '../ErrorTip';
 import { isZeroAmount } from '../../utils/number';
 import { Text } from '@/components/Typography';
