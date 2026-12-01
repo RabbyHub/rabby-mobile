@@ -54,6 +54,7 @@ import {
   BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 
 const BOTTOM_SIZE = {
   BUTTON: 12 + BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -298,6 +299,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
               txs: manageEmodeTx,
               ga: {
                 customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                preExecScope: PRE_EXEC_SCOPE.Lending,
                 customActionTitleType: wantDisableEmode
                   ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
                   : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,
@@ -324,6 +326,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
                 $ctx: {
                   ga: {
                     customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                    preExecScope: PRE_EXEC_SCOPE.Lending,
                     customActionTitleType: wantDisableEmode
                       ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
                       : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,

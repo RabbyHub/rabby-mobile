@@ -74,6 +74,7 @@ import { apiCustomRPC, apiKeyring, apiProvider } from '@/core/apis';
 import { customRPCServiceApi } from '@/core/serviceApi/customRPC';
 import { executeSecurityEngine } from '@/core/apis/securityEngine';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import { miscServiceApi } from '@/core/serviceApi/misc';
 import {
   getRetryTxRecommendNonce,
@@ -624,6 +625,7 @@ export class SignatureSteps {
       recommendNonce: baseRecommendNonce,
       address: account.address,
       chainId: txs[0].chainId,
+      scope: resolvePreExecScope(config?.ga),
     });
 
     const preExecProcess = async (index: number) => {

@@ -98,6 +98,9 @@ import {
 } from '@/constant/layout';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { getGasAccountLastDepositAccount } from '@/core/serviceApi/gasAccount';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+
+const GAS_ACCOUNT_TOP_UP_GA = { preExecScope: PRE_EXEC_SCOPE.GasAccount };
 
 type DepositAccount = Account;
 
@@ -651,6 +654,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
             params: [tx],
             $ctx: {
               gasAccountTopUp: true,
+              ga: GAS_ACCOUNT_TOP_UP_GA,
             },
           },
           session: INTERNAL_REQUEST_SESSION,
@@ -705,6 +709,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
                 txs: [tx],
                 autoUseGasFree: true,
                 purpose: 'gasAccountTopUp',
+                ga: GAS_ACCOUNT_TOP_UP_GA,
               });
               directDepositTxHash = res?.[0] || '';
             } catch (error) {
@@ -747,6 +752,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
               txs: bridgeTxs,
               autoUseGasFree: true,
               purpose: 'gasAccountTopUp',
+              ga: GAS_ACCOUNT_TOP_UP_GA,
             });
             lastHash = hashes?.[hashes.length - 1] || '';
           } catch (error) {
