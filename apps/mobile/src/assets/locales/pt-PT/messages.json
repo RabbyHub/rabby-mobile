@@ -971,6 +971,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Definir palavra-passe",
+        "desc": "Adicione uma palavra-passe para proteção extra."
+      },
       "services": {
         "send": "Enviar",
         "approvals": "Aprovações",

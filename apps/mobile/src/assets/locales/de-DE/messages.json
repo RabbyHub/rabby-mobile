@@ -1044,6 +1044,10 @@
       "title": "Genehmigungen"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Passwort festlegen",
+        "desc": "Füge ein Passwort für zusätzlichen Schutz hinzu."
+      },
       "services": {
         "bridge": "Bridge",
         "history": "Transaktionen",

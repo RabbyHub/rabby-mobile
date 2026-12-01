@@ -888,6 +888,10 @@
       "delete-title": "刪除錢包"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "設定密碼",
+        "desc": "設定密碼，為錢包多加一層保護"
+      },
       "services": {
         "send": "發送",
         "queue": "佇列",

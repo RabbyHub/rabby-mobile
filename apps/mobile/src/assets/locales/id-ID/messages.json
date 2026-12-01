@@ -979,6 +979,10 @@
       "moreWallets": "Lebih Banyak Dompet"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Atur Kata Sandi",
+        "desc": "Tambahkan kata sandi untuk perlindungan ekstra."
+      },
       "services": {
         "swap": "Tukar",
         "send": "Kirim",

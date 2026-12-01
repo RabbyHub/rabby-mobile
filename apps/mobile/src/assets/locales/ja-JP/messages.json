@@ -873,6 +873,10 @@
       "safeCantSignTypedData": "これはSafeアドレスであり、EIP-712型データまたは文字列の署名のみをサポートしています。"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "パスワードを設定",
+        "desc": "パスワードを追加して保護を強化しましょう"
+      },
       "services": {
         "history": "トランザクション",
         "receive": "受取る",
