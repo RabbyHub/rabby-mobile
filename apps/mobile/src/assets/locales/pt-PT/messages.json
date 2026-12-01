@@ -999,7 +999,7 @@
       "featureEdit": {
         "removeHint": "Toque em {{arrow}} para remover uma funcionalidade do Início",
         "addHint": "Toque em {{arrow}} para adicionar uma funcionalidade ao Início",
-        "notMovable": "Esta funcionalidade não pode ser movida"
+        "notMovable": "Esta funcionalidade não pode ser removida do Início"
       },
       "DappDrawer": {
         "favorite": "Favorito",

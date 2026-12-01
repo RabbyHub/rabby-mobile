@@ -376,7 +376,14 @@ export const TabbarLabels: {
   [HomeTabName.defi]: { index: 2, label: 'DeFi' },
   [HomeTabName.nft]: { index: 3, label: 'NFT' },
 };
-const homeTabScrollerRef = React.createRef<CollapsibleRef<string>>();
+/**
+ * The Home's tab container: the library's handle, plus a switch for swiping
+ * between its pages. Jumping to a page by its index or name is not affected.
+ */
+export type HomeTabScrollerRef = CollapsibleRef<string> & {
+  setSwipeEnabled: (enabled: boolean) => void;
+};
+const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();
 // const tabIndexRef: RefLikeObject<number> = { current: 0 };
 const tabIndexSvs = {
   current: 0,

@@ -169,6 +169,95 @@ export function moveHomeFeature(
   });
 }
 
+/**
+ * The cards as they show and as they are stored. Outside an edit session the
+ * two are the same. A session's moves only change what shows: they are
+ * stored when the user confirms, and dropped when the session ends any other
+ * way. The app being killed is one of those ways, since only `saved` is ever
+ * written to the storage.
+ */
+export type HomeFeatureEditSession = {
+  isEditing: boolean;
+  /** What the cards are laid out from. */
+  shown: HomeFeatureChoices;
+  /** What is stored: the choices as last confirmed. */
+  saved: HomeFeatureChoices;
+  /**
+   * Whether the last session to end was confirmed. A card can still be
+   * travelling off the screen when its session ends; its move lands
+   * afterwards and follows how that session ended.
+   */
+  keepsLateMoves: boolean;
+};
+
+export function getHomeFeatureEditSession(
+  saved: HomeFeatureChoices,
+): HomeFeatureEditSession {
+  return { isEditing: false, shown: saved, saved, keepsLateMoves: false };
+}
+
+export function startHomeFeatureEditing(
+  session: HomeFeatureEditSession,
+): HomeFeatureEditSession {
+  return session.isEditing ? session : { ...session, isEditing: true };
+}
+
+/** The check button: what shows becomes what is stored. */
+export function confirmHomeFeatureEditing(
+  session: HomeFeatureEditSession,
+): HomeFeatureEditSession {
+  if (!session.isEditing) {
+    return session;
+  }
+  return {
+    isEditing: false,
+    shown: session.shown,
+    saved: session.shown,
+    keepsLateMoves: true,
+  };
+}
+
+/** Any other way out of a session: the cards go back to what is stored. */
+export function cancelHomeFeatureEditing(
+  session: HomeFeatureEditSession,
+): HomeFeatureEditSession {
+  if (!session.isEditing) {
+    return session;
+  }
+  return {
+    isEditing: false,
+    shown: session.saved,
+    saved: session.saved,
+    keepsLateMoves: false,
+  };
+}
+
+/**
+ * Move a card to the other floor. Inside a session only what shows changes.
+ * After one, a move is a late one (see `keepsLateMoves`): stored too if the
+ * session was confirmed, dropped if it was not. Returns the same object when
+ * nothing changes.
+ */
+export function moveHomeFeatureInSession(
+  session: HomeFeatureEditSession,
+  key: MultiHomeFeatTitle,
+  to: HomeFeaturePlace,
+): HomeFeatureEditSession {
+  if (!session.isEditing && !session.keepsLateMoves) {
+    return session;
+  }
+
+  const shown = moveHomeFeature(session.shown, key, to);
+  if (shown === session.shown) {
+    return session;
+  }
+  return {
+    ...session,
+    shown,
+    saved: session.isEditing ? session.saved : shown,
+  };
+}
+
 /** What decides where the cards are being edited. */
 export type HomeFeatureEditState = {
   editing: boolean;

@@ -1024,7 +1024,7 @@
       "featureEdit": {
         "removeHint": "Tap {{arrow}} to remove a feature from Home",
         "addHint": "Tap {{arrow}} to add a feature to Home",
-        "notMovable": "This feature can't be moved"
+        "notMovable": "This feature cannot be removed from Home"
       },
       "DappDrawer": {
         "emptyAndroid": "No DApp added to favorites",

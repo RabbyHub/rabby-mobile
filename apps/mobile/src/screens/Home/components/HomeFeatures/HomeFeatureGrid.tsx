@@ -95,7 +95,8 @@ type SlotProps = {
   editing: boolean;
   onPress: (key: MultiHomeFeatTitle) => void;
   onLongPress: (key: MultiHomeFeatTitle) => void;
-  onMove: (key: MultiHomeFeatTitle) => void;
+  /** Returns whether the card moved; see `homeFeatureLayoutApi.move`. */
+  onMove: (key: MultiHomeFeatTitle) => boolean;
 };
 
 /**
@@ -138,8 +139,15 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
   }, [targetX, targetY, x, y]);
 
   const commitMove = useCallback(() => {
-    onMove(item.key);
-  }, [item.key, onMove]);
+    if (onMove(item.key)) {
+      return;
+    }
+    // The move was dropped: editing ended unconfirmed while the card was on
+    // its way out. It stays on this floor, so put it back in its slot.
+    isLeavingRef.current = false;
+    setIsLeaving(false);
+    leaveOffset.value = 0;
+  }, [item.key, leaveOffset, onMove]);
 
   const handleLongPress = useCallback(() => {
     onLongPress(item.key);
@@ -293,9 +301,8 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
   );
 
   const handleMove = useCallback(
-    (key: MultiHomeFeatTitle) => {
-      homeFeatureLayoutApi.move(key, place === 'home' ? 'more' : 'home');
-    },
+    (key: MultiHomeFeatTitle) =>
+      homeFeatureLayoutApi.move(key, place === 'home' ? 'more' : 'home'),
     [place],
   );
 

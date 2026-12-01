@@ -242,8 +242,8 @@ export const HomeDappDrawerContent: React.FC<{
       }
       setActiveTab(tab);
       // The cards are edited on the Home and on "More Features" only, so
-      // moving on to the websites ends the session.
-      homeFeatureLayoutApi.stopEditing();
+      // moving on to the websites ends the session, unconfirmed.
+      homeFeatureLayoutApi.cancelEditing();
     },
     [setActiveTab],
   );
@@ -300,6 +300,13 @@ export const HomeDappDrawerContent: React.FC<{
       jumpToTab(MORE_TAB);
     }
   }, [isFeatureEditing, jumpToTab]);
+
+  // Nor is there any swiping from "More Features" to the websites while the
+  // cards are edited: a stray sideways drag would end the session.
+  const pagerProps = useMemo(
+    () => ({ scrollEnabled: !isFeatureEditing }),
+    [isFeatureEditing],
+  );
 
   const renderFavoriteLabel = useCallback(
     ({ index, indexDecimal }: any) => (
@@ -442,6 +449,10 @@ export const HomeDappDrawerContent: React.FC<{
     jumpToTab(MORE_TAB);
   }, [jumpToTab]);
   const handlePressWebsitesTab = useCallback(() => {
+    // Like the swipe: no leaving "More Features" while its cards are edited.
+    if (homeFeatureLayoutApi.isEditing()) {
+      return;
+    }
     if (currentTabRef.current === MORE_TAB) {
       jumpToTab(activeTab);
     }
@@ -538,6 +549,7 @@ export const HomeDappDrawerContent: React.FC<{
         <HomeDappDrawerAndroidTabs
           tabs={androidTabs}
           initialTabName={MORE_TAB}
+          swipeEnabled={!isFeatureEditing}
           drawerScrollableGesture={drawerScrollableGesture}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}
@@ -551,6 +563,7 @@ export const HomeDappDrawerContent: React.FC<{
           containerStyle={styles.tabContainer}
           headerContainerStyle={styles.tabBarWrap}
           initialTabName={MORE_TAB}
+          pagerProps={pagerProps}
           onTabChange={({ tabName }) => {
             handleTabChange(tabName as DrawerTabKey);
           }}>
