@@ -83,6 +83,7 @@ import { PerpsProAccountSelectorLayer } from '../components/header/PerpsProAccou
 import { usePerpsProHeaderCollapse } from '../components/header/usePerpsProHeaderCollapse';
 import { PERPS_PRO_HEADER_HEIGHT } from '../components/header/constants';
 import {
+  PerpsProInfoControlsOverlay,
   PerpsProInfoStickyHeaderContext,
   type PerpsProInfoStickyHeaderContextValue,
 } from '../components/info/PerpsProInfoStickyHeader';
@@ -1257,16 +1258,17 @@ export const PerpsProScene: React.FC<{
             />
           );
         case 'controls':
-          // A sticky row of its own page: it swipes with the page and stops
-          // under the tabs (see PerpsProInfoStickyHeader).
+          // Android draws controls outside the vertical list. Keep their
+          // original row height so content and page offsets stay unchanged.
           return (
             <View
+              testID={`perps-pro-${item.tab}-controls-row`}
               style={
                 item.tab === 'positions'
                   ? styles.positionsControlsRow
                   : styles.openOrdersControlsRow
               }>
-              {infoControlsPanels[item.tab]}
+              {Platform.OS === 'android' ? null : infoControlsPanels[item.tab]}
             </View>
           );
         case 'positions-empty':
@@ -1559,12 +1561,44 @@ export const PerpsProScene: React.FC<{
       ? androidScenePresentation.infoTabsAnimatedStyle
       : { transform: [{ translateY: infoTabsTranslateY }] };
 
+  const renderInfoControlsOverlay = useCallback(
+    (tab: PerpsProInfoTab) => {
+      if (
+        !positionedOverlaysReady ||
+        tab === 'account' ||
+        !infoControlsPanels[tab]
+      ) {
+        return null;
+      }
+      return (
+        <PerpsProInfoControlsOverlay>
+          <View
+            style={
+              tab === 'positions'
+                ? styles.positionsControlsRow
+                : styles.openOrdersControlsRow
+            }>
+            {infoControlsPanels[tab]}
+          </View>
+        </PerpsProInfoControlsOverlay>
+      );
+    },
+    [
+      infoControlsPanels,
+      positionedOverlaysReady,
+      styles.openOrdersControlsRow,
+      styles.positionsControlsRow,
+    ],
+  );
   const infoStickyHeaderIndices = useMemo(
-    () => ({
-      // 0 is each list's lead-in header; the controls are the first row.
-      openOrders: rowsByTab.openOrders[0]?.type === 'controls' ? [1] : [],
-      positions: rowsByTab.positions[0]?.type === 'controls' ? [1] : [],
-    }),
+    () =>
+      Platform.OS === 'android'
+        ? undefined
+        : {
+            // 0 is each list's lead-in header; the controls are the first row.
+            openOrders: rowsByTab.openOrders[0]?.type === 'controls' ? [1] : [],
+            positions: rowsByTab.positions[0]?.type === 'controls' ? [1] : [],
+          },
     [rowsByTab],
   );
   const androidInfoTabsTranslateY = androidScenePresentation.infoTabsTranslateY;
@@ -1573,11 +1607,10 @@ export const PerpsProScene: React.FC<{
       Platform.OS === 'android'
         ? {
             platform: 'android',
-            scrollBridge: infoScrollBridge,
             tabsTop: androidInfoTabsTranslateY,
           }
         : { platform: 'ios', tabsTop: infoTabsTranslateY },
-    [androidInfoTabsTranslateY, infoScrollBridge, infoTabsTranslateY],
+    [androidInfoTabsTranslateY, infoTabsTranslateY],
   );
 
   return (
@@ -1612,6 +1645,11 @@ export const PerpsProScene: React.FC<{
                 ref={infoPagerRef}
                 renderItem={renderItem}
                 renderListHeader={renderScrollLeadIn}
+                renderPageOverlay={
+                  Platform.OS === 'android'
+                    ? renderInfoControlsOverlay
+                    : undefined
+                }
                 requestedTab={requestedInfoTab}
                 scrollBridge={infoScrollBridge}
                 stickyHeaderIndices={infoStickyHeaderIndices}

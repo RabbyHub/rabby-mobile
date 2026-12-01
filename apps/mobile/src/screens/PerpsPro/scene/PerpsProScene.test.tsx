@@ -85,6 +85,7 @@ let mockOrderBookPriceIntent:
 let mockOrderBookSelectionOutcome: 'accepted' | 'invalidPrice' | 'rejected' =
   'accepted';
 const initialPlatform = Platform.OS;
+const infoPlatforms = ['ios', 'android'] as const;
 let mockTradeForm: {
   bboEnabled: boolean;
   orderType: 'conditional' | 'limit' | 'market';
@@ -196,6 +197,7 @@ jest.mock('./usePerpsProAndroidScenePresentation', () => ({
     infoTabsAnimatedStyle: {
       transform: [{ translateY: infoTabsAnchorY }],
     },
+    infoTabsTranslateY: { value: infoTabsAnchorY },
     marketAnimatedStyle: {
       transform: [{ translateY: marketNaturalAnchorY }],
     },
@@ -2142,6 +2144,52 @@ describe('PerpsProScene market loading states', () => {
     view.unmount();
   });
 
+  it.each(['positions', 'openOrders'] as const)(
+    'keeps Android %s controls outside the vertical list and attached to the tabs',
+    tab => {
+      Object.defineProperty(Platform, 'OS', {
+        configurable: true,
+        value: 'android',
+      });
+      mockUsePerpsProScene.mockReturnValue(createSceneState());
+      mockUsePerpsProInfoPanel.mockReturnValue(
+        createInfoState({ activeInfoTab: tab }),
+      );
+      render(
+        <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+      );
+
+      const controlsId = `perps-pro-${
+        tab === 'positions' ? 'positions' : 'open-orders'
+      }-controls`;
+      const page = within(screen.getByTestId(`perps-pro-info-page-${tab}`));
+      const scroll = screen.getByTestId('perps-pro-scroll');
+      expect(page.getAllByTestId(controlsId)).toHaveLength(1);
+      expect(within(scroll).queryByTestId(controlsId)).toBeNull();
+      expect(scroll.props.StickyHeaderComponent).toBeUndefined();
+      expect(scroll.props.stickyHeaderIndices).toEqual([]);
+
+      const placeholder = within(scroll).getByTestId(
+        `perps-pro-${tab}-controls-row`,
+      );
+      expect(placeholder.children).toHaveLength(0);
+      expect(StyleSheet.flatten(placeholder.props.style).height).toBe(
+        tab === 'positions' ? 48 : 74,
+      );
+      const overlay = page.getByTestId('perps-pro-info-controls-overlay');
+      expect(within(overlay).getByTestId(controlsId)).toBeOnTheScreen();
+      const overlayStyle = StyleSheet.flatten(overlay.props.style);
+      const tabsStyle = StyleSheet.flatten(
+        screen.getByTestId('perps-pro-info-tabs-overlay').props.style,
+      );
+      expect(overlayStyle).toMatchObject({
+        position: 'absolute',
+        top: tabsStyle.height,
+        transform: tabsStyle.transform,
+      });
+    },
+  );
+
   it('animates adjacent info tabs and persists only after Pager selection', () => {
     const setActiveInfoTab = jest.fn();
     mockUsePerpsProScene.mockReturnValue(createSceneState());
@@ -2985,7 +3033,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.queryByTestId('funding-overlay')).toBeNull();
   });
 
-  it('renders approved Position and Open Orders empty rows only for authoritative emptiness', () => {
+  it.each(infoPlatforms)('%s authoritative empty collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -3021,7 +3073,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.getByTestId('perps-pro-open-orders-controls')).toBeTruthy();
   });
 
-  it('keeps controls when a filter has no visible rows but the source is not empty', () => {
+  it.each(infoPlatforms)('%s filtered empty collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -3050,7 +3106,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.getByTestId('perps-pro-open-orders-empty')).toBeTruthy();
   });
 
-  it('keeps collection controls visible without showing a false empty row while data is unresolved', () => {
+  it.each(infoPlatforms)('%s unresolved collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -3077,7 +3137,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.queryByTestId('perps-pro-open-orders-empty')).toBeNull();
   });
 
-  it('routes Position and Open Orders filters to independent local state', () => {
+  it.each(infoPlatforms)('%s independent collection filters', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     const setHideOtherPositionSymbols = jest.fn();
     const setHideOtherOpenOrderSymbols = jest.fn();
     mockUsePerpsProScene.mockReturnValue(createSceneState());
