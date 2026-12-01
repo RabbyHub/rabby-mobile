@@ -1,15 +1,15 @@
 # Sign-only packages
 
 The weekly regression package is built, signed, published and optionally
-announced by the private CI repository (`rabby-mobile-sign-only.yml`). Its
+announced by the private CI repository. Its
 default `build_mode=ci` checks this repository out, runs the unsigned build
 (`apps/mobile/scripts/unsigned/build-unsigned-ios.sh` for iOS), signs it on the
 selected macOS runner and publishes the result.
 
-This directory only keeps the signing helpers that the private workflow checks
-out (`prepare-signing-keychain.sh`, `cleanup-signing-keychain.sh`,
-`sign-android.sh`) plus `publish.mjs`, which prepares a manual broker request
-for the legacy "upload a locally built artifact" flow.
+This directory keeps only `publish.mjs`, which prepares a manual broker request
+for the legacy "upload a locally built artifact" flow, plus
+`build-unsigned-android.sh` for local unsigned builds. Signing, publishing and
+notification helpers all live in the private packaging repository.
 
 ## Build an unsigned package locally
 
