@@ -2712,7 +2712,8 @@
         "estReceive": "Estimasi Terima: {{balance}}",
         "invalidNumber": "Silakan masukkan angka yang valid",
         "fetchQuoteFailed": "Gagal mendapatkan penawaran setoran. Silakan ganti token.",
-        "estReceiveTooltip": "Setoran lintas-rantai diproses melalui LiFi, mungkin mengalami sedikit slippage. Perkiraan tiba dalam {{number}} detik."
+        "estReceiveTooltip": "Setoran lintas-rantai diproses melalui LiFi, mungkin mengalami sedikit slippage. Perkiraan tiba dalam {{number}} detik.",
+        "estReceiveTooltipV2": "Setoran lintas-rantai diproses melalui {{name}}, mungkin mengalami sedikit slippage. Perkiraan tiba dalam {{number}} detik."
       },
       "PerpsWithdrawPopup": {
         "feeTip": "Biaya: $1,00",
@@ -2853,9 +2854,6 @@
       "closeAllConfirmTitle": "Konfirmasi tutup semua posisi",
       "closeAllConfirmMessage": "Semua posisi terbuka Anda akan ditutup pada harga pasar.",
       "closeAll": "Tutup semua posisi",
-      "assetPage": {
-        "hyperliquidPosition": "Posisi Hyperliquid"
-      },
       "invitePopup": {
         "title": "Hemat Biaya Hyperliquid",
         "activatedFailed": "Aktivasi gagal",
@@ -3081,9 +3079,6 @@
         "isolatedDesc": "Setiap posisi menggunakan marginnya sendiri. Kerugian terbatas pada posisi tersebut, tetapi posisi itu lebih mudah dilikuidasi.",
         "crossDesc": "Semua posisi berbagi margin yang sama. Ini mengurangi kemungkinan satu posisi dilikuidasi, tetapi semua dana cross margin dapat hilang saat pasar bergerak ekstrem.",
         "crossTitle": "Margin Silang"
-      },
-      "guideEntry": {
-        "gotIt": "Mengerti"
       },
       "PerpsAbout": {
         "title": "Tentang"

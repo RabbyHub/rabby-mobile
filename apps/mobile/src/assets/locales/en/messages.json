@@ -2728,9 +2728,6 @@
           "averageFilledPrice": "Avg. Filled Price"
         }
       },
-      "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Position"
-      },
       "PerpsRiskPopup": {
         "liqDistanceTipsShort": "Going up <1>{{distance}}</1> will trigger liquidation.",
         "liqDistanceTipsLong": "Going down <1>{{distance}}</1> will trigger liquidation.",
@@ -2776,6 +2773,7 @@
         "depositBtn": "Deposit",
         "minimumDepositSize": "The minimum deposit amount is $5",
         "estReceiveTooltip": "Cross-chain deposit is processed via LiFi, may incur some slippage. Estimated arrival in {{number}}s.",
+        "estReceiveTooltipV2": "Cross-chain deposit is processed via {{name}}, may incur some slippage. Estimated arrival in {{number}}s.",
         "estReceive": "Est. Receive: {{balance}}",
         "fetchQuoteFailed": "Failed to fetch deposit quote. Please switch token.",
         "insufficientBalance": "Insufficient balance",
@@ -3135,9 +3133,6 @@
         "long": "Long",
         "short": "Short",
         "noPermission": "Opening positions is not supported in your region"
-      },
-      "guideEntry": {
-        "gotIt": "Got it"
       },
       "PerpsAutoCloseModal": {
         "takeProfitExpectedPNL": "Take profit expected PNL",
