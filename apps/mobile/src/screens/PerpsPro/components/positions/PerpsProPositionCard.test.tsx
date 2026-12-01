@@ -596,8 +596,11 @@ describe('PerpsProPositionCard', () => {
       fontSize: 14,
       fontWeight: '700',
       lineHeight: 18,
-      fontVariant: ['tabular-nums'],
     });
+    expect(StyleSheet.flatten(value.props.style).fontVariant).toBeUndefined();
+    expect(
+      StyleSheet.flatten(screen.getByText('Liq. Distance').props.style),
+    ).toMatchObject({ fontSize: 13, lineHeight: 18 });
     expect(
       screen.getByTestId('perps-pro-position-liquidation-distance-BTC').props
         .style,
@@ -882,7 +885,7 @@ describe('PerpsProPositionCard', () => {
     expect(
       StyleSheet.flatten(screen.getByText('-23.81%(-25.00)').props.style)
         .fontVariant,
-    ).toEqual(['tabular-nums']);
+    ).toBeUndefined();
   });
 
   it('re-evaluates stored natural widths when the card width changes', () => {

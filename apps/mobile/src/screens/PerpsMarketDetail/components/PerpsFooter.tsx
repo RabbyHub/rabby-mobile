@@ -124,47 +124,44 @@ export const PerpsFooter: React.FC<{
       </View>
     );
   }
-  if (hasPermission) {
-    return (
-      <View style={footerStyle}>
-        <View style={styles.btnGroup}>
-          <View style={styles.btnContainer}>
-            <Button
-              type="primary"
-              titleStyle={titleStyle}
-              height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-              buttonStyle={{
-                backgroundColor: colors2024['green-default'],
-              }}
-              title={t('page.perpsDetail.action.long')}
-              onPress={onLongPress}
-            />
-          </View>
-          <View style={styles.btnContainer}>
-            <Button
-              type="primary"
-              titleStyle={titleStyle}
-              height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-              buttonStyle={{
-                backgroundColor: colors2024['red-default'],
-              }}
-              title={t('page.perpsDetail.action.short')}
-              onPress={onShortPress}
-            />
-          </View>
-        </View>
-      </View>
-    );
-  }
   return (
     <View style={footerStyle}>
-      <Button
-        type="primary"
-        title={t('page.perpsDetail.action.noPermission')}
-        disabled
-        titleStyle={styles.noPermissonBtn}
-        height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-      />
+      <View style={styles.btnGroup}>
+        <View style={styles.btnContainer}>
+          <Button
+            type={hasPermission ? 'primary' : 'plain'}
+            disabled={!hasPermission}
+            titleStyle={titleStyle}
+            height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
+            buttonStyle={
+              hasPermission
+                ? {
+                    backgroundColor: colors2024['green-default'],
+                  }
+                : undefined
+            }
+            title={t('page.perpsDetail.action.long')}
+            onPress={onLongPress}
+          />
+        </View>
+        <View style={styles.btnContainer}>
+          <Button
+            type={hasPermission ? 'primary' : 'plain'}
+            disabled={!hasPermission}
+            titleStyle={titleStyle}
+            height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
+            buttonStyle={
+              hasPermission
+                ? {
+                    backgroundColor: colors2024['red-default'],
+                  }
+                : undefined
+            }
+            title={t('page.perpsDetail.action.short')}
+            onPress={onShortPress}
+          />
+        </View>
+      </View>
     </View>
   );
 };
@@ -205,9 +202,5 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     backgroundColor: 'rgba(190,190,190,0.2)',
     borderRadius: 12,
     borderCurve: 'continuous',
-  },
-  noPermissonBtn: {
-    fontSize: 18,
-    lineHeight: 22,
   },
 }));
