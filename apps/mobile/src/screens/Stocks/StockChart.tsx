@@ -8,6 +8,8 @@ import React, {
   useState,
 } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-reanimated';
 import Svg, {
   Path,
   Rect,
@@ -23,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import { AutoFitText, type AutoFitTextMeasure } from '@/components/AutoFitText';
 import { RoundedFontStyles } from '@/core/utils/fonts';
+import { ThemeColors2024 } from '@/constant/theme';
 import { StockText, changeColor } from './visual';
 import type { PricePoint } from './chartData';
 import type { Range } from './types';
@@ -50,7 +53,9 @@ export const StockChart = memo(function StockChart({
   const { colors2024: c } = useTheme2024();
   const { t, i18n } = useTranslation();
   const [measured, setWidth] = useState(0);
-  const { enabled, setInspecting } = useContext(StockChartInteractionContext);
+  const { enabled, setInspecting, inspectionGestureRef } = useContext(
+    StockChartInteractionContext,
+  );
   const scaleKey = inspectionKey ?? range;
   const [retainedScale, setRetainedScale] = useState<{
     key: string;
@@ -122,12 +127,11 @@ export const StockChart = memo(function StockChart({
   const height = mini ? 36 : 224;
   const [cursor, setCursor] = useState<number | null>(null);
   const [tooltipWidth, setTooltipWidth] = useState(0);
-  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inspecting = useRef(false);
-  const touchX = useRef(0);
   const canInspect = enabled && !mini && width > 0 && points.length > 0;
+  const inspectionState = useRef({ key: inspectionKey, enabled: canInspect });
+  inspectionState.current = { key: inspectionKey, enabled: canInspect };
   const releaseInspection = useCallback(() => {
-    clearTimeout(hold.current);
     if (inspecting.current) {
       inspecting.current = false;
       setInspecting(false);
@@ -138,8 +142,12 @@ export const StockChart = memo(function StockChart({
     setCursor(null);
   }, [releaseInspection]);
   useEffect(() => {
+    inspectionState.current.enabled = canInspect;
     endInspection();
-    return releaseInspection;
+    return () => {
+      inspectionState.current.enabled = false;
+      releaseInspection();
+    };
   }, [inspectionKey, canInspect, endInspection, releaseInspection]);
   const geometry = useMemo(() => {
     const prices = points.map(p => p.price);
@@ -176,12 +184,45 @@ export const StockChart = memo(function StockChart({
   const active = cursor === null ? undefined : points[cursor];
   const selected = cursor === null ? undefined : coords[cursor];
   const lastCoord = coords[coords.length - 1];
-  const nearest = (x: number) => {
-    let best = 0;
-    for (let i = 1; i < coords.length; i++)
-      if (Math.abs(coords[i].x - x) < Math.abs(coords[best].x - x)) best = i;
-    return best;
-  };
+  const nearest = useCallback(
+    (x: number) => {
+      let best = 0;
+      for (let i = 1; i < coords.length; i++)
+        if (Math.abs(coords[i].x - x) < Math.abs(coords[best].x - x)) best = i;
+      return best;
+    },
+    [coords],
+  );
+  const inspect = useCallback(
+    (x: number, begin = false) => {
+      // Ignore a native callback queued before closing or switching the chart.
+      if (
+        !inspectionState.current.enabled ||
+        inspectionState.current.key !== inspectionKey
+      )
+        return;
+      if (begin) {
+        inspecting.current = true;
+        setInspecting(true);
+      }
+      if (inspecting.current) setCursor(nearest(x));
+    },
+    [inspectionKey, nearest, setInspecting],
+  );
+  const inspectionGesture = useMemo(() => {
+    if (mini) return null;
+    const gesture = Gesture.Pan()
+      .enabled(canInspect)
+      .activateAfterLongPress(250)
+      .shouldCancelWhenOutside(false)
+      .onStart(event => runOnJS(inspect)(event.x, true))
+      .onUpdate(event => runOnJS(inspect)(event.x))
+      .onFinalize(() => runOnJS(endInspection)());
+    // The sheet waits for native long-press recognition. Movement before the
+    // hold fails this gesture; after activation it owns the drag until release.
+    if (inspectionGestureRef) gesture.withRef(inspectionGestureRef);
+    return gesture;
+  }, [mini, canInspect, inspect, endInspection, inspectionGestureRef]);
   const baseY = Math.max(0, Math.min(height, base));
   const fillTo = mini && reference != null ? baseY : height;
   const area = lastCoord
@@ -228,229 +269,220 @@ export const StockChart = memo(function StockChart({
     : first
     ? [first.time, points[nearest(width / 2)]?.time, last.time]
     : [];
+  const plot = (
+    <View style={{ height, justifyContent: 'center', alignItems: 'center' }}>
+      {width > 0 && first ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg
+            width={width}
+            height={height}
+            opacity={scale && !axisWidth ? 0 : 1}>
+            <Defs>
+              <LinearGradient id="area" x1="0" y1="0" x2="0" y2="100%">
+                <Stop offset="0" stopColor={color} stopOpacity={0.27} />
+                <Stop offset="1" stopColor={color} stopOpacity={0} />
+              </LinearGradient>
+              <ClipPath id="above">
+                <Rect width={width} height={baseY} />
+              </ClipPath>
+              <ClipPath id="below">
+                <Rect y={baseY} width={width} height={height - baseY} />
+              </ClipPath>
+            </Defs>
+            {ticks.map((y, i) => (
+              <Line
+                key={i}
+                x2={width}
+                y1={y}
+                y2={y}
+                stroke={c['neutral-line']}
+                strokeDasharray="2 3"
+              />
+            ))}
+            {mini && reference != null ? (
+              <>
+                <Line
+                  x2={width}
+                  y1={baseY}
+                  y2={baseY}
+                  stroke={c['neutral-info']}
+                  strokeDasharray="0.5 2"
+                />
+                {[
+                  ['above', up],
+                  ['below', down],
+                ].map(([id, stroke]) => (
+                  <G key={id} clipPath={'url(#' + id + ')'}>
+                    <Path
+                      d={area}
+                      fill={stroke}
+                      opacity={id === 'above' ? 0.14 : 0.1}
+                    />
+                    <Path
+                      d={path}
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth={1}
+                    />
+                  </G>
+                ))}
+              </>
+            ) : (
+              <>
+                <Path d={area} fill="url(#area)" />
+                <Path d={path} stroke={color} fill="none" strokeWidth={1.5} />
+              </>
+            )}
+            {currentPrice && lastCoord && (
+              <Line
+                x2={width}
+                y1={lastCoord.y}
+                y2={lastCoord.y}
+                stroke={color}
+                strokeDasharray="3 3"
+              />
+            )}
+            {(live || points.length === 1) && (
+              <Circle
+                cx={lastCoord.x}
+                cy={lastCoord.y}
+                r={mini ? 2 : 3}
+                fill={color}
+              />
+            )}
+            {selected && (
+              <>
+                <Line
+                  x1={selected.x}
+                  x2={selected.x}
+                  y2={height}
+                  stroke={c['neutral-secondary']}
+                  strokeDasharray="2 2"
+                />
+                <Circle cx={selected.x} cy={selected.y} r={3} fill={color} />
+              </>
+            )}
+          </Svg>
+        </View>
+      ) : (
+        <StockText color={c['neutral-secondary']}>
+          {mini ? '—' : t('page.stocks.noData')}
+        </StockText>
+      )}
+      {scale && width > 0 && (
+        <View
+          key={axisKey}
+          testID="stock-chart-price-axis"
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            width: axisWidth,
+            height,
+            opacity: axisWidth ? 1 : 0,
+          }}>
+          {priceLabels.map((label, i) => (
+            <AutoFitText
+              key={i}
+              testID={'stock-chart-price-tick-' + i}
+              text={label}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              onMeasureTextWidth={measureTick}
+              style={[
+                styles.priceTick,
+                {
+                  top: ticks[i] - 8,
+                  color: c['neutral-secondary'],
+                  opacity:
+                    currentPrice &&
+                    lastCoord &&
+                    Math.abs(ticks[i] - lastCoord.y) < 18
+                      ? 0
+                      : 1,
+                },
+              ]}
+            />
+          ))}
+          {currentPrice && lastCoord && (
+            <View
+              testID="stock-chart-current-price"
+              style={{
+                position: 'absolute',
+                top: lastCoord.y - 10,
+                right: 0,
+                left: 0,
+                paddingHorizontal: 4,
+                paddingVertical: 2,
+                borderRadius: 4,
+                backgroundColor: color,
+              }}>
+              <AutoFitText
+                testID="stock-chart-current-price-text"
+                text={currentPrice}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                onMeasureTextWidth={measureCurrentPrice}
+                style={[
+                  styles.currentPrice,
+                  { color: c['neutral-InvertHighlight'] },
+                ]}
+              />
+            </View>
+          )}
+        </View>
+      )}
+      {active && selected && !mini && (
+        <View
+          testID="stock-chart-tooltip"
+          pointerEvents="none"
+          onLayout={event => setTooltipWidth(event.nativeEvent.layout.width)}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            maxWidth: width,
+            opacity: tooltipWidth ? 1 : 0,
+            // Translation keeps placement out of the bubble's width measurement.
+            transform: [
+              {
+                translateX: Math.max(
+                  0,
+                  Math.min(width - tooltipWidth, selected.x - tooltipWidth / 2),
+                ),
+              },
+            ],
+            backgroundColor: c['market-tooltip'],
+            padding: 6,
+            borderRadius: 8,
+          }}>
+          <StockText
+            size={12}
+            height={16}
+            color={ThemeColors2024.light['neutral-info']}>
+            {inspectionFormatter?.format(active.time * 1000)}
+          </StockText>
+          <StockText
+            size={12}
+            height={16}
+            weight="medium"
+            color={c['neutral-InvertHighlight']}>
+            {'$' + active.displayPrice}
+          </StockText>
+        </View>
+      )}
+    </View>
+  );
   return (
     <View
       style={mini ? { width: 60, height: 36 } : undefined}
       onLayout={mini ? undefined : e => setWidth(e.nativeEvent.layout.width)}>
-      <View
-        style={{ height, justifyContent: 'center', alignItems: 'center' }}
-        onStartShouldSetResponder={() => canInspect}
-        onResponderTerminationRequest={() => !inspecting.current}
-        onResponderGrant={e => {
-          if (!canInspect) return;
-          clearTimeout(hold.current);
-          touchX.current = e.nativeEvent.locationX;
-          hold.current = setTimeout(() => {
-            inspecting.current = true;
-            setInspecting(true);
-            setCursor(nearest(touchX.current));
-          }, 250);
-        }}
-        onResponderMove={e => {
-          touchX.current = e.nativeEvent.locationX;
-          if (inspecting.current) setCursor(nearest(touchX.current));
-        }}
-        onResponderRelease={endInspection}
-        onResponderTerminate={endInspection}>
-        {width > 0 && first ? (
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Svg
-              width={width}
-              height={height}
-              opacity={scale && !axisWidth ? 0 : 1}>
-              <Defs>
-                <LinearGradient id="area" x1="0" y1="0" x2="0" y2="100%">
-                  <Stop offset="0" stopColor={color} stopOpacity={0.27} />
-                  <Stop offset="1" stopColor={color} stopOpacity={0} />
-                </LinearGradient>
-                <ClipPath id="above">
-                  <Rect width={width} height={baseY} />
-                </ClipPath>
-                <ClipPath id="below">
-                  <Rect y={baseY} width={width} height={height - baseY} />
-                </ClipPath>
-              </Defs>
-              {ticks.map((y, i) => (
-                <Line
-                  key={i}
-                  x2={width}
-                  y1={y}
-                  y2={y}
-                  stroke={c['neutral-line']}
-                  strokeDasharray="2 3"
-                />
-              ))}
-              {mini && reference != null ? (
-                <>
-                  <Line
-                    x2={width}
-                    y1={baseY}
-                    y2={baseY}
-                    stroke={c['neutral-info']}
-                    strokeDasharray="0.5 2"
-                  />
-                  {[
-                    ['above', up],
-                    ['below', down],
-                  ].map(([id, stroke]) => (
-                    <G key={id} clipPath={'url(#' + id + ')'}>
-                      <Path
-                        d={area}
-                        fill={stroke}
-                        opacity={id === 'above' ? 0.14 : 0.1}
-                      />
-                      <Path
-                        d={path}
-                        fill="none"
-                        stroke={stroke}
-                        strokeWidth={1}
-                      />
-                    </G>
-                  ))}
-                </>
-              ) : (
-                <>
-                  <Path d={area} fill="url(#area)" />
-                  <Path d={path} stroke={color} fill="none" strokeWidth={1.5} />
-                </>
-              )}
-              {currentPrice && lastCoord && (
-                <Line
-                  x2={width}
-                  y1={lastCoord.y}
-                  y2={lastCoord.y}
-                  stroke={color}
-                  strokeDasharray="3 3"
-                />
-              )}
-              {(live || points.length === 1) && (
-                <Circle
-                  cx={lastCoord.x}
-                  cy={lastCoord.y}
-                  r={mini ? 2 : 3}
-                  fill={color}
-                />
-              )}
-              {selected && (
-                <>
-                  <Line
-                    x1={selected.x}
-                    x2={selected.x}
-                    y2={height}
-                    stroke={c['neutral-secondary']}
-                    strokeDasharray="2 2"
-                  />
-                  <Circle cx={selected.x} cy={selected.y} r={3} fill={color} />
-                </>
-              )}
-            </Svg>
-          </View>
-        ) : (
-          <StockText color={c['neutral-secondary']}>
-            {mini ? '—' : t('page.stocks.noData')}
-          </StockText>
-        )}
-        {scale && width > 0 && (
-          <View
-            key={axisKey}
-            testID="stock-chart-price-axis"
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              width: axisWidth,
-              height,
-              opacity: axisWidth ? 1 : 0,
-            }}>
-            {priceLabels.map((label, i) => (
-              <AutoFitText
-                key={i}
-                testID={'stock-chart-price-tick-' + i}
-                text={label}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                onMeasureTextWidth={measureTick}
-                style={[
-                  styles.priceTick,
-                  {
-                    top: ticks[i] - 8,
-                    color: c['neutral-secondary'],
-                    opacity:
-                      currentPrice &&
-                      lastCoord &&
-                      Math.abs(ticks[i] - lastCoord.y) < 18
-                        ? 0
-                        : 1,
-                  },
-                ]}
-              />
-            ))}
-            {currentPrice && lastCoord && (
-              <View
-                testID="stock-chart-current-price"
-                style={{
-                  position: 'absolute',
-                  top: lastCoord.y - 10,
-                  right: 0,
-                  left: 0,
-                  paddingHorizontal: 4,
-                  paddingVertical: 2,
-                  borderRadius: 4,
-                  backgroundColor: color,
-                }}>
-                <AutoFitText
-                  testID="stock-chart-current-price-text"
-                  text={currentPrice}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  onMeasureTextWidth={measureCurrentPrice}
-                  style={[
-                    styles.currentPrice,
-                    { color: c['neutral-InvertHighlight'] },
-                  ]}
-                />
-              </View>
-            )}
-          </View>
-        )}
-        {active && selected && !mini && (
-          <View
-            testID="stock-chart-tooltip"
-            pointerEvents="none"
-            onLayout={event => setTooltipWidth(event.nativeEvent.layout.width)}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              maxWidth: width,
-              opacity: tooltipWidth ? 1 : 0,
-              // Translation keeps placement out of the bubble's width measurement.
-              transform: [
-                {
-                  translateX: Math.max(
-                    0,
-                    Math.min(
-                      width - tooltipWidth,
-                      selected.x - tooltipWidth / 2,
-                    ),
-                  ),
-                },
-              ],
-              backgroundColor: c['market-tooltip'],
-              padding: 6,
-              borderRadius: 8,
-            }}>
-            <StockText
-              size={12}
-              height={16}
-              color={c['neutral-InvertHighlight']}>
-              {inspectionFormatter?.format(active.time * 1000)}
-              {'\n$' + active.displayPrice}
-            </StockText>
-          </View>
-        )}
-      </View>
+      {inspectionGesture ? (
+        <GestureDetector gesture={inspectionGesture}>{plot}</GestureDetector>
+      ) : (
+        plot
+      )}
       {!mini && (
         <View
           style={{

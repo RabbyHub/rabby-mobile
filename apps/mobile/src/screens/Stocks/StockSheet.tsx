@@ -1,5 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { BackHandler } from 'react-native';
+import type { GestureType } from 'react-native-gesture-handler';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
@@ -13,13 +20,11 @@ export function StockSheet({
   modal,
   onDismiss,
   onReadyChange,
-  enableContentPanningGesture = false,
   children,
 }: {
   modal: React.RefObject<AppBottomSheetModal | null>;
   onDismiss: () => void;
   onReadyChange?: (ready: boolean) => void;
-  enableContentPanningGesture?: boolean;
   children: React.ReactNode;
 }) {
   const { colors2024 } = useTheme2024(),
@@ -27,8 +32,9 @@ export function StockSheet({
     { height } = useWindowDimensions();
   const [inspecting, setInspecting] = useState(false);
   const [chartEnabled, setChartEnabled] = useState(true);
+  const inspectionGestureRef = useRef<GestureType | undefined>(undefined);
   const chartInteraction = useMemo(
-    () => ({ enabled: chartEnabled, setInspecting }),
+    () => ({ enabled: chartEnabled, setInspecting, inspectionGestureRef }),
     [chartEnabled],
   );
   const endChartInteraction = useCallback(() => {
@@ -68,7 +74,8 @@ export function StockSheet({
       enableDynamicSizing
       maxDynamicContentSize={height - insets.top - 12}
       enablePanDownToClose
-      enableContentPanningGesture={enableContentPanningGesture}
+      enableContentPanningGesture
+      waitFor={inspectionGestureRef}
       backdropProps={{ opacity: 0.3 }}
       style={{
         borderTopLeftRadius: 20,
