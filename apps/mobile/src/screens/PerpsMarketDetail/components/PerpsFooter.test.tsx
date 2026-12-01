@@ -1,9 +1,16 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 jest.mock('@/components2024/Button', () => ({
-  Button: ({ title }: { title: string }) =>
-    require('react').createElement(require('react-native').Text, null, title),
+  Button: ({ title, ...props }: { title: string }) => {
+    const ReactModule = require('react');
+    const { Pressable, Text } = require('react-native');
+    return ReactModule.createElement(
+      Pressable,
+      { ...props, accessibilityRole: 'button', accessibilityLabel: title },
+      ReactModule.createElement(Text, null, title),
+    );
+  },
 }));
 
 jest.mock('@/hooks/theme', () => ({
@@ -39,6 +46,48 @@ jest.mock('react-native-safe-area-context', () => ({
 import { PerpsFooter } from './PerpsFooter';
 
 describe('PerpsFooter', () => {
+  it('keeps short opening actions disabled in restricted regions', () => {
+    const onLongPress = jest.fn();
+    const onShortPress = jest.fn();
+    const props = { hasPosition: false, onLongPress, onShortPress };
+    const view = render(<PerpsFooter {...props} hasPermission={false} />);
+
+    expect(screen.queryByText('noPermission')).toBeNull();
+    for (const title of ['long', 'short']) {
+      const button = screen.getByRole('button', { name: title });
+      expect(button).toBeDisabled();
+      expect(button.props).toMatchObject({
+        type: 'plain',
+        height: 48,
+      });
+      fireEvent.press(button);
+    }
+    expect(onLongPress).not.toHaveBeenCalled();
+    expect(onShortPress).not.toHaveBeenCalled();
+
+    view.rerender(<PerpsFooter {...props} hasPermission />);
+    fireEvent.press(screen.getByRole('button', { name: 'long' }));
+    fireEvent.press(screen.getByRole('button', { name: 'short' }));
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+    expect(onShortPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps closing a position available in restricted regions', () => {
+    const onClosePress = jest.fn();
+    render(
+      <PerpsFooter
+        hasPosition
+        hasPermission={false}
+        onClosePress={onClosePress}
+      />,
+    );
+
+    expect(screen.queryByText('add')).toBeNull();
+    expect(screen.queryByText('long')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'close' }));
+    expect(onClosePress).toHaveBeenCalledTimes(1);
+  });
+
   it('renders button skeletons until the position state is resolved', () => {
     const { rerender } = render(
       <PerpsFooter hasPermission hasPosition={false} loading />,
