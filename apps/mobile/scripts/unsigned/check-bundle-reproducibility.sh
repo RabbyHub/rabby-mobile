@@ -29,6 +29,7 @@ case "$platform" in
 esac
 
 cd "$project_dir"
+export RABBY_MOBILE_UNSIGNED_BUILD=true
 . "$project_dir/scripts/unsigned/canonical-env.sh"
 unsigned_apply_canonical_env
 export RABBY_MOBILE_BUILD_ENV="${RABBY_MOBILE_BUILD_ENV:-regression}"
