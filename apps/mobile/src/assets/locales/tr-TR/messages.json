@@ -971,7 +971,7 @@
       "featureEdit": {
         "removeHint": "Bir özelliği ana sayfadan kaldırmak için {{arrow}} simgesine dokunun",
         "addHint": "Bir özelliği ana sayfaya eklemek için {{arrow}} simgesine dokunun",
-        "notMovable": "Bu özellik taşınamaz"
+        "notMovable": "Bu özellik ana sayfadan kaldırılamaz"
       },
       "DappDrawer": {
         "search": "Arama",
