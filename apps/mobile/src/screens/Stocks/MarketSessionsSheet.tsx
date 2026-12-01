@@ -66,6 +66,31 @@ export function MarketSessionsSheet({
     () => (data ? buildLocalWeek(midnight, data) : []),
     [midnight, data],
   );
+  const { axisDay, ticks } = useMemo(() => {
+    let referenceDay: (typeof days)[number] | undefined;
+    let sessionCount = 0;
+    // Use the earliest day with the fullest session coverage, independent of hover.
+    for (const candidate of days) {
+      const sessions = new Set<Session>();
+      for (const { session } of candidate.segments) {
+        if (session !== 'closed' && session !== 'unknown')
+          sessions.add(session);
+      }
+      if (sessions.size > sessionCount) {
+        referenceDay = candidate;
+        sessionCount = sessions.size;
+      }
+    }
+    return {
+      axisDay: referenceDay,
+      ticks:
+        referenceDay?.segments
+          .filter(
+            p => p.start !== referenceDay.start && p.session !== 'unknown',
+          )
+          .slice(0, 4) ?? [],
+    };
+  }, [days]);
   const { time, weekday, date, exchangeDate, localDay } = useMemo(() => {
     const format = (opts: Intl.DateTimeFormatOptions, locale = i18n.language) =>
       new Intl.DateTimeFormat(locale, { timeZone: zone, ...opts });
@@ -187,7 +212,8 @@ export function MarketSessionsSheet({
                 pre: 'opensIn',
                 overnight: 'opensIn',
               } as const
-            )[status],
+            )[status] +
+            (until.hours === 0 ? 'Minutes' : ''),
           until,
         )
       : '—';
@@ -231,17 +257,6 @@ export function MarketSessionsSheet({
         : '')
     );
   }
-  const sampleDay = day?.segments.some(
-    p => p.session !== 'closed' && p.session !== 'unknown',
-  )
-    ? day
-    : days.find(d =>
-        d.segments.some(p => p.session !== 'closed' && p.session !== 'unknown'),
-      );
-  const ticks =
-    sampleDay?.segments
-      .filter(p => p.start !== sampleDay.start && p.session !== 'unknown')
-      .slice(0, 4) ?? [];
   return (
     <View style={{ paddingHorizontal: 16, gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
@@ -313,7 +328,7 @@ export function MarketSessionsSheet({
               marginRight: 12,
               justifyContent: 'flex-end',
             }}>
-            {sampleDay &&
+            {axisDay &&
               ticks.map(p => (
                 <StockText
                   key={p.start}
@@ -326,8 +341,8 @@ export function MarketSessionsSheet({
                       -10,
                       Math.min(
                         barWidth - 32,
-                        ((p.start - sampleDay.start) /
-                          (sampleDay.end - sampleDay.start)) *
+                        ((p.start - axisDay.start) /
+                          (axisDay.end - axisDay.start)) *
                           barWidth -
                           16,
                       ),

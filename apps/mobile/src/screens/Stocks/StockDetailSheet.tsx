@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
+import { touchedFeedback } from '@/utils/touch';
 import { useStockDetail, type StockSelection } from './useStockDetail';
 import { StockChart } from './StockChart';
 import { StockPerpsCard } from './StockPerpsCard';
@@ -138,7 +139,11 @@ export function StockDetailSheet({
                 selected: value === (line.data?.range ?? range),
                 busy: line.pending && value === range,
               }}
-              onPress={() => select({ ...selection, range: value })}
+              onPress={() => {
+                if (value === range) return;
+                touchedFeedback();
+                select({ ...selection, range: value });
+              }}
               style={{
                 height: 24,
                 flex: 1,

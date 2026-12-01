@@ -17,6 +17,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useActiveStockScreen } from './useStockMarketData';
 import { SessionIcon, StockText } from './visual';
 import type { Session } from './types';
+import { stockListLayout as layout } from './stockListLayout';
 
 // Shared by the lazy fallback and the loaded screen, without importing data
 // resources, charts, sheets or Perps into the fallback's dependency graph.
@@ -66,7 +67,7 @@ export function StockScreenLayout({
           disabled={!onHours}
           onPress={onHours}
           style={styles.session}>
-          {session && <SessionIcon session={session} size={14} />}
+          {session && <SessionIcon session={session} size={16} />}
           <StockText color={c['neutral-foot']}>
             {session ? t('page.stocks.' + session) : '—'}
           </StockText>
@@ -143,25 +144,31 @@ export function StockListSkeleton({
       </View>
       <View style={styles.rows}>
         {Array.from({ length: rowCount }, (_, index) => (
-          <View key={index} style={styles.row}>
-            <View style={styles.company}>
+          <View key={index} style={[layout.row, styles.row]}>
+            <View style={layout.company}>
               <Block width="85%" height={20} {...blockProps} />
               <Block width="60%" height={18} {...blockProps} />
             </View>
-            <Block width={60} height={36} {...blockProps} />
-            <View style={styles.price}>
-              <Block width="85%" height={20} {...blockProps} />
-              <Block width="60%" height={16} {...blockProps} />
-            </View>
-            <View style={styles.change}>
-              <Block
-                width={60}
-                height={session === 'regular' ? 32 : 24}
-                {...blockProps}
-              />
-              {session !== 'regular' && (
-                <Block width={48} height={16} {...blockProps} />
-              )}
+            <View style={layout.market}>
+              <Block width={60} height={36} {...blockProps} />
+              <View style={layout.quote}>
+                <View style={[layout.price, styles.pricePlaceholder]}>
+                  <View style={layout.priceLine}>
+                    <Block width="100%" height={20} {...blockProps} />
+                  </View>
+                  <Block width="80%" height={16} {...blockProps} />
+                </View>
+                <View style={layout.change}>
+                  <Block
+                    width={60}
+                    height={session === 'regular' ? 32 : 24}
+                    {...blockProps}
+                  />
+                  {session !== 'regular' && (
+                    <Block width={48} height={16} {...blockProps} />
+                  )}
+                </View>
+              </View>
             </View>
           </View>
         ))}
@@ -179,7 +186,7 @@ export function StockLoadingScreen() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024: c }) => ({
+const getStyle = createGetStyles2024(({ colors2024: c, isLight }) => ({
   screen: { flex: 1, backgroundColor: c['neutral-bg-0'] },
   header: {
     flexDirection: 'row',
@@ -192,7 +199,8 @@ const getStyle = createGetStyles2024(({ colors2024: c }) => ({
   session: {
     height: 26,
     marginLeft: 4,
-    paddingHorizontal: 8,
+    paddingLeft: 6,
+    paddingRight: 10,
     gap: 4,
     borderRadius: 13,
     backgroundColor: c['neutral-bg-1'],
@@ -213,17 +221,11 @@ const getStyle = createGetStyles2024(({ colors2024: c }) => ({
     marginHorizontal: 12,
     borderRadius: 14,
     overflow: 'hidden',
+    backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
   },
   row: {
-    height: 76,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: c['neutral-bg-1'],
+    backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
   },
-  company: { flex: 1, gap: 4 },
-  price: { width: '26%', alignItems: 'flex-end', gap: 4 },
-  change: { width: 60, gap: 4, alignItems: 'flex-end' },
+  pricePlaceholder: { width: 54 },
   block: { backgroundColor: c['neutral-info'], borderRadius: 6 },
 }));

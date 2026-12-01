@@ -35,7 +35,7 @@ jest.mock('@/hooks/theme', () => ({
       'neutral-bg-1': '#fff',
       'neutral-info': '#c5c5cf',
     };
-    return { colors2024, styles: getStyle({ colors2024 }) };
+    return { colors2024, styles: getStyle({ colors2024, isLight: true }) };
   },
 }));
 jest.mock(
@@ -140,11 +140,7 @@ it('limits placeholders to the measured viewport and adapts after resizing', () 
   const rows = () =>
     screen
       .UNSAFE_getAllByType(View)
-      .filter(view =>
-        Array.isArray(view.props.children)
-          ? view.props.children.length === 4 && view.props.style?.height === 76
-          : false,
-      );
+      .filter(view => StyleSheet.flatten(view.props.style)?.height === 76);
   fireEvent(loading, 'layout', { nativeEvent: { layout: { height: 430 } } });
   expect(rows()).toHaveLength(5);
   fireEvent(loading, 'layout', { nativeEvent: { layout: { height: 240 } } });

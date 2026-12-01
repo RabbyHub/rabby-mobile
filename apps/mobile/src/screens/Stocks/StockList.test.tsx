@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { Stock, StockListData } from './types';
@@ -7,7 +7,16 @@ import type { Stock, StockListData } from './types';
 const mockSetPage = jest.fn();
 const mockJump = jest.fn();
 const mockRowRender = jest.fn();
+const mockRowUnmount = jest.fn();
+let mockDeferJS = false;
+let mockJSQueue: (() => void)[] = [];
 let mockPosition: SharedValue<number>;
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: () => ({
+    isLight: true,
+    colors2024: { 'neutral-bg-1': '#fff' },
+  }),
+}));
 jest.mock('react-i18next', () => {
   const t = (key: string) => key;
   return { useTranslation: () => ({ t }) };
@@ -35,7 +44,12 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { createAnimatedComponent: (component: unknown) => component },
     cancelAnimation: jest.fn(),
-    runOnJS: (fn: unknown) => fn,
+    runOnJS:
+      (fn: (...args: unknown[]) => void) =>
+      (...args: unknown[]) => {
+        if (mockDeferJS) mockJSQueue.push(() => fn(...args));
+        else fn(...args);
+      },
     runOnUI: (fn: unknown) => fn,
     useSharedValue: (value: number) => R.useRef({ value }).current,
     useEvent:
@@ -77,6 +91,7 @@ jest.mock('./StockRow', () => {
   return {
     StockRow: (props: { item: Stock }) => {
       mockRowRender(props.item.symbol);
+      R.useEffect(() => () => mockRowUnmount(props.item.symbol), []);
       return R.createElement(View, { testID: 'row-' + props.item.symbol });
     },
   };
@@ -107,7 +122,11 @@ const setup = () =>
       onOpen={open}
     />,
   );
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockDeferJS = false;
+  mockJSQueue = [];
+});
 afterEach(() => jest.restoreAllMocks());
 
 const settle = (position: number) => {
@@ -122,11 +141,11 @@ const settle = (position: number) => {
 };
 
 it.each(['ios', 'android'] as const)(
-  'follows native progress through a prepared distant transition on %s',
+  'keeps every destination ready throughout a distant transition on %s',
   platform => {
     jest.replaceProperty(Platform, 'OS', platform);
     setup();
-    expect(screen.getAllByTestId('row-c')).toHaveLength(1);
+    expect(screen.getAllByTestId('row-c')).toHaveLength(2);
     fireEvent.press(screen.getByTestId('tab-e'));
     expect(mockSetPage).toHaveBeenCalledWith(5);
     expect(mockJump).not.toHaveBeenCalled();
@@ -143,11 +162,12 @@ it.each(['ios', 'android'] as const)(
     expect(mockRowRender).toHaveBeenCalledTimes(calls);
     settle(5);
     expect(mockPosition.value).toBe(5);
-    expect(screen.queryByTestId('row-c')).toBeNull();
+    expect(screen.getAllByTestId('row-c')).toHaveLength(2);
+    expect(mockRowUnmount).not.toHaveBeenCalled();
   },
 );
 
-it('keeps queued ranges until the latest tab settles and releases a return to the original tab', () => {
+it('retains list instances when queued commands return to the original tab', () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   setup();
   fireEvent.press(screen.getByTestId('tab-e'));
@@ -158,8 +178,31 @@ it('keeps queued ranges until the latest tab settles and releases a return to th
   expect(screen.getAllByTestId('row-c')).toHaveLength(2);
   settle(0);
   expect(mockPosition.value).toBe(0);
-  expect(screen.getAllByTestId('row-c')).toHaveLength(1);
+  expect(screen.getAllByTestId('row-c')).toHaveLength(2);
+  expect(mockRowUnmount).not.toHaveBeenCalled();
   expect(mockJump).not.toHaveBeenCalled();
+});
+
+it('keeps swipe destinations populated while native transitions outrun JS commits', () => {
+  setup();
+  mockDeferJS = true;
+  const pager = screen.getByTestId('stock-pager');
+  for (const position of [1, 2, 3, 4, 5, 4, 3, 2, 1, 0]) {
+    fireEvent(pager, 'pageScrollStateChanged', {
+      nativeEvent: { pageScrollState: 'dragging' },
+    });
+    fireEvent(pager, 'pageScroll', { nativeEvent: { position, offset: 0 } });
+    // No JS terminal callback has run yet. A visible page must already have rows.
+    expect(screen.getAllByTestId('row-e')).toHaveLength(2);
+    settle(position);
+  }
+  act(() => {
+    mockDeferJS = false;
+    mockJSQueue.splice(0).forEach(callback => callback());
+  });
+  expect(mockPosition.value).toBe(0);
+  expect(mockRowUnmount).not.toHaveBeenCalled();
+  expect(mockSetPage).not.toHaveBeenCalled();
 });
 
 it('keeps the list tree stable during fractional progress and publishes only after native settle', () => {

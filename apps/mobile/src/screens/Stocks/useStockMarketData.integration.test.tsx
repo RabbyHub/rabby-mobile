@@ -10,7 +10,7 @@ import {
   useStockQuote,
   useStockResource,
 } from './useStockMarketData';
-import type { Quote, Stock, Range } from './types';
+import type { Quote, Stock, Range, Session } from './types';
 
 afterEach(() => {
   jest.useRealTimers();
@@ -150,10 +150,10 @@ it('subscribes by symbol and preserves row identity across unrelated quote chang
     updated_at: 10,
     ext: null,
   };
-  const feed = (time: number, price: string) =>
+  const feed = (time: number, price: string, session: Session = 'regular') =>
     publishQuotes(book, {
       server_time: time,
-      session: 'regular',
+      session,
       quotes: { GOOG: { ...quote }, GOOGL: { ...quote, price } },
     });
   feed(10, '15');
@@ -166,6 +166,50 @@ it('subscribes by symbol and preserves row identity across unrelated quote chang
   expect(selected).toHaveBeenCalledTimes(renders);
   expect(result.current).toBe(initial);
   expect(book.getState().rows.GOOGL.price).toBe('16');
+  act(() => feed(16, '16', 'post'));
+  expect(result.current).toEqual({ ...quote, session: 'post' });
+  expect(selected).toHaveBeenCalledTimes(renders + 1);
+  const post = result.current;
+  act(() => feed(17, '16', 'post'));
+  act(() => feed(15, '16', 'regular'));
+  expect(result.current).toBe(post);
+  expect(selected).toHaveBeenCalledTimes(renders + 1);
+  unmount();
+});
+
+it('keeps retained inactive rows quiet and catches up when their page becomes active', () => {
+  const book = createQuoteBook();
+  const renders = jest.fn();
+  const { result, rerender, unmount } = renderHook(
+    ({ active }) => {
+      renders();
+      return useStockQuote(book, 'NVDA', 0, active);
+    },
+    { initialProps: { active: false } },
+  );
+  const before = renders.mock.calls.length;
+  act(() => {
+    for (const price of ['100.00', '101.00']) {
+      publishQuotes(book, {
+        server_time: 10,
+        session: 'regular',
+        quotes: {
+          NVDA: {
+            price,
+            change: null,
+            change_pct: null,
+            market_cap: null,
+            updated_at: 10,
+            ext: null,
+          },
+        },
+      });
+    }
+  });
+  expect(renders).toHaveBeenCalledTimes(before);
+  rerender({ active: true });
+  expect(result.current?.price).toBe('101.00');
+  expect(renders).toHaveBeenCalledTimes(before + 1);
   unmount();
 });
 

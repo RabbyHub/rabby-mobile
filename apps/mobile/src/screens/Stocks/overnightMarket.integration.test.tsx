@@ -67,6 +67,7 @@ it('shows the actual extended-hours source and removes missing quotes without ch
     <StockRow
       item={item}
       session="overnight"
+      listSession="post"
       book={book}
       asOf={close}
       active

@@ -5,9 +5,19 @@ import {
   render,
   renderHook,
 } from '@testing-library/react-native';
-import { ActivityIndicator, InteractionManager, View } from 'react-native';
+import {
+  ActivityIndicator,
+  InteractionManager,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
+import {
+  Gesture,
+  GestureDetector,
+  PointerType,
+  State,
+} from 'react-native-gesture-handler';
 import { fireGestureHandler } from 'react-native-gesture-handler/jest-utils';
 import { openapi } from '@/core/request';
 import { openApiStore } from '@/core/storage/openapiStore';
@@ -223,64 +233,125 @@ it('renders the cached sheet immediately but keeps the missing-week guard and is
   expect(resource.getSnapshot().data).toBe(data);
 });
 
-it('inspects the touched time and releases scrolling after the gesture ends or the sheet closes', async () => {
-  openApiStore.host = 'https://sessions-gesture.test.invalid';
-  const data = calendar();
-  jest.mocked(openapi.request.get).mockResolvedValue({ data });
-  await getStockSessionsResource().load('warmup');
-  const setInspecting = jest.fn();
-  const content = (enabled: boolean) => (
-    <StockChartInteractionContext.Provider value={{ enabled, setInspecting }}>
-      <MarketSessionsSheet active />
-    </StockChartInteractionContext.Provider>
-  );
-  const sheet = render(content(true), { wrapper });
-  await act(async () => {});
-  const bar = sheet
-    .UNSAFE_getAllByType(View)
-    .find(node => node.props.onLayout && node.props.style?.height === 4)!;
-  fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 300 } } });
-  const gesture = sheet.UNSAFE_getByType(GestureDetector).props
-    .gesture as ReturnType<typeof Gesture.Pan>;
-  const touch = { id: 0, x: 199, y: 17, absoluteX: 215, absoluteY: 100 };
-  const start = () =>
-    gesture.handlers.onTouchesDown!(
-      {
-        handlerTag: gesture.handlerTag,
-        numberOfTouches: 1,
-        state: State.BEGAN,
-        eventType: 1, // Native TOUCHES_DOWN event.
-        changedTouches: [touch],
-        allTouches: [touch],
-      },
-      {
-        begin: jest.fn(),
-        activate: jest.fn(),
-        end: jest.fn(),
-        fail: jest.fn(),
-      },
+it.each([true, false])(
+  'keeps the weekly axis fixed during inspection and releases scrolling (overnight: %s)',
+  async includeOvernight => {
+    jest.setSystemTime(new Date(2026, 10, 30, 21, 39));
+    openApiStore.host = `https://sessions-gesture-${includeOvernight}.test.invalid`;
+    const data = calendar();
+    for (let day = 0; day < 5; day++) {
+      const start = data.range_start_at + day * 86400;
+      // Wednesday has a different close, so equal coverage must keep Tuesday.
+      const postStart = day === 1 ? 30 : 29;
+      for (const [session, from, to] of [
+        ['overnight', 9, 17],
+        ['pre', 17, 22.5],
+        ['regular', 22.5, postStart],
+        ['post', postStart, 33],
+      ] as const) {
+        if (!includeOvernight && session === 'overnight') continue;
+        data.segments.push({
+          session,
+          start_at: start + from * 3600,
+          end_at: start + to * 3600,
+        });
+      }
+    }
+    jest.mocked(openapi.request.get).mockResolvedValue({ data });
+    await getStockSessionsResource().load('warmup');
+    const setInspecting = jest.fn();
+    const content = (enabled: boolean) => (
+      <StockChartInteractionContext.Provider value={{ enabled, setInspecting }}>
+        <MarketSessionsSheet active />
+      </StockChartInteractionContext.Provider>
     );
-  const inspectedTime = new Intl.DateTimeFormat('en', {
-    timeZone: 'Etc/UTC',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format((data.range_start_at + 12 * 3600) * 1000);
-  act(start);
-  expect(sheet.getByText(inspectedTime)).toBeTruthy();
-  expect(setInspecting).toHaveBeenLastCalledWith(true);
-  act(() =>
-    fireGestureHandler(gesture, [
-      { state: State.BEGAN },
-      { state: State.ACTIVE },
-      { state: State.END },
-    ]),
-  );
-  expect(sheet.queryByText(inspectedTime)).toBeNull();
-  expect(setInspecting).toHaveBeenLastCalledWith(false);
-  act(start);
-  sheet.rerender(content(false));
-  expect(sheet.queryByText(inspectedTime)).toBeNull();
-  expect(setInspecting).toHaveBeenLastCalledWith(false);
-  sheet.unmount();
-});
+    const sheet = render(content(true), { wrapper });
+    await act(async () => {});
+    const bar = sheet
+      .UNSAFE_getAllByType(View)
+      .find(node => node.props.onLayout && node.props.style?.height === 4)!;
+    fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 300 } } });
+    const gesture = sheet.UNSAFE_getByType(GestureDetector).props
+      .gesture as ReturnType<typeof Gesture.Pan>;
+    const touch = { id: 0, x: 199, y: 17, absoluteX: 215, absoluteY: 100 };
+    const start = () =>
+      gesture.handlers.onTouchesDown!(
+        {
+          handlerTag: gesture.handlerTag,
+          numberOfTouches: 1,
+          state: State.BEGAN,
+          eventType: 1, // Native TOUCHES_DOWN event.
+          changedTouches: [touch],
+          allTouches: [touch],
+        },
+        {
+          begin: jest.fn(),
+          activate: jest.fn(),
+          end: jest.fn(),
+          fail: jest.fn(),
+        },
+      );
+    const time = new Intl.DateTimeFormat('en', {
+      timeZone: 'Etc/UTC',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const tickLabels = [5, 9, 17, 22.5].map(hour =>
+      time.format((data.range_start_at + 86400 + hour * 3600) * 1000),
+    );
+    const readAxis = () =>
+      tickLabels.map(label => ({
+        label: sheet.getByText(label).props.children,
+        left: StyleSheet.flatten(sheet.getByText(label).props.style).left,
+      }));
+    const initialAxis = readAxis();
+    const inspectedTime = time.format((data.range_start_at + 12 * 3600) * 1000);
+    act(start);
+    expect(sheet.getByText(inspectedTime)).toBeTruthy();
+    expect(setInspecting).toHaveBeenLastCalledWith(true);
+    for (const day of [0, 1, 2, 5, 6]) {
+      for (const ratio of [0.25, 0.75]) {
+        const x = 49 + ratio * 300,
+          y = day * 34 + 17;
+        act(() =>
+          gesture.handlers.onUpdate!({
+            handlerTag: gesture.handlerTag,
+            state: State.ACTIVE,
+            numberOfPointers: 1,
+            pointerType: PointerType.TOUCH,
+            x,
+            y,
+            absoluteX: x,
+            absoluteY: y,
+            translationX: x - touch.x,
+            translationY: y - touch.y,
+            velocityX: 0,
+            velocityY: 0,
+          }),
+        );
+        expect(readAxis()).toEqual(initialAxis);
+        expect(
+          sheet.getByText(
+            time.format((data.range_start_at + (day + ratio) * 86400) * 1000),
+          ),
+        ).toBeTruthy();
+      }
+    }
+    act(() =>
+      fireGestureHandler(gesture, [
+        { state: State.BEGAN },
+        { state: State.ACTIVE },
+        { state: State.END },
+      ]),
+    );
+    expect(sheet.queryByText(inspectedTime)).toBeNull();
+    expect(setInspecting).toHaveBeenLastCalledWith(false);
+    expect(readAxis()).toEqual(initialAxis);
+    act(start);
+    sheet.rerender(content(false));
+    expect(sheet.queryByText(inspectedTime)).toBeNull();
+    expect(setInspecting).toHaveBeenLastCalledWith(false);
+    sheet.unmount();
+  },
+);
