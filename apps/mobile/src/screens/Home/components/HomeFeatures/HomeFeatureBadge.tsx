@@ -4,7 +4,6 @@ import IconGift from '@/assets2024/icons/home/IconGift.svg';
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
 import { useGasAccountGiftEligibility } from '@/hooks/useGasAccountEligibility';
-import { GasAccountBadge } from '@/screens/GasAccount/components/GasAccountBadge';
 import { useApprovalAlertTotal } from '../../hooks/approvals';
 import { useHomePendingTxCount } from '../../hooks/history';
 import { BadgeText } from '../BadgeText';
@@ -30,11 +29,7 @@ function ApprovalBadge() {
 function GasAccountFeatureBadge() {
   const isGiftEligible = useGasAccountGiftEligibility();
 
-  return isGiftEligible ? (
-    <IconGift width={24} height={24} />
-  ) : (
-    <GasAccountBadge />
-  );
+  return isGiftEligible ? <IconGift width={24} height={24} /> : null;
 }
 
 /**
