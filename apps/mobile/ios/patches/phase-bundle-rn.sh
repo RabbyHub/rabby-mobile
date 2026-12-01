@@ -5,7 +5,7 @@ set -e
 script_dir="$( cd "$( dirname "$0"  )" && pwd  )"
 project_dir=$(dirname $(dirname $script_dir))
 
-# Produce mode (used by deploy-ios-adhoc.sh): redirect the bundle output before
+# Produce mode (used by the packaged release lane): redirect the bundle output before
 # any build-info write so the whole phase can run outside Xcode.
 if [ -n "${RABBY_MOBILE_PREBUNDLE_OUT:-}" ]; then
   # RN's bundle script writes through CONFIGURATION_BUILD_DIR/TARGET_BUILD_DIR;
@@ -94,12 +94,12 @@ if [[ "$APP_ENV" == "hashing" ]] && [[ "$RABBY_MOBILE_CODE" == "RABBY_MOBILE_COD
 fi
 if [[ "$CONFIGURATION" == "Release" ]] && [[ "$RABBY_MOBILE_CODE" == "RABBY_MOBILE_CODE_DEV" ]] && [[ "$APP_ENV" != "hashing" ]]; then
   echo "[RabbyMobileBuild] Release build is using fallback RABBY_MOBILE_CODE_DEV."
-  echo "[RabbyMobileBuild] Run deploy-ios-appstore.sh once or generate ios/RabbyMobile/AppConfig.Release.local.xcconfig with the production RABBY_MOBILE_CODE before packaging."
+  echo "[RabbyMobileBuild] Generate ios/RabbyMobile/AppConfig.Release.local.xcconfig with the production RABBY_MOBILE_CODE before packaging."
   exit 1;
 fi
 if [[ "$CONFIGURATION" == "Regression" ]] && [[ "$RABBY_MOBILE_CODE" == "RABBY_MOBILE_CODE_DEV" ]] && [[ "$APP_ENV" != "hashing" ]]; then
   echo "[RabbyMobileBuild] Regression build is using fallback RABBY_MOBILE_CODE_DEV."
-  echo "[RabbyMobileBuild] Run deploy-ios-adhoc.sh once or generate ios/RabbyMobile/AppConfig.Regression.local.xcconfig with the shared regression RABBY_MOBILE_CODE before packaging."
+  echo "[RabbyMobileBuild] Generate ios/RabbyMobile/AppConfig.Regression.local.xcconfig with the shared regression RABBY_MOBILE_CODE before packaging."
   exit 1;
 fi
 echo "[RabbyMobileBuild] buildchannel is $buildchannel"
