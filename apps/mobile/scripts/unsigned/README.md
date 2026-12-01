@@ -22,10 +22,13 @@ Output goes to `dist/unsigned/<channel>/` (ignored by git):
 
 ## Determinism rules
 
-1. **Toolchain must match** between builders: Xcode version+build, the NDK and
-   build-tools versions the project pins, Node, Ruby/CocoaPods, Gradle wrapper.
-   Install paths, host patch versions and the inventory of other installed SDK
-   components do not affect the artifact (verified by an identical AAB).
+1. **Artifact hashes must match** between builders: the contract list,
+   normalization list and artifact/tree hashes are hard failures. The toolchain
+   fingerprint (Xcode version+build, NDK/build-tools, Node, Ruby/CocoaPods,
+   Gradle wrapper) is recorded for diagnosis; `compare.mjs` reports toolchain
+   differences as warnings when the artifact hashes agree. Builders should
+   still use the project-pinned toolchain; install paths, host patch versions
+   and other installed SDKs are diagnostic only.
 2. **Canonical build environment**: ambient `RABBY_MOBILE_*` variables are
    dropped except the business inputs (`RABBY_MOBILE_CODE`, `_KR_PWD`,
    `_SAFE_API_KEY`, `_WALLETCONNECT_PROJECT_ID`, `_FE_SERVICE_URL`), and
@@ -71,8 +74,9 @@ Output goes to `dist/unsigned/<channel>/` (ignored by git):
 node scripts/unsigned/compare.mjs a/attest.json b/attest.json
 ```
 
-Exit code 0 only when the compared toolchain fields, the contract list and the
-hashes agree; host-only differences are reported as notes.
+Exit code 0 when the contract list and artifact/tree hashes agree. Toolchain
+differences are reported as warnings, and host-only differences (paths, Ruby,
+other installed SDKs) as notes; neither fails the comparison by itself.
 
 ## Publishing
 

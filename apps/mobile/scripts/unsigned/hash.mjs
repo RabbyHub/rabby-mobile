@@ -384,7 +384,7 @@ ${
     : '- none (raw artifact bytes)'
 }
 
-## Toolchain (must match exactly between builders)
+## Toolchain (diagnostic; differences are warnings when artifact hashes match)
 
 ${Object.entries(attest.toolchain)
   .map(
