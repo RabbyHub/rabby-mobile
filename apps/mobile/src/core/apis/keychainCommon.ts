@@ -1851,6 +1851,7 @@ export function createBusinessKeychainApi({
 
   async function requestGenericPassword<T extends RequestGenericPurpose>({
     purpose = RequestGenericPurpose.VERIFY as T,
+    onCredentialRead,
     onPlainPassword,
     androidAuthPromptPolicy = DEFAULT_ANDROID_AUTH_PROMPT_POLICY,
     androidAllowKeyStoreRecovery = false,
@@ -1863,6 +1864,8 @@ export function createBusinessKeychainApi({
     androidRequireBiometricProof = false,
   }: {
     purpose?: T;
+    /** The native read and any required system prompt succeeded. */
+    onCredentialRead?: () => void;
     onPlainPassword?: (
       password: string,
       credentials: KeychainCompatibleUserCredentials,
@@ -1931,6 +1934,7 @@ export function createBusinessKeychainApi({
       if (keychainObject.password) {
         const encryptedPassword = keychainObject.password;
         delete keychainObject.password;
+        onCredentialRead?.();
 
         traceAndroidKeychainPerf('decrypt_password_payload_start', {
           elapsedMs: Date.now() - startedAt,

@@ -204,9 +204,12 @@ export async function ensureWalletUnlocked() {
     await apisKeychain.requestGenericPassword({
       purpose: RequestGenericPurpose.DECRYPT_PWD,
       walletUnlockDiagnosticsAttemptId: diagnosticsAttemptId,
+      onCredentialRead: () => {
+        if (pendingWalletUnlock?.id === unlockRequestId) {
+          unlockingToastRef.hide = toastUnlocking();
+        }
+      },
       onPlainPassword: async password => {
-        unlockingToastRef.hide = toastUnlocking();
-
         try {
           markWalletUnlockDiagnosticStage(
             diagnosticsAttemptId,
