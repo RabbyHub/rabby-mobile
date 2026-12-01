@@ -100,7 +100,6 @@ const preference = {
   isRemovedTokensReadySnapshot: 'reactive',
   getTokenDisplayModeSnapshot: 'startup-critical',
   getUserTokenSettingsSnapshot: 'startup-critical',
-  getWatchlistSkipSnapshot: 'startup-critical',
 } satisfies SnapshotPolicies<typeof import('./preference')>;
 
 const transactionHistory = {

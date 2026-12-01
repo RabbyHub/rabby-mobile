@@ -3,73 +3,46 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FlatListProps } from 'react-native';
-import {
-  Platform,
-  FlatList as RNFlatList,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolate,
   interpolate,
   runOnUI,
-  scrollTo,
-  useAnimatedProps,
   useAnimatedReaction,
-  useAnimatedRef,
-  useAnimatedScrollHandler,
   useAnimatedStyle,
-  useDerivedValue,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { RcNextSearchCC } from '@/assets/icons/common';
 import { ReactIconHome } from '@/assets2024/icons/browser';
-import RcIconDelete from '@/assets2024/icons/common/delete-cc.svg';
 import { IS_ANDROID } from '@/core/native/utils';
-import type { DappInfo } from '@/core/services/dappService';
 import { useValueFromSharedValue } from '@/hooks/reanimated';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { BrowserSiteCard } from '@/screens/Browser/components/BrowserSiteCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   getHomeFloorTravel,
   getPullThreshold,
-  SCROLLABLE_DECELERATION_RATE_MAPPER,
   SCROLLABLE_STATUS,
   homeDrawerAnimateMutable,
   getScrollContainerPb,
   impactOnFloorSwitch,
 } from '../../hooks/useHomeDrawerAnimate';
 import { triggerImpact } from '@/utils/common';
-import RcIconEmpty from '@/assets/icons/dapp/dapp-favorite-empty.svg';
-import RcIconEmptyDark from '@/assets/icons/dapp/dapp-favorite-empty-dark.svg';
-import { Button } from '@/components2024/Button';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
-import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
-import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { Text } from '@/components/Typography';
-import MarketScreen from '@/screens/Market';
-import {
-  HomeDappDrawerContent,
-  type HomeDappDrawerContentHandle,
-} from './HomeDappDrawerContent';
+import { type HomeDappDrawerContentHandle } from './HomeDappDrawerContent';
 import {
   DAPP_DRAWER_TABS_BUTTON_WIDTH,
   DappDrawerTabsButton,
 } from './DappDrawerTabsButton';
+import { HomeDappDrawerContent } from './HomeDappDrawerContent';
 import {
   HOME_GESTURE_AXIS,
   beginHomeGesture,
   resolveHomeGestureAxis,
 } from '@/screens/Home/gesture/homeGestureAuthority';
-
-const AnimatedFlatList =
-  Animated.createAnimatedComponent<FlatListProps<DappInfo>>(RNFlatList);
 
 const DRAWER_GESTURE_ACTIVE_OFFSET_Y = 8;
 const DRAWER_GESTURE_FAIL_OFFSET_X = 12;
@@ -120,7 +93,7 @@ function hasPulledDrawerBack(screenHeight: number) {
 export const HomeDappDrawer: React.FC<{
   onScrollBack?: WorkletFunction;
 }> = ({ onScrollBack }) => {
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colors2024 } = useTheme2024({
     getStyle,
   });
   const { t } = useTranslation();

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { Keyboard, TouchableOpacity, View } from 'react-native';
 
 import { createGetStyles2024 } from '@/utils/styles';
@@ -24,8 +24,6 @@ function SearchScreen(): JSX.Element {
   const debouncedSearchValue = useDebounce(searchState, { wait: 600 });
 
   const { t } = useTranslation();
-
-  const inputRef = useRef<any>(null);
 
   const insets = useSafeAreaInsets();
 
@@ -98,7 +96,6 @@ function SearchScreen(): JSX.Element {
           onSubmitEditing={() => {
             handleSearch(searchState);
           }}
-          ref={inputRef}
         />
       </View>
       <View style={styles.safeView}>
