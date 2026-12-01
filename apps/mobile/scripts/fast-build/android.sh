@@ -312,6 +312,9 @@ resign_apk() {
   fi
 
   echo "Signing APK..."
+  # v4 off: a v4-signed APK is installed as run-from-apk (no dexopt), which
+  # makes the re-signed fast-build APK start much slower than a Gradle-signed
+  # one. v2/v3 are enough for sideloading.
   $apksigner_path sign \
     --key-pass pass:$RABBY_MOBILE_ANDROID_KEY_PASSWORD \
     --ks-pass pass:$RABBY_MOBILE_ANDROID_STORE_PASSWORD \
@@ -319,7 +322,7 @@ resign_apk() {
     --ks $tmp_key_store_file \
     --v2-signing-enabled true \
     --v3-signing-enabled true \
-    --v4-signing-enabled true \
+    --v4-signing-enabled false \
     --out $output_apk \
     $aligned_apk
 
