@@ -124,39 +124,28 @@ export const PerpsFooter: React.FC<{
       </View>
     );
   }
+  if (!hasPermission) {
+    return null;
+  }
   return (
     <View style={footerStyle}>
       <View style={styles.btnGroup}>
         <View style={styles.btnContainer}>
           <Button
-            type={hasPermission ? 'primary' : 'plain'}
-            disabled={!hasPermission}
+            type="primary"
             titleStyle={titleStyle}
             height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-            buttonStyle={
-              hasPermission
-                ? {
-                    backgroundColor: colors2024['green-default'],
-                  }
-                : undefined
-            }
+            buttonStyle={{ backgroundColor: colors2024['green-default'] }}
             title={t('page.perpsDetail.action.long')}
             onPress={onLongPress}
           />
         </View>
         <View style={styles.btnContainer}>
           <Button
-            type={hasPermission ? 'primary' : 'plain'}
-            disabled={!hasPermission}
+            type="primary"
             titleStyle={titleStyle}
             height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-            buttonStyle={
-              hasPermission
-                ? {
-                    backgroundColor: colors2024['red-default'],
-                  }
-                : undefined
-            }
+            buttonStyle={{ backgroundColor: colors2024['red-default'] }}
             title={t('page.perpsDetail.action.short')}
             onPress={onShortPress}
           />
