@@ -1215,6 +1215,7 @@
       },
       "biometrics": {
         "usePassword": "已切换为使用密码解锁。",
+        "keyInvalidated": "设备的生物识别信息有变化，请用密码解锁后重新开启",
         "failedAndTipTitle": "解锁失败",
         "enableBiometricAlert": {
           "yes": "是",

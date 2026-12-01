@@ -1159,6 +1159,7 @@
       },
       "biometrics": {
         "usePassword": "已切換為使用密碼解鎖。",
+        "keyInvalidated": "裝置的生物辨識資訊有變更，請用密碼解鎖後重新開啟",
         "failedAndTipTitle": "解鎖失敗",
         "enableBiometricAlert": {
           "no": "取消",
