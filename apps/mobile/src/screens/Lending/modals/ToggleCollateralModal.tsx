@@ -53,6 +53,7 @@ import {
   RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { useCollateralWaring } from '../hooks/useCollateralWaring';
 import { Text } from '@/components/Typography';
 
@@ -318,6 +319,7 @@ function ToggleCollateralContent({}: {}) {
               txs,
               ga: {
                 customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                preExecScope: PRE_EXEC_SCOPE.Lending,
                 customActionTitleType:
                   currentToggleReserve?.usageAsCollateralEnabledOnUser
                     ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
@@ -352,6 +354,7 @@ function ToggleCollateralContent({}: {}) {
                   $ctx: {
                     ga: {
                       customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      preExecScope: PRE_EXEC_SCOPE.Lending,
                       customActionTitleType:
                         currentToggleReserve?.usageAsCollateralEnabledOnUser
                           ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL

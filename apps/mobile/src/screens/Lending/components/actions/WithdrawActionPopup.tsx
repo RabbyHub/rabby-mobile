@@ -76,6 +76,7 @@ import {
   BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import {
   getNativeWithdrawApprovalAmount,
   getNativeWithdrawRequiredAllowance,
@@ -455,6 +456,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
               txs: activeTxs,
               ga: {
                 customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                preExecScope: PRE_EXEC_SCOPE.Lending,
                 customActionTitleType:
                   CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
               },
@@ -483,6 +485,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
                   $ctx: {
                     ga: {
                       customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      preExecScope: PRE_EXEC_SCOPE.Lending,
                       customActionTitleType:
                         CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
                     },

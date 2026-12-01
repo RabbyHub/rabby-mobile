@@ -63,6 +63,7 @@ import {
   useSendRecipientState,
   type SendRecipientDerivedState,
 } from '@/screens/Send/hooks/useSendRecipientState';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 
 export const enum SendNFTEvents {
   'ON_PRESS_DISMISS' = 'ON_PRESS_DISMISS',
@@ -583,6 +584,9 @@ export function useSendNFTForm({
                 ga: {
                   category: 'Send',
                   source: 'sendToken',
+                  // `source` says sendToken here, keep NFT sends in their own
+                  // pre-exec scope.
+                  preExecScope: PRE_EXEC_SCOPE.SendNFT,
                   toAddress,
                   trigger: 'sendToken',
                 },

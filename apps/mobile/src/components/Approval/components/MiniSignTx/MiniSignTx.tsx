@@ -62,6 +62,7 @@ import { apiCustomRPC, apiProvider } from '@/core/apis';
 import { toast as toast2024 } from '@/components2024/Toast';
 import { useGasAccountSnapshotActivation } from '@/screens/GasAccount/hooks';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import type { MiniApprovalTaskType } from '@/hooks/useMiniApprovalTask';
 import {
   releaseOneKeyMiniSign,
@@ -103,6 +104,7 @@ const rawAmountToBn = (
 
 export const MiniSignTx = ({
   txs,
+  ga,
   onReject,
   onResolve,
   onVisibleChange,
@@ -988,6 +990,7 @@ export const MiniSignTx = ({
                   normalizeTxParams(txs[0]).nonce || recommendNonce,
                 address: currentAccount?.address,
                 chainId: tx.chainId,
+                scope: resolvePreExecScope(ga),
               })),
               ...tempTxs.slice(0, index),
             ],

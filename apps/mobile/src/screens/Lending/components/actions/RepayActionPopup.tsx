@@ -76,6 +76,7 @@ import {
   RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { naviPush } from '@/utils/navigation';
 import { isUserCancelledError } from '../../utils/error';
 
@@ -490,6 +491,7 @@ const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
               txs: txsForMiniApproval,
               ga: {
                 customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                preExecScope: PRE_EXEC_SCOPE.Lending,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY,
               },
             });
@@ -517,6 +519,7 @@ const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
                   $ctx: {
                     ga: {
                       customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      preExecScope: PRE_EXEC_SCOPE.Lending,
                       customActionTitleType:
                         CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY,
                     },

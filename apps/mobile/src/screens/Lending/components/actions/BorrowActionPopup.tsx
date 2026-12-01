@@ -69,6 +69,7 @@ import {
   BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { assetCanBeBorrowedByUser } from '../../utils/borrow';
 
 export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
@@ -238,6 +239,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
               txs,
               ga: {
                 customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                preExecScope: PRE_EXEC_SCOPE.Lending,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
               },
             });
@@ -265,6 +267,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
                   $ctx: {
                     ga: {
                       customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      preExecScope: PRE_EXEC_SCOPE.Lending,
                       customActionTitleType:
                         CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
                     },
