@@ -19,9 +19,9 @@ export const HOME_FEATURE_MOVE_DURATION = 300;
 export const HOME_FEATURE_AUTO_MOVE_DURATION = 450;
 
 /**
- * How much the card under a long press grows as edit mode starts, until the
- * finger is up. The cards are 12 apart, so at this scale, overshoot included,
- * a lifted card stays clear of its neighbours.
+ * How much the card under a long press grows while it is held. Edit mode
+ * starts once the finger is up. The cards are 12 apart, so at this scale,
+ * overshoot included, a lifted card stays clear of its neighbours.
  */
 export const HOME_FEATURE_LIFT_SCALE = 1.06;
 

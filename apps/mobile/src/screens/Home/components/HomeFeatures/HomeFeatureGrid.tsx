@@ -94,7 +94,8 @@ type SlotProps = {
   place: HomeFeaturePlace;
   editing: boolean;
   onPress: (key: MultiHomeFeatTitle) => void;
-  onLongPress: (key: MultiHomeFeatTitle) => void;
+  onLongPress: () => void;
+  onLongPressEnd: (key: MultiHomeFeatTitle, released: boolean) => void;
   /** Returns whether the card moved; see `homeFeatureLayoutApi.move`. */
   onMove: (key: MultiHomeFeatTitle) => boolean;
 };
@@ -116,6 +117,7 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
   editing,
   onPress,
   onLongPress,
+  onLongPressEnd,
   onMove,
 }: SlotProps) {
   const targetX = (index % COLUMNS) * columnStep;
@@ -149,9 +151,12 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
     leaveOffset.value = 0;
   }, [item.key, leaveOffset, onMove]);
 
-  const handleLongPress = useCallback(() => {
-    onLongPress(item.key);
-  }, [item.key, onLongPress]);
+  const handleLongPressEnd = useCallback(
+    (released: boolean) => {
+      onLongPressEnd(item.key, released);
+    },
+    [item.key, onLongPressEnd],
+  );
 
   const handleMove = useCallback(() => {
     if (isLeavingRef.current) {
@@ -207,7 +212,8 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
         movable={isHomeFeatureMovable(item.key)}
         moveDirection={place === 'home' ? 'down' : 'up'}
         onPress={onPress}
-        onLongPress={handleLongPress}
+        onLongPress={onLongPress}
+        onLongPressEnd={handleLongPressEnd}
         onMove={handleMove}
       />
     </Animated.View>
@@ -274,13 +280,27 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
     () => items.findIndex(item => isHomeFeatureMovable(item.key)),
     [items],
   );
-  const handleLongPress = useCallback(
-    (key: MultiHomeFeatTitle) => {
+  // A long press comes in two steps. When it fires, the card is lifted and
+  // that is felt. Edit mode itself, with its outlines and its footer, only
+  // shows once the press is over and the card is let down.
+  const handleLongPress = useCallback(() => {
+    if (!homeFeatureLayoutApi.isEditing()) {
+      triggerImpact();
+    }
+  }, []);
+  const handleLongPressEnd = useCallback(
+    (key: MultiHomeFeatTitle, released: boolean) => {
       if (homeFeatureLayoutApi.isEditing()) {
         return;
       }
-      triggerImpact();
       homeFeatureLayoutApi.startEditing();
+
+      // The Home may then scroll by itself. Not when the press ended by the
+      // finger moving on: the user is scrolling the list themselves. Nor on
+      // the second floor, whose list is not the one these requests reach.
+      if (!released || place !== 'home') {
+        return;
+      }
 
       // A pinned card cannot be edited itself, and the cards that can may be
       // further down the Home. Bring the first of them up under the header,
@@ -297,7 +317,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
         }
       })();
     },
-    [gridRef, firstMovableIndex],
+    [gridRef, firstMovableIndex, place],
   );
 
   const handleMove = useCallback(
@@ -321,6 +341,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
           editing={editing}
           onPress={handlePress}
           onLongPress={handleLongPress}
+          onLongPressEnd={handleLongPressEnd}
           onMove={handleMove}
         />
       ))}
