@@ -68,9 +68,7 @@
     "sign-only:test": "node --test ./scripts/sign-only/publish.test.mjs",
     "unsigned:android": "bash ./scripts/unsigned/build-android.sh",
     "unsigned:android:apk": "bash ./scripts/unsigned/build-android.sh --kind apk",
-    "unsigned:ios": "bash ./scripts/unsigned/build-unsigned-ios.sh",
-    "unsigned:sentry": "node ./scripts/unsigned/upload-sentry.mjs",
-    "unsigned:sign-android": "bash ./scripts/unsigned/sign-android.sh"
+    "unsigned:ios": "bash ./scripts/unsigned/build-unsigned-ios.sh"
   },
   "resolutions": {
     "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm:5.2.8#../../.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch",

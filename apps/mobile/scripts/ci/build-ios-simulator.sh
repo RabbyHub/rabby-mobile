@@ -58,8 +58,8 @@ ensure_mobile_node_runtime
 
 # These are mandatory, not overridable defaults. This lane has no signing or
 # distribution side effects even on a machine used for release builds.
-export REALLY_UPLOAD=false SKIP_NOTIFY_LARK=true SENTRY_DISABLE_AUTO_UPLOAD=true
-export RABBY_MOBILE_LARK_DRIVE_UPLOAD=false RABBY_MOBILE_TURBO_REMOTE_SYNC=false
+export REALLY_UPLOAD=false SENTRY_DISABLE_AUTO_UPLOAD=true
+export RABBY_MOBILE_TURBO_REMOTE_SYNC=false
 export RABBY_MOBILE_BUILD_ENV=regression APP_ENV=regression buildchannel=selfhost-reg
 export CONFIGURATION=Regression
 # Public, non-production test constants. Never inherit release credentials in

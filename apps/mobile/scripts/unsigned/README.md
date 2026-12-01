@@ -80,25 +80,11 @@ other installed SDKs) as notes; neither fails the comparison by itself.
 
 ## Publishing
 
-- **Signing (Android)**: `bash scripts/unsigned/sign-android.sh <unsigned.aab>
---attest <attest.json> [--peer-attest <other.json>] [--out <signed.aab>]`.
-  It re-hashes the artifact against the attestation, optionally runs the
-  two-builder comparison, signs with `jarsigner` using the usual
-  `RABBY_MOBILE_ANDROID_*` credentials and writes `<signed>.signed.json`
-  binding the unsigned hash to the signed hash.
-  Keystore resolution matches the Gradle release config and the fast-build
-  rewrite: `RABBY_MOBILE_ANDROID_STORE_FILE` (path; a relative name is looked
-  up in `android/app`, then the project root) is preferred, and the CI secret
-  form `RABBY_MOBILE_ANDROID_KEY_STORE` (base64, decoded to a private temp
-  file) is the fallback. Passwords and alias stay
-  `RABBY_MOBILE_ANDROID_STORE_PASSWORD` / `_KEY_PASSWORD` / `_KEY_ALIAS`, and
-  the store is opened with `keytool` before the artifact is touched.
-- **Signing (iOS)**: reuse the existing export flow (`deploy-ios-adhoc.sh` /
-  fastlane `appstore`) from the unsigned archive; credentials stay in the
-  environment.
-- **Sentry**: `node scripts/unsigned/upload-sentry.mjs --platform android
---bundle … --sourcemap … --release … --dist …` (or `--platform ios
---archive …`), using the same `SENTRY_AUTH_TOKEN` /
-  `android/sentry.properties` as the old pipeline. The build itself never
-  uploads, so the cross-machine check stays credential-free and the uploaded
-  symbols belong to the exact bundle inside the signed artifact.
+Signing, upload and notification are owned by the private packaging
+repository. The public repository stops at the unsigned artifact (plus its
+attestation): it never signs, uploads to S3/Sentry or posts to Lark.
+
+- **Android**: `build-android.sh` writes `app-release-unsigned.aab` / `.apk`
+  plus the hash attestation; `compare.mjs` compares two builders.
+- **iOS**: `build-unsigned-ios.sh` writes `RabbyMobile.xcarchive` (plus a
+  `.zip`); the private pipeline signs it with fastlane match and exports the IPA.
