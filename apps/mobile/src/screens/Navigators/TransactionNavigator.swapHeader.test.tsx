@@ -40,8 +40,17 @@ jest.mock('react-native-gesture-handler', () => ({}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
 }));
+// The header now decides whether it is the top-most route from the navigator
+// state (QA 1483). `useIsFocused()` still flips only after the transition, so
+// this mock keeps focus "true" while the top-route key is controlled per test.
+const mockNavigationState = { topRouteKey: '' };
 jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => true,
+  useNavigationState: (selector: Function) =>
+    selector({
+      index: 0,
+      routes: [{ key: mockNavigationState.topRouteKey }],
+    }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -213,6 +222,7 @@ function getInitialHeader(
     name,
     params: activeTab ? { activeTab } : undefined,
   };
+  mockNavigationState.topRouteKey = route.key;
   const options =
     typeof descriptor!.options === 'function'
       ? descriptor!.options({ route, navigation })
@@ -264,6 +274,24 @@ describe('SwapBridge initial route header', () => {
       expect(screen.queryByTestId('swap-header-actions')).toBeNull();
       fireEvent.press(screen.getByText('Swap'));
       expect(navigation.setParams).toHaveBeenCalledWith({ activeTab: 'swap' });
+    },
+  );
+
+  // Swap-again can leave an older SwapBridge route mounted under a newer one.
+  // Only the top-most route may host the shared account/history cluster, and
+  // that must be decided from navigator state rather than the focus event
+  // (which only fires after the transition ends - QA 1483).
+  it.each([RootNames.SwapBridge, RootNames.MultiSwapBridge] as const)(
+    '%s hides the shared account/history cluster when a later route is on top',
+    name => {
+      const { element } = getInitialHeader(name);
+      mockNavigationState.topRouteKey = 'later-swap-again-route';
+      const screen = render(<>{element}</>);
+
+      expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
+      expect(screen.queryByTestId('header-account-switcher')).toBeNull();
+      expect(screen.queryByTestId('swap-header-actions')).toBeNull();
+      expect(screen.queryByTestId('bridge-header-actions')).toBeNull();
     },
   );
 });
