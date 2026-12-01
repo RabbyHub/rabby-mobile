@@ -15,6 +15,8 @@ if (!chatSecret) {
   throw new Error('RABBY_MOBILE_LARK_CHAT_SECRET is not set');
 }
 
+const ciCommitURL = process.env.BUILD_CI_COMMIT_URL || '';
+
 function loadLarkHelpers() {
   return require('./libs/lark');
 }
@@ -86,6 +88,10 @@ async function sendMessage({
             [
               { tag: 'text', text: `Git Commit: ` },
               { tag: 'a', href: gitCommitURL, text: gitCommitURL },
+            ],
+            ciCommitURL && [
+              { tag: 'text', text: `CI Commit: ` },
+              { tag: 'a', href: ciCommitURL, text: ciCommitURL },
             ],
             gitRefURL && [
               { tag: 'text', text: `Git Ref: ` },
@@ -160,6 +166,10 @@ async function sendMessage({
             [
               { tag: 'text', text: `Git Commit: ` },
               { tag: 'a', href: gitCommitURL, text: gitCommitURL },
+            ],
+            ciCommitURL && [
+              { tag: 'text', text: `CI Commit: ` },
+              { tag: 'a', href: ciCommitURL, text: ciCommitURL },
             ],
             gitRefURL && [
               { tag: 'text', text: `Git Ref: ` },
