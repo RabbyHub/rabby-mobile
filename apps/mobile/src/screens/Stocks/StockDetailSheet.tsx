@@ -93,40 +93,43 @@ export function StockDetailSheet({
         {detail.error && !detail.data && (
           <StockText onPress={detail.retry}>{t('page.stocks.retry')}</StockText>
         )}
-        {line.data ? (
-          <StockChart
-            inspectionKey={symbol + ':' + line.data.range}
-            points={points}
-            live={session === 'regular' && line.data.is_live}
-            range={line.data.range}
-            reference={
-              line.data.prev_close === null
-                ? undefined
-                : Number(line.data.prev_close)
-            }
-            domain={
-              line.data.session_open_at != null &&
-              line.data.session_close_at != null
-                ? [line.data.session_open_at, line.data.session_close_at]
-                : undefined
-            }
-          />
-        ) : (
-          <View
-            style={{
-              height: 248,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}>
-            {line.error ? (
-              <StockText onPress={line.retry}>
-                {t('page.stocks.retry')}
-              </StockText>
-            ) : (
-              <ActivityIndicator />
-            )}
-          </View>
-        )}
+        {/* Keep loading and measured chart content in the same layout slot. */}
+        <View style={{ height: 248 }}>
+          {line.data ? (
+            <StockChart
+              inspectionKey={symbol + ':' + line.data.range}
+              points={points}
+              live={session === 'regular' && line.data.is_live}
+              range={line.data.range}
+              reference={
+                line.data.prev_close === null
+                  ? undefined
+                  : Number(line.data.prev_close)
+              }
+              domain={
+                line.data.session_open_at != null &&
+                line.data.session_close_at != null
+                  ? [line.data.session_open_at, line.data.session_close_at]
+                  : undefined
+              }
+            />
+          ) : (
+            <View
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}>
+              {line.error ? (
+                <StockText onPress={line.retry}>
+                  {t('page.stocks.retry')}
+                </StockText>
+              ) : (
+                <ActivityIndicator />
+              )}
+            </View>
+          )}
+        </View>
         {line.data && line.error && (
           <StockText onPress={line.retry}>{t('page.stocks.retry')}</StockText>
         )}
