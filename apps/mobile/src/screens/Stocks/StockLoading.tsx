@@ -33,11 +33,7 @@ export function StockScreenLayout({
   const navigation = useNavigation();
   const { t } = useTranslation();
   return (
-    <View
-      style={[
-        styles.screen,
-        { paddingTop: insets.top, paddingBottom: insets.bottom },
-      ]}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -196,7 +192,7 @@ const getStyle = createGetStyles2024(({ colors2024: c, isLight }) => ({
     paddingRight: 10,
     gap: 4,
     borderRadius: 13,
-    backgroundColor: c['neutral-bg-1'],
+    backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -210,9 +206,11 @@ const getStyle = createGetStyles2024(({ colors2024: c, isLight }) => ({
     overflow: 'hidden',
   },
   rows: {
+    flex: 1,
     marginTop: 8,
     marginHorizontal: 12,
-    borderRadius: 14,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
     overflow: 'hidden',
     backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
   },

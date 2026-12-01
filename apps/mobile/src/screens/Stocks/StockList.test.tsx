@@ -22,6 +22,9 @@ jest.mock('react-i18next', () => {
   return { useTranslation: () => ({ t }) };
 });
 jest.mock('./visual', () => ({ StockText: require('react-native').Text }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
+}));
 jest.mock('react-native-pager-view', () => {
   const R = require('react');
   const { View } = require('react-native');
@@ -42,8 +45,19 @@ jest.mock('react-native-reanimated', () => {
   const R = require('react');
   return {
     __esModule: true,
-    default: { createAnimatedComponent: (component: unknown) => component },
+    default: {
+      createAnimatedComponent: (component: unknown) => component,
+      FlatList: require('react-native').FlatList,
+      View: require('react-native').View,
+    },
     cancelAnimation: jest.fn(),
+    useAnimatedStyle: (style: () => object) => style(),
+    useAnimatedScrollHandler:
+      (handlers: { onScroll: (event: object) => void }) =>
+      (event: { nativeEvent: object }) =>
+        handlers.onScroll(event.nativeEvent),
+    withDelay: (_delay: number, value: number) => value,
+    withTiming: (value: number) => value,
     runOnJS:
       (fn: (...args: unknown[]) => void) =>
       (...args: unknown[]) => {

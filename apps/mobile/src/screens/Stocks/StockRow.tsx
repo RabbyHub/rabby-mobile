@@ -147,7 +147,7 @@ export const StockRow = memo(function StockRow({
                 <StockText
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  size={12}
+                  size={13}
                   height={16}
                   weight="medium"
                   style={layout.extendedText}
