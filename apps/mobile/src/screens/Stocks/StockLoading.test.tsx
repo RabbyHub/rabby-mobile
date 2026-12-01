@@ -163,14 +163,15 @@ it('keeps the lazy fallback and loaded screen clear of changing system columns',
       [0, 0],
     ]) {
       page.rerender(withInset(left, right));
-      expect(
-        StyleSheet.flatten(page.UNSAFE_getAllByType(View)[0].props.style),
-      ).toMatchObject({
+      const style = StyleSheet.flatten(
+        page.UNSAFE_getAllByType(View)[0].props.style,
+      );
+      expect(style).toMatchObject({
         paddingTop: 54,
-        paddingBottom: 34,
         paddingLeft: left,
         paddingRight: right,
       });
+      expect(style.paddingBottom ?? 0).toBe(0);
     }
     page.unmount();
   }

@@ -9,7 +9,7 @@ export const stockListLayout = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  company: { flex: 1, minWidth: 80, gap: 4 },
+  company: { flex: 1, minWidth: 80, gap: 6 },
   market: {
     width: 232,
     flexShrink: 1,
@@ -28,7 +28,7 @@ export const stockListLayout = StyleSheet.create({
     gap: 8,
   },
   // Hug the wider value, then center both lines within that shared width.
-  price: { flexShrink: 1, minWidth: 0, alignItems: 'center', gap: 4 },
+  price: { flexShrink: 1, minWidth: 0, alignItems: 'center', gap: 6 },
   priceLine: {
     height: 22,
     alignSelf: 'stretch',

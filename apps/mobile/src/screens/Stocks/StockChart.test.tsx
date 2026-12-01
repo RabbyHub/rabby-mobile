@@ -161,6 +161,37 @@ it('retains inspection during vertical and diagonal moves, then restores scrolli
   expect(scrollEnabled()).toBe(true);
 });
 
+it('keeps the measured tooltip centered or against the plot edge as its width changes', () => {
+  setup({
+    points: [points[0], { ...points[0], x: 0.5 }, points[1]],
+  });
+  hold();
+  const tooltip = () => screen.getByTestId('stock-chart-tooltip');
+  const measureTooltip = (width: number) =>
+    fireEvent(tooltip(), 'layout', { nativeEvent: { layout: { width } } });
+  measureTooltip(84);
+  expect(tooltip()).toHaveStyle({ transform: [{ translateX: 0 }] });
+  const width = drawing().props.width;
+  fireEvent(plot(), 'responderMove', touch(width / 2));
+  expect(tooltip()).toHaveStyle({
+    transform: [{ translateX: width / 2 - 42 }],
+  });
+  fireEvent(plot(), 'responderMove', touch(width));
+  expect(tooltip()).toHaveStyle({ transform: [{ translateX: width - 84 }] });
+  measureTooltip(140);
+  expect(tooltip()).toHaveStyle({ transform: [{ translateX: width - 140 }] });
+  const frame = screen
+    .UNSAFE_getAllByType(View)
+    .find(view => view.props.onLayout)!;
+  fireEvent(frame, 'layout', { nativeEvent: { layout: { width: 160 } } });
+  const narrowWidth = drawing().props.width;
+  measureTooltip(narrowWidth);
+  expect(tooltip()).toHaveStyle({
+    maxWidth: narrowWidth,
+    transform: [{ translateX: 0 }],
+  });
+});
+
 it.each(['en-US', 'zh-CN'])(
   'uses 00–23 hours in inspection for %s',
   language => {

@@ -1,12 +1,14 @@
 import React, { useCallback, memo, useMemo, useState } from 'react';
-import { FlatList, View, type ViewToken } from 'react-native';
+import { View, type ViewToken } from 'react-native';
 import Animated from 'react-native-reanimated';
 import PagerView from 'react-native-pager-view';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNativePagerController } from '@/components2024/NativePager/useNativePagerController';
 import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import { StockTabs } from './StockTabs';
 import { StockRow } from './StockRow';
+import { useStockScrollIndicator } from './StockScrollIndicator';
 import { stockTabs } from './stockListData';
 import { StockText } from './visual';
 import type { QuoteStore } from './useStockMarketData';
@@ -34,6 +36,8 @@ const StockPage = memo(function StockPage({
 }: StockPageProps) {
   const { t } = useTranslation();
   const { colors2024: c, isLight } = useTheme2024();
+  const { bottom } = useSafeAreaInsets();
+  const { indicator, ...scrollProps } = useStockScrollIndicator(active, bottom);
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<Stock>[] }) => {
@@ -42,36 +46,48 @@ const StockPage = memo(function StockPage({
     [],
   );
   return (
-    <FlatList
-      data={rows}
-      keyExtractor={item => item.symbol}
-      initialNumToRender={10}
-      windowSize={3}
-      style={{
-        borderRadius: 14,
-        overflow: 'hidden',
-        backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
-      }}
-      getItemLayout={(_, index) => ({ length: 76, offset: 76 * index, index })}
-      onViewableItemsChanged={onViewableItemsChanged}
-      renderItem={({ item }) => (
-        <StockRow
-          item={item}
-          book={book}
-          asOf={asOf}
-          session={session}
-          listSession={listSession}
-          active={active && visible.has(item.symbol)}
-          visible={visible.has(item.symbol)}
-          onOpen={onOpen}
-        />
-      )}
-      ListEmptyComponent={
-        <StockText style={{ textAlign: 'center' }}>
-          {t('page.stocks.noData')}
-        </StockText>
-      }
-    />
+    <View style={{ flex: 1 }}>
+      <Animated.FlatList
+        {...scrollProps}
+        data={rows}
+        keyExtractor={item => item.symbol}
+        initialNumToRender={10}
+        windowSize={3}
+        style={{
+          borderTopLeftRadius: 14,
+          borderTopRightRadius: 14,
+          overflow: 'hidden',
+          backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
+        }}
+        contentContainerStyle={{ paddingBottom: bottom }}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        getItemLayout={(_, index) => ({
+          length: 76,
+          offset: 76 * index,
+          index,
+        })}
+        onViewableItemsChanged={onViewableItemsChanged}
+        renderItem={({ item }) => (
+          <StockRow
+            item={item}
+            book={book}
+            asOf={asOf}
+            session={session}
+            listSession={listSession}
+            active={active && visible.has(item.symbol)}
+            visible={visible.has(item.symbol)}
+            onOpen={onOpen}
+          />
+        )}
+        ListEmptyComponent={
+          <StockText style={{ textAlign: 'center' }}>
+            {t('page.stocks.noData')}
+          </StockText>
+        }
+      />
+      {indicator}
+    </View>
   );
 });
 export function StockList({

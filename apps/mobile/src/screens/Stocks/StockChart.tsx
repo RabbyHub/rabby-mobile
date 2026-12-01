@@ -121,6 +121,7 @@ export const StockChart = memo(function StockChart({
   const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 4 : 0));
   const height = mini ? 36 : 224;
   const [cursor, setCursor] = useState<number | null>(null);
+  const [tooltipWidth, setTooltipWidth] = useState(0);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inspecting = useRef(false);
   const touchX = useRef(0);
@@ -293,7 +294,11 @@ export const StockChart = memo(function StockChart({
                     ['below', down],
                   ].map(([id, stroke]) => (
                     <G key={id} clipPath={'url(#' + id + ')'}>
-                      <Path d={area} fill={stroke} opacity={0.14} />
+                      <Path
+                        d={area}
+                        fill={stroke}
+                        opacity={id === 'above' ? 0.14 : 0.1}
+                      />
                       <Path
                         d={path}
                         fill="none"
@@ -413,10 +418,25 @@ export const StockChart = memo(function StockChart({
           <View
             testID="stock-chart-tooltip"
             pointerEvents="none"
+            onLayout={event => setTooltipWidth(event.nativeEvent.layout.width)}
             style={{
               position: 'absolute',
               top: 0,
-              left: Math.max(0, Math.min(width - 126, selected.x - 63)),
+              left: 0,
+              maxWidth: width,
+              opacity: tooltipWidth ? 1 : 0,
+              // Translation keeps placement out of the bubble's width measurement.
+              transform: [
+                {
+                  translateX: Math.max(
+                    0,
+                    Math.min(
+                      width - tooltipWidth,
+                      selected.x - tooltipWidth / 2,
+                    ),
+                  ),
+                },
+              ],
               backgroundColor: c['market-tooltip'],
               padding: 6,
               borderRadius: 8,
@@ -437,6 +457,7 @@ export const StockChart = memo(function StockChart({
             flexDirection: 'row',
             justifyContent: 'space-between',
             marginTop: 8,
+            height: 16,
             width,
           }}>
           {labels.map((v, i) => (
@@ -444,6 +465,7 @@ export const StockChart = memo(function StockChart({
               key={i}
               size={12}
               height={16}
+              numberOfLines={1}
               color={c['neutral-secondary']}>
               {formatter?.format(v * 1000)}
             </StockText>
