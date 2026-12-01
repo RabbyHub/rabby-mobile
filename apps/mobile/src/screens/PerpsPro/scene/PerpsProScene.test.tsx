@@ -75,6 +75,8 @@ let mockManualTouchesDown:
   | ((event: unknown, stateManager: { fail: () => void }) => void)
   | null = null;
 let mockTradeHasPermission = true;
+let mockLiveVolume: string | undefined;
+let mockLocale = 'en';
 let mockTradeFocusedLeg: 'sl' | 'tp' | null = null;
 let mockOrderBookPriceIntent:
   | { type: 'attachedTpSlPrice'; leg: 'sl' | 'tp' }
@@ -206,22 +208,27 @@ jest.mock('./usePerpsProAndroidScenePresentation', () => ({
   }),
 }));
 
-jest.mock('@/screens/Perps/components/PerpsRegionAlert', () => {
+jest.mock('@/screens/PerpsShared/components/PerpsWarningAlert', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return {
-    PERPS_REGION_ALERT_HEADER_SPACING: 8,
-    PERPS_REGION_ALERT_HORIZONTAL_MARGIN: 16,
-    PerpsRegionAlert: (props: object) =>
+    PERPS_WARNING_ALERT_HEADER_SPACING: 8,
+    PERPS_WARNING_ALERT_HORIZONTAL_MARGIN: 16,
+    PerpsWarningAlert: (props: { warning: string }) =>
       ReactModule.createElement(View, {
         ...props,
-        testID: 'perps-region-alert',
+        testID:
+          props.warning === 'region'
+            ? 'perps-region-alert'
+            : 'perps-low-volume-alert',
       }),
   };
 });
 
 jest.mock('@/hooks/perps/subscriptions/useActiveAssetSubscription', () => ({
   useActiveAssetSubscription: () => ({
+    displayAssetCtx:
+      mockLiveVolume == null ? null : { dayNtlVlm: mockLiveVolume },
     activeAssetData: null,
     refreshActiveAssetData: jest.fn(async () => null),
   }),
@@ -402,7 +409,7 @@ jest.mock('@/utils/styles', () => ({
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string) => (mockLocale === 'en' ? key : `${mockLocale}:${key}`),
   }),
 }));
 
@@ -904,6 +911,8 @@ describe('PerpsProScene market loading states', () => {
       () => mockOrderBookSelectionOutcome,
     );
     mockTradeHasPermission = true;
+    mockLiveVolume = undefined;
+    mockLocale = 'en';
     mockTradeFocusedLeg = null;
     mockOrderBookPriceIntent = { type: 'tradePrice' };
     mockOrderBookSelectionOutcome = 'accepted';
@@ -2430,6 +2439,78 @@ describe('PerpsProScene market loading states', () => {
     expect(mockOrderBookRender).toHaveBeenCalledTimes(
       orderBookRendersBeforeOpen,
     );
+  });
+
+  it('shares the warning slot, prioritizes region, and remeasures a changed message', () => {
+    mockLiveVolume = '49999';
+    mockUsePerpsProScene.mockReturnValue(
+      createSceneState({
+        currentMarket: {
+          canonicalCoin: 'BTC',
+          marketKey: 'hyperliquid::BTC',
+          marketData: { maxLeverage: 40, onlyIsolated: false },
+          quoteAsset: 'USDC',
+        },
+      }),
+    );
+    const scene = (
+      <PerpsProScene
+        initialRegionAlertLayout={{
+          height: 42,
+          width: getDimensionsSnapshot('window').width - 32,
+        }}
+        isModeSwitching={false}
+        onSwitchToSimple={jest.fn()}
+      />
+    );
+    const view = render(scene);
+    const layout = (testID: string, height: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', {
+        nativeEvent: {
+          layout: {
+            height,
+            width: getDimensionsSnapshot('window').width - 32,
+            x: 16,
+            y: 0,
+          },
+        },
+      });
+    const slotHeight = () =>
+      StyleSheet.flatten(
+        screen.getByTestId('perps-pro-region-alert-slot').props.style,
+      ).height;
+
+    expect(screen.getByTestId('perps-low-volume-alert')).toBeOnTheScreen();
+    // The region measurement from Simple cannot position a different warning.
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-low-volume-alert', 60);
+    expect(slotHeight()).toBe(72);
+    expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
+    expect(screen.getByTestId('trade-form')).toBeOnTheScreen();
+
+    mockTradeHasPermission = false;
+    view.rerender(React.cloneElement(scene));
+    expect(screen.queryByTestId('perps-low-volume-alert')).toBeNull();
+    expect(screen.getByTestId('perps-region-alert')).toBeOnTheScreen();
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-region-alert', 42);
+    expect(slotHeight()).toBe(54);
+
+    mockLocale = 'zh-CN';
+    view.rerender(React.cloneElement(scene));
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-region-alert', 60);
+    expect(slotHeight()).toBe(72);
+
+    mockTradeHasPermission = true;
+    for (const volume of ['0', '50000', undefined]) {
+      mockLiveVolume = volume;
+      view.rerender(React.cloneElement(scene));
+      expect(screen.queryByTestId('perps-low-volume-alert')).toBeNull();
+      expect(screen.queryByTestId('perps-region-alert')).toBeNull();
+      expect(screen.queryByTestId('perps-pro-region-alert-slot')).toBeNull();
+      expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
+    }
   });
 
   it('places the measured region alert above the Market and outside Trade', () => {

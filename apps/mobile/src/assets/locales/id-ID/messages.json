@@ -2840,6 +2840,7 @@
       "leverageRangeMaxError": "Leverage maksimum adalah {{max}}x",
       "deleteAgentSuccess": "Agen berhasil dihapus",
       "regionNotSupport": "Membuka posisi tidak didukung di wilayah Anda",
+      "lowTradingVolume": "Volume perdagangan 24 jam yang rendah dapat meningkatkan slippage.",
       "leverageRangeMinError": "Leverage minimum adalah {{min}}x",
       "positions": "Posisi",
       "deleteAgentModal": "Anda telah mencapai jumlah maksimum agen. Apakah Anda ingin menghapus agen yang ada untuk membuat yang baru?",

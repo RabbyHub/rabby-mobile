@@ -3025,6 +3025,7 @@
       "more": "Más",
       "deleteAgentSuccess": "Agente eliminado con éxito",
       "regionNotSupport": "La apertura de posiciones no está disponible en tu región",
+      "lowTradingVolume": "Un volumen de negociación bajo en las últimas 24 h puede aumentar el deslizamiento.",
       "leverageRangeMinError": "El apalancamiento mínimo es de {{min}}x",
       "deleteAgentModal": "Ha alcanzado el número máximo de agentes. ¿Desea eliminar un agente existente para crear uno nuevo?",
       "leverageRangeMaxError": "El apalancamiento máximo es {{max}}x",
