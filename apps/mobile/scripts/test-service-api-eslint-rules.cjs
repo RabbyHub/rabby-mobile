@@ -5,6 +5,7 @@ const { Linter } = require('eslint');
 const typescriptParser = require('@typescript-eslint/parser');
 const noFloatingDeferredServiceApiCalls = require('../eslint-rules/no-floating-deferred-service-api-calls');
 const noPersistStoreDirectMutation = require('../eslint-rules/no-persist-store-direct-mutation');
+const noModuleScopeRegistrationBindings = require('../eslint-rules/no-module-scope-registration-bindings');
 
 const linter = new Linter();
 linter.defineRule(
@@ -14,6 +15,10 @@ linter.defineRule(
 linter.defineRule(
   'no-persist-store-direct-mutation',
   noPersistStoreDirectMutation,
+);
+linter.defineRule(
+  'no-module-scope-registration-bindings',
+  noModuleScopeRegistrationBindings,
 );
 linter.defineParser('@typescript-eslint/parser', typescriptParser);
 
@@ -208,3 +213,66 @@ invalidPersistStoreCases.forEach((source, index) => {
 });
 
 console.log('service API ESLint rule tests passed');
+
+
+const moduleScopeBindingConfig = {
+  parser: '@typescript-eslint/parser',
+  parserOptions: {
+    ecmaVersion: 2022,
+    sourceType: 'module',
+  },
+  rules: {
+    'no-module-scope-registration-bindings': 'error',
+  },
+};
+
+function verifyModuleScopeBinding(source) {
+  return linter.verify(source, moduleScopeBindingConfig, 'fixture.ts');
+}
+
+const validModuleScopeBindingCases = [
+  `
+    import { bindKeyringEventSync } from '@/core/serviceApi/keyring';
+    export function start() { return bindKeyringEventSync('lock', () => {}); }
+  `,
+  `
+    import { bindKeyringEventAfterRegistration } from '@/core/serviceApi/keyring';
+    bindKeyringEventAfterRegistration('removedAccount', () => {});
+  `,
+  `
+    import { bindKeyringEventSync } from './other-module';
+    bindKeyringEventSync('lock', () => {});
+  `,
+];
+
+const invalidModuleScopeBindingCases = [
+  `
+    import { bindKeyringEventSync } from '@/core/serviceApi/keyring';
+    bindKeyringEventSync('removedAccount', () => {});
+  `,
+  `
+    import { bindKeyringEventSync as bindSync } from '@/core/serviceApi/keyring';
+    bindSync('lock', () => {});
+  `,
+];
+
+validModuleScopeBindingCases.forEach((source, index) => {
+  assert.deepStrictEqual(
+    verifyModuleScopeBinding(source),
+    [],
+    `expected valid module-scope binding case ${index + 1} to pass`,
+  );
+});
+
+invalidModuleScopeBindingCases.forEach((source, index) => {
+  const messages = verifyModuleScopeBinding(source);
+  assert.strictEqual(
+    messages.length,
+    1,
+    `expected invalid module-scope binding case ${index + 1} to report once`,
+  );
+  assert.strictEqual(
+    messages[0].ruleId,
+    'no-module-scope-registration-bindings',
+  );
+});
