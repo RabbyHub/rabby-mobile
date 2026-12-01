@@ -6,19 +6,17 @@ import { createCustomNativeStackNavigator as createNativeStackNavigator } from '
 import { HomeNonTabNavigatorParamsList } from '@/navigation-type';
 import { useStackScreenConfig } from '@/hooks/navigation';
 import {
-  MemeScreen,
   SearchScreen,
   WatchlistScreen,
 } from '@/perfs/loadables/homeNonTabNavigatorScreens';
 import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 
 const HomeNonTabStack =
   createNativeStackNavigator<HomeNonTabNavigatorParamsList>();
 
 export default function HomeNonTabNavigator() {
-  const { colors, colors2024, isLight } = useTheme2024({ getStyle });
+  const { colors, colors2024 } = useTheme2024();
   const headerPresets = makeHeadersPresets({ colors, colors2024 });
   const { t } = useTranslation();
   const { mergeScreenOptions } = useStackScreenConfig();
@@ -60,34 +58,6 @@ export default function HomeNonTabNavigator() {
           },
         })}
       />
-      <HomeNonTabStack.Screen
-        name={RootNames.Meme}
-        component={withScreenPropsInjection(MemeScreen)}
-        options={mergeScreenOptions({
-          title: t('page.home.services.meme'),
-          ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerStyle: {
-            backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
-          },
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-        })}
-      />
     </HomeNonTabStack.Navigator>
   );
 }
-
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  headerTitleText: {
-    color: colors2024['neutral-title-1'],
-    fontWeight: '800',
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-  },
-}));

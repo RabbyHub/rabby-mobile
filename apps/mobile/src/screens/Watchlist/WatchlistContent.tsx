@@ -92,9 +92,6 @@ export function WatchlistContent() {
       if (prev === 'desc') {
         return 'asc';
       }
-      if (prev === 'asc') {
-        return 'default';
-      }
       return 'default';
     });
     setChangeSort('default');
@@ -114,9 +111,6 @@ export function WatchlistContent() {
       }
       if (prev === 'desc') {
         return 'asc';
-      }
-      if (prev === 'asc') {
-        return 'default';
       }
       return 'default';
     });
@@ -172,8 +166,6 @@ export function WatchlistContent() {
               onFdvSort={handleTokenSort}
               changeSort={changeSort}
               onChangeSort={handleChangeSort}
-              disableLeftSort
-              showFdvSort
             />
           </View>
         ) : null

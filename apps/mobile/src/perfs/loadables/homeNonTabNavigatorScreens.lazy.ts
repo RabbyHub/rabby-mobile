@@ -14,10 +14,3 @@ export const WatchlistScreen = registerAppScreen<
   loader: () => import('@/screens/Watchlist'),
   name: RootNames.Watchlist,
 });
-
-export const MemeScreen = registerAppScreen<
-  typeof import('@/screens/Meme').default
->({
-  loader: () => import('@/screens/Meme'),
-  name: RootNames.Meme,
-});

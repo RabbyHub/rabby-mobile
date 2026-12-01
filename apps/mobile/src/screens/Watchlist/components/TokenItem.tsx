@@ -30,7 +30,7 @@ import { NoOpen } from './NoOpen';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/WarningFill-cc.svg';
 import { useTranslation } from 'react-i18next';
 
-export const PercentChangeBadge = ({
+const PercentChangeBadge = ({
   percent,
   isClosed = false,
 }: {
@@ -101,16 +101,12 @@ const getPercentSize = (per: string) => {
 interface TokenListItemProps {
   item: TokenDetailWithPriceCurve;
   onPress: (item: TokenDetailWithPriceCurve) => void;
-  leftSlot?: React.ReactNode;
-  rightSlot?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
 const TokenListItemComponent = ({
   item,
   onPress,
-  leftSlot,
-  rightSlot,
   style,
 }: TokenListItemProps) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
@@ -133,8 +129,6 @@ const TokenListItemComponent = ({
     <TouchableOpacity
       style={[styles.tokenItem, style]}
       onPress={() => onPress(item)}>
-      {/* 左slot */}
-      {leftSlot && <View style={styles.leftSlot}>{leftSlot}</View>}
       <View style={styles.tokenLeftSection}>
         <View style={styles.tokenInfoContainer}>
           {/* Token Chain Logo */}
@@ -216,8 +210,6 @@ const TokenListItemComponent = ({
           )
         )}
       </View>
-      {/* 右slot */}
-      {rightSlot && <View style={styles.rightSlot}>{rightSlot}</View>}
     </TouchableOpacity>
   );
 };
@@ -335,20 +327,6 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 78,
     gap: 2,
     alignItems: 'center',
-  },
-  leftSlot: {
-    width: 24,
-    marginRight: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'stretch',
-  },
-  rightSlot: {
-    width: 24,
-    marginLeft: 4,
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'stretch',
   },
   skeletonContainer: {
     width: '100%',

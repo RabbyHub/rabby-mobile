@@ -26,7 +26,7 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   const noData = useMemo(() => data.length === 0, [data]);
 
   const getWatchlistTokens = useCallback(
-    async (force = false, chainId?: string) => {
+    async (force = false) => {
       try {
         const { pinedQueue = [] } = await getDisplayUserTokenSettings();
         if (noData && pinedQueue.length > 0) {
@@ -34,9 +34,6 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
         }
         // 生成所有token的key
         const allKeys = pinedQueue
-          .filter(t =>
-            chainId ? t.chainId.toLowerCase() === chainId.toLowerCase() : true,
-          )
           .filter(t => t.chainId && t.tokenId)
           .map(i => `${i.chainId}:${i.tokenId}`);
         let needFetchKeys = allKeys;
@@ -91,8 +88,8 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   );
 
   const handleFetchTokens = useCallback(
-    (force = false, chainId?: string) => {
-      return getWatchlistTokens(force, chainId).then(setData);
+    (force = false) => {
+      return getWatchlistTokens(force).then(setData);
     },
     [getWatchlistTokens, setData],
   );
