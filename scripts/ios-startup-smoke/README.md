@@ -11,8 +11,9 @@ provisioning, native compilation and the complete matrix have been qualified.
 One unsigned, arm64 **iOS Simulator** Regression app is built from the triggering
 full commit. The same executable and embedded Hermes bundle are distributed
 through a hash-verified archive to the selected test jobs (all five on publish
-branches). **Both app compilation and
-validation default to `[self-hosted, macOS, ARM64, mobile-local, mobile-ios-simulator]`**.
+branches). **App compilation and validation run on GitHub-hosted runners by
+default**; selecting `execution_environment=mobile-local` uses
+`[self-hosted, macOS, ARM64, mobile-local, mobile-ios-simulator]` instead.
 The App compiler stays Xcode 27.1. Local iOS 16.4 builds and runs only its
 XCTest harness with Xcode 26.3; local iOS 17+ uses Xcode 27.1 for the harness.
 The local test jobs run serially. Manual
@@ -79,7 +80,7 @@ to this feature branch does not itself start a Simulator build.
 
 ## Persistent runner preflight and explicit hosted alternative
 
-The default `mobile-local` runner requires Node 22 through NVM,
+The optional `mobile-local` runner requires Node 22 through NVM,
 Ruby 2.7.4@rabbymobile through RVM, Bundler 2.4.22, selected Xcode 27.1,
 an additional installed Xcode 26.3 for the iOS 16 harness, and the exact available
 runtimes 16.4, 17.5, **18.3.1**, 26.2, 27.0. App compilation additionally preflights the
@@ -255,14 +256,16 @@ unused; an arm64 device IPA is not retagged or re-signed into a simulator app.
 
 ## End-of-run Lark summary
 
-`ios_simulator_startup.yml` and `ios_simulator_probe.yml` call the **same
-reusable `workflow_call` notification workflow** and the same `notify.mjs`
-sender. Startup waits for `matrix`, `build`, `startup`, `archive` and `summary`;
-Probe waits for `resolve`, `startup` and `summary`, including failed or skipped
-jobs. Manual input `SKIP_NOTIFY_LARK` defaults to `false` in both workflows;
-setting it to `true` skips only notification, not their work or existing
-summary. Publish pushes notify by default. The independent manual archive
-workflow does not send this group notification.
+`ios_simulator_startup.yml` calls the **reusable `workflow_call` notification
+workflow** and the same `notify.mjs` sender. Startup waits for `matrix`,
+`build`, `startup`, `archive` and `summary`, including failed or skipped jobs.
+Manual input `SKIP_NOTIFY_LARK` defaults to `false`; setting it to `true` skips
+only notification, not the work or the existing summary. Publish pushes notify
+by default.
+
+The standalone artifact probe/archive lanes (`ios_simulator_probe.yml`,
+`ios_simulator_archive.yml`) moved to `RabbyHub/rabby-ci`
+(`rabby-mobile-startup-kpi-ios.yml`), together with signing and packaging.
 
 The message identifies the source commit and reports each requested iOS result
 alongside the build and archive job states. Partial coverage remains partial;
@@ -334,14 +337,13 @@ The jobs have three independent entry points:
 
 | Entry                                          | Input                                 | Runner / work                                                                             |
 | ---------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `ios_simulator_startup.yml`, `build_only=true` | Non-publish source ref and compiler   | Mac mini builds once and retains a GitHub artifact; no S3 upload or startup qualification |
-| `ios_simulator_archive.yml`                    | Original build run ID and artifact ID | Mac mini uploads/verifies that exact existing archive; no app build or Simulator          |
-| `ios_simulator_probe.yml`                      | Artifact IDs or exact S3 index key    | Probes the existing app; no Rabby Mobile rebuild                                          |
+| `ios_simulator_startup.yml`, `build_only=true` | Non-publish source ref and compiler   | Builds once and retains a GitHub artifact; no S3 upload or startup qualification          |
+| `rabby-mobile-startup-kpi-ios.yml` (rabby-ci)  | Artifact IDs, S3 index key or package | Probes/uploads an existing app; no Rabby Mobile rebuild                                   |
 
-For the first integration, run build-only on `mobile-local`, note its artifact ID
-and run ID, then manually run **iOS Simulator S3 Archive Probe** with those IDs.
-Repeat just that upload workflow when diagnosing IAM, connectivity or archive
-code. It always calls the same `archive.mjs upload` as automatic publication.
+For the first integration, run build-only, note its artifact ID and run ID, then
+run the rabby-ci KPI/probe lane with those IDs. Repeat just that upload workflow
+when diagnosing IAM, connectivity or archive code. It always calls the same
+`archive.mjs upload` as automatic publication.
 The receipt retains the **original** producer run/attempt, commit and artifact ID;
 the archive path separately identifies the **uploader** run and its job timestamp.
 A new upload job or re-run captures a new timestamp path without requiring another
@@ -415,13 +417,14 @@ corruption; provenance still relies on the trusted build and S3 write boundary.
 
 ### Probe a retained artifact without rebuilding Rabby Mobile
 
-Manually run **iOS Simulator Artifact Probe** (`ios_simulator_probe.yml`) with:
+Use `RabbyHub/rabby-ci`'s `rabby-mobile-startup-kpi-ios.yml` with:
 
 - `source_type=artifact` (default);
 - `source_run_id`: the completed **iOS Simulator Startup** producer run ID;
 - `source_artifact_id`: its exact retained `ios-startup-app-...` artifact ID;
 - `ios_majors`: the desired declared majors (default `16,17,18,26,27`).
-- `execution_environment`: `mobile-local` (default) or explicit `hosted`.
+- `execution_environment`: pick the runner environment offered by the rabby-ci
+  workflow form (`hosted` unless the trusted local Mac is explicitly selected).
 - `SKIP_NOTIFY_LARK`: `false` (default) sends the final diagnostic group summary
   through the same production notification chain as Startup; `true` suppresses
   only that message.
