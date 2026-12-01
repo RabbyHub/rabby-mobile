@@ -45,7 +45,7 @@ import {
 } from '../../utils/homeFeatureLayout';
 import {
   HOME_FEATURE_AUTO_MOVE_DURATION,
-  HOME_FEATURE_EDIT_FOOTER_HEIGHT,
+  getHomeFeatureEditFooterHeight,
 } from './constants';
 
 /** Stands in for the arrow icon inside the translated hint sentence. */
@@ -286,10 +286,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       left: 0,
       right: 0,
       bottom: 0,
-      minHeight:
-        HOME_FEATURE_EDIT_FOOTER_HEIGHT -
-        getBottomButtonBottomOffset(0) +
-        bottomOffset,
+      minHeight: getHomeFeatureEditFooterHeight(safeAreaInsets.bottom),
       paddingTop: 29,
       paddingBottom: bottomOffset,
       paddingHorizontal: 16,

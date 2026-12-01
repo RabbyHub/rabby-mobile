@@ -44,7 +44,7 @@ import {
   type HomeFeatureItem,
 } from './useHomeFeatureMenu';
 
-const { firstFloorRevealY } = homeDrawerAnimateMutable;
+const { firstFloorRevealY, firstFloorClearY } = homeDrawerAnimateMutable;
 
 const COLUMNS = 2;
 /**
@@ -261,15 +261,25 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
   // animation. It only runs for the 300ms of a card move, a discrete tap,
   // never along a gesture track; in exchange the content below the grid and
   // the scroll range settle smoothly instead of jumping a whole row.
+  //
+  // That is for a row that goes. A row that comes is given its room at once:
+  // its cards are placed in their slots straight away, and with the height
+  // still on its way they hang over whatever follows the grid. A card only
+  // comes to a floor from the other one, so the floor is out of sight then,
+  // except on the trip back to the Home after the second floor's last card.
+  // There the second floor's tab bar follows the Home's last row closely, and
+  // the new row was drawn across it for as long as the height took.
   const height = getGridHeight(items.length);
   const animatedHeight = useSharedValue(height);
-  const hasSizedRef = useRef(false);
+  const prevHeightRef = useRef(height);
   useEffect(() => {
-    if (!hasSizedRef.current) {
-      hasSizedRef.current = true;
+    const prevHeight = prevHeightRef.current;
+    prevHeightRef.current = height;
+    if (height === prevHeight) {
       return;
     }
-    animatedHeight.value = withTiming(height, MOVE_TIMING);
+    animatedHeight.value =
+      height > prevHeight ? height : withTiming(height, MOVE_TIMING);
   }, [animatedHeight, height]);
   const heightStyle = useAnimatedStyle(() => ({
     height: animatedHeight.value,
@@ -302,10 +312,28 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
         return;
       }
 
+      if (isHomeFeatureMovable(key)) {
+        // The edit footer comes up over the bottom of the screen, and the
+        // card that was picked may be under it: lift it clear.
+        const index = items.findIndex(item => item.key === key);
+        if (index < 0) {
+          return;
+        }
+        const cardBottom = getSlotY(index) + HOME_FEATURE_CARD_HEIGHT;
+        runOnUI(() => {
+          'worklet';
+          const gridFrame = measure(gridRef);
+          if (gridFrame) {
+            firstFloorClearY.value = gridFrame.pageY + cardBottom;
+          }
+        })();
+        return;
+      }
+
       // A pinned card cannot be edited itself, and the cards that can may be
       // further down the Home. Bring the first of them up under the header,
       // one grid gap below it.
-      if (isHomeFeatureMovable(key) || firstMovableIndex < 0) {
+      if (firstMovableIndex < 0) {
         return;
       }
       const firstMovableTop = getSlotY(firstMovableIndex) - ITEM_GRID_GAP;
@@ -317,7 +345,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
         }
       })();
     },
-    [gridRef, firstMovableIndex, place],
+    [gridRef, firstMovableIndex, items, place],
   );
 
   const handleMove = useCallback(

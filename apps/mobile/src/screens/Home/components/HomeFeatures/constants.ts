@@ -1,3 +1,5 @@
+import { IS_ANDROID } from '@/core/native/utils';
+
 /**
  * Height of one feature card: 20 top padding + 28 icon + 12 gap + 20 title +
  * 16 bottom padding. The grid places cards by slot, so this has to be a
@@ -27,3 +29,20 @@ export const HOME_FEATURE_LIFT_SCALE = 1.06;
 
 /** Hint line + check button + their paddings, without the bottom inset. */
 export const HOME_FEATURE_EDIT_FOOTER_HEIGHT = 147;
+
+/**
+ * The edit footer's height on the screen. The bottom inset is part of the
+ * footer's own bottom padding on iOS and comes on top of it on Android
+ * (`getBottomButtonBottomOffset`).
+ */
+export function getHomeFeatureEditFooterHeight(bottomInset: number) {
+  'worklet';
+  return HOME_FEATURE_EDIT_FOOTER_HEIGHT + (IS_ANDROID ? bottomInset : 0);
+}
+
+/**
+ * How far above the edit footer a card rests, as in the design: the last row
+ * with the Home scrolled to its end, and the card a long press picked if the
+ * footer would otherwise come up over it.
+ */
+export const HOME_FEATURE_EDIT_CARD_GAP = 22;
