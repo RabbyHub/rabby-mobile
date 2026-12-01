@@ -239,3 +239,12 @@ jobs:
 
       - name: Run apps/mobile ESLint Import Cycle Check
         run: time yarn workspace rabby-mobile lint:cycles:eslint
+
+      # The service-api boundary lint and the startup governance checker are the
+      # machine gates for "modules must not touch a service before it is
+      # registered". They were previously manual-only commands.
+      - name: Run apps/mobile service API boundary lint
+        run: time yarn workspace rabby-mobile lint:service-api-boundaries
+
+      - name: Run apps/mobile startup governance check
+        run: time node apps/mobile/scripts/check-startup-governance.cjs
