@@ -14,7 +14,6 @@ import Animated, {
   Extrapolate,
   interpolate,
   runOnJS,
-  runOnUI,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -25,7 +24,6 @@ import RcIconMoveDownCC from '@/assets2024/icons/home/IconMoveDownCC.svg';
 import { Text } from '@/components/Typography';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { useHomeTabIndex } from '@/hooks/navigation';
-import { svsLayout } from '@/hooks/useAppLayout';
 import { useTheme2024 } from '@/hooks/theme';
 import { triggerImpact } from '@/utils/common';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -35,10 +33,7 @@ import {
   useHasMovableFeaturesOnHome,
   useIsHomeFeatureEditing,
 } from '../../hooks/homeFeatureLayout';
-import {
-  FIRST_FLOOR_REVEAL_END,
-  homeDrawerAnimateMutable,
-} from '../../hooks/useHomeDrawerAnimate';
+import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
 import {
   getHomeFeatureEditFloorSwitch,
   type HomeFeatureEditState,
@@ -52,10 +47,11 @@ import {
 const ARROW_SLOT = '￼';
 /** The gradient starts fading this far above the footer's own box. */
 const GRADIENT_OVERHANG = 25;
-/** The floors switching by themselves. */
+/** The floors going back to the Home by themselves. */
 const AUTO_SWITCH_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
 
-const { pullPercent, translateY, firstFloorRevealY } = homeDrawerAnimateMutable;
+const { pullPercent, translateY, secondFloorAutoOpen } =
+  homeDrawerAnimateMutable;
 
 function HintLine({
   text,
@@ -160,21 +156,12 @@ function HomeFeatureEditFooterContent({
       return;
     }
     if (floor === 'more') {
-      // The two floors only line up with the Home at its end. Take it there
-      // first, then bring the second floor up. Leaving edit mode in between
-      // calls it off. Editing started on the second floor asks for nothing
-      // new here: the Home is held at its end and the floor is already up.
-      firstFloorRevealY.value = FIRST_FLOOR_REVEAL_END;
-      const timer = setTimeout(() => {
-        runOnUI(() => {
-          'worklet';
-          translateY.value = withTiming(
-            -svsLayout.screenLayout.value.height,
-            AUTO_SWITCH_TIMING,
-          );
-        })();
-      }, HOME_FEATURE_AUTO_MOVE_DURATION);
-      return () => clearTimeout(timer);
+      // The two floors only line up with the Home at its end, so the Home
+      // goes there and the second floor comes up from there: one move, made
+      // by whoever owns the Home's list. Leaving edit mode before the floors
+      // have moved calls it off. Editing started on the second floor asks
+      // for nothing new: the floor is already up.
+      secondFloorAutoOpen.value = true;
     }
   }, [editing, hasHomeCards, hasMoreCards]);
 

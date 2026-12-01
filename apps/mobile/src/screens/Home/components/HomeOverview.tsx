@@ -100,6 +100,7 @@ import type { RNGHScrollView } from '@/components/customized/reexports';
 import { RNGHRefreshControl } from '@/components/customized/reexports';
 import {
   FIRST_FLOOR_REVEAL_END,
+  getAutoFloorUpStep,
   getAutoScrollOffset,
   getFirstFloorClearOffset,
   getFirstFloorRevealOffset,
@@ -201,6 +202,7 @@ const {
   firstFloorContentEnd,
   firstFloorRevealY,
   firstFloorClearY,
+  secondFloorAutoOpen,
   editingFloorTravel,
   secondFloorSwipeEnabled,
 } = homeDrawerAnimateMutable;
@@ -250,6 +252,11 @@ const HOLD_AT_END_MAX_FRAMES = 60;
 const EDITING_SWIPE_UP_HINT_FADE_PERCENT = 20;
 /** The list scrolling by itself, to the cards that can be edited. */
 const AUTO_SCROLL_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
+/**
+ * The floors going up by themselves advance once per display frame: at
+ * least this long apart, in milliseconds. A 120Hz frame is 8.3ms long.
+ */
+const AUTO_FLOOR_UP_MIN_STEP_GAP = 7.5;
 
 /**
  * Share of a full screen the two floors travel: `translateY` spans a screen,
@@ -403,8 +410,9 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
 
   // The list scrolling by itself. The feature grid asks for a point of it to
   // be brought up under the header (its first movable card, when editing
-  // starts from a pinned one), and the edit footer asks for its end before
-  // it switches floors.
+  // starts from a pinned one) or clear of the edit footer, and the edit
+  // footer asks for the second floor, which starts with the list going to
+  // its end.
   //
   // It is scrolled from here, frame by frame. The native animated scroll has
   // a speed of its own, too quick for a move the user did not make.
@@ -434,10 +442,20 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
    * come to rest on the Home in edit mode: see where it is set.
    */
   const autoScrollUnmet = useSharedValue(-1);
+  /**
+   * Whether the scroll in flight goes on to the second floor: the list to its
+   * end and the floors up from there, as one move under the same progress
+   * (`getAutoFloorUpStep`). It was two moves, one after the other, each with
+   * its own ease in and out, and the page stood still between them.
+   */
+  const autoScrollToFloor = useSharedValue(false);
+  /** When that move last advanced, in `performance.now()` time. */
+  const autoScrollToFloorStepAt = useSharedValue(0);
   const startAutoScroll = useCallback(
-    (request: number) => {
+    (request: number, toFloor = false) => {
       'worklet';
       autoScrollUnmet.value = -1;
+      autoScrollToFloor.value = toFloor;
       autoScrollRequest.value = request;
       autoScrollOffset.value = scrollY.value;
       autoScrollPrevProgress.value = 0;
@@ -449,6 +467,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       autoScrollPrevProgress,
       autoScrollProgress,
       autoScrollRequest,
+      autoScrollToFloor,
       autoScrollUnmet,
       scrollY,
     ],
@@ -460,8 +479,10 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         return;
       }
       firstFloorRevealY.value = -1;
-      // Held at its end under the second floor: there is nothing to bring up.
+      // Held at its end under the second floor, or on its way there: there
+      // is nothing to bring up.
       if (
+        autoScrollToFloor.value ||
         shouldHoldFirstFloorAtEnd(
           translateY.value,
           svsLayout.screenLayout.value.height,
@@ -493,6 +514,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       }
       firstFloorClearY.value = -1;
       if (
+        autoScrollToFloor.value ||
         shouldHoldFirstFloorAtEnd(
           translateY.value,
           svsLayout.screenLayout.value.height,
@@ -519,11 +541,15 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       if (progress <= prevProgress) {
         return;
       }
+      const screenHeight = svsLayout.screenLayout.value.height;
+      const toFloor = autoScrollToFloor.value;
       // The floors started to move: from here the list is held at its end.
+      // Unless this scroll is what moves them.
       if (
+        !toFloor &&
         shouldHoldFirstFloorAtEnd(
           translateY.value,
-          svsLayout.screenLayout.value.height,
+          screenHeight,
           editingFloorTravel.value,
         )
       ) {
@@ -533,7 +559,62 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       }
       const contentHeight = scrollViewContentHeight.value;
       const layoutHeight = scrollViewLayoutHeight.value;
-      if (contentHeight <= 0 || layoutHeight <= 0) {
+      if (contentHeight <= 0 || layoutHeight <= 0 || screenHeight <= 0) {
+        return;
+      }
+
+      if (toFloor) {
+        // One step per display frame. The move resizes the list as it goes:
+        // the Home's header collapses with the floors' travel and the list's
+        // frame grows by as much, which clamps an offset that is at the
+        // list's end and reports a scroll. Reanimated runs the animation
+        // frames that are due on every event it handles, so each step would
+        // bring the next one on at once, a few milliseconds apart, and
+        // nothing is drawn until that run is over: the floors stood still
+        // for most of the move and then showed up at its end. A step that
+        // comes this soon after the last is such an echo. It is left for
+        // the next frame, which covers its share too.
+        const now = performance.now();
+        if (
+          progress < 1 &&
+          now - autoScrollToFloorStepAt.value < AUTO_FLOOR_UP_MIN_STEP_GAP
+        ) {
+          return;
+        }
+        autoScrollToFloorStepAt.value = now;
+        const maxOffset = Math.max(0, contentHeight - layoutHeight);
+        // A list that got shorter under the scroll (a row is on its way out
+        // of the grid) stays at its end.
+        let offset = Math.min(autoScrollOffset.value, maxOffset);
+        const travel = getHomeFloorTravel(
+          screenHeight,
+          editingFloorTravel.value,
+        );
+        const floorLeft = Math.max(
+          0,
+          travel * (1 + translateY.value / screenHeight),
+        );
+        const step = getAutoFloorUpStep(
+          maxOffset - offset,
+          floorLeft,
+          prevProgress,
+          progress,
+        );
+        offset += step.scroll;
+        autoScrollPrevProgress.value = progress;
+        if (offset !== autoScrollOffset.value) {
+          autoScrollOffset.value = offset;
+          scrollTo(scrollableRef, 0, offset, false);
+        }
+        if (progress >= 1) {
+          autoScrollToFloor.value = false;
+          translateY.value = -screenHeight;
+        } else if (step.floor > 0) {
+          translateY.value = Math.max(
+            -screenHeight,
+            translateY.value - (step.floor / travel) * screenHeight,
+          );
+        }
         return;
       }
 
@@ -557,12 +638,42 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     [scrollableRef],
   );
 
-  // These requests belong to the edit session they were made in.
+  // The edit footer asks for the second floor: the list goes to its end and
+  // the floors go on from there, as one move.
+  useAnimatedReaction(
+    () => secondFloorAutoOpen.value,
+    asked => {
+      if (!asked) {
+        return;
+      }
+      secondFloorAutoOpen.value = false;
+      // Asked from the second floor (Edit was tapped there): it is up.
+      if (
+        isSecondFloorFullyOpen(
+          translateY.value,
+          svsLayout.screenLayout.value.height,
+        )
+      ) {
+        return;
+      }
+      startAutoScroll(FIRST_FLOOR_REVEAL_END, true);
+    },
+    [startAutoScroll],
+  );
+
+  // These requests belong to the edit session they were made in. A trip to
+  // the second floor is called off with it while the floors have not moved;
+  // once they have, it is seen through.
   useAnimatedReaction(
     () => editingFloorTravel.value > 0,
     isEditing => {
-      if (!isEditing) {
-        autoScrollUnmet.value = -1;
+      if (isEditing) {
+        return;
+      }
+      autoScrollUnmet.value = -1;
+      if (autoScrollToFloor.value && translateY.value === 0) {
+        cancelAnimation(autoScrollProgress);
+        autoScrollToFloor.value = false;
       }
     },
     [],
@@ -603,6 +714,11 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       ) {
         return;
       }
+      // On its way to the second floor the list follows its end by itself,
+      // frame by frame. A pin here would make it jump there instead.
+      if (autoScrollToFloor.value) {
+        return;
+      }
       if (
         shouldHoldFirstFloorAtEnd(
           translateY.value,
@@ -641,6 +757,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       const pin = () => {
         framesLeft -= 1;
         if (
+          autoScrollToFloor.value ||
           !shouldHoldFirstFloorAtEnd(
             translateY.value,
             svsLayout.screenLayout.value.height,
@@ -748,6 +865,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       .onStart(() => {
         // The finger takes the list over from a scroll it was making itself.
         cancelAnimation(autoScrollProgress);
+        autoScrollToFloor.value = false;
         autoScrollUnmet.value = -1;
         startValues.value.isPullingDrawer =
           secondFloorSwipeEnabled.value && getIsAtBottom(scrollY.value);

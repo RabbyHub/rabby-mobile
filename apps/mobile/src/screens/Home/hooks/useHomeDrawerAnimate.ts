@@ -98,6 +98,13 @@ export const homeDrawerAnimateMutable = {
   firstFloorClearY: makeMutable(-1),
 
   /**
+   * Asks the two floors to go up to the second floor by themselves, in one
+   * move: the first floor's list to its end and the floors on from there.
+   * Whoever owns the list consumes the request and resets it.
+   */
+  secondFloorAutoOpen: makeMutable(false),
+
+  /**
    * Page position of the second floor's own pager: 0 is "More Features",
    * 1 and up are the website categories. Written by the drawer's tab bar,
    * read by whatever sits outside that pager (the open-tab count in the
@@ -267,6 +274,38 @@ export function getAutoScrollOffset(
     offset +
     ((target - offset) * (progress - prevProgress)) / (1 - prevProgress)
   );
+}
+
+/**
+ * One frame of the two floors going up to the second floor by themselves:
+ * how far the first floor's list scrolls on it and how far the floors travel
+ * on the screen, both in points.
+ *
+ * The page moves as one piece under one progress: the list first, to its
+ * end, and the floors from there, with no stop in between. The two only line
+ * up with the list at its end, so the floors get nothing while the list has
+ * some way to go.
+ *
+ * `scrollLeft` and `floorLeft` are what is left of each as known on this
+ * frame. As for `getAutoScrollOffset`, the frame covers its share of what is
+ * left, so the move lands on time when the list's end turns up late.
+ */
+export function getAutoFloorUpStep(
+  scrollLeft: number,
+  floorLeft: number,
+  prevProgress: number,
+  progress: number,
+) {
+  'worklet';
+  const left = scrollLeft + floorLeft;
+  let step = 0;
+  if (progress >= 1) {
+    step = left;
+  } else if (progress > prevProgress) {
+    step = (left * (progress - prevProgress)) / (1 - prevProgress);
+  }
+  const scroll = Math.min(step, scrollLeft);
+  return { scroll, floor: step - scroll };
 }
 
 /** From the swipe-up hint to the end of the first floor, as designed. */

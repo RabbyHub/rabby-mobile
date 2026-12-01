@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { PixelRatio, Pressable, TouchableOpacity, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -146,6 +146,26 @@ export function HomeDrawerTabBar({
     };
   });
 
+  // The title row takes taps like the first floor's header does: its left
+  // half goes to "More Features" and its right half to the website pages,
+  // the same as the rail under it, which is only 4pt tall. The action on the
+  // right is drawn over its half and keeps its own tap. Not while the pager
+  // is between the two: the finger has it then.
+  const isBetweenTabs = useCallback(() => {
+    const position = indexDecimal.value;
+    return position > 0.05 && position < 0.95;
+  }, [indexDecimal]);
+  const handlePressMoreHalf = useCallback(() => {
+    if (!isBetweenTabs()) {
+      onPressMore();
+    }
+  }, [isBetweenTabs, onPressMore]);
+  const handlePressWebsitesHalf = useCallback(() => {
+    if (!isBetweenTabs()) {
+      onPressWebsites();
+    }
+  }, [isBetweenTabs, onPressWebsites]);
+
   // Android only: claim sideways drags that start on the title row, so the
   // Home pager underneath cannot take them. Vertical drags still fall through
   // to the drawer.
@@ -162,6 +182,18 @@ export function HomeDrawerTabBar({
     <View pointerEvents="box-none" style={styles.container}>
       <GestureDetector gesture={headerGesture}>
         <View pointerEvents="box-none" style={styles.header}>
+          {/* First in the row, so the title, the action and the rails are
+              all drawn over them. */}
+          <Pressable
+            testID="home-drawer-tab-more-title"
+            style={[styles.titleHalf, styles.titleHalfLeft]}
+            onPress={handlePressMoreHalf}
+          />
+          <Pressable
+            testID="home-drawer-tab-websites-title"
+            style={[styles.titleHalf, styles.titleHalfRight]}
+            onPress={handlePressWebsitesHalf}
+          />
           <View pointerEvents="none" style={styles.titleBox}>
             <Animated.View style={[styles.titleSlot, moreTitleStyle]}>
               <Text style={styles.title} numberOfLines={1}>
@@ -242,6 +274,25 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  // The row above the rails, split in the middle of the gap between them.
+  // An offset counts from the header's edge, but a percentage is taken of
+  // the width inside its padding: the margin makes up for that, so the two
+  // halves meet at the centre.
+  titleHalf: {
+    position: 'absolute',
+    top: 0,
+    height: HOME_TOP_HEADER_SIZES.headerHeight,
+  },
+  titleHalfLeft: {
+    left: 0,
+    right: '50%',
+    marginRight: INDICATOR_PADDING_X,
+  },
+  titleHalfRight: {
+    left: '50%',
+    right: 0,
+    marginLeft: INDICATOR_PADDING_X,
   },
   titleBox: {
     flex: 1,
