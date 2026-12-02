@@ -1,23 +1,15 @@
 import { createContextState } from '@/hooks/contextState';
 import type { RabbyFeeTier } from '@/screens/Swap/hooks/fee';
 
-const [SettingVisibleProvider, useSettingVisible, useSetSettingVisible] =
-  createContextState<{
-    visible: boolean;
-    compareVisible: boolean;
-    feeTier?: RabbyFeeTier;
-  }>({ visible: false, compareVisible: false }, true);
+export const [, useSettingVisible, useSetSettingVisible] = createContextState<{
+  visible: boolean;
+  compareVisible: boolean;
+  feeTier?: RabbyFeeTier;
+}>({ visible: false, compareVisible: false }, true);
 
-const [QuoteVisibleProvider, useQuoteVisible, useSetQuoteVisible] =
-  createContextState(false, true);
-
-const [RefreshIdProvider, useRefreshId, useSetRefreshId] = createContextState(
-  0,
+export const [, useQuoteVisible, useSetQuoteVisible] = createContextState(
+  false,
   true,
 );
 
-export { SettingVisibleProvider, useSettingVisible, useSetSettingVisible };
-
-export { RefreshIdProvider, useRefreshId, useSetRefreshId };
-
-export { QuoteVisibleProvider, useQuoteVisible, useSetQuoteVisible };
+export const [, useRefreshId, useSetRefreshId] = createContextState(0, true);

@@ -1,7 +1,6 @@
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -40,8 +39,6 @@ import {
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
 
-const hiddenSlider = false;
-
 const BridgeTokenInner = ({
   type = 'from',
   token,
@@ -56,8 +53,6 @@ const BridgeTokenInner = ({
   fromTokenId,
   noQuote,
   inSufficient,
-  clickMaxBtnCount,
-  isMaxRef,
   skeletonLoading,
   disabled,
   sceneActive = true,
@@ -66,9 +61,6 @@ const BridgeTokenInner = ({
   onChangeSlider,
   onSliderScrollEnabledChange,
 }: {
-  clickMaxBtnCount?: number;
-  handleMax?: () => void;
-  isMaxRef?: React.MutableRefObject<boolean>;
   account: Account | null;
   chain?: CHAINS_ENUM;
   excludeChains?: CHAINS_ENUM[];
@@ -107,28 +99,7 @@ const BridgeTokenInner = ({
 
   const name = isFromToken ? t('page.bridge.From') : t('page.bridge.To');
   const chainObj = findChainByEnum(chain);
-  const { inputCallbackRef, inputRef } = useAutoFocusInput(
-    // !(isFromToken && !isMaxRef?.current),
-    true,
-  );
-
-  useLayoutEffect(() => {
-    isMaxRef && (isMaxRef.current = false);
-  }, [value, isFromToken, isMaxRef]);
-
-  useLayoutEffect(() => {
-    if (clickMaxBtnCount) {
-      handleScroll();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clickMaxBtnCount]);
-
-  const handleScroll = () => {
-    // setTimeout(() => {
-    // scrollRef.current?.scrollTo({ y: 0, animated: true });
-    inputRef.current?.blur();
-    // }, 200);
-  };
+  const { inputCallbackRef } = useAutoFocusInput(true);
 
   const showNoQuote = useMemo(
     () => isToToken && !!noQuote,
@@ -216,7 +187,7 @@ const BridgeTokenInner = ({
           Keep the slider on screen for the whole pager transition; only the
           native gesture detaches while the scene is inactive (Fabric recycling).
         */}
-        {isFromToken && !hiddenSlider && (
+        {isFromToken && (
           <View style={styles.sliderContainer}>
             <View
               ref={sliderTrackRef}
@@ -305,14 +276,6 @@ const BridgeTokenInner = ({
           )}
           <View style={styles.vecticalLine} />
           <View style={styles.tokenSelectBox}>
-            {/* {isFromToken && !value && (
-              <TouchableOpacity
-                activeOpacity={disabled ? 1 : undefined}
-                onPress={disabled ? undefined : handleMax}
-                style={styles.maxBtnBox}>
-                <Text style={styles.maxBtnText}>MAX</Text>
-              </TouchableOpacity>
-            )} */}
             {isToToken ? (
               <BridgeToTokenSelect
                 fromChainId={fromChainId!}
@@ -406,19 +369,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-  },
-  maxBtnBox: {
-    borderRadius: 8,
-    padding: 4,
-    backgroundColor: colors2024['brand-light-1'],
-    marginRight: 8,
-  },
-  maxBtnText: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
-    fontWeight: '700',
   },
   header: {
     flexDirection: 'row',

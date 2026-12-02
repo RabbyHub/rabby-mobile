@@ -53,7 +53,6 @@ import { mergeBridgeQuoteBatch } from '../utils/quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
 
-export const enableInsufficientQuote = true;
 const BRIDGE_QUOTE_REFRESH_INTERVAL = 1000 * 30;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
@@ -298,17 +297,13 @@ export const useBridge = (
     [fromToken, amount],
   );
 
-  const inSufficientCanGetQuote = useMemo(
-    () => (enableInsufficientQuote ? true : !inSufficient),
-    [inSufficient],
-  );
   const quoteBlockedByClosedMarket = useMemo(
     () => isTokenMarketClosed(fromToken) || isTokenMarketClosed(toToken),
     [fromToken, toToken],
   );
   const canRequestQuote = useMemo(
-    () => active && inSufficientCanGetQuote && !quoteBlockedByClosedMarket,
-    [active, inSufficientCanGetQuote, quoteBlockedByClosedMarket],
+    () => active && !quoteBlockedByClosedMarket,
+    [active, quoteBlockedByClosedMarket],
   );
 
   const { value: isSameToken, loading: isSameTokenLoading } =
@@ -588,8 +583,6 @@ export const useBridge = (
   );
 
   const [passGasPrice, setUseGasPrice] = useState(false);
-  const isMaxRef = useRef(false);
-  const [clickMaxBtnCount, setClickMaxBtnCount] = useState(0);
 
   const normalGasPrice = useMemo(
     () => gasList?.find(e => e.level === 'normal')?.price,
@@ -730,18 +723,6 @@ export const useBridge = (
     [fromToken, setSlider, setUseSlider],
   );
 
-  const handleMax = useCallback(() => {
-    setUseGasPrice(false);
-
-    if (fromToken) {
-      isMaxRef.current = true;
-      setUseSlider(true);
-      handleSlider100();
-      setSlider(100);
-      setClickMaxBtnCount(e => e + 1);
-    }
-  }, [fromToken, handleSlider100, setSlider, setUseSlider]);
-
   useEffect(() => {
     if (
       tabSelected &&
@@ -768,7 +749,6 @@ export const useBridge = (
     if (tabSelected) {
       return;
     }
-    isMaxRef.current = false;
     setAmount('');
     setSlider(0);
     setUseSlider(false);
@@ -1328,7 +1308,7 @@ export const useBridge = (
   }, [active, canRequestQuote, setSelectedBridgeQuote]);
 
   useEffect(() => {
-    if (!enableInsufficientQuote || !amount || Number(amount) === 0) {
+    if (!amount || Number(amount) === 0) {
       setQuotesList([]);
       setSelectedBridgeQuote(undefined);
     }
@@ -1400,7 +1380,6 @@ export const useBridge = (
     switchToken,
 
     inSufficient,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
     amount,
     handleAmountChange,
@@ -1418,12 +1397,8 @@ export const useBridge = (
     bestQuoteId,
     selectedBridgeQuote,
 
-    gasLimit,
     gasList,
     passGasPrice,
-    handleMax,
-    clickMaxBtnCount,
-    isMaxRef,
     payTokenIsNativeToken,
 
     setSelectedBridgeQuote,
