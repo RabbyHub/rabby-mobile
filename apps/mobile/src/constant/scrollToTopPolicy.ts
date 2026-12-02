@@ -10,6 +10,8 @@
  * inheriting the framework default, and so past investigations (QA 1487) can be
  * traced back to the reason.
  *
+ * See apps/mobile/skills/scroll-and-statusbar.md for the full convention.
+ *
  * Rules:
  * - one scene per page-level scrollable list;
  * - at most one `true` scroll view per screen;
