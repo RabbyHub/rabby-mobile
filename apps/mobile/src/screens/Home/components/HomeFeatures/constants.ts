@@ -46,3 +46,12 @@ export function getHomeFeatureEditFooterHeight(bottomInset: number) {
  * footer would otherwise come up over it.
  */
 export const HOME_FEATURE_EDIT_CARD_GAP = 22;
+
+/**
+ * Where a floor's swipe hint rests while the cards are edited: its last line
+ * ends this far below the top of the edit footer. The footer's fade covers
+ * the line and leaves the arrow above it showing, over the footer's own hint,
+ * as in the design. The line comes out from under the footer as the floors
+ * are dragged.
+ */
+export const HOME_FEATURE_EDIT_HINT_UNDER_FOOTER = 42;

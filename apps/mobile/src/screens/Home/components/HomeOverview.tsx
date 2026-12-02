@@ -80,14 +80,12 @@ import { HomeDappDrawer } from '../components/HomeDappDrawer';
 import {
   HOME_FEATURE_AUTO_MOVE_DURATION,
   HOME_FEATURE_EDIT_CARD_GAP,
+  HOME_FEATURE_EDIT_HINT_UNDER_FOOTER,
   getHomeFeatureEditFooterHeight,
 } from './HomeFeatures/constants';
 import { HomeFeatureEditFooter } from './HomeFeatures/HomeFeatureEditFooter';
 import { HomeFeatureGrid } from './HomeFeatures/HomeFeatureGrid';
-import {
-  HomeFeaturesEmpty,
-  useIsHomeEmptyAtRest,
-} from './HomeFeatures/HomeFeaturesEmpty';
+import { HomeFeaturesEmpty } from './HomeFeatures/HomeFeaturesEmpty';
 import {
   useHasHomeFeatures,
   useHasMoreHomeFeatures,
@@ -214,30 +212,25 @@ const {
 
 /** From the last row of cards to the swipe-up hint, at least. */
 const SWIPE_UP_HINT_GAP = 36;
-/**
- * Edit mode, with the Home at its end: from the swipe-up hint to the top of
- * the edit footer. The hint rests right above the footer, inside the fade
- * the footer starts with.
- */
-const EDITING_SWIPE_UP_HINT_ABOVE_FOOTER = 12;
 
 /**
  * Bottom padding the swipe-up hint's box gets in edit mode. With the scroll
  * content's own bottom padding it makes room for the edit footer, so what the
  * Home ends with can scroll clear of it.
  *
- * With the hint shown, that is the hint: it rests
- * `EDITING_SWIPE_UP_HINT_ABOVE_FOOTER` above the footer. Without it (nothing
- * is on the second floor) the box holds nothing else, and it is the last row
- * of cards that comes to rest above the footer, `HOME_FEATURE_EDIT_CARD_GAP`
- * from it as in the design.
+ * With the hint shown, the hint rests under the footer with only its arrow
+ * showing (`HOME_FEATURE_EDIT_HINT_UNDER_FOOTER`), and the last row of cards
+ * stays at least `SWIPE_UP_HINT_GAP` above it. Without it (nothing is on the
+ * second floor) the box holds nothing else, and it is the last row of cards
+ * that comes to rest above the footer, `HOME_FEATURE_EDIT_CARD_GAP` from it
+ * as in the design.
  */
 function getEditingSwipeUpHintPadding(bottomInset: number, hintShown: boolean) {
   'worklet';
   return (
     getHomeFeatureEditFooterHeight(bottomInset) +
     (hintShown
-      ? EDITING_SWIPE_UP_HINT_ABOVE_FOOTER
+      ? -HOME_FEATURE_EDIT_HINT_UNDER_FOOTER
       : HOME_FEATURE_EDIT_CARD_GAP) -
     getScrollContainerPb(bottomInset)
   );
@@ -1099,9 +1092,6 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   swipeUpHintContentHidden: {
     display: 'none',
   },
-  swipeUpHintGap: {
-    height: SWIPE_UP_HINT_GAP,
-  },
   swipeUpHintGrowingGap: {
     minHeight: SWIPE_UP_HINT_GAP,
     flexGrow: 1,
@@ -1338,7 +1328,6 @@ function HomeSwipeUpHint() {
   const { t } = useTranslation();
   const isEditing = useIsHomeFeatureEditing();
   const hasHomeFeatures = useHasHomeFeatures();
-  const isHomeEmptyAtRest = useIsHomeEmptyAtRest();
   const hasMoreFeatures = useHasMoreHomeFeatures();
   const { safeHeaderTop, safeOffBottom } = useSafeSizes();
   const scrollY = useCurrentTabScrollY();
@@ -1428,18 +1417,10 @@ function HomeSwipeUpHint() {
   return (
     <>
       {/* Takes the room the cards leave on the screen, which puts the hint at
-          the bottom. Editing keeps the hint right under the cards: the second
-          floor follows it there. A Home that rests without a card has none
-          to keep it under, and the hint stays at the bottom, over the edit
-          footer. Without a hint there is no gap to keep. */}
+          the bottom: in edit mode under the edit footer, with only its arrow
+          showing. Without a hint there is no gap to keep. */}
       {isEditing && !isShown ? null : (
-        <View
-          style={
-            isEditing && !isHomeEmptyAtRest
-              ? styles.swipeUpHintGap
-              : styles.swipeUpHintGrowingGap
-          }
-        />
+        <View style={styles.swipeUpHintGrowingGap} />
       )}
       <Animated.View
         style={[

@@ -33,11 +33,16 @@ import {
 } from '../../hooks/useHomeDrawerAnimate';
 import {
   HOME_FEATURE_AUTO_MOVE_DURATION,
-  HOME_FEATURE_EDIT_FOOTER_HEIGHT,
+  HOME_FEATURE_EDIT_HINT_UNDER_FOOTER,
+  getHomeFeatureEditFooterHeight,
 } from '../HomeFeatures/constants';
 import { HomeFeatureEmptyState } from '../HomeFeatures/HomeFeatureEmptyState';
 import { HomeFeatureGrid } from '../HomeFeatures/HomeFeatureGrid';
-import { DRAWER_MORE_CONTENT_GAP, DRAWER_TOP_BAR_HEIGHT } from './constants';
+import {
+  DRAWER_MORE_CONTENT_GAP,
+  DRAWER_TOP_BAR_HEIGHT,
+  getDrawerFooterHeight,
+} from './constants';
 
 type HomeMoreFeaturesProps = {
   drawerScrollableGesture: NativeGesture;
@@ -160,6 +165,11 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
             <>
               <HomeFeatureGrid place="more" />
               {isEditing ? (
+                // Takes the room the cards leave, which puts the hint at the
+                // bottom, under the edit footer with only its arrow showing.
+                <View style={styles.swipeDownHintGap} />
+              ) : null}
+              {isEditing ? (
                 <View style={styles.swipeDownHint}>
                   <RcIconDoubleArrowCC
                     style={styles.swipeDownIcon}
@@ -183,7 +193,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   page: {
     flex: 1,
     paddingTop: DRAWER_TOP_BAR_HEIGHT,
@@ -205,12 +215,22 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     right: 0,
     transform: [{ translateY: '-50%' }],
   },
-  // Room for the edit footer pinned over the bottom of this page.
+  // Room for the edit footer pinned over the bottom of the screen: the swipe
+  // hint, last on the page, rests `HOME_FEATURE_EDIT_HINT_UNDER_FOOTER` under
+  // the footer's top. The page itself ends on top of the bottom bar, which
+  // keeps its room while the cards are edited.
   editingContent: {
-    paddingBottom: HOME_FEATURE_EDIT_FOOTER_HEIGHT,
+    paddingBottom:
+      getHomeFeatureEditFooterHeight(safeAreaInsets.bottom) -
+      HOME_FEATURE_EDIT_HINT_UNDER_FOOTER -
+      getDrawerFooterHeight(safeAreaInsets.bottom),
+  },
+  // From the last row of cards to the hint, at least.
+  swipeDownHintGap: {
+    flexGrow: 1,
+    minHeight: 20,
   },
   swipeDownHint: {
-    marginTop: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
