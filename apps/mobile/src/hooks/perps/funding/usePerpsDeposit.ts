@@ -1,19 +1,15 @@
-import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
+import { createTxNonceSequencer } from '@/utils/txNonceSequencer';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { sendRequest } from '@/core/apis/sendRequest';
 import type { Account } from '@/core/startupServices/preference';
-import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
 import { perpsStore, usePerpsStore } from '@/hooks/perps/usePerpsStore';
-import { useMiniSigner } from '@/hooks/useSigner';
-import {
-  isAccountSupportDirectSign,
-  isHardWareAccountAccountSupportMiniApproval,
-} from '@/utils/account';
+import { useDepositSigner } from '@/hooks/useDepositSigner';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
-import { useMemoizedFn } from 'ahooks';
+import { useMemoizedFn, useUnmountedRef } from 'ahooks';
 import { last } from 'lodash';
+import { useMemo, useState } from 'react';
+import { trackDepositBroadcasts } from '@/hooks/depositBatchProgress';
 
-import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { openapi } from '@/core/request';
 
 import { isSamePerpsFundingAccount } from './accountGuard';
@@ -23,22 +19,43 @@ import {
 } from './fundingHistory';
 import type { PerpBridgeHistory, PerpsDepositOptions } from './types';
 
+const PERPS_DEPOSIT_GA = {
+  category: 'Perps',
+  source: 'Perps',
+  trigger: 'Perps',
+};
+
 export const usePerpsDeposit = ({
   currentPerpsAccount,
+  txs,
+  active,
 }: {
-  currentPerpsAccount: Account | null;
+  currentPerpsAccount?: Account | null;
+  txs: Tx[];
+  active: boolean;
 }) => {
   const { setLocalLoadingHistory } = usePerpsStore();
-  const {
-    openUI,
-    openDirect,
-    close: closeMiniSign,
-    resetGasStore,
-  } = useMiniSigner({
-    account: currentPerpsAccount!,
+  const unmounted = useUnmountedRef();
+  const [partialBatch, setPartialBatch] = useState<{
+    batch: Tx[];
+    offset: number;
+    nextProviderTx?: Tx;
+  }>();
+  const offset = partialBatch?.batch === txs ? partialBatch.offset : 0;
+  const nextProviderTx =
+    partialBatch?.batch === txs ? partialBatch.nextProviderTx : undefined;
+  const remaining = useMemo(() => {
+    if (!offset) return txs;
+    const pending = txs.slice(offset);
+    if (nextProviderTx) pending[0] = nextProviderTx;
+    return pending;
+  }, [txs, offset, nextProviderTx]);
+  const signer = useDepositSigner({
+    account: currentPerpsAccount,
+    txs: remaining,
+    active,
+    ga: PERPS_DEPOSIT_GA,
   });
-
-  useClearMiniGasStateEffect({});
 
   const postPerpBridgeQuote = useMemoizedFn(
     async (hash: string, cacheBridgeHistory?: PerpBridgeHistory) => {
@@ -58,22 +75,32 @@ export const usePerpsDeposit = ({
     },
   );
 
+  const isCurrentBatch = useMemoizedFn(
+    (batch: Tx[], owner: Account) =>
+      !unmounted.current &&
+      active &&
+      batch === txs &&
+      isSamePerpsFundingAccount(
+        owner,
+        perpsStore.getState().currentPerpsAccount,
+      ),
+  );
+
   const handleDeposit = useMemoizedFn(
     async (
-      txs: Tx[],
       amount: string,
       cacheBridgeHistory?: PerpBridgeHistory,
       options?: PerpsDepositOptions,
     ): Promise<string | undefined> => {
-      if (!txs || txs.length === 0) {
-        throw new Error('No txs');
-      }
-
-      const time = Date.now() - 1000;
-      if (!currentPerpsAccount) {
+      if (
+        !currentPerpsAccount ||
+        !txs.length ||
+        !isCurrentBatch(txs, currentPerpsAccount)
+      ) {
         return;
       }
 
+      const time = Date.now() - 1000;
       const handleSetHistory = async (hash: string) => {
         if (options?.skipHistory) {
           return;
@@ -108,88 +135,70 @@ export const usePerpsDeposit = ({
         }
       };
 
-      const handleFallback = async (): Promise<string | undefined> => {
-        // Each tx opens its own signing page before the previous one is
-        // mined, so their nonces are preset in order.
-        const results = await sendTxsWithPresetNonce({
-          txs,
-          account: currentPerpsAccount,
-          send: tx =>
-            sendRequest({
+      const progress = trackDepositBroadcasts(
+        remaining,
+        signer.supported ? signer.instance : undefined,
+      );
+      let hash: string | undefined;
+      let pendingProviderTx: Tx | undefined;
+      try {
+        if (signer.supported) {
+          hash = last(await signer.submit());
+        } else {
+          const sequencer =
+            remaining.length > 1
+              ? createTxNonceSequencer({
+                  account: currentPerpsAccount,
+                  chainId: remaining[0].chainId,
+                })
+              : undefined;
+          for (const [index, tx] of remaining.entries()) {
+            pendingProviderTx = sequencer ? await sequencer.assign(tx) : tx;
+            if (!isCurrentBatch(txs, currentPerpsAccount)) return;
+            const sent = await sendRequest<string>({
               data: {
                 method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    category: 'Perps',
-                    source: 'Perps',
-                    trigger: 'Perps',
-                  },
-                },
+                params: [pendingProviderTx],
+                $ctx: { ga: PERPS_DEPOSIT_GA },
               },
               session: INTERNAL_REQUEST_SESSION,
               account: currentPerpsAccount,
-            }),
-        });
-        const signature = last(results);
-        await handleSetHistory(signature || '');
-        return signature;
-      };
-
-      if (isAccountSupportDirectSign(currentPerpsAccount.type)) {
-        try {
-          resetGasStore();
-          closeMiniSign();
-          const result = await openDirect({
-            txs,
-            ga: {
-              category: 'Perps',
-              source: 'Perps',
-              trigger: 'Perps',
-            },
-          });
-          const txHash = last(result) || '';
-          await handleSetHistory(txHash);
-          return txHash;
-        } catch (error) {
-          console.error(error);
-          if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
-            closeMiniSign();
-            return;
+            });
+            progress.record(index, sent);
+            pendingProviderTx = undefined;
+            await sequencer?.commit(sent);
           }
-          return handleFallback();
+          hash = progress.depositHash;
         }
+      } catch (error) {
+        hash = progress.depositHash;
+        if (!hash) {
+          if (progress.sentCount && isCurrentBatch(txs, currentPerpsAccount)) {
+            setPartialBatch({
+              batch: txs,
+              offset: offset + progress.sentCount,
+              nextProviderTx: pendingProviderTx,
+            });
+          }
+          throw error;
+        }
+      } finally {
+        progress.stop();
       }
 
-      if (
-        isHardWareAccountAccountSupportMiniApproval(currentPerpsAccount.type)
-      ) {
+      if (hash) {
         try {
-          resetGasStore();
-          closeMiniSign();
-          const result = await openUI({
-            txs,
-            ga: {
-              category: 'Perps',
-              source: 'Perps',
-              trigger: 'Perps',
-            },
-          });
-          const txHash = last(result) || '';
-          await handleSetHistory(txHash);
-          return txHash;
+          await handleSetHistory(hash);
         } catch (error) {
-          if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
-            closeMiniSign();
-            return;
-          }
-          return handleFallback();
+          console.error(
+            '[perpsDeposit] save broadcast transaction failed',
+            error,
+          );
         }
       }
-
-      return handleFallback();
+      return hash;
     },
   );
 
-  return { handleDeposit };
+  return { handleDeposit, signer };
 };

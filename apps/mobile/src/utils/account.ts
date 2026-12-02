@@ -58,37 +58,11 @@ export const isSupportDBAccount = (account?: Account | null) => {
   );
 };
 
-export const isAccountSupportMiniApproval = (type?: string) => {
-  if (!type) {
-    return false;
-  }
-  return (
-    [
-      KEYRING_CLASS.MNEMONIC,
-      KEYRING_CLASS.PRIVATE_KEY,
-      KEYRING_CLASS.HARDWARE.LEDGER,
-      KEYRING_CLASS.HARDWARE.ONEKEY,
-    ] as string[]
-  ).includes(type);
-};
-
-export const isHardWareAccountAccountSupportMiniApproval = (type?: string) => {
-  if (!type) {
-    return false;
-  }
-  return (
-    [KEYRING_CLASS.HARDWARE.LEDGER, KEYRING_CLASS.HARDWARE.ONEKEY] as string[]
-  ).includes(type);
-};
-
-export const isAccountSupportDirectSign = (type?: string) => {
-  if (!type) {
-    return false;
-  }
-  return (
-    [KEYRING_CLASS.MNEMONIC, KEYRING_CLASS.PRIVATE_KEY] as string[]
-  ).includes(type);
-};
+export {
+  isAccountSupportMiniApproval,
+  isHardWareAccountAccountSupportMiniApproval,
+  isAccountSupportDirectSign,
+} from './miniApprovalAccount';
 
 export function stableSortByAddress<T extends { address: string }[] | string[]>(
   accounts: T,

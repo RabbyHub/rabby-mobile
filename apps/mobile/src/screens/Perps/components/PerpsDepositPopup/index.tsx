@@ -25,10 +25,12 @@ import { useTheme2024 } from '@/hooks/theme';
 import { formatPerpsUsdValue, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
-import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
+import {
+  BottomSheetScrollView,
+  BottomSheetTextInput,
+} from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
-import { useMemoizedFn, useRequest } from 'ahooks';
-import useDebounce from 'react-use/lib/useDebounce';
+import { useLatest, useMemoizedFn, useRequest, useUnmountedRef } from 'ahooks';
 import BigNumber from 'bignumber.js';
 import React, {
   useCallback,
@@ -48,6 +50,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { useUsdInput } from '@/hooks/useUsdInput';
+import { watchDepositNativeMaxFee } from '@/hooks/depositNativeMax';
 import AuthButton from '@/components2024/AuthButton';
 import { zCreate, zMutative } from '@/core/utils/reexports';
 import {
@@ -68,16 +71,17 @@ import { IS_ANDROID } from '@/core/native/utils';
 import { tokenAmountBn } from '@/screens/Swap/utils';
 import { useTwoStepSwap } from '@/screens/Swap/hooks/twoStepSwap';
 import { AccountSummary } from '@/hooks/perps/usePerpsStore';
-import type {
-  PerpBridgeHistory,
-  PerpsDepositOptions,
-} from '@/hooks/perps/funding/types';
+import type { PerpBridgeHistory } from '@/hooks/perps/funding/types';
 
 import type { PerpsDepositTokenRow } from './PerpsSelectTokenPopup';
 import {
   getPerpsDepositTokenFromRow,
   PerpsSelectTokenPopup,
 } from './PerpsSelectTokenPopup';
+import { DepositGasRow } from '@/components2024/MiniSignV2/components/DepositGasRow';
+import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
+import { usePerpsDeposit } from '../../hooks/usePerpsDeposit';
+import { toast } from '@/components2024/Toast';
 import { PerpsDepositTokenModal } from './PerpsDepositTokenModal';
 import type { ITokenItem, TokenEntityId } from '@/store/tokens';
 import useTokenList, {
@@ -100,6 +104,13 @@ import { PerpsProInputAccessory } from '@/screens/PerpsPro/components/common/Per
 import { usePerpsProKeyboardInput } from '@/screens/PerpsPro/components/common/usePerpsProKeyboardInput';
 
 export type { PerpBridgeHistory } from '@/hooks/perps/funding/types';
+
+const EMPTY_TXS: Tx[] = [];
+type DepositBuild = {
+  txs: Tx[];
+  quote?: PerpBridgeQuote;
+  history?: PerpBridgeHistory;
+};
 
 const EMPTY_PERPS_DEPOSIT_TOKEN_ROWS: PerpsDepositTokenRow[] = [];
 
@@ -251,17 +262,10 @@ export const PerpsDepositPopup: React.FC<{
   inputColorProps?: Pick<TextInputProps, 'cursorColor' | 'selectionColor'>;
   tooltipTextStyle?: StyleProp<TextStyle>;
   onClose(): void;
-  onDeposit?(
-    txs: Tx[],
-    amount: string,
-    cacheBridgeHistory?: PerpBridgeHistory,
-    options?: PerpsDepositOptions,
-  ): Promise<string | undefined>;
 }> = ({
   visible,
   onClose,
   account,
-  onDeposit,
   inputTextStyle,
   inputColorProps,
   tooltipTextStyle,
@@ -281,15 +285,22 @@ export const PerpsDepositPopup: React.FC<{
   } = useUsdInput();
 
   const [isShowTokenPopup, setIsShowTokenPopup] = useState(false);
-  const [txs, setTxs] = useState<Tx[]>([]);
   const [isShowModal, setIsShowModal] = useState(false);
   const [selectedToken, setSelectedToken] = useState<ITokenItem | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState<boolean>(true);
-  const [cacheBridgeHistory, setCacheBridgeHistory] =
-    useState<PerpBridgeHistory | null>(null);
-  const [bridgeQuote, setBridgeQuote] = useState<PerpBridgeQuote | null>(null);
-
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const [nativeMax, setNativeMax] = useState<{
+    token: ITokenItem;
+    value: string;
+  }>();
+  const changeInputAmount = useCallback(
+    (value: string) => {
+      setNativeMax(undefined);
+      setUsdValue(value);
+    },
+    [setUsdValue],
+  );
+  const [built, setBuilt] = useState<(DepositBuild & { key: string }) | null>(
+    null,
+  );
   const { t } = useTranslation();
   const [gasPrice, setGasPrice] = useState<number>(0);
 
@@ -424,7 +435,7 @@ export const PerpsDepositPopup: React.FC<{
     setSelectedToken,
   ]);
 
-  const { data: _tokenInfo, runAsync: runFetchUsdcToken } = useRequest(
+  const { data: fetchedToken } = useRequest(
     async () => {
       if (!account || !selectedToken) {
         return null;
@@ -434,7 +445,7 @@ export const PerpsDepositPopup: React.FC<{
         selectedToken?.chain,
         selectedToken?.id,
       );
-      return tokenItemToITokenItem(res, '');
+      return { owner: account.address, token: tokenItemToITokenItem(res, '') };
     },
     {
       refreshDeps: [account?.address, selectedToken],
@@ -442,12 +453,21 @@ export const PerpsDepositPopup: React.FC<{
   );
 
   const tokenInfo = useMemo(() => {
-    return _tokenInfo || selectedToken || ARB_USDC_TOKEN_ITEM;
-  }, [_tokenInfo, selectedToken]);
+    if (
+      fetchedToken &&
+      selectedToken &&
+      isSameAddress(fetchedToken.owner, account?.address || '') &&
+      fetchedToken.token.chain === selectedToken.chain &&
+      isSameAddress(fetchedToken.token.id, selectedToken.id)
+    ) {
+      return fetchedToken.token;
+    }
+    return selectedToken || ARB_USDC_TOKEN_ITEM;
+  }, [fetchedToken, account?.address, selectedToken]);
 
   useEffect(() => {
-    setUsdValue('');
-  }, [selectedToken, setUsdValue]);
+    changeInputAmount('');
+  }, [selectedToken, changeInputAmount]);
 
   const { value: gasList } = useAsync(async () => {
     if (!tokenInfo?.chain) {
@@ -641,179 +661,167 @@ export const PerpsDepositPopup: React.FC<{
     [amountValidation.isValid],
   );
 
-  const updateMiniSignTx = useMemoizedFn(
-    async (value: number, token: ITokenItem) => {
-      if (!account) {
-        return;
+  const buildTransactions = useMemoizedFn(
+    async (signal: AbortSignal): Promise<DepositBuild> => {
+      if (!account) return { txs: [] };
+      const value = Number(usdValue);
+      const token = tokenInfo;
+      if (isHypeDeposit) {
+        return { txs: await buildHypeDepositTxs(value, token) };
+      }
+      if (isDirectDeposit) {
+        return { txs: [buildSendTx(value)] };
       }
 
-      if (isHypeDeposit) {
-        setQuoteLoading(true);
-        try {
-          const hypeTxs = await buildHypeDepositTxs(value, token);
-          setTxs(hypeTxs);
-          setBridgeQuote(null);
-          setQuoteLoading(false);
-        } catch (error) {
-          console.error('buildHypeDepositTxs error', error);
-          setTxs([]);
-          setQuoteLoading(false);
-        }
-      } else if (!isDirectDeposit) {
-        setQuoteLoading(true);
-        const targetTxs: Tx[] = [];
-        try {
-          if (abortControllerRef.current) {
-            abortControllerRef.current.abort();
+      const targetTxs: Tx[] = [];
+      const amount = value / token.price;
+
+      const fromTokenRawAmount = new BigNumber(amount)
+        .times(10 ** token.decimals)
+        .toFixed(0, 1)
+        .toString();
+      const res = await openapi.getPerpBridgeQuote({
+        user_addr: account.address,
+        from_chain_id: token.chain,
+        from_token_id: token.id,
+        from_token_raw_amount: fromTokenRawAmount,
+      });
+      if (signal.aborted) {
+        return { txs: [] };
+      }
+      validatePerpsDepositBridgeQuote(res, {
+        userAddress: account.address,
+        fromChainId: token.chain,
+        fromTokenId: token.id,
+        fromTokenRawAmount,
+      });
+      let tokenApproved = false;
+      let allowance = '0';
+      const fromChain = findChain({ serverId: token.chain });
+      if (isSameAddress(token.id, fromChain?.nativeTokenAddress || '')) {
+        tokenApproved = true;
+      } else {
+        allowance = await getERC20Allowance(
+          token.chain,
+          token.id,
+          res.approve_contract_id,
+          account.address,
+          account,
+        );
+        tokenApproved = new BigNumber(allowance).gte(
+          new BigNumber(amount).times(10 ** token.decimals),
+        );
+      }
+
+      let shouldTwoStepApprove = false;
+      if (
+        fromChain?.enum === CHAINS_ENUM.ETH &&
+        isSameAddress(token.id, ETH_USDT_CONTRACT) &&
+        Number(allowance) !== 0 &&
+        !tokenApproved
+      ) {
+        shouldTwoStepApprove = true;
+      }
+      if (signal.aborted) {
+        return { txs: [] };
+      }
+      if (res.tx) {
+        if (!tokenApproved) {
+          if (shouldTwoStepApprove) {
+            const resp = await approveToken({
+              chainServerId: token.chain,
+              id: token.id,
+              spender: res.approve_contract_id,
+              amount: 0,
+              account: account,
+              isBuild: true,
+            });
+            targetTxs.push(resp.params[0]);
           }
-          const controller = new AbortController();
-          abortControllerRef.current = controller;
 
-          const amount = value / token.price;
-
-          const fromTokenRawAmount = new BigNumber(amount)
-            .times(10 ** token.decimals)
-            .toFixed(0, 1)
-            .toString();
-          const res = await openapi.getPerpBridgeQuote({
-            user_addr: account!.address,
+          const resp = await approveToken({
+            chainServerId: token.chain,
+            id: token.id,
+            spender: res.approve_contract_id,
+            amount: fromTokenRawAmount,
+            account: account,
+            isBuild: true,
+          });
+          targetTxs.push(resp.params[0]);
+        }
+        const bridgeTx = {
+          from: res.tx.from,
+          to: res.tx.to,
+          value: res.tx.value,
+          data: res.tx.data,
+          chainId: res.tx.chainId,
+          gasPrice: gasPrice || undefined,
+        } as Tx;
+        targetTxs.push(bridgeTx);
+        const historyTx = { ...res.tx };
+        delete (historyTx as { order_data?: unknown }).order_data;
+        return {
+          txs: targetTxs,
+          quote: res,
+          history: {
             from_chain_id: token.chain,
             from_token_id: token.id,
-            from_token_raw_amount: fromTokenRawAmount,
-          });
-          if (controller.signal.aborted) {
-            return;
-          }
-          validatePerpsDepositBridgeQuote(res, {
-            userAddress: account!.address,
-            fromChainId: token.chain,
-            fromTokenId: token.id,
-            fromTokenRawAmount,
-          });
-          let tokenApproved = false;
-          let allowance = '0';
-          const fromChain = findChain({ serverId: token.chain });
-          if (token.id === fromChain?.nativeTokenAddress) {
-            tokenApproved = true;
-          } else {
-            allowance = await getERC20Allowance(
-              token.chain,
-              token.id,
-              res.approve_contract_id,
-              account!.address,
-              account!,
-            );
-            tokenApproved = new BigNumber(allowance).gte(
-              new BigNumber(amount).times(10 ** token.decimals),
-            );
-          }
-
-          let shouldTwoStepApprove = false;
-          if (
-            fromChain?.enum === CHAINS_ENUM.ETH &&
-            isSameAddress(token.id, ETH_USDT_CONTRACT) &&
-            Number(allowance) !== 0 &&
-            !tokenApproved
-          ) {
-            shouldTwoStepApprove = true;
-          }
-          if (controller.signal.aborted) {
-            return;
-          }
-          if (res.tx) {
-            if (!tokenApproved) {
-              if (shouldTwoStepApprove) {
-                const resp = await approveToken({
-                  chainServerId: token.chain,
-                  id: token.id,
-                  spender: res.approve_contract_id,
-                  amount: 0,
-                  account: account,
-                  isBuild: true,
-                });
-                targetTxs.push(resp.params[0]);
-              }
-
-              const resp = await approveToken({
-                chainServerId: token.chain,
-                id: token.id,
-                spender: res.approve_contract_id,
-                amount: fromTokenRawAmount,
-                account: account,
-                isBuild: true,
-              });
-              targetTxs.push(resp.params[0]);
-            }
-            const bridgeTx = {
-              from: res.tx.from,
-              to: res.tx.to,
-              value: res.tx.value,
-              data: res.tx.data,
-              chainId: res.tx.chainId,
-              gasPrice: gasPrice || undefined,
-            } as Tx;
-            targetTxs.push(bridgeTx);
-            setTxs(targetTxs);
-            setBridgeQuote(res);
-            setQuoteLoading(false);
-            const historyTx = { ...res.tx };
-            delete (historyTx as { order_data?: unknown }).order_data;
-            setCacheBridgeHistory({
-              from_chain_id: token.chain,
-              from_token_id: token.id,
-              from_token_amount: amount,
-              to_token_amount: res.to_token_amount,
-              tx: historyTx,
-            });
-          } else {
-            setBridgeQuote(null);
-            setCacheBridgeHistory(null);
-            setTxs([]);
-            setQuoteLoading(false);
-          }
-        } catch (error) {
-          console.error('getPerpBridgeQuote error', error);
-          setBridgeQuote(null);
-          setCacheBridgeHistory(null);
-          setTxs([]);
-          setQuoteLoading(false);
-        }
-      } else {
-        const res = buildSendTx(value);
-        setTxs([res]);
-        setBridgeQuote(null);
-        setQuoteLoading(false);
+            from_token_amount: amount,
+            to_token_amount: res.to_token_amount,
+            tx: historyTx,
+          },
+        };
       }
+      return { txs: [] };
     },
   );
 
-  useDebounce(
-    () => {
-      if (!visible) {
-        return;
-      }
-      if (!isValidAmount) {
-        return;
-      }
-      updateMiniSignTx(Number(usdValue), tokenInfo);
-    },
-    300,
-    [usdValue, visible, tokenInfo, updateMiniSignTx],
-  );
-
+  // The form invalidates the prepared batch as soon as an input changes,
+  // including the debounce interval before the next quote is requested.
+  const buildKey =
+    visible && account && selectedToken && isValidAmount
+      ? JSON.stringify([
+          account.address,
+          account.type,
+          account.brandName,
+          tokenInfo.chain,
+          tokenInfo.id,
+          tokenInfo.decimals,
+          isDirectDeposit ? null : tokenInfo.price,
+          usdValue,
+          gasPrice,
+        ])
+      : '';
   useEffect(() => {
-    if (visible) {
-      if (!isValidAmount) {
-        setTxs([]);
-        setBridgeQuote(null);
-        setQuoteLoading(true);
+    setBuilt(null);
+    if (!buildKey) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const result = await buildTransactions(controller.signal);
+        if (!controller.signal.aborted) setBuilt({ key: buildKey, ...result });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error('[perpsDeposit] build transactions failed', error);
+        setBuilt({ key: buildKey, txs: [] });
       }
-    }
-  }, [isValidAmount, visible, setTxs, setBridgeQuote, setQuoteLoading]);
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [buildKey, buildTransactions]);
+  const currentBuild = buildKey && built?.key === buildKey ? built : null;
+  const txs = currentBuild?.txs ?? EMPTY_TXS;
+  const quoteLoading = !!buildKey && !currentBuild;
+  const bridgeQuote = currentBuild?.quote;
+  const cacheBridgeHistory = currentBuild?.history;
 
   const handleMax = React.useCallback(() => {
     if (tokenInfo) {
-      if (tokenIsNativeToken && gasList) {
+      const canCheckNativeMax =
+        tokenIsNativeToken && isAccountSupportMiniApproval(account?.type);
+      if (tokenIsNativeToken && !canCheckNativeMax && gasList) {
         const checkGasIsEnough = (price: number) => {
           return new BigNumber(tokenInfo?.raw_amount_hex_str || 0, 16).gte(
             new BigNumber(gasLimit).times(price),
@@ -842,15 +850,19 @@ export const PerpsDepositPopup: React.FC<{
         // usdc can be view 1:1 in hyper account
         setUsdValue(tokenAmountBn(tokenInfo).toString());
       } else {
-        setUsdValue(
-          tokenAmountBn(tokenInfo)
-            ?.times(tokenInfo?.price || 0)
-            .decimalPlaces(2, BigNumber.ROUND_DOWN)
-            .toFixed(),
-        );
+        const full = tokenAmountBn(tokenInfo)
+          .times(tokenInfo.price || 0)
+          .decimalPlaces(2, BigNumber.ROUND_DOWN)
+          .toFixed();
+        setUsdValue(full);
+        if (canCheckNativeMax && selectedToken) {
+          setNativeMax({ token: selectedToken, value: full });
+        }
       }
     }
   }, [
+    account?.type,
+    selectedToken,
     nativeTokenDecimals,
     gasList,
     tokenIsNativeToken,
@@ -896,18 +908,73 @@ export const PerpsDepositPopup: React.FC<{
     type: 'approveDeposit',
   });
 
-  const { runAsync: handleDeposit, loading } = useRequest(
-    async () => {
-      Keyboard.dismiss();
+  const txsToSign = (shouldTwoStep ? twoStepCurrentTxs : txs) ?? EMPTY_TXS;
+  const hasBatch = !!visible && !!txsToSign.length && !twoStepApprovePending;
+  const { handleDeposit: submitDeposit, signer } = usePerpsDeposit({
+    currentPerpsAccount: account,
+    txs: txsToSign,
+    active: hasBatch,
+  });
+  useEffect(() => {
+    if (
+      !nativeMax ||
+      !hasBatch ||
+      !signer.supported ||
+      nativeMax.token !== selectedToken ||
+      nativeMax.value !== usdValue
+    )
+      return;
+    return watchDepositNativeMaxFee(
+      signer.instance,
+      txsToSign,
+      tokenInfo.id,
+      nativeFee => {
+        const available = BigNumber.max(
+          0,
+          tokenAmountBn(tokenInfo).minus(nativeFee),
+        );
+        changeInputAmount(
+          available
+            .times(tokenInfo.price)
+            .decimalPlaces(2, BigNumber.ROUND_DOWN)
+            .toFixed(),
+        );
+      },
+    );
+  }, [
+    nativeMax,
+    hasBatch,
+    signer.supported,
+    signer.instance,
+    selectedToken,
+    usdValue,
+    txsToSign,
+    tokenInfo,
+    changeInputAmount,
+  ]);
+  const submitDisabled = !hasBatch || (signer.supported && signer.disabled);
+  const latestBatch = useLatest(txsToSign);
+  const unmounted = useUnmountedRef();
+  const authenticatingBatch = useRef<Tx[] | undefined>(undefined);
+  const submitting = useRef(false);
+  const [loading, setLoading] = useState(false);
+  const handleDeposit = useMemoizedFn(async () => {
+    if (submitting.current || submitDisabled) return;
+    if (canShowDirectSubmit && authenticatingBatch.current !== txsToSign)
+      return;
+    authenticatingBatch.current = undefined;
+    submitting.current = true;
+    setLoading(true);
+    Keyboard.dismiss();
+    try {
       const value = isDirectDeposit ? usdValue : estReceiveUsdValue.toString();
       const bridgeHistory = isDirectDeposit
         ? undefined
         : cacheBridgeHistory || undefined;
 
       const isApproveStep = shouldTwoStep && twoStepIsApprove;
-      const txsToSign = shouldTwoStep ? twoStepCurrentTxs || [] : txs;
 
-      const hash = await onDeposit?.(txsToSign, value, bridgeHistory, {
+      const hash = await submitDeposit(value, bridgeHistory, {
         history: {
           amount: isDirectDeposit
             ? usdValue
@@ -921,49 +988,64 @@ export const PerpsDepositPopup: React.FC<{
         isHypeDeposit: isHypeDeposit,
       });
 
-      if (isApproveStep && hash) {
+      if (!hash || unmounted.current || latestBatch.current !== txsToSign)
+        return;
+      if (isApproveStep) {
         twoStepNext(hash);
       } else {
-        setTxs([]);
-        setBridgeQuote(null);
+        setBuilt(null);
         onClose();
       }
-    },
-    {
-      manual: true,
-    },
-  );
+    } catch (error) {
+      if (
+        !unmounted.current &&
+        error !== MINI_SIGN_ERROR.USER_CANCELLED &&
+        (error as { code?: number } | null)?.code !== 4001 &&
+        latestBatch.current === txsToSign
+      ) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : typeof error === 'string'
+            ? error
+            : t('page.convertDust.failReason.transactionFailed'),
+        );
+      }
+    } finally {
+      submitting.current = false;
+      if (!unmounted.current) setLoading(false);
+    }
+  });
   useEffect(() => {
     if (visible) {
       modalRef.current?.present();
     } else {
       modalRef.current?.close();
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = null;
     }
   }, [visible]);
 
   useEffect(() => {
     if (visible) {
-      setUsdValue('');
+      changeInputAmount('');
       setGasPrice(0);
     }
-  }, [setUsdValue, visible]);
+  }, [changeInputAmount, visible]);
 
   const quoteError = useMemo(() => {
-    return !isDirectDeposit &&
-      isValidAmount &&
-      !quoteLoading &&
-      !bridgeQuote?.tx
+    return currentBuild && !txs.length
       ? t('page.perps.PerpsDepositPopup.fetchQuoteFailed')
       : '';
-  }, [bridgeQuote, quoteLoading, isDirectDeposit, t, isValidAmount]);
+  }, [currentBuild, txs.length, t]);
 
   const BottomComponent = useMemo(() => {
     if (amountValidation.errorMessage) {
       return (
         <Text style={styles.errorMessage}>{amountValidation.errorMessage}</Text>
       );
+    }
+
+    if (quoteError) {
+      return <Text style={styles.errorMessage}>{quoteError}</Text>;
     }
 
     if (!isDirectDeposit && isValidAmount) {
@@ -978,14 +1060,6 @@ export const PerpsDepositPopup: React.FC<{
           />
         );
       }
-      if (quoteError) {
-        return (
-          <Text style={styles.errorMessage}>
-            {t('page.perps.PerpsDepositPopup.fetchQuoteFailed')}
-          </Text>
-        );
-      }
-
       if (bridgeQuote?.tx) {
         return (
           <View style={{ alignSelf: 'flex-start' }}>
@@ -1060,120 +1134,134 @@ export const PerpsDepositPopup: React.FC<{
           linearGradientType: 'bg1',
         })}
         onDismiss={onClose}
-        // enableDynamicSizing
-        snapPoints={[424]}
+        enableDynamicSizing
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore">
-        <BottomSheetView style={[styles.container]}>
-          <View>
-            <Text style={styles.title}>
-              {t('page.perps.PerpsDepositPopup.title')}
-            </Text>
-          </View>
-          <View style={styles.formItem}>
-            <View style={styles.formItemLabelRow}>
-              <Text style={styles.formItemLabel}>
-                {t('page.perps.PerpsDepositPopup.amount')}
-              </Text>
-              <Text style={styles.formItemDesc}>
-                {t('page.perps.PerpsDepositPopup.balance')}:{' '}
-                {tokenInfo
-                  ? `${formatPerpsUsdValue(
-                      depositMaxUsdValue,
-                      BigNumber.ROUND_DOWN,
-                    )}`
-                  : '$0'}
+        <View style={styles.container}>
+          <BottomSheetScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled">
+            <View>
+              <Text style={styles.title}>
+                {t('page.perps.PerpsDepositPopup.title')}
               </Text>
             </View>
-            <View style={styles.inputContainer}>
-              <View style={styles.inputWrapper}>
-                <BottomSheetTextInput
-                  {...keyboard}
-                  ref={inputRef}
-                  cursorColor={inputColorProps?.cursorColor}
-                  selectionColor={inputColorProps?.selectionColor}
-                  keyboardType="numeric"
-                  style={[
-                    styles.input,
-                    inputTextStyle,
-                    !amountValidation.isValid && usdValue !== ''
-                      ? styles.inputError
-                      : null,
-                  ]}
-                  textAlignVertical="center"
-                  placeholder="$0"
-                  placeholderTextColor={colors2024['neutral-info']}
-                  value={displayedAmount}
-                  onChangeText={setUsdValue}
-                  numberOfLines={1}
-                />
-                <PerpsProInputAccessory
-                  nativeID={keyboard.inputAccessoryViewID}
-                />
-                {usdValue ? (
-                  <Text style={styles.tokenAmountHint}>
-                    {isDirectDeposit
-                      ? usdValue
-                      : new BigNumber(usdValue)
-                          .div(Number(tokenInfo?.price) || 1)
-                          .decimalPlaces(4, BigNumber.ROUND_DOWN)
-                          .toFixed()}{' '}
-                    {getTokenSymbol(tokenInfo)}
-                  </Text>
-                ) : (
-                  <Text style={styles.tokenAmountHint}>
-                    0 {getTokenSymbol(tokenInfo)}
-                  </Text>
-                )}
+            <View>
+              <View style={styles.formItemLabelRow}>
+                <Text style={styles.formItemLabel}>
+                  {t('page.perps.PerpsDepositPopup.amount')}
+                </Text>
+                <Text style={styles.formItemDesc}>
+                  {t('page.perps.PerpsDepositPopup.balance')}:{' '}
+                  {tokenInfo
+                    ? `${formatPerpsUsdValue(
+                        depositMaxUsdValue,
+                        BigNumber.ROUND_DOWN,
+                      )}`
+                    : '$0'}
+                </Text>
               </View>
-              <View style={styles.divider} />
-              <TouchableOpacity
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setIsShowTokenPopup(true);
-                }}>
-                <View style={styles.tokenContainer}>
-                  <AssetAvatar
-                    size={26}
-                    chain={tokenInfo?.chain}
-                    logo={tokenInfo?.logo_url}
-                    chainSize={12}
+              <View style={styles.inputContainer}>
+                <View style={styles.inputWrapper}>
+                  <BottomSheetTextInput
+                    {...keyboard}
+                    ref={inputRef}
+                    cursorColor={inputColorProps?.cursorColor}
+                    selectionColor={inputColorProps?.selectionColor}
+                    keyboardType="numeric"
+                    style={[
+                      styles.input,
+                      inputTextStyle,
+                      !amountValidation.isValid && usdValue !== ''
+                        ? styles.inputError
+                        : null,
+                    ]}
+                    textAlignVertical="center"
+                    placeholder="$0"
+                    placeholderTextColor={colors2024['neutral-info']}
+                    value={displayedAmount}
+                    onChangeText={changeInputAmount}
+                    numberOfLines={1}
                   />
-                  <Text style={styles.tokenText}>
-                    {getTokenSymbol(tokenInfo)}
-                  </Text>
-
-                  <RcIconSwapBottomArrow />
+                  <PerpsProInputAccessory
+                    nativeID={keyboard.inputAccessoryViewID}
+                  />
+                  {usdValue ? (
+                    <Text style={styles.tokenAmountHint}>
+                      {isDirectDeposit
+                        ? usdValue
+                        : new BigNumber(usdValue)
+                            .div(Number(tokenInfo?.price) || 1)
+                            .decimalPlaces(4, BigNumber.ROUND_DOWN)
+                            .toFixed()}{' '}
+                      {getTokenSymbol(tokenInfo)}
+                    </Text>
+                  ) : (
+                    <Text style={styles.tokenAmountHint}>
+                      0 {getTokenSymbol(tokenInfo)}
+                    </Text>
+                  )}
                 </View>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.quickAmountRow}>
-              {[
-                { label: '25%', value: 0.25 },
-                { label: '50%', value: 0.5 },
-                { label: '75%', value: 0.75 },
-              ].map(item => (
+                <View style={styles.divider} />
                 <TouchableOpacity
-                  key={item.label}
-                  style={styles.quickAmountBtn}
                   onPress={() => {
-                    const val = new BigNumber(depositMaxUsdValue)
-                      .times(item.value)
-                      .decimalPlaces(2, BigNumber.ROUND_DOWN)
-                      .toFixed();
-                    setUsdValue(val);
+                    Keyboard.dismiss();
+                    setIsShowTokenPopup(true);
                   }}>
-                  <Text style={styles.quickAmountText}>{item.label}</Text>
+                  <View style={styles.tokenContainer}>
+                    <AssetAvatar
+                      size={26}
+                      chain={tokenInfo?.chain}
+                      logo={tokenInfo?.logo_url}
+                      chainSize={12}
+                    />
+                    <Text style={styles.tokenText}>
+                      {getTokenSymbol(tokenInfo)}
+                    </Text>
+
+                    <RcIconSwapBottomArrow />
+                  </View>
                 </TouchableOpacity>
-              ))}
-              <TouchableOpacity
-                style={[styles.quickAmountBtn]}
-                onPress={handleMax}>
-                <Text style={[styles.quickAmountText]}>Max</Text>
-              </TouchableOpacity>
+              </View>
+              <View style={styles.quickAmountRow}>
+                {[
+                  { label: '25%', value: 0.25 },
+                  { label: '50%', value: 0.5 },
+                  { label: '75%', value: 0.75 },
+                ].map(item => (
+                  <TouchableOpacity
+                    key={item.label}
+                    style={styles.quickAmountBtn}
+                    onPress={() => {
+                      const val = new BigNumber(depositMaxUsdValue)
+                        .times(item.value)
+                        .decimalPlaces(2, BigNumber.ROUND_DOWN)
+                        .toFixed();
+                      changeInputAmount(val);
+                    }}>
+                    <Text style={styles.quickAmountText}>{item.label}</Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={[styles.quickAmountBtn]}
+                  onPress={handleMax}>
+                  <Text style={[styles.quickAmountText]}>Max</Text>
+                </TouchableOpacity>
+              </View>
+              {BottomComponent && (
+                <View style={styles.bottomContainer}>{BottomComponent}</View>
+              )}
             </View>
-            <View style={styles.bottomContainer}>{BottomComponent}</View>
-          </View>
+            {visible && (
+              <View style={styles.gasRow}>
+                <DepositGasRow
+                  instance={signer.instance}
+                  hasCurrentGasResult={signer.hasCurrentGasResult}
+                  onRetry={signer.retry}
+                />
+              </View>
+            )}
+          </BottomSheetScrollView>
           <View style={styles.footer}>
             {canShowDirectSubmit ? (
               <AuthButton
@@ -1184,12 +1272,7 @@ export const PerpsDepositPopup: React.FC<{
                     : t('page.perps.PerpsDepositPopup.depositBtn')
                 }
                 onFinished={handleDeposit}
-                disabled={
-                  !isValidAmount ||
-                  Boolean(quoteError) ||
-                  quoteLoading ||
-                  twoStepApprovePending
-                }
+                disabled={submitDisabled || loading}
                 loading={loading || twoStepApprovePending}
                 type={'hyperliquid'}
                 iconColor={'#040601'}
@@ -1200,6 +1283,7 @@ export const PerpsDepositPopup: React.FC<{
                 ]}
                 syncUnlockTime
                 onBeforeAuth={() => {
+                  authenticatingBatch.current = txsToSign;
                   Keyboard.dismiss();
                 }}
               />
@@ -1214,17 +1298,12 @@ export const PerpsDepositPopup: React.FC<{
                     : t('page.perps.PerpsDepositPopup.depositBtn')
                 }
                 onPress={handleDeposit}
-                disabled={
-                  !isValidAmount ||
-                  Boolean(quoteError) ||
-                  quoteLoading ||
-                  twoStepApprovePending
-                }
+                disabled={submitDisabled || loading}
                 loading={loading || twoStepApprovePending}
               />
             )}
           </View>
-        </BottomSheetView>
+        </View>
       </AppBottomSheetModal>
       <PerpsSelectTokenPopup
         visible={isShowTokenPopup}
@@ -1258,16 +1337,20 @@ export const PerpsDepositPopup: React.FC<{
 };
 
 const getStyle = createGetStyles2024(ctx => {
+  const buttonBottom = getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom);
   return {
     container: {
-      height: '100%',
+      flex: 1,
       backgroundColor: ctx.colors2024['neutral-bg-1'],
-      paddingHorizontal: 20,
-      display: 'flex',
-      flexDirection: 'column',
     },
-    formItem: {
-      marginBottom: 25,
+    scrollContent: {
+      paddingHorizontal: 20,
+      // The sheet measures scroll content. Include the pinned button exactly once.
+      paddingBottom:
+        BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + buttonBottom,
+    },
+    gasRow: {
+      marginTop: 16,
     },
     formItemLabelRow: {
       display: 'flex',
@@ -1330,9 +1413,14 @@ const getStyle = createGetStyles2024(ctx => {
       marginLeft: 8,
     },
     footer: {
-      marginTop: 'auto',
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      paddingHorizontal: 20,
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
-      paddingBottom: getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom),
+      paddingBottom: buttonBottom,
     },
     maxButtonWrapper: {
       padding: 4,

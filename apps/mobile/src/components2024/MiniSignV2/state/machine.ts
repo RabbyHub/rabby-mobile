@@ -29,17 +29,25 @@ const reduceSignatureState = (
     case 'RESET':
       return { status: 'idle' };
 
-    case 'SET_CONFIG':
+    case 'SET_CONFIG': {
+      const config = { ...state.config, ...action.payload } as NonNullable<
+        SignatureFlowState['config']
+      >;
       return {
         ...state,
-        config: { ...(state.config ?? {}), ...action.payload } as any,
+        config,
+        ctx:
+          state.ctx && config.preferGasless
+            ? normalizeMiniSignGasState(state.ctx, config)
+            : state.ctx,
       };
+    }
     case 'PREFETCH_START':
       return {
         status: 'prefetching',
         fingerprint: action.fingerprint,
         config: action.config,
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, action.config),
       };
 
     case 'PREFETCH_SUCCESS':
@@ -47,11 +55,14 @@ const reduceSignatureState = (
       return {
         ...state,
         status: state.status === 'ui-open' ? state.status : 'ready',
-        ctx: normalizeMiniSignGasState({
-          ...state.ctx,
-          ...action.ctx,
-          open: !!state?.ctx?.open,
-        }),
+        ctx: normalizeMiniSignGasState(
+          {
+            ...state.ctx,
+            ...action.ctx,
+            open: !!state?.ctx?.open,
+          },
+          state.config,
+        ),
         error: undefined,
       };
 
@@ -68,7 +79,7 @@ const reduceSignatureState = (
       return {
         ...state,
         status: 'ui-open',
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
         error: undefined,
       };
 
@@ -77,7 +88,7 @@ const reduceSignatureState = (
       return {
         ...state,
         status: 'ui-open',
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
         error: undefined,
       };
 
@@ -93,7 +104,7 @@ const reduceSignatureState = (
       if (state.fingerprint !== action.fingerprint) return state;
       return {
         ...state,
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
       };
 
     case 'END_DIRECT':
@@ -132,7 +143,7 @@ const reduceSignatureState = (
       return {
         ...state,
         status: 'signing',
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
       };
 
     case 'SEND_SUCCESS':
