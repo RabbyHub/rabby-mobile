@@ -3491,10 +3491,6 @@
         "continue": "Lanjutkan",
         "stop": "Hentikan swap"
       },
-      "homeBanner": {
-        "title": "Konversi Dust",
-        "description": "Mendukung konversi saldo kecil menjadi token asli"
-      },
       "colValueAmount": "Nilai/Jumlah",
       "colToken": "Token",
       "colStatusToken": "Status/Token",

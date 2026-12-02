@@ -3491,10 +3491,6 @@
         "continue": "Devam et",
         "stop": "Takası durdur"
       },
-      "homeBanner": {
-        "title": "Küçük Bakiyeleri Dönüştür",
-        "description": "Küçük bakiyeleri yerel token'a dönüştürür"
-      },
       "colValueAmount": "Değer/Miktar",
       "colToken": "Token",
       "colStatusToken": "Durum/Token",

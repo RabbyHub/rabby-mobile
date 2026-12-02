@@ -3676,10 +3676,6 @@
         "continue": "Continuar",
         "stop": "Detener swap"
       },
-      "homeBanner": {
-        "title": "Convertir saldos residuales",
-        "description": "Soporta la conversión de pequeños saldos al token nativo"
-      },
       "colValueAmount": "Valor/Cantidad",
       "colToken": "Token",
       "colStatusToken": "Estado/Token",

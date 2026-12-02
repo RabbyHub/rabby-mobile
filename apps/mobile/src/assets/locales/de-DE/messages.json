@@ -3777,10 +3777,6 @@
         "continue": "Fortfahren",
         "stop": "Swap stoppen"
       },
-      "homeBanner": {
-        "title": "Kleinstbeträge umwandeln",
-        "description": "Unterstützt die Konvertierung kleiner Guthaben in das native Token"
-      },
       "colValueAmount": "Wert/Betrag",
       "colToken": "Token",
       "colStatusToken": "Status/Token",

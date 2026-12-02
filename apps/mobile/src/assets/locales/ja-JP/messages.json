@@ -3541,10 +3541,6 @@
         "continue": "続行",
         "stop": "スワップを停止"
       },
-      "homeBanner": {
-        "title": "ダスト変換",
-        "description": "少額残高をネイティブトークンに変換できます"
-      },
       "colValueAmount": "評価額/数量",
       "colToken": "トークン",
       "colStatusToken": "ステータス/トークン",

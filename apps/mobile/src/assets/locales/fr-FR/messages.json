@@ -3496,10 +3496,6 @@
         "continue": "Continuer",
         "stop": "Arrêter le swap"
       },
-      "homeBanner": {
-        "title": "Convertir les petits soldes",
-        "description": "Prend en charge la conversion des petits soldes en token natif"
-      },
       "colValueAmount": "Valeur/Montant",
       "colToken": "Jeton",
       "colStatusToken": "Statut/Jeton",

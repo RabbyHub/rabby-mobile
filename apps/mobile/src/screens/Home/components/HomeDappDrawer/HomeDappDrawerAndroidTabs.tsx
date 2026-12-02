@@ -1,6 +1,12 @@
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import {
   Gesture,
@@ -75,6 +81,19 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   );
   const touchStartX = useSharedValue(0);
   const touchStartY = useSharedValue(0);
+
+  // The page the floor opens on is mounted first and alone, the website
+  // lists a frame later. Mounting every page in one go kept the second floor
+  // empty for as long as all the lists took to mount (about 0.8 s on a
+  // phone), when the floor was opened right after launch.
+  const [mountsEveryPage, setMountsEveryPage] = useState(false);
+  useEffect(() => {
+    if (mountsEveryPage) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => setMountsEveryPage(true));
+    return () => cancelAnimationFrame(frame);
+  }, [mountsEveryPage]);
 
   const tabNames = useMemo(() => tabs.map(tab => tab.id), [tabs]);
   const tabProps = useMemo(
@@ -290,13 +309,15 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
             { width: pageWidth * tabs.length },
             pagerTrackStyle,
           ]}>
-          {tabs.map(tab => (
+          {tabs.map((tab, index) => (
             <View
               key={tab.id}
               collapsable={false}
               pointerEvents={isSwipingPager ? 'none' : 'box-none'}
               style={[styles.androidPagerPage, { width: pageWidth }]}>
-              {renderTabContent(tab.id)}
+              {mountsEveryPage || index === initialIndex
+                ? renderTabContent(tab.id)
+                : null}
             </View>
           ))}
         </Animated.View>

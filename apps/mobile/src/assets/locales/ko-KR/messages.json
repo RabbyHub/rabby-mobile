@@ -3491,10 +3491,6 @@
         "continue": "계속",
         "stop": "스왑 중단"
       },
-      "homeBanner": {
-        "title": "소액 전환",
-        "description": "소액 잔액을 네이티브 토큰으로 전환하는 것을 지원합니다"
-      },
       "colValueAmount": "값/금액",
       "colToken": "토큰",
       "colStatusToken": "상태/토큰",

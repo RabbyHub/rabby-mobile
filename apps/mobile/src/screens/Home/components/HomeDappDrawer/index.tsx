@@ -9,6 +9,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolate,
   interpolate,
+  runOnJS,
   runOnUI,
   useAnimatedReaction,
   useAnimatedStyle,
@@ -18,7 +19,6 @@ import Animated, {
 import { RcNextSearchCC } from '@/assets/icons/common';
 import { ReactIconHome } from '@/assets2024/icons/browser';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useValueFromSharedValue } from '@/hooks/reanimated';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -100,14 +100,24 @@ export const HomeDappDrawer: React.FC<{
   const height = getDimensionsSnapshot('screen').height;
 
   const { setPartialBrowserState } = useBrowser();
-  const isDrawerExpanded = useValueFromSharedValue(isExpanded);
   const [shouldMountContent, setShouldMountContent] = React.useState(false);
+  const mountContent = useCallback(() => setShouldMountContent(true), []);
 
-  useEffect(() => {
-    if (isDrawerExpanded) {
-      setShouldMountContent(true);
-    }
-  }, [isDrawerExpanded]);
+  // The content is mounted on the first sign that the second floor is
+  // wanted: a pull up starting, or edit mode bringing the floor under the
+  // Home's cards. Mounting it once the floor was fully open left a quick
+  // first swipe after launch on an empty page for as long as the mount took
+  // (about 0.8 s on a phone). Otherwise it waits for the idle delay below.
+  useAnimatedReaction(
+    () =>
+      translateY.value < 0 || isExpanded.value || editingFloorTravel.value > 0,
+    (wanted, wasWanted) => {
+      if (wanted && !wasWanted) {
+        runOnJS(mountContent)();
+      }
+    },
+    [mountContent],
+  );
 
   useEffect(() => {
     if (shouldMountContent) {
