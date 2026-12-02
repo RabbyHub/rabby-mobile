@@ -131,6 +131,11 @@ type PerpsProInfoPagerProps<Row> = {
   onActivateOffset: (offset: number) => void;
   onActiveScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onLayout: (event: LayoutChangeEvent) => void;
+  onPageMetrics?: (
+    index: number,
+    contentHeight: number,
+    viewportHeight: number,
+  ) => void;
   onPageDragStart: (requestId: number) => void;
   onPagePreview: (tab: PerpsProInfoTab | null) => void;
   onPageRequestFinished?: (requestId: number) => void;
@@ -180,6 +185,7 @@ const PerpsProInfoPagerInner = <Row,>(
     onActivateOffset,
     onActiveScroll,
     onLayout,
+    onPageMetrics,
     onPageDragStart,
     onPagePreview,
     onPageRequestFinished,
@@ -377,6 +383,11 @@ const PerpsProInfoPagerInner = <Row,>(
 
   const updateBridgeMaxOffset = useCallback(
     (tab: PerpsProInfoTab) => {
+      onPageMetrics?.(
+        PERPS_PRO_INFO_TABS.indexOf(tab),
+        contentHeightsRef.current[tab],
+        viewportHeightsRef.current[tab],
+      );
       if (!scrollBridge) {
         return;
       }
@@ -389,7 +400,7 @@ const PerpsProInfoPagerInner = <Row,>(
         contentHeightsRef.current[tab] - viewportHeightsRef.current[tab],
       );
     },
-    [scrollBridge],
+    [onPageMetrics, scrollBridge],
   );
 
   const applyPendingActiveCorrection = useCallback(

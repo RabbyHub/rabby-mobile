@@ -349,5 +349,17 @@ export const usePerpsProAndroidSceneScrollCoordinator = ({
     ],
   );
 
-  return { gesture, visualOffset };
+  return {
+    gesture,
+    visualOffset,
+    // Read-only inputs for the build-isolated scroll recorder; no extra writers.
+    driverOffset,
+    sessionActive,
+    sessionEpoch,
+    sessionTargetIndex,
+    touchIntentState,
+    touchStartAbsoluteX,
+    touchStartAbsoluteY,
+    lastAbsoluteY,
+  };
 };

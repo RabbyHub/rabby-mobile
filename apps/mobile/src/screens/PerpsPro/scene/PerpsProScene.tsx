@@ -170,6 +170,7 @@ import { usePerpsProTrade } from './usePerpsProTrade';
 import { usePerpsProTransfer } from './usePerpsProTransfer';
 import { usePerpsProAndroidSceneScrollCoordinator } from './usePerpsProAndroidSceneScrollCoordinator';
 import { usePerpsProAndroidScenePresentation } from './usePerpsProAndroidScenePresentation';
+import { usePerpsProScrollDiagnostics } from '@/screens/PerpsPro/scene/usePerpsProScrollDiagnostics';
 import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFundingHistoryJournal';
 
 type PerpsProSceneRow =
@@ -806,6 +807,19 @@ export const PerpsProScene: React.FC<{
     restricted: showWarningAlert,
     sceneLeadInHeight,
     scrollOffset: androidScrollCoordinator.visualOffset,
+  });
+  const onInfoPageMetrics = usePerpsProScrollDiagnostics({
+    controller: infoScrollBridge,
+    coordinator: androidScrollCoordinator,
+    geometry: androidScenePresentation.geometry,
+    layout: [
+      tradeRowHeight,
+      mainColumnHeight,
+      scrollViewportHeight,
+      regionAlertExtent,
+      sceneLeadInHeight,
+      infoTabsNaturalAnchor,
+    ],
   });
   const scrollContentMinimumHeightStyle = useMemo<ViewStyle | null>(
     () =>
@@ -1640,6 +1654,7 @@ export const PerpsProScene: React.FC<{
                     : headerCollapse.onScroll
                 }
                 onLayout={updateScrollViewportHeight}
+                onPageMetrics={onInfoPageMetrics}
                 onPageDragStart={beginInfoPageDrag}
                 onPagePreview={setPreviewInfoTab}
                 onPageRequestFinished={finishInfoTabRequest}

@@ -1,5 +1,8 @@
 // These isolated scene tests replace child sheets and action controllers.
 jest.mock('react-native-linear-gradient', () => require('react-native').View);
+jest.mock('@/screens/PerpsPro/scene/usePerpsProScrollDiagnostics', () => ({
+  usePerpsProScrollDiagnostics: () => undefined,
+}));
 jest.mock('../components/twap/PerpsProTwapCard', () => ({
   PerpsProTwapCard: () => null,
 }));
