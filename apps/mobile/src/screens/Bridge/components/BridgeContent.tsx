@@ -1,3 +1,4 @@
+import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import React, {
   useCallback,
   useEffect,
@@ -327,9 +328,9 @@ export const BridgeContent = ({
     passGasPrice,
     payTokenIsNativeToken,
     quoteBlockedByClosedMarket,
-    slider,
-    onChangeSlider,
-    clearPendingSlider,
+    amountSlider,
+    dragging,
+    isQuoteBlockedBySlider,
   } = useBridge(isForMultipleAddress, { active: sceneActive, tabSelected });
 
   const isRegressionBridgePairMatched = useBridgeRegressionAmount(
@@ -411,6 +412,7 @@ export const BridgeContent = ({
 
   const gotoBridge = useMemoizedFn(async () => {
     if (
+      !isQuoteBlockedBySlider() &&
       !inSufficient &&
       fromToken &&
       toToken &&
@@ -453,6 +455,10 @@ export const BridgeContent = ({
             }),
           { retries: 1 },
         );
+        // 普通签名也要在交易构建后复查报价。
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
         const addBridgeTxHistoryObj = {
           address: currentAccount?.address!,
           fromChainId: findChainByServerID(fromToken?.chain || '')?.id || 0,
@@ -514,6 +520,9 @@ export const BridgeContent = ({
         );
         handleAmountChange('');
       } catch (error) {
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
         toast.info((error as any)?.message || String(error));
         setQuotesList(pre =>
           pre?.filter(
@@ -527,7 +536,9 @@ export const BridgeContent = ({
         console.log(error);
       } finally {
         setReloadTxRefreshPaused(false);
-        refresh(e => e + 1);
+        if (!isQuoteBlockedBySlider()) {
+          refresh(e => e + 1);
+        }
         setFetchingBridgeQuote(false);
       }
     }
@@ -603,10 +614,11 @@ export const BridgeContent = ({
       const buildKey =
         expectedBuildKey || selectedBridgeQuoteBuildKeyRef.current;
       const requestId = quoteRequestIdRef.current;
-      if (
-        expectedBuildKey &&
-        buildKey !== selectedBridgeQuoteBuildKeyRef.current
-      ) {
+      const buildIsStale = () =>
+        isQuoteBlockedBySlider() ||
+        (!!expectedBuildKey &&
+          buildKey !== selectedBridgeQuoteBuildKeyRef.current);
+      if (buildIsStale()) {
         return;
       }
 
@@ -632,10 +644,7 @@ export const BridgeContent = ({
           openapi,
         );
 
-        if (
-          expectedBuildKey &&
-          buildKey !== selectedBridgeQuoteBuildKeyRef.current
-        ) {
+        if (buildIsStale()) {
           return;
         }
 
@@ -683,10 +692,7 @@ export const BridgeContent = ({
             },
           },
         );
-        if (
-          expectedBuildKey &&
-          buildKey !== selectedBridgeQuoteBuildKeyRef.current
-        ) {
+        if (buildIsStale()) {
           return;
         }
         builtBridgeTxsKeyRef.current = buildKey;
@@ -694,6 +700,7 @@ export const BridgeContent = ({
       } catch (error) {
         reportBridgeSdkException(error);
         if (
+          isQuoteBlockedBySlider() ||
           buildKey !== selectedBridgeQuoteBuildKeyRef.current ||
           requestId !== quoteRequestIdRef.current
         ) {
@@ -838,9 +845,9 @@ export const BridgeContent = ({
   const buildFormSnapshot = useCallback(
     (): BridgeFormSnapshot => ({
       amount: amount || '',
-      amountMode: slider === 100 ? 'max' : 'exact',
+      amountMode: amountSlider.percent === 100 ? 'max' : 'exact',
     }),
-    [amount, slider],
+    [amount, amountSlider.percent],
   );
 
   useEffect(() => {
@@ -940,6 +947,9 @@ export const BridgeContent = ({
 
     // Clear snapshot after validation
     formValuesRef.current.clear();
+    if (isQuoteBlockedBySlider()) {
+      return;
+    }
 
     if (canUseMiniTx && canShowDirectSubmit) {
       try {
@@ -975,6 +985,9 @@ export const BridgeContent = ({
           }
         }
 
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
         if (!currentTxs?.length) {
           toast.info('please retry');
           throw new Error('no txs');
@@ -1026,7 +1039,7 @@ export const BridgeContent = ({
           setTimeout(() => {
             refresh(e => e + 1);
           }, 10 * 1000);
-        } else {
+        } else if (!isQuoteBlockedBySlider()) {
           await gotoBridge();
         }
       } finally {
@@ -1239,9 +1252,8 @@ export const BridgeContent = ({
         if (chainItem?.enum !== fromChain) {
           switchFromChain(chainItem?.enum || CHAINS_ENUM.ETH);
         }
-        clearPendingSlider();
         handleAmountChange('');
-        setFromToken(token);
+        setFromToken(token, token.amount ? currentAccount?.address : undefined);
       };
 
       if (!isForMultipleAddress) {
@@ -1358,7 +1370,17 @@ export const BridgeContent = ({
     handleBridge({ ignoreGasFee: riskChecked });
   };
 
-  const [scrollEnabled, setScrollEnabled] = useState(true);
+  const sliderDisabled =
+    !currentAccount?.address ||
+    !fromChain ||
+    !fromToken?.id ||
+    fetchingBridgeQuote ||
+    miniSignLoading;
+  const sliderInput = useAmountSliderInput(
+    amountSlider,
+    sliderDisabled,
+    () => !directSignBtnRef.current?.isAuthInProgress(),
+  );
   const handleSlippageChange = useCallback(
     (nextSlippage: string) => {
       setSlippageChanged(true);
@@ -1443,7 +1465,7 @@ export const BridgeContent = ({
             paddingBottom: footerReserveHeight,
           }}
           enableOnAndroid
-          scrollEnabled={scrollEnabled}
+          scrollEnabled={!dragging}
           extraHeight={200}
           keyboardOpeningTime={0}>
           <View style={styles.card}>
@@ -1451,14 +1473,12 @@ export const BridgeContent = ({
               <BridgeToken
                 type="from"
                 sceneActive={sceneActive}
-                slider={slider}
-                onChangeSlider={onChangeSlider}
+                slider={sliderInput}
                 disabled={!isSupportedChain}
                 account={currentAccount}
                 inSufficient={inSufficient}
                 chain={fromChain}
                 token={fromToken}
-                onSliderScrollEnabledChange={setScrollEnabled}
                 onChangeToken={handleFromTokenChange}
                 onChangeChain={handleFromChainChange}
                 value={amount}
