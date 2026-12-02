@@ -8,8 +8,9 @@ const points = (...prices: number[]) =>
     displayPrice: String(price),
   }));
 
-it('covers prices with four equal readable intervals at small and large prices', () => {
+it('covers prices with readable interior ticks and at most 25% total vertical whitespace', () => {
   for (const prices of [
+    [346.08, 359.16],
     [0.0011, 0.0013],
     [99.95, 100.01],
     [182, 197],
@@ -18,14 +19,21 @@ it('covers prices with four equal readable intervals at small and large prices',
     const scale = stockPriceScale(points(...prices))!;
     expect(scale.min).toBeLessThan(Math.min(...prices));
     expect(scale.max).toBeGreaterThan(Math.max(...prices));
-    expect(scale.ticks).toHaveLength(5);
+    const low = Math.min(...prices),
+      high = Math.max(...prices);
+    expect(
+      ((high - low) / (scale.max - scale.min)) * (204 / 224),
+    ).toBeGreaterThanOrEqual(0.75);
+    expect(scale.ticks[0]).toBeGreaterThanOrEqual(low);
+    expect(scale.ticks[scale.ticks.length - 1]).toBeLessThanOrEqual(high);
     const labels = scale.ticks.map(price =>
       price.toFixed(scale.fractionDigits),
     );
-    expect(new Set(labels).size).toBe(5);
-    for (let i = 1; i < 5; i++) {
+    expect(new Set(labels).size).toBe(scale.ticks.length);
+    expect(labels.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < labels.length; i++) {
       expect(scale.ticks[i] - scale.ticks[i - 1]).toBeCloseTo(
-        (scale.max - scale.min) / 4,
+        scale.ticks[1] - scale.ticks[0],
         8,
       );
     }
@@ -44,11 +52,11 @@ it('handles flat prices, a single zero and absent prices without a negative doma
   expect(stockPriceScale(points(NaN, Infinity))).toBeNull();
 });
 
-it('holds the scale within its bounds and expands without losing the previous range', () => {
+it('keeps a suitable scale across quotes and replaces it for a new high or a tighter range', () => {
   const first = stockPriceScale(points(100, 110))!;
-  expect(stockPriceScale(points(100, 111), first)).toBe(first);
+  expect(stockPriceScale(points(100, 110.2), first)).toBe(first);
   const expanded = stockPriceScale(points(100, first.max + 1), first)!;
-  expect(expanded.min).toBeLessThanOrEqual(first.min);
+  expect(stockPriceScale(points(101, 102), first)!.max).toBeLessThan(103);
   expect(expanded.max).toBeGreaterThan(first.max + 1);
   // A newly selected stock/range has no prior domain.
   expect(stockPriceScale(points(1, 2))!.max).toBeLessThan(first.min);

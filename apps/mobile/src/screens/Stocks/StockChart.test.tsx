@@ -254,16 +254,33 @@ it.each(['en-US', 'zh-CN'])(
   },
 );
 
+it('shows the year for previous-year 1Y ticks and inspected points only', () => {
+  jest.setSystemTime(new Date(2026, 0, 2));
+  const dates = [new Date(2025, 11, 30, 10), new Date(2026, 0, 2, 10)];
+  setup({
+    range: '1y',
+    points: points.map((p, i) => ({ ...p, time: dates[i].getTime() / 1000 })),
+  });
+  expect(screen.getAllByText('12/30/2025').length).toBeGreaterThan(0);
+  expect(screen.getByText('01/02')).toBeTruthy();
+  hold();
+  const tooltip = within(screen.getByTestId('stock-chart-tooltip'));
+  expect(tooltip.getByText(/12\/30\/2025.*10:00/)).toBeTruthy();
+  move(290);
+  expect(tooltip.getByText(/01\/02.*10:00/)).toBeTruthy();
+  expect(tooltip.queryByText(/2026/)).toBeNull();
+});
+
 it('keeps a live price separate from inspection and resets the scale for another stock', () => {
   const { rerender } = setup();
   expect(
     screen.getByTestId('stock-chart-current-price-text').props.children,
   ).toBe('110.00');
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '95.00',
+    '100.00',
   );
   expect(screen.getByTestId('stock-chart-price-tick-4').props.children).toBe(
-    '115.00',
+    '110.00',
   );
   hold();
   expect(
@@ -278,10 +295,10 @@ it('keeps a live price separate from inspection and resets the scale for another
   ];
   rerender(fixture('A:1d', true, { points: updated }));
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '95.00',
+    '100.00',
   );
   expect(screen.getByTestId('stock-chart-price-tick-4').props.children).toBe(
-    '115.00',
+    '110.00',
   );
   expect(
     screen.getByTestId('stock-chart-current-price-text').props.children,
@@ -299,9 +316,9 @@ it('keeps a live price separate from inspection and resets the scale for another
   expect(screen.queryByTestId('stock-chart-tooltip')).toBeNull();
   expect(screen.queryByTestId('stock-chart-current-price')).toBeNull();
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '9.50',
+    '10.00',
   );
-  expect(screen.queryByText('115.00')).toBeNull();
+  expect(screen.queryByText('110.00')).toBeNull();
 });
 
 it('sizes the axis from native text and aligns tick starts with the live price background', () => {
@@ -317,6 +334,10 @@ it('sizes the axis from native text and aligns tick starts with the live price b
       textAlign: 'left',
     });
   }
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props
+      .adjustsFontSizeToFit,
+  ).toBeFalsy();
   expect(screen.getByTestId('stock-chart-current-price')).toHaveStyle({
     left: 0,
     paddingHorizontal: 4,

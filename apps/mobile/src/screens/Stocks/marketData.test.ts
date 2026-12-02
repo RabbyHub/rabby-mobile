@@ -107,6 +107,26 @@ it('compresses the weekend while keeping intraday gaps and original timestamps',
   expect(points[2].time).toBe(monday);
 });
 
+it('joins all seven returned trading days around Thanksgiving including the short Friday', () => {
+  const dates = ['11-20', '11-23', '11-24', '11-25', '11-27', '11-30', '12-01'];
+  const raw = dates.flatMap(day => {
+    const open = date('2026-' + day + 'T14:30:00Z');
+    return Array.from(
+      { length: day === '11-27' ? 14 : 26 },
+      (_, i): [number, string] => [open + i * 900, '10.00'],
+    );
+  });
+  const points = detailPoints({
+    ...chart,
+    range: '1w',
+    interval: 900,
+    points: raw,
+  });
+  expect(points.map(p => p.time)).toEqual(raw.map(([time]) => time));
+  expect(points).toHaveLength(170);
+  points.forEach((p, i) => expect(p.x).toBeCloseTo(i / 169));
+});
+
 it('splits an overnight segment at local midnight and leaves uncovered portions unknown', () => {
   // The week includes the US autumn DST transition when run in an American zone.
   const local = (day: number, hour = 0) =>

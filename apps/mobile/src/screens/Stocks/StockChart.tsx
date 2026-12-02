@@ -30,7 +30,12 @@ import { StockText, changeColor } from './visual';
 import type { PricePoint } from './chartData';
 import type { Range } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
-import { stockPriceScale, type StockPriceScale } from './stockPriceScale';
+import {
+  DETAIL_PLOT_HEIGHT,
+  DETAIL_PLOT_INSET,
+  stockPriceScale,
+  type StockPriceScale,
+} from './stockPriceScale';
 
 type Props = {
   points: PricePoint[];
@@ -111,9 +116,12 @@ export const StockChart = memo(function StockChart({
     ({ singleLineWidth }: AutoFitTextMeasure) => measureAxis(singleLineWidth),
     [measureAxis],
   );
+  const [currentTextWidth, setCurrentTextWidth] = useState(0);
   const measureCurrentPrice = useCallback(
-    ({ singleLineWidth }: AutoFitTextMeasure) =>
-      measureAxis(singleLineWidth + 8),
+    ({ singleLineWidth }: AutoFitTextMeasure) => {
+      setCurrentTextWidth(singleLineWidth);
+      measureAxis(singleLineWidth + 8);
+    },
     [measureAxis],
   );
   // Measure unshrunk native text; fitted text must not feed back into sizing.
@@ -124,7 +132,12 @@ export const StockChart = memo(function StockChart({
       )
     : 0;
   const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 4 : 0));
-  const height = mini ? 36 : 224;
+  const height = mini ? 36 : DETAIL_PLOT_HEIGHT;
+  const priceTextSpace = Math.max(0, axisWidth - 8);
+  const priceTextScale =
+    currentTextWidth > priceTextSpace && currentTextWidth > 0
+      ? priceTextSpace / currentTextWidth
+      : 1;
   const [cursor, setCursor] = useState<number | null>(null);
   const [tooltipWidth, setTooltipWidth] = useState(0);
   const inspecting = useRef(false);
@@ -154,7 +167,7 @@ export const StockChart = memo(function StockChart({
     if (mini && reference != null) prices.push(reference);
     const lo = scale?.min ?? Math.min(...prices),
       hi = scale?.max ?? Math.max(...prices);
-    const pad = mini ? 2 : 10;
+    const pad = mini ? 2 : DETAIL_PLOT_INSET;
     const y = (p: number) =>
       hi === lo
         ? height / 2
@@ -237,31 +250,38 @@ export const StockChart = memo(function StockChart({
       fillTo +
       ' Z'
     : '';
-  const formatter = useMemo(
-    () =>
-      mini
-        ? undefined
-        : new Intl.DateTimeFormat(
-            i18n.language,
-            range === '1d'
-              ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
-              : { month: '2-digit', day: '2-digit' },
-          ),
-    [i18n.language, range, mini],
-  );
-  const inspectionFormatter = useMemo(
-    () =>
-      mini
-        ? undefined
-        : new Intl.DateTimeFormat(i18n.language, {
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23',
-          }),
-    [i18n.language, mini],
-  );
+  const formatters = useMemo(() => {
+    if (mini) return;
+    const date = { month: '2-digit', day: '2-digit' } as const;
+    const time = {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    } as const;
+    const format = (options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(i18n.language, options);
+    return {
+      axis: format(range === '1d' ? time : date),
+      hover: format({ ...date, ...time }),
+      yearAxis:
+        range === '1y' ? format({ ...date, year: 'numeric' }) : undefined,
+      yearHover:
+        range === '1y'
+          ? format({ ...date, ...time, year: 'numeric' })
+          : undefined,
+    };
+  }, [i18n.language, range, mini]);
+  const currentYear = range === '1y' ? new Date().getFullYear() : undefined;
+  function formatTime(seconds: number, hover: boolean) {
+    if (!formatters) return;
+    const date = new Date(seconds * 1000);
+    const includeYear =
+      currentYear !== undefined && date.getFullYear() !== currentYear;
+    const formatter = hover
+      ? (includeYear && formatters.yearHover) || formatters.hover
+      : (includeYear && formatters.yearAxis) || formatters.axis;
+    return formatter.format(date);
+  }
   const labels = mini
     ? []
     : domain
@@ -418,17 +438,24 @@ export const StockChart = memo(function StockChart({
                 borderRadius: 4,
                 backgroundColor: color,
               }}>
-              <AutoFitText
-                testID="stock-chart-current-price-text"
-                text={currentPrice}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                onMeasureTextWidth={measureCurrentPrice}
-                style={[
-                  styles.currentPrice,
-                  { color: c['neutral-InvertHighlight'] },
-                ]}
-              />
+              <View
+                style={{
+                  width: Math.max(priceTextSpace, Math.ceil(currentTextWidth)),
+                  height: 16,
+                  transformOrigin: 'left center',
+                  transform: [{ scale: priceTextScale }],
+                }}>
+                <AutoFitText
+                  testID="stock-chart-current-price-text"
+                  text={currentPrice}
+                  numberOfLines={1}
+                  onMeasureTextWidth={measureCurrentPrice}
+                  style={[
+                    styles.currentPrice,
+                    { color: c['neutral-InvertHighlight'] },
+                  ]}
+                />
+              </View>
             </View>
           )}
         </View>
@@ -461,7 +488,7 @@ export const StockChart = memo(function StockChart({
             size={12}
             height={16}
             color={ThemeColors2024.light['neutral-info']}>
-            {inspectionFormatter?.format(active.time * 1000)}
+            {formatTime(active.time, true)}
           </StockText>
           <StockText
             size={12}
@@ -499,7 +526,7 @@ export const StockChart = memo(function StockChart({
               height={16}
               numberOfLines={1}
               color={c['neutral-secondary']}>
-              {formatter?.format(v * 1000)}
+              {formatTime(v, false)}
             </StockText>
           ))}
         </View>
