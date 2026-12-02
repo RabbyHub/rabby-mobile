@@ -1,10 +1,10 @@
 import { openapi } from '@/core/request';
 import type { SwapItem } from '@rabby-wallet/rabby-api/dist/types';
 import useInfiniteScroll from 'ahooks/lib/useInfiniteScroll';
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useAtom, useAtomValue } from 'jotai';
 import { uniqBy } from 'lodash';
 import { useCallback, useEffect, useState } from 'react';
-import useAsync from 'react-use/lib/useAsync';
+import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { refreshIdAtom } from './atom';
 import { useInterval } from 'ahooks';
 import { swapServiceApi } from '@/core/serviceApi/swap';
@@ -59,8 +59,7 @@ export const useSwapHistory = () => {
   });
   const addr = currentAccount?.address || '';
 
-  const refreshSwapTxListCount = useAtomValue(refreshIdAtom);
-  const refreshSwapListTx = useSetAtom(refreshIdAtom);
+  const refreshId = useAtomValue(refreshIdAtom);
 
   if (!addr) {
     throw new Error('no addr');
@@ -101,11 +100,13 @@ export const useSwapHistory = () => {
     },
   );
 
-  const { value } = useAsync(async () => {
-    if (addr) {
-      return getSwapList(addr, 0, SWAP_HISTORY_PAGE_SIZE);
-    }
-  }, [addr, refreshSwapTxListCount]);
+  const [{ value }, refreshFirstPage] = useAsyncFn(
+    () => getSwapList(addr, 0, SWAP_HISTORY_PAGE_SIZE),
+    [addr],
+  );
+  useEffect(() => {
+    refreshFirstPage();
+  }, [refreshFirstPage, refreshId]);
 
   useEffect(() => {
     if (value?.list) {
@@ -133,14 +134,14 @@ export const useSwapHistory = () => {
       !loadingMore &&
       txList?.list?.some(e => e.status !== 'Finished')
     ) {
-      timer = setTimeout(refreshSwapListTx, 2000);
+      timer = setTimeout(refreshFirstPage, 2000);
     }
     return () => {
       if (timer) {
         clearTimeout(timer);
       }
     };
-  }, [loading, loadingMore, txList?.list, refreshSwapListTx]);
+  }, [loading, loadingMore, txList?.list, refreshFirstPage]);
 
   return {
     loading,
