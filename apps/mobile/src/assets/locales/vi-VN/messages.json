@@ -144,7 +144,8 @@
     "from": "Từ",
     "to": "Đến",
     "copiedSuccessfully": "Sao chép thành công",
-    "failed": "Thất bại"
+    "failed": "Thất bại",
+    "Select": "Chọn"
   },
   "page": {
     "stocks": {

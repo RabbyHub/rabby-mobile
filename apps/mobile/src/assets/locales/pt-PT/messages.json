@@ -313,7 +313,8 @@
     "from": "De",
     "to": "Para",
     "copiedSuccessfully": "Copiado com sucesso",
-    "failed": "Falhou"
+    "failed": "Falhou",
+    "Select": "Selecionar"
   },
   "page": {
     "stocks": {

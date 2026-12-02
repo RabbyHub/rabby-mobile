@@ -1,6 +1,9 @@
+import { KEYBOARD_ACCESSORY_BAR_HEIGHT } from '@/components/KeyboardAccessory/constants';
+
 export const PERPS_PRO_KEYBOARD_ACCESSORY_ID = 'perps-pro-keyboard-accessory';
 // Figma 83992:157364 is a keyboard accessory, not a screen footer button.
-export const PERPS_PRO_KEYBOARD_ACCESSORY_HEIGHT = 48;
+export const PERPS_PRO_KEYBOARD_ACCESSORY_HEIGHT =
+  KEYBOARD_ACCESSORY_BAR_HEIGHT;
 
 export type PerpsProKeyboardInput = {
   blur: () => void;

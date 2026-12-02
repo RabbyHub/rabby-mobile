@@ -144,7 +144,8 @@
     "from": "От",
     "to": "Кому",
     "copiedSuccessfully": "Успешно скопировано",
-    "failed": "Не удалось"
+    "failed": "Не удалось",
+    "Select": "Выбрать"
   },
   "page": {
     "stocks": {

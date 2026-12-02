@@ -153,7 +153,8 @@
     "from": "從",
     "to": "至",
     "copiedSuccessfully": "複製成功",
-    "failed": "失敗"
+    "failed": "失敗",
+    "Select": "選擇"
   },
   "background": {
     "transactionWatcher": {

@@ -1,10 +1,11 @@
+import { KeyboardAccessoryBar } from '@/components/KeyboardAccessory';
 import React, { useCallback, useSyncExternalStore } from 'react';
-import { InputAccessoryView, useWindowDimensions } from 'react-native';
-import { PerpsProKeyboardAccessoryBar } from './PerpsProKeyboardAccessoryBar';
+import { useWindowDimensions } from 'react-native';
+import { PerpsProKeyboardMinimum } from './PerpsProKeyboardMinimum';
 import { dismissPerpsProKeyboard } from './dismissPerpsProKeyboard';
 import {
   getPerpsProKeyboardAccessoryID,
-  usesPerpsProInputAccessory,
+  isFabricInputAccessorySupported,
 } from './perpsProKeyboardAccessoryBinding';
 import { perpsProKeyboardSession } from './perpsProKeyboardSession';
 
@@ -23,13 +24,13 @@ const FabricInputAccessory = ({ nativeID }: { nativeID: string }) => {
   );
   const { width } = useWindowDimensions();
   return (
-    <InputAccessoryView nativeID={nativeID}>
-      <PerpsProKeyboardAccessoryBar
-        minimum={minimum}
-        onDone={dismissPerpsProKeyboard}
-        width={width}
-      />
-    </InputAccessoryView>
+    <KeyboardAccessoryBar
+      nativeID={nativeID}
+      onDone={dismissPerpsProKeyboard}
+      width={width}
+      testIDPrefix="perps-pro-keyboard"
+      leftSlot={minimum ? <PerpsProKeyboardMinimum minimum={minimum} /> : null}
+    />
   );
 };
 
@@ -40,7 +41,7 @@ const FabricInputAccessory = ({ nativeID }: { nativeID: string }) => {
  */
 export const PerpsProInputAccessory = React.memo(
   ({ nativeID }: { nativeID: string | undefined }) =>
-    usesPerpsProInputAccessory() && nativeID ? (
+    isFabricInputAccessorySupported() && nativeID ? (
       <FabricInputAccessory nativeID={nativeID} />
     ) : null,
 );

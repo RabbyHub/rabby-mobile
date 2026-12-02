@@ -29,6 +29,10 @@ import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import BridgeToken from './BridgeToken';
+import {
+  KeyboardAccessoryOverlay,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
@@ -1444,6 +1448,7 @@ export const BridgeContent = ({
     footerBottomOffset +
     (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
   const footerReserveHeight = footerHeight || footerReserveFallback;
+  const accessoryInset = useKeyboardAccessoryInset();
 
   return (
     <SignatureInstanceProvider instance={instance}>
@@ -1462,7 +1467,7 @@ export const BridgeContent = ({
         <KeyboardAwareScrollView
           style={styles.container}
           contentContainerStyle={{
-            paddingBottom: footerReserveHeight,
+            paddingBottom: footerReserveHeight + accessoryInset,
           }}
           enableOnAndroid
           scrollEnabled={!dragging}
@@ -1574,6 +1579,7 @@ export const BridgeContent = ({
             )}
           </BridgePendingTxItem>
         </KeyboardAwareScrollView>
+        <KeyboardAccessoryOverlay />
 
         <View
           style={[
