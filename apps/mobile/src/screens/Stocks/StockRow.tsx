@@ -38,10 +38,10 @@ export const StockRow = memo(function StockRow({
     () => (visible ? sparkPoints(item.sparkline, price, updatedAt) : []),
     [item.sparkline, price, updatedAt, visible],
   );
-  const ext =
-    session !== 'regular' && quoteSession !== 'regular' ? quote.ext : null;
+  const showExtended = session !== 'regular' && quoteSession !== 'regular';
   // A response may carry the last trade from an earlier extended session.
-  const currentExt = ext?.session === quoteSession ? ext : null;
+  const extendedChange =
+    quote.ext?.session === quoteSession ? quote.ext.change_pct : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -51,17 +51,22 @@ export const StockRow = memo(function StockRow({
         { backgroundColor: c[isLight ? 'neutral-bg-1' : 'neutral-bg-2'] },
       ]}>
       <View style={layout.company}>
-        <StockText numberOfLines={1} size={16} height={20} weight="bold">
-          {item.name}
-        </StockText>
+        <View style={layout.companyNameLine}>
+          <StockText
+            style={layout.companyName}
+            numberOfLines={1}
+            size={16}
+            height={20}
+            weight="bold">
+            {item.name}
+          </StockText>
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <StockText
             numberOfLines={1}
-            style={{ flexShrink: 1 }}
             weight="medium"
             color={c['neutral-secondary']}>
             {item.symbol}
-            {item.siblings.length ? '…' : ''}
           </StockText>
           {item.perps && (
             <View
@@ -141,7 +146,7 @@ export const StockRow = memo(function StockRow({
                 {formatPercent(quote.change_pct)}
               </StockText>
             </View>
-            {ext && (
+            {showExtended && (
               <View style={layout.extended}>
                 <SessionIcon session={quoteSession} size={14} />
                 <StockText
@@ -149,8 +154,10 @@ export const StockRow = memo(function StockRow({
                   size={13}
                   height={16}
                   weight="medium"
-                  color={changeColor(c, currentExt?.change_pct)}>
-                  {currentExt ? formatPercent(currentExt.change_pct) : '--'}
+                  color={changeColor(c, extendedChange)}>
+                  {extendedChange == null
+                    ? '--%'
+                    : formatPercent(extendedChange)}
                 </StockText>
               </View>
             )}
