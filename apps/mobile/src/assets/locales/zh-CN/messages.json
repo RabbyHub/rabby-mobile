@@ -129,6 +129,7 @@
     "copy": "复制",
     "Backup": "备份",
     "Other": "其他",
+    "Select": "选择",
     "toast": {
       "clipboard": {
         "copiedPrivateKey": "私钥已复制。剪贴板将在 1 分钟后清除。",

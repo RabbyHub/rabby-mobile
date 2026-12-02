@@ -3757,7 +3757,8 @@
     "from": "Desde",
     "to": "Hacia",
     "copiedSuccessfully": "Copiado con éxito",
-    "failed": "Fallido"
+    "failed": "Fallido",
+    "Select": "Seleccionar"
   },
   "bluetooth": {
     "powered_off_alert": {

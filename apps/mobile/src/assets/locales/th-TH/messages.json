@@ -3756,7 +3756,8 @@
     "from": "จาก",
     "to": "ถึง",
     "copiedSuccessfully": "คัดลอกสำเร็จ",
-    "failed": "ล้มเหลว"
+    "failed": "ล้มเหลว",
+    "Select": "เลือก"
   },
   "background": {
     "transactionWatcher": {
