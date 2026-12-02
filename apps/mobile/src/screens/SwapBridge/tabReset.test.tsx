@@ -1,9 +1,12 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
-import { Provider } from 'jotai';
+import { Provider, useSetAtom } from 'jotai';
 import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
+import { refreshIdAtom } from '../Swap/hooks/atom';
+import { useSwapHistory } from '../Swap/hooks/history';
+import { useQuoteMethods } from '../Swap/hooks/quote';
 import { useTokenPair } from '../Swap/hooks/token';
 import { useBridge } from '../Bridge/hooks/token';
 import { isSwapBridgeSceneActive } from './sceneActivation';
@@ -20,6 +23,10 @@ const mockFromToken = {
 } as TokenItem;
 const mockToToken = { ...mockFromToken, id: 'usdc', symbol: 'USDC', price: 1 };
 const mockBridgeToToken = { ...mockToToken, chain: 'arb' };
+const mockGetSwapTradeList = jest.fn(async () => ({
+  history_list: [{ chain: 'eth', tx_id: '0x123', status: 'Pending' }],
+  total_cnt: 1,
+}));
 const mockSwapService = {
   getSelectedChain: () => CHAINS_ENUM.ETH,
   getSelectedFromToken: () => mockFromToken,
@@ -35,6 +42,7 @@ jest.mock('../Swap/swapServiceDependencies', () => ({
 }));
 jest.mock('@/core/request', () => ({
   openapi: {
+    getSwapTradeList: () => mockGetSwapTradeList(),
     getToken: jest.fn(async (_address, chain, id) =>
       chain === 'arb'
         ? mockBridgeToToken
@@ -178,6 +186,50 @@ async function settle() {
     jest.advanceTimersByTime(350);
   });
 }
+
+it('polls pending Swap history without restarting the current quote', async () => {
+  const { result } = renderHook(
+    () => ({
+      pair: useTokenPair({ account: mockAccount }),
+      history: useSwapHistory(),
+      refreshQuotes: useSetAtom(refreshIdAtom),
+    }),
+    { wrapper: Wrapper },
+  );
+  const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+  jest.mocked(getAllQuotes).mockClear();
+  await settle();
+  act(() => result.current.pair.handleAmountChange('1'));
+  await settle();
+  await settle();
+  expect(getAllQuotes).toHaveBeenCalledWith(
+    expect.objectContaining({ payAmount: '1' }),
+  );
+  const quoteId = result.current.pair.quoteRequestId;
+  jest.mocked(getAllQuotes).mockClear();
+  mockGetSwapTradeList.mockClear();
+  mockGetSwapTradeList.mockResolvedValueOnce({
+    history_list: [{ chain: 'eth', tx_id: '0x123', status: 'Finished' }],
+    total_cnt: 1,
+  });
+
+  await act(async () => {
+    jest.advanceTimersByTime(2000);
+  });
+  await settle(); // Allow a wrongly scheduled quote to pass its debounce.
+  expect(mockGetSwapTradeList).toHaveBeenCalledTimes(1);
+  expect(result.current.history.txList?.list?.[0].status).toBe('Finished');
+  expect(getAllQuotes).not.toHaveBeenCalled();
+  expect(result.current.pair.quoteRequestId).toBe(quoteId);
+  await act(async () => {
+    jest.advanceTimersByTime(2000);
+  });
+  expect(mockGetSwapTradeList).toHaveBeenCalledTimes(1);
+
+  act(() => result.current.refreshQuotes(n => n + 1));
+  await settle();
+  expect(getAllQuotes).toHaveBeenCalledTimes(1);
+});
 
 describe('Swap tab form reset', () => {
   function setup() {
