@@ -491,7 +491,7 @@ export const MemeCoinHomeScreen = () => {
             // with the keyboard up (search or amount), a tap on the list only closes it
             keyboardShouldPersistTaps="never"
             keyboardDismissMode="on-drag"
-            scrollsToTop={SCROLL_TO_TOP_POLICY['memecoin.home'].scrollsToTop}
+            scrollsToTop={SCROLL_TO_TOP_POLICY['memecoin.home']}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}

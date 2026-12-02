@@ -25,9 +25,10 @@ This is a system behaviour: no JS handler is involved.
 `src/constant/scrollToTopPolicy.ts`
 
 ```ts
-export const SCROLL_TO_TOP_POLICY = {
-  'memecoin.home': { scrollsToTop: false, note: '…' },
-} as const satisfies Record<ScrollToTopScene, ScrollToTopPolicyEntry>;
+export const SCROLL_TO_TOP_POLICY: Record<ScrollToTopScene, boolean> = {
+  // JS header: the strip above the header reads as empty page space (QA 1487).
+  'memecoin.home': false,
+};
 ```
 
 Every page-level list passes the decision explicitly:
@@ -42,9 +43,9 @@ Every page-level list passes the decision explicitly:
 ## Rules
 
 1. One scene per page-level scrollable list, named `<page>.<list>`.
-2. Register the scene before using it: the `satisfies` type fails the build for
-   an unregistered scene, and every entry keeps a one-line `note` explaining
-   the decision.
+2. Register the scene before using it: the `Record<ScrollToTopScene, boolean>`
+   type fails the build for an unregistered scene, and a comment above the entry
+   explains the decision.
 3. Do not leave `scrollsToTop` implicit.
 4. At most one `scrollsToTop=true` scroll view per screen. Paged or nested
    lists stay `false` and the pager owns scroll restoration (Perps Pro).
@@ -55,7 +56,7 @@ Every page-level list passes the decision explicitly:
 
 1. Pick the value: `false` unless the page really wants the iOS gesture and has
    exactly one candidate list.
-2. Add the scene + `note` to `SCROLL_TO_TOP_POLICY`.
+2. Add the scene (with a one-line comment) to `SCROLL_TO_TOP_POLICY`.
 3. Pass it to the page's list.
 4. Verify on an iPhone: scroll to the middle, then
    - tap the status-bar strip → must do nothing;
