@@ -6,6 +6,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { APP_STORE_NAMES } from './storeConstant';
 import { appStorage } from './mmkv';
+import { migrateLegacyOpenApiHost } from './openapiHostMigration';
 
 export type Store = {
   api: {
@@ -102,6 +103,10 @@ export class OpenApiStore extends StoreServiceBase<
 export const openApiStore = new OpenApiStore({
   storageAdapter: appStorage,
 });
+
+// The persisted host overrides the template default, so an installed app would
+// keep using the retired host after the constant moved to `api.rabby.io`.
+migrateLegacyOpenApiHost(openApiStore);
 
 export const notificationOpenApiStore = new OpenApiStore({
   name: APP_STORE_NAMES.notificationOpenapi,
