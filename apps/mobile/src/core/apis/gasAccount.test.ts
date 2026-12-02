@@ -6,7 +6,9 @@ import {
 import type { GasAccountBridgeQuote } from '@rabby-wallet/rabby-api/dist/types';
 import { GAS_ACCOUNT_BRIDGE_COLLECTION_ADDRESS } from '@/constant/gas-account';
 import type { Account } from '@/types/account';
+import { sendToken } from './token';
 import {
+  buildTopUpGasAccount,
   buildGasAccountBridgeTxs,
   fetchGasAccountBridgeQuote,
   getGasAccountBridgeRawAmount,
@@ -153,6 +155,22 @@ const TOKEN = {
   decimals: 6,
   price: 1,
 };
+
+it('builds a direct top-up for gas preview before the GasAccount session exists', async () => {
+  const tx = { from: USER_ADDRESS, to: ARB_USDC };
+  jest.mocked(sendToken).mockResolvedValueOnce({ params: [tx] });
+  const transfer = {
+    to: GAS_ACCOUNT_BRIDGE_COLLECTION_ADDRESS,
+    tokenId: ARB_USDC,
+    chainServerId: 'arb',
+    rawAmount: '1000000',
+    account: ACCOUNT,
+  };
+  await expect(
+    buildTopUpGasAccount({ ...transfer, amount: 1 }),
+  ).resolves.toEqual(tx);
+  expect(sendToken).toHaveBeenCalledWith({ ...transfer, isBuild: true });
+});
 
 describe('gasAccount bridge deposit validation', () => {
   beforeEach(() => {

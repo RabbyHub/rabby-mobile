@@ -224,7 +224,7 @@ export const afterTopUpGasAccount = async ({
   if (tx) {
     await setGasAccountLastDepositAccount(account);
 
-    openapi.rechargeGasAccount({
+    await openapi.rechargeGasAccount({
       sig,
       account_id: accountId,
       tx_id: tx,
@@ -380,12 +380,7 @@ export const buildTopUpGasAccount = async ({
     throw new Error(t('background.error.noCurrentAccount'));
   }
 
-  const { sig, accountId } = await gasAccountServiceApi.getGasAccountSig();
-
-  if (!sig || !accountId) {
-    throw new Error('please login first');
-  }
-
+  // Building calldata for the fee preview does not require a GasAccount session.
   const res = await sendToken({
     to,
     chainServerId,

@@ -54,6 +54,7 @@ type SignMainnetGasSelectorHeaderProps = GasSelectorHeaderProps & {
   noCustomRPC?: boolean;
   showTempoGasTokenSelector?: boolean;
   showGasMethodShortcut?: boolean;
+  allowGasAccount?: boolean;
   tempoGasTokenList?: TempoFeeTokenOption[];
   onSelectTempoGasToken?: (token: TempoFeeTokenOption) => void;
   tempoGasTokenLoading?: boolean;
@@ -108,6 +109,7 @@ export const SignMainnetHeaderContent = ({
   gasToken,
   showTempoGasTokenSelector,
   showGasMethodShortcut = true,
+  allowGasAccount = true,
   tempoGasTokenList,
   onSelectTempoGasToken,
   tempoGasTokenLoading,
@@ -161,6 +163,7 @@ export const SignMainnetHeaderContent = ({
   gasToken?: GasSelectorHeaderProps['gasToken'];
   showTempoGasTokenSelector?: boolean;
   showGasMethodShortcut?: boolean;
+  allowGasAccount?: boolean;
   tempoGasTokenList?: TempoFeeTokenOption[];
   onSelectTempoGasToken?: (token: TempoFeeTokenOption) => void;
   tempoGasTokenLoading?: boolean;
@@ -227,7 +230,11 @@ export const SignMainnetHeaderContent = ({
     selectedGas?.level === 'custom' &&
     !!defaultFixedModeOnCurrentChain;
   const gasMethodShortcut =
-    showGasMethodShortcut && gasMethod && onChangeGasMethod && !disabled ? (
+    showGasMethodShortcut &&
+    allowGasAccount &&
+    gasMethod &&
+    onChangeGasMethod &&
+    !disabled ? (
       <GasMethodShortcut
         gasMethod={displayGasMethod}
         onChangeGasMethod={onChangeGasMethod}
@@ -683,6 +690,7 @@ export const SignMainnetHeaderContent = ({
                   visible={visible}
                   layout={layout}
                   onClose={close}
+                  allowGasAccount={allowGasAccount}
                   chainId={modalChainId}
                   gasList={gasList}
                   selectedGas={selectedGas}
@@ -878,6 +886,7 @@ export const SignMainnetGasSelectorHeader = (
       tempoGasTokenLoading={props.tempoGasTokenLoading}
       tempoPreferredFeeTokenId={props.tempoPreferredFeeTokenId}
       showGasMethodShortcut={props.showGasMethodShortcut}
+      allowGasAccount={props.allowGasAccount}
       onAutoChangeGasMethod={props.onAutoChangeGasMethod}
       disableAutoGasLevelSwitch={props.disableAutoGasLevelSwitch}
       onGasSettingsOpenChange={props.onGasSettingsOpenChange}

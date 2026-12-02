@@ -64,6 +64,8 @@ export type SignerConfig = {
   showCheck?: boolean;
   synGasHeaderInfo?: boolean;
   autoUseGasFree?: boolean;
+  /** Prefer the batch subsidy even when the deposit account can pay for gas. */
+  preferGasless?: boolean;
 };
 
 export type PreparedContext = {
@@ -125,6 +127,7 @@ export type GasSelectionOptions = {
 };
 
 export type GasAccountCheckResult = {
+  err_msg?: string;
   gas_account_cost?: {
     total_cost?: number | string;
     tx_cost?: number;

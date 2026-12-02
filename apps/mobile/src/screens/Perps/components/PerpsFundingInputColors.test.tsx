@@ -69,6 +69,18 @@ jest.mock('@/utils/number', () => ({
   formatUsdValue: String,
 }));
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: false }));
+jest.mock('../hooks/usePerpsDeposit', () => ({
+  usePerpsDeposit: () => ({ signer: { supported: false } }),
+}));
+jest.mock('@/components2024/MiniSignV2/components/DirectSignGasTips', () => ({
+  renderDirectSignGasTips: jest.fn(),
+}));
+jest.mock('@/components2024/MiniSignV2/state/SignatureManager', () => ({
+  MINI_SIGN_ERROR: { USER_CANCELLED: 'User cancelled' },
+}));
+jest.mock('@/components2024/MiniSignV2/components/DepositGasRow', () => ({
+  DepositGasRow: () => null,
+}));
 jest.mock('@/core/request', () => ({ openapi: {} }));
 jest.mock('@/constant/swap', () => ({ ETH_USDT_CONTRACT: '' }));
 jest.mock('@/core/apis', () => ({ apisPerps: {} }));

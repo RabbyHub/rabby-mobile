@@ -10,6 +10,20 @@ export type DepositValidationMessages = {
 };
 
 const MAX_DEPOSIT_USD = 500;
+
+export const getDepositMaxInput = (
+  balanceUsd: number,
+  nativeFeeUsd: BigNumber.Value = 0,
+) =>
+  BigNumber.max(
+    0,
+    BigNumber.min(
+      MAX_DEPOSIT_USD,
+      new BigNumber(balanceUsd).minus(nativeFeeUsd),
+    ),
+  )
+    .decimalPlaces(2, BigNumber.ROUND_DOWN)
+    .toFixed();
 const PRICE_IMPACT_WARNING_THRESHOLD = 0.05;
 const MAX_DEFAULT_QUOTE_PRICE_IMPACT = 0.2;
 

@@ -10,27 +10,28 @@ import {
   buildTopUpGasAccount,
   fetchGasAccountBridgeQuote,
   getGasAccountBridgeRawAmount,
-  topUpGasAccount,
 } from '@/core/apis/gasAccount';
 import { sendRequest } from '@/core/apis/sendRequest';
 import type { Account } from '@/core/startupServices/preference';
 import { useUsdInput } from '@/hooks/useUsdInput';
 import { useAccounts } from '@/hooks/account';
-import { useMiniSigner } from '@/hooks/useSigner';
-import type { SimpleSignConfig } from '@/hooks/useSigner';
+import { useDepositSigner } from '@/hooks/useDepositSigner';
+import { trackDepositBroadcasts } from '@/hooks/depositBatchProgress';
+import { watchDepositNativeMaxFee } from '@/hooks/depositNativeMax';
+import { DepositGasRow } from '@/components2024/MiniSignV2/components/DepositGasRow';
 import { useTheme2024 } from '@/hooks/theme';
 import { Skeleton } from '@rneui/themed';
 import BigNumber from 'bignumber.js';
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InteractionManager, Keyboard, Platform, View } from 'react-native';
-import useDebounce from 'react-use/lib/useDebounce';
 import { AssetAvatar, Tip } from '@/components';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { Text } from '@/components/Typography';
@@ -41,7 +42,7 @@ import {
   storeApiGasAccount,
   useGasAccountBridgeSupportLoading,
   useGasAccountBridgeSupportUpdatedAt,
-  useGasAccountSign,
+  gasAccountStore,
 } from '@/screens/GasAccount/hooks/atom';
 import type {
   GasAccountAvailableToken,
@@ -56,14 +57,15 @@ import { createGetStyles2024 } from '@/utils/styles';
 import {
   filterMyAccounts,
   isAccountSupportDirectSign,
-  isAccountSupportMiniApproval,
-  isHardWareAccountAccountSupportMiniApproval,
   isWatchOrSafeAccount,
 } from '@/utils/account';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { formatUsdValue } from '@/utils/number';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
-import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
+import {
+  BottomSheetScrollView,
+  BottomSheetTextInput,
+} from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type {
   GasAccountBridgeQuote,
@@ -76,12 +78,13 @@ import {
   getDepositAmountValidation,
   getDepositBalanceCopy,
   getDepositMaxUsdValue,
+  getDepositMaxInput,
   getGasAccountPriceImpact,
   getMinDepositUsdValue,
   getNextDefaultQuoteToken,
 } from './GasAccountDepositTokenForm.utils';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
-import { useRequest } from 'ahooks';
+import { useMemoizedFn, useRequest } from 'ahooks';
 import { openapi } from '@/core/request';
 import { pollDepositStatus } from '@/core/apis/gasAccount';
 import { toast } from '@/components2024/Toast';
@@ -97,9 +100,25 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
-import { getGasAccountLastDepositAccount } from '@/core/serviceApi/gasAccount';
+import {
+  gasAccountServiceApi,
+  getGasAccountLastDepositAccount,
+} from '@/core/serviceApi/gasAccount';
 
 type DepositAccount = Account;
+type DepositRequest = {
+  token: GasAccountAvailableToken;
+  account: Account;
+  amount: number;
+};
+type PreparedDeposit = {
+  request: DepositRequest;
+  txs: Tx[];
+  quote?: GasAccountBridgeQuote;
+  directParams?: Parameters<typeof buildTopUpGasAccount>[0];
+};
+
+const EMPTY_TXS: Tx[] = [];
 
 const getInitialDepositToken = (
   availableTokenRows: GasAccountAvailableTokenRow[],
@@ -148,7 +167,6 @@ export const GasAccountDepositTokenForm: React.FC<{
   onWaitDepositResult?: GasAccountTopUpWaitCallback;
   minDepositPrice?: number;
   disableL2Deposit?: boolean;
-  fallbackDirectSignToOpenUI?: boolean;
 }> = props => {
   const { accounts } = useAccounts({ disableAutoFetch: true });
   const myAccounts = useMemo(
@@ -214,7 +232,6 @@ const GasAccountDepositTokenFormInner: React.FC<{
   onDeposit?(): Promise<void> | void;
   onWaitDepositResult?: GasAccountTopUpWaitCallback;
   minDepositPrice?: number;
-  fallbackDirectSignToOpenUI?: boolean;
   myAccounts: DepositAccount[];
   availableTokenRows: GasAccountAvailableTokenRow[];
   isCheckingAvailability: boolean;
@@ -224,7 +241,6 @@ const GasAccountDepositTokenFormInner: React.FC<{
   onDeposit,
   onWaitDepositResult,
   minDepositPrice,
-  fallbackDirectSignToOpenUI,
   myAccounts,
   availableTokenRows,
   isCheckingAvailability,
@@ -233,8 +249,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
   const { styles } = useTheme2024({
     getStyle: getStyles,
   });
-  const quoteReqIdRef = useRef(0);
-  const { sig, accountId } = useGasAccountSign();
+  const accountId = gasAccountStore(state => state.session.accountId);
   const { login } = useGasAccountMethods();
   const {
     value: usdValue,
@@ -247,14 +262,16 @@ const GasAccountDepositTokenFormInner: React.FC<{
     GasAccountAvailableToken | undefined
   >();
   const [tokenPickerVisible, setTokenPickerVisible] = useState(false);
-  const [quoteLoading, setQuoteLoading] = useState(false);
-  const [bridgeQuote, setBridgeQuote] = useState<GasAccountBridgeQuote | null>(
-    null,
-  );
-  const [quoteAmountValue, setQuoteAmountValue] = useState<number | null>(null);
-  const [quoteRawAmount, setQuoteRawAmount] = useState<string | null>(null);
-  const [bridgeQuoteError, setBridgeQuoteError] = useState('');
+  const [prepared, setPrepared] = useState<PreparedDeposit>();
+  const [failedRequest, setFailedRequest] = useState<DepositRequest>();
+  const [buildAttempt, setBuildAttempt] = useState(0);
+  const submitting = useRef(false);
   const [loading, setLoading] = useState(false);
+  const [authenticating, setAuthenticating] = useState(false);
+  const [nativeMax, setNativeMax] = useState<{
+    token: GasAccountAvailableToken;
+    value: string;
+  }>();
   const [showEstimateTip, setShowEstimateTip] = useState(false);
   const [lastDepositAccount, setLastDepositAccount] = useState<
     Account | undefined
@@ -327,7 +344,8 @@ const GasAccountDepositTokenFormInner: React.FC<{
     if (
       _selectedToken &&
       _tokenInfo &&
-      _selectedToken?.chain === _tokenInfo?.chain &&
+      isSameAddress(_selectedToken.owner_addr, _tokenInfo.owner_addr) &&
+      _selectedToken.chain === _tokenInfo.chain &&
       _selectedToken?.id?.toLowerCase() === _tokenInfo?.id?.toLowerCase()
     ) {
       return { ..._selectedToken, ..._tokenInfo };
@@ -335,20 +353,9 @@ const GasAccountDepositTokenFormInner: React.FC<{
     return _selectedToken;
   }, [_selectedToken, _tokenInfo]);
 
-  const resetBridgeQuoteState = useCallback(() => {
-    setBridgeQuote(null);
-    setQuoteAmountValue(null);
-    setQuoteRawAmount(null);
-    setBridgeQuoteError('');
-    setQuoteLoading(false);
-  }, []);
-
   useEffect(() => {
-    if (!visible) {
-      setTokenPickerVisible(false);
-      resetBridgeQuoteState();
-    }
-  }, [resetBridgeQuoteState, visible]);
+    if (!visible) setTokenPickerVisible(false);
+  }, [visible]);
 
   const didInitSelectedTokenRef = useRef(false);
   const isSelectingDefaultQuoteRef = useRef(false);
@@ -396,50 +403,6 @@ const GasAccountDepositTokenFormInner: React.FC<{
   const signerAccount = useMemo<DepositAccount>(
     () => selectedOwnerAccount || myAccounts[0]!,
     [myAccounts, selectedOwnerAccount],
-  );
-
-  const {
-    openUI,
-    openDirect,
-    resetGasStore,
-    close: closeMiniSign,
-  } = useMiniSigner({
-    account: signerAccount,
-  });
-
-  const openDirectOrFallbackToUI = useCallback(
-    async (config: SimpleSignConfig) => {
-      resetGasStore();
-      closeMiniSign();
-      const configWithGasCheck: SimpleSignConfig = {
-        ...config,
-        checkGasFeeTooHigh: true,
-      };
-      if (
-        isHardWareAccountAccountSupportMiniApproval(selectedOwnerAccount?.type)
-      ) {
-        return await openUI(config);
-      }
-      try {
-        return await openDirect(configWithGasCheck);
-      } catch (error) {
-        if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
-          throw error;
-        }
-        if (fallbackDirectSignToOpenUI) {
-          return await openUI(configWithGasCheck);
-        }
-        throw error;
-      }
-    },
-    [
-      closeMiniSign,
-      openDirect,
-      openUI,
-      fallbackDirectSignToOpenUI,
-      resetGasStore,
-      selectedOwnerAccount?.type,
-    ],
   );
 
   const amountValue = Number(usdValue || 0);
@@ -504,7 +467,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
     messages: validationMessages,
   });
 
-  const tryNextDefaultQuoteToken = useCallback(
+  const tryNextDefaultQuoteToken = useMemoizedFn(
     (currentToken: GasAccountAvailableToken) => {
       if (!isSelectingDefaultQuoteRef.current) {
         return false;
@@ -521,130 +484,146 @@ const GasAccountDepositTokenFormInner: React.FC<{
       setSelectedToken(nextToken);
       return true;
     },
-    [availableTokenRows],
   );
 
-  useDebounce(
-    () => {
-      if (
-        !visible ||
-        !isBridgeDeposit ||
-        !selectedToken ||
-        !selectedOwnerAccount ||
-        !amountValidation.isValid
-      ) {
+  const request = useMemo<DepositRequest | undefined>(
+    () =>
+      visible &&
+      amountValidation.isValid &&
+      selectedToken &&
+      selectedOwnerAccount
+        ? {
+            token: selectedToken,
+            account: selectedOwnerAccount,
+            amount: amountValue,
+          }
+        : undefined,
+    [
+      visible,
+      amountValidation.isValid,
+      selectedToken,
+      selectedOwnerAccount,
+      amountValue,
+    ],
+  );
+  const currentRequest = useRef(request);
+  useLayoutEffect(() => {
+    currentRequest.current = request;
+    return () => {
+      currentRequest.current = undefined;
+    };
+  }, [request]);
+
+  useEffect(() => {
+    if (!request) return;
+    let active = true;
+    const { token, account, amount } = request;
+    const build = async () => {
+      if (token.gasAccountDepositType === 'direct') {
+        const chain = findChainByServerID(token.chain);
+        const to = chain && L2_DEPOSIT_ADDRESS_MAP[chain.enum];
+        if (!chain || !to) throw new Error('Unsupported deposit chain');
+        const directParams = {
+          to,
+          chainServerId: chain.serverId,
+          tokenId: token.id,
+          rawAmount: new BigNumber(amount)
+            .times(10 ** token.decimals)
+            .toFixed(0),
+          amount,
+          account,
+        };
+        const tx = await buildTopUpGasAccount(directParams);
+        if (!tx) throw new Error('Missing deposit transaction');
+        if (active) setPrepared({ request, txs: [tx], directParams });
         return;
       }
 
-      const requestId = ++quoteReqIdRef.current;
-      resetBridgeQuoteState();
-      setQuoteLoading(true);
+      const fromTokenRawAmount = getGasAccountBridgeRawAmount({
+        token,
+        usdValue: amount,
+      });
+      const quoteParams = {
+        token,
+        account,
+        usdValue: amount,
+        fromTokenRawAmount,
+      };
+      const quote = await fetchGasAccountBridgeQuote(quoteParams);
+      if (!active) return;
 
-      Promise.resolve()
-        .then(() => {
-          const rawAmount = getGasAccountBridgeRawAmount({
-            token: selectedToken,
-            usdValue: amountValue,
-          });
-          return fetchGasAccountBridgeQuote({
-            token: selectedToken,
-            account: selectedOwnerAccount,
-            usdValue: amountValue,
-            fromTokenRawAmount: rawAmount,
-          }).then(quote => ({ quote, rawAmount }));
-        })
-        .then(({ quote, rawAmount }) => {
-          if (quoteReqIdRef.current !== requestId) {
-            return;
-          }
+      const receiveUsd = Number(quote.to_token_amount);
+      const { isTooHigh } = getGasAccountPriceImpact({
+        payUsd: amount,
+        receiveUsd,
+      });
+      const unavailable =
+        !quote.tx || !Number.isFinite(receiveUsd) || receiveUsd <= 0;
+      if ((unavailable || isTooHigh) && tryNextDefaultQuoteToken(token)) return;
+      if (unavailable) throw new Error('Unavailable deposit quote');
 
-          const receiveUsd = Number(quote.to_token_amount);
-          const { isTooHigh } = getGasAccountPriceImpact({
-            payUsd: amountValue,
-            receiveUsd,
-          });
-          const isQuoteUnavailable =
-            !quote.tx || !Number.isFinite(receiveUsd) || receiveUsd <= 0;
-          if (isQuoteUnavailable || isTooHigh) {
-            if (tryNextDefaultQuoteToken(selectedToken)) {
-              return;
-            }
-            if (isQuoteUnavailable) {
-              resetBridgeQuoteState();
-              setBridgeQuoteError(validationMessages.fetchQuoteFailed);
-              return;
-            }
-          }
+      isSelectingDefaultQuoteRef.current = false;
+      const txs = await buildGasAccountBridgeTxs({ ...quoteParams, quote });
+      if (active) setPrepared({ request, txs, quote });
+    };
 
-          isSelectingDefaultQuoteRef.current = false;
-          setBridgeQuote(quote);
-          setQuoteAmountValue(amountValue);
-          setQuoteRawAmount(rawAmount);
-        })
-        .catch(error => {
-          if (quoteReqIdRef.current !== requestId) {
-            return;
-          }
-          console.error('getGasAccountBridgeQuote error', error);
-          if (tryNextDefaultQuoteToken(selectedToken)) {
-            return;
-          }
-          resetBridgeQuoteState();
-          setBridgeQuoteError(validationMessages.fetchQuoteFailed);
-        })
-        .finally(() => {
-          if (quoteReqIdRef.current === requestId) {
-            setQuoteLoading(false);
-          }
-        });
-    },
-    300,
-    [
-      amountValidation.isValid,
-      amountValue,
-      isBridgeDeposit,
-      resetBridgeQuoteState,
-      selectedOwnerAccount,
-      selectedToken,
-      tryNextDefaultQuoteToken,
-      validationMessages.fetchQuoteFailed,
-      visible,
-    ],
-  );
+    const timer = setTimeout(() => {
+      build().catch(error => {
+        if (!active) return;
+        console.error('Prepare GasAccount deposit failed', error);
+        if (
+          token.gasAccountDepositType === 'bridge' &&
+          tryNextDefaultQuoteToken(token)
+        ) {
+          return;
+        }
+        setFailedRequest(request);
+      });
+    }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [request, buildAttempt, tryNextDefaultQuoteToken]);
 
-  useEffect(() => {
-    if (
-      !isBridgeDeposit ||
-      !selectedToken ||
-      !selectedOwnerAccount ||
-      !amountValidation.isValid
-    ) {
-      quoteReqIdRef.current += 1;
-      resetBridgeQuoteState();
-    }
-  }, [
-    amountValidation.isValid,
-    isBridgeDeposit,
-    resetBridgeQuoteState,
-    selectedOwnerAccount,
-    selectedToken,
-  ]);
-
+  const deposit = prepared?.request === request ? prepared : undefined;
+  const buildFailed = !!request && failedRequest === request && !deposit;
+  const bridgeQuote = deposit?.quote;
+  const {
+    instance,
+    supported,
+    submit,
+    retry,
+    highFeeConfirmation,
+    disabled: signerDisabled,
+  } = useDepositSigner({
+    account: selectedOwnerAccount,
+    txs: deposit?.txs ?? EMPTY_TXS,
+    active: !!deposit,
+    purpose: 'gasAccountTopUp',
+  });
   const ensureGasAccountLogin = useCallback(
     async (account: DepositAccount) => {
-      if (!sig || !accountId) {
-        await login(account);
+      const session = await gasAccountServiceApi.getGasAccountSig();
+      if (!session.sig || !session.accountId) {
+        if (!(await login(account))) throw MINI_SIGN_ERROR.USER_CANCELLED;
         await storeApiGasAccount.fetchGasAccountInfo();
       }
     },
-    [accountId, login, sig],
+    [login],
   );
 
-  const sendBridgeTxsDirectly = useCallback(
-    async (txs: Tx[], account: DepositAccount) => {
+  const sendWithFullApproval = useCallback(
+    async (
+      txs: Tx[],
+      batch: DepositRequest,
+      record: (index: number, hash: string) => void,
+    ) => {
       let lastHash = '';
 
-      for (const tx of txs) {
+      for (const [index, tx] of txs.entries()) {
+        if (currentRequest.current !== batch)
+          throw MINI_SIGN_ERROR.USER_CANCELLED;
         lastHash = await sendRequest<string>({
           data: {
             method: 'eth_sendTransaction',
@@ -654,8 +633,10 @@ const GasAccountDepositTokenFormInner: React.FC<{
             },
           },
           session: INTERNAL_REQUEST_SESSION,
-          account,
+          account: batch.account,
         });
+        if (!lastHash) throw new Error('Missing transaction hash');
+        record(index, lastHash);
       }
 
       return lastHash;
@@ -664,118 +645,50 @@ const GasAccountDepositTokenFormInner: React.FC<{
   );
 
   const handleSubmit = useCallback(async () => {
-    if (!selectedToken || !selectedOwnerAccount || !amountValidation.isValid) {
+    if (
+      !request ||
+      currentRequest.current !== request ||
+      !deposit ||
+      submitting.current ||
+      (supported && signerDisabled)
+    ) {
       return;
     }
-
+    submitting.current = true;
     Keyboard.dismiss();
     setLoading(true);
+    const progress = trackDepositBroadcasts(
+      deposit.txs,
+      supported ? instance : undefined,
+    );
+    let depositTxHash = '';
     try {
+      const { account: selectedOwnerAccount, token: selectedToken } = request;
       await ensureGasAccountLogin(selectedOwnerAccount);
+      if (currentRequest.current !== request) return;
 
-      let depositTxHash = '';
-
-      if (selectedToken.gasAccountDepositType === 'direct') {
-        const chainEnum = findChainByServerID(selectedToken.chain);
-        const depositAddress = chainEnum
-          ? L2_DEPOSIT_ADDRESS_MAP[chainEnum.enum]
-          : undefined;
-        if (!chainEnum || !depositAddress) {
-          return;
-        }
-
-        const params = {
-          to: depositAddress,
-          chainServerId: chainEnum.serverId,
-          tokenId: selectedToken.id,
-          amount: amountValue,
-          rawAmount: new BigNumber(amountValue)
-            .times(10 ** selectedToken.decimals)
-            .toFixed(0),
-          account: selectedOwnerAccount,
-        };
-
-        if (isAccountSupportMiniApproval(selectedOwnerAccount.type)) {
-          const tx = await buildTopUpGasAccount(params);
-
-          if (tx) {
-            let directDepositTxHash: string | undefined;
-            try {
-              const res = await openDirectOrFallbackToUI({
-                txs: [tx],
-                autoUseGasFree: true,
-                purpose: 'gasAccountTopUp',
-              });
-              directDepositTxHash = res?.[0] || '';
-            } catch (error) {
-              if (
-                error === MINI_SIGN_ERROR.USER_CANCELLED ||
-                fallbackDirectSignToOpenUI
-              ) {
-                throw error;
-              }
-              depositTxHash = (await topUpGasAccount(params)) || '';
-            }
-            if (directDepositTxHash !== undefined) {
-              await afterTopUpGasAccount({
-                ...params,
-                tx: directDepositTxHash,
-              });
-              depositTxHash = directDepositTxHash;
-            }
-          }
-        } else {
-          depositTxHash = (await topUpGasAccount(params)) || '';
-        }
+      if (supported) {
+        const hashes = await submit();
+        depositTxHash = progress.depositHash || hashes[hashes.length - 1] || '';
       } else {
-        if (!bridgeQuote?.tx || quoteAmountValue !== amountValue) {
-          return;
-        }
+        depositTxHash = await sendWithFullApproval(
+          deposit.txs,
+          request,
+          progress.record,
+        );
+      }
+      if (!depositTxHash) throw new Error('Missing deposit transaction hash');
 
-        const bridgeTxs = await buildGasAccountBridgeTxs({
-          token: selectedToken,
-          account: selectedOwnerAccount,
-          quote: bridgeQuote,
-          usdValue: amountValue,
-          fromTokenRawAmount: quoteRawAmount || undefined,
+      if (deposit.directParams) {
+        await afterTopUpGasAccount({
+          ...deposit.directParams,
+          tx: depositTxHash,
         });
-
-        let lastHash = '';
-        if (isAccountSupportMiniApproval(selectedOwnerAccount.type)) {
-          try {
-            const hashes = await openDirectOrFallbackToUI({
-              txs: bridgeTxs,
-              autoUseGasFree: true,
-              purpose: 'gasAccountTopUp',
-            });
-            lastHash = hashes?.[hashes.length - 1] || '';
-          } catch (error) {
-            if (
-              error === MINI_SIGN_ERROR.USER_CANCELLED ||
-              fallbackDirectSignToOpenUI
-            ) {
-              throw error;
-            }
-            lastHash = await sendBridgeTxsDirectly(
-              bridgeTxs,
-              selectedOwnerAccount,
-            );
-          }
-        } else {
-          lastHash = await sendBridgeTxsDirectly(
-            bridgeTxs,
-            selectedOwnerAccount,
-          );
-        }
-
-        if (!lastHash) {
-          return;
-        }
-
+      } else {
         await apisTransactionHistory.updateBridgeGasAccountTx({
           address: selectedOwnerAccount.address,
           chainId: findChain({ serverId: selectedToken.chain })!.id,
-          hash: lastHash,
+          hash: depositTxHash,
         });
 
         await afterBridgeTopUpGasAccount({
@@ -783,14 +696,13 @@ const GasAccountDepositTokenFormInner: React.FC<{
           tokenId: selectedToken.id,
           tokenAmount: bridgeFromTokenAmount,
           usdValue: amountValue,
-          txId: lastHash,
+          txId: depositTxHash,
           account: selectedOwnerAccount,
           scene: onWaitDepositResult ? 'in_tx_flow' : 'recharge',
         });
-        depositTxHash = lastHash;
       }
 
-      if (onWaitDepositResult && depositTxHash) {
+      if (onWaitDepositResult) {
         const { promise: pollPromise, cancel } = pollDepositStatus({
           params: {
             from_chain_id: selectedToken.chain,
@@ -846,6 +758,24 @@ const GasAccountDepositTokenFormInner: React.FC<{
       }
     } catch (error) {
       console.error('GasAccountDepositTokenForm handleSubmit error', error);
+      if (depositTxHash || progress.depositHash) {
+        // The wallet already broadcast this deposit. Do not invite another payment
+        // if history, polling, or the caller's completion callback fails.
+        storeApiGasAccount.markSnapshotDirty('deposit_submitted');
+        toast.info(t('page.gasAccount.depositSubmitted'), {
+          position: toast.positions.CENTER,
+        });
+        onClose?.();
+        return;
+      }
+      if (progress.sentCount) {
+        // An approval already reached the network. Re-prepare the remaining
+        // deposit so the next confirmation cannot broadcast that approval twice.
+        const remaining = deposit.txs.slice(progress.sentCount);
+        setPrepared(previous =>
+          previous === deposit ? { ...deposit, txs: remaining } : previous,
+        );
+      }
       const message =
         error instanceof Error ? error.message : String(error ?? '').trim();
       toast.error(
@@ -859,31 +789,27 @@ const GasAccountDepositTokenFormInner: React.FC<{
         },
       );
     } finally {
+      progress.stop();
+      submitting.current = false;
       setLoading(false);
     }
   }, [
-    amountValidation.isValid,
-    amountValue,
-    bridgeFromTokenAmount,
-    bridgeQuote,
+    request,
+    deposit,
+    supported,
+    signerDisabled,
+    instance,
     ensureGasAccountLogin,
-    fallbackDirectSignToOpenUI,
-    onClose,
-    onDeposit,
+    submit,
+    sendWithFullApproval,
+    bridgeFromTokenAmount,
+    amountValue,
     onWaitDepositResult,
-    openDirectOrFallbackToUI,
-    quoteAmountValue,
-    quoteRawAmount,
-    selectedOwnerAccount,
-    selectedToken,
-    sendBridgeTxsDirectly,
+    onDeposit,
+    onClose,
     t,
   ]);
 
-  const quoteError =
-    !isBridgeDeposit || !amountValidation.isValid || quoteLoading
-      ? ''
-      : bridgeQuoteError;
   const estReceiveUsdNumber = selectedToken
     ? selectedToken.gasAccountDepositType === 'direct'
       ? amountValue
@@ -902,16 +828,15 @@ const GasAccountDepositTokenFormInner: React.FC<{
       defaultValue: "Price Impact: You're losing {{usd}}.",
     },
   );
+  const isInteractionLocked = loading || authenticating;
+  const waitingForReserve =
+    !!nativeMax &&
+    nativeMax.token === _selectedToken &&
+    nativeMax.value === usdValue;
   const canSubmit =
-    !!selectedToken &&
-    !!selectedOwnerAccount &&
-    amountValidation.isValid &&
-    !loading &&
-    (selectedToken.gasAccountDepositType !== 'bridge' ||
-      (!quoteLoading &&
-        quoteAmountValue === amountValue &&
-        !!bridgeQuote?.tx &&
-        !quoteError));
+    !!deposit &&
+    !isInteractionLocked &&
+    (supported ? !signerDisabled : !waitingForReserve);
 
   const tokenSymbol = selectedToken ? getTokenSymbol(selectedToken) : '';
   const balanceCopy = getDepositBalanceCopy({
@@ -962,30 +887,59 @@ const GasAccountDepositTokenFormInner: React.FC<{
     [signerAccount],
   );
 
-  const handleMax = useCallback(async () => {
-    if (!selectedToken) {
-      return;
-    }
-
-    const rawMaxValue = new BigNumber(
-      isBridgeDeposit ? tokenBalanceUsd : directTokenBalance,
+  const handleMax = () => {
+    if (!selectedToken || !_selectedToken || isInteractionLocked) return;
+    const full = getDepositMaxInput(depositMaxUsdValue);
+    const chain = findChainByServerID(selectedToken.chain);
+    const nativeBridge =
+      isBridgeDeposit &&
+      !!chain?.nativeTokenAddress &&
+      isSameAddress(selectedToken.id, chain.nativeTokenAddress);
+    setNativeMax(
+      nativeBridge ? { token: _selectedToken, value: full } : undefined,
     );
-    let maxValue = rawMaxValue;
+    setUsdValue(full);
+  };
 
-    if (isBridgeDeposit) {
-      const reserveUsd = await getNativeReserveUsdForBridge(selectedToken);
-      if (reserveUsd.gt(0)) {
-        const deducted = rawMaxValue.minus(reserveUsd);
-        maxValue = deducted.lt(0) ? rawMaxValue : deducted;
-      }
+  useEffect(() => {
+    if (
+      !nativeMax ||
+      !visible ||
+      nativeMax.token !== _selectedToken ||
+      nativeMax.value !== usdValue ||
+      !selectedToken
+    )
+      return;
+    const reserve = (reserveUsd: BigNumber) => {
+      setUsdValue(getDepositMaxInput(tokenBalanceUsd, reserveUsd));
+      setNativeMax(undefined);
+    };
+    if (!supported) {
+      let active = true;
+      void getNativeReserveUsdForBridge(selectedToken).then(usd => {
+        if (active) reserve(usd);
+      });
+      return () => {
+        active = false;
+      };
     }
-
-    setUsdValue(maxValue.decimalPlaces(2, BigNumber.ROUND_DOWN).toFixed());
+    if (!deposit) return;
+    return watchDepositNativeMaxFee(
+      instance,
+      deposit.txs,
+      selectedToken.id,
+      fee => reserve(fee.times(selectedToken.price)),
+    );
   }, [
-    directTokenBalance,
-    getNativeReserveUsdForBridge,
-    isBridgeDeposit,
+    nativeMax,
+    visible,
+    _selectedToken,
+    usdValue,
     selectedToken,
+    supported,
+    deposit,
+    instance,
+    getNativeReserveUsdForBridge,
     setUsdValue,
     tokenBalanceUsd,
   ]);
@@ -1037,7 +991,6 @@ const GasAccountDepositTokenFormInner: React.FC<{
   const estReceiveTip = t('page.gasAccount.depositPopup.estReceiveTip', {
     name: bridgeQuote?.bridge_id,
   });
-  const isInteractionLocked = loading;
 
   let bottomContent: React.ReactNode = null;
   if (!isCheckingAvailability && !availableTokenRows.length) {
@@ -1051,12 +1004,23 @@ const GasAccountDepositTokenFormInner: React.FC<{
       <Text style={styles.errorText}>{amountValidation.errorMessage}</Text>
     );
   } else if (selectedToken && amountValidation.isValid) {
-    if (selectedToken.gasAccountDepositType === 'bridge' && quoteError) {
-      bottomContent = <Text style={styles.errorText}>{quoteError}</Text>;
-    } else if (
-      selectedToken.gasAccountDepositType === 'bridge' &&
-      (quoteLoading || quoteAmountValue !== amountValue)
-    ) {
+    if (buildFailed) {
+      bottomContent = (
+        <CustomTouchableOpacity
+          onPress={() => {
+            setFailedRequest(undefined);
+            setBuildAttempt(n => n + 1);
+          }}>
+          <Text style={styles.errorText}>
+            {isBridgeDeposit
+              ? validationMessages.fetchQuoteFailed
+              : t('page.gasAccount.depositFailed')}
+            {' · '}
+            {t('page.signFooterBar.resend')}
+          </Text>
+        </CustomTouchableOpacity>
+      );
+    } else if (!deposit) {
       bottomContent = (
         <Skeleton
           LinearGradientComponent={Linear}
@@ -1114,7 +1078,9 @@ const GasAccountDepositTokenFormInner: React.FC<{
 
   return (
     <>
-      <BottomSheetView style={styles.container}>
+      <BottomSheetScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>
           {t('page.gasAccount.depositPopup.gasDepositTitle')}
         </Text>
@@ -1145,12 +1111,16 @@ const GasAccountDepositTokenFormInner: React.FC<{
               textAlignVertical="center"
               placeholder="$0"
               value={displayedValue}
-              onChangeText={setUsdValue}
+              onChangeText={value => {
+                setNativeMax(undefined);
+                setUsdValue(value);
+              }}
               numberOfLines={1}
             />
             {!usdValue && (
               <CustomTouchableOpacity
                 style={styles.maxButtonWrapper}
+                disabled={isInteractionLocked}
                 onPress={handleMax}>
                 <Text style={styles.maxButtonText}>MAX</Text>
               </CustomTouchableOpacity>
@@ -1188,17 +1158,32 @@ const GasAccountDepositTokenFormInner: React.FC<{
 
           <View style={styles.bottomContainer}>{bottomContent}</View>
         </View>
+        {supported && deposit && (
+          <View pointerEvents={isInteractionLocked ? 'none' : 'auto'}>
+            <DepositGasRow
+              instance={instance}
+              onRetry={retry}
+              highFeeConfirmation={highFeeConfirmation}
+            />
+          </View>
+        )}
         {isAccountSupportDirectSign(selectedOwnerAccount?.type) ? (
           <AuthButton
             authTitle={t('page.whitelist.confirmPassword')}
             title={t('page.gasAccount.deposit')}
-            onFinished={handleSubmit}
+            onFinished={() => {
+              setAuthenticating(false);
+              void handleSubmit();
+            }}
+            onCancel={() => setAuthenticating(false)}
+            onAuthModalDismiss={() => setAuthenticating(false)}
             disabled={!canSubmit}
             loading={loading}
             syncUnlockTime
             height={BOTTOM_BUTTON_SINGLE_HEIGHT}
             titleStyle={BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE}
             onBeforeAuth={() => {
+              setAuthenticating(true);
               Keyboard.dismiss();
             }}
           />
@@ -1213,7 +1198,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
             title={t('page.gasAccount.deposit')}
           />
         )}
-      </BottomSheetView>
+      </BottomSheetScrollView>
 
       {tokenPickerVisible ? (
         <GasAccountDepositTokenPicker
@@ -1224,6 +1209,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
           onClose={() => setTokenPickerVisible(false)}
           onSelect={token => {
             isSelectingDefaultQuoteRef.current = false;
+            setNativeMax(undefined);
             setSelectedToken(token);
             setTokenPickerVisible(false);
           }}
