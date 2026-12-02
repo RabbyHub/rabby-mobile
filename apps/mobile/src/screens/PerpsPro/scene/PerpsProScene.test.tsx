@@ -33,6 +33,7 @@ import {
 } from '@testing-library/react-native';
 import React from 'react';
 import {
+  Animated,
   AppState,
   Keyboard,
   Platform,
@@ -184,33 +185,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 jest.mock('./usePerpsProAndroidScenePresentation', () => ({
-  usePerpsProAndroidScenePresentation: ({
-    infoTabsAnchorY,
-    marketNaturalAnchorY,
-    sceneLeadInHeight,
-  }: {
-    infoTabsAnchorY: number;
-    marketNaturalAnchorY: number;
-    sceneLeadInHeight: number;
-  }) => ({
-    headerAnimatedStyle: {
-      opacity: 1,
-      transform: [{ translateY: 0 }],
-    },
-    infoTabsAnimatedStyle: {
-      transform: [{ translateY: infoTabsAnchorY }],
-    },
-    infoTabsTranslateY: { value: infoTabsAnchorY },
-    marketAnimatedStyle: {
-      transform: [{ translateY: marketNaturalAnchorY }],
-    },
-    regionAlertAnimatedStyle: {
-      transform: [{ translateY: marketNaturalAnchorY }],
-    },
-    tradeAnimatedStyle: {
-      transform: [{ translateY: sceneLeadInHeight }],
-    },
-  }),
+  usePerpsProAndroidScenePresentation: () => ({ geometry: { value: {} } }),
 }));
 
 jest.mock('@/screens/PerpsShared/components/PerpsWarningAlert', () => {
@@ -594,21 +569,6 @@ jest.mock('../components/header/PerpsProHeader', () => {
 
 jest.mock('../components/header/PerpsProAccountSelectorLayer', () => ({
   PerpsProAccountSelectorLayer: () => null,
-}));
-
-jest.mock('../components/header/usePerpsProHeaderCollapse', () => ({
-  usePerpsProHeaderCollapse: () => {
-    const { Animated } = require('react-native');
-    return {
-      getScrollOffset: () => 0,
-      headerOpacity: 1,
-      headerTranslateY: 0,
-      marketTranslateY: 56,
-      onScroll: jest.fn(),
-      scrollY: new Animated.Value(0),
-      syncScrollOffset: jest.fn(),
-    };
-  },
 }));
 
 jest.mock('../components/loading/PerpsProSceneSkeleton', () => {
@@ -2145,6 +2105,65 @@ describe('PerpsProScene market loading states', () => {
     ).toEqual([{ translateY: 96 }]);
 
     view.unmount();
+  });
+
+  it('moves Android overlays only with the settled list, including offsets received before selection', () => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: 'android',
+    });
+    mockUsePerpsProScene.mockReturnValue(createSceneState());
+    const info = createInfoState();
+    info.setActiveInfoTab.mockImplementation(tab => {
+      info.activeInfoTab = tab;
+    });
+    mockUsePerpsProInfoPanel.mockReturnValue(info);
+    // Jest has no native scroll views. Deliver their events through RN's JS driver.
+    const event = Animated.event;
+    const driver = jest
+      .spyOn(Animated, 'event')
+      .mockImplementation((mapping, config) =>
+        event(mapping, { ...config, useNativeDriver: false }),
+      );
+    try {
+      render(
+        <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+      );
+      const lists = screen.UNSAFE_getAllByType(Animated.FlatList);
+      const scroll = (index: number, y: number) =>
+        act(() =>
+          lists[index].props.onScroll({
+            nativeEvent: { contentOffset: { y } },
+          }),
+        );
+      const translation = (testID: string) =>
+        StyleSheet.flatten(screen.getByTestId(testID).props.style).transform[0]
+          .translateY;
+      const expectOffset = (y: number) => {
+        expect(translation('perps-pro-trade-overlay')).toBe(96 - y);
+        expect(translation('perps-pro-info-tabs-overlay')).toBe(540 - y);
+      };
+
+      scroll(2, 18);
+      scroll(1, 61);
+      expectOffset(18);
+      fireEvent.press(screen.getByTestId('perps-pro-info-tab-openOrders'));
+      expectOffset(18);
+      fireEvent(screen.getByTestId('perps-pro-info-pager'), 'pageSelected', {
+        nativeEvent: { position: 1 },
+      });
+      expectOffset(61);
+      scroll(2, 90);
+      expectOffset(61);
+      scroll(1, 42);
+      expectOffset(42);
+      expect(translation('perps-pro-info-controls-overlay')).toBe(540 - 42);
+      expect(
+        driver.mock.calls.every(([, config]) => config?.useNativeDriver),
+      ).toBe(true);
+    } finally {
+      driver.mockRestore();
+    }
   });
 
   it.each(['positions', 'openOrders'] as const)(

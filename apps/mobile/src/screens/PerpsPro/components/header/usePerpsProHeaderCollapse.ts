@@ -91,9 +91,12 @@ export const getNextPerpsProHeaderScrollState = (
   };
 };
 
-export const usePerpsProHeaderCollapse = () => {
+export const usePerpsProHeaderCollapse = (
+  nativePageScrollY?: Animated.AnimatedInterpolation<number>,
+) => {
   const animation = useRef(new Animated.Value(1)).current;
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const eventScrollY = useRef(new Animated.Value(0)).current;
+  const scrollY = nativePageScrollY ?? eventScrollY;
   const scrollStateRef = useRef<PerpsProHeaderScrollState>({
     accumulatedDelta: 0,
     lastOffset: 0,
@@ -140,7 +143,7 @@ export const usePerpsProHeaderCollapse = () => {
         [
           {
             nativeEvent: {
-              contentOffset: { y: scrollY },
+              contentOffset: { y: eventScrollY },
             },
           },
         ],
@@ -149,7 +152,7 @@ export const usePerpsProHeaderCollapse = () => {
           useNativeDriver: true,
         },
       ),
-    [handleScroll, scrollY],
+    [eventScrollY, handleScroll],
   );
   const getScrollOffset = useCallback(
     () => scrollStateRef.current.lastOffset,
@@ -166,10 +169,10 @@ export const usePerpsProHeaderCollapse = () => {
         lastOffset: offset,
         visible,
       };
-      scrollY.setValue(offset);
+      eventScrollY.setValue(offset);
       if (visible !== current.visible) setHeaderVisible(visible);
     },
-    [scrollY, setHeaderVisible],
+    [eventScrollY, setHeaderVisible],
   );
   const clampedScrollY = useMemo(
     () =>
@@ -209,6 +212,7 @@ export const usePerpsProHeaderCollapse = () => {
     marketTranslateY,
     onScroll,
     scrollY,
+    setHeaderVisible,
     syncScrollOffset,
   };
 };
