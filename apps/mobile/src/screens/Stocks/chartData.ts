@@ -65,23 +65,33 @@ export function sparkPoints(
 export function detailPoints(line: Kline, quote?: Quote) {
   const raw = line.points.slice();
   const last = raw[raw.length - 1];
-  if (
-    line.is_live &&
-    last &&
-    quote?.price &&
-    quote.updated_at != null &&
-    quote.updated_at >= last[0] &&
-    tradingDate.format(last[0] * 1000) ===
-      tradingDate.format(quote.updated_at * 1000)
-  ) {
-    raw[raw.length - 1] = [last[0], quote.price];
-  }
   const domain: [number, number] | undefined =
     line.range === '1d' &&
     line.session_open_at !== null &&
     line.session_close_at !== null
       ? [line.session_open_at, line.session_close_at]
       : undefined;
+  if (
+    line.is_live &&
+    last &&
+    quote?.price &&
+    Number.isFinite(Number(quote.price)) &&
+    quote.updated_at != null &&
+    quote.updated_at >= last[0] &&
+    (line.range === '1d'
+      ? domain && quote.updated_at >= domain[0] && quote.updated_at <= domain[1]
+      : tradingDate.format(last[0] * 1000) ===
+        tradingDate.format(quote.updated_at * 1000))
+  ) {
+    if (line.range === '1d' || line.range === '1w') {
+      const trade: [number, string] = [quote.updated_at, quote.price];
+      // A quote can enter the next bucket before the refreshed kline arrives.
+      if (quote.updated_at >= last[0] + line.interval) raw.push(trade);
+      else raw[raw.length - 1] = trade;
+    } else {
+      raw[raw.length - 1] = [last[0], quote.price];
+    }
+  }
   return seriesPoints(
     raw,
     line.interval,

@@ -50,11 +50,12 @@ const quote: Quote = {
 it('preserves missing intraday buckets and the early close axis, and uses only live prices from the same trading day', () => {
   const points = detailPoints(chart, quote);
   expect(points.map(p => p.displayPrice)).toEqual(['0.97', '1.10']);
-  expect(points[1].x).toBeCloseTo(600 / 12600);
+  expect(points[1].time).toBe(quote.updated_at);
+  expect(points[1].x).toBeCloseTo(650 / 12600);
   expect(chart.points[1][1]).toBe('1.00');
   expect(detailPoints({ ...chart, is_live: false }, quote)[1].price).toBe(1);
   expect(
-    detailPoints(chart, { ...quote, updated_at: friday + 86400 })[1].price,
+    detailPoints(chart, { ...quote, updated_at: friday + 12601 })[1].price,
   ).toBe(1);
   const spark = { ...chart, points: ['0.97', '1.00'] };
   const last = sparkPoints(spark, '1.10', friday + 150)[1];
@@ -67,6 +68,41 @@ it('preserves missing intraday buckets and the early close axis, and uses only l
   expect(formatPercent(0)).toBe('0.00%');
   expect(formatPercent(0.0015)).toBe('+0.15%');
 });
+
+it.each([
+  ['1d', 120],
+  ['1w', 900],
+] as const)(
+  'merges a %s trade across a bucket rollover without duplicating it',
+  (range, interval) => {
+    const bucket = friday + interval;
+    const line: Kline = {
+      ...chart,
+      range,
+      interval,
+      points: [[friday, '1.00']],
+    };
+    const trade = { ...quote, updated_at: bucket + 15 };
+    const refreshed: Kline = {
+      ...line,
+      points: [
+        [friday, '1.02'],
+        [bucket, '1.05'],
+      ],
+    };
+    const samples = (kline: Kline) =>
+      detailPoints(kline, trade).map(point => [point.time, point.displayPrice]);
+    expect(samples(line)).toEqual([
+      [friday, '1.00'],
+      [trade.updated_at, '1.10'],
+    ]);
+    expect(samples(refreshed)).toEqual([
+      [friday, '1.02'],
+      [trade.updated_at, '1.10'],
+    ]);
+    expect(samples({ ...refreshed, is_live: false })).toEqual(refreshed.points);
+  },
+);
 
 it('filters tags in the order of the server list without applying a client price or name sort', () => {
   const items = ['Z', 'B', 'A'].map(symbol => ({

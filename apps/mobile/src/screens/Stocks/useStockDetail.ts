@@ -30,15 +30,16 @@ export function useStockDetail(
     line.data?.server_time ?? 0,
     active,
   );
+  const regularQuote =
+    session === 'regular' && quote?.session === 'regular' ? quote : undefined;
   const { data: candle, retry: refreshLine } = line;
   const lastBucket = useRef<string | null>(null);
   useEffect(() => {
     if (
       !active ||
-      session !== 'regular' ||
       candle?.range !== range ||
       !candle?.is_live ||
-      !quote?.updated_at ||
+      !regularQuote?.updated_at ||
       !candle.points.length
     )
       return;
@@ -47,22 +48,19 @@ export function useStockDetail(
       symbol,
       range,
       bucket,
-      Math.floor(quote.updated_at / candle.interval),
+      Math.floor(regularQuote.updated_at / candle.interval),
     ].join('/');
     if (
-      quote.updated_at >= bucket + candle.interval &&
+      regularQuote.updated_at >= bucket + candle.interval &&
       lastBucket.current !== bucketKey
     ) {
       lastBucket.current = bucketKey;
       refreshLine();
     }
-  }, [active, candle, refreshLine, symbol, range, session, quote?.updated_at]);
+  }, [active, candle, refreshLine, symbol, range, regularQuote?.updated_at]);
   const points = useMemo(
-    () =>
-      line.data
-        ? detailPoints(line.data, session === 'regular' ? quote : undefined)
-        : [],
-    [line.data, quote, session],
+    () => (candle ? detailPoints(candle, regularQuote) : []),
+    [candle, regularQuote],
   );
   const codes = [company, ...company.siblings];
   const selectedClass = codes.find(code => code.symbol === symbol);
