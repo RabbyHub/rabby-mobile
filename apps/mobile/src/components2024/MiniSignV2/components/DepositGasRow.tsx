@@ -35,18 +35,16 @@ function InlineMessage({
   message,
   onRetry,
 }: {
-  message?: string;
+  message: string;
   onRetry?: () => void;
 }) {
   const { t } = useTranslation();
   const { colors2024 } = useTheme2024();
   return (
     <View style={styles.messageRow}>
-      {message && (
-        <Text style={[styles.message, { color: colors2024['red-default'] }]}>
-          {message}
-        </Text>
-      )}
+      <Text style={[styles.message, { color: colors2024['red-default'] }]}>
+        {message}
+      </Text>
       {onRetry && (
         <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8}>
           <Text style={{ color: colors2024['brand-default'] }}>
@@ -76,16 +74,16 @@ function PreparedDepositGasRow(props: Props) {
     ready && completeBatch && !blocked && !ctx.gasPaymentPending;
   const sponsored =
     estimated && resolveMiniSignSubmitGasMode(ctx) === 'gasless';
-  let message: string | undefined;
-  if (blocked) {
-    message = t('common.dialogs.blockedTransaction.content');
-  } else if (
+  const preparationFailed =
     state?.status === 'prefetch_failure' ||
     (ready &&
       !ctx.gasPaymentPending &&
       (!completeBatch ||
-        ctx.txsCalc.some(tx => !tx.preExecResult?.pre_exec?.success)))
-  ) {
+        ctx.txsCalc.some(tx => !tx.preExecResult?.pre_exec?.success)));
+  let message: string | undefined;
+  if (blocked) {
+    message = t('common.dialogs.blockedTransaction.content');
+  } else if (preparationFailed) {
     message = t('page.signTx.swap.simulationFailed');
   } else if (estimated && ctx.disabledProcess) {
     const forbidden = ctx.checkErrors?.find(
@@ -101,11 +99,6 @@ function PreparedDepositGasRow(props: Props) {
     }
   }
 
-  const canRetryGas =
-    estimated &&
-    !sponsored &&
-    ctx.disabledProcess &&
-    (ctx.isGasNotEnough || ctx.gasMethod === 'gasAccount');
   return (
     <View style={styles.settings}>
       {estimated && !sponsored ? (
@@ -120,10 +113,10 @@ function PreparedDepositGasRow(props: Props) {
       ) : (
         <StaticGasRow sponsored={sponsored} />
       )}
-      {(message || canRetryGas) && (
+      {message && (
         <InlineMessage
           message={message}
-          onRetry={blocked ? undefined : onRetry}
+          onRetry={preparationFailed && !blocked ? onRetry : undefined}
         />
       )}
     </View>

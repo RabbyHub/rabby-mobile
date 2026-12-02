@@ -25,7 +25,10 @@ import { useTheme2024 } from '@/hooks/theme';
 import { formatPerpsUsdValue, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
-import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
+import {
+  BottomSheetScrollView,
+  BottomSheetTextInput,
+} from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { useLatest, useMemoizedFn, useRequest, useUnmountedRef } from 'ahooks';
 import BigNumber from 'bignumber.js';
@@ -42,7 +45,6 @@ import {
   Platform,
   TouchableOpacity,
   View,
-  type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
   type TextInputProps,
@@ -104,6 +106,7 @@ import { usePerpsProKeyboardInput } from '@/screens/PerpsPro/components/common/u
 export type { PerpBridgeHistory } from '@/hooks/perps/funding/types';
 
 const EMPTY_TXS: Tx[] = [];
+const DEPOSIT_SNAP_POINTS = [448];
 type DepositBuild = {
   txs: Tx[];
   quote?: PerpBridgeQuote;
@@ -951,10 +954,6 @@ export const PerpsDepositPopup: React.FC<{
     changeInputAmount,
   ]);
   const submitDisabled = !hasBatch || (signer.supported && signer.disabled);
-  const [gasRowHeight, setGasRowHeight] = useState(0);
-  const measureGasRow = useCallback((event: LayoutChangeEvent) => {
-    setGasRowHeight(Math.ceil(event.nativeEvent.layout.height));
-  }, []);
   const latestBatch = useLatest(txsToSign);
   const unmounted = useUnmountedRef();
   const authenticatingBatch = useRef<Tx[] | undefined>(undefined);
@@ -1136,129 +1135,132 @@ export const PerpsDepositPopup: React.FC<{
           linearGradientType: 'bg1',
         })}
         onDismiss={onClose}
-        // enableDynamicSizing
-        snapPoints={[424 + gasRowHeight]}
+        snapPoints={DEPOSIT_SNAP_POINTS}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore">
-        <BottomSheetView style={[styles.container]}>
-          <View>
-            <Text style={styles.title}>
-              {t('page.perps.PerpsDepositPopup.title')}
-            </Text>
-          </View>
-          <View style={styles.formItem}>
-            <View style={styles.formItemLabelRow}>
-              <Text style={styles.formItemLabel}>
-                {t('page.perps.PerpsDepositPopup.amount')}
-              </Text>
-              <Text style={styles.formItemDesc}>
-                {t('page.perps.PerpsDepositPopup.balance')}:{' '}
-                {tokenInfo
-                  ? `${formatPerpsUsdValue(
-                      depositMaxUsdValue,
-                      BigNumber.ROUND_DOWN,
-                    )}`
-                  : '$0'}
+        <View style={styles.container}>
+          <BottomSheetScrollView keyboardShouldPersistTaps="handled">
+            <View>
+              <Text style={styles.title}>
+                {t('page.perps.PerpsDepositPopup.title')}
               </Text>
             </View>
-            <View style={styles.inputContainer}>
-              <View style={styles.inputWrapper}>
-                <BottomSheetTextInput
-                  {...keyboard}
-                  ref={inputRef}
-                  cursorColor={inputColorProps?.cursorColor}
-                  selectionColor={inputColorProps?.selectionColor}
-                  keyboardType="numeric"
-                  style={[
-                    styles.input,
-                    inputTextStyle,
-                    !amountValidation.isValid && usdValue !== ''
-                      ? styles.inputError
-                      : null,
-                  ]}
-                  textAlignVertical="center"
-                  placeholder="$0"
-                  placeholderTextColor={colors2024['neutral-info']}
-                  value={displayedAmount}
-                  onChangeText={changeInputAmount}
-                  numberOfLines={1}
-                />
-                <PerpsProInputAccessory
-                  nativeID={keyboard.inputAccessoryViewID}
-                />
-                {usdValue ? (
-                  <Text style={styles.tokenAmountHint}>
-                    {isDirectDeposit
-                      ? usdValue
-                      : new BigNumber(usdValue)
-                          .div(Number(tokenInfo?.price) || 1)
-                          .decimalPlaces(4, BigNumber.ROUND_DOWN)
-                          .toFixed()}{' '}
-                    {getTokenSymbol(tokenInfo)}
-                  </Text>
-                ) : (
-                  <Text style={styles.tokenAmountHint}>
-                    0 {getTokenSymbol(tokenInfo)}
-                  </Text>
-                )}
+            <View>
+              <View style={styles.formItemLabelRow}>
+                <Text style={styles.formItemLabel}>
+                  {t('page.perps.PerpsDepositPopup.amount')}
+                </Text>
+                <Text style={styles.formItemDesc}>
+                  {t('page.perps.PerpsDepositPopup.balance')}:{' '}
+                  {tokenInfo
+                    ? `${formatPerpsUsdValue(
+                        depositMaxUsdValue,
+                        BigNumber.ROUND_DOWN,
+                      )}`
+                    : '$0'}
+                </Text>
               </View>
-              <View style={styles.divider} />
-              <TouchableOpacity
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setIsShowTokenPopup(true);
-                }}>
-                <View style={styles.tokenContainer}>
-                  <AssetAvatar
-                    size={26}
-                    chain={tokenInfo?.chain}
-                    logo={tokenInfo?.logo_url}
-                    chainSize={12}
+              <View style={styles.inputContainer}>
+                <View style={styles.inputWrapper}>
+                  <BottomSheetTextInput
+                    {...keyboard}
+                    ref={inputRef}
+                    cursorColor={inputColorProps?.cursorColor}
+                    selectionColor={inputColorProps?.selectionColor}
+                    keyboardType="numeric"
+                    style={[
+                      styles.input,
+                      inputTextStyle,
+                      !amountValidation.isValid && usdValue !== ''
+                        ? styles.inputError
+                        : null,
+                    ]}
+                    textAlignVertical="center"
+                    placeholder="$0"
+                    placeholderTextColor={colors2024['neutral-info']}
+                    value={displayedAmount}
+                    onChangeText={changeInputAmount}
+                    numberOfLines={1}
                   />
-                  <Text style={styles.tokenText}>
-                    {getTokenSymbol(tokenInfo)}
-                  </Text>
-
-                  <RcIconSwapBottomArrow />
+                  <PerpsProInputAccessory
+                    nativeID={keyboard.inputAccessoryViewID}
+                  />
+                  {usdValue ? (
+                    <Text style={styles.tokenAmountHint}>
+                      {isDirectDeposit
+                        ? usdValue
+                        : new BigNumber(usdValue)
+                            .div(Number(tokenInfo?.price) || 1)
+                            .decimalPlaces(4, BigNumber.ROUND_DOWN)
+                            .toFixed()}{' '}
+                      {getTokenSymbol(tokenInfo)}
+                    </Text>
+                  ) : (
+                    <Text style={styles.tokenAmountHint}>
+                      0 {getTokenSymbol(tokenInfo)}
+                    </Text>
+                  )}
                 </View>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.quickAmountRow}>
-              {[
-                { label: '25%', value: 0.25 },
-                { label: '50%', value: 0.5 },
-                { label: '75%', value: 0.75 },
-              ].map(item => (
+                <View style={styles.divider} />
                 <TouchableOpacity
-                  key={item.label}
-                  style={styles.quickAmountBtn}
                   onPress={() => {
-                    const val = new BigNumber(depositMaxUsdValue)
-                      .times(item.value)
-                      .decimalPlaces(2, BigNumber.ROUND_DOWN)
-                      .toFixed();
-                    changeInputAmount(val);
+                    Keyboard.dismiss();
+                    setIsShowTokenPopup(true);
                   }}>
-                  <Text style={styles.quickAmountText}>{item.label}</Text>
+                  <View style={styles.tokenContainer}>
+                    <AssetAvatar
+                      size={26}
+                      chain={tokenInfo?.chain}
+                      logo={tokenInfo?.logo_url}
+                      chainSize={12}
+                    />
+                    <Text style={styles.tokenText}>
+                      {getTokenSymbol(tokenInfo)}
+                    </Text>
+
+                    <RcIconSwapBottomArrow />
+                  </View>
                 </TouchableOpacity>
-              ))}
-              <TouchableOpacity
-                style={[styles.quickAmountBtn]}
-                onPress={handleMax}>
-                <Text style={[styles.quickAmountText]}>Max</Text>
-              </TouchableOpacity>
+              </View>
+              <View style={styles.quickAmountRow}>
+                {[
+                  { label: '25%', value: 0.25 },
+                  { label: '50%', value: 0.5 },
+                  { label: '75%', value: 0.75 },
+                ].map(item => (
+                  <TouchableOpacity
+                    key={item.label}
+                    style={styles.quickAmountBtn}
+                    onPress={() => {
+                      const val = new BigNumber(depositMaxUsdValue)
+                        .times(item.value)
+                        .decimalPlaces(2, BigNumber.ROUND_DOWN)
+                        .toFixed();
+                      changeInputAmount(val);
+                    }}>
+                    <Text style={styles.quickAmountText}>{item.label}</Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={[styles.quickAmountBtn]}
+                  onPress={handleMax}>
+                  <Text style={[styles.quickAmountText]}>Max</Text>
+                </TouchableOpacity>
+              </View>
+              {BottomComponent && (
+                <View style={styles.bottomContainer}>{BottomComponent}</View>
+              )}
             </View>
-            <View style={styles.bottomContainer}>{BottomComponent}</View>
-          </View>
-          {visible && (
-            <View onLayout={measureGasRow}>
-              <DepositGasRow
-                instance={signer.instance}
-                hasCurrentGasResult={signer.hasCurrentGasResult}
-                onRetry={signer.retry}
-              />
-            </View>
-          )}
+            {visible && (
+              <View style={styles.gasRow}>
+                <DepositGasRow
+                  instance={signer.instance}
+                  hasCurrentGasResult={signer.hasCurrentGasResult}
+                  onRetry={signer.retry}
+                />
+              </View>
+            )}
+          </BottomSheetScrollView>
           <View style={styles.footer}>
             {canShowDirectSubmit ? (
               <AuthButton
@@ -1300,7 +1302,7 @@ export const PerpsDepositPopup: React.FC<{
               />
             )}
           </View>
-        </BottomSheetView>
+        </View>
       </AppBottomSheetModal>
       <PerpsSelectTokenPopup
         visible={isShowTokenPopup}
@@ -1342,8 +1344,8 @@ const getStyle = createGetStyles2024(ctx => {
       display: 'flex',
       flexDirection: 'column',
     },
-    formItem: {
-      marginBottom: 25,
+    gasRow: {
+      marginTop: 8,
     },
     formItemLabelRow: {
       display: 'flex',

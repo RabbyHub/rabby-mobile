@@ -1145,7 +1145,10 @@ export const DirectSignGasInfo = ({
           onChangeGasMethod: handleChangeGasMethod,
           onAutoChangeGasMethod: handleAutoChangeGasMethod,
           noCustomRPC: config?.preferGasless ? noCustomRPC : undefined,
-          disableAutoGasLevelSwitch: !!effectiveManualMethod,
+          // Perps already selects the payment method during preparation.
+          // A second automatic selection can restart the same estimate on mount.
+          disableAutoGasLevelSwitch:
+            !!config?.preferGasless || !!effectiveManualMethod,
           showGasMethodShortcut: false,
           hideGasLevelInSummary,
           rightPrefix: sourceSelector,

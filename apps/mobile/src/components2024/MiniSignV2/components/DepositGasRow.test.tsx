@@ -95,15 +95,18 @@ it.each([undefined, { is_gasless: false }])(
   },
 );
 
-it('keeps the payable fee visible while an insufficient balance can be retried', () => {
-  const { view, onRetry } = setup({
-    isGasNotEnough: true,
-    disabledProcess: true,
-  });
-  expect(view.getByRole('button', { name: '$0.23' })).toBeTruthy();
-  fireEvent.press(view.getByText(retryLabel));
-  expect(onRetry).toHaveBeenCalledTimes(1);
-});
+it.each(['native', 'gasAccount'])(
+  'keeps the %s gas controls available without a retry action for insufficient gas',
+  gasMethod => {
+    const { view } = setup({
+      gasMethod,
+      isGasNotEnough: true,
+      disabledProcess: true,
+    });
+    expect(view.getByRole('button', { name: '$0.23' })).toBeTruthy();
+    expect(view.queryByText(retryLabel)).toBeNull();
+  },
+);
 
 it('hides a stale sponsored estimate when the current input has no transaction batch', () => {
   const { view } = setup(
