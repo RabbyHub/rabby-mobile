@@ -332,7 +332,7 @@ export const StockChart = memo(function StockChart({
                   ['above', up],
                   ['below', down],
                 ].map(([id, stroke]) => (
-                  <G key={id} clipPath={'url(#' + id + ')'}>
+                  <G key={id} clipPath={'url(#' + id + ')'} clipRule="nonzero">
                     <Path
                       d={area}
                       fill={stroke}
