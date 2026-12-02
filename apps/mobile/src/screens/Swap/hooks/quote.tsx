@@ -6,22 +6,17 @@ import { formatUsdValue } from '@/utils/number';
 import { CHAINS, CHAINS_ENUM } from '@debank/common';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import type {
-  ExplainTxResponse,
   GasLevel,
   TokenItem,
   Tx,
 } from '@rabby-wallet/rabby-api/dist/types';
-import {
-  DEX_ENUM,
-  getRouter as getSwapRouter,
-  getSpender,
-} from '@rabby-wallet/rabby-swap';
+import { DEX_ENUM, getSpender } from '@rabby-wallet/rabby-swap';
 import type { QuoteResult } from '@rabby-wallet/rabby-swap/dist/quote';
 import { getQuote } from '@rabby-wallet/rabby-swap/dist/quote';
 import BigNumber from 'bignumber.js';
 import pRetry from 'p-retry';
 import React, { useRef } from 'react';
-import { useSwapSettings, useSwapSupportedDexList } from './settings';
+import { useSwapSupportedDexList } from './settings';
 import { findChainByEnum } from '@/utils/chain';
 import { apiProvider } from '@/core/apis';
 import type { Account, ChainGas } from '@/core/startupServices/preference';
@@ -34,7 +29,7 @@ import { verifyAndReportSwapSdk } from './swapReport';
 
 const { isSameAddress } = addressUtils;
 
-export interface validSlippageParams {
+interface ValidSlippageParams {
   chain: CHAINS_ENUM;
   slippage: string;
   payTokenId: string;
@@ -43,14 +38,13 @@ export interface validSlippageParams {
 
 export const useQuoteMethods = () => {
   const walletOpenapi = openapi;
-  const { swapViewList } = useSwapSettings();
   const validSlippage = React.useCallback(
     async ({
       chain,
       slippage,
       payTokenId,
       receiveTokenId,
-    }: validSlippageParams) => {
+    }: ValidSlippageParams) => {
       const p = {
         slippage: new BigNumber(slippage).div(100).toString(),
         chain_id: findChainByEnum(chain)?.serverId || CHAINS[chain].serverId,
@@ -65,63 +59,6 @@ export const useQuoteMethods = () => {
   const nativeTokenPriceCache = useRef<Promise<TokenItem>>(undefined);
   const recommendNonceTaskCache = useRef<Promise<string>>(undefined);
   const gasMarketTaskCache = useRef<Promise<GasLevel[]>>(undefined);
-
-  const getSwapList = React.useCallback(
-    async (addr: string, start = 0, limit = 5) => {
-      const data = await walletOpenapi.getSwapTradeList({
-        user_addr: addr,
-        start: `${start}`,
-        limit: `${limit}`,
-      });
-      return {
-        list: data?.history_list,
-        last: data,
-        totalCount: data?.total_cnt,
-      };
-    },
-    [walletOpenapi],
-  );
-  const postSwap = React.useCallback(
-    async ({
-      payToken,
-      receiveToken,
-      payAmount,
-      // receiveRawAmount,
-      slippage,
-      dexId,
-      feeRate,
-      txId,
-      quote,
-      tx,
-    }: postSwapParams) =>
-      walletOpenapi.postSwap({
-        quote: {
-          pay_token_id: payToken.id,
-          pay_token_amount: Number(payAmount),
-          receive_token_id: receiveToken.id,
-          receive_token_amount: new BigNumber(quote.toTokenAmount)
-            .div(10 ** (quote.toTokenDecimals || receiveToken.decimals))
-            .toNumber(),
-          slippage: new BigNumber(slippage).div(100).toNumber(),
-        },
-        dex_id: dexId,
-        fee_rate: Number(feeRate),
-        tx_id: txId,
-        tx,
-      }),
-    [walletOpenapi],
-  );
-
-  const getToken = React.useCallback(
-    async ({ addr, chain, tokenId }: getTokenParams) => {
-      return walletOpenapi.getToken(
-        addr,
-        findChainByEnum(chain)?.serverId || CHAINS[chain].serverId,
-        tokenId, // CHAINS[chain].nativeTokenAddress
-      );
-    },
-    [walletOpenapi],
-  );
 
   const getTokenApproveStatus = React.useCallback(
     async ({
@@ -730,83 +667,22 @@ export const useQuoteMethods = () => {
 
   return {
     validSlippage,
-    getSwapList,
-    postSwap,
-    getToken,
-    getTokenApproveStatus,
     getDexQuote,
     getAllQuotes,
     getSingleQuote,
-    swapViewList,
   };
 };
 
-export interface postSwapParams {
-  payToken: TokenItem;
-  receiveToken: TokenItem;
-  payAmount: string;
-  // receiveRawAmount: string;
-  slippage: string;
-  dexId: string;
-  feeRate: string;
-  txId: string;
-  quote: QuoteResult;
-  tx: Tx;
-}
-
-interface getTokenParams {
-  addr: string;
-  chain: CHAINS_ENUM;
-  tokenId: string;
-}
-
-export { getSpender, isSwapWrapToken };
-
-export const getRouter = (
-  dexId: DEX_ENUM,
-  chain: CHAINS_ENUM,
-  payTokenId: string,
-) => getSwapRouter(dexId, chain, payTokenId, getSwapNativeTokenAddress(chain));
-
-// const INTERNAL_REQUEST_ORIGIN = window.location.origin;
+export { isSwapWrapToken };
 
 interface getPreExecResultParams
   extends Omit<getDexQuoteParams, 'fee' | 'slippage'> {
   quote: QuoteResult;
 }
 
-export const halfBetterRate = (
-  full: ExplainTxResponse,
-  half: ExplainTxResponse,
-) => {
-  if (
-    full.balance_change.success &&
-    half.balance_change.success &&
-    half.balance_change.receive_token_list[0]?.amount &&
-    full.balance_change.receive_token_list[0]?.amount
-  ) {
-    const halfReceive = new BigNumber(
-      half.balance_change.receive_token_list[0].amount,
-    );
-
-    const fullREceive = new BigNumber(
-      full.balance_change.receive_token_list[0]?.amount,
-    );
-    const diff = new BigNumber(halfReceive).times(2).minus(fullREceive);
-
-    return diff.gt(0)
-      ? new BigNumber(diff.div(fullREceive).toPrecision(1))
-          .times(100)
-          .toString(10)
-      : null;
-  }
-  return null;
-};
-
 export type QuotePreExecResultInfo = {
   shouldApproveToken: boolean;
   shouldTwoStepApprove: boolean;
-  // swapPreExecTx: ExplainTxResponse;
   gasUsed: number;
   gasPrice: number;
   gasUsd: string;

@@ -27,7 +27,6 @@ import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import BridgeToken from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
@@ -242,14 +241,12 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
 export const BridgeContent = ({
   isForMultipleAddress = false,
   disableHeaderRight = false,
-  disableAccountSwitcherModal = false,
   diagnosticActive = false,
   sceneActive = true,
   tabSelected = true,
 }: {
   isForMultipleAddress?: boolean;
   disableHeaderRight?: boolean;
-  disableAccountSwitcherModal?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
@@ -336,11 +333,7 @@ export const BridgeContent = ({
 
     gasList,
     passGasPrice,
-    handleMax,
-    clickMaxBtnCount,
-    isMaxRef,
     payTokenIsNativeToken,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
     slider,
     onChangeSlider,
@@ -960,20 +953,6 @@ export const BridgeContent = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
-    // // leave here for debug __DEV__ mode: don't actually submit, just console.debug and clear form
-    // if (__DEV__) {
-    //   console.debug('[Bridge] DEV mode - Skipping actual transaction submission');
-    //   console.debug('[Bridge] Amount:', amount);
-    //   console.debug('[Bridge] fromToken:', fromToken?.id);
-    //   console.debug('[Bridge] toToken:', toToken?.id);
-
-    //   // Still clear the form as if transaction was submitted
-    //   handleAmountChange('');
-    //   refresh(e => e + 1);
-    //   mutateTxs([]);
-    //   return;
-    // }
-
     if (canUseMiniTx && canShowDirectSubmit) {
       try {
         if (miniSignLoading) {
@@ -1080,7 +1059,6 @@ export const BridgeContent = ({
   const amountAvailable = useMemo(() => Number(amount) > 0, [amount]);
 
   const noQuote =
-    inSufficientCanGetQuote &&
     !quoteBlockedByClosedMarket &&
     !!fromToken &&
     !!toToken &&
@@ -1475,9 +1453,6 @@ export const BridgeContent = ({
             toTokenId={toToken?.id}
           />
         ) : null}
-        {isForMultipleAddress && !disableAccountSwitcherModal && (
-          <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
-        )}
         <BridgePendingTransactionsController
           isForMultipleAddress={isForMultipleAddress}
           ref={pendingTransactionsRef}
@@ -1505,9 +1480,6 @@ export const BridgeContent = ({
                 inSufficient={inSufficient}
                 chain={fromChain}
                 token={fromToken}
-                isMaxRef={isMaxRef}
-                clickMaxBtnCount={clickMaxBtnCount}
-                handleMax={handleMax}
                 onSliderScrollEnabledChange={setScrollEnabled}
                 onChangeToken={handleFromTokenChange}
                 onChangeChain={handleFromChainChange}

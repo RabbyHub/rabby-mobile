@@ -1,6 +1,5 @@
 import { CHAINS, CHAINS_ENUM } from '@debank/common';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
-import { WrapTokenAddressMap } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import {
@@ -29,7 +28,7 @@ import {
 import type { QuoteProvider, TDexQuoteData } from './quote';
 import { useQuoteMethods } from './quote';
 import { formatTokenAmountInput } from '@/utils/number';
-import { getTokenSymbol, isTokenMarketClosed } from '@/utils/token';
+import { isTokenMarketClosed } from '@/utils/token';
 import { useDebounceFn, useRequest } from 'ahooks';
 import { findChainByEnum } from '@/utils/chain';
 import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
@@ -59,8 +58,6 @@ import { mergeSwapQuoteBatch } from './quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
 import { resolveSwapChainTokens } from './swapChainTokens';
-
-export const enableInsufficientQuote = true;
 
 const sliderHapticTriggerNumbers = [0, 50, 100];
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
@@ -341,7 +338,7 @@ const useTokenInfo = ({
   return [token, setToken] as const;
 };
 
-export const useSlippage = () => {
+const useSlippage = () => {
   const { slippage: slippageState, setSlippage } = useSlippageStore();
   const slippage = useMemo(() => slippageState || '0.1', [slippageState]);
   const [slippageChanged, setSlippageChanged] = useState(false);
@@ -936,18 +933,13 @@ export const useTokenPair = ({
 
   const autoSlippageValue = getSwapAutoSlippageValue(isStableCoin);
 
-  const [isWrapToken, wrapTokenSymbol] = useMemo(() => {
-    if (payToken?.id && receiveToken?.id) {
-      const res = isSwapWrapToken(payToken?.id, receiveToken?.id, chain);
-      return [
-        res,
-        isSameAddress(payToken?.id, WrapTokenAddressMap[chain])
-          ? getTokenSymbol(payToken)
-          : getTokenSymbol(receiveToken),
-      ];
-    }
-    return [false, ''];
-  }, [payToken, receiveToken, chain]);
+  const isWrapToken = useMemo(
+    () =>
+      !!payToken?.id &&
+      !!receiveToken?.id &&
+      isSwapWrapToken(payToken.id, receiveToken.id, chain),
+    [payToken, receiveToken, chain],
+  );
 
   const { feeRate, feeTier } = useMemo(
     () =>
@@ -969,16 +961,13 @@ export const useTokenPair = ({
     [payToken, payAmount],
   );
 
-  const inSufficientCanGetQuote = enableInsufficientQuote
-    ? true
-    : !inSufficient;
   const quoteBlockedByClosedMarket = useMemo(
     () => isTokenMarketClosed(payToken) || isTokenMarketClosed(receiveToken),
     [payToken, receiveToken],
   );
   const canRequestQuote = useMemo(
-    () => inSufficientCanGetQuote && !quoteBlockedByClosedMarket,
-    [inSufficientCanGetQuote, quoteBlockedByClosedMarket],
+    () => !quoteBlockedByClosedMarket,
+    [quoteBlockedByClosedMarket],
   );
   const canRunQuoteRequest =
     active &&
@@ -1294,11 +1283,7 @@ export const useTokenPair = ({
     }
   }, [quotesError]);
 
-  const {
-    value: slippageValidInfo,
-    // error: slippageValidError,
-    loading: slippageValidLoading,
-  } = useSceneActiveAsync(
+  const { value: slippageValidInfo } = useSceneActiveAsync(
     async () => {
       if (chain && Number(slippage) && payToken?.id && receiveToken?.id) {
         return validSlippage({
@@ -1340,7 +1325,7 @@ export const useTokenPair = ({
   }, [payToken?.id, receiveToken?.id, chain, setActiveProvider]);
 
   useEffect(() => {
-    if (!enableInsufficientQuote || !payAmount || Number(payAmount) === 0) {
+    if (!payAmount || Number(payAmount) === 0) {
       setActiveProvider(undefined);
     }
   }, [payAmount, setActiveProvider]);
@@ -1352,36 +1337,6 @@ export const useTokenPair = ({
       setActiveProvider(undefined);
     }
   }, [canRequestQuote, clearExpiredTimer, setActiveProvider]);
-
-  const search = {};
-  const [searchObj] = useState<{
-    payTokenId?: string;
-    chain?: string;
-  }>(search);
-
-  useEffect(() => {
-    if (searchObj.chain && searchObj.payTokenId) {
-      const target = Object.values(CHAINS).find(
-        item => item.serverId === searchObj.chain,
-      );
-      if (target) {
-        setChain(target?.enum);
-        setPayToken({
-          ...getChainDefaultToken(target?.enum),
-          id: searchObj.payTokenId,
-        });
-        setReceiveToken(undefined);
-      }
-    }
-  }, [searchObj?.chain, searchObj?.payTokenId, setPayToken, setReceiveToken]);
-
-  const hasReportedSwapEntryRef = useRef(false);
-  useEffect(() => {
-    if (!active || hasReportedSwapEntryRef.current) {
-      return;
-    }
-    hasReportedSwapEntryRef.current = true;
-  }, [active]);
 
   /* slider */
   const [slider, setSlider] = useState<number>(0);
@@ -1600,9 +1555,7 @@ export const useTokenPair = ({
     payAmount,
 
     isWrapToken,
-    wrapTokenSymbol,
     inSufficient,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
     slippageChanged,
     setSlippageChanged,
@@ -1626,9 +1579,7 @@ export const useTokenPair = ({
     setActiveProvider,
 
     slippageValidInfo,
-    slippageValidLoading,
 
-    gasLimit,
     gasList,
     passGasPrice,
 

@@ -261,12 +261,11 @@ describe('Bridge tab form reset', () => {
     const { result, rerender } = setup();
     await settle();
     act(() => {
-      result.current.handleMax();
+      result.current.onChangeSlider(100, true);
       result.current.setSelectedBridgeQuote({ bridge_id: 'test' } as never);
     });
     expect(result.current.amount).not.toBe('');
     expect(result.current.passGasPrice).toBe(true);
-    expect(result.current.isMaxRef.current).toBe(true);
 
     rerender({ activeTab: 'swap', focused: true });
     expect(result.current).toMatchObject({
@@ -277,7 +276,6 @@ describe('Bridge tab form reset', () => {
       selectedBridgeQuote: undefined,
       quoteRefreshCountdown: null,
     });
-    expect(result.current.isMaxRef.current).toBe(false);
     rerender({ activeTab: 'bridge', focused: true });
     await settle();
     expect(result.current.amount).toBe('');

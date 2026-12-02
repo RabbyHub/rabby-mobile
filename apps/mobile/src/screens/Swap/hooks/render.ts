@@ -15,7 +15,6 @@ export type SwapScreenRenderStateInput = {
     payToken?: TokenItem;
     receiveToken?: TokenItem;
     inSufficient: boolean;
-    inSufficientCanGetQuote: boolean;
     quoteBlockedByClosedMarket: boolean;
   };
   quote: {
@@ -48,7 +47,7 @@ export type SwapScreenRenderStateInput = {
   };
 };
 
-export const computeSwapScreenRenderState = ({
+const computeSwapScreenRenderState = ({
   form,
   quote,
   page,
@@ -76,7 +75,6 @@ export const computeSwapScreenRenderState = ({
   // 有输入但无可用报价
   const noQuoteOrigin =
     hasUserInputAmount &&
-    form.inSufficientCanGetQuote &&
     !form.quoteBlockedByClosedMarket &&
     hasPayTokenBalance &&
     !quote.loading &&

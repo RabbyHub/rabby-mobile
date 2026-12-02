@@ -5,15 +5,9 @@ import {
 } from '@/hooks/accountsSwitcher';
 import React from 'react';
 import { BridgeContent } from '../Bridge/components/BridgeContent';
-import {
-  QuoteVisibleProvider,
-  RefreshIdProvider,
-  SettingVisibleProvider,
-} from '../Bridge/hooks';
 
 type BridgeProps = PropsForAccountSwitchScreen<{
   disableHeaderRight?: boolean;
-  disableAccountSwitcherModal?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
@@ -22,26 +16,18 @@ type BridgeProps = PropsForAccountSwitchScreen<{
 export const Bridge = ({
   isForMultipleAddress,
   disableHeaderRight,
-  disableAccountSwitcherModal,
   diagnosticActive,
   sceneActive = true,
   tabSelected = true,
 }: BridgeProps) => {
   return (
-    <SettingVisibleProvider>
-      <RefreshIdProvider>
-        <QuoteVisibleProvider>
-          <BridgeContent
-            isForMultipleAddress={isForMultipleAddress}
-            disableHeaderRight={disableHeaderRight}
-            disableAccountSwitcherModal={disableAccountSwitcherModal}
-            diagnosticActive={diagnosticActive}
-            sceneActive={sceneActive}
-            tabSelected={tabSelected}
-          />
-        </QuoteVisibleProvider>
-      </RefreshIdProvider>
-    </SettingVisibleProvider>
+    <BridgeContent
+      isForMultipleAddress={isForMultipleAddress}
+      disableHeaderRight={disableHeaderRight}
+      diagnosticActive={diagnosticActive}
+      sceneActive={sceneActive}
+      tabSelected={tabSelected}
+    />
   );
 };
 

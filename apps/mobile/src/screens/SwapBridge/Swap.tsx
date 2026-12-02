@@ -1,4 +1,3 @@
-import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
@@ -33,7 +32,6 @@ import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
-import { SwapHeader } from '../Swap/components/Header';
 import { LowCreditModal } from '../Swap/components/LowCreditModal';
 import { QuoteList, Quotes } from '../Swap/components/Quotes';
 import { TwpStepApproveModal } from '../Swap/components/TwoStepApproveModal';
@@ -129,7 +127,6 @@ type SwapRouteProps = CompositeScreenProps<
 
 type SwapProps = PropsForAccountSwitchScreen<{
   disableHeaderRight?: boolean;
-  disableAccountSwitcherModal?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
@@ -138,7 +135,6 @@ type SwapProps = PropsForAccountSwitchScreen<{
 const Swap = ({
   isForMultipleAddress = false,
   disableHeaderRight = false,
-  disableAccountSwitcherModal = false,
   diagnosticActive = false,
   sceneActive = true,
   tabSelected = true,
@@ -237,7 +233,6 @@ const Swap = ({
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
     quoteRefreshCountdown,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
 
     autoSuggestSlippage,
@@ -835,7 +830,6 @@ const Swap = ({
       !!currentAccount?.type &&
       isAccountSupportMiniApproval(currentAccount?.type),
     type: 'approveSwap',
-    // onApprovePending,
   });
 
   const miniSignNextStep = async (hash: string) => {
@@ -924,7 +918,6 @@ const Swap = ({
       payToken,
       receiveToken,
       inSufficient,
-      inSufficientCanGetQuote,
       quoteBlockedByClosedMarket,
     },
     quote: {
@@ -1250,21 +1243,14 @@ const Swap = ({
         userAddress && payToken && receiveToken && chain ? (
           <Quotes
             list={quoteList}
-            activeName={activeProvider?.name}
-            loading={quoteLoading}
-            visible
             onClose={() => undefined}
-            userAddress={userAddress}
             chain={chain}
-            slippage={slippage}
             payToken={payToken}
             payAmount={payAmount}
             receiveToken={receiveToken}
-            fee={feeRate}
             inSufficient={inSufficient}
             setActiveProvider={setActiveProvider}
             currentProvider={activeProvider}
-            sortIncludeGasFee
             onSelect={onSelect}
             noPadding
           />
@@ -1567,9 +1553,6 @@ const Swap = ({
             receiveTokenId={receiveToken?.id}
           />
         ) : null}
-        {isForMultipleAddress && !disableAccountSwitcherModal && (
-          <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
-        )}
         <KeyboardAwareScrollView
           style={[
             styles.container,
@@ -1812,20 +1795,15 @@ const Swap = ({
         {userAddress && payToken && receiveToken && chain ? (
           <QuoteList
             list={quoteList}
-            loading={quoteLoading}
             visible={quotesListVisible}
             onClose={closeQuotesList}
-            userAddress={userAddress}
             chain={chain}
-            slippage={slippage}
             payToken={payToken}
             payAmount={payAmount}
             receiveToken={receiveToken}
-            fee={feeRate}
             inSufficient={inSufficient}
             setActiveProvider={setActiveProvider}
             currentProvider={activeProvider}
-            sortIncludeGasFee
           />
         ) : null}
         <RabbyFeePopup
@@ -1864,8 +1842,6 @@ const Swap = ({
     </SignatureInstanceProvider>
   );
 };
-
-Swap.SwapHeader = SwapHeader;
 
 const ForMultipleAddress = (
   props: Omit<
