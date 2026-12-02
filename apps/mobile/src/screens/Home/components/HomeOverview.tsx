@@ -85,6 +85,11 @@ import {
 import { HomeFeatureEditFooter } from './HomeFeatures/HomeFeatureEditFooter';
 import { HomeFeatureGrid } from './HomeFeatures/HomeFeatureGrid';
 import {
+  HomeFeaturesEmpty,
+  useIsHomeEmptyAtRest,
+} from './HomeFeatures/HomeFeaturesEmpty';
+import {
+  useHasHomeFeatures,
   useHasMoreHomeFeatures,
   useIsHomeFeatureEditing,
 } from '../hooks/homeFeatureLayout';
@@ -1330,6 +1335,8 @@ function HomeSwipeUpHint() {
   });
   const { t } = useTranslation();
   const isEditing = useIsHomeFeatureEditing();
+  const hasHomeFeatures = useHasHomeFeatures();
+  const isHomeEmptyAtRest = useIsHomeEmptyAtRest();
   const hasMoreFeatures = useHasMoreHomeFeatures();
   const { safeHeaderTop, safeOffBottom } = useSafeSizes();
   const scrollY = useCurrentTabScrollY();
@@ -1420,11 +1427,15 @@ function HomeSwipeUpHint() {
     <>
       {/* Takes the room the cards leave on the screen, which puts the hint at
           the bottom. Editing keeps the hint right under the cards: the second
-          floor follows it there. Without a hint there is no gap to keep. */}
+          floor follows it there. A Home that rests without a card has none
+          to keep it under, and the hint stays at the bottom, over the edit
+          footer. Without a hint there is no gap to keep. */}
       {isEditing && !isShown ? null : (
         <View
           style={
-            isEditing ? styles.swipeUpHintGap : styles.swipeUpHintGrowingGap
+            isEditing && !isHomeEmptyAtRest
+              ? styles.swipeUpHintGap
+              : styles.swipeUpHintGrowingGap
           }
         />
       )}
@@ -1445,9 +1456,12 @@ function HomeSwipeUpHint() {
           ]}>
           <RcIconDoubleArrowCC color={colors2024['neutral-secondary']} />
           <Text style={styles.swipeUpHintText}>
+            {/* A Home without a card says where the features are. */}
             {isEditing
               ? t('page.home.swipeUp.editMore')
-              : t('page.home.swipeUp.more')}
+              : hasHomeFeatures
+              ? t('page.home.swipeUp.more')
+              : t('page.home.swipeUp.viewMore')}
           </Text>
         </View>
       </Animated.View>
@@ -1662,6 +1676,9 @@ export const HomeOverview = React.memo(() => {
 
                 <HomeCenterArea />
               </HomeFeatureEditTouchLock>
+              {/* Before the grid, which has no height without a card: its
+                  place in this view then follows the header alone. */}
+              <HomeFeaturesEmpty />
               <View style={styles.grid}>
                 <HomeFeatureGrid place="home" />
                 <HomeSwipeUpHint />

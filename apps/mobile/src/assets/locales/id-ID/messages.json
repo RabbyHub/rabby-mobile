@@ -961,7 +961,8 @@
       },
       "swipeUp": {
         "more": "Geser ke atas untuk menjelajahi fitur lainnya",
-        "editMore": "Geser ke atas untuk mengedit fitur lainnya"
+        "editMore": "Geser ke atas untuk mengedit fitur lainnya",
+        "viewMore": "Geser ke atas untuk melihat fitur lainnya"
       },
       "moreFeatures": {
         "title": "Fitur Lainnya",
@@ -970,7 +971,8 @@
       },
       "featureEdit": {
         "removeHint": "Ketuk {{arrow}} untuk menghapus fitur dari Beranda",
-        "addHint": "Ketuk {{arrow}} untuk menambahkan fitur ke Beranda"
+        "addHint": "Ketuk {{arrow}} untuk menambahkan fitur ke Beranda",
+        "homeEmpty": "Belum ada fitur di Beranda"
       },
       "DappDrawer": {
         "empty": "Tidak ada situs web yang ditambahkan ke favorit",

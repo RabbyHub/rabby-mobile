@@ -978,7 +978,8 @@
       },
       "swipeUp": {
         "more": "Swipe up to explore More",
-        "editMore": "Swipe up to edit More"
+        "editMore": "Swipe up to edit More",
+        "viewMore": "Swipe up to view more features"
       },
       "moreFeatures": {
         "title": "More Features",
@@ -987,7 +988,8 @@
       },
       "featureEdit": {
         "removeHint": "Tap {{arrow}} to remove a feature from Home",
-        "addHint": "Tap {{arrow}} to add a feature to Home"
+        "addHint": "Tap {{arrow}} to add a feature to Home",
+        "homeEmpty": "No features on Home yet"
       },
       "DappDrawer": {
         "emptyAndroid": "No DApp added to favorites",

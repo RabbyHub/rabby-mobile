@@ -833,7 +833,8 @@
       },
       "swipeUp": {
         "more": "Faites glisser vers le haut pour explorer plus de fonctionnalités",
-        "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités"
+        "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
+        "viewMore": "Faites glisser vers le haut pour voir plus de fonctionnalités"
       },
       "moreFeatures": {
         "title": "Plus de fonctionnalités",
@@ -842,7 +843,8 @@
       },
       "featureEdit": {
         "removeHint": "Touchez {{arrow}} pour retirer une fonctionnalité de l'accueil",
-        "addHint": "Touchez {{arrow}} pour ajouter une fonctionnalité à l'accueil"
+        "addHint": "Touchez {{arrow}} pour ajouter une fonctionnalité à l'accueil",
+        "homeEmpty": "Aucune fonctionnalité sur l'accueil pour le moment"
       },
       "DappDrawer": {
         "favorite": "Favori",

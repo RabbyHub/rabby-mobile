@@ -1201,7 +1201,8 @@
       },
       "swipeUp": {
         "more": "Kéo lên để khám phá thêm tính năng",
-        "editMore": "Kéo lên để chỉnh sửa thêm tính năng"
+        "editMore": "Kéo lên để chỉnh sửa thêm tính năng",
+        "viewMore": "Kéo lên để xem thêm tính năng"
       },
       "moreFeatures": {
         "title": "Thêm tính năng",
@@ -1210,7 +1211,8 @@
       },
       "featureEdit": {
         "removeHint": "Nhấn {{arrow}} để gỡ tính năng khỏi Trang chủ",
-        "addHint": "Nhấn {{arrow}} để thêm tính năng vào Trang chủ"
+        "addHint": "Nhấn {{arrow}} để thêm tính năng vào Trang chủ",
+        "homeEmpty": "Chưa có tính năng nào trên Trang chủ"
       },
       "DappDrawer": {
         "search": "Tìm kiếm",
