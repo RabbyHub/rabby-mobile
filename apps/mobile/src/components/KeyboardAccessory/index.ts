@@ -1,2 +1,6 @@
 export { KeyboardAccessoryBar } from './KeyboardAccessoryBar';
-export type { KeyboardAccessoryBarProps } from './types';
+export {
+  KeyboardAccessoryHost,
+  KeyboardAccessoryOverlay,
+  useKeyboardAccessoryInset,
+} from './KeyboardAccessory';

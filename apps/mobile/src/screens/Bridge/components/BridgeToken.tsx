@@ -29,6 +29,7 @@ import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import type { Account } from '@/core/startupServices/preference';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
+import { KeyboardAccessoryHost } from '@/components/KeyboardAccessory';
 import useAutoFocusInput from '@/hooks/useAutoFocusInput';
 import {
   SliderBubblePortal,
@@ -41,6 +42,9 @@ import {
 } from '@/components/AutoShrinkAmountTextInput';
 
 const hiddenSlider = false;
+
+/** iOS accessory id; unique per page so concurrently mounted screens never bind the same host. */
+export const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
 
 const BridgeTokenInner = ({
   type = 'from',
@@ -282,6 +286,7 @@ const BridgeTokenInner = ({
           ) : (
             <View style={[styles.inputBox]}>
               <AutoShrinkAmountTextInput
+                inputAccessoryViewID={BRIDGE_AMOUNT_ACCESSORY_ID}
                 contextMenuHidden={disabled}
                 editable={!disabled}
                 numberOfLines={1}
@@ -301,6 +306,7 @@ const BridgeTokenInner = ({
                 onChangeText={inputChange}
                 ref={inputCallbackRef}
               />
+              <KeyboardAccessoryHost nativeID={BRIDGE_AMOUNT_ACCESSORY_ID} />
             </View>
           )}
           <View style={styles.vecticalLine} />

@@ -29,12 +29,16 @@ import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import { SliderBubblePortal, type SliderBubbleHandle } from './Slider';
 import type { Account } from '@/core/startupServices/preference';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
+import { KeyboardAccessoryHost } from '@/components/KeyboardAccessory';
 import usePrevious from 'react-use/lib/usePrevious';
 import { Text } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
+
+/** iOS accessory id; unique per page so concurrently mounted screens never bind the same host. */
+export const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
 
 interface SwapTokenItemProps {
   type: 'from' | 'to';
@@ -268,25 +272,29 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
             style={styles.skeleton}
           />
         ) : isFrom ? (
-          <AutoShrinkAmountTextInput
-            editable={!disabled}
-            contextMenuHidden={disabled}
-            numberOfLines={1}
-            multiline={false}
-            spellCheck={false}
-            textAlign="right"
-            keyboardType="numeric"
-            inputMode="decimal"
-            placeholder="0"
-            value={value}
-            scrollEnabled={false}
-            placeholderTextColor={colors2024['neutral-info']}
-            onChangeText={onInputChange}
-            style={[
-              styles.input,
-              isFrom && inSufficient && styles.inSufficient,
-            ]}
-          />
+          <>
+            <AutoShrinkAmountTextInput
+              inputAccessoryViewID={SWAP_AMOUNT_ACCESSORY_ID}
+              editable={!disabled}
+              contextMenuHidden={disabled}
+              numberOfLines={1}
+              multiline={false}
+              spellCheck={false}
+              textAlign="right"
+              keyboardType="numeric"
+              inputMode="decimal"
+              placeholder="0"
+              value={value}
+              scrollEnabled={false}
+              placeholderTextColor={colors2024['neutral-info']}
+              onChangeText={onInputChange}
+              style={[
+                styles.input,
+                isFrom && inSufficient && styles.inSufficient,
+              ]}
+            />
+            <KeyboardAccessoryHost nativeID={SWAP_AMOUNT_ACCESSORY_ID} />
+          </>
         ) : (
           <AutoShrinkAmountText
             numberOfLines={1}

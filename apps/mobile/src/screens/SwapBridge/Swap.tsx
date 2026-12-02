@@ -1,4 +1,8 @@
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
+import {
+  KeyboardAccessoryOverlay,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
@@ -60,7 +64,10 @@ import {
   SwapPendingTransactionsController,
   type SwapPendingTransactionsControllerRef,
 } from '../Swap/components/SwapPendingTransactionsController';
-import { SwapTokenItem } from '../Swap/components/Token';
+import {
+  SwapTokenItem,
+  SWAP_AMOUNT_ACCESSORY_ID,
+} from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
@@ -204,6 +211,7 @@ const Swap = ({
   const { colors2024, styles } = useTheme2024({ getStyle });
   const { safeOffBottom } = useSafeSizes();
   const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
+  const accessoryInset = useKeyboardAccessoryInset();
   const pendingTransactionsRef =
     useRef<SwapPendingTransactionsControllerRef>(null);
   const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
@@ -1615,6 +1623,7 @@ const Swap = ({
               marginBottom: footerReserveHeight,
             },
           ]}
+          contentContainerStyle={{ paddingBottom: accessoryInset }}
           ref={keyboardAwareRef}
           // contentContainerStyle={styles.container}
           enableOnAndroid
@@ -1747,6 +1756,7 @@ const Swap = ({
             ) : null}
           </View>
         </KeyboardAwareScrollView>
+        <KeyboardAccessoryOverlay />
         <View
           style={[
             styles.buttonContainer,
