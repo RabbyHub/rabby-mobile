@@ -115,7 +115,6 @@ export const usePerpsProAndroidScenePresentation = ({
   }));
 
   return {
-    geometry,
     headerAnimatedStyle,
     infoTabsAnimatedStyle,
     infoTabsTranslateY,

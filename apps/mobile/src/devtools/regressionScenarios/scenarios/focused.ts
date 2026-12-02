@@ -558,13 +558,6 @@ async function openLendingMarkets(context: RegressionScenarioExecutionContext) {
 }
 
 async function openPerps(context: RegressionScenarioExecutionContext) {
-  // Observe the user's current Pro scroll position without reopening the route.
-  if (
-    context.command.action === 'observe' &&
-    context.command.params.probe === 'perps-pro-scroll'
-  ) {
-    return;
-  }
   pushNestedScreen(RootNames.StackTransaction, RootNames.Perps, {});
   await context.waitForRoute(RootNames.Perps);
   context.report('assertion', {

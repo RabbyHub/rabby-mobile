@@ -106,7 +106,6 @@ module.exports = api => {
             '^@/devtools/regressionScenarios/runtime$': `./src/devtools/regressionScenarios/runtime.${regressionScenarioImplExt}`,
             '^@/devtools/regressionScenarios/react$': `./src/devtools/regressionScenarios/react.${regressionScenarioImplExt}`,
             '^@/hooks/useFeatureActivationDiagnostics$': `./src/hooks/useFeatureActivationDiagnostics.${regressionScenarioImplExt}`,
-            '^@/screens/PerpsPro/scene/usePerpsProScrollDiagnostics$': `./src/screens/PerpsPro/scene/usePerpsProScrollDiagnostics.${regressionScenarioImplExt}`,
             '^@/startup/moduleLoading/launchTaskLoaders$': `./src/startup/moduleLoading/launchTaskLoaders.${moduleLoadingMode}`,
             '^@/startup/moduleLoading/setupRuntimeLoaders$': `./src/startup/moduleLoading/setupRuntimeLoaders.${moduleLoadingMode}`,
             ...(loadableAliases[moduleLoadingMode] || {}),
