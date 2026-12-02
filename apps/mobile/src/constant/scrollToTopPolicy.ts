@@ -25,32 +25,19 @@ export type ScrollToTopScene =
   | 'perps.simple'
   | 'perps.pro.info';
 
-export type ScrollToTopPolicyEntry = {
-  /** Pass this to the list's `scrollsToTop` prop. */
-  scrollsToTop: boolean;
-  /** Why this scene chose that value. Required, keep it to one line. */
-  note: string;
+/**
+ * Scene -> `scrollsToTop` for the page's main list. Keep one scene per
+ * page-level list and at most one `true` per screen.
+ */
+export const SCROLL_TO_TOP_POLICY: Record<ScrollToTopScene, boolean> = {
+  // JS header: the strip above the header reads as empty page space (QA 1487).
+  'memecoin.home': false,
+  // Page-drawn header: same accidental status-bar tap as QA 1487.
+  'lending.home': false,
+  // JS route header: same accidental status-bar tap as QA 1487.
+  'convertDust.home': false,
+  // Page-drawn header: same accidental status-bar tap as QA 1487.
+  'perps.simple': false,
+  // The tab lists share one screen; the pager owns scroll restoration.
+  'perps.pro.info': false,
 };
-
-export const SCROLL_TO_TOP_POLICY = {
-  'memecoin.home': {
-    scrollsToTop: false,
-    note: 'JS header: the strip above the header reads as empty page space (QA 1487)',
-  },
-  'lending.home': {
-    scrollsToTop: false,
-    note: 'Page-drawn header: same accidental status-bar tap as QA 1487',
-  },
-  'convertDust.home': {
-    scrollsToTop: false,
-    note: 'JS route header: same accidental status-bar tap as QA 1487',
-  },
-  'perps.simple': {
-    scrollsToTop: false,
-    note: 'Page-drawn header: same accidental status-bar tap as QA 1487',
-  },
-  'perps.pro.info': {
-    scrollsToTop: false,
-    note: 'Multiple tab lists share the screen; the pager owns scroll restoration',
-  },
-} as const satisfies Record<ScrollToTopScene, ScrollToTopPolicyEntry>;

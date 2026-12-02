@@ -381,7 +381,7 @@ const MyAssetHome: React.FC = () => {
         key={marketKey}
         data={loading ? [] : myAssetList}
         showsVerticalScrollIndicator={false}
-        scrollsToTop={SCROLL_TO_TOP_POLICY['lending.home'].scrollsToTop}
+        scrollsToTop={SCROLL_TO_TOP_POLICY['lending.home']}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.listContentContainer}
         renderItem={renderItem}
