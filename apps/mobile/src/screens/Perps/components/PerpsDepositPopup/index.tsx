@@ -76,7 +76,6 @@ import {
   getPerpsDepositTokenFromRow,
   PerpsSelectTokenPopup,
 } from './PerpsSelectTokenPopup';
-import { renderDirectSignGasTips } from '@/components2024/MiniSignV2/components/DirectSignGasTips';
 import { DepositGasRow } from '@/components2024/MiniSignV2/components/DepositGasRow';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { usePerpsDeposit } from '../../hooks/usePerpsDeposit';
@@ -952,7 +951,6 @@ export const PerpsDepositPopup: React.FC<{
     changeInputAmount,
   ]);
   const submitDisabled = !hasBatch || (signer.supported && signer.disabled);
-  const showGasRow = signer.supported && hasBatch;
   const [gasRowHeight, setGasRowHeight] = useState(0);
   const measureGasRow = useCallback((event: LayoutChangeEvent) => {
     setGasRowHeight(Math.ceil(event.nativeEvent.layout.height));
@@ -1139,7 +1137,7 @@ export const PerpsDepositPopup: React.FC<{
         })}
         onDismiss={onClose}
         // enableDynamicSizing
-        snapPoints={[424 + (showGasRow ? gasRowHeight : 0)]}
+        snapPoints={[424 + gasRowHeight]}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore">
         <BottomSheetView style={[styles.container]}>
@@ -1252,15 +1250,15 @@ export const PerpsDepositPopup: React.FC<{
             </View>
             <View style={styles.bottomContainer}>{BottomComponent}</View>
           </View>
-          <View onLayout={measureGasRow}>
-            {showGasRow && (
+          {visible && (
+            <View onLayout={measureGasRow}>
               <DepositGasRow
                 instance={signer.instance}
+                hasCurrentGasResult={signer.hasCurrentGasResult}
                 onRetry={signer.retry}
-                renderGasTips={renderDirectSignGasTips}
               />
-            )}
-          </View>
+            </View>
+          )}
           <View style={styles.footer}>
             {canShowDirectSubmit ? (
               <AuthButton

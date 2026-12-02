@@ -16,13 +16,11 @@ export function useDepositSigner({
   account,
   txs,
   active,
-  purpose,
   ga,
 }: {
   account?: Account | null;
   txs: Tx[];
   active: boolean;
-  purpose?: 'gasAccountTopUp';
   ga?: SimpleSignConfig['ga'];
 }) {
   const supported = isAccountSupportMiniApproval(account?.type);
@@ -36,15 +34,16 @@ export function useDepositSigner({
         ? {
             txs,
             ga,
-            purpose,
             preferGasless: true,
-            checkGasFeeTooHigh: purpose === 'gasAccountTopUp',
           }
         : undefined,
-    [active, account, supported, txs, ga, purpose],
+    [active, account, supported, txs, ga],
   );
   const current = useRef(request);
-  const [prepared, setPrepared] = useState<typeof request>();
+  const [gasResult, setGasResult] = useState<{
+    batch: NonNullable<typeof request>;
+    prepared: boolean;
+  }>();
   const lastPrefetch = useRef<typeof request>(undefined);
   const inFlight = useRef(false);
   useLayoutEffect(() => {
@@ -69,7 +68,7 @@ export function useDepositSigner({
         instance.clearManualGasMethod();
         lastPrefetch.current = batch;
       }
-      setPrepared(undefined);
+      setGasResult(undefined);
       const config = selectedGas
         ? {
             ...batch,
@@ -82,13 +81,14 @@ export function useDepositSigner({
             },
           }
         : batch;
+      const finish = (prepared: boolean) => {
+        if (current.current === batch) {
+          setGasResult({ batch, prepared });
+        }
+      };
       prefetch(config).then(
-        () => {
-          if (current.current === batch) {
-            setPrepared(batch);
-          }
-        },
-        () => undefined,
+        () => finish(true),
+        () => finish(false),
       );
     }
   });
@@ -100,28 +100,13 @@ export function useDepositSigner({
     }
   }, [instance, request, retry]);
 
-  const highFeeContext = useSignatureStoreOf(instance, state =>
-    state.status === 'ready' && state.ctx?.gasFeeTooHigh
-      ? state.ctx
-      : undefined,
-  );
-  const [acceptedFee, setAcceptedFee] = useState<typeof highFeeContext>();
-  const highFeeConfirmation = highFeeContext
-    ? {
-        checked: acceptedFee === highFeeContext,
-        onToggle: () =>
-          setAcceptedFee(previous =>
-            previous === highFeeContext ? undefined : highFeeContext,
-          ),
-      }
-    : undefined;
+  const hasCurrentGasResult = !!request && gasResult?.batch === request;
   const canSubmit = (state: SignatureFlowState) =>
-    !!request &&
-    prepared === request &&
+    hasCurrentGasResult &&
+    !!gasResult?.prepared &&
     state.status === 'ready' &&
     !!state.ctx?.txsCalc.length &&
-    !state.ctx.disabledProcess &&
-    (!state.ctx.gasFeeTooHigh || state.ctx === acceptedFee);
+    !state.ctx.disabledProcess;
   const ready = useSignatureStoreOf(instance, canSubmit);
   const submit = useMemoizedFn(async () => {
     if (!request || inFlight.current || !canSubmit(instance.getState())) {
@@ -133,11 +118,7 @@ export function useDepositSigner({
         ? openUI
         : openDirect;
       const ctx = instance.getState().ctx;
-      const config =
-        ctx?.gasFeeTooHigh && ctx === acceptedFee
-          ? { ...request, ignoreGasFeeTooHigh: true }
-          : request;
-      return await sign(config, () => {
+      return await sign(request, () => {
         const state = instance.getState();
         return (
           current.current === request && state.ctx === ctx && canSubmit(state)
@@ -159,6 +140,6 @@ export function useDepositSigner({
     disabled: !ready,
     retry,
     submit,
-    highFeeConfirmation,
+    hasCurrentGasResult,
   };
 }

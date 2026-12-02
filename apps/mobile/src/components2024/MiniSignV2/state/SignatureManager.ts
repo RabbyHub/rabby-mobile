@@ -134,12 +134,7 @@ export class SignatureManager {
     ctx?: SignerCtx | null,
     config?: SignerConfig | null,
   ) {
-    if (
-      !ctx ||
-      !config?.checkGasFeeTooHigh ||
-      config.ignoreGasFeeTooHigh ||
-      (config.preferGasless && ctx.useGasless)
-    ) {
+    if (!ctx || !config?.checkGasFeeTooHigh || config.ignoreGasFeeTooHigh) {
       return false;
     }
     const limit = this.getGasUsdLimit(ctx.chainId);
@@ -407,11 +402,25 @@ export class SignatureManager {
     if (!ctx || !config || !fingerprint) return;
     const opId = this.markRun(fingerprint);
     try {
-      const nextCtxPromise = signatureService.updateGas({
-        ctx,
-        gas,
-        account: config.account,
-      });
+      const nextCtxPromise = signatureService
+        .updateGas({
+          ctx,
+          gas,
+          account: config.account,
+        })
+        .catch(error => {
+          if (this.isActive(opId, fingerprint)) {
+            this.dispatch({
+              type:
+                config.preferGasless && this.state.status === 'ready'
+                  ? 'PREFETCH_FAILURE'
+                  : 'OPEN_UI_FAILURE',
+              fingerprint,
+              error: defaultError,
+            });
+          }
+          throw error;
+        });
 
       this.dispatch({
         type: 'UPDATE_CTX',
@@ -457,14 +466,6 @@ export class SignatureManager {
       });
     } catch (error) {
       if (!this.isActive(opId, fingerprint)) return;
-      this.dispatch({
-        type:
-          config.preferGasless && this.state.status === 'ready'
-            ? 'PREFETCH_FAILURE'
-            : 'OPEN_UI_FAILURE',
-        fingerprint,
-        error: defaultError,
-      });
       throw error instanceof Error ? error : new Error(String(error));
     }
   }
@@ -529,9 +530,7 @@ export class SignatureManager {
         this.state.fingerprint === fingerprint && this.state.ctx
           ? this.state.ctx
           : ctx;
-      const sendCtx = config.preferGasless
-        ? latestCtx
-        : this.withManualGasMethod(latestCtx, fingerprint);
+      const sendCtx = this.withManualGasMethod(latestCtx, fingerprint);
       const res = await signatureService.send({
         ctx: sendCtx,
         config,
@@ -791,13 +790,6 @@ export class SignatureManager {
   ) {
     const { ctx, fingerprint } = this.state;
     if (!ctx || !fingerprint) return;
-    if (
-      this.state.config?.preferGasless &&
-      this.state.config.purpose === 'gasAccountTopUp' &&
-      method === 'gasAccount' &&
-      !canPayWithMiniSignGasAccount(ctx)
-    )
-      return;
     if (options?.manual) {
       this.manualGasMethod = method;
       this.manualGasFingerprint = fingerprint;

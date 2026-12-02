@@ -531,8 +531,6 @@ const MiniSignTxV2 = ({
 
   const noCustomRPC = ctx.noCustomRPC ?? true;
   const gasAccountPayable = canPayWithMiniSignGasAccount(ctx);
-  const allowGasAccount =
-    !config.preferGasless || !isGasAccountTopUpFlow || gasAccountPayable;
   const canGotoUseGasAccount = config.preferGasless
     ? gasAccountPayable
     : noCustomRPC &&
@@ -582,7 +580,7 @@ const MiniSignTxV2 = ({
   } = config;
   const txsResult = ctx.txsCalc;
   const txs = ctx.txs;
-  const gasAccountCost = allowGasAccount ? (ctx.gasAccount as any) : undefined;
+  const gasAccountCost = ctx.gasAccount as any;
   const gasMethod = ctx.gasMethod;
   const setGasMethod = handleChangeGasMethod;
   const pushType = swapPreferMEVGuarded ? 'mev' : 'default';
@@ -686,7 +684,6 @@ const MiniSignTxV2 = ({
                 disableAutoGasLevelSwitch={
                   !!config.preferGasless || !!manualGasMethod
                 }
-                allowGasAccount={allowGasAccount}
                 showGasMethodShortcut
                 pushType={pushType}
                 isDisabledGasPopup={task.status !== 'idle'}

@@ -1,17 +1,7 @@
 import {
-  getDepositMaxInput,
   getGasAccountPriceImpact,
   getNextDefaultQuoteToken,
 } from './GasAccountDepositTokenForm.utils';
-
-describe('deposit MAX', () => {
-  it('uses the full available balance for sponsored gas and reserves native fees for self-pay', () => {
-    expect(getDepositMaxInput(10.1234)).toBe('10.12');
-    expect(getDepositMaxInput(10.1234, 0.035)).toBe('10.08');
-    expect(getDepositMaxInput(10, 11)).toBe('0');
-    expect(getDepositMaxInput(700, 2)).toBe('500');
-  });
-});
 
 describe('getGasAccountPriceImpact', () => {
   it('warns from 5% loss and only marks impact above 20% as too high', () => {

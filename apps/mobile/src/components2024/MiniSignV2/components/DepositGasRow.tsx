@@ -1,102 +1,33 @@
 import React from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { SignRiskWarning } from '@/components/SignRiskWarning';
 import { Text } from '@/components/Typography';
-import { SignMainnetHeaderContent } from '@/components/Approval/components/TxComponents/GasSelector/SignMainnetGasSelectorHeader';
+import { noop } from 'lodash';
+import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
 import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { canPayWithMiniSignGasAccount } from '../state/gasPaymentState';
+import { DirectSignGasInfoUI } from '@/screens/Bridge/components/DirectSignGasInfoUI';
+import { resolveMiniSignSubmitGasMode } from '../state/gasPaymentState';
 import type { SignatureManager } from '../state/SignatureManager';
 import { SignatureInstanceProvider } from '../state/SignatureInstanceContext';
 import type { SignatureFlowState } from '../state/types';
 import { useSignatureStoreOf } from '../state/useSignatureStore';
-import {
-  useDirectSignGasRow,
-  type DirectSignGasTipsProps,
-} from './useDirectSignGasRow';
 
 type Props = {
+  hasCurrentGasResult: boolean;
   instance: SignatureManager;
   onRetry: () => void;
-  highFeeConfirmation?: React.ComponentProps<typeof SignRiskWarning>;
-  renderGasTips?: (tips: DirectSignGasTipsProps) => React.ReactNode;
 };
 
-function selectRow(state: SignatureFlowState) {
-  const { ctx, status } = state;
-  if (status === 'prefetch_failure') {
-    return 'retry';
-  }
-  if (!ctx || status !== 'ready') {
-    return 'hidden';
-  }
-  if (ctx.isBlocked) {
-    return 'blocked';
-  }
-  if (ctx.txsCalc.length !== ctx.txs.length || !ctx.txsCalc.length) {
-    return 'simulation';
-  }
-  if (
-    ctx.gasFeeTooHigh ||
-    (ctx.isGasNotEnough && !ctx.useGasless) ||
-    (ctx.gasMethod === 'gasAccount' && !canPayWithMiniSignGasAccount(ctx))
-  ) {
-    return 'gas';
-  }
-  if (ctx.txsCalc.some(tx => !tx.preExecResult?.pre_exec?.success)) {
-    return 'simulation';
-  }
-  if (ctx.disabledProcess && !ctx.gasPaymentPending) {
-    return 'invalid';
-  }
-  return 'hidden';
-}
-
-function InlineGasSettings({
-  instance,
-  renderGasTips,
-  onRetry,
-  highFeeConfirmation,
-}: Props) {
+function StaticGasRow({ sponsored = false }: { sponsored?: boolean }) {
   const { t } = useTranslation();
-  const { colors2024 } = useTheme2024();
-  const { ctx } = instance.getState();
-  const { gasSelectorHeaderProps, gasTips, showGasFeeTooHighTips } =
-    useDirectSignGasRow({
-      loading: false,
-      chainServeId: findChain({ id: ctx?.chainId })?.serverId ?? '',
-    });
   return (
-    <View style={styles.settings}>
-      {gasSelectorHeaderProps && (
-        <SignMainnetHeaderContent {...gasSelectorHeaderProps} />
-      )}
-      {gasTips && renderGasTips?.(gasTips)}
-      {showGasFeeTooHighTips ? (
-        <Text style={{ color: colors2024['orange-default'] }}>
-          {t('page.bridge.gasFeeTooHight')}
-        </Text>
-      ) : null}
-      {highFeeConfirmation && <SignRiskWarning {...highFeeConfirmation} />}
-      {ctx?.txsCalc.some(tx => !tx.preExecResult?.pre_exec?.success) ? (
-        <InlineMessage
-          onRetry={onRetry}
-          message={t('page.signTx.swap.simulationFailed')}
-        />
-      ) : ctx?.isGasNotEnough &&
-        ctx.disabledProcess &&
-        !ctx.gasPaymentPending ? (
-        <InlineMessage
-          onRetry={onRetry}
-          message={
-            renderGasTips && gasTips
-              ? undefined
-              : t('page.signFooterBar.gasless.notEnough')
-          }
-        />
-      ) : null}
-    </View>
+    <DirectSignGasInfoUI
+      label={t('page.transactions.detail.GasFee')}
+      loading={false}
+      empty
+      emptyText={sponsored ? `${t('page.swap.rabbyFee.free')} · $0` : '-'}
+    />
   );
 }
 
@@ -127,34 +58,84 @@ function InlineMessage({
   );
 }
 
-export const DepositGasRow = (props: Props) => {
+const selectPreparedState = (state: SignatureFlowState) =>
+  state.status === 'ready' || state.status === 'prefetch_failure'
+    ? state
+    : undefined;
+
+function PreparedDepositGasRow(props: Props) {
   const { instance, onRetry } = props;
   const { t } = useTranslation();
-  const row = useSignatureStoreOf(instance, selectRow);
-  if (row === 'hidden') {
-    return null;
-  }
-  if (row === 'gas') {
-    return (
-      <SignatureInstanceProvider instance={instance}>
-        <InlineGasSettings {...props} />
-      </SignatureInstanceProvider>
+  const state = useSignatureStoreOf(instance, selectPreparedState);
+  const ctx = state?.ctx;
+  const ready = state?.status === 'ready' && !!ctx;
+  const completeBatch =
+    !!ctx?.txsCalc.length && ctx.txsCalc.length === ctx.txs.length;
+  const blocked = ready && ctx.isBlocked;
+  const estimated =
+    ready && completeBatch && !blocked && !ctx.gasPaymentPending;
+  const sponsored =
+    estimated && resolveMiniSignSubmitGasMode(ctx) === 'gasless';
+  let message: string | undefined;
+  if (blocked) {
+    message = t('common.dialogs.blockedTransaction.content');
+  } else if (
+    state?.status === 'prefetch_failure' ||
+    (ready &&
+      !ctx.gasPaymentPending &&
+      (!completeBatch ||
+        ctx.txsCalc.some(tx => !tx.preExecResult?.pre_exec?.success)))
+  ) {
+    message = t('page.signTx.swap.simulationFailed');
+  } else if (estimated && ctx.disabledProcess) {
+    const forbidden = ctx.checkErrors?.find(
+      e => e.level === 'forbidden' && e.code !== 3001,
     );
+    if (
+      forbidden ||
+      sponsored ||
+      (!ctx.isGasNotEnough && ctx.gasMethod !== 'gasAccount')
+    ) {
+      message =
+        forbidden?.msg || t('page.sendToken.balanceError.insufficientBalance');
+    }
   }
-  if (row === 'blocked') {
-    return (
-      <InlineMessage message={t('common.dialogs.blockedTransaction.content')} />
-    );
-  }
-  const error = instance
-    .getState()
-    .ctx?.checkErrors?.find(e => e.level === 'forbidden' && e.code !== 3001);
-  const message =
-    row === 'invalid'
-      ? error?.msg || t('page.sendToken.balanceError.insufficientBalance')
-      : t('page.signTx.swap.simulationFailed');
-  return <InlineMessage message={message} onRetry={onRetry} />;
-};
+
+  const canRetryGas =
+    estimated &&
+    !sponsored &&
+    ctx.disabledProcess &&
+    (ctx.isGasNotEnough || ctx.gasMethod === 'gasAccount');
+  return (
+    <View style={styles.settings}>
+      {estimated && !sponsored ? (
+        <SignatureInstanceProvider instance={instance}>
+          <DirectSignGasInfo
+            supportDirectSign
+            loading={false}
+            chainServeId={findChain({ id: ctx.chainId })?.serverId ?? ''}
+            openShowMore={noop}
+          />
+        </SignatureInstanceProvider>
+      ) : (
+        <StaticGasRow sponsored={sponsored} />
+      )}
+      {(message || canRetryGas) && (
+        <InlineMessage
+          message={message}
+          onRetry={blocked ? undefined : onRetry}
+        />
+      )}
+    </View>
+  );
+}
+
+export const DepositGasRow = (props: Props) =>
+  props.hasCurrentGasResult ? (
+    <PreparedDepositGasRow {...props} />
+  ) : (
+    <StaticGasRow />
+  );
 
 const styles = StyleSheet.create({
   settings: { gap: 6 },

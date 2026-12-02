@@ -135,7 +135,7 @@ describe('SignatureManager direct overlay', () => {
   });
 });
 
-describe('SignatureManager deposit gas payment', () => {
+describe('SignatureManager Perps deposit gas payment', () => {
   const deposit = {
     ...request,
     config: { ...request.config, preferGasless: true },
@@ -259,12 +259,12 @@ describe('SignatureManager deposit gas payment', () => {
   });
 
   it.each([
-    ['funded', { balance_is_enough: true }, 'gasAccount', false],
-    ['insufficient', { balance_is_enough: false }, 'native', true],
-    ['failed check', { err_msg: 'unavailable' }, 'native', true],
+    ['funded', { balance_is_enough: true }, false],
+    ['insufficient', { balance_is_enough: false }, true],
+    ['failed check', { err_msg: 'unavailable' }, true],
   ] as const)(
-    'selects only an available GasAccount balance for its own recharge (%s)',
-    async (_, availability, gasMethod, disabledProcess) => {
+    'allows a Perps deposit to use GasAccount when it can pay (%s)',
+    async (_, availability, disabledProcess) => {
       const manager = new SignatureManager();
       prepare.mockResolvedValue({
         ...eligibleCtx,
@@ -273,17 +273,9 @@ describe('SignatureManager deposit gas payment', () => {
         isGasNotEnough: true,
         checkErrors: [{ code: 3001, level: 'forbidden' }],
       });
-      await manager.prefetch({
-        ...deposit,
-        config: { ...deposit.config, purpose: 'gasAccountTopUp' },
-      });
+      await manager.prefetch(deposit);
       expect(manager.getState().ctx).toMatchObject({
-        gasMethod,
-        disabledProcess,
-      });
-      manager.setGasMethod('gasAccount', { manual: true });
-      expect(manager.getState().ctx).toMatchObject({
-        gasMethod,
+        gasMethod: 'gasAccount',
         disabledProcess,
       });
     },

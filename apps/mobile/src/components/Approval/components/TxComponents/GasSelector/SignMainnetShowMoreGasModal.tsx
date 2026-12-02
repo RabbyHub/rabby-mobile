@@ -69,7 +69,6 @@ export const SignMainnetShowMoreGasModal = ({
   gasList,
   selectedGas,
   gasMethod,
-  allowGasAccount = true,
   onChangeGasMethod,
   chainId,
   gasLimit,
@@ -97,7 +96,6 @@ export const SignMainnetShowMoreGasModal = ({
   gasList: GasLevel[];
   selectedGas: GasLevel | null;
   gasMethod?: 'native' | 'gasAccount';
-  allowGasAccount?: boolean;
   onChangeGasMethod?: (value: 'native' | 'gasAccount') => void;
   chainId?: number;
   gasLimit: string | number | BigNumber;
@@ -267,7 +265,7 @@ export const SignMainnetShowMoreGasModal = ({
                     }
                   : styles.fallbackContainer,
               ]}>
-              {!allowGasAccount || shouldHideApprovalGasMethodTabs() ? null : (
+              {shouldHideApprovalGasMethodTabs() ? null : (
                 <View style={styles.header}>
                   <GasMethod
                     active={currentGasMethod === 'native'}

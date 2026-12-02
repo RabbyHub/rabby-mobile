@@ -44,7 +44,6 @@ const mount = (initialAccount = local) =>
         account,
         txs,
         active: true,
-        purpose: 'gasAccountTopUp',
       }),
     { initialProps: { account: initialAccount, txs: batch } },
   );
@@ -68,8 +67,6 @@ it.each([local, hardware])(
     expect(open.mock.calls[0][0]).toBe(mockSigner.prefetch.mock.calls[0][0]);
     expect(open.mock.calls[0][0]).toMatchObject({
       preferGasless: true,
-      purpose: 'gasAccountTopUp',
-      checkGasFeeTooHigh: true,
     });
   },
 );
@@ -85,9 +82,11 @@ it('invalidates an authorization if the deposit changes during unlock', async ()
   );
   const { result, rerender } = mount();
   await waitFor(() => expect(result.current.disabled).toBe(false));
+  expect(result.current.hasCurrentGasResult).toBe(true);
   const pending = result.current.submit();
   rerender({ account: local, txs: nextBatch });
   expect(result.current.disabled).toBe(true);
+  expect(result.current.hasCurrentGasResult).toBe(false);
   await act(async () => {
     finishUnlock();
     await expect(pending).rejects.toBe('cancelled');
@@ -101,27 +100,11 @@ it('can retry a preparation failure without opening either signer', async () => 
   const { result } = mount();
   await act(async () => {});
   expect(result.current.disabled).toBe(true);
+  expect(result.current.hasCurrentGasResult).toBe(true);
   await act(async () => result.current.retry());
   expect(result.current.disabled).toBe(false);
   expect(mockSigner.openDirect).not.toHaveBeenCalled();
   expect(mockSigner.openUI).not.toHaveBeenCalled();
-});
-
-it('requires a fresh acknowledgement when an expensive gas estimate changes', async () => {
-  mockReady.ctx.gasFeeTooHigh = true;
-  const { result, rerender } = mount();
-  await act(async () => {});
-  expect(result.current.disabled).toBe(true);
-  act(() => result.current.highFeeConfirmation!.onToggle());
-  expect(result.current.disabled).toBe(false);
-  mockReady.ctx = { ...mockReady.ctx };
-  rerender({ account: local, txs: batch });
-  expect(result.current.disabled).toBe(true);
-  act(() => result.current.highFeeConfirmation!.onToggle());
-  await result.current.submit();
-  expect(mockSigner.openDirect.mock.lastCall?.[0]).toMatchObject({
-    ignoreGasFeeTooHigh: true,
-  });
 });
 
 it('dismisses a pending hardware confirmation when the form changes', async () => {

@@ -70,16 +70,24 @@ jest.mock('@/utils/number', () => ({
 }));
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: false }));
 jest.mock('../hooks/usePerpsDeposit', () => ({
-  usePerpsDeposit: () => ({ signer: { supported: false } }),
-}));
-jest.mock('@/components2024/MiniSignV2/components/DirectSignGasTips', () => ({
-  renderDirectSignGasTips: jest.fn(),
+  usePerpsDeposit: () => ({
+    signer: { supported: false, hasCurrentGasResult: false },
+  }),
 }));
 jest.mock('@/components2024/MiniSignV2/state/SignatureManager', () => ({
   MINI_SIGN_ERROR: { USER_CANCELLED: 'User cancelled' },
 }));
 jest.mock('@/components2024/MiniSignV2/components/DepositGasRow', () => ({
-  DepositGasRow: () => null,
+  DepositGasRow: ({
+    hasCurrentGasResult,
+  }: {
+    hasCurrentGasResult: boolean;
+  }) => {
+    const Text = require('react-native').Text;
+    return (
+      <Text>{hasCurrentGasResult ? 'Gas estimate' : 'Gas placeholder'}</Text>
+    );
+  },
 }));
 jest.mock('@/core/request', () => ({ openapi: {} }));
 jest.mock('@/constant/swap', () => ({ ETH_USDT_CONTRACT: '' }));
@@ -237,4 +245,13 @@ describe.each([
       }
     },
   );
+});
+
+it('shows the Gas placeholder before a deposit amount is available and unmounts it when hidden', () => {
+  const props = { account: testAccount, onClose: jest.fn() };
+  const view = render(<PerpsDepositPopup {...props} visible />);
+  expect(screen.getByText('Gas placeholder')).toBeTruthy();
+
+  view.rerender(<PerpsDepositPopup {...props} visible={false} />);
+  expect(screen.queryByText('Gas placeholder')).toBeNull();
 });

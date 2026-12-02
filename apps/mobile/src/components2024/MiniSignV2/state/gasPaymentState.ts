@@ -81,32 +81,46 @@ export const normalizeMiniSignGasState = <T extends MiniSignGasState>(
   state: T,
   config?: SignerConfig,
 ): T => {
-  const allowGasAccount =
-    !config?.preferGasless ||
-    config.purpose !== 'gasAccountTopUp' ||
-    canPayWithMiniSignGasAccount(state);
-  const manualMethod =
-    !allowGasAccount && state.manualGasMethod === 'gasAccount'
-      ? undefined
-      : state.manualGasMethod;
-  const gasMethod =
-    manualMethod ??
-    (allowGasAccount && shouldAutoSwitchToGasAccount(state)
-      ? 'gasAccount'
-      : 'native');
-  const useGasless =
-    gasMethod === 'native' &&
-    (config?.preferGasless
-      ? !manualMethod && canUsePreferredGasless(state, config)
-      : !!state.useGasless);
+  const useGasless = config?.preferGasless
+    ? !state.manualGasMethod && canUsePreferredGasless(state, config)
+    : !!state.useGasless;
+
+  if (state.manualGasMethod) {
+    const nextUseGasless =
+      state.manualGasMethod === 'gasAccount' ? false : useGasless;
+
+    if (
+      state.gasMethod === state.manualGasMethod &&
+      nextUseGasless === !!state.useGasless
+    ) {
+      return state;
+    }
+
+    return {
+      ...state,
+      gasMethod: state.manualGasMethod,
+      useGasless: nextUseGasless,
+    };
+  }
+
+  const currentGasMethod = state.gasMethod ?? 'native';
+  const nextGasMethod = shouldAutoSwitchToGasAccount(state)
+    ? 'gasAccount'
+    : 'native';
+  const nextUseGasless = nextGasMethod === 'gasAccount' ? false : useGasless;
+
   if (
-    gasMethod === (state.gasMethod ?? 'native') &&
-    useGasless === !!state.useGasless &&
-    manualMethod === state.manualGasMethod
+    nextGasMethod === currentGasMethod &&
+    nextUseGasless === !!state.useGasless
   ) {
     return state;
   }
-  return { ...state, gasMethod, useGasless, manualGasMethod: manualMethod };
+
+  return {
+    ...state,
+    gasMethod: nextGasMethod,
+    useGasless: nextUseGasless,
+  };
 };
 
 export const canSubmitDepositWithGas = (
