@@ -826,10 +826,35 @@ function reportAndroidBiometricPromptError(
 
 const canceledByUserMessages = ['code: 10', 'code: 13', `msg: ${CANCELSTR}`];
 
+/**
+ * Native keychain errors for an Android biometric prompt that could not be
+ * shown (the app was not in the foreground) or never reported a result. Keep
+ * in sync with ResultHandlerInteractiveBiometric.kt.
+ */
+export const BIOMETRIC_PROMPT_NOT_SHOWN_SLUG = 'BIOMETRIC_PROMPT_NOT_SHOWN';
+export const BIOMETRIC_PROMPT_TIMED_OUT_SLUG = 'BIOMETRIC_PROMPT_TIMED_OUT';
+
+/** The system prompt never appeared, so the user saw nothing to react to. */
+export function isBiometricPromptNotShownError(error: unknown) {
+  return getErrorMessage(error).includes(BIOMETRIC_PROMPT_NOT_SHOWN_SLUG);
+}
+
+function isBiometricPromptNotCompletedError(error: unknown) {
+  const message = getErrorMessage(error);
+  return (
+    message.includes(BIOMETRIC_PROMPT_NOT_SHOWN_SLUG) ||
+    message.includes(BIOMETRIC_PROMPT_TIMED_OUT_SLUG)
+  );
+}
+
 export function parseKeychainError(error: any | Error) {
   const message = getErrorMessage(error);
+  // A prompt that was never shown or never answered ends like a cancel: the
+  // user can simply try again, so it gets no error toast.
   const isCancelledByUser =
-    !!message && canceledByUserMessages.some(slug => message.includes(slug));
+    !!message &&
+    (canceledByUserMessages.some(slug => message.includes(slug)) ||
+      isBiometricPromptNotCompletedError(message));
 
   return {
     isCancelledByUser,
@@ -2109,6 +2134,20 @@ export function createBusinessKeychainApi({
       instance.isAuthenticating = false;
       const normalizedError = await normalizeRequestGenericPasswordError(error);
       const parsedInfo = parseKeychainError(normalizedError);
+      const logContext = {
+        sourceLabel,
+        purpose,
+        elapsedMs: Date.now() - startedAt,
+        authenticationType: getAuthenticationTypeLabel(),
+        error: getErrorMessage(normalizedError),
+      };
+      if (isBiometricPromptNotCompletedError(normalizedError)) {
+        logger.warn('[keychain] biometric prompt did not complete', logContext);
+      } else if (parsedInfo.isCancelledByUser) {
+        logger.info('[keychain] biometric prompt cancelled', logContext);
+      } else {
+        logger.warn('[keychain] request generic password failed', logContext);
+      }
       if (!parsedInfo.isCancelledByUser) {
         toast.show(getErrorMessage(normalizedError));
       }
