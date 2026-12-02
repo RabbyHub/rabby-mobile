@@ -3779,6 +3779,7 @@
     "Wallets": "Select Wallet",
     "Backup": "Backup",
     "Other": "Other",
+    "Select": "Select",
     "permissionRequest": {
       "common": {
         "askMeLater": "askMeLater",

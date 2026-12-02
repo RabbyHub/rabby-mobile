@@ -3800,7 +3800,8 @@
     "from": "De",
     "to": "À",
     "copiedSuccessfully": "Copié avec succès",
-    "failed": "Échoué"
+    "failed": "Échoué",
+    "Select": "Sélectionner"
   },
   "background": {
     "transactionWatcher": {

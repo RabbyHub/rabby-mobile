@@ -1049,16 +1049,14 @@ const GasAccountDepositTokenFormInner: React.FC<{
   const estReceiveTip = t('page.gasAccount.depositPopup.estReceiveTip', {
     name: bridgeQuote?.bridge_id,
   });
-  const isInteractionLocked = loading;
+  // No usable token: report it in the balance slot instead of under the input.
+  const showNoAvailableToken =
+    !isCheckingAvailability && !availableTokenRows.length;
+
+  const isInteractionLocked = loading || showNoAvailableToken;
 
   let bottomContent: React.ReactNode = null;
-  if (!isCheckingAvailability && !availableTokenRows.length) {
-    bottomContent = (
-      <Text style={styles.errorText}>
-        {t('page.gasAccount.depositPopup.noAvailableToken')}
-      </Text>
-    );
-  } else if (amountValidation.errorMessage) {
+  if (amountValidation.errorMessage) {
     bottomContent = (
       <Text style={styles.errorText}>{amountValidation.errorMessage}</Text>
     );
@@ -1138,9 +1136,13 @@ const GasAccountDepositTokenFormInner: React.FC<{
             <Text
               style={[
                 styles.formItemDesc,
-                balanceCopy.isInsufficient ? styles.formItemDescError : null,
+                showNoAvailableToken || balanceCopy.isInsufficient
+                  ? styles.formItemDescError
+                  : null,
               ]}>
-              {balanceCopy.copy}
+              {showNoAvailableToken
+                ? t('page.gasAccount.depositPopup.noAvailableToken')
+                : balanceCopy.copy}
             </Text>
           </View>
 
@@ -1149,7 +1151,9 @@ const GasAccountDepositTokenFormInner: React.FC<{
               keyboardType="numeric"
               style={[
                 styles.input,
-                !amountValidation.isValid && usdValue !== ''
+                availableTokenRows.length > 0 &&
+                !amountValidation.isValid &&
+                usdValue !== ''
                   ? styles.inputError
                   : null,
               ]}
@@ -1177,7 +1181,11 @@ const GasAccountDepositTokenFormInner: React.FC<{
                 }
                 setTokenPickerVisible(true);
               }}>
-              <View style={styles.tokenContainer}>
+              <View
+                style={[
+                  styles.tokenContainer,
+                  showNoAvailableToken ? styles.disabledTokenSelect : null,
+                ]}>
                 {selectedToken ? (
                   <>
                     <AssetAvatar
@@ -1190,7 +1198,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
                   </>
                 ) : (
                   <Text style={styles.tokenPlaceholder}>
-                    {t('page.gasAccount.depositPopup.selectToken')}
+                    {t('global.Select')}
                   </Text>
                 )}
                 <RcIconSwapBottomArrow />
@@ -1267,7 +1275,7 @@ const getStyles = createGetStyles2024(ctx => ({
   formItemLabel: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: '500',
+    fontWeight: '400',
     color: ctx.colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
@@ -1336,6 +1344,9 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 6,
     maxWidth: 144,
   },
+  disabledTokenSelect: {
+    opacity: 0.3,
+  },
   tokenText: {
     color: ctx.colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
@@ -1345,12 +1356,13 @@ const getStyles = createGetStyles2024(ctx => ({
     maxWidth: 74,
   },
   tokenPlaceholder: {
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colors2024['neutral-body'],
     fontFamily: 'SF Pro Rounded',
-    fontSize: 14,
-    fontWeight: '500',
-    lineHeight: 18,
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 20,
     maxWidth: 84,
+    paddingLeft: 6,
   },
   maxButtonWrapper: {
     padding: 4,
