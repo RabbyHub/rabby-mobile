@@ -128,12 +128,8 @@ type PerpsProInfoPagerProps<Row> = {
   indicatorPosition: SharedValue<number>;
   nativeVerticalScrollEnabled?: boolean;
   offscreenPageLimit?: number;
-  onActivateOffset?: (offset: number) => void;
+  onActivateOffset: (offset: number) => void;
   onActiveScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  pageScrollEvents?: Record<
-    PerpsProInfoTab,
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => void
-  >;
   onLayout: (event: LayoutChangeEvent) => void;
   onPageMetrics?: (
     index: number,
@@ -188,7 +184,6 @@ const PerpsProInfoPagerInner = <Row,>(
     offscreenPageLimit,
     onActivateOffset,
     onActiveScroll,
-    pageScrollEvents,
     onLayout,
     onPageMetrics,
     onPageDragStart,
@@ -443,7 +438,7 @@ const PerpsProInfoPagerInner = <Row,>(
       // The active list's native onScroll mapping is attached after this
       // commit, so the correction's scroll event can reach the list before the
       // shared scene offset observes it. Publish the commanded offset directly.
-      onActivateOffset?.(offset);
+      onActivateOffset(offset);
     },
     [
       correctAndroidPageOffset,
@@ -542,7 +537,7 @@ const PerpsProInfoPagerInner = <Row,>(
               transitionEpoch,
             }
           : null;
-      onActivateOffset?.(actualOffset);
+      onActivateOffset(actualOffset);
       if (shouldCommit) {
         onPageSelected(tab, requestId);
       }
@@ -865,7 +860,7 @@ const PerpsProInfoPagerInner = <Row,>(
         recordDesiredOffset(tab, offset);
       }
       listRefs.current[tab]?.scrollToOffset({ animated, offset });
-      onActivateOffset?.(offset);
+      onActivateOffset(offset);
     },
     [
       onActivateOffset,
@@ -1350,10 +1345,7 @@ const PerpsProInfoPagerInner = <Row,>(
                   }
                   onLayout={event => recordViewportHeight(tab, event, active)}
                   onMomentumScrollEnd={event => recordScrollEnd(tab, event)}
-                  onScroll={
-                    pageScrollEvents?.[tab] ??
-                    (active ? onActiveScroll : undefined)
-                  }
+                  onScroll={active ? onActiveScroll : undefined}
                   onScrollBeginDrag={
                     active && nativeVerticalScrollEnabled && scrollBridge
                       ? () => interruptPerpsProInfoScrollBridge(scrollBridge)

@@ -1,8 +1,7 @@
-import { isNonPublicProductionEnv } from '@/constant';
 import {
   Easing,
   useAnimatedReaction,
-  runOnJS,
+  useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
   withTiming,
@@ -16,6 +15,7 @@ import {
 import { getPerpsProAndroidScenePresentationGeometry } from './perpsProAndroidScenePresentation';
 
 export const usePerpsProAndroidScenePresentation = ({
+  enabled,
   infoTabsAnchorY,
   marketBarHeight,
   marketNaturalAnchorY,
@@ -23,16 +23,15 @@ export const usePerpsProAndroidScenePresentation = ({
   restricted,
   sceneLeadInHeight,
   scrollOffset,
-  setHeaderVisible,
 }: {
+  enabled: boolean;
   infoTabsAnchorY: number;
   marketBarHeight: number;
   marketNaturalAnchorY: number;
   regionAlertExtent: number;
   restricted: boolean;
   sceneLeadInHeight: number;
-  scrollOffset?: SharedValue<number>;
-  setHeaderVisible: (visible: boolean) => void;
+  scrollOffset: SharedValue<number>;
 }) => {
   const accumulatedDelta = useSharedValue(0);
   const headerVisible = useSharedValue(true);
@@ -40,11 +39,10 @@ export const usePerpsProAndroidScenePresentation = ({
   const visibilityProgress = useSharedValue(1);
 
   useAnimatedReaction(
-    () => scrollOffset?.value ?? null,
-    offset => {
-      if (offset == null) {
+    () => ({ enabled, offset: scrollOffset.value }),
+    state => {
+      if (!state.enabled) {
         accumulatedDelta.value = 0;
-        if (!headerVisible.value) runOnJS(setHeaderVisible)(true);
         headerVisible.value = true;
         lastOffset.value = 0;
         visibilityProgress.value = 1;
@@ -56,39 +54,33 @@ export const usePerpsProAndroidScenePresentation = ({
         lastOffset: lastOffset.value,
         visible: headerVisible.value,
       };
-      const next = getNextPerpsProHeaderScrollState(current, offset);
+      const next = getNextPerpsProHeaderScrollState(current, state.offset);
       accumulatedDelta.value = next.accumulatedDelta;
       lastOffset.value = next.lastOffset;
       if (next.visible !== current.visible) {
         headerVisible.value = next.visible;
-        runOnJS(setHeaderVisible)(next.visible);
-        if (isNonPublicProductionEnv) {
-          visibilityProgress.value = withTiming(next.visible ? 1 : 0, {
-            duration: PERPS_PRO_HEADER_ANIMATION_MS,
-            easing: Easing.out(Easing.cubic),
-          });
-        }
+        visibilityProgress.value = withTiming(next.visible ? 1 : 0, {
+          duration: PERPS_PRO_HEADER_ANIMATION_MS,
+          easing: Easing.out(Easing.cubic),
+        });
       }
     },
-    [scrollOffset, setHeaderVisible],
+    [enabled],
   );
 
-  // Expected geometry for the debug recorder. The views consume native Animated events.
-  const diagnosticsOffset = isNonPublicProductionEnv ? scrollOffset : undefined;
   const geometry = useDerivedValue(
     () =>
       getPerpsProAndroidScenePresentationGeometry({
         infoTabsAnchorY,
         marketBarHeight,
         marketNaturalAnchorY,
-        rawOffset: diagnosticsOffset?.value ?? 0,
+        rawOffset: scrollOffset.value,
         regionAlertExtent,
         restricted,
         sceneLeadInHeight,
         visibilityProgress: visibilityProgress.value,
       }),
     [
-      diagnosticsOffset,
       infoTabsAnchorY,
       marketBarHeight,
       marketNaturalAnchorY,
@@ -98,5 +90,37 @@ export const usePerpsProAndroidScenePresentation = ({
     ],
   );
 
-  return { geometry };
+  const headerAnimatedStyle = useAnimatedStyle(() => {
+    const current = geometry.value;
+    return {
+      opacity: current.headerOpacity,
+      transform: [{ translateY: current.headerTranslateY }],
+    };
+  });
+  // The info lists' sticky controls follow the drawn tabs edge.
+  const infoTabsTranslateY = useDerivedValue(
+    () => geometry.value.infoTabsTranslateY,
+  );
+  const infoTabsAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: geometry.value.infoTabsTranslateY }],
+  }));
+  const marketAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: geometry.value.marketTranslateY }],
+  }));
+  const regionAlertAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: geometry.value.regionAlertTranslateY }],
+  }));
+  const tradeAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: geometry.value.tradeTranslateY }],
+  }));
+
+  return {
+    geometry,
+    headerAnimatedStyle,
+    infoTabsAnimatedStyle,
+    infoTabsTranslateY,
+    marketAnimatedStyle,
+    regionAlertAnimatedStyle,
+    tradeAnimatedStyle,
+  };
 };

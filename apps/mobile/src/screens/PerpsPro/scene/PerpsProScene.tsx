@@ -54,7 +54,7 @@ import { useTranslation } from 'react-i18next';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
-import { runOnUI, useSharedValue } from 'react-native-reanimated';
+import Reanimated, { runOnUI, useSharedValue } from 'react-native-reanimated';
 
 import { PerpsProAccountState } from '../components/account/PerpsProAccountState';
 import { PerpsProAccountSummary } from '../components/account/PerpsProAccountSummary';
@@ -80,7 +80,6 @@ import {
 import { usePerpsProDismissKeyboard } from '../components/common/usePerpsProDismissKeyboard';
 import { PerpsProHeader } from '../components/header/PerpsProHeader';
 import { PerpsProAccountSelectorLayer } from '../components/header/PerpsProAccountSelectorLayer';
-import { usePerpsProAndroidPageScroll } from '../components/info/usePerpsProAndroidPageScroll';
 import { usePerpsProHeaderCollapse } from '../components/header/usePerpsProHeaderCollapse';
 import { PERPS_PRO_HEADER_HEIGHT } from '../components/header/constants';
 import {
@@ -96,7 +95,6 @@ import {
 } from '../components/info/PerpsProInfoPager';
 import {
   getPerpsProInfoBridgeOffset,
-  getPerpsProInfoScrollTarget,
   interruptPerpsProInfoScrollBridge,
   scrollPerpsProInfoBridgeTarget,
   usePerpsProInfoScrollBridge,
@@ -360,12 +358,7 @@ export const PerpsProScene: React.FC<{
     setHideOtherOpenOrderSymbols,
     setHideOtherPositionSymbols,
   } = info;
-  const settledInfoTab =
-    info.activeInfoTab == null ? null : committedInfoTab ?? info.activeInfoTab;
-  const androidPageScroll = usePerpsProAndroidPageScroll(
-    Platform.OS === 'android' ? settledInfoTab : null,
-  );
-  const headerCollapse = usePerpsProHeaderCollapse(androidPageScroll?.scrollY);
+  const headerCollapse = usePerpsProHeaderCollapse();
   const infoScrollBridge = usePerpsProInfoScrollBridge(
     info.activeInfoTab ?? 'account',
   );
@@ -806,17 +799,14 @@ export const PerpsProScene: React.FC<{
     tradeRowHeight,
   });
   const androidScenePresentation = usePerpsProAndroidScenePresentation({
+    enabled: Platform.OS === 'android' && info.activeInfoTab != null,
     infoTabsAnchorY: infoTabsNaturalAnchor,
     marketBarHeight: PERPS_PRO_MARKET_BAR_HEIGHT,
     marketNaturalAnchorY,
     regionAlertExtent,
     restricted: showWarningAlert,
     sceneLeadInHeight,
-    scrollOffset:
-      androidPageScroll && settledInfoTab
-        ? getPerpsProInfoScrollTarget(infoScrollBridge, settledInfoTab)?.offset
-        : undefined,
-    setHeaderVisible: headerCollapse.setHeaderVisible,
+    scrollOffset: androidScrollCoordinator.visualOffset,
   });
   const onInfoPageMetrics = usePerpsProScrollDiagnostics({
     controller: infoScrollBridge,
@@ -1407,6 +1397,8 @@ export const PerpsProScene: React.FC<{
     infoTabsNaturalAnchor - PERPS_PRO_MARKET_BAR_HEIGHT,
     0,
   );
+  const settledInfoTab =
+    info.activeInfoTab == null ? null : committedInfoTab ?? info.activeInfoTab;
   const displayedInfoTab = requestedInfoTab ?? previewInfoTab ?? settledInfoTab;
   // Both native pagers can select or reattach a page before a conditionally
   // prepared FlatList is ready. Keep all three list refs stable so preparePages
@@ -1557,22 +1549,31 @@ export const PerpsProScene: React.FC<{
       positionsCount={info.allPositionsCount}
     />
   ) : null;
-  const tradeOverlayMotionStyle = {
-    transform: [{ translateY: tradeTranslateY }],
-  };
-  const headerOverlayMotionStyle = {
-    opacity: headerCollapse.headerOpacity,
-    transform: [{ translateY: headerCollapse.headerTranslateY }],
-  };
-  const regionAlertMotionStyle = {
-    transform: [{ translateY: headerCollapse.marketTranslateY }],
-  };
-  const marketOverlayMotionStyle = {
-    transform: [{ translateY: marketTranslateY }],
-  };
-  const infoTabsOverlayMotionStyle = {
-    transform: [{ translateY: infoTabsTranslateY }],
-  };
+  const SceneOverlayView =
+    Platform.OS === 'android' ? Reanimated.View : Animated.View;
+  const tradeOverlayMotionStyle =
+    Platform.OS === 'android'
+      ? androidScenePresentation.tradeAnimatedStyle
+      : { transform: [{ translateY: tradeTranslateY }] };
+  const headerOverlayMotionStyle =
+    Platform.OS === 'android'
+      ? androidScenePresentation.headerAnimatedStyle
+      : {
+          opacity: headerCollapse.headerOpacity,
+          transform: [{ translateY: headerCollapse.headerTranslateY }],
+        };
+  const regionAlertMotionStyle =
+    Platform.OS === 'android'
+      ? androidScenePresentation.regionAlertAnimatedStyle
+      : { transform: [{ translateY: headerCollapse.marketTranslateY }] };
+  const marketOverlayMotionStyle =
+    Platform.OS === 'android'
+      ? androidScenePresentation.marketAnimatedStyle
+      : { transform: [{ translateY: marketTranslateY }] };
+  const infoTabsOverlayMotionStyle =
+    Platform.OS === 'android'
+      ? androidScenePresentation.infoTabsAnimatedStyle
+      : { transform: [{ translateY: infoTabsTranslateY }] };
 
   const renderInfoControlsOverlay = useCallback(
     (tab: PerpsProInfoTab) => {
@@ -1616,12 +1617,16 @@ export const PerpsProScene: React.FC<{
           },
     [rowsByTab],
   );
+  const androidInfoTabsTranslateY = androidScenePresentation.infoTabsTranslateY;
   const infoStickyHeaderContext = useMemo<PerpsProInfoStickyHeaderContextValue>(
-    () => ({
-      platform: Platform.OS === 'android' ? 'android' : 'ios',
-      tabsTop: infoTabsTranslateY,
-    }),
-    [infoTabsTranslateY],
+    () =>
+      Platform.OS === 'android'
+        ? {
+            platform: 'android',
+            tabsTop: androidInfoTabsTranslateY,
+          }
+        : { platform: 'ios', tabsTop: infoTabsTranslateY },
+    [androidInfoTabsTranslateY, infoTabsTranslateY],
   );
 
   return (
@@ -1642,15 +1647,12 @@ export const PerpsProScene: React.FC<{
                 indicatorPosition={infoTabIndicatorPosition}
                 nativeVerticalScrollEnabled={Platform.OS !== 'android'}
                 offscreenPageLimit={infoPagerOffscreenPageLimit}
-                onActivateOffset={
-                  androidPageScroll
-                    ? undefined
-                    : headerCollapse.syncScrollOffset
-                }
+                onActivateOffset={headerCollapse.syncScrollOffset}
                 onActiveScroll={
-                  androidPageScroll ? undefined : headerCollapse.onScroll
+                  Platform.OS === 'android'
+                    ? undefined
+                    : headerCollapse.onScroll
                 }
-                pageScrollEvents={androidPageScroll?.onScroll}
                 onLayout={updateScrollViewportHeight}
                 onPageMetrics={onInfoPageMetrics}
                 onPageDragStart={beginInfoPageDrag}
@@ -1673,21 +1675,21 @@ export const PerpsProScene: React.FC<{
               />
             </PerpsProInfoStickyHeaderContext.Provider>
           ) : null}
-          <Animated.View
+          <SceneOverlayView
             style={[styles.tradeOverlay, tradeOverlayMotionStyle]}
             testID="perps-pro-trade-overlay">
             {tradeOverlayContent}
-          </Animated.View>
-          <Animated.View
+          </SceneOverlayView>
+          <SceneOverlayView
             style={[styles.headerClip, headerOverlayMotionStyle]}
             testID="perps-pro-header-overlay">
             <PerpsProHeader
               isModeSwitching={isModeSwitching}
               onSwitchToSimple={onSwitchToSimple}
             />
-          </Animated.View>
+          </SceneOverlayView>
           {marketWarning ? (
-            <Animated.View
+            <SceneOverlayView
               style={[
                 styles.regionAlertOverlay,
                 restrictedSurfaceCoverageStyle,
@@ -1708,19 +1710,19 @@ export const PerpsProScene: React.FC<{
                   {marketBarContent}
                 </View>
               ) : null}
-            </Animated.View>
+            </SceneOverlayView>
           ) : null}
           {positionedOverlaysReady ? (
             <>
               {!showWarningAlert ? (
-                <Animated.View
+                <SceneOverlayView
                   style={[styles.marketOverlay, marketOverlayMotionStyle]}
                   testID="perps-pro-market-overlay">
                   {marketBarContent}
-                </Animated.View>
+                </SceneOverlayView>
               ) : null}
               {settledInfoTab && displayedInfoTab ? (
-                <Animated.View
+                <SceneOverlayView
                   style={[styles.infoTabsOverlay, infoTabsOverlayMotionStyle]}
                   testID="perps-pro-info-tabs-overlay">
                   {Platform.OS === 'android' ? (
@@ -1733,7 +1735,7 @@ export const PerpsProScene: React.FC<{
                       {infoTabsContent}
                     </PerpsProOverlayScrollBridge>
                   )}
-                </Animated.View>
+                </SceneOverlayView>
               ) : null}
             </>
           ) : null}

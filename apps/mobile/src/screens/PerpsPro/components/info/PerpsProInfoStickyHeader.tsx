@@ -8,12 +8,23 @@ import React, {
   type PropsWithChildren,
 } from 'react';
 import { Animated, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import Reanimated, {
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
+
 import { PERPS_PRO_INFO_TABS_HEIGHT } from './perpsProInfoTabsSticky';
 
-export type PerpsProInfoStickyHeaderContextValue = {
-  platform: 'ios' | 'android';
-  tabsTop: Animated.AnimatedInterpolation<number | string>;
-};
+/**
+ * Where the tabs overlay is drawn. iOS moves it with native-driven Animated
+ * scroll values; Android derives it on the UI runtime.
+ */
+export type PerpsProInfoStickyHeaderContextValue =
+  | { platform: 'ios'; tabsTop: Animated.Animated }
+  | {
+      platform: 'android';
+      tabsTop: SharedValue<number>;
+    };
 
 export const PerpsProInfoStickyHeaderContext =
   createContext<PerpsProInfoStickyHeaderContextValue | null>(null);
@@ -53,6 +64,26 @@ const IosStickyHeader: React.FC<
   );
 };
 
+const AndroidControlsOverlay: React.FC<
+  PropsWithChildren<{
+    backgroundColor: string;
+    tabsTop: SharedValue<number>;
+  }>
+> = ({ backgroundColor, children, tabsTop }) => {
+  const overlayStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: tabsTop.value }],
+  }));
+  return (
+    <Reanimated.View
+      collapsable={false}
+      pointerEvents="box-none"
+      testID="perps-pro-info-controls-overlay"
+      style={[styles.controlsOverlay, { backgroundColor }, overlayStyle]}>
+      {children}
+    </Reanimated.View>
+  );
+};
+
 /**
  * A sibling of the Android list, inside its pager page. Sharing the tabs'
  * translation keeps their edges together without counter-scrolling a native
@@ -63,16 +94,11 @@ export const PerpsProInfoControlsOverlay: React.FC<
 > = ({ backgroundColor, children }) => {
   const context = useContext(PerpsProInfoStickyHeaderContext);
   return context?.platform === 'android' ? (
-    <Animated.View
-      collapsable={false}
-      pointerEvents="box-none"
-      testID="perps-pro-info-controls-overlay"
-      style={[
-        styles.controlsOverlay,
-        { backgroundColor, transform: [{ translateY: context.tabsTop }] },
-      ]}>
+    <AndroidControlsOverlay
+      backgroundColor={backgroundColor}
+      tabsTop={context.tabsTop}>
       {children}
-    </Animated.View>
+    </AndroidControlsOverlay>
   ) : null;
 };
 
