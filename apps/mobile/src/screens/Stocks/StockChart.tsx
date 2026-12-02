@@ -46,6 +46,26 @@ type Props = {
   domain?: [number, number];
   inspectionKey?: string;
 };
+const FIRST_POINT_HIT_WIDTH = 6;
+const EDGE_TRANSITION_END = FIRST_POINT_HIT_WIDTH * 3;
+
+function inspectionX(x: number, coords: { x: number }[]) {
+  if (
+    coords.length < 2 ||
+    x >= EDGE_TRANSITION_END ||
+    coords[coords.length - 1].x < EDGE_TRANSITION_END
+  )
+    return x;
+
+  const midpoint = (coords[0].x + coords[1].x) / 2;
+  if (midpoint >= FIRST_POINT_HIT_WIDTH) return x;
+  if (x <= FIRST_POINT_HIT_WIDTH) return coords[0].x;
+  // Give the first point room while keeping every subsequent point reachable.
+  const progress =
+    (x - FIRST_POINT_HIT_WIDTH) / (EDGE_TRANSITION_END - FIRST_POINT_HIT_WIDTH);
+  return midpoint + progress * (EDGE_TRANSITION_END - midpoint);
+}
+
 export const StockChart = memo(function StockChart({
   points,
   reference,
@@ -218,9 +238,9 @@ export const StockChart = memo(function StockChart({
         inspecting.current = true;
         setInspecting(true);
       }
-      if (inspecting.current) setCursor(nearest(x));
+      if (inspecting.current) setCursor(nearest(inspectionX(x, coords)));
     },
-    [inspectionKey, nearest, setInspecting],
+    [inspectionKey, nearest, coords, setInspecting],
   );
   const inspectionGesture = useMemo(() => {
     if (mini) return null;

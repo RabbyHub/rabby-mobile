@@ -135,7 +135,7 @@ const touch = (x = 10, y = 20) => ({
 });
 // Native recognition/competition needs device coverage. Drive its callbacks
 // here to protect inspection, lifecycle cleanup and tooltip placement.
-const hold = () => act(() => gesture().handlers.onStart!(touch()));
+const hold = (x = 10) => act(() => gesture().handlers.onStart!(touch(x)));
 const move = (x: number, y?: number) =>
   act(() => gesture().handlers.onUpdate!(touch(x, y)));
 const release = () => act(() => gesture().handlers.onFinalize!(touch(), true));
@@ -226,6 +226,29 @@ it('keeps the measured tooltip centered or against the plot edge as its width ch
     maxWidth: narrowWidth,
     transform: [{ translateX: 0 }],
   });
+});
+
+it('lets a drag reach each of the first three points in a dense year chart', () => {
+  const firstPrices = ['315.12', '316.02', '320.62'];
+  const year = Array.from({ length: 251 }, (_, i) => {
+    const displayPrice = firstPrices[i] ?? '310.00';
+    return {
+      time: 1764599400 + i * 86400,
+      price: Number(displayPrice),
+      displayPrice,
+      x: i / 250,
+    };
+  });
+  setup({ points: year, range: '1y', live: false });
+  hold(5);
+  const tooltip = within(screen.getByTestId('stock-chart-tooltip'));
+  expect(tooltip.getByText('$315.12')).toBeTruthy();
+  move(6.5);
+  expect(tooltip.getByText('$316.02')).toBeTruthy();
+  move(7.25);
+  expect(tooltip.getByText('$320.62')).toBeTruthy();
+  move(-3);
+  expect(tooltip.getByText('$315.12')).toBeTruthy();
 });
 
 it.each(['en-US', 'zh-CN'])(
