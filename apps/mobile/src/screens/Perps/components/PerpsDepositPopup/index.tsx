@@ -106,7 +106,8 @@ import { usePerpsProKeyboardInput } from '@/screens/PerpsPro/components/common/u
 export type { PerpBridgeHistory } from '@/hooks/perps/funding/types';
 
 const EMPTY_TXS: Tx[] = [];
-const DEPOSIT_SNAP_POINTS = [448];
+// Leave room for both the bridge estimate and a two-line gas warning.
+const DEPOSIT_SNAP_POINTS = [488];
 type DepositBuild = {
   txs: Tx[];
   quote?: PerpBridgeQuote;
@@ -1345,7 +1346,7 @@ const getStyle = createGetStyles2024(ctx => {
       flexDirection: 'column',
     },
     gasRow: {
-      marginTop: 8,
+      marginTop: 16,
     },
     formItemLabelRow: {
       display: 'flex',
