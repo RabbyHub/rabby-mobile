@@ -303,7 +303,7 @@ export function LowValueTokenSelector({
           <FlatList
             ref={listRef}
             style={styles.tokenListScroll}
-            scrollsToTop={SCROLL_TO_TOP_POLICY['convertDust.home']}
+            scrollsToTop={SCROLL_TO_TOP_POLICY['convertDust.home'].statusBar}
             data={tokens}
             keyExtractor={getTokenKey}
             renderItem={renderTokenItem}
