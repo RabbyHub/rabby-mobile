@@ -17,8 +17,9 @@ import type { HomeFeatureItem } from './useHomeFeatureMenu';
 type HomeFeatureCardProps = {
   item: HomeFeatureItem;
   /**
-   * Edit mode is on: the card stops opening its feature and shows the dashed
-   * outline and the move arrow.
+   * Edit mode is on: a tap on the card moves it to the other floor instead of
+   * opening its feature, and the card shows the dashed outline and the move
+   * arrow.
    */
   editing: boolean;
   /** Which way the arrow points: down leaves Home, up goes back to it. */
@@ -31,6 +32,7 @@ type HomeFeatureCardProps = {
    * (`released`), or it moved on and the press was called off.
    */
   onLongPressEnd: (released: boolean) => void;
+  /** A tap while editing: the card goes to the other floor. */
   onMove: () => void;
 };
 
@@ -58,9 +60,9 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
     <FastTouchable
       style={styles.card}
       testID={`home-feature-card-${item.key}`}
-      disabled={editing}
+      longPressDisabled={editing}
       longPressScale={HOME_FEATURE_LIFT_SCALE}
-      onPress={handlePress}
+      onPress={editing ? onMove : handlePress}
       onLongPress={onLongPress}
       onLongPressEnd={onLongPressEnd}>
       <View style={styles.badgeWrapper}>
@@ -92,17 +94,18 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
       {editing ? (
         <>
           <View pointerEvents="none" style={styles.dashedOutline} />
-          <FastTouchable
-            style={styles.moveButton}
-            testID={`home-feature-move-${item.key}`}
-            onPress={onMove}>
+          {/* Shows which way a tap sends the card; the whole card takes it. */}
+          <View
+            pointerEvents="none"
+            style={styles.moveArrow}
+            testID={`home-feature-move-${item.key}`}>
             <RcIconMoveDownCC
               width={20}
               height={20}
               color={colors2024['brand-default']}
               style={moveDirection === 'up' ? styles.moveIconUp : undefined}
             />
-          </FastTouchable>
+          </View>
         </>
       ) : null}
     </FastTouchable>
@@ -176,18 +179,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderStyle: 'dashed',
     borderColor: colors2024['brand-default-light'],
   },
-  // The arrow is 20pt; the touch target around it is a full corner of the
-  // card so it is easy to hit without widening the artwork.
-  moveButton: {
+  moveArrow: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 48,
-    height: 52,
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    paddingRight: 10,
-    paddingBottom: 15,
+    right: 10,
+    bottom: 15,
   },
   moveIconUp: {
     transform: [{ rotate: '180deg' }],
