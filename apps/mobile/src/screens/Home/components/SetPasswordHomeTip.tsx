@@ -2,13 +2,13 @@ import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import RcIconSetPasswordLockCC from '@/assets2024/icons/home/IconSetPasswordLockCC.svg';
+import RcIconSetPasswordArrowCC from '@/assets2024/icons/home/IconSetPasswordArrowCC.svg';
 import { Text } from '@/components/Typography';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
-const ICON_SIZE = 18;
+const ARROW_SIZE = 26;
 
 export function SetPasswordHomeTip({ onPress }: { onPress: () => void }) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
@@ -21,11 +21,6 @@ export function SetPasswordHomeTip({ onPress }: { onPress: () => void }) {
         activeOpacity={0.7}
         accessibilityRole="button"
         onPress={onPress}>
-        <RcIconSetPasswordLockCC
-          color={colors2024['neutral-foot']}
-          width={ICON_SIZE}
-          height={ICON_SIZE}
-        />
         <View style={styles.content}>
           <Text style={styles.title} numberOfLines={1}>
             {t('page.home.setPasswordGuide.title')}
@@ -34,6 +29,11 @@ export function SetPasswordHomeTip({ onPress }: { onPress: () => void }) {
             {t('page.home.setPasswordGuide.desc')}
           </Text>
         </View>
+        <RcIconSetPasswordArrowCC
+          color={colors2024['neutral-body']}
+          width={ARROW_SIZE}
+          height={ARROW_SIZE}
+        />
       </TouchableOpacity>
     </View>
   );
@@ -45,8 +45,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   tip: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 2,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
     padding: 12,
     borderRadius: 12,
     borderCurve: 'continuous',
