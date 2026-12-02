@@ -1365,7 +1365,9 @@ const PerpsProInfoPagerInner = <Row,>(
                   // The tab lists share one screen; the policy keeps the iOS
                   // status-bar gesture off here (QA 1487) instead of letting
                   // only the active list opt in.
-                  scrollsToTop={SCROLL_TO_TOP_POLICY['perps.pro.info']}
+                  scrollsToTop={
+                    SCROLL_TO_TOP_POLICY['perps.pro.info'].statusBar
+                  }
                   showsVerticalScrollIndicator={false}
                   style={styles.list}
                   testID={
