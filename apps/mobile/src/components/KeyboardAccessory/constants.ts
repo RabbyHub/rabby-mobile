@@ -1,0 +1,1 @@
+export const KEYBOARD_ACCESSORY_BAR_HEIGHT = 48;
