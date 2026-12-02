@@ -160,26 +160,70 @@ it('splits an overnight segment at local midnight and leaves uncovered portions 
   }
 });
 
-it('keeps other notices in server order during a holiday and rounds the remaining minutes up', () => {
-  const notice: Notice = {
-    type: 'holiday',
+it('keeps the active holiday in priority order and uses the calendar if its notice is missing', () => {
+  const now = date('2026-11-26T12:00:00Z');
+  const day = {
+    type: 'holiday' as const,
     name: 'Thanksgiving',
-    event_date: '2026-11-26',
+    date: '2026-11-26',
+    start_at: now - 3600,
+    end_at: now + 3600,
+    reopen_at: friday,
+  };
+  const holiday = {
+    type: day.type,
+    name: day.name,
+    event_date: day.date,
     event_at: null,
+    reopen_at: friday,
+    dst_shift: null,
+  };
+  const current = {
+    ...regular,
+    session: 'closed' as const,
+    session_start_at: day.start_at,
+    session_end_at: day.end_at,
+    closed_reason: { type: day.type, name: day.name },
+  };
+  const dst: Notice = { ...holiday, type: 'dst', reopen_at: null };
+  expect(visibleNotices(current, [holiday, dst], [day], now, day.date)).toEqual(
+    [holiday, dst],
+  );
+  expect(visibleNotices(current, [dst], [day], now, day.date)).toEqual([
+    holiday,
+    dst,
+  ]);
+  expect(
+    visibleNotices(
+      current,
+      [{ ...holiday, reopen_at: null }],
+      [day],
+      now,
+      day.date,
+    ),
+  ).toEqual([holiday]);
+});
+
+it('only shows early closes and circuit breakers on the exchange event date', () => {
+  const base: Notice = {
+    type: 'early_close',
+    name: null,
+    event_date: '2026-11-27',
+    event_at: friday,
     reopen_at: null,
     dst_shift: null,
   };
-  const other: Notice = { ...notice, type: 'early_close' };
+  const notices: Notice[] = [
+    { ...base, type: 'circuit_breaker' },
+    base,
+    { ...base, type: 'other' },
+  ];
+  expect(visibleNotices(regular, notices, [], friday, base.event_date)).toEqual(
+    notices,
+  );
   expect(
-    visibleNotices(
-      {
-        ...regular,
-        session: 'closed',
-        closed_reason: { type: 'holiday', name: 'Thanksgiving' },
-      },
-      [notice, other],
-    ),
-  ).toEqual([other]);
+    visibleNotices(regular, notices, [], friday + 86400, '2026-11-28'),
+  ).toEqual(notices.slice(2));
   expect(countdown(regular, regular.session_end_at - 3601)).toEqual({
     hours: 1,
     minutes: 1,

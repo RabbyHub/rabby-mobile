@@ -6,6 +6,7 @@ import React, {
   useState,
 } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import { getTimeZone } from 'react-native-localize';
@@ -13,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import NoticeIcon from '@/assets2024/icons/stocks/notice-calendar.svg';
 import {
+  type CalendarNotice,
   buildLocalWeek,
   coversLocalWeek,
   countdown,
@@ -21,7 +23,7 @@ import {
 } from './marketCalendar';
 import { SessionIcon, sessionColor, StockText } from './visual';
 import { useStockSessionsResource } from './useStockSessionsResource';
-import type { Market, Notice, Session } from './types';
+import type { Market, Session } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
 
 const sessionOrder: Session[] = [
@@ -91,22 +93,34 @@ export function MarketSessionsSheet({
           .slice(0, 4) ?? [],
     };
   }, [days]);
-  const { time, weekday, date, exchangeDate, localDay } = useMemo(() => {
-    const format = (opts: Intl.DateTimeFormatOptions, locale = i18n.language) =>
-      new Intl.DateTimeFormat(locale, { timeZone: zone, ...opts });
-    return {
-      time: format({ hour: '2-digit', minute: '2-digit', hour12: false }),
-      weekday: format({ weekday: 'short' }),
-      date: format({ month: 'short', day: 'numeric', weekday: 'short' }),
-      exchangeDate: format({
-        month: 'short',
-        day: 'numeric',
-        weekday: 'short',
-        timeZone: 'UTC',
-      }),
-      localDay: format({ year: 'numeric', month: '2-digit', day: '2-digit' }),
-    };
-  }, [i18n.language, zone]);
+  const { time, weekday, date, exchangeDate, exchangeDay, localDay } =
+    useMemo(() => {
+      const format = (
+        opts: Intl.DateTimeFormatOptions,
+        locale = i18n.language,
+      ) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...opts });
+      return {
+        time: format({ hour: '2-digit', minute: '2-digit', hour12: false }),
+        weekday: format({ weekday: 'short' }),
+        date: format({ month: 'short', day: 'numeric', weekday: 'short' }),
+        exchangeDate: format({
+          month: 'short',
+          day: 'numeric',
+          weekday: 'short',
+          timeZone: 'UTC',
+        }),
+        exchangeDay: format(
+          {
+            timeZone: 'America/New_York',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          },
+          'sv-SE',
+        ),
+        localDay: format({ year: 'numeric', month: '2-digit', day: '2-digit' }),
+      };
+    }, [i18n.language, zone]);
   const [drag, setDrag] = useState<{ index: number; ratio: number } | null>(
     null,
   );
@@ -196,11 +210,10 @@ export function MarketSessionsSheet({
   const until = countdown(current, now);
   const when = (sec: number) =>
     weekday.format(sec * 1000) + ' ' + time.format(sec * 1000);
-  const reopen = current.next_regular_open_at;
   const summary =
     status === 'closed'
-      ? holiday && reopen != null
-        ? t('page.stocks.opensAt', { time: when(reopen) })
+      ? holiday
+        ? null
         : t('page.stocks.closedText')
       : until
       ? t(
@@ -223,22 +236,23 @@ export function MarketSessionsSheet({
     time.format(current.session_end_at * 1000) +
     ' · ' +
     utcOffset(now);
-  function noticeText(n: Notice) {
-    const exchangeDay = Date.parse(n.event_date + 'T12:00:00Z');
+  function noticeText(n: CalendarNotice) {
+    const exchangeLabel = n.event_date
+      ? exchangeDate.format(Date.parse(n.event_date + 'T12:00:00Z'))
+      : '';
     const event = n.event_at;
-    let label =
-      event == null
-        ? exchangeDate.format(exchangeDay)
-        : localDay.format(event * 1000) === localDay.format(now * 1000)
-        ? t('page.stocks.today')
-        : date.format(event * 1000);
-    if (
-      event != null &&
-      date.format(event * 1000) !== exchangeDate.format(exchangeDay)
-    ) {
-      label = exchangeDate.format(exchangeDay) + ' (US) · ' + label;
+    let label = exchangeLabel;
+    if (event != null && n.type !== 'dst') {
+      const localDate = date.format(event * 1000);
+      label =
+        localDay.format(event * 1000) === localDay.format(now * 1000)
+          ? t('page.stocks.today')
+          : localDate;
+      if (exchangeLabel && localDate !== exchangeLabel)
+        label = exchangeLabel + ' (US) · ' + label;
     }
     let text = n.name ?? t('page.stocks.' + n.type);
+    if (n.type === 'circuit_breaker') text = t('page.stocks.circuit_breaker');
     if (n.type === 'early_close')
       text =
         t('page.stocks.early_close') +
@@ -248,14 +262,13 @@ export function MarketSessionsSheet({
         'page.stocks.' +
           (n.dst_shift === 'earlier' ? 'dstEarlier' : 'dstLater'),
       );
-    return (
-      label +
-      ' · ' +
-      text +
-      (n.reopen_at != null
-        ? ', ' + t('page.stocks.reopens', { time: when(n.reopen_at) })
-        : '')
-    );
+    const message = label ? label + ' · ' + text : text;
+    if (n.type === 'dst' || n.reopen_at == null) return message;
+    const reopenZone = utcOffset(n.reopen_at);
+    const reopenTime =
+      when(n.reopen_at) +
+      (reopenZone === utcOffset(now) ? '' : ' ' + reopenZone);
+    return message + ', ' + t('page.stocks.reopens', { time: reopenTime });
   }
   return (
     <View style={{ paddingHorizontal: 16, gap: 12 }}>
@@ -270,26 +283,28 @@ export function MarketSessionsSheet({
               flexWrap: 'wrap',
             }}>
             <StockText size={20} height={24} weight="bold">
-              {holiday
-                ? current.closed_reason?.name ?? t('page.stocks.holiday')
-                : t('page.stocks.' + status)}
+              {t('page.stocks.' + status)}
             </StockText>
             <StockText
               size={13}
               height={16}
               weight="medium"
               color={c['neutral-body']}>
-              {holiday
-                ? t('page.stocks.allDay')
-                : status === 'closed'
-                ? ''
-                : bounds}
+              {holiday ? utcOffset(now) : status === 'closed' ? '' : bounds}
             </StockText>
           </View>
-          <StockText color={c['neutral-secondary']}>{summary}</StockText>
+          {summary && (
+            <StockText color={c['neutral-secondary']}>{summary}</StockText>
+          )}
         </View>
       </View>
-      {visibleNotices(current, notices).map(n => (
+      {visibleNotices(
+        current,
+        notices,
+        data.special_days,
+        now,
+        exchangeDay.format(now * 1000),
+      ).map(n => (
         <View
           key={[n.type, n.name, n.event_date, n.event_at].join('/')}
           style={{
@@ -443,14 +458,18 @@ export function MarketSessionsSheet({
                 }}>
                 {time.format(currentPoint * 1000)}
               </StockText>
-              <View
-                style={{
-                  flex: 1,
-                  borderLeftWidth: 1,
-                  borderStyle: 'dotted',
-                  borderColor: c['neutral-info'],
-                }}
-              />
+              <View style={{ flex: 1, width: 1 }}>
+                <Svg width="100%" height="100%">
+                  <Line
+                    x1={0.5}
+                    x2={0.5}
+                    y2="100%"
+                    stroke={c['neutral-info']}
+                    strokeWidth={1}
+                    strokeDasharray="0.5 2"
+                  />
+                </Svg>
+              </View>
             </View>
           )}
         </View>

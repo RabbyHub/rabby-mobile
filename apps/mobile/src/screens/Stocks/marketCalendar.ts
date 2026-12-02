@@ -89,14 +89,70 @@ export function countdown(market: MarketState, now: number) {
   const minutes = Math.max(0, Math.ceil((until - now) / 60));
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
-export function visibleNotices(market: MarketState, notices: Notice[]) {
-  return notices.filter(
+export type CalendarNotice = Omit<Notice, 'event_date'> & {
+  event_date: string | null;
+};
+
+export function visibleNotices(
+  market: MarketState,
+  notices: Notice[],
+  specialDays: Sessions['special_days'],
+  now: number,
+  exchangeToday: string,
+): CalendarNotice[] {
+  // Holiday and DST lead times are scheduled by the API. Early closes and
+  // trading halts belong only to the exchange date named in the notice.
+  const visible = notices.filter(
     n =>
-      !(
-        market.session === 'closed' &&
-        market.closed_reason?.type === 'holiday' &&
-        n.type === 'holiday' &&
-        n.name === market.closed_reason.name
-      ),
+      (n.type !== 'early_close' && n.type !== 'circuit_breaker') ||
+      n.event_date === exchangeToday,
   );
+  if (
+    market.session !== 'closed' ||
+    market.closed_reason?.type !== 'holiday' ||
+    now < market.session_start_at ||
+    now >= market.session_end_at
+  )
+    return visible;
+
+  const reason = market.closed_reason;
+  const holiday = specialDays.find(
+    day =>
+      day.type === 'holiday' &&
+      day.start_at <= now &&
+      day.end_at != null &&
+      now < day.end_at,
+  );
+  const currentNotice = visible.find(
+    n =>
+      n.type === 'holiday' &&
+      (holiday ? n.event_date === holiday.date : n.name === reason.name),
+  );
+  const reopen = holiday?.reopen_at ?? market.next_regular_open_at;
+  if (currentNotice) {
+    if (currentNotice.reopen_at != null || reopen == null) return visible;
+    return visible.map(n =>
+      n === currentNotice ? { ...n, reopen_at: reopen } : n,
+    );
+  }
+  // Sessions may identify the active holiday even with an empty notices array.
+  // Insert in API priority order and keep unrelated notices in their order.
+  const fallback: CalendarNotice = {
+    type: 'holiday',
+    name: holiday?.name ?? reason.name,
+    event_date: holiday?.date ?? null,
+    event_at: null,
+    reopen_at: reopen,
+    dst_shift: null,
+  };
+  const afterHoliday = visible.findIndex(
+    n => n.type === 'dst' || n.type === 'other',
+  );
+  const result: CalendarNotice[] = [...visible];
+  result.splice(
+    afterHoliday === -1 ? result.length : afterHoliday,
+    0,
+    fallback,
+  );
+  return result;
 }

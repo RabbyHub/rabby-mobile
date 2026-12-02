@@ -233,6 +233,70 @@ it('renders the cached sheet immediately but keeps the missing-week guard and is
   expect(resource.getSnapshot().data).toBe(data);
 });
 
+it('keeps the timezone in the holiday header and renders each notice with its own copy', async () => {
+  const strings = require('@/assets/locales/en/messages.json').page.stocks;
+  jest
+    .spyOn(jest.requireMock('react-i18next'), 'useTranslation')
+    .mockReturnValue({
+      i18n: { language: 'en' },
+      t: (key: string, params?: { time: string }) =>
+        strings[key.replace('page.stocks.', '')]?.replace(
+          '{{time}}',
+          params?.time ?? '',
+        ) ?? key,
+    });
+  openApiStore.host = 'https://sessions-notices.test.invalid';
+  const data = calendar();
+  const now = data.server_time;
+  const reopen = Date.parse('2026-11-27T14:30:00Z') / 1000;
+  const holiday = {
+    type: 'holiday' as const,
+    name: 'Thanksgiving',
+    event_date: '2026-11-26',
+    event_at: null,
+    reopen_at: reopen,
+    dst_shift: null,
+  };
+  const today = {
+    ...holiday,
+    event_date: '2026-11-25',
+    event_at: now,
+    name: null,
+  };
+  data.current = {
+    ...data.current,
+    closed_reason: { type: 'holiday', name: holiday.name },
+    next_regular_open_at: reopen,
+  };
+  data.notices = [
+    { ...today, type: 'circuit_breaker' },
+    { ...today, type: 'early_close' },
+    holiday,
+    { ...today, type: 'dst', dst_shift: 'later', reopen_at: null },
+    { ...today, type: 'other', name: 'Market event' },
+  ];
+  jest.mocked(openapi.request.get).mockResolvedValue({ data });
+  await getStockSessionsResource().load('warmup');
+  const sheet = render(<MarketSessionsSheet active={false} />, { wrapper });
+  expect(sheet.getByText(/^UTC[+−]/)).toBeTruthy();
+  expect(sheet.queryByText('Market closed all day')).toBeNull();
+  expect(
+    sheet.getByText(/Nov 26.*Thanksgiving, reopens Fri 14:30/),
+  ).toBeTruthy();
+  expect(
+    sheet.getByText('Today · Circuit breaker triggered, reopens Fri 14:30'),
+  ).toBeTruthy();
+  expect(
+    sheet.getByText('Today · Early close 12:00, reopens Fri 14:30'),
+  ).toBeTruthy();
+  expect(
+    sheet.getByText(/Nov 25.*U.S. DST ends · opens 1h later$/),
+  ).toBeTruthy();
+  expect(
+    sheet.getByText('Today · Market event, reopens Fri 14:30'),
+  ).toBeTruthy();
+});
+
 it.each([true, false])(
   'keeps the weekly axis fixed during inspection and releases scrolling (overnight: %s)',
   async includeOvernight => {
