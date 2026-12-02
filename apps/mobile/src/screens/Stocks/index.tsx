@@ -161,7 +161,8 @@ export default function StocksScreen() {
         <StockList
           data={list.data}
           session={session}
-          active={active && !selection && !hours}
+          active={active}
+          sheetOpen={!!selection || hours}
           book={book}
           onOpen={open}
         />
