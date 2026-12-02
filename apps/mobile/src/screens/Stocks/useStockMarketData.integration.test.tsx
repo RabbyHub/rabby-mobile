@@ -16,12 +16,20 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('loads the selected share class and range and removes the primary contract on GOOG', async () => {
+it('keeps the selected share class chart and prefers its own contract over the primary one', async () => {
+  let siblingPair: Stock['perps'] = null;
   const company: Stock = {
     symbol: 'GOOGL',
     name: 'Alphabet',
+    display_name: 'Alphabet Class A',
     class_name: 'Class A',
-    siblings: [{ symbol: 'GOOG', class_name: 'Class C' }],
+    siblings: [
+      {
+        symbol: 'GOOG',
+        class_name: 'Class C',
+        display_name: 'Alphabet Class C',
+      },
+    ],
     tags: [],
     perps: { pair_id: 'xyz:GOOGL', pair_name: 'GOOGL', max_leverage: 20 },
     price: '274.83',
@@ -55,8 +63,12 @@ it('loads the selected share class and range and removes the primary contract on
           ? {
               ...company,
               symbol,
+              display_name:
+                symbol === 'GOOG'
+                  ? 'Alphabet Inc. Class C'
+                  : company.display_name,
               description: lang === 'zh-CN' ? '公司简介' : 'Company profile',
-              perps: symbol === 'GOOG' ? null : company.perps,
+              perps: symbol === 'GOOG' ? siblingPair : company.perps,
               server_time: 10,
             }
           : {
@@ -78,10 +90,13 @@ it('loads the selected share class and range and removes the primary contract on
         'closed',
         lang,
       ),
-    { initialProps: { symbol: 'GOOGL', range: '1d' as Range, lang: 'en-US' } },
+    {
+      initialProps: { symbol: 'GOOGL', range: '1d' as Range, lang: 'en-US' },
+    },
   );
   await act(async () => {});
   expect(result.current.pair?.pair_id).toBe('xyz:GOOGL');
+  expect(result.current.name).toBe('Alphabet Class A');
   expect(result.current.detail.data?.description).toBe('Company profile');
   await act(async () =>
     rerender({ symbol: 'GOOGL', range: '1d', lang: 'zh-CN' }),
@@ -91,6 +106,7 @@ it('loads the selected share class and range and removes the primary contract on
     rerender({ symbol: 'GOOG', range: '1w', lang: 'zh-CN' }),
   );
   expect(result.current.pair).toBeUndefined();
+  expect(result.current.name).toBe('Alphabet Class C');
   expect(result.current.detail.data).toBeUndefined();
   await act(async () => resolveSibling());
   expect(http).toHaveBeenCalledWith('/v1/stock/kline', {
@@ -101,8 +117,18 @@ it('loads the selected share class and range and removes the primary contract on
     'GOOGL',
     'GOOG',
   ]);
-  expect(result.current.pair).toBeNull();
+  expect(result.current.name).toBe('Alphabet Inc. Class C');
+  expect(result.current.pair).toEqual(company.perps);
   expect(result.current.points[0].displayPrice).toBe('272.28');
+  siblingPair = {
+    pair_id: 'xyz:GOOG',
+    pair_name: 'GOOG/USDC',
+    max_leverage: 10,
+  };
+  await act(async () =>
+    rerender({ symbol: 'GOOG', range: '1w', lang: 'en-US' }),
+  );
+  expect(result.current.pair).toEqual(siblingPair);
   unmount();
 });
 

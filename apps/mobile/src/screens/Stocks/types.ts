@@ -58,11 +58,14 @@ export type Contract = {
   pair_name: string;
   max_leverage: number;
 };
-type Company = {
+type ShareClass = {
   symbol: string;
-  name: string;
+  display_name?: string | null;
   class_name: string | null;
-  siblings: { symbol: string; class_name: string | null }[];
+};
+type Company = ShareClass & {
+  name: string;
+  siblings: ShareClass[];
   tags: string[];
   perps: Contract | null;
 };

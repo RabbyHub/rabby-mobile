@@ -64,15 +64,20 @@ export function useStockDetail(
         : [],
     [line.data, quote, session],
   );
-  const codes = [
-    { symbol: company.symbol, class_name: company.class_name },
-    ...company.siblings,
-  ];
-  const name = detail.data?.name ?? company.name;
-  const pair = detail.data
-    ? detail.data.perps
-    : symbol === company.symbol
-    ? company.perps
-    : undefined;
+  const codes = [company, ...company.siblings];
+  const selectedClass = codes.find(code => code.symbol === symbol);
+  const name =
+    detail.data?.display_name ||
+    selectedClass?.display_name ||
+    detail.data?.name ||
+    company.name;
+  // A sibling can link to the company's primary contract once its own detail
+  // confirms it has none. Its stock quote and chart still use the selected symbol.
+  const pair =
+    symbol === company.symbol
+      ? detail.data
+        ? detail.data.perps
+        : company.perps
+      : detail.data && (detail.data.perps ?? company.perps);
   return { detail, line, points, codes, name, pair };
 }
