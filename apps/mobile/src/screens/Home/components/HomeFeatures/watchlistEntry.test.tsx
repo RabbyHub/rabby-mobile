@@ -66,11 +66,12 @@ it.each(['home', 'more'] as const)(
   'opens Watchlist from the %s floor',
   place => {
     mockNavigate.mockClear();
-    const empty = getEmptyHomeFeatureChoices();
-    const choices =
-      place === 'home'
-        ? empty
-        : moveHomeFeature(empty, MultiHomeFeatTitle.Watchlist, 'more');
+    // Wherever the card starts, put it on the floor under test.
+    const choices = moveHomeFeature(
+      getEmptyHomeFeatureChoices(),
+      MultiHomeFeatTitle.Watchlist,
+      place,
+    );
     const { result } = renderHook(() => ({
       items: useHomeFeatureItems(),
       onPress: useHomeFeaturePress(),
@@ -87,7 +88,6 @@ it.each(['home', 'more'] as const)(
       <HomeFeatureCard
         item={item}
         editing={false}
-        movable
         moveDirection={place === 'home' ? 'down' : 'up'}
         onPress={result.current.onPress}
         onLongPress={jest.fn()}

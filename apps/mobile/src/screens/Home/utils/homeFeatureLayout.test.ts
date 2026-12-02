@@ -9,7 +9,6 @@ import {
   getHomeFeatureEditSession,
   getHomeFeatureLayout,
   getHomeFeatureLeaveOffset,
-  isHomeFeatureMovable,
   isSameHomeFeatureChoices,
   moveHomeFeature,
   moveHomeFeatureInSession,
@@ -34,87 +33,107 @@ const {
   Stocks,
 } = MultiHomeFeatTitle;
 
-const PINNED = [Swap, Bridge, Send, Receive, Perps, Lending, Stocks];
+const DEFAULT_HOME = [
+  Swap,
+  Bridge,
+  Send,
+  Receive,
+  Perps,
+  History,
+  Stocks,
+  Approvals,
+  ConvertDust,
+  MemeCoin,
+];
+const DEFAULT_MORE = [Lending, Watchlist, GasAccount, Points];
 
 describe('getHomeFeatureLayout', () => {
-  it('starts with Gas deposit and Approvals on the second floor', () => {
+  it('starts with Lending, Watchlist, Gas deposit and Rabby Points on the second floor', () => {
     expect(getHomeFeatureLayout(getEmptyHomeFeatureChoices())).toEqual({
-      home: [...PINNED, History, Watchlist, Points, ConvertDust, MemeCoin],
-      more: [GasAccount, Approvals],
+      home: [
+        Swap,
+        Bridge,
+        Send,
+        Receive,
+        Perps,
+        History,
+        Stocks,
+        Approvals,
+        ConvertDust,
+        MemeCoin,
+      ],
+      more: [Lending, Watchlist, GasAccount, Points],
     });
   });
 
-  it('keeps the Home grid order: Lending and Stocks after Perps, Memecoin last', () => {
-    expect(getHomeFeatureLayout(getEmptyHomeFeatureChoices()).home).toEqual([
+  it('lists the cards that start on Home first, then the others', () => {
+    expect(HOME_FEATURES).toEqual([...DEFAULT_HOME, ...DEFAULT_MORE]);
+  });
+
+  it('takes a card the user sent away off Home', () => {
+    const layout = getHomeFeatureLayout({ home: [], more: [History] });
+
+    expect(layout.home).toEqual([
       Swap,
       Bridge,
       Send,
       Receive,
       Perps,
-      Lending,
       Stocks,
-      History,
-      Watchlist,
-      Points,
+      Approvals,
       ConvertDust,
       MemeCoin,
     ]);
-  });
-
-  it('takes a card the user sent away off Home', () => {
-    const layout = getHomeFeatureLayout({ home: [], more: [Watchlist] });
-
-    expect(layout.home).toEqual([
-      ...PINNED,
-      History,
-      Points,
-      ConvertDust,
-      MemeCoin,
-    ]);
-    expect(layout.more).toEqual([GasAccount, Watchlist, Approvals]);
+    expect(layout.more).toEqual([History, ...DEFAULT_MORE]);
   });
 
   it('puts a card the user chose on Home', () => {
-    const layout = getHomeFeatureLayout({ home: [Approvals], more: [] });
+    const layout = getHomeFeatureLayout({ home: [Watchlist], more: [] });
 
-    expect(layout.home).toEqual([
-      ...PINNED,
-      History,
-      Watchlist,
-      Approvals,
-      Points,
-      ConvertDust,
-      MemeCoin,
-    ]);
-    expect(layout.more).toEqual([GasAccount]);
+    expect(layout.home).toEqual([...DEFAULT_HOME, Watchlist]);
+    expect(layout.more).toEqual([Lending, GasAccount, Points]);
   });
 
   it('shows each floor in the order of the full list, whatever the order of the choices', () => {
     const layout = getHomeFeatureLayout({
-      home: [Approvals, GasAccount],
-      more: [MemeCoin, History, Watchlist],
+      home: [Points, Lending],
+      more: [MemeCoin, Swap, History],
     });
 
     expect(layout.home).toEqual([
-      ...PINNED,
-      GasAccount,
+      Bridge,
+      Send,
+      Receive,
+      Perps,
+      Stocks,
       Approvals,
-      Points,
       ConvertDust,
+      Lending,
+      Points,
     ]);
-    expect(layout.more).toEqual([History, Watchlist, MemeCoin]);
+    expect(layout.more).toEqual([
+      Swap,
+      History,
+      MemeCoin,
+      Watchlist,
+      GasAccount,
+    ]);
   });
 
-  it("keeps a pinned card on Home against the user's choice", () => {
-    // Stocks was a movable card in an earlier build of this branch, so a
-    // stored choice for it can exist.
-    const layout = getHomeFeatureLayout({
-      home: [],
-      more: [Swap, Lending, Stocks],
-    });
+  it('lets any card be sent away, the first ones included', () => {
+    const layout = getHomeFeatureLayout({ home: [], more: [Swap, Perps] });
 
-    expect(layout.home.slice(0, PINNED.length)).toEqual(PINNED);
-    expect(layout.more).toEqual([GasAccount, Approvals]);
+    expect(layout.home).toEqual([
+      Bridge,
+      Send,
+      Receive,
+      History,
+      Stocks,
+      Approvals,
+      ConvertDust,
+      MemeCoin,
+    ]);
+    expect(layout.more).toEqual([Swap, Perps, ...DEFAULT_MORE]);
   });
 
   it('counts a card chosen for both floors as on Home', () => {
@@ -127,16 +146,15 @@ describe('getHomeFeatureLayout', () => {
     expect(layout.more).not.toContain(Watchlist);
   });
 
-  it('can empty either floor of movable cards', () => {
-    expect(
-      getHomeFeatureLayout({ home: [GasAccount, Approvals], more: [] }).more,
-    ).toEqual([]);
-    expect(
-      getHomeFeatureLayout({
-        home: [],
-        more: [History, Watchlist, Points, ConvertDust, MemeCoin],
-      }).home,
-    ).toEqual(PINNED);
+  it('can empty either floor', () => {
+    expect(getHomeFeatureLayout({ home: DEFAULT_MORE, more: [] })).toEqual({
+      home: [...HOME_FEATURES],
+      more: [],
+    });
+    expect(getHomeFeatureLayout({ home: [], more: DEFAULT_HOME })).toEqual({
+      home: [],
+      more: [...HOME_FEATURES],
+    });
   });
 
   it('always accounts for every card exactly once', () => {
@@ -151,21 +169,6 @@ describe('getHomeFeatureLayout', () => {
   });
 });
 
-describe('isHomeFeatureMovable', () => {
-  it('keeps pinned and movable cards apart', () => {
-    for (const key of PINNED) {
-      expect(isHomeFeatureMovable(key)).toBe(false);
-    }
-    for (const key of HOME_FEATURES.filter(item => !PINNED.includes(item))) {
-      expect(isHomeFeatureMovable(key)).toBe(true);
-    }
-  });
-
-  it('does not let a card outside the list move', () => {
-    expect(isHomeFeatureMovable(MultiHomeFeatTitle.Dapps)).toBe(false);
-  });
-});
-
 describe('moveHomeFeature', () => {
   it("records the move as the user's choice", () => {
     const moved = moveHomeFeature(
@@ -176,9 +179,8 @@ describe('moveHomeFeature', () => {
 
     expect(moved).toEqual({ home: [], more: [History] });
     expect(getHomeFeatureLayout(moved).more).toEqual([
-      GasAccount,
       History,
-      Approvals,
+      ...DEFAULT_MORE,
     ]);
   });
 
@@ -197,23 +199,27 @@ describe('moveHomeFeature', () => {
   it('brings a card that starts on the second floor to Home', () => {
     const moved = moveHomeFeature(
       getEmptyHomeFeatureChoices(),
-      Approvals,
+      Watchlist,
       'home',
     );
 
-    expect(moved).toEqual({ home: [Approvals], more: [] });
-    expect(getHomeFeatureLayout(moved).more).toEqual([GasAccount]);
+    expect(moved).toEqual({ home: [Watchlist], more: [] });
+    expect(getHomeFeatureLayout(moved).more).toEqual([
+      Lending,
+      GasAccount,
+      Points,
+    ]);
   });
 
   it('keeps the choices in the order of the full list', () => {
     let choices = getEmptyHomeFeatureChoices();
     choices = moveHomeFeature(choices, MemeCoin, 'more');
     choices = moveHomeFeature(choices, History, 'more');
-    choices = moveHomeFeature(choices, Approvals, 'home');
-    choices = moveHomeFeature(choices, GasAccount, 'home');
+    choices = moveHomeFeature(choices, Points, 'home');
+    choices = moveHomeFeature(choices, Lending, 'home');
 
     expect(choices).toEqual({
-      home: [GasAccount, Approvals],
+      home: [Lending, Points],
       more: [History, MemeCoin],
     });
   });
@@ -221,8 +227,10 @@ describe('moveHomeFeature', () => {
   it('returns the same choices when there is nothing to move', () => {
     const choices = getEmptyHomeFeatureChoices();
 
-    // A pinned card never moves.
-    expect(moveHomeFeature(choices, Swap, 'more')).toBe(choices);
+    // Not a feature card.
+    expect(moveHomeFeature(choices, MultiHomeFeatTitle.Dapps, 'more')).toBe(
+      choices,
+    );
     // Already on the target floor.
     expect(moveHomeFeature(choices, History, 'home')).toBe(choices);
     expect(moveHomeFeature(choices, GasAccount, 'more')).toBe(choices);
@@ -232,7 +240,7 @@ describe('moveHomeFeature', () => {
     const choices = { home: [Approvals], more: [History] };
     const snapshot = JSON.parse(JSON.stringify(choices));
 
-    moveHomeFeature(choices, Watchlist, 'more');
+    moveHomeFeature(choices, Swap, 'more');
     moveHomeFeature(choices, History, 'home');
 
     expect(choices).toEqual(snapshot);
@@ -241,7 +249,7 @@ describe('moveHomeFeature', () => {
 
 describe('normalizeHomeFeatureChoices', () => {
   it('keeps valid stored choices as they are', () => {
-    const stored = { home: [GasAccount, Approvals], more: [History, MemeCoin] };
+    const stored = { home: [Approvals, GasAccount], more: [History, MemeCoin] };
 
     expect(normalizeHomeFeatureChoices(stored)).toEqual(stored);
   });
@@ -261,7 +269,7 @@ describe('normalizeHomeFeatureChoices', () => {
         home: [Approvals, 'Removed Feature', GasAccount, Approvals],
         more: [MemeCoin, History, MemeCoin],
       }),
-    ).toEqual({ home: [GasAccount, Approvals], more: [History, MemeCoin] });
+    ).toEqual({ home: [Approvals, GasAccount], more: [History, MemeCoin] });
   });
 
   it('keeps a card stored on both sides as a choice for Home', () => {
@@ -274,21 +282,25 @@ describe('normalizeHomeFeatureChoices', () => {
   });
 
   it('leaves a card without a stored choice to the default', () => {
-    // As if Points, Convert Dust, Memecoin and Approvals shipped after these
-    // choices were saved: they show where they start.
+    // As if the other cards shipped after these choices were saved: they
+    // show where they start.
     const layout = getHomeFeatureLayout(
       normalizeHomeFeatureChoices({ home: [GasAccount], more: [History] }),
     );
 
     expect(layout.home).toEqual([
-      ...PINNED,
-      GasAccount,
-      Watchlist,
-      Points,
+      Swap,
+      Bridge,
+      Send,
+      Receive,
+      Perps,
+      Stocks,
+      Approvals,
       ConvertDust,
       MemeCoin,
+      GasAccount,
     ]);
-    expect(layout.more).toEqual([History, Approvals]);
+    expect(layout.more).toEqual([History, Lending, Watchlist, Points]);
   });
 });
 
@@ -409,8 +421,8 @@ describe('edit session', () => {
     expect(confirmHomeFeatureEditing(idle)).toBe(idle);
     expect(cancelHomeFeatureEditing(idle)).toBe(idle);
     expect(startHomeFeatureEditing(session)).toBe(session);
-    // Pinned, and already on that floor.
-    expect(moveHomeFeatureInSession(session, Swap, 'more')).toBe(session);
+    // Already on that floor.
+    expect(moveHomeFeatureInSession(session, Watchlist, 'more')).toBe(session);
     expect(moveHomeFeatureInSession(session, GasAccount, 'home')).toBe(session);
   });
 });
@@ -448,7 +460,7 @@ describe('getHomeFeatureEditFloorSwitch', () => {
     ).toBe('home');
   });
 
-  it("goes up to More Features once the Home's last movable card is sent away", () => {
+  it("goes up to More Features once the Home's last card is sent away", () => {
     expect(
       getHomeFeatureEditFloorSwitch(editing, {
         ...editing,
@@ -457,7 +469,7 @@ describe('getHomeFeatureEditFloorSwitch', () => {
     ).toBe('more');
   });
 
-  it('goes up to More Features when editing starts on a Home with nothing to move', () => {
+  it('goes up to More Features when editing starts on a Home without a card', () => {
     expect(
       getHomeFeatureEditFloorSwitch(
         { ...idle, hasHomeCards: false },

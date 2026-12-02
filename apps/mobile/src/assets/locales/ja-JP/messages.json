@@ -895,7 +895,8 @@
       },
       "swipeUp": {
         "more": "上にスワイプしてその他の機能を表示",
-        "editMore": "上にスワイプしてその他の機能を編集"
+        "editMore": "上にスワイプしてその他の機能を編集",
+        "viewMore": "上にスワイプしてその他の機能を見る"
       },
       "moreFeatures": {
         "title": "その他の機能",
@@ -905,7 +906,7 @@
       "featureEdit": {
         "removeHint": "{{arrow}} をタップして機能をホームから外す",
         "addHint": "{{arrow}} をタップして機能をホームに追加",
-        "notMovable": "この機能はホームから外せません"
+        "homeEmpty": "ホームにはまだ機能がありません"
       },
       "DappDrawer": {
         "favorite": "お気に入り",

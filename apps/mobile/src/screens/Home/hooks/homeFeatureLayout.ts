@@ -7,7 +7,6 @@ import {
   getEmptyHomeFeatureChoices,
   getHomeFeatureEditSession,
   getHomeFeatureLayout,
-  isHomeFeatureMovable,
   isSameHomeFeatureChoices,
   moveHomeFeatureInSession,
   normalizeHomeFeatureChoices,
@@ -65,7 +64,7 @@ function selectLayout(session: HomeFeatureEditSession) {
   return layout;
 }
 
-/** Every card of one floor, pinned ones included, in display order. */
+/** Every card of one floor, in display order. */
 export function useHomeFeatures(place: HomeFeaturePlace) {
   return homeFeatureStore(state => selectLayout(state)[place]);
 }
@@ -74,11 +73,9 @@ export function useHasMoreHomeFeatures() {
   return homeFeatureStore(state => selectLayout(state).more.length > 0);
 }
 
-/** Whether the Home still has a card that can be sent to "More Features". */
-export function useHasMovableFeaturesOnHome() {
-  return homeFeatureStore(state =>
-    selectLayout(state).home.some(isHomeFeatureMovable),
-  );
+/** Whether the Home has a card. */
+export function useHasHomeFeatures() {
+  return homeFeatureStore(state => selectLayout(state).home.length > 0);
 }
 
 export function useIsHomeFeatureEditing() {

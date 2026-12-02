@@ -1001,7 +1001,8 @@
       },
       "swipeUp": {
         "more": "Daha fazla özelliği keşfetmek için yukarı kaydırın",
-        "editMore": "Daha fazla özelliği düzenlemek için yukarı kaydırın"
+        "editMore": "Daha fazla özelliği düzenlemek için yukarı kaydırın",
+        "viewMore": "Daha fazla özelliği görmek için yukarı kaydırın"
       },
       "moreFeatures": {
         "title": "Daha Fazla Özellik",
@@ -1011,7 +1012,7 @@
       "featureEdit": {
         "removeHint": "Bir özelliği ana sayfadan kaldırmak için {{arrow}} simgesine dokunun",
         "addHint": "Bir özelliği ana sayfaya eklemek için {{arrow}} simgesine dokunun",
-        "notMovable": "Bu özellik ana sayfadan kaldırılamaz"
+        "homeEmpty": "Ana sayfada henüz özellik yok"
       },
       "DappDrawer": {
         "search": "Arama",

@@ -772,7 +772,8 @@
       },
       "swipeUp": {
         "more": "위로 스와이프하여 더 많은 기능 탐색하기",
-        "editMore": "위로 스와이프하여 더 많은 기능 편집하기"
+        "editMore": "위로 스와이프하여 더 많은 기능 편집하기",
+        "viewMore": "위로 스와이프하여 더 많은 기능 보기"
       },
       "moreFeatures": {
         "title": "더 많은 기능",
@@ -782,7 +783,7 @@
       "featureEdit": {
         "removeHint": "{{arrow}} 탭하여 홈에서 기능 제거",
         "addHint": "{{arrow}} 탭하여 홈에 기능 추가",
-        "notMovable": "이 기능은 홈에서 제거할 수 없습니다"
+        "homeEmpty": "홈에 아직 기능이 없습니다"
       },
       "DappDrawer": {
         "search": "검색",

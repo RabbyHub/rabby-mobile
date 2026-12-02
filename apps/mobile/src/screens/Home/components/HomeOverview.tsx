@@ -82,6 +82,11 @@ import {
 import { HomeFeatureEditFooter } from './HomeFeatures/HomeFeatureEditFooter';
 import { HomeFeatureGrid } from './HomeFeatures/HomeFeatureGrid';
 import {
+  HomeFeaturesEmpty,
+  useIsHomeEmptyAtRest,
+} from './HomeFeatures/HomeFeaturesEmpty';
+import {
+  useHasHomeFeatures,
   useHasMoreHomeFeatures,
   useIsHomeFeatureEditing,
 } from '../hooks/homeFeatureLayout';
@@ -247,7 +252,7 @@ const HOLD_AT_END_MAX_FRAMES = 60;
  * above the second floor's tab bar, so it fades out over this last stretch.
  */
 const EDITING_SWIPE_UP_HINT_FADE_PERCENT = 20;
-/** The list scrolling by itself, to the cards that can be edited. */
+/** The list scrolling by itself while the cards are edited. */
 const AUTO_SCROLL_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
 /**
  * The floors going up by themselves advance once per display frame: at
@@ -405,11 +410,10 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     },
   );
 
-  // The list scrolling by itself. The feature grid asks for a point of it to
-  // be brought up under the header (its first movable card, when editing
-  // starts from a pinned one) or clear of the edit footer, and the edit
-  // footer asks for the second floor, which starts with the list going to
-  // its end.
+  // The list scrolling by itself. The feature grid asks for the card that
+  // was picked to be lifted clear of the edit footer, the swipe-up hint asks
+  // for the list's end when it comes back, and the edit footer asks for the
+  // second floor, which starts with the list going to its end.
   //
   // It is scrolled from here, frame by frame. The native animated scroll has
   // a speed of its own, too quick for a move the user did not make.
@@ -1319,6 +1323,8 @@ function HomeSwipeUpHint() {
   });
   const { t } = useTranslation();
   const isEditing = useIsHomeFeatureEditing();
+  const hasHomeFeatures = useHasHomeFeatures();
+  const isHomeEmptyAtRest = useIsHomeEmptyAtRest();
   const hasMoreFeatures = useHasMoreHomeFeatures();
   const { safeHeaderTop, safeOffBottom } = useSafeSizes();
   const scrollY = useCurrentTabScrollY();
@@ -1409,11 +1415,15 @@ function HomeSwipeUpHint() {
     <>
       {/* Takes the room the cards leave on the screen, which puts the hint at
           the bottom. Editing keeps the hint right under the cards: the second
-          floor follows it there. Without a hint there is no gap to keep. */}
+          floor follows it there. A Home that rests without a card has none
+          to keep it under, and the hint stays at the bottom, over the edit
+          footer. Without a hint there is no gap to keep. */}
       {isEditing && !isShown ? null : (
         <View
           style={
-            isEditing ? styles.swipeUpHintGap : styles.swipeUpHintGrowingGap
+            isEditing && !isHomeEmptyAtRest
+              ? styles.swipeUpHintGap
+              : styles.swipeUpHintGrowingGap
           }
         />
       )}
@@ -1434,9 +1444,12 @@ function HomeSwipeUpHint() {
           ]}>
           <RcIconDoubleArrowCC color={colors2024['neutral-secondary']} />
           <Text style={styles.swipeUpHintText}>
+            {/* A Home without a card says where the features are. */}
             {isEditing
               ? t('page.home.swipeUp.editMore')
-              : t('page.home.swipeUp.more')}
+              : hasHomeFeatures
+              ? t('page.home.swipeUp.more')
+              : t('page.home.swipeUp.viewMore')}
           </Text>
         </View>
       </Animated.View>
@@ -1638,6 +1651,9 @@ export const HomeOverview = React.memo(() => {
 
                 <HomeCenterArea />
               </HomeFeatureEditTouchLock>
+              {/* Before the grid, which has no height without a card: its
+                  place in this view then follows the header alone. */}
+              <HomeFeaturesEmpty />
               <View style={styles.grid}>
                 <HomeFeatureGrid place="home" />
                 <HomeSwipeUpHint />

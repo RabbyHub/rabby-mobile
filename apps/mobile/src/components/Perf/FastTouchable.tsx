@@ -19,7 +19,6 @@ export const FastTouchable = ({
   children = null,
   activeOpacity = 0.2,
   disabled = false,
-  longPressDisabled = false,
   longPressScale,
   testID,
   onPress: prop_onPress,
@@ -30,8 +29,6 @@ export const FastTouchable = ({
   activeOpacity?: number;
   /** Ignore touches without unmounting the gesture, e.g. while editing. */
   disabled?: boolean;
-  /** Keep the long press from firing while a tap still goes through. */
-  longPressDisabled?: boolean;
   /**
    * Lifts the view when a long press fires: it grows to this scale and stays
    * there until the finger is up, like an icon picked up on the iOS home
@@ -89,11 +86,7 @@ export const FastTouchable = ({
   const gesture = prop_onLongPress
     ? Gesture.Exclusive(
         Gesture.LongPress()
-          .minDuration(
-            disabled || longPressDisabled
-              ? LONG_PRESS_NEVER
-              : LONG_PRESS_MIN_DURATION,
-          )
+          .minDuration(disabled ? LONG_PRESS_NEVER : LONG_PRESS_MIN_DURATION)
           .onStart(() => {
             // The tap that dimmed the view only ends with the touch, so the
             // press feedback is taken back here: what was held is in full

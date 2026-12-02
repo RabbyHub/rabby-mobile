@@ -964,7 +964,8 @@
       },
       "swipeUp": {
         "more": "Desliza hacia arriba para explorar más funciones",
-        "editMore": "Desliza hacia arriba para editar más funciones"
+        "editMore": "Desliza hacia arriba para editar más funciones",
+        "viewMore": "Desliza hacia arriba para ver más funciones"
       },
       "moreFeatures": {
         "title": "Más funciones",
@@ -974,7 +975,7 @@
       "featureEdit": {
         "removeHint": "Toca {{arrow}} para quitar una función de Inicio",
         "addHint": "Toca {{arrow}} para añadir una función a Inicio",
-        "notMovable": "Esta función no se puede quitar de Inicio"
+        "homeEmpty": "Aún no hay funciones en Inicio"
       },
       "DappDrawer": {
         "favorite": "Favorito",

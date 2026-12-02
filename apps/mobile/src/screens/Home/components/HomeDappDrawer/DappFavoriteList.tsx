@@ -228,8 +228,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 126,
   },
   emptyText: {
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-secondary'],

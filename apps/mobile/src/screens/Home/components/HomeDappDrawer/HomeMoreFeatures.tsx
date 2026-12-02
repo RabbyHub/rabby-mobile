@@ -16,8 +16,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 
-import RcImgMoreFeaturesEmpty from '@/assets2024/icons/home/more-features-empty.svg';
-import RcImgMoreFeaturesEmptyDark from '@/assets2024/icons/home/more-features-empty-dark.svg';
 import RcIconDoubleArrowCC from '@/assets2024/icons/common/double-arrow-cc.svg';
 import { Text } from '@/components/Typography';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
@@ -37,6 +35,7 @@ import {
   HOME_FEATURE_AUTO_MOVE_DURATION,
   HOME_FEATURE_EDIT_FOOTER_HEIGHT,
 } from '../HomeFeatures/constants';
+import { HomeFeatureEmptyState } from '../HomeFeatures/HomeFeatureEmptyState';
 import { HomeFeatureGrid } from '../HomeFeatures/HomeFeatureGrid';
 import { DRAWER_MORE_CONTENT_GAP, DRAWER_TOP_BAR_HEIGHT } from './constants';
 
@@ -67,7 +66,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   scrollableStatus,
   isActive,
 }: HomeMoreFeaturesProps) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
   const isEditing = useIsHomeFeatureEditing();
@@ -175,17 +174,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
           ) : (
             <Animated.View
               style={[styles.empty, emptyPositionStyle, emptyStyle]}>
-              {/* The same box as the favorites and history empty states, and
-                  like them one drawing per theme: the light one has white
-                  sheets, which glare on the dark background. */}
-              {isLight ? (
-                <RcImgMoreFeaturesEmpty width={163} height={126} />
-              ) : (
-                <RcImgMoreFeaturesEmptyDark width={163} height={126} />
-              )}
-              <Text style={styles.emptyText}>
-                {t('page.home.moreFeatures.empty')}
-              </Text>
+              <HomeFeatureEmptyState text={t('page.home.moreFeatures.empty')} />
             </Animated.View>
           )}
         </Animated.ScrollView>
@@ -214,21 +203,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     position: 'absolute',
     left: 0,
     right: 0,
-    alignItems: 'center',
-    gap: 4,
     transform: [{ translateY: '-50%' }],
   },
   // Room for the edit footer pinned over the bottom of this page.
   editingContent: {
     paddingBottom: HOME_FEATURE_EDIT_FOOTER_HEIGHT,
-  },
-  emptyText: {
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '400',
-    fontSize: 16,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: colors2024['neutral-secondary'],
   },
   swipeDownHint: {
     marginTop: 20,

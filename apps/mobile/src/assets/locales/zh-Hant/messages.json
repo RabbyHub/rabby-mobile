@@ -910,7 +910,8 @@
       },
       "swipeUp": {
         "more": "上滑探索更多功能",
-        "editMore": "上滑編輯更多功能"
+        "editMore": "上滑編輯更多功能",
+        "viewMore": "上滑查看更多功能"
       },
       "moreFeatures": {
         "title": "更多功能",
@@ -920,7 +921,7 @@
       "featureEdit": {
         "removeHint": "點擊 {{arrow}} 將功能從首頁移出",
         "addHint": "點擊 {{arrow}} 將功能移動至首頁",
-        "notMovable": "該模組不可移動"
+        "homeEmpty": "首頁暫無功能"
       },
       "DappDrawer": {
         "emptyAndroid": "尚未將 DApp 加入收藏",

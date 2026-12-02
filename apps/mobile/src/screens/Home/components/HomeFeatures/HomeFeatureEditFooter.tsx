@@ -29,8 +29,8 @@ import { triggerImpact } from '@/utils/common';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
   homeFeatureLayoutApi,
+  useHasHomeFeatures,
   useHasMoreHomeFeatures,
-  useHasMovableFeaturesOnHome,
   useIsHomeFeatureEditing,
 } from '../../hooks/homeFeatureLayout';
 import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
@@ -137,7 +137,7 @@ function HomeFeatureEditFooterContent({
 
   // Editing goes on where there is a card to edit, and the floors follow it
   // there by themselves (`getHomeFeatureEditFloorSwitch`).
-  const hasHomeCards = useHasMovableFeaturesOnHome();
+  const hasHomeCards = useHasHomeFeatures();
   const hasMoreCards = useHasMoreHomeFeatures();
   const editStateRef = useRef<HomeFeatureEditState>({
     editing: false,
