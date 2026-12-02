@@ -84,13 +84,27 @@ export function useIsHomeFeatureEditing() {
 
 export const homeFeatureLayoutApi = {
   /**
-   * Move a card to the other floor. Returns false when the card stays where
-   * it is: its session ended unconfirmed while it was on its way.
+   * The edit session a card's move belongs to. Read it when the move is
+   * asked for and hand it to `move`, which may run after the session is
+   * over.
    */
-  move(key: MultiHomeFeatTitle, to: HomeFeaturePlace) {
+  getEditSessionId() {
+    return homeFeatureStore.getState().sessionId;
+  },
+  /**
+   * Move a card to the other floor, for the session the move was asked in;
+   * by default the one that is on now, for a move made at once. Returns
+   * false when the card stays where it is: its session ended unconfirmed
+   * while it was on its way.
+   */
+  move(
+    key: MultiHomeFeatTitle,
+    to: HomeFeaturePlace,
+    sessionId = homeFeatureStore.getState().sessionId,
+  ) {
     const before = homeFeatureStore.getState().shown;
     homeFeatureStore.setState(state =>
-      moveHomeFeatureInSession(state, key, to),
+      moveHomeFeatureInSession(state, key, to, sessionId),
     );
     return homeFeatureStore.getState().shown !== before;
   },
