@@ -1035,8 +1035,7 @@
       },
       "featureEdit": {
         "removeHint": "Tippen Sie auf {{arrow}}, um eine Funktion von der Startseite zu entfernen",
-        "addHint": "Tippen Sie auf {{arrow}}, um eine Funktion zur Startseite hinzuzufügen",
-        "notMovable": "Diese Funktion kann nicht von der Startseite entfernt werden"
+        "addHint": "Tippen Sie auf {{arrow}}, um eine Funktion zur Startseite hinzuzufügen"
       },
       "DappDrawer": {
         "favorite": "Favorit",

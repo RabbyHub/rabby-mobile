@@ -842,8 +842,7 @@
       },
       "featureEdit": {
         "removeHint": "Touchez {{arrow}} pour retirer une fonctionnalité de l'accueil",
-        "addHint": "Touchez {{arrow}} pour ajouter une fonctionnalité à l'accueil",
-        "notMovable": "Cette fonctionnalité ne peut pas être retirée de l'accueil"
+        "addHint": "Touchez {{arrow}} pour ajouter une fonctionnalité à l'accueil"
       },
       "DappDrawer": {
         "favorite": "Favori",

@@ -879,8 +879,7 @@
       },
       "featureEdit": {
         "removeHint": "點擊 {{arrow}} 將功能從首頁移出",
-        "addHint": "點擊 {{arrow}} 將功能移動至首頁",
-        "notMovable": "該模組不可移動"
+        "addHint": "點擊 {{arrow}} 將功能移動至首頁"
       },
       "DappDrawer": {
         "emptyAndroid": "尚未將 DApp 加入收藏",

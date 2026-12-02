@@ -6,7 +6,7 @@ import { MultiHomeFeatTitle } from '@/constant/newStyle';
  */
 export type HomeFeaturePlace = 'home' | 'more';
 
-/** Every card of each floor, pinned ones included, in display order. */
+/** Every card of each floor, in display order. */
 export type HomeFeatureLayout = Record<HomeFeaturePlace, MultiHomeFeatTitle[]>;
 
 /**
@@ -19,7 +19,7 @@ export type HomeFeatureChoices = Record<HomeFeaturePlace, MultiHomeFeatTitle[]>;
 
 /**
  * Every feature card, in display order. Each floor shows its own cards in
- * this order: Lending follows Perps and Memecoin closes the grid.
+ * this order, and the user can move any of them to the other floor.
  */
 export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Swap,
@@ -27,44 +27,33 @@ export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Send,
   MultiHomeFeatTitle.Receive,
   MultiHomeFeatTitle.Perps,
-  MultiHomeFeatTitle.Lending,
-  MultiHomeFeatTitle.GasAccount,
   MultiHomeFeatTitle.History,
-  MultiHomeFeatTitle.Market,
   MultiHomeFeatTitle.Approvals,
-  MultiHomeFeatTitle.Points,
   MultiHomeFeatTitle.ConvertDust,
   MultiHomeFeatTitle.MemeCoin,
+  MultiHomeFeatTitle.Lending,
+  MultiHomeFeatTitle.Market,
+  MultiHomeFeatTitle.GasAccount,
+  MultiHomeFeatTitle.Points,
 ];
 
-/** Always on Home and never editable, whatever the user chose. */
-const PINNED_FEATURES = new Set<MultiHomeFeatTitle>([
+/**
+ * On Home until the user sends them to More Features. The other cards start
+ * on More Features.
+ */
+const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
   MultiHomeFeatTitle.Swap,
   MultiHomeFeatTitle.Bridge,
   MultiHomeFeatTitle.Send,
   MultiHomeFeatTitle.Receive,
   MultiHomeFeatTitle.Perps,
-  MultiHomeFeatTitle.Lending,
-]);
-
-/**
- * On Home until the user sends them to More Features. A card that is neither
- * here nor pinned starts on More Features.
- */
-const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
   MultiHomeFeatTitle.History,
-  MultiHomeFeatTitle.Market,
-  MultiHomeFeatTitle.Points,
+  MultiHomeFeatTitle.Approvals,
   MultiHomeFeatTitle.ConvertDust,
   MultiHomeFeatTitle.MemeCoin,
 ]);
 
 const KNOWN_FEATURES = new Set<MultiHomeFeatTitle>(HOME_FEATURES);
-
-/** Whether the user can move the card between the two floors. */
-export function isHomeFeatureMovable(key: MultiHomeFeatTitle) {
-  return KNOWN_FEATURES.has(key) && !PINNED_FEATURES.has(key);
-}
 
 /** Nothing chosen yet: every card is where it starts. */
 export function getEmptyHomeFeatureChoices(): HomeFeatureChoices {
@@ -72,15 +61,15 @@ export function getEmptyHomeFeatureChoices(): HomeFeatureChoices {
 }
 
 /**
- * Where every card shows. A card is on Home when it is pinned, when the user
- * put it there, or when it starts there and the user did not send it away:
+ * Where every card shows. A card is on Home when the user put it there, or
+ * when it starts there and the user did not send it away:
  *
- *   home = pinned | (default home - chosen more) | chosen home
+ *   home = (default home - chosen more) | chosen home
  *   more = every card - home
  *
- * So pinned outranks the user's choices, and those outrank the defaults. A
- * default changed by a later release reaches every card the user never
- * moved.
+ * So the user's choices outrank the defaults, and either floor can end up
+ * without a card. A default changed by a later release reaches every card
+ * the user never moved.
  */
 export function getHomeFeatureLayout(
   choices: HomeFeatureChoices,
@@ -91,7 +80,6 @@ export function getHomeFeatureLayout(
 
   for (const key of HOME_FEATURES) {
     const onHome =
-      PINNED_FEATURES.has(key) ||
       chosenHome.has(key) ||
       (DEFAULT_HOME_FEATURES.has(key) && !chosenMore.has(key));
     layout[onHome ? 'home' : 'more'].push(key);
@@ -113,8 +101,7 @@ function pickKnownKeys(input: unknown, taken?: Set<MultiHomeFeatTitle>) {
 /**
  * Make stored choices safe to use: keys this release does not know and
  * duplicates are dropped, and a card stored on both sides counts as put on
- * Home. A choice for a pinned card is kept; it has no effect while the card
- * is pinned.
+ * Home.
  */
 export function normalizeHomeFeatureChoices(
   input: unknown,
@@ -154,7 +141,7 @@ export function moveHomeFeature(
   to: HomeFeaturePlace,
 ): HomeFeatureChoices {
   if (
-    !isHomeFeatureMovable(key) ||
+    !KNOWN_FEATURES.has(key) ||
     getHomeFeatureLayout(choices)[to].includes(key)
   ) {
     return choices;
@@ -259,7 +246,7 @@ export function moveHomeFeatureInSession(
 /** What decides where the cards are being edited. */
 export type HomeFeatureEditState = {
   editing: boolean;
-  /** The Home has a card that can be sent to "More Features". */
+  /** The Home has a card. */
   hasHomeCards: boolean;
   /** "More Features" has a card. */
   hasMoreCards: boolean;
@@ -267,10 +254,10 @@ export type HomeFeatureEditState = {
 
 /**
  * The floor editing has to go on at by itself after a change, or null to
- * stay. Editing follows the cards that can be edited:
+ * stay. Editing follows the cards:
  * - the last card of "More Features" was sent to the Home: the Home;
- * - the Home's last movable card was sent away, or editing starts on a Home
- *   that has none: "More Features".
+ * - the Home's last card was sent away, or editing starts on a Home that has
+ *   none: "More Features".
  * Only those moments count, not a floor that has been empty all along.
  */
 export function getHomeFeatureEditFloorSwitch(

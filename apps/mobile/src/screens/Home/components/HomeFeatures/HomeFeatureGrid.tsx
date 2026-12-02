@@ -30,7 +30,6 @@ import {
 } from '../../hooks/homeFeatureLayout';
 import {
   getHomeFeatureLeaveOffset,
-  isHomeFeatureMovable,
   type HomeFeaturePlace,
 } from '../../utils/homeFeatureLayout';
 import {
@@ -44,7 +43,7 @@ import {
   type HomeFeatureItem,
 } from './useHomeFeatureMenu';
 
-const { firstFloorRevealY, firstFloorClearY } = homeDrawerAnimateMutable;
+const { firstFloorClearY } = homeDrawerAnimateMutable;
 
 const COLUMNS = 2;
 /**
@@ -209,7 +208,6 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
       <HomeFeatureCard
         item={item}
         editing={editing}
-        movable={isHomeFeatureMovable(item.key)}
         moveDirection={place === 'home' ? 'down' : 'up'}
         onPress={onPress}
         onLongPress={onLongPress}
@@ -285,11 +283,6 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
     height: animatedHeight.value,
   }));
 
-  // The slot of the first card that can be edited, or -1 without one.
-  const firstMovableIndex = useMemo(
-    () => items.findIndex(item => isHomeFeatureMovable(item.key)),
-    [items],
-  );
   // A long press comes in two steps. When it fires, the card is lifted and
   // that is felt. Edit mode itself, with its outlines and its footer, only
   // shows once the press is over and the card is let down.
@@ -312,40 +305,22 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
         return;
       }
 
-      if (isHomeFeatureMovable(key)) {
-        // The edit footer comes up over the bottom of the screen, and the
-        // card that was picked may be under it: lift it clear.
-        const index = items.findIndex(item => item.key === key);
-        if (index < 0) {
-          return;
-        }
-        const cardBottom = getSlotY(index) + HOME_FEATURE_CARD_HEIGHT;
-        runOnUI(() => {
-          'worklet';
-          const gridFrame = measure(gridRef);
-          if (gridFrame) {
-            firstFloorClearY.value = gridFrame.pageY + cardBottom;
-          }
-        })();
+      // The edit footer comes up over the bottom of the screen, and the
+      // card that was picked may be under it: lift it clear.
+      const index = items.findIndex(item => item.key === key);
+      if (index < 0) {
         return;
       }
-
-      // A pinned card cannot be edited itself, and the cards that can may be
-      // further down the Home. Bring the first of them up under the header,
-      // one grid gap below it.
-      if (firstMovableIndex < 0) {
-        return;
-      }
-      const firstMovableTop = getSlotY(firstMovableIndex) - ITEM_GRID_GAP;
+      const cardBottom = getSlotY(index) + HOME_FEATURE_CARD_HEIGHT;
       runOnUI(() => {
         'worklet';
         const gridFrame = measure(gridRef);
         if (gridFrame) {
-          firstFloorRevealY.value = gridFrame.pageY + firstMovableTop;
+          firstFloorClearY.value = gridFrame.pageY + cardBottom;
         }
       })();
     },
-    [gridRef, firstMovableIndex, items, place],
+    [gridRef, items, place],
   );
 
   const handleMove = useCallback(

@@ -970,8 +970,7 @@
       },
       "featureEdit": {
         "removeHint": "Ketuk {{arrow}} untuk menghapus fitur dari Beranda",
-        "addHint": "Ketuk {{arrow}} untuk menambahkan fitur ke Beranda",
-        "notMovable": "Fitur ini tidak dapat dihapus dari Beranda"
+        "addHint": "Ketuk {{arrow}} untuk menambahkan fitur ke Beranda"
       },
       "DappDrawer": {
         "empty": "Tidak ada situs web yang ditambahkan ke favorit",

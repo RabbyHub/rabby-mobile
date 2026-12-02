@@ -864,8 +864,7 @@
       },
       "featureEdit": {
         "removeHint": "{{arrow}} をタップして機能をホームから外す",
-        "addHint": "{{arrow}} をタップして機能をホームに追加",
-        "notMovable": "この機能はホームから外せません"
+        "addHint": "{{arrow}} をタップして機能をホームに追加"
       },
       "DappDrawer": {
         "favorite": "お気に入り",

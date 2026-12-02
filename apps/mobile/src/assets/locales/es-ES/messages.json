@@ -933,8 +933,7 @@
       },
       "featureEdit": {
         "removeHint": "Toca {{arrow}} para quitar una función de Inicio",
-        "addHint": "Toca {{arrow}} para añadir una función a Inicio",
-        "notMovable": "Esta función no se puede quitar de Inicio"
+        "addHint": "Toca {{arrow}} para añadir una función a Inicio"
       },
       "DappDrawer": {
         "favorite": "Favorito",

@@ -15,7 +15,7 @@ export const HOME_FEATURE_MOVE_DURATION = 300;
 
 /**
  * A move the Home makes by itself while the cards are edited, in ms: going
- * to the other floor, or scrolling its list to the cards that can be edited.
+ * to the other floor, or scrolling its list clear of the edit footer.
  * Slower than a move the finger asked for, so the eye can follow it.
  */
 export const HOME_FEATURE_AUTO_MOVE_DURATION = 450;

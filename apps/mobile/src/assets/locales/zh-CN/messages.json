@@ -802,8 +802,7 @@
       },
       "featureEdit": {
         "removeHint": "点击 {{arrow}} 将功能从首页移出",
-        "addHint": "点击 {{arrow}} 将功能移动至首页",
-        "notMovable": "该模块不可移动"
+        "addHint": "点击 {{arrow}} 将功能移动至首页"
       },
       "DappDrawer": {
         "favorite": "收藏",

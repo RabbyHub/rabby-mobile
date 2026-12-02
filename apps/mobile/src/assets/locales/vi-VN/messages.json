@@ -1210,8 +1210,7 @@
       },
       "featureEdit": {
         "removeHint": "Nhấn {{arrow}} để gỡ tính năng khỏi Trang chủ",
-        "addHint": "Nhấn {{arrow}} để thêm tính năng vào Trang chủ",
-        "notMovable": "Không thể gỡ tính năng này khỏi Trang chủ"
+        "addHint": "Nhấn {{arrow}} để thêm tính năng vào Trang chủ"
       },
       "DappDrawer": {
         "search": "Tìm kiếm",

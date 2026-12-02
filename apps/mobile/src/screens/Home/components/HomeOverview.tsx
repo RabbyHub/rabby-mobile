@@ -250,7 +250,7 @@ const HOLD_AT_END_MAX_FRAMES = 60;
  * above the second floor's tab bar, so it fades out over this last stretch.
  */
 const EDITING_SWIPE_UP_HINT_FADE_PERCENT = 20;
-/** The list scrolling by itself, to the cards that can be edited. */
+/** The list scrolling by itself while the cards are edited. */
 const AUTO_SCROLL_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
 /**
  * The floors going up by themselves advance once per display frame: at
@@ -408,11 +408,10 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     },
   );
 
-  // The list scrolling by itself. The feature grid asks for a point of it to
-  // be brought up under the header (its first movable card, when editing
-  // starts from a pinned one) or clear of the edit footer, and the edit
-  // footer asks for the second floor, which starts with the list going to
-  // its end.
+  // The list scrolling by itself. The feature grid asks for the card that
+  // was picked to be lifted clear of the edit footer, the swipe-up hint asks
+  // for the list's end when it comes back, and the edit footer asks for the
+  // second floor, which starts with the list going to its end.
   //
   // It is scrolled from here, frame by frame. The native animated scroll has
   // a speed of its own, too quick for a move the user did not make.
