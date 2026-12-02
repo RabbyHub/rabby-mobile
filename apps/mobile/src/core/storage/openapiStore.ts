@@ -1,4 +1,8 @@
-import { INITIAL_OPENAPI_URL, isNonPublicProductionEnv } from '@/constant';
+import {
+  INITIAL_ALPHA_OPENAPI_URL,
+  INITIAL_OPENAPI_URL,
+  isNonPublicProductionEnv,
+} from '@/constant';
 import {
   StoreServiceBase,
   type StorageAdapaterOptions,
@@ -110,5 +114,5 @@ export const notificationOpenApiStore = new OpenApiStore({
 });
 
 notificationOpenApiStore.host = isNonPublicProductionEnv
-  ? INITIAL_OPENAPI_URL.replace('app-api.', 'alpha.')
+  ? INITIAL_ALPHA_OPENAPI_URL
   : INITIAL_OPENAPI_URL;

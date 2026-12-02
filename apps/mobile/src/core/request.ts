@@ -49,8 +49,8 @@ instrumentOpenApiRequestDiagnostics(openapi, 'openapi');
 export const testOpenapi = new OpenApiService({
   store: {
     host: __DEV__
-      ? 'https://app-api.testnet.rabby.io'
-      : 'https://app-api.testnet.rabby.io',
+      ? 'https://api.testnet.rabby.io'
+      : 'https://api.testnet.rabby.io',
     apiKey: openApiStore.apiKey,
     apiTime: openApiStore.apiTime,
   },
