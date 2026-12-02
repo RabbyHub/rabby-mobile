@@ -1,7 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, TextInput as NativeTextInput } from 'react-native';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
+import {
+  BOTTOM_BUTTON_TOP_OFFSET,
+  BOTTOM_BUTTON_SINGLE_HEIGHT,
+  getBottomButtonBottomOffset,
+} from '@/constant/layout';
 import { ThemeColors2024 } from '@/constant/theme';
 import { PERPS_PRO_INPUT_COLOR_PROPS } from '../../PerpsPro/components/common/perpsProInputVisual';
 
@@ -258,16 +264,17 @@ it('shows the Gas placeholder before a deposit amount is available and unmounts 
   expect(screen.queryByText('Gas placeholder')).toBeNull();
 });
 
-it('keeps the deposit sheet at the same position when the gas warning grows and clears', () => {
+it('sizes the deposit sheet to its scroll content including room for the pinned button', () => {
   render(
     <PerpsDepositPopup account={testAccount} onClose={jest.fn()} visible />,
   );
-  const sheet = () => screen.UNSAFE_getByType(AppBottomSheetModal);
-  const initialSnapPoints = sheet().props.snapPoints;
-  for (const height of [24, 84, 24]) {
-    fireEvent(screen.getByText('Gas placeholder'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 342, height } },
-    });
-    expect(sheet().props.snapPoints).toEqual(initialSnapPoints);
-  }
+  const sheet = screen.UNSAFE_getByType(AppBottomSheetModal);
+  expect(sheet.props.enableDynamicSizing).toBe(true);
+  expect(sheet.props.snapPoints).toBeUndefined();
+  const scroll = screen.UNSAFE_getByType(BottomSheetScrollView);
+  expect(scroll.props.contentContainerStyle.paddingBottom).toBe(
+    BOTTOM_BUTTON_TOP_OFFSET +
+      BOTTOM_BUTTON_SINGLE_HEIGHT +
+      getBottomButtonBottomOffset(0),
+  );
 });

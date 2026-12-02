@@ -106,8 +106,6 @@ import { usePerpsProKeyboardInput } from '@/screens/PerpsPro/components/common/u
 export type { PerpBridgeHistory } from '@/hooks/perps/funding/types';
 
 const EMPTY_TXS: Tx[] = [];
-// Leave room for both the bridge estimate and a two-line gas warning.
-const DEPOSIT_SNAP_POINTS = [488];
 type DepositBuild = {
   txs: Tx[];
   quote?: PerpBridgeQuote;
@@ -1136,11 +1134,13 @@ export const PerpsDepositPopup: React.FC<{
           linearGradientType: 'bg1',
         })}
         onDismiss={onClose}
-        snapPoints={DEPOSIT_SNAP_POINTS}
+        enableDynamicSizing
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore">
         <View style={styles.container}>
-          <BottomSheetScrollView keyboardShouldPersistTaps="handled">
+          <BottomSheetScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled">
             <View>
               <Text style={styles.title}>
                 {t('page.perps.PerpsDepositPopup.title')}
@@ -1337,13 +1337,17 @@ export const PerpsDepositPopup: React.FC<{
 };
 
 const getStyle = createGetStyles2024(ctx => {
+  const buttonBottom = getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom);
   return {
     container: {
-      height: '100%',
+      flex: 1,
       backgroundColor: ctx.colors2024['neutral-bg-1'],
+    },
+    scrollContent: {
       paddingHorizontal: 20,
-      display: 'flex',
-      flexDirection: 'column',
+      // The sheet measures scroll content. Include the pinned button exactly once.
+      paddingBottom:
+        BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + buttonBottom,
     },
     gasRow: {
       marginTop: 16,
@@ -1409,9 +1413,14 @@ const getStyle = createGetStyles2024(ctx => {
       marginLeft: 8,
     },
     footer: {
-      marginTop: 'auto',
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      paddingHorizontal: 20,
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
-      paddingBottom: getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom),
+      paddingBottom: buttonBottom,
     },
     maxButtonWrapper: {
       padding: 4,
