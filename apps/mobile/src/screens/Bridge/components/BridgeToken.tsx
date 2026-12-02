@@ -1,11 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -24,25 +17,22 @@ import TokenSelect from '@/screens/Swap/components/TokenSelect';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { GestureSlider as Slider } from '@/components/GestureSlider';
-import type { SharedValue } from 'react-native-reanimated';
+import {
+  useAmountSliderPreview,
+  type AmountSlider,
+} from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import LinearGradient from 'react-native-linear-gradient';
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import type { Account } from '@/core/startupServices/preference';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import useAutoFocusInput from '@/hooks/useAutoFocusInput';
-import {
-  SliderBubblePortal,
-  type SliderBubbleHandle,
-} from '@/screens/Swap/components/Slider';
+import { SliderBubblePortal } from '@/screens/Swap/components/Slider';
 import { Text } from '@/components/Typography';
-import { QuoteFlux } from './QuoteTransition';
 import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
-
-const hiddenSlider = false;
 
 const BridgeTokenInner = ({
   type = 'from',
@@ -51,30 +41,19 @@ const BridgeTokenInner = ({
   chain,
   onChangeToken,
   onChangeChain,
-  value,
+  value: committedAmount,
   onInputChange,
   valueLoading,
   fromChainId,
   fromTokenId,
   noQuote,
-  inSufficient,
-  clickMaxBtnCount,
-  isMaxRef,
+  inSufficient: committedInsufficient,
   skeletonLoading,
   disabled,
   sceneActive = true,
   clearOnDisabled,
   slider,
-  onChangeSlider,
-  controlValue,
-  onGestureStart,
-  onGestureComplete,
-  onSliderScrollEnabledChange,
-  valueFluxEnabled,
 }: {
-  clickMaxBtnCount?: number;
-  handleMax?: () => void;
-  isMaxRef?: React.MutableRefObject<boolean>;
   account: Account | null;
   chain?: CHAINS_ENUM;
   excludeChains?: CHAINS_ENUM[];
@@ -91,21 +70,15 @@ const BridgeTokenInner = ({
   disabled?: boolean;
   sceneActive?: boolean;
   clearOnDisabled?: boolean;
-  slider?: number;
-  onChangeSlider?: (value: number, syncAmount?: boolean) => void;
-  controlValue?: SharedValue<number>;
-  onGestureStart?: () => void;
-  onGestureComplete?: (value: number) => void;
-  onSliderScrollEnabledChange?: (enabled: boolean) => void;
-  /** Breathe the amount text only (not the whole card) when the source changes. */
-  valueFluxEnabled?: boolean;
 } & (
   | {
       type?: 'from';
+      slider: AmountSlider;
       token?: TokenItemMaybeWithOwner;
     }
   | {
-      type?: 'to';
+      type: 'to';
+      slider?: never;
       token?: TokenItem;
     }
 )) => {
@@ -118,34 +91,16 @@ const BridgeTokenInner = ({
 
   const name = isFromToken ? t('page.bridge.From') : t('page.bridge.To');
   const chainObj = findChainByEnum(chain);
-  const { inputCallbackRef, inputRef } = useAutoFocusInput(
-    // !(isFromToken && !isMaxRef?.current),
-    true,
-  );
-
-  useLayoutEffect(() => {
-    isMaxRef && (isMaxRef.current = false);
-  }, [value, isFromToken, isMaxRef]);
-
-  useLayoutEffect(() => {
-    if (clickMaxBtnCount) {
-      handleScroll();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clickMaxBtnCount]);
-
-  const handleScroll = () => {
-    // setTimeout(() => {
-    // scrollRef.current?.scrollTo({ y: 0, animated: true });
-    inputRef.current?.blur();
-    // }, 200);
-  };
+  const { inputCallbackRef } = useAutoFocusInput(true);
 
   const showNoQuote = useMemo(
     () => isToToken && !!noQuote,
     [noQuote, isToToken],
   );
 
+  const preview = useAmountSliderPreview(slider, sceneActive, !!token?.amount);
+  const value = preview.amount ?? committedAmount;
+  const inSufficient = !preview.visible && committedInsufficient;
   const useValue = useMemo(() => {
     if (token && value) {
       return formatUsdValue(
@@ -174,46 +129,7 @@ const BridgeTokenInner = ({
     );
   }, [colors2024]);
 
-  const [isSliderBubbleVisible, setIsSliderBubbleVisible] = useState(false);
-  const bubbleRef = useRef<SliderBubbleHandle>(null);
   const sliderTrackRef = useRef<View>(null);
-  const onSliderValueChange = useCallback(
-    (_value: number) => {
-      // Move the bubble before the amount update. That update re-renders the
-      // page, which is what left the bubble behind the finger.
-      bubbleRef.current?.setProgress(_value);
-      if (!controlValue) {
-        onChangeSlider?.(_value);
-      }
-    },
-    [controlValue, onChangeSlider],
-  );
-
-  const onSlidingStart = useCallback(() => {
-    if (!disabled) {
-      setIsSliderBubbleVisible(true);
-      onSliderScrollEnabledChange?.(false);
-      onGestureStart?.();
-    }
-  }, [disabled, onGestureStart, onSliderScrollEnabledChange]);
-
-  const onAfterChangeSlider = useCallback(
-    (v: number) => {
-      onGestureComplete?.(v);
-      if (!controlValue) {
-        onChangeSlider?.(v, true);
-      }
-      setIsSliderBubbleVisible(false);
-      onSliderScrollEnabledChange?.(true);
-    },
-    [
-      controlValue,
-      onChangeSlider,
-      onGestureComplete,
-      onSliderScrollEnabledChange,
-    ],
-  );
-
   useEffect(() => {
     if (isFromToken && disabled && clearOnDisabled) {
       onInputChange?.('');
@@ -238,23 +154,18 @@ const BridgeTokenInner = ({
           Keep the slider on screen for the whole pager transition; only the
           native gesture detaches while the scene is inactive (Fabric recycling).
         */}
-        {isFromToken && !hiddenSlider && (
+        {slider && (
           <View style={styles.sliderContainer}>
             <View
               ref={sliderTrackRef}
               collapsable={false}
               style={styles.slider}>
               <Slider
-                key={`${token?.id}-${token?.chain}`}
-                controlValue={controlValue}
-                allowTouchTrack={!disabled}
-                disabled={disabled}
-                interactive={sceneActive}
+                key={slider.key}
+                allowTouchTrack={!disabled && !slider.disabled}
+                disabled={disabled || slider.disabled}
+                {...preview.gestureProps}
                 style={styles.sliderInner}
-                value={slider ?? 0}
-                onSlidingStart={onSlidingStart}
-                onValueChange={onSliderValueChange}
-                onSlidingComplete={onAfterChangeSlider}
                 minimumValue={0}
                 maximumValue={100}
                 minimumTrackTintColor={colors2024['brand-default']}
@@ -273,12 +184,12 @@ const BridgeTokenInner = ({
               />
             </View>
             <SliderBubblePortal
-              ref={bubbleRef}
+              ref={preview.bubbleRef}
               trackRef={sliderTrackRef}
-              slide={slider || 0}
-              visible={isSliderBubbleVisible}
+              slide={preview.percent}
+              visible={preview.visible}
             />
-            <Text style={styles.sliderValue}>{slider}%</Text>
+            <Text style={styles.sliderValue}>{preview.percent}%</Text>
           </View>
         )}
       </View>
@@ -292,22 +203,16 @@ const BridgeTokenInner = ({
               style={styles.skeleton}
             />
           ) : isToToken ? (
-            <QuoteFlux
-              enabled={!!valueFluxEnabled}
-              style={styles.amountFluxWrapper}>
-              <AutoShrinkAmountText
-                numberOfLines={1}
-                style={StyleSheet.flatten([
-                  styles.input,
-                  styles.inputLeft,
-                  (showNoQuote || !value) && styles.showNoQuoteText,
-                  valueLoading && styles.loadingOpacity,
-                ])}>
-                {showNoQuote
-                  ? t('page.bridge.no-quote')
-                  : value?.toString() || 0}
-              </AutoShrinkAmountText>
-            </QuoteFlux>
+            <AutoShrinkAmountText
+              numberOfLines={1}
+              style={StyleSheet.flatten([
+                styles.input,
+                styles.inputLeft,
+                (showNoQuote || !value) && styles.showNoQuoteText,
+                valueLoading && styles.loadingOpacity,
+              ])}>
+              {showNoQuote ? t('page.bridge.no-quote') : value?.toString() || 0}
+            </AutoShrinkAmountText>
           ) : (
             <View style={[styles.inputBox]}>
               <AutoShrinkAmountTextInput
@@ -334,17 +239,8 @@ const BridgeTokenInner = ({
           )}
           <View style={styles.vecticalLine} />
           <View style={styles.tokenSelectBox}>
-            {/* {isFromToken && !value && (
-              <TouchableOpacity
-                activeOpacity={disabled ? 1 : undefined}
-                onPress={disabled ? undefined : handleMax}
-                style={styles.maxBtnBox}>
-                <Text style={styles.maxBtnText}>MAX</Text>
-              </TouchableOpacity>
-            )} */}
             {isToToken ? (
               <BridgeToTokenSelect
-                sceneActive={sceneActive}
                 fromChainId={fromChainId!}
                 fromTokenId={fromTokenId!}
                 token={token}
@@ -356,7 +252,6 @@ const BridgeTokenInner = ({
             ) : (
               <TokenSelect
                 deferModalMount
-                sceneActive={sceneActive}
                 // fromChainId={fromChainId!}
                 // fromTokenId={fromTokenId!}
                 accountInScreen={account}
@@ -438,19 +333,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  maxBtnBox: {
-    borderRadius: 8,
-    padding: 4,
-    backgroundColor: colors2024['brand-light-1'],
-    marginRight: 8,
-  },
-  maxBtnText: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
-    fontWeight: '700',
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -490,10 +372,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
     height: 56,
     alignItems: 'center',
-    minWidth: 0,
-  },
-  amountFluxWrapper: {
-    flex: 1,
     minWidth: 0,
   },
   showNoQuoteText: {

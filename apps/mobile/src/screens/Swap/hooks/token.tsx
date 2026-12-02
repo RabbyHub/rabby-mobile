@@ -1,8 +1,7 @@
 import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
-import { WrapTokenAddressMap } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
-import { useAtomValue } from 'jotai';
+import { atom, useAtomValue, useSetAtom } from 'jotai';
 import {
   useCallback,
   useEffect,
@@ -21,166 +20,287 @@ import {
 } from '@/constant/swap';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { useSwapSettings } from './settings';
-import type { QuoteProvider } from './quote';
+import type { QuoteProvider, TDexQuoteData } from './quote';
 import { useQuoteMethods } from './quote';
 import { formatTokenAmountInput } from '@/utils/number';
-import { getTokenSymbol, isTokenMarketClosed } from '@/utils/token';
-import { findChainByEnum, findChainByServerID } from '@/utils/chain';
+import { isTokenMarketClosed } from '@/utils/token';
+import { useDebounceFn, useMemoizedFn, useRequest } from 'ahooks';
+import { findChainByEnum } from '@/utils/chain';
 import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
 import { useLowCreditState } from '../components/LowCreditModal';
 import { apiProvider } from '@/core/apis';
 import { getGasTokenBalance } from '@/core/apis/transactions';
 import { getSwapGasReserveGasLimit, isSwapWrapToken } from '../utils';
+import { RequestRateLimiter } from './rateLimit';
 import { useFocusEffect } from '@react-navigation/native';
 import { eventBus, EVENTS } from '@/utils/events';
 import type { Account } from '@/core/startupServices/preference';
+import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import { useAutoSlippageEffect } from './autoSlippageEffect';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
-import { shouldScheduleQuotePolling } from '@/utils/quotePolling';
-import { useScopedActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import {
-  clearQuoteRefreshSession,
-  pauseQuoteRefreshSession,
-  quoteRefreshCountdownStore,
-  resumeQuoteRefreshSession,
-  scheduleQuoteRefreshSession,
-} from './quoteRefreshScheduler';
+  getQuotePollingResumeDelay,
+  shouldScheduleQuotePolling,
+} from '@/utils/quotePolling';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
 import { isTempoChain } from '@/utils/tempo';
+import {
+  useSelectedToken,
+  type SelectedTokenOptions,
+} from '@/screens/SwapBridge/hooks/useSelectedToken';
+import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import {
   shouldApplyInitialChainFallback,
   type PersistedSwapSelectionStatus,
 } from './initialSelection';
 import { useSwapService } from '../swapServiceDependencies';
-import { useSyncMaxAmount } from '@/screens/SwapBridge/hooks/useSyncMaxAmount';
+import { mergeSwapQuoteBatch } from './quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
-import { hasPendingSwapAmountInput } from '@/screens/SwapBridge/state/swapFormStore';
 import { resolveSwapChainTokens } from './swapChainTokens';
-import {
-  swapFormStore,
-  useSwapForm,
-} from '@/screens/SwapBridge/state/swapFormStores';
-import {
-  amountToSlider,
-  resolveSliderAmount,
-} from '@/screens/SwapBridge/state/swapFormMath';
-import {
-  applySwapQuoteProvider,
-  beginSwapQuoteCycle,
-  cancelSwapQuotePendingWork,
-  clearSwapQuoteList,
-  clearSwapQuoteSession,
-  finishSwapQuoteCycle,
-  getSwapQuoteFetchId,
-  isSwapQuoteRefreshEnabled,
-  markSwapQuoteCycleIdle,
-  cancelSwapQuoteRequest,
-  pushSwapQuoteUpdate,
-  scheduleSwapQuoteRequest,
-  setSwapQuoteFetchRunner,
-  resetSwapQuoteListOnInactive,
-  setSwapQuoteRefreshScheduler,
-  setSwapQuoteSelectionContext,
-  useSwapQuoteActiveProvider,
-  requestSwapQuoteRefresh,
-  requestSwapTokenRefresh,
-  setSwapQuoteCycleRunner,
-  subscribeSwapTokenRefresh,
-  useSwapQuoteBestDex,
-  useSwapQuoteLoading,
-} from './swapQuoteSession';
-
-export {
-  EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO,
-  getSwapQuoteScore,
-} from './quoteSelection';
-
-export const enableInsufficientQuote = true;
 
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
+const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
 const { isSameAddress } = addressUtils;
 
-const isSameTokenSnapshot = (prev?: TokenItem, next?: TokenItem) =>
-  !!prev &&
-  !!next &&
-  prev.id === next.id &&
-  prev.chain === next.chain &&
-  prev.symbol === next.symbol &&
-  prev.decimals === next.decimals &&
-  prev.price === next.price &&
-  prev.amount === next.amount &&
-  prev.raw_amount_hex_str === next.raw_amount_hex_str &&
-  prev.market_status === next.market_status &&
-  prev.low_credit_score === next.low_credit_score;
+const tokenRefreshIdAtom = atom(0);
+const useTokenRefreshId = () => useAtomValue(tokenRefreshIdAtom);
+const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
 
-const useTokenInfo = ({
-  userAddress,
-  chain,
-  defaultToken,
-  enabled,
+export const getSwapQuoteScore = ({
+  quote,
+  receiveToken,
+  inSufficient,
+  sortIncludeGasFee = true,
 }: {
-  userAddress?: string;
-  chain?: CHAINS_ENUM;
-  defaultToken?: TokenItem;
-  enabled: boolean;
+  quote: TDexQuoteData;
+  receiveToken: TokenItem;
+  inSufficient: boolean;
+  sortIncludeGasFee?: boolean;
 }) => {
-  const [token, setToken] = useState<
-    (TokenItem & { tokenId?: string }) | undefined
-  >(defaultToken);
-  const tokenId = token?.id;
-  const balanceKey = JSON.stringify([userAddress, chain, tokenId]);
-  const [loadedBalanceKey, setLoadedBalanceKey] = useState<string>();
-  const requestIdRef = useRef(0);
+  if (
+    quote.loading ||
+    !quote.data?.toTokenAmount ||
+    !quote.preExecResult?.isSdkPass
+  ) {
+    return null;
+  }
 
-  const refreshToken = useCallback(() => {
-    const serverId = findChainByEnum(chain)?.serverId;
-    if (!enabled || !userAddress || !tokenId || !serverId) {
-      return;
-    }
-    const requestId = ++requestIdRef.current;
-    openapi
-      .getToken(userAddress, serverId, tokenId)
-      .then(data => {
-        if (requestId !== requestIdRef.current) {
-          return;
-        }
-        const next = { ...data, tokenId };
-        // The periodic refresh usually returns an identical snapshot; keeping
-        // the previous object identity avoids re-rendering the swap screen for
-        // unchanged token data.
-        setToken(prev =>
-          isSameTokenSnapshot(prev, next) ? prev : (next as TokenItem),
-        );
-        setLoadedBalanceKey(balanceKey);
-      })
-      .catch(error => {
-        console.error('token info error', chain, tokenId, error);
-      });
-  }, [balanceKey, chain, enabled, tokenId, userAddress]);
+  const receiveTokenAmount = new BigNumber(quote.data.toTokenAmount).div(
+    10 ** (quote.data.toTokenDecimals || receiveToken.decimals),
+  );
 
-  const refreshTokenRef = useRef(refreshToken);
-  useEffect(() => {
-    refreshTokenRef.current = refreshToken;
-  }, [refreshToken]);
+  if (inSufficient || !receiveToken.price || !sortIncludeGasFee) {
+    return receiveTokenAmount;
+  }
 
-  useEffect(() => {
-    setLoadedBalanceKey(prev => (prev === balanceKey ? prev : undefined));
-    refreshToken();
-    return () => {
-      requestIdRef.current += 1;
-    };
-  }, [balanceKey, refreshToken]);
-
-  useEffect(() => {
-    return subscribeSwapTokenRefresh(() => refreshTokenRef.current());
-  }, []);
-
-  return [token, setToken, loadedBalanceKey === balanceKey] as const;
+  return receiveTokenAmount
+    .times(receiveToken.price)
+    .minus(quote.preExecResult.gasUsdValue || 0);
 };
 
-export const useSlippage = () => {
+const getSwapProviderScore = ({
+  provider,
+  receiveToken,
+  inSufficient,
+}: {
+  provider: QuoteProvider;
+  receiveToken: TokenItem;
+  inSufficient: boolean;
+}) => {
+  if (!provider.quote?.toTokenAmount || !provider.preExecResult?.isSdkPass) {
+    return null;
+  }
+
+  const receiveTokenAmount = new BigNumber(provider.quote.toTokenAmount).div(
+    10 ** (provider.quote.toTokenDecimals || receiveToken.decimals),
+  );
+
+  if (inSufficient || !receiveToken.price) {
+    return receiveTokenAmount;
+  }
+
+  return receiveTokenAmount
+    .times(receiveToken.price)
+    .minus(provider.preExecResult.gasUsdValue || 0);
+};
+
+const getTokenUsdValue = ({
+  token,
+  amount,
+}: {
+  token?: TokenItem;
+  amount: string;
+}) => new BigNumber(amount || 0).times(token?.price || 0);
+
+const getSwapQuoteToTokenUsdValue = ({
+  quote,
+  receiveToken,
+}: {
+  quote: TDexQuoteData;
+  receiveToken: TokenItem;
+}) => {
+  if (!quote.data?.toTokenAmount) {
+    return new BigNumber(0);
+  }
+
+  return new BigNumber(quote.data.toTokenAmount)
+    .div(
+      new BigNumber(10).pow(
+        quote.data.toTokenDecimals || receiveToken.decimals,
+      ),
+    )
+    .times(receiveToken.price || 0);
+};
+
+const getSwapProviderToTokenUsdValue = ({
+  provider,
+  receiveToken,
+}: {
+  provider: QuoteProvider;
+  receiveToken: TokenItem;
+}) => {
+  if (!provider.quote?.toTokenAmount) {
+    return new BigNumber(0);
+  }
+
+  return new BigNumber(provider.quote.toTokenAmount)
+    .div(
+      new BigNumber(10).pow(
+        provider.quote.toTokenDecimals || receiveToken.decimals,
+      ),
+    )
+    .times(receiveToken.price || 0);
+};
+
+const canDisplayEarlyQuoteByUsdValue = ({
+  fromToken,
+  fromAmount,
+  toUsdValue,
+}: {
+  fromToken?: TokenItem;
+  fromAmount: string;
+  toUsdValue: BigNumber;
+}) => {
+  const fromUsdValue = getTokenUsdValue({
+    token: fromToken,
+    amount: fromAmount,
+  });
+
+  if (!fromUsdValue.gt(0)) {
+    return true;
+  }
+
+  return toUsdValue.gte(
+    fromUsdValue.times(EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO),
+  );
+};
+
+const canDisplaySwapQuoteBeforeAllQuotesLoaded = ({
+  quote,
+  payToken,
+  payAmount,
+  receiveToken,
+}: {
+  quote: TDexQuoteData;
+  payToken?: TokenItem;
+  payAmount: string;
+  receiveToken: TokenItem;
+}) =>
+  canDisplayEarlyQuoteByUsdValue({
+    fromToken: payToken,
+    fromAmount: payAmount,
+    toUsdValue: getSwapQuoteToTokenUsdValue({ quote, receiveToken }),
+  });
+
+const canDisplaySwapProviderBeforeAllQuotesLoaded = ({
+  provider,
+  payToken,
+  payAmount,
+  receiveToken,
+}: {
+  provider: QuoteProvider;
+  payToken?: TokenItem;
+  payAmount: string;
+  receiveToken: TokenItem;
+}) =>
+  canDisplayEarlyQuoteByUsdValue({
+    fromToken: payToken,
+    fromAmount: payAmount,
+    toUsdValue: getSwapProviderToTokenUsdValue({ provider, receiveToken }),
+  });
+
+const getBestSwapQuote = ({
+  quoteList,
+  receiveToken,
+  inSufficient,
+}: {
+  quoteList: TDexQuoteData[];
+  receiveToken: TokenItem;
+  inSufficient: boolean;
+}) => {
+  return quoteList.reduce<
+    | {
+        quote: TDexQuoteData;
+        score: BigNumber;
+      }
+    | undefined
+  >((best, quote) => {
+    const score = getSwapQuoteScore({ quote, receiveToken, inSufficient });
+    if (!score) {
+      return best;
+    }
+
+    if (!best || score.gt(best.score)) {
+      return { quote, score };
+    }
+
+    return best;
+  }, undefined);
+};
+
+const createSwapQuoteProvider = ({
+  quote,
+  receiveToken,
+}: {
+  quote: TDexQuoteData;
+  receiveToken: TokenItem;
+}): QuoteProvider => {
+  const { preExecResult } = quote;
+
+  return {
+    name: quote.name,
+    quote: quote.data,
+    preExecResult: quote.preExecResult,
+    gasPrice: preExecResult?.gasPrice,
+    shouldApproveToken: !!preExecResult?.shouldApproveToken,
+    shouldTwoStepApprove: !!preExecResult?.shouldTwoStepApprove,
+    error: !preExecResult,
+    halfBetterRate: '',
+    quoteWarning: undefined,
+    actualReceiveAmount:
+      new BigNumber(quote.data?.toTokenAmount || 0)
+        .div(10 ** (quote.data?.toTokenDecimals || receiveToken.decimals))
+        .toString() || '',
+    gasUsd: preExecResult?.gasUsd,
+  };
+};
+
+/** 加载 Swap 所选代币，并记录加载失败的原因。 */
+function useSwapToken(options: SelectedTokenOptions) {
+  const selection = useSelectedToken(options);
+  const { token, error } = selection;
+  const { active, chain } = options;
+  useEffect(() => {
+    if (active && error) {
+      console.error('token info error', chain, token?.symbol, token?.id, error);
+    }
+  }, [chain, active, error, token?.id, token?.symbol]);
+  return selection;
+}
+
+const useSlippage = () => {
   const { slippage: slippageState, setSlippage } = useSlippageStore();
   const slippage = useMemo(() => slippageState || '0.1', [slippageState]);
   const [slippageChanged, setSlippageChanged] = useState(false);
@@ -215,7 +335,13 @@ export const useTokenPair = ({
   const swapService = useSwapService();
   const userAddress = account?.address;
 
+  const resetAmount = useMemoizedFn(() => {
+    resetSlider();
+    setPayAmount('');
+  });
   const refreshId = useAtomValue(refreshIdAtom);
+  const setTokenRefreshId = useSetTokenRefreshId();
+  const setRefreshId = useSetAtom(refreshIdAtom);
 
   const [quotesListVisible, setQuotesListVisible] = useState(false);
 
@@ -263,10 +389,8 @@ export const useTokenPair = ({
 
   const chainInfo = useMemo(() => findChainByEnum(chain)!, [chain]);
 
-  const payAmount = useSwapForm(state => state.committed);
-  const hasPendingInput = useSwapForm(hasPendingSwapAmountInput);
-  const isMaxAmount = useSwapForm(state => state.isMax);
-  const formActions = swapFormStore.getState().actions;
+  const [payAmount, setPayAmount] = useState('');
+  const [quoteList, setQuotesList] = useState<TDexQuoteData[]>([]);
 
   const { autoSlippage, setAutoSlippage } = useSlippageStore();
 
@@ -280,40 +404,103 @@ export const useTokenPair = ({
     isSlippageLow,
   } = useSlippage();
 
-  const currentProvider = useSwapQuoteActiveProvider(active);
-  const bestQuoteDex = useSwapQuoteBestDex(active);
-  const quoteLoading = useSwapQuoteLoading(active);
+  const [currentProvider, setOriActiveProvider] = useState<
+    QuoteProvider | undefined
+  >();
+
+  const expiredTimer = useRef<NodeJS.Timeout>(undefined);
+  const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
+  const [quoteRefreshCountdown, setQuoteRefreshCountdown] = useState<{
+    startedAt: number;
+    deadline: number;
+  } | null>(null);
+  const autoQuoteRefreshPausedRef = useRef(false);
+  const reloadTxRefreshPausedRef = useRef(false);
+  const enableRefreshRef = useRef(false);
+
+  const stopExpiredTimer = useCallback(() => {
+    if (expiredTimer.current) {
+      clearTimeout(expiredTimer.current);
+      expiredTimer.current = undefined;
+    }
+  }, []);
 
   const clearExpiredTimer = useCallback(() => {
-    clearQuoteRefreshSession();
-  }, []);
+    stopExpiredTimer();
+    autoQuoteRefreshDeadlineRef.current = null;
+    setQuoteRefreshCountdown(null);
+  }, [stopExpiredTimer]);
 
-  const scheduleQuoteRefresh = useCallback((delay: number) => {
-    scheduleQuoteRefreshSession({
-      delay,
-      paused: autoQuoteRefreshPausedRef.current,
-      shouldFire: () =>
-        shouldScheduleQuotePolling({
-          enabled: isSwapQuoteRefreshEnabled(),
-          paused: false,
-        }),
-      onFire: () => {
-        requestSwapQuoteRefresh();
-      },
+  const runScheduledQuoteRefresh = useCallback(() => {
+    expiredTimer.current = undefined;
+
+    if (autoQuoteRefreshPausedRef.current) {
+      return;
+    }
+
+    autoQuoteRefreshDeadlineRef.current = null;
+    setQuoteRefreshCountdown(null);
+    if (
+      shouldScheduleQuotePolling({
+        enabled: enableRefreshRef.current,
+        paused: false,
+      })
+    ) {
+      setRefreshId(e => e + 1);
+    }
+  }, [setRefreshId]);
+
+  const scheduleQuoteRefresh = useCallback(
+    (delay: number) => {
+      stopExpiredTimer();
+      const startedAt = Date.now();
+      const deadline = startedAt + delay;
+      autoQuoteRefreshDeadlineRef.current = deadline;
+      setQuoteRefreshCountdown({ startedAt, deadline });
+
+      if (autoQuoteRefreshPausedRef.current) {
+        return;
+      }
+
+      expiredTimer.current = setTimeout(runScheduledQuoteRefresh, delay);
+    },
+    [runScheduledQuoteRefresh, stopExpiredTimer],
+  );
+
+  const resumeQuoteRefresh = useCallback(() => {
+    const delay = getQuotePollingResumeDelay({
+      deadline: autoQuoteRefreshDeadlineRef.current,
     });
-  }, []);
 
-  const setAutoQuoteRefreshPaused = useCallback((paused: boolean) => {
-    if (autoQuoteRefreshPausedRef.current === paused) {
+    if (delay === null) {
       return;
     }
-    autoQuoteRefreshPausedRef.current = paused;
-    if (paused) {
-      pauseQuoteRefreshSession();
+
+    if (delay <= 0) {
+      runScheduledQuoteRefresh();
       return;
     }
-    resumeQuoteRefreshSession();
-  }, []);
+
+    stopExpiredTimer();
+    expiredTimer.current = setTimeout(runScheduledQuoteRefresh, delay);
+  }, [runScheduledQuoteRefresh, stopExpiredTimer]);
+
+  const setAutoQuoteRefreshPaused = useCallback(
+    (paused: boolean) => {
+      if (autoQuoteRefreshPausedRef.current === paused) {
+        return;
+      }
+
+      autoQuoteRefreshPausedRef.current = paused;
+      if (paused) {
+        stopExpiredTimer();
+        return;
+      }
+
+      resumeQuoteRefresh();
+    },
+    [resumeQuoteRefresh, stopExpiredTimer],
+  );
 
   const setReloadTxRefreshPaused = useCallback((paused: boolean) => {
     reloadTxRefreshPausedRef.current = paused;
@@ -321,37 +508,65 @@ export const useTokenPair = ({
 
   useEffect(() => {
     return () => {
-      clearQuoteRefreshSession();
+      stopExpiredTimer();
+      autoQuoteRefreshDeadlineRef.current = null;
     };
-  }, []);
+  }, [stopExpiredTimer]);
 
   const setActiveProvider: React.Dispatch<
     React.SetStateAction<QuoteProvider | undefined>
-  > = useCallback(p => {
-    applySwapQuoteProvider(p);
-  }, []);
+  > = useCallback(
+    p => {
+      clearExpiredTimer();
 
-  useEffect(() => {
-    setSwapQuoteRefreshScheduler(() =>
-      scheduleQuoteRefresh(SWAP_QUOTE_REFRESH_INTERVAL),
-    );
-    return () => {
-      setSwapQuoteRefreshScheduler(null);
-    };
-  }, [scheduleQuoteRefresh]);
+      setOriActiveProvider(pre => {
+        enableRefreshRef.current = p ? true : false;
+        if (typeof p === 'function') {
+          const result = p(pre);
+          enableRefreshRef.current = result ? true : false;
 
-  const [payToken, setPayToken, payBalanceLoaded] = useTokenInfo({
+          return result;
+        }
+
+        return p;
+      });
+
+      scheduleQuoteRefresh(SWAP_QUOTE_REFRESH_INTERVAL);
+    },
+    [clearExpiredTimer, scheduleQuoteRefresh],
+  );
+
+  const tokenRefreshId = useTokenRefreshId();
+  const tokenOptions = {
     userAddress,
     chain,
-    defaultToken: defaultSelectedFromToken || getChainDefaultToken(chain),
-    enabled: active,
+    active,
+    refreshId: tokenRefreshId,
+  };
+  const pay = useSwapToken({
+    ...tokenOptions,
+    initialToken: defaultSelectedFromToken || getChainDefaultToken(chain),
   });
-  const [receiveToken, _setReceiveToken] = useTokenInfo({
-    userAddress,
-    chain,
-    defaultToken: defaultSelectedToToken,
-    enabled: active,
+  const receive = useSwapToken({
+    ...tokenOptions,
+    initialToken: defaultSelectedToToken,
   });
+  const {
+    token: payToken,
+    selectToken: selectPayToken,
+    balanceOwner: payBalanceOwner,
+  } = pay;
+  const {
+    token: receiveToken,
+    selectToken: _setReceiveToken,
+    balanceOwner: receiveBalanceOwner,
+  } = receive;
+  const setPayToken = useMemoizedFn(
+    (next?: TokenItemMaybeWithOwner, owner?: string) => {
+      cancelSlider();
+      selectPayToken(next, owner);
+    },
+  );
 
   const {
     lowCreditToken,
@@ -361,7 +576,7 @@ export const useTokenPair = ({
   } = useLowCreditState();
 
   const setReceiveToken = useCallback(
-    (token: TokenItem | undefined) => {
+    (token?: TokenItemMaybeWithOwner, owner?: string) => {
       const isSameToken =
         (!token && !receiveToken) ||
         (!!token &&
@@ -369,9 +584,9 @@ export const useTokenPair = ({
           token.chain === receiveToken.chain &&
           isSameAddress(token.id, receiveToken.id));
       if (!isSameToken) {
-        clearSwapQuoteList();
+        setQuotesList([]);
       }
-      _setReceiveToken(token);
+      _setReceiveToken(token, owner);
       if (token) {
         if (token?.low_credit_score) {
           setLowCreditToken(token);
@@ -381,6 +596,8 @@ export const useTokenPair = ({
     },
     [_setReceiveToken, receiveToken, setLowCreditToken, setLowCreditVisible],
   );
+
+  const [bestQuoteDex, setBestQuoteDex] = useState<string>('');
 
   const switchChain = useCallback(
     (
@@ -419,13 +636,13 @@ export const useTokenPair = ({
           setPayToken(undefined);
         }
       }
-      formActions.resetAmount();
+      resetAmount();
       setActiveProvider(undefined);
     },
     [
       chain,
-      formActions,
       handleChain,
+      resetAmount,
       setActiveProvider,
       setPayToken,
       setReceiveToken,
@@ -443,10 +660,10 @@ export const useTokenPair = ({
         ...getChainDefaultToken(c),
         id: receiveTokenId,
       });
-      formActions.resetAmount();
+      resetAmount();
       setActiveProvider(undefined);
     },
-    [formActions, handleChain, setActiveProvider, setPayToken, setReceiveToken],
+    [handleChain, resetAmount, setActiveProvider, setPayToken, setReceiveToken],
   );
 
   useAsyncInitializeChainList({
@@ -507,10 +724,18 @@ export const useTokenPair = ({
   }, [persistedSwapSelectionStatus, receiveToken, swapService]);
 
   const exchangeToken = useCallback(() => {
-    setPayToken(receiveToken);
-    setReceiveToken(payToken);
-    formActions.resetAmount();
-  }, [formActions, setPayToken, receiveToken, setReceiveToken, payToken]);
+    setPayToken(receiveToken, receiveBalanceOwner);
+    setReceiveToken(payToken, payBalanceOwner);
+    resetAmount();
+  }, [
+    setPayToken,
+    receiveToken,
+    receiveBalanceOwner,
+    payBalanceOwner,
+    setReceiveToken,
+    payToken,
+    resetAmount,
+  ]);
 
   useEffect(() => {
     if (payToken && receiveToken && payToken?.id === receiveToken?.id) {
@@ -532,21 +757,22 @@ export const useTokenPair = ({
     [chainInfo.serverId],
   );
 
-  const { value: tempoGasTokenInfo } = useSceneActiveAsync(
-    async () => {
-      if (!userAddress || !isTempoSwapChain) {
-        return null;
-      }
+  const { value: tempoGasTokenInfo, loading: isTempoGasTokenLoading } =
+    useSceneActiveAsync(
+      async () => {
+        if (!userAddress || !isTempoSwapChain) {
+          return null;
+        }
 
-      return getGasTokenBalance({
-        account,
-        address: userAddress,
-        chainId: chainInfo.id,
-      });
-    },
-    active,
-    [account, userAddress, chainInfo.id, refreshId, isTempoSwapChain],
-  );
+        return getGasTokenBalance({
+          account,
+          address: userAddress,
+          chainId: chainInfo.id,
+        });
+      },
+      active,
+      [account, userAddress, chainInfo.id, refreshId, isTempoSwapChain],
+    );
 
   const payTokenIsTempoFeeToken = useMemo(() => {
     if (
@@ -560,18 +786,11 @@ export const useTokenPair = ({
     return isSameAddress(payToken.id, tempoGasTokenInfo.token.tokenId);
   }, [isTempoSwapChain, payToken?.id, tempoGasTokenInfo?.token.tokenId]);
 
-  const payTokenIsGasToken = useMemo(
-    () => payTokenIsNativeToken || payTokenIsTempoFeeToken,
-    [payTokenIsNativeToken, payTokenIsTempoFeeToken],
-  );
-
   /* Gas */
-
-  const passGasPrice = useSwapForm(state => state.passGasPrice);
 
   const gasLimit = useMemo(() => getSwapGasReserveGasLimit(chain), [chain]);
 
-  const { value: gasList } = useSceneActiveAsync(
+  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
     () =>
       apiProvider.gasMarketV2(
         {
@@ -613,21 +832,58 @@ export const useTokenPair = ({
 
   /* Gas end */
 
+  const fetchIdRef = useRef(0);
+  const [quoteRequestId, setQuoteRequestId] = useState(0);
+  const sliderKey = [
+    userAddress?.toLowerCase(),
+    chain,
+    payToken?.id?.toLowerCase(),
+    receiveToken?.id?.toLowerCase(),
+  ].join(':');
+  const {
+    amountSlider,
+    usingSlider: swapUseSlider,
+    passGasPrice,
+    cancelSlider,
+    resetSlider,
+    syncToInput,
+    isQuoteBlockedBySlider,
+  } = useAmountSlider({
+    sliderKey,
+    enabled: !!(
+      active &&
+      tabSelected &&
+      userAddress &&
+      (!payToken || payToken.chain === chainInfo.serverId)
+    ),
+    balanceToken: pay.verifiedToken,
+    balanceError: pay.error,
+    gasReserve: {
+      decimals: gasTokenDecimals,
+      limit: gasLimit,
+      normalPrice: normalGasPrice,
+      ready:
+        !isGasMarketLoading && (!isTempoSwapChain || !isTempoGasTokenLoading),
+    },
+    setAmount: setPayAmount,
+    quoteIdRef: fetchIdRef,
+    quoteRequestId,
+  });
+  const sliderPending = amountSlider.pending;
+
   const handleAmountChange = useCallback(
     (e: string) => {
       const v = formatTokenAmountInput(e, payToken?.decimals);
       if (!/^\d*(\.\d*)?$/.test(v)) {
         return;
       }
-      formActions.setAmountFromInput({
-        draft: v,
-        slider: amountToSlider(
-          v,
-          payToken ? tokenAmountBn(payToken) : new BigNumber(0),
-        ),
-      });
+      syncToInput(v, payToken);
+      if (v !== payAmount) {
+        setQuotesList([]);
+      }
+      setPayAmount(v);
     },
-    [formActions, payToken],
+    [syncToInput, payAmount, payToken],
   );
 
   const isStableCoin = useMemo(() => {
@@ -643,18 +899,13 @@ export const useTokenPair = ({
 
   const autoSlippageValue = getSwapAutoSlippageValue(isStableCoin);
 
-  const [isWrapToken, wrapTokenSymbol] = useMemo(() => {
-    if (payToken?.id && receiveToken?.id) {
-      const res = isSwapWrapToken(payToken?.id, receiveToken?.id, chain);
-      return [
-        res,
-        isSameAddress(payToken?.id, WrapTokenAddressMap[chain])
-          ? getTokenSymbol(payToken)
-          : getTokenSymbol(receiveToken),
-      ];
-    }
-    return [false, ''];
-  }, [payToken, receiveToken, chain]);
+  const isWrapToken = useMemo(
+    () =>
+      !!payToken?.id &&
+      !!receiveToken?.id &&
+      isSwapWrapToken(payToken.id, receiveToken.id, chain),
+    [payToken, receiveToken, chain],
+  );
 
   const { feeRate, feeTier } = useMemo(
     () =>
@@ -676,16 +927,13 @@ export const useTokenPair = ({
     [payToken, payAmount],
   );
 
-  const inSufficientCanGetQuote = enableInsufficientQuote
-    ? true
-    : !inSufficient;
   const quoteBlockedByClosedMarket = useMemo(
     () => isTokenMarketClosed(payToken) || isTokenMarketClosed(receiveToken),
     [payToken, receiveToken],
   );
   const canRequestQuote = useMemo(
-    () => inSufficientCanGetQuote && !quoteBlockedByClosedMarket,
-    [inSufficientCanGetQuote, quoteBlockedByClosedMarket],
+    () => !quoteBlockedByClosedMarket,
+    [quoteBlockedByClosedMarket],
   );
   const canRunQuoteRequest =
     active &&
@@ -698,6 +946,7 @@ export const useTokenPair = ({
       feeRate
     ) &&
     canRequestQuote;
+  const canQuoteCommittedAmount = canRunQuoteRequest && !sliderPending;
 
   const [autoSuggestSlippage, setAutoSuggestSlippage] =
     useState(autoSlippageValue);
@@ -709,51 +958,106 @@ export const useTokenPair = ({
     }
   }, [autoSlippage, autoSlippageValue, setSlippage]);
 
-  const { getAllQuotes, validSlippage } = useQuoteMethods();
+  const pendingQuoteUpdatesRef = useRef(new Map<string, TDexQuoteData>());
+  const quoteFlushFrameRef = useRef<number | null>(null);
 
-  // The request itself runs from the module-owned session (debounce, rate limit
-  // and in-flight bookkeeping), so its loading lifecycle cannot re-render the
-  // swap screen.
-  const quoteFetchRunner = useCallback(
-    async (currentFetchId: number) => {
-      if (!canRunQuoteRequest || swapFormStore.getState().isDragging) {
-        markSwapQuoteCycleIdle(currentFetchId);
+  const cancelPendingQuoteFlush = useCallback(() => {
+    if (quoteFlushFrameRef.current !== null) {
+      cancelAnimationFrame(quoteFlushFrameRef.current);
+      quoteFlushFrameRef.current = null;
+    }
+    pendingQuoteUpdatesRef.current.clear();
+  }, []);
+
+  const flushPendingQuoteUpdates = useCallback((id: number) => {
+    quoteFlushFrameRef.current = null;
+    if (id !== fetchIdRef.current) {
+      pendingQuoteUpdatesRef.current.clear();
+      return;
+    }
+
+    const updates = Array.from(pendingQuoteUpdatesRef.current.values());
+    pendingQuoteUpdatesRef.current.clear();
+    if (updates.length) {
+      setQuotesList(current => mergeSwapQuoteBatch(current, updates));
+    }
+  }, []);
+
+  const schedulePendingQuoteFlush = useCallback(
+    (id: number) => {
+      if (quoteFlushFrameRef.current !== null) {
         return;
       }
+      quoteFlushFrameRef.current = requestAnimationFrame(() => {
+        flushPendingQuoteUpdates(id);
+      });
+    },
+    [flushPendingQuoteUpdates],
+  );
 
-      requestSwapTokenRefresh();
-
-      let realSlippage = slippage;
-      if (autoSlippage) {
-        try {
-          const suggestSlippage = await openapi.suggestSlippage({
-            chain_id: findChainByEnum(chain)!.serverId,
-            slippage: Number(slippage || '0.1') / 100 + '',
-            from_token_id: payToken.id,
-            to_token_id: receiveToken.id,
-            from_token_amount: payAmount,
-          });
-
-          console.debug('suggest_slippage', {
-            suggestSlippage,
-            current: slippage || '0.1',
-          });
-
-          realSlippage = suggestSlippage.suggest_slippage
-            ? new BigNumber(suggestSlippage.suggest_slippage)
-                .times(100)
-                .toFixed()
-            : slippage || '0.1';
-          if (currentFetchId === getSwapQuoteFetchId()) {
-            setAutoSuggestSlippage(realSlippage);
-          }
-        } catch (error) {
-          console.log('suggest_slippage error', error);
-        }
+  const setQuote = useCallback(
+    (id: number) => (quote: TDexQuoteData) => {
+      if (id === fetchIdRef.current) {
+        pendingQuoteUpdatesRef.current.set(quote.name, quote);
+        schedulePendingQuoteFlush(id);
       }
+    },
+    [schedulePendingQuoteFlush],
+  );
 
-      try {
-        await getAllQuotes({
+  const { getAllQuotes, validSlippage } = useQuoteMethods();
+
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteRequestFinished, setQuoteRequestFinished] = useState(true);
+
+  const rateLimitRef = useRef(new RequestRateLimiter(1000 * 30, 10));
+
+  const [rateLimit, setRateLimit] = useState(false);
+
+  const { error: quotesError, runAsync: _runGetAllQuotes } = useRequest(
+    async (currentFetchId: number) => {
+      if (canQuoteCommittedAmount) {
+        setTokenRefreshId(e => e + 1);
+        const limit = rateLimitRef.current?.checkRateLimit();
+        setRateLimit(!!limit);
+
+        setQuotesList(e =>
+          e.map(q => ({ ...q, loading: true, isBest: false })),
+        );
+
+        let realSlippage = slippage;
+        if (autoSlippage) {
+          try {
+            const suggestSlippage = await openapi.suggestSlippage({
+              chain_id: findChainByEnum(chain)!.serverId,
+              slippage: Number(slippage || '0.1') / 100 + '',
+              from_token_id: payToken.id,
+              to_token_id: receiveToken.id,
+              from_token_amount: payAmount,
+            });
+
+            console.debug('suggest_slippage', {
+              suggestSlippage,
+              current: slippage || '0.1',
+            });
+
+            realSlippage = suggestSlippage.suggest_slippage
+              ? new BigNumber(suggestSlippage.suggest_slippage)
+                  .times(100)
+                  .toFixed()
+              : slippage || '0.1';
+            if (currentFetchId === fetchIdRef.current) {
+              setAutoSuggestSlippage(realSlippage);
+            }
+          } catch (error) {
+            console.log('suggest_slippage error', error);
+          }
+        }
+
+        if (currentFetchId !== fetchIdRef.current) {
+          return { skipped: true as const };
+        }
+        return getAllQuotes({
           userAddress,
           payToken,
           receiveToken,
@@ -761,124 +1065,190 @@ export const useTokenPair = ({
           chain,
           payAmount,
           fee: feeRate,
-          setQuote: quote => pushSwapQuoteUpdate(currentFetchId, quote),
+          setQuote: setQuote(currentFetchId),
           onFinishedQuote: () => undefined,
           inSufficient,
           account,
         });
-      } catch (error) {
-        console.error('quotesError', error);
-      } finally {
+      }
+      return { skipped: true as const };
+    },
+    {
+      manual: true,
+      onFinally(params, data) {
         // wait for progress animation finish
         setTimeout(() => {
-          finishSwapQuoteCycle(currentFetchId);
+          if (
+            params[0] !== fetchIdRef.current ||
+            (data != null && 'skipped' in data && data.skipped)
+          ) {
+            return;
+          }
+          flushPendingQuoteUpdates(params[0]);
+          setQuoteRequestFinished(true);
+          setQuoteLoading(false);
         }, 300);
-      }
+      },
     },
-    [
-      account,
-      autoSlippage,
-      canRunQuoteRequest,
-      chain,
-      feeRate,
-      getAllQuotes,
-      inSufficient,
-      payAmount,
-      payToken,
-      receiveToken,
-      slippage,
-      userAddress,
-    ],
   );
 
-  useEffect(() => {
-    setSwapQuoteFetchRunner(quoteFetchRunner);
-    return () => {
-      setSwapQuoteFetchRunner(null);
-    };
-  }, [quoteFetchRunner]);
+  const { run: runGetAllQuotes, cancel: cancelGetAllQuotes } = useDebounceFn(
+    _runGetAllQuotes,
+    {
+      wait: rateLimit ? 5000 : 300,
+    },
+  );
 
   useEffect(() => {
     if (active) {
       return;
     }
-    cancelSwapQuoteRequest();
-    cancelSwapQuotePendingWork();
-  }, [active]);
+    fetchIdRef.current += 1;
+    cancelGetAllQuotes();
+    cancelPendingQuoteFlush();
+  }, [active, cancelGetAllQuotes, cancelPendingQuoteFlush]);
 
   useEffect(
     () => () => {
-      cancelSwapQuotePendingWork();
+      cancelPendingQuoteFlush();
     },
-    [],
+    [cancelPendingQuoteFlush],
   );
 
-  const runQuoteCycle = useCallback(() => {
-    if (!active) {
-      resetSwapQuoteListOnInactive();
-      return;
-    }
-    // A drag only changes the draft; the committed amount (and therefore the
-    // quote cycle) starts once when the drag ends.
-    if (swapFormStore.getState().isDragging) {
-      return;
-    }
-    const requestId = beginSwapQuoteCycle(canRunQuoteRequest);
-    if (canRunQuoteRequest) {
-      scheduleSwapQuoteRequest(requestId);
-    } else {
-      markSwapQuoteCycleIdle(requestId);
-    }
-  }, [active, canRunQuoteRequest]);
-
-  useEffect(() => {
-    setSwapQuoteCycleRunner(runQuoteCycle);
-    return () => {
-      setSwapQuoteCycleRunner(null);
-    };
-  }, [runQuoteCycle]);
-
   useLayoutEffect(() => {
-    runQuoteCycle();
+    if (!active) {
+      setQuotesList([]);
+      return;
+    }
+    fetchIdRef.current += 1;
+    cancelPendingQuoteFlush();
+    setQuoteRequestId(fetchIdRef.current);
+    setQuotesList([]);
+    setActiveProvider(undefined);
+    setBestQuoteDex('');
+    setQuoteRequestFinished(!canRunQuoteRequest);
+    setQuoteLoading(canRunQuoteRequest);
+    if (canQuoteCommittedAmount) {
+      runGetAllQuotes(fetchIdRef.current);
+    } else {
+      cancelGetAllQuotes();
+    }
   }, [
-    runQuoteCycle,
-    refreshId,
+    active,
+    canRunQuoteRequest,
     canRequestQuote,
+    refreshId,
     userAddress,
     payToken?.id,
     receiveToken?.id,
     chain,
     feeRate,
     payAmount,
+    canQuoteCommittedAmount,
+    runGetAllQuotes,
+    cancelGetAllQuotes,
+    setActiveProvider,
+    // auto slippage
     slippage,
     autoSlippage,
+    cancelPendingQuoteFlush,
   ]);
 
-  const canUpdateActiveProvider = canRunQuoteRequest;
-
-  // The quote list lives outside React; the selection recompute runs inside the
-  // session module on every batch and whenever these inputs change.
   useEffect(() => {
-    setSwapQuoteSelectionContext({
-      canUpdateActiveProvider,
-      payToken,
+    if (!receiveToken?.id || !canQuoteCommittedAmount) {
+      return;
+    }
+
+    const selectableQuoteList = quoteRequestFinished
+      ? quoteList
+      : quoteList.filter(quote =>
+          canDisplaySwapQuoteBeforeAllQuotesLoaded({
+            quote,
+            payToken,
+            payAmount,
+            receiveToken,
+          }),
+        );
+
+    const best = getBestSwapQuote({
+      quoteList: selectableQuoteList,
       receiveToken,
-      payAmount,
       inSufficient,
     });
+
+    if (!best) {
+      return;
+    }
+
+    setQuoteLoading(false);
+    setBestQuoteDex(best.quote.name);
+
+    const currentProviderScore = currentProvider
+      ? getSwapProviderScore({
+          provider: currentProvider,
+          receiveToken,
+          inSufficient,
+        })
+      : null;
+    const currentProviderLoaded =
+      !!currentProvider &&
+      quoteList.some(
+        quote => !quote.loading && quote.name === currentProvider.name,
+      );
+
+    if (currentProviderLoaded && currentProvider.manualClick) {
+      const canDisplayCurrentProvider =
+        quoteRequestFinished ||
+        canDisplaySwapProviderBeforeAllQuotesLoaded({
+          provider: currentProvider,
+          payToken,
+          payAmount,
+          receiveToken,
+        });
+
+      if (canDisplayCurrentProvider) {
+        return;
+      }
+    }
+
+    if (
+      currentProviderLoaded &&
+      currentProviderScore &&
+      !best.score.gt(currentProviderScore)
+    ) {
+      return;
+    }
+
+    setActiveProvider(
+      createSwapQuoteProvider({
+        quote: best.quote,
+        receiveToken,
+      }),
+    );
+    // ignore receiveToken price update
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    canUpdateActiveProvider,
-    payToken,
-    receiveToken,
-    payAmount,
+    quoteList,
     inSufficient,
+    setActiveProvider,
+    canQuoteCommittedAmount,
+    currentProvider,
+    payToken,
+    payAmount,
+    quoteRequestFinished,
+    receiveToken?.id,
+    receiveToken?.chain,
+    receiveToken?.price,
+    receiveToken?.decimals,
   ]);
 
-  const {
-    value: slippageValidInfo,
-    // error: slippageValidError,
-    loading: slippageValidLoading,
-  } = useSceneActiveAsync(
+  useEffect(() => {
+    if (quotesError) {
+      console.error('quotesError', quotesError);
+    }
+  }, [quotesError]);
+
+  const { value: slippageValidInfo } = useSceneActiveAsync(
     async () => {
       if (chain && Number(slippage) && payToken?.id && receiveToken?.id) {
         return validSlippage({
@@ -920,7 +1290,7 @@ export const useTokenPair = ({
   }, [payToken?.id, receiveToken?.id, chain, setActiveProvider]);
 
   useEffect(() => {
-    if (!enableInsufficientQuote || !payAmount || Number(payAmount) === 0) {
+    if (!payAmount || Number(payAmount) === 0) {
       setActiveProvider(undefined);
     }
   }, [payAmount, setActiveProvider]);
@@ -928,93 +1298,22 @@ export const useTokenPair = ({
   useEffect(() => {
     if (!canRequestQuote) {
       clearExpiredTimer();
-      clearSwapQuoteSession();
+      setQuotesList([]);
+      setActiveProvider(undefined);
     }
   }, [canRequestQuote, clearExpiredTimer, setActiveProvider]);
 
-  const search = {};
-  const [searchObj] = useState<{
-    payTokenId?: string;
-    chain?: string;
-  }>(search);
-
   useEffect(() => {
-    if (searchObj.chain && searchObj.payTokenId) {
-      const target = findChainByServerID(searchObj.chain);
-      if (target) {
-        setChain(target?.enum);
-        setPayToken({
-          ...getChainDefaultToken(target?.enum),
-          id: searchObj.payTokenId,
-        });
-        setReceiveToken(undefined);
-      }
-    }
-  }, [searchObj?.chain, searchObj?.payTokenId, setPayToken, setReceiveToken]);
-
-  const hasReportedSwapEntryRef = useRef(false);
-  useEffect(() => {
-    if (!active || hasReportedSwapEntryRef.current) {
-      return;
-    }
-    hasReportedSwapEntryRef.current = true;
-  }, [active]);
-
-  /* slider */
-  const resolveAmountForSlider = useCallback(
-    (value: number) => {
-      if (!payToken || (!payBalanceLoaded && !payToken.amount)) {
-        return null;
-      }
-      return resolveSliderAmount({
-        balance: tokenAmountBn(payToken),
-        value,
-        isGasToken: payTokenIsGasToken,
-        gasTokenDecimals,
-        normalGasPrice,
-        gasLimit,
-      });
-    },
-    [
-      gasLimit,
-      gasTokenDecimals,
-      normalGasPrice,
-      payBalanceLoaded,
-      payToken,
-      payTokenIsGasToken,
-    ],
-  );
-
-  useSyncMaxAmount(active, swapFormStore.getState, resolveAmountForSlider);
-
-  /* slider end*/
-
-  useEffect(() => {
-    formActions.resetAmount();
-  }, [formActions, userAddress]);
-
-  const autoQuoteRefreshPausedRef = useRef(false);
-  const reloadTxRefreshPausedRef = useRef(false);
-
-  // The countdown and its timer are owned by a module-level scheduler; this
-  // hook only publishes/subscribes the current deadline.
-  const quoteRefreshCountdown = useScopedActivityStore(
-    active,
-    quoteRefreshCountdownStore,
-    state => state.countdown,
-    Object.is,
-    { storeLabel: 'swap-quote-refresh-countdown' },
-  );
+    resetAmount();
+  }, [resetAmount, userAddress]);
 
   useEffect(() => {
     if (tabSelected) {
       return;
     }
-    // The scene store owns the amount; reset it while the tab is hidden so the
-    // inactive page does not keep quoting a stale form (see `tabSelected`).
-    formActions.resetAmount();
+    resetAmount();
     setQuotesListVisible(false);
-  }, [formActions, tabSelected]);
+  }, [tabSelected, resetAmount]);
 
   useFocusEffect(
     useCallback(() => {
@@ -1029,13 +1328,13 @@ export const useTokenPair = ({
         ) {
           return;
         }
-        requestSwapTokenRefresh();
+        setTokenRefreshId(e => e + 1);
       };
       eventBus.addListener(EVENTS.RELOAD_TX, refresh);
       return () => {
         eventBus.removeListener(EVENTS.RELOAD_TX, refresh);
       };
-    }, [active]),
+    }, [active, setTokenRefreshId]),
   );
 
   const onSetAutoSlippage = useCallback(() => {
@@ -1055,6 +1354,15 @@ export const useTokenPair = ({
     enabled: active,
   });
 
+  const selectCurrentActiveProvider: typeof setActiveProvider = useCallback(
+    p => {
+      if (!isQuoteBlockedBySlider()) {
+        setActiveProvider(p);
+      }
+    },
+    [isQuoteBlockedBySlider, setActiveProvider],
+  );
+
   return {
     bestQuoteDex,
     chain,
@@ -1073,9 +1381,7 @@ export const useTokenPair = ({
     payAmount,
 
     isWrapToken,
-    wrapTokenSymbol,
     inSufficient,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
     slippageChanged,
     setSlippageChanged,
@@ -1091,19 +1397,21 @@ export const useTokenPair = ({
     openQuotesList,
     closeQuotesList,
     quotesListVisible,
-    quoteLoading: hasPendingInput || quoteLoading,
-    currentProvider: hasPendingInput ? undefined : currentProvider,
-    setActiveProvider,
+    quoteLoading,
+    allQuotesLoaded: quoteRequestFinished,
+    quoteRequestId,
+    quoteList,
+    currentProvider,
+    setActiveProvider: selectCurrentActiveProvider,
 
     slippageValidInfo,
-    slippageValidLoading,
 
-    gasLimit,
     gasList,
     passGasPrice,
 
-    isMaxAmount,
-    resolveSliderAmount: resolveAmountForSlider,
+    amountSlider,
+    isQuoteBlockedBySlider,
+    swapUseSlider,
 
     lowCreditToken,
     lowCreditVisible,

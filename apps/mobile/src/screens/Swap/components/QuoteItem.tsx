@@ -28,7 +28,6 @@ const GAS_USE_AMOUNT_LIMIT = 2_000_000;
 export interface QuoteItemProps {
   quote: QuoteResult | null;
   name: string;
-  loading?: boolean;
   payToken: TokenItem;
   receiveToken: TokenItem;
   payAmount: string;
@@ -36,9 +35,6 @@ export interface QuoteItemProps {
   isBestQuote: boolean;
   bestQuoteGasUsd: string;
   bestQuoteAmount: string;
-  userAddress: string;
-  slippage: string;
-  fee: string;
   isLoading?: boolean;
   quoteProviderInfo: { name: string; logo: string };
   inSufficient: boolean;
@@ -46,8 +42,6 @@ export interface QuoteItemProps {
     React.SetStateAction<QuoteProvider | undefined>
   >;
   currentProvider?: QuoteProvider;
-  sortIncludeGasFee: boolean;
-  onPress?: () => void;
   onCloseQuoteList?: () => void;
   onSelect?: () => void;
 }
@@ -58,7 +52,6 @@ export const DexQuoteItem = (
     isSdkPass?: boolean;
     onErrQuote?: React.Dispatch<React.SetStateAction<string[]>>;
     onlyShowErrorQuote?: boolean;
-    onlyShow?: boolean;
   },
 ) => {
   const {
@@ -71,9 +64,7 @@ export const DexQuoteItem = (
     receiveToken,
     payAmount,
     chain,
-    // userAddress,
     isBestQuote,
-    // fee,
     inSufficient,
     preExecResult,
     isSdkPass,
@@ -82,8 +73,6 @@ export const DexQuoteItem = (
     currentProvider,
     onlyShowErrorQuote,
     onErrQuote,
-    onlyShow,
-    onPress,
     onCloseQuoteList,
     onSelect,
   } = props;
@@ -298,28 +287,19 @@ export const DexQuoteItem = (
 
   const showQuoteDetails = !disabled;
   const isActive =
-    !onlyShow &&
-    !onlyShowErrorQuote &&
-    !!currentProvider &&
-    currentProvider.name === dexId;
+    !onlyShowErrorQuote && !!currentProvider && currentProvider.name === dexId;
 
   return (
     <TouchableOpacity
       activeOpacity={inSufficient || gasFeeTooHigh ? 1 : 0.2}
       style={[
         styles.dexContainer,
-        onlyShow ? styles.onlyShow : styles.card,
+        styles.card,
         isActive && styles.active,
         inSufficient && styles.insufficient,
         isErrorQuote && styles.errorQuote,
       ]}
-      onPress={() => {
-        if (onlyShow) {
-          onPress?.();
-          return;
-        }
-        handleClick();
-      }}>
+      onPress={handleClick}>
       <View style={styles.topRow}>
         <View style={styles.leftSection}>
           <QuoteLogo
@@ -344,7 +324,7 @@ export const DexQuoteItem = (
                 />
               </TouchableOpacity>
             )}
-            {!onlyShow && isBestQuote && (
+            {isBestQuote && (
               <View style={[styles.bestInlineTag, styles.bestInlineTagCompact]}>
                 <Text style={styles.bestInlineTagText}>
                   {t('page.swap.best')}
@@ -401,11 +381,11 @@ export const DexQuoteItem = (
         </View>
       </View>
 
-      {!disabled && !onlyShow && !isBestQuote && !!diffPercent ? (
+      {!disabled && !isBestQuote && !!diffPercent ? (
         <View style={styles.diffBadge}>
           <Text style={styles.diffBadgeText}>{diffPercent}</Text>
         </View>
-      ) : !disabled && !onlyShow && isBestQuote ? (
+      ) : !disabled && isBestQuote ? (
         <View style={[styles.diffBadge, styles.bestDiffBadge]}>
           <Text style={[styles.diffBadgeText, styles.bestDiffBadgeText]}>
             0.00%
@@ -429,13 +409,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderColor: 'transparent',
     gap: 2,
     overflow: 'hidden',
-  },
-  onlyShow: {
-    backgroundColor: 'transparent',
-    height: 'auto',
-    padding: 0,
-    borderWidth: 0,
-    borderRadius: 0,
   },
   card: {
     backgroundColor: isLight

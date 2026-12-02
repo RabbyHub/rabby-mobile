@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useRef,
-  useCallback,
-} from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { uniqBy } from 'lodash';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -38,7 +32,6 @@ import { useRegressionScenarioComponentAction } from '@/devtools/regressionScena
 interface BridgeToTokenSelectProps {
   // allowClearAccountFilter?: boolean;
   // account?: Account | null;
-  sceneActive?: boolean;
   token?: TokenItem;
   onChange?(amount: string): void;
   onTokenChange(token: TokenItem): void;
@@ -61,7 +54,6 @@ const BridgeToTokenSelect = ({
   excludeTokens = defaultExcludeTokens,
   placeholder,
   address,
-  sceneActive = true,
 }: BridgeToTokenSelectProps) => {
   const [_queryConds, setQueryConds] = useState({
     keyword: '',
@@ -73,13 +65,7 @@ const BridgeToTokenSelect = ({
     visible: tokenSelectorVisible,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
-  } = useTokenSelectorModalVisible({
-    onVisibleChanged: useMemoizedFn(visible => {
-      if (!visible) {
-        return;
-      }
-    }),
-  });
+  } = useTokenSelectorModalVisible();
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -115,20 +101,12 @@ const BridgeToTokenSelect = ({
 
   useFocusEffect(
     useCallback(() => {
-      if (!sceneActive || !tokenSelectorVisible) {
-        return;
-      }
       (async () => {
         if (currentAccount?.address) {
           fetchUserTokenSettings();
         }
       })();
-    }, [
-      currentAccount?.address,
-      fetchUserTokenSettings,
-      sceneActive,
-      tokenSelectorVisible,
-    ]),
+    }, [currentAccount?.address, fetchUserTokenSettings]),
   );
 
   const tokenListRequestKey = useMemo(
@@ -161,9 +139,7 @@ const BridgeToTokenSelect = ({
     isLoading: tokenListLoading,
     isSettled: isTokenListSettled,
   } = useTokenListAsyncResource({
-    enabled: Boolean(
-      fromChainId && chainId && tokenSelectorVisible && sceneActive,
-    ),
+    enabled: Boolean(fromChainId && chainId),
     requestKey: tokenListRequestKey,
     load: loadTokenList,
   });
@@ -237,13 +213,6 @@ const BridgeToTokenSelect = ({
     'token-selector.bridgeTo.close',
     handleTokenSelectorClose,
   );
-
-  useEffect(() => {
-    setQueryConds(prev => ({
-      ...prev,
-      chainServerId: chainId,
-    }));
-  }, [chainId]);
 
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });

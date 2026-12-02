@@ -18,7 +18,7 @@ import {
   isSameAmountValue,
   readRegressionSwapChain,
   readRegressionUsdParam,
-} from '../util';
+} from './regressionUtils';
 
 const DEFAULT_REGRESSION_TARGET_USD = '0.1';
 const DEFAULT_REGRESSION_MAX_TOTAL_USD = '1';
@@ -39,7 +39,7 @@ type UseSwapFundedRegressionParams = {
   inSufficient: boolean;
   slippageChanged: boolean;
   activeProvider?: QuoteProvider;
-  getQuoteListLength: () => number;
+  quoteListLength: number;
   swapBtnDisabled: boolean;
   canShowDirectSubmit: boolean;
   shouldTwoStepSwap: boolean;
@@ -82,7 +82,7 @@ export function useSwapFundedRegression({
   inSufficient,
   slippageChanged,
   activeProvider,
-  getQuoteListLength,
+  quoteListLength,
   swapBtnDisabled,
   canShowDirectSubmit,
   shouldTwoStepSwap,
@@ -276,7 +276,7 @@ export function useSwapFundedRegression({
       receiveTokenId: receiveToken.id,
       amount: payAmount,
       provider: activeProvider.name,
-      quoteCount: getQuoteListLength(),
+      quoteCount: quoteListLength,
     });
   }, [
     activeProvider?.name,
@@ -285,7 +285,7 @@ export function useSwapFundedRegression({
     inSufficient,
     payAmount,
     payToken,
-    getQuoteListLength,
+    quoteListLength,
     quoteLoading,
     receiveToken,
     regressionBroadcastRequested,
@@ -396,7 +396,7 @@ export function useSwapFundedRegression({
       receiveTokenId: receiveToken.id,
       amount: payAmount,
       provider: activeProvider.name,
-      quoteCount: getQuoteListLength(),
+      quoteCount: quoteListLength,
     });
     handleSwap({ ignoreGasFee: riskChecked || showRiskConfirm });
   }, [
@@ -407,7 +407,7 @@ export function useSwapFundedRegression({
     inSufficient,
     payAmount,
     payToken,
-    getQuoteListLength,
+    quoteListLength,
     quoteLoading,
     receiveToken,
     refresh,

@@ -1,23 +1,12 @@
 import { openapi } from '@/core/request';
 import type { SwapItem } from '@rabby-wallet/rabby-api/dist/types';
 import useInfiniteScroll from 'ahooks/lib/useInfiniteScroll';
-import {
-  atom,
-  getDefaultStore,
-  useAtom,
-  useAtomValue,
-  useSetAtom,
-} from 'jotai';
-import { useScopedActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { zCreate } from '@/core/utils/reexports';
+import { atom, useAtom, useAtomValue } from 'jotai';
 import { uniqBy } from 'lodash';
-import { useCallback, useEffect, useRef } from 'react';
-import useAsync from 'react-use/lib/useAsync';
+import { useCallback, useEffect, useState } from 'react';
+import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { refreshIdAtom } from './atom';
-import {
-  ensureServiceApiReady,
-  isServiceApiReady,
-} from '@/core/serviceApi/createDeferredServiceApi';
+import { useInterval } from 'ahooks';
 import { swapServiceApi } from '@/core/serviceApi/swap';
 import {
   getTransactionHistoryRecentPendingSnapshot,
@@ -28,6 +17,7 @@ import type {
   SwapTxHistoryItem,
   SendTxHistoryItem,
 } from '@/core/services/transactionHistory';
+import { useTransactionHistoryServiceReady } from '@/core/serviceApi/transactionHistoryHooks';
 const swapTxHistoryVisibleAtom = atom(false);
 
 export const useSwapTxHistoryVisible = () => {
@@ -63,14 +53,13 @@ const getSwapList = async (
   };
 };
 
-export const useSwapHistory = (enabled = true) => {
+export const useSwapHistory = () => {
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
   const addr = currentAccount?.address || '';
 
-  const refreshSwapTxListCount = useAtomValue(refreshIdAtom);
-  const refreshSwapListTx = useSetAtom(refreshIdAtom);
+  const refreshId = useAtomValue(refreshIdAtom);
 
   if (!addr) {
     throw new Error('no addr');
@@ -107,37 +96,17 @@ export const useSwapHistory = (enabled = true) => {
         }
         return (data.nextStart ?? 0) >= data.totalCount;
       },
-      // Keep the previous page while the history sheet is closed; only the
-      // first visible-open reloads it.
-      manual: !addr || !enabled,
+      manual: !addr,
     },
   );
 
-  const wasEnabledRef = useRef(enabled);
+  const [{ value }, refreshFirstPage] = useAsyncFn(
+    () => getSwapList(addr, 0, SWAP_HISTORY_PAGE_SIZE),
+    [addr],
+  );
   useEffect(() => {
-    if (enabled && !wasEnabledRef.current) {
-      reload();
-    }
-    wasEnabledRef.current = enabled;
-  }, [enabled, reload]);
-
-  // The refresh path only needs the extra first-page read when the refresh id
-  // or the account changes. The initial mount and the sheet-open transition
-  // are already covered by useInfiniteScroll/reload; running this too would
-  // duplicate the same page request.
-  const enabledRef = useRef(enabled);
-  enabledRef.current = enabled;
-  const didMountRefreshRef = useRef(false);
-  const { value } = useAsync(async () => {
-    if (!didMountRefreshRef.current) {
-      didMountRefreshRef.current = true;
-      return;
-    }
-    if (!addr || !enabledRef.current) {
-      return;
-    }
-    return getSwapList(addr, 0, SWAP_HISTORY_PAGE_SIZE);
-  }, [addr, refreshSwapTxListCount]);
+    refreshFirstPage();
+  }, [refreshFirstPage, refreshId]);
 
   useEffect(() => {
     if (value?.list) {
@@ -165,14 +134,14 @@ export const useSwapHistory = (enabled = true) => {
       !loadingMore &&
       txList?.list?.some(e => e.status !== 'Finished')
     ) {
-      timer = setTimeout(refreshSwapListTx, 2000);
+      timer = setTimeout(refreshFirstPage, 2000);
     }
     return () => {
       if (timer) {
         clearTimeout(timer);
       }
     };
-  }, [loading, loadingMore, txList?.list, refreshSwapListTx]);
+  }, [loading, loadingMore, txList?.list, refreshFirstPage]);
 
   return {
     loading,
@@ -184,10 +153,7 @@ export const useSwapHistory = (enabled = true) => {
   };
 };
 
-export const swapPendingTxDataAtom = atom<SwapItem | null>(null);
-export const swapHistoryRedDotAtom = atom(false);
-
-export const fetchLocalSwapPendingTx = (address: string) => {
+const fetchLocalSwapPendingTx = (address: string) => {
   return getTransactionHistoryRecentPendingSnapshot(
     address,
     'swap',
@@ -219,7 +185,6 @@ export const fetchRefreshLocalData = (
 };
 
 export const useClearSwapHistoryRedDot = () => {
-  const setSwapHistoryRedDot = useSetAtom(swapHistoryRedDotAtom);
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
@@ -229,191 +194,61 @@ export const useClearSwapHistoryRedDot = () => {
       return 0;
     }
 
-    setSwapHistoryRedDot(false);
     const currentTs = await swapServiceApi.getOpenSwapHistoryTs(
       currentAccount.address,
     );
     await swapServiceApi.setOpenSwapHistoryTs(currentAccount.address);
     return currentTs;
-  }, [currentAccount?.address, setSwapHistoryRedDot]);
+  }, [currentAccount?.address]);
 };
 
-type SwapPendingPollerSession = {
-  address: string;
-  remoteTimer?: ReturnType<typeof setTimeout>;
-  localTimer?: ReturnType<typeof setTimeout>;
-};
-
-const swapPendingPollerStore = zCreate<{
-  localPending: SwapTxHistoryItem | SendTxHistoryItem | null;
-}>(() => ({ localPending: null }));
-
-const jotaiStore = getDefaultStore();
-
-const samePending = (
-  left: SwapTxHistoryItem | SendTxHistoryItem | null,
-  right: SwapTxHistoryItem | SendTxHistoryItem | null,
-) => {
-  if (left === right) return true;
-  if (!left || !right) return false;
-  return (
-    left.hash === right.hash &&
-    left.status === right.status &&
-    (left as { updated_at?: number }).updated_at ===
-      (right as { updated_at?: number }).updated_at &&
-    (left as { modified_at?: number }).modified_at ===
-      (right as { modified_at?: number }).modified_at
-  );
-};
-
-function setSwapPendingLocal(
-  next: SwapTxHistoryItem | SendTxHistoryItem | null,
-) {
-  const current = swapPendingPollerStore.getState().localPending;
-  if (samePending(current, next)) return;
-  swapPendingPollerStore.setState({ localPending: next });
-}
-
-let swapPendingPoller: SwapPendingPollerSession | null = null;
-
-async function pollSwapPendingRemote(session: SwapPendingPollerSession) {
-  const data = await openapi.getSwapTradeList({
-    user_addr: session.address,
-    start: '0',
-    limit: '20',
-  });
-  if (swapPendingPoller !== session) return;
-
-  const txData = data?.history_list
-    ?.filter(item => item?.status === 'Pending')
-    .sort((a, b) => b.create_at - a.create_at);
-
-  const openModalTs = await swapServiceApi.getOpenSwapHistoryTs(
-    session.address,
-  );
-  if (swapPendingPoller !== session) return;
-  const ts = data?.history_list
-    ?.filter(item => item?.status !== 'Pending')
-    .sort((a, b) => b.finished_at - a.finished_at);
-  if (openModalTs) {
-    jotaiStore.set(
-      swapHistoryRedDotAtom,
-      Boolean(ts?.[0]?.finished_at > openModalTs / 1000),
-    );
-  } else {
-    await swapServiceApi.setOpenSwapHistoryTs(session.address);
-  }
-  jotaiStore.set(swapPendingTxDataAtom, txData?.[0] || null);
-}
-
-function pollSwapPendingLocal(session: SwapPendingPollerSession) {
-  if (swapPendingPoller !== session) return;
-  const local = swapPendingPollerStore.getState().localPending;
-  if (local) {
-    const next = fetchRefreshLocalData(local, 'swap') as SwapTxHistoryItem;
-    if (next) {
-      setSwapPendingLocal(next);
-      jotaiStore.set(swapHistoryRedDotAtom, true);
-    }
-  }
-  session.localTimer = setTimeout(() => pollSwapPendingLocal(session), 1000);
-}
-
-/** Module-level poller: periodic requests must not live in a React component. */
-export function startSwapPendingPolling(address: string, timer: number) {
-  if (swapPendingPoller?.address === address) return;
-  stopSwapPendingPolling();
-  const session: SwapPendingPollerSession = { address };
-  swapPendingPoller = session;
-  setSwapPendingLocal(fetchLocalSwapPendingTx(address));
-  if (!isServiceApiReady('transactionHistoryService')) {
-    ensureServiceApiReady('transactionHistoryService')
-      .then(() => {
-        if (swapPendingPoller === session) {
-          refreshSwapPendingLocal();
-        }
-      })
-      .catch(() => undefined);
-  }
-
-  const runRemote = async () => {
-    if (swapPendingPoller !== session) return;
-    try {
-      await pollSwapPendingRemote(session);
-    } catch {
-      // keep the previous snapshot; the next tick retries
-    }
-    if (swapPendingPoller === session) {
-      session.remoteTimer = setTimeout(runRemote, timer);
-    }
-  };
-  runRemote();
-  session.localTimer = setTimeout(() => pollSwapPendingLocal(session), 1000);
-}
-
-export function stopSwapPendingPolling() {
-  if (!swapPendingPoller) return;
-  clearTimeout(swapPendingPoller.remoteTimer);
-  clearTimeout(swapPendingPoller.localTimer);
-  swapPendingPoller = null;
-}
-
-export function refreshSwapPendingRemote() {
-  if (!swapPendingPoller) return;
-  pollSwapPendingRemote(swapPendingPoller).catch(() => undefined);
-}
-
-export function refreshSwapPendingLocal() {
-  if (!swapPendingPoller) return;
-  setSwapPendingLocal(fetchLocalSwapPendingTx(swapPendingPoller.address));
-}
-
-export function clearSwapPendingLocal() {
-  setSwapPendingLocal(null);
-}
-
-export const usePollSwapPendingNumber = (timer = 10000, enabled = true) => {
+export const usePollSwapPendingNumber = (enabled = true) => {
+  const transactionHistoryReady = useTransactionHistoryServiceReady();
+  const [localPendingTxData, setLocalPendingTxData] = useState<
+    SwapTxHistoryItem | SendTxHistoryItem | null
+  >(null);
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
-  const address = currentAccount?.address;
+
+  const runFetchLocalPendingTx = useCallback(() => {
+    if (enabled && transactionHistoryReady && currentAccount?.address) {
+      const resTx = fetchLocalSwapPendingTx(currentAccount.address);
+      setLocalPendingTxData(resTx);
+    }
+  }, [
+    currentAccount?.address,
+    enabled,
+    setLocalPendingTxData,
+    transactionHistoryReady,
+  ]);
 
   useEffect(() => {
-    if (!enabled || !address) {
-      stopSwapPendingPolling();
-      return;
-    }
-    startSwapPendingPolling(address, timer);
-    return () => {
-      stopSwapPendingPolling();
-    };
-  }, [address, enabled, timer]);
+    runFetchLocalPendingTx();
+  }, [runFetchLocalPendingTx]);
 
-  const localPendingTxData = useScopedActivityStore(
-    enabled,
-    swapPendingPollerStore,
-    state => state.localPending,
-    Object.is,
-    { storeLabel: 'swap-pending' },
+  useInterval(
+    () => {
+      if (localPendingTxData) {
+        const refreshTx = fetchRefreshLocalData(
+          localPendingTxData,
+          'swap',
+        ) as SwapTxHistoryItem;
+        if (refreshTx) {
+          setLocalPendingTxData(refreshTx);
+        }
+      }
+    },
+    enabled && localPendingTxData?.status === 'pending' ? 1000 : undefined,
   );
-  const setSwapHistoryRedDot = useSetAtom(swapHistoryRedDotAtom);
-  const clearSwapHistoryRedDot = useCallback(async () => {
-    setSwapHistoryRedDot(false);
-    if (!address) return 0;
-    const currentTs = await swapServiceApi.getOpenSwapHistoryTs(address);
-    await swapServiceApi.setOpenSwapHistoryTs(address);
-    return currentTs;
-  }, [address, setSwapHistoryRedDot]);
+
+  const clearLocalPendingTxData = () => {
+    setLocalPendingTxData(null);
+  };
 
   return {
-    runAsync: refreshSwapPendingRemote,
     localPendingTxData,
-    clearLocalPendingTxData: clearSwapPendingLocal,
-    runFetchLocalPendingTx: refreshSwapPendingLocal,
-    setSwapHistoryRedDot,
-    clearSwapHistoryRedDot,
-    loading: false,
-    error: undefined,
-    data: localPendingTxData,
+    clearLocalPendingTxData,
+    runFetchLocalPendingTx,
   };
 };

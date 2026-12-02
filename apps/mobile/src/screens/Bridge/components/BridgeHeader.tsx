@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useState,
-  useImperativeHandle,
-  useEffect,
-  type Ref,
-} from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   useClearBridgeHistoryRedDot,
   useSetSettingVisible,
@@ -56,21 +50,13 @@ const getStyle = createGetStyles2024(() => ({
     justifyContent: 'center',
   },
 }));
-export interface BridgeHeaderRef {
-  openHistory: () => void;
-}
-
 export const BridgeHeader = ({
-  clearBridgeHistoryRedDot,
   isForMultipleAddress = false,
-  ref,
 }: {
-  clearBridgeHistoryRedDot?: () => number | Promise<number>;
   isForMultipleAddress?: boolean;
-  ref?: Ref<BridgeHeaderRef>;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const clearBridgeHistoryRedDotFromScene = useClearBridgeHistoryRedDot();
+  const clearBridgeHistoryRedDot = useClearBridgeHistoryRedDot();
   const route = useRoute();
   const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -106,7 +92,6 @@ export const BridgeHeader = ({
     feeTier,
   } = useSettingVisible();
   const setFeePopupVisible = useSetSettingVisible();
-  const [recentShowTime, setRecentShowTime] = React.useState<number>(0);
   const [historyVisible, setHistoryVisible] = useState(false);
 
   const closeHistory = useCallback(() => {
@@ -116,14 +101,8 @@ export const BridgeHeader = ({
   const openHistory = useCallback(async () => {
     Keyboard.dismiss();
     setHistoryVisible(true);
-    const currentTs = (
-      clearBridgeHistoryRedDot || clearBridgeHistoryRedDotFromScene
-    )();
-    const resolvedCurrentTs = await currentTs;
-    if (resolvedCurrentTs) {
-      setRecentShowTime(resolvedCurrentTs);
-    }
-  }, [clearBridgeHistoryRedDot, clearBridgeHistoryRedDotFromScene]);
+    await clearBridgeHistoryRedDot();
+  }, [clearBridgeHistoryRedDot]);
 
   const closeFeePopup = useCallback(() => {
     setFeePopupVisible(prev =>
@@ -136,14 +115,6 @@ export const BridgeHeader = ({
       prev.compareVisible ? { visible: false, compareVisible: false } : prev,
     );
   }, [setFeePopupVisible]);
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      openHistory,
-    }),
-    [openHistory],
-  );
 
   return (
     <>
@@ -167,7 +138,6 @@ export const BridgeHeader = ({
         isForMultipleAddress={isForMultipleAddress}
         visible={historyVisible}
         onClose={closeHistory}
-        recentShowTime={recentShowTime}
       />
       <RabbyFeePopup
         type="bridge"

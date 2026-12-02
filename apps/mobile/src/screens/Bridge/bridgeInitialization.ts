@@ -1,4 +1,4 @@
-export type BridgeInitializationStatus = 'idle' | 'running' | 'ready';
+type BridgeInitializationStatus = 'idle' | 'running' | 'ready';
 
 export type BridgeInitializationRun = Readonly<{
   key: string;

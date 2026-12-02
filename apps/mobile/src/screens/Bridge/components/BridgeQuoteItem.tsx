@@ -14,7 +14,6 @@ import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 import RcIconLock from '@/assets2024/icons/bridge/IconLock.svg';
 // import RcIconDurationCC from '@/assets/icons/bridge/duration.svg';
 import { Text } from '@/components/Typography';
-import { ShimmerBlock } from './ShimmerBlock';
 import { bridgeQuoteEstimatedValueBn } from '../utils/bridgeQuote';
 import {
   formatBridgeDuration,
@@ -29,7 +28,6 @@ interface QuoteItemProps extends SelectedBridgeQuote {
   isTopAmount?: boolean;
   bestQuoteUsd: string;
   setSelectedBridgeQuote?: (quote?: SelectedBridgeQuote) => void;
-  onlyShow?: boolean;
   loading?: boolean;
   inSufficient?: boolean;
   currentSelectedQuote?: SelectedBridgeQuote;
@@ -42,9 +40,6 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   const openBridgeQuote = useSetQuoteVisible();
 
   const { isTopAmount, diffPercent } = React.useMemo(() => {
-    if (props.onlyShow) {
-      return { isTopAmount: false, diffPercent: '' };
-    }
     if (props.isTopAmount) {
       return { isTopAmount: true, diffPercent: '0.00%' };
     }
@@ -83,9 +78,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   const containerStyle = StyleSheet.flatten([
     styles.container,
     !props.inSufficient && styles.enabledAggregator,
-    props.onlyShow
-      ? styles.onlyShow
-      : props.inSufficient
+    props.inSufficient
       ? styles.insufficient
       : isActive
       ? styles.active
@@ -97,7 +90,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
     [colors2024, props.duration],
   );
 
-  const disabled = props.inSufficient || props.onlyShow;
+  const disabled = props.inSufficient;
 
   return (
     <TouchableOpacity
@@ -110,7 +103,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
             <QuoteLogo
               logo={props.aggregator.logo_url}
               bridgeLogo={props.bridge.logo_url}
-              isLoading={props.onlyShow ? false : props.loading}
+              isLoading={props.loading}
             />
             <Text style={styles.aggregatorName}>{props.aggregator.name}</Text>
             <Text
@@ -119,27 +112,16 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
               ellipsizeMode="tail">
               {t('page.bridge.via-bridge', { bridge: props.bridge.name })}
             </Text>
-            {/* Approve indicator only exists while it has something to say:
-                shimmer while the check is in flight, lock when approve is
-                required. No reserved width when there is nothing to show. */}
-            {props.approvalLoading || props.shouldApproveToken ? (
-              <View style={styles.approvalSlot}>
-                {props.approvalLoading ? (
-                  <ShimmerBlock size={16} />
-                ) : (
-                  <Tip
-                    content={t(
-                      'page.bridge.need-to-approve-token-before-bridge',
-                    )}>
-                    <RcIconLock
-                      color={colors2024['neutral-foot']}
-                      style={styles.icon}
-                    />
-                  </Tip>
-                )}
-              </View>
-            ) : null}
-            {!props.onlyShow && props.isBestQuote && (
+            {props.shouldApproveToken && (
+              <Tip
+                content={t('page.bridge.need-to-approve-token-before-bridge')}>
+                <RcIconLock
+                  color={colors2024['neutral-foot']}
+                  style={styles.icon}
+                />
+              </Tip>
+            )}
+            {props.isBestQuote && (
               <View style={styles.bestInlineTag}>
                 <Text style={styles.bestInlineTagText}>
                   {t('page.bridge.best')}
@@ -190,20 +172,16 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
           </View>
         </View>
 
-        {!props.onlyShow && (
-          <View
-            style={[
-              styles.badge,
-              isTopAmount ? styles.bestBadge : styles.diffBadge,
-            ]}>
-            <Text
-              style={
-                isTopAmount ? styles.bestQuoteText : styles.otherQuoteText
-              }>
-              {diffPercent}
-            </Text>
-          </View>
-        )}
+        <View
+          style={[
+            styles.badge,
+            isTopAmount ? styles.bestBadge : styles.diffBadge,
+          ]}>
+          <Text
+            style={isTopAmount ? styles.bestQuoteText : styles.otherQuoteText}>
+            {diffPercent}
+          </Text>
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -225,11 +203,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     overflow: 'hidden',
   },
   enabledAggregator: {},
-  onlyShow: {
-    height: 'auto',
-    padding: 0,
-    paddingTop: 0,
-  },
   insufficient: {
     backgroundColor: 'transparent',
     borderWidth: 1,
@@ -285,13 +258,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   icon: {
     width: 16,
     height: 16,
-  },
-  approvalSlot: {
-    width: 20,
-    height: 20,
-    marginLeft: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   tokenAmount: {
     color: colors2024['neutral-body'],

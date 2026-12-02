@@ -1,6 +1,6 @@
 import type { SelectedBridgeQuote } from '../types';
 
-export const getBridgeQuoteKey = (quote: SelectedBridgeQuote) =>
+const getBridgeQuoteKey = (quote: SelectedBridgeQuote) =>
   `${quote.aggregator.id}:${quote.bridge.id}`;
 
 export function mergeBridgeQuoteBatch(

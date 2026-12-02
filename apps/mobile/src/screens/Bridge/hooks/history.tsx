@@ -3,22 +3,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { uniqBy } from 'lodash';
 import { openapi } from '@/core/request';
 import useAsync from 'react-use/lib/useAsync';
-import { atom, getDefaultStore, useSetAtom } from 'jotai';
-import { useScopedActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { zCreate } from '@/core/utils/reexports';
-import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import { bridgeServiceApi } from '@/core/serviceApi/bridge';
-import { getTransactionHistoryRecentPendingSnapshot } from '@/core/serviceApi/transactionHistory';
 import type { BridgeHistory } from '@rabby-wallet/rabby-api/dist/types';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 
-const pendingCountAtom = atom(0);
-const bridgeTxDataPendingAtom = atom<BridgeHistory | null>(null);
-export const bridgeHistoryRedDotAtom = atom(false);
-
 export const useClearBridgeHistoryRedDot = () => {
-  const setBridgeHistoryRedDot = useSetAtom(bridgeHistoryRedDotAtom);
-
   const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
@@ -28,172 +17,12 @@ export const useClearBridgeHistoryRedDot = () => {
       return 0;
     }
 
-    setBridgeHistoryRedDot(false);
     const currentTs = await bridgeServiceApi.getOpenBridgeHistoryTs(
       account.address,
     );
     await bridgeServiceApi.setOpenBridgeHistoryTs(account.address);
     return currentTs;
-  }, [account?.address, setBridgeHistoryRedDot]);
-};
-
-export const fetchLocalBridgePendingTx = (address: string) => {
-  return getTransactionHistoryRecentPendingSnapshot(
-    address,
-    'bridge',
-  ) as BridgeTxHistoryItem;
-};
-
-type BridgePendingPollerSession = {
-  address: string;
-  remoteTimer?: ReturnType<typeof setTimeout>;
-};
-
-const bridgePendingPollerStore = zCreate<{
-  localPending: BridgeTxHistoryItem | null;
-}>(() => ({ localPending: null }));
-
-const bridgeJotaiStore = getDefaultStore();
-
-const sameBridgePending = (
-  left: BridgeTxHistoryItem | null,
-  right: BridgeTxHistoryItem | null,
-) => {
-  if (left === right) return true;
-  if (!left || !right) return false;
-  return (
-    left.hash === right.hash &&
-    left.status === right.status &&
-    (left as { updated_at?: number }).updated_at ===
-      (right as { updated_at?: number }).updated_at &&
-    (left as { modified_at?: number }).modified_at ===
-      (right as { modified_at?: number }).modified_at
-  );
-};
-
-function setBridgePendingLocal(next: BridgeTxHistoryItem | null) {
-  const current = bridgePendingPollerStore.getState().localPending;
-  if (sameBridgePending(current, next)) return;
-  bridgePendingPollerStore.setState({ localPending: next });
-}
-
-let bridgePendingPoller: BridgePendingPollerSession | null = null;
-
-async function pollBridgePendingRemote(session: BridgePendingPollerSession) {
-  const data = await openapi.getBridgeHistoryList({
-    user_addr: session.address,
-    start: 0,
-    limit: 10,
-    is_all: true,
-  });
-  if (bridgePendingPoller !== session) return;
-
-  const openModalTs = await bridgeServiceApi.getOpenBridgeHistoryTs(
-    session.address,
-  );
-  if (bridgePendingPoller !== session) return;
-  const ts = data?.history_list
-    ?.filter(item => item?.status !== 'pending')
-    .sort((a, b) => b.create_at - a.create_at);
-  const latestCreateAt = ts?.[0]?.create_at;
-  if (openModalTs) {
-    bridgeJotaiStore.set(
-      bridgeHistoryRedDotAtom,
-      latestCreateAt != null && latestCreateAt > openModalTs / 1000,
-    );
-  } else {
-    await bridgeServiceApi.setOpenBridgeHistoryTs(session.address);
-  }
-  bridgeJotaiStore.set(
-    pendingCountAtom,
-    data?.history_list?.filter(item => item?.status === 'pending')?.length || 0,
-  );
-}
-
-/** Module-level poller: periodic requests must not live in a React component. */
-export function startBridgePendingPolling(address: string, timer: number) {
-  if (bridgePendingPoller?.address === address) return;
-  stopBridgePendingPolling();
-  const session: BridgePendingPollerSession = { address };
-  bridgePendingPoller = session;
-  bridgeJotaiStore.set(bridgeTxDataPendingAtom, null);
-  setBridgePendingLocal(fetchLocalBridgePendingTx(address));
-
-  const runRemote = async () => {
-    if (bridgePendingPoller !== session) return;
-    try {
-      await pollBridgePendingRemote(session);
-    } catch {
-      // keep the previous snapshot; the next tick retries
-    }
-    if (bridgePendingPoller === session) {
-      session.remoteTimer = setTimeout(runRemote, timer);
-    }
-  };
-  runRemote();
-}
-
-export function stopBridgePendingPolling() {
-  if (!bridgePendingPoller) return;
-  clearTimeout(bridgePendingPoller.remoteTimer);
-  bridgePendingPoller = null;
-}
-
-export function refreshBridgePendingRemote() {
-  if (!bridgePendingPoller) return;
-  pollBridgePendingRemote(bridgePendingPoller).catch(() => undefined);
-}
-
-export function refreshBridgePendingLocal() {
-  if (!bridgePendingPoller) return;
-  setBridgePendingLocal(fetchLocalBridgePendingTx(bridgePendingPoller.address));
-}
-
-export function clearBridgePendingLocal() {
-  setBridgePendingLocal(null);
-}
-
-export const usePollBridgePendingNumber = (timer = 10000, enabled = true) => {
-  const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
-    forScene: 'MakeTransactionAbout',
-  });
-  const address = account?.address;
-
-  useEffect(() => {
-    if (!enabled || !address) {
-      stopBridgePendingPolling();
-      return;
-    }
-    startBridgePendingPolling(address, timer);
-    return () => {
-      stopBridgePendingPolling();
-    };
-  }, [address, enabled, timer]);
-
-  const localPendingTxData = useScopedActivityStore(
-    enabled,
-    bridgePendingPollerStore,
-    state => state.localPending,
-    Object.is,
-    { storeLabel: 'bridge-pending' },
-  );
-  const setBridgeHistoryRedDot = useSetAtom(bridgeHistoryRedDotAtom);
-  const clearBridgeHistoryRedDot = useCallback(async () => {
-    setBridgeHistoryRedDot(false);
-    if (!address) return 0;
-    const currentTs = await bridgeServiceApi.getOpenBridgeHistoryTs(address);
-    await bridgeServiceApi.setOpenBridgeHistoryTs(address);
-    return currentTs;
-  }, [address, setBridgeHistoryRedDot]);
-
-  return {
-    runAsync: refreshBridgePendingRemote,
-    localPendingTxData,
-    clearLocalPendingTxData: clearBridgePendingLocal,
-    runFetchLocalPendingTx: refreshBridgePendingLocal,
-    setBridgeHistoryRedDot,
-    clearBridgeHistoryRedDot,
-  };
+  }, [account?.address]);
 };
 
 const BRIDGE_HISTORY_PAGE_SIZE = 20;
