@@ -36,6 +36,8 @@
       "noData": "No market data",
       "retry": "Tap to retry",
       "availablePerps": "Available in Rabby Perps",
+      "perpsUnavailable": "{{symbol}} Perps aren’t available yet",
+      "perpsLaunchHint": "Trade here when the market launches.",
       "trade": "Trade",
       "pre": "Pre-Mkt",
       "regular": "Regular",

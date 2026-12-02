@@ -36,6 +36,8 @@
       "noData": "Piyasa verisi yok",
       "retry": "Tekrar denemek için dokunun",
       "availablePerps": "Rabby Perps’te işlem yapılabilir",
+      "perpsUnavailable": "{{symbol}} sürekli vadeli işlemleri henüz kullanılamıyor",
+      "perpsLaunchHint": "Piyasa açıldığında burada işlem yapabilirsiniz.",
       "trade": "İşlem yap",
       "pre": "Seans öncesi",
       "regular": "Normal",

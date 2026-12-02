@@ -16,11 +16,12 @@ async function get<T>(resource: string, params?: Record<string, string>) {
   return data;
 }
 export const stockApi = {
-  list: () => get<StockListData>('list'),
+  list: (lang: string) => get<StockListData>('list', { lang }),
   market: () => get<Market>('market'),
   quotes: () => get<Quotes>('quotes'),
   sessions: () => get<Sessions>('sessions'),
-  detail: (symbol: string) => get<Detail>('detail', { symbol }),
+  detail: (symbol: string, lang: string) =>
+    get<Detail>('detail', { symbol, lang }),
   kline: (symbol: string, range: Range) =>
     get<Kline>('kline', { symbol, range }),
 };

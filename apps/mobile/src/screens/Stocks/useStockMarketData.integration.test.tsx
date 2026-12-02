@@ -41,15 +41,21 @@ it('loads the selected share class and range and removes the primary contract on
     },
   };
   const book = createQuoteBook();
+  let resolveSibling!: () => void;
+  const siblingReady = new Promise<void>(resolve => {
+    resolveSibling = resolve;
+  });
   const http = jest
     .mocked(openapi.request.get)
     .mockImplementation(async (path, config) => {
-      const { symbol, range } = config?.params;
+      const { symbol, range, lang } = config?.params;
+      if (path.endsWith('/detail') && symbol === 'GOOG') await siblingReady;
       return {
         data: path.endsWith('/detail')
           ? {
               ...company,
               symbol,
+              description: lang === 'zh-CN' ? '公司简介' : 'Company profile',
               perps: symbol === 'GOOG' ? null : company.perps,
               server_time: 10,
             }
@@ -63,13 +69,30 @@ it('loads the selected share class and range and removes the primary contract on
       };
     });
   const { result, rerender, unmount } = renderHook(
-    ({ symbol, range }: { symbol: string; range: Range }) =>
-      useStockDetail({ company, symbol, range }, book, true, 'closed'),
-    { initialProps: { symbol: 'GOOGL', range: '1d' as Range } },
+    ({ symbol, range, lang }: { symbol: string; range: Range; lang: string }) =>
+      useStockDetail(
+        { company, symbol, range },
+        book,
+        true,
+        'closed',
+        'closed',
+        lang,
+      ),
+    { initialProps: { symbol: 'GOOGL', range: '1d' as Range, lang: 'en-US' } },
   );
   await act(async () => {});
   expect(result.current.pair?.pair_id).toBe('xyz:GOOGL');
-  await act(async () => rerender({ symbol: 'GOOG', range: '1w' }));
+  expect(result.current.detail.data?.description).toBe('Company profile');
+  await act(async () =>
+    rerender({ symbol: 'GOOGL', range: '1d', lang: 'zh-CN' }),
+  );
+  expect(result.current.detail.data?.description).toBe('公司简介');
+  await act(async () =>
+    rerender({ symbol: 'GOOG', range: '1w', lang: 'zh-CN' }),
+  );
+  expect(result.current.pair).toBeUndefined();
+  expect(result.current.detail.data).toBeUndefined();
+  await act(async () => resolveSibling());
   expect(http).toHaveBeenCalledWith('/v1/stock/kline', {
     params: { symbol: 'GOOG', range: '1w' },
     timeout: 10000,

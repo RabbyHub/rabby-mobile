@@ -89,6 +89,7 @@ export type Detail = Stamped &
   Company &
   Quote & {
     session: Session;
+    description?: string | null;
     price_at_close: boolean;
     prev_close: string | null;
   };

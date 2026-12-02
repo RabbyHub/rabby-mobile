@@ -16,11 +16,12 @@ export function useStockDetail(
   active: boolean,
   session: Session,
   sessionKey: string = session,
+  lang = 'en-US',
 ) {
   const detail = useStockResource(
-    'detail:' + symbol + ':' + session,
+    `detail:${symbol}:${session}:${lang}`,
     active,
-    () => stockApi.detail(symbol),
+    () => stockApi.detail(symbol, lang),
   );
   const line = useStockKline(symbol, range, sessionKey, active);
   const quote = useStockQuote(
@@ -72,6 +73,6 @@ export function useStockDetail(
     ? detail.data.perps
     : symbol === company.symbol
     ? company.perps
-    : null;
+    : undefined;
   return { detail, line, points, codes, name, pair };
 }

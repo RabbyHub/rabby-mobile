@@ -73,24 +73,34 @@ it('filters tags in the order of the server list without applying a client price
     ...quote,
     symbol,
     name: symbol,
-    tags: symbol === 'B' ? [] : ['technology'],
+    tags:
+      symbol === 'B'
+        ? []
+        : symbol === 'Z'
+        ? ['crypto', 'technology']
+        : ['technology'],
     siblings: [],
     class_name: null,
     perps: null,
     sparkline: { ...chart, points: [] },
   }));
-  const [all, tech] = stockTabs(
+  const [all, tech, crypto] = stockTabs(
     {
       server_time: 123,
       session: 'closed',
       items,
-      tags: [{ key: 'technology', name: 'Tech', count: 2 }],
+      tags: [
+        { key: 'technology', name: 'Tech', count: 2 },
+        { key: 'crypto', name: 'Crypto', count: 1 },
+      ],
     },
     'All',
   );
   expect(all.rows).toBe(items);
   expect(tech.rows.map(row => row.symbol)).toEqual(['Z', 'A']);
   expect(tech.count).toBe(2);
+  expect(crypto.key).toBe('crypto');
+  expect(crypto.rows.map(row => row.symbol)).toEqual(['Z']);
 });
 
 it('compresses the weekend while keeping intraday gaps and original timestamps', () => {

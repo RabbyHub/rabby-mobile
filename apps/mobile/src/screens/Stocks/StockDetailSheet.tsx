@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { touchedFeedback } from '@/utils/touch';
 import { useStockDetail, type StockSelection } from './useStockDetail';
 import { StockChart } from './StockChart';
+import { StockUnavailablePerpsCard } from './StockUnavailablePerpsCard';
 import { StockPerpsCard } from './StockPerpsCard';
 import { StockText } from './visual';
 import type { QuoteStore } from './useStockMarketData';
@@ -31,7 +32,7 @@ export function StockDetailSheet({
   sessionKey?: string;
 }) {
   const { symbol, range } = selection;
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     { colors2024: c } = useTheme2024();
   const { detail, line, points, codes, name, pair } = useStockDetail(
     selection,
@@ -39,22 +40,37 @@ export function StockDetailSheet({
     active,
     session,
     sessionKey,
+    i18n.language,
   );
+  const description = detail.data?.description?.trim();
   return (
     <>
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
         <View style={{ gap: 12 }}>
-          <View
-            style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <StockText
-              numberOfLines={1}
-              style={{ flexShrink: 1 }}
-              size={codes.length > 1 ? 20 : 18}
-              height={codes.length > 1 ? 24 : 22}
-              weight="bold">
-              {name}
-            </StockText>
-            <StockText color={c['neutral-secondary']}>{symbol}</StockText>
+          <View style={{ gap: 4 }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+              <StockText
+                numberOfLines={1}
+                style={{ flexShrink: 1 }}
+                size={20}
+                height={24}
+                weight="bold">
+                {name}
+              </StockText>
+              <StockText
+                weight="medium"
+                size={16}
+                height={20}
+                color={c['neutral-secondary']}>
+                {symbol}
+              </StockText>
+            </View>
+            {description ? (
+              <StockText size={13} height={16} color={c['neutral-foot']}>
+                {description}
+              </StockText>
+            ) : null}
           </View>
           {codes.length > 1 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -170,15 +186,19 @@ export function StockDetailSheet({
           ))}
         </View>
       </View>
-      {pair && (
+      {pair !== undefined && (
         <View style={{ paddingHorizontal: 12, marginTop: 8 }}>
-          <StockPerpsCard
-            key={pair.pair_id}
-            pair={pair}
-            active={active}
-            settled={settled}
-            onTrade={onTrade}
-          />
+          {pair ? (
+            <StockPerpsCard
+              key={pair.pair_id}
+              pair={pair}
+              active={active}
+              settled={settled}
+              onTrade={onTrade}
+            />
+          ) : (
+            <StockUnavailablePerpsCard symbol={symbol} />
+          )}
         </View>
       )}
     </>
