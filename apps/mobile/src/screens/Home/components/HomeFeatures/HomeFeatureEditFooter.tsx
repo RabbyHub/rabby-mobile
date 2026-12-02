@@ -53,6 +53,11 @@ const AUTO_SWITCH_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
 const { pullPercent, translateY, secondFloorAutoOpen } =
   homeDrawerAnimateMutable;
 
+/** The words of one side of the sentence, in order. */
+function toWords(part: string) {
+  return part.split(/\s+/).filter(Boolean);
+}
+
 function HintLine({
   text,
   arrow,
@@ -66,20 +71,32 @@ function HintLine({
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const [before = '', after = ''] = text.split(ARROW_SLOT);
 
+  // Word by word, with the arrow as one more word: a translation that does
+  // not fit on one line wraps between words, and each line is centred. A
+  // view inside a text is placed differently on the two platforms (off by a
+  // few points on Android), so the arrow is not put inside a text.
   return (
-    <Animated.View style={[styles.hintLine, style]}>
-      {before.trim() ? (
-        <Text style={styles.hintText}>{before.trim()}</Text>
-      ) : null}
+    <Animated.View
+      style={[styles.hintLine, style]}
+      // Read as one sentence, not word by word.
+      accessible
+      accessibilityLabel={[...toWords(before), ...toWords(after)].join(' ')}>
+      {toWords(before).map((word, index) => (
+        <Text key={`before-${index}`} style={styles.hintText}>
+          {word}
+        </Text>
+      ))}
       <RcIconMoveDownCC
         width={20}
         height={20}
         color={colors2024['brand-default']}
         style={arrow === 'up' ? styles.arrowUp : undefined}
       />
-      {after.trim() ? (
-        <Text style={styles.hintText}>{after.trim()}</Text>
-      ) : null}
+      {toWords(after).map((word, index) => (
+        <Text key={`after-${index}`} style={styles.hintText}>
+          {word}
+        </Text>
+      ))}
     </Animated.View>
   );
 }
@@ -294,9 +311,10 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
     },
     hintLine: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 5,
+      columnGap: 5,
     },
     hintLineOverlay: {
       position: 'absolute',

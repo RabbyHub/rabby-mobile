@@ -1115,8 +1115,10 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   swipeUpHintEditingAlone: {
     paddingBottom: getEditingSwipeUpHintPadding(safeAreaInsets.bottom, false),
   },
+  // Centred line by line: a translation can take two lines.
   swipeUpHintText: {
     marginTop: 4,
+    textAlign: 'center',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
