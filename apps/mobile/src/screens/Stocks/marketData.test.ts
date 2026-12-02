@@ -184,12 +184,38 @@ it('only shows early closes and circuit breakers on the exchange event date', ()
     base,
     { ...base, type: 'other' },
   ];
-  expect(visibleNotices(notices, base.event_date)).toEqual(notices);
-  expect(visibleNotices(notices, '2026-11-28')).toEqual(notices.slice(2));
+  expect(visibleNotices(notices, base.event_date, regular)).toEqual(notices);
+  expect(visibleNotices(notices, '2026-11-28', regular)).toEqual(
+    notices.slice(2),
+  );
   expect(countdown(regular, regular.session_end_at - 3601)).toEqual({
     hours: 1,
     minutes: 1,
   });
+});
+
+it('keeps holiday previews and removes only the holiday already shown in the closed header', () => {
+  const holiday: Notice = {
+    type: 'holiday',
+    name: 'Thanksgiving',
+    event_date: '2026-11-26',
+    event_at: null,
+    reopen_at: friday,
+    dst_shift: null,
+  };
+  const other = { ...holiday, name: 'Christmas' };
+  const closed: MarketState = {
+    ...regular,
+    session: 'closed',
+    closed_reason: { type: 'holiday', name: holiday.name },
+    next_regular_open_at: friday,
+  };
+  expect(visibleNotices([holiday, other], holiday.event_date, regular)).toEqual(
+    [holiday, other],
+  );
+  expect(visibleNotices([holiday, other], holiday.event_date, closed)).toEqual([
+    other,
+  ]);
 });
 
 it('rejects a week whose authoritative range ends on Tuesday and accepts only ordered complete coverage', () => {

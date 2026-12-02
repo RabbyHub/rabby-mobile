@@ -233,7 +233,7 @@ it('renders the cached sheet immediately but keeps the missing-week guard and is
   expect(resource.getSnapshot().data).toBe(data);
 });
 
-it('keeps the timezone in the holiday header and renders each notice with its own copy', async () => {
+it('shows the current holiday in the header and keeps independent notices', async () => {
   const strings = require('@/assets/locales/en/messages.json').page.stocks;
   jest
     .spyOn(jest.requireMock('react-i18next'), 'useTranslation')
@@ -288,11 +288,10 @@ it('keeps the timezone in the holiday header and renders each notice with its ow
   jest.mocked(openapi.request.get).mockResolvedValue({ data });
   await getStockSessionsResource().load('warmup');
   const sheet = render(<MarketSessionsSheet active={false} />, { wrapper });
-  expect(sheet.getByText(/^UTC[+−]/)).toBeTruthy();
-  expect(sheet.queryByText('Market closed all day')).toBeNull();
-  expect(
-    sheet.getByText(/Nov 26.*Thanksgiving, reopens Fri 14:30/),
-  ).toBeTruthy();
+  expect(sheet.getByText('Thanksgiving')).toBeTruthy();
+  expect(sheet.getByText('Market closed all day')).toBeTruthy();
+  expect(sheet.getByText('Market opens Fri 14:30')).toBeTruthy();
+  expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
   expect(
     sheet.getByText('Today · Circuit breaker triggered, reopens Fri 14:30'),
   ).toBeTruthy();
@@ -308,8 +307,8 @@ it('keeps the timezone in the holiday header and renders each notice with its ow
 
   const latestMarket = { ...data.current, server_time: now + 1, notices: [] };
   sheet.rerender(<MarketSessionsSheet active={false} market={latestMarket} />);
-  expect(sheet.getByText(/^UTC[+−]/)).toBeTruthy();
-  expect(sheet.queryByText(/Thanksgiving|reopens|DST ends/)).toBeNull();
+  expect(sheet.getByText('Thanksgiving')).toBeTruthy();
+  expect(sheet.queryByText(/reopens|DST ends/)).toBeNull();
 
   const otherNotices = data.notices.filter(n => n.type === 'other');
   sheet.rerender(
@@ -321,7 +320,7 @@ it('keeps the timezone in the holiday header and renders each notice with its ow
   expect(
     sheet.getByText('Today · Market event, reopens Fri 14:30'),
   ).toBeTruthy();
-  expect(sheet.queryByText(/Thanksgiving/)).toBeNull();
+  expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
 });
 
 it.each([true, false])(
@@ -330,6 +329,16 @@ it.each([true, false])(
     jest.setSystemTime(new Date(2026, 10, 30, 21, 39));
     openApiStore.host = `https://sessions-gesture-${includeOvernight}.test.invalid`;
     const data = calendar();
+    data.special_days = [
+      {
+        date: '2026-11-30',
+        type: 'early_close',
+        name: 'Early close',
+        start_at: data.range_start_at + 12 * 3600,
+        end_at: null,
+        reopen_at: null,
+      },
+    ];
     for (let day = 0; day < 5; day++) {
       const start = data.range_start_at + day * 86400;
       // Wednesday has a different close, so equal coverage must keep Tuesday.
@@ -400,6 +409,7 @@ it.each([true, false])(
     const inspectedTime = time.format((data.range_start_at + 12 * 3600) * 1000);
     act(start);
     expect(sheet.getByText(inspectedTime)).toBeTruthy();
+    expect(sheet.queryByText('Early close')).toBeNull();
     expect(setInspecting).toHaveBeenLastCalledWith(true);
     for (const day of [0, 1, 2, 5, 6]) {
       for (const ratio of [0.25, 0.75]) {

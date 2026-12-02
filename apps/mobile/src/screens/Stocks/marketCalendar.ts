@@ -90,12 +90,26 @@ export function countdown(market: MarketState, now: number) {
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
 
-export function visibleNotices(notices: Notice[], exchangeToday: string) {
-  // Holiday and DST lead times are scheduled by the API. Early closes and
-  // trading halts belong only to the exchange date named in the notice.
-  return notices.filter(
-    n =>
+export function visibleNotices(
+  notices: Notice[],
+  exchangeToday: string,
+  current: MarketState,
+) {
+  return notices.filter(n => {
+    if (
+      n.type === 'holiday' &&
+      current.session === 'closed' &&
+      current.closed_reason?.type === 'holiday'
+    ) {
+      const name = current.closed_reason.name;
+      if (name && n.name) return n.name !== name;
+      return (
+        n.reopen_at == null || n.reopen_at !== current.next_regular_open_at
+      );
+    }
+    return (
       (n.type !== 'early_close' && n.type !== 'circuit_breaker') ||
-      n.event_date === exchangeToday,
-  );
+      n.event_date === exchangeToday
+    );
+  });
 }

@@ -185,10 +185,13 @@ export function MarketSessionsSheet({
     );
   const current =
     market && market.server_time > data.server_time ? market : data.current;
-  const notices =
+  const notices = visibleNotices(
     market && market.server_time > data.server_time
       ? market.notices
-      : data.notices;
+      : data.notices,
+    exchangeDay.format(now * 1000),
+    current,
+  );
   const status = current.session,
     holiday = status === 'closed' && current.closed_reason?.type === 'holiday';
   const currentIndex = days.findIndex(d => now >= d.start && now < d.end);
@@ -196,39 +199,30 @@ export function MarketSessionsSheet({
   const ratio =
     drag?.ratio ?? (day ? (now - day.start) / (day.end - day.start) : 0);
   const currentPoint = day ? day.start + ratio * (day.end - day.start) : now;
-  const specialDay =
-    drag &&
-    data.special_days.find(
-      event =>
-        currentPoint >= event.start_at &&
-        (event.end_at != null
-          ? currentPoint < event.end_at
-          : event.start_at >= day.start && currentPoint < day.end),
-    );
   const showMarker = complete && !!day && (!holiday || !!drag);
   const until = countdown(current, now);
   const when = (sec: number) =>
     weekday.format(sec * 1000) + ' ' + time.format(sec * 1000);
-  const summary =
-    status === 'closed'
-      ? holiday
-        ? null
-        : t('page.stocks.closedText')
-      : until
-      ? t(
-          'page.stocks.' +
-            (
-              {
-                regular: 'closesIn',
-                post: 'postEnds',
-                pre: 'opensIn',
-                overnight: 'opensIn',
-              } as const
-            )[status] +
-            (until.hours === 0 ? 'Minutes' : ''),
-          until,
-        )
-      : '—';
+  const reopen = current.next_regular_open_at;
+  const summary = holiday
+    ? reopen != null && t('page.stocks.opensAt', { time: when(reopen) })
+    : status === 'closed'
+    ? t('page.stocks.closedText')
+    : until
+    ? t(
+        'page.stocks.' +
+          (
+            {
+              regular: 'closesIn',
+              post: 'postEnds',
+              pre: 'opensIn',
+              overnight: 'opensIn',
+            } as const
+          )[status] +
+          (until.hours === 0 ? 'Minutes' : ''),
+        until,
+      )
+    : '—';
   const bounds =
     time.format(current.session_start_at * 1000) +
     ' – ' +
@@ -282,14 +276,20 @@ export function MarketSessionsSheet({
               flexWrap: 'wrap',
             }}>
             <StockText size={20} height={24} weight="bold">
-              {t('page.stocks.' + status)}
+              {holiday
+                ? current.closed_reason?.name ?? t('page.stocks.holiday')
+                : t('page.stocks.' + status)}
             </StockText>
             <StockText
               size={13}
               height={16}
               weight="medium"
               color={c['neutral-body']}>
-              {holiday ? utcOffset(now) : status === 'closed' ? '' : bounds}
+              {holiday
+                ? t('page.stocks.allDay')
+                : status === 'closed'
+                ? ''
+                : bounds}
             </StockText>
           </View>
           {summary && (
@@ -297,7 +297,7 @@ export function MarketSessionsSheet({
           )}
         </View>
       </View>
-      {visibleNotices(notices, exchangeDay.format(now * 1000)).map(n => (
+      {notices.map(n => (
         <View
           key={[n.type, n.name, n.event_date, n.event_at].join('/')}
           style={{
@@ -481,11 +481,6 @@ export function MarketSessionsSheet({
             {t('page.stocks.retry')}
           </StockText>
         </View>
-      )}
-      {complete && specialDay && (
-        <StockText size={12} color={c['neutral-secondary']}>
-          {specialDay.name ?? t('page.stocks.' + specialDay.type)}
-        </StockText>
       )}
       <View
         style={{
