@@ -1571,7 +1571,8 @@ export const PerpsProScene: React.FC<{
         return null;
       }
       return (
-        <PerpsProInfoControlsOverlay>
+        <PerpsProInfoControlsOverlay
+          backgroundColor={colors2024['neutral-bg-0']}>
           <View
             style={
               tab === 'positions'
@@ -1584,6 +1585,7 @@ export const PerpsProScene: React.FC<{
       );
     },
     [
+      colors2024,
       infoControlsPanels,
       positionedOverlaysReady,
       styles.openOrdersControlsRow,

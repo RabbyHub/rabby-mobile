@@ -2178,13 +2178,17 @@ describe('PerpsProScene market loading states', () => {
       );
       const overlay = page.getByTestId('perps-pro-info-controls-overlay');
       expect(within(overlay).getByTestId(controlsId)).toBeOnTheScreen();
+      expect(overlay.props.pointerEvents).toBe('box-none');
       const overlayStyle = StyleSheet.flatten(overlay.props.style);
       const tabsStyle = StyleSheet.flatten(
         screen.getByTestId('perps-pro-info-tabs-overlay').props.style,
       );
       expect(overlayStyle).toMatchObject({
+        backgroundColor: StyleSheet.flatten(placeholder.props.style)
+          .backgroundColor,
+        paddingTop: tabsStyle.height,
         position: 'absolute',
-        top: tabsStyle.height,
+        top: 0,
         transform: tabsStyle.transform,
       });
     },

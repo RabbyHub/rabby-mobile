@@ -66,17 +66,19 @@ const IosStickyHeader: React.FC<
 
 const AndroidControlsOverlay: React.FC<
   PropsWithChildren<{
+    backgroundColor: string;
     tabsTop: SharedValue<number>;
   }>
-> = ({ children, tabsTop }) => {
+> = ({ backgroundColor, children, tabsTop }) => {
   const overlayStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: tabsTop.value }],
   }));
   return (
     <Reanimated.View
       collapsable={false}
+      pointerEvents="box-none"
       testID="perps-pro-info-controls-overlay"
-      style={[styles.controlsOverlay, overlayStyle]}>
+      style={[styles.controlsOverlay, { backgroundColor }, overlayStyle]}>
       {children}
     </Reanimated.View>
   );
@@ -87,12 +89,14 @@ const AndroidControlsOverlay: React.FC<
  * translation keeps their edges together without counter-scrolling a native
  * list child through a separate Fabric animation commit.
  */
-export const PerpsProInfoControlsOverlay: React.FC<PropsWithChildren> = ({
-  children,
-}) => {
+export const PerpsProInfoControlsOverlay: React.FC<
+  PropsWithChildren<{ backgroundColor: string }>
+> = ({ backgroundColor, children }) => {
   const context = useContext(PerpsProInfoStickyHeaderContext);
   return context?.platform === 'android' ? (
-    <AndroidControlsOverlay tabsTop={context.tabsTop}>
+    <AndroidControlsOverlay
+      backgroundColor={backgroundColor}
+      tabsTop={context.tabsTop}>
       {children}
     </AndroidControlsOverlay>
   ) : null;
@@ -144,9 +148,12 @@ const styles = StyleSheet.create({
   sticky: { zIndex: 10 },
   controlsOverlay: {
     left: 0,
+    // Paint continuously behind the tabs and controls. Their independent
+    // native layers must not rely on an exactly matching rasterized edge.
+    paddingTop: PERPS_PRO_INFO_TABS_HEIGHT,
     position: 'absolute',
     right: 0,
-    top: PERPS_PRO_INFO_TABS_HEIGHT,
+    top: 0,
     zIndex: 10,
   },
 });
