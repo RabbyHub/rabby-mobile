@@ -3626,7 +3626,8 @@
     "from": "보내는 주소",
     "to": "받는 주소",
     "copiedSuccessfully": "복사되었습니다",
-    "failed": "실패했습니다"
+    "failed": "실패했습니다",
+    "Select": "선택"
   },
   "native": {
     "biometrics": {
