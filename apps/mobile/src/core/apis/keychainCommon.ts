@@ -1251,6 +1251,7 @@ export function createBusinessKeychainApi({
     options: KeychainCompatibleOptions,
     walletUnlockDiagnosticsAttemptId?: string,
     androidRequireBiometricProof = false,
+    androidPreferBiometricOnly = false,
   ) {
     const api29FingerprintPromptPreparation =
       isAndroid &&
@@ -1309,7 +1310,7 @@ export function createBusinessKeychainApi({
       let keyguardSecure = false;
       const apiLevel = Number(Platform.Version);
       const isApi29 = apiLevel === 29;
-      const accessControlAllowsDeviceCredential =
+      let accessControlAllowsDeviceCredential =
         !androidRequireBiometricProof &&
         (options.accessControl ===
           keychainModule.ACCESS_CONTROL.DEVICE_PASSCODE ||
@@ -1342,6 +1343,22 @@ export function createBusinessKeychainApi({
           ]);
       }
       let passcodeAvailable = keychainPasscodeAvailable || keyguardSecure;
+
+      // This read is followed by the move behind the strong-biometric key, and
+      // only a fresh biometric lets that write skip a prompt of its own.
+      // Offer the biometric alone so a device passcode does not lead to a
+      // second prompt; keep the passcode when no biometric is available.
+      if (
+        androidPreferBiometricOnly &&
+        accessControlAllowsDeviceCredential &&
+        supportedBiometry
+      ) {
+        accessControlAllowsDeviceCredential = false;
+        logger.info(
+          '[keychain] biometric-only prompt before the auth-bound move',
+          { sourceLabel, supportedBiometry },
+        );
+      }
 
       traceAndroidKeychainPerf('system_auth_availability_end', {
         elapsedMs: Date.now() - availabilityStartedAt,
@@ -1926,6 +1943,13 @@ export function createBusinessKeychainApi({
       });
       const androidAccessControl =
         getAndroidRequestAccessControl(authenticationType);
+      // A passcode-capable entry of a user-set password is moved behind the
+      // auth-bound key after this read; see planStoredCredentialsRewrite.
+      const androidPreferBiometricOnly =
+        !skipPostDecryptKeychainRewrite &&
+        !skipBiometricsPasscodeUpgrade &&
+        isAuthenticatedByBiometrics() &&
+        usesAndroidAuthBoundKey(getDefaultBiometricsAuthenticationType());
 
       const keychainObject = (await getGenericPasswordWithBiometricPrompt(
         {
@@ -1939,6 +1963,7 @@ export function createBusinessKeychainApi({
         },
         walletUnlockDiagnosticsAttemptId,
         androidRequireBiometricProof,
+        androidPreferBiometricOnly,
       )) as DefaultRet;
       traceAndroidKeychainPerf('request_generic_password_native_end', {
         elapsedMs: Date.now() - startedAt,
