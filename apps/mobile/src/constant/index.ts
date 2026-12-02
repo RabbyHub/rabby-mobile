@@ -9,11 +9,6 @@ export { INTERNAL_REQUEST_ORIGIN };
 
 export const INITIAL_OPENAPI_URL = 'https://api.rabby.io';
 
-/** Non-public builds (alpha / internal) still use their own dedicated host. */
-export const INITIAL_ALPHA_OPENAPI_URL = 'https://alpha.rabby.io';
-
-export const INITIAL_TESTNET_OPENAPI_URL = 'https://api.testnet.rabby.io';
-
 export const INTERNAL_REQUEST_SESSION = {
   name: 'Rabby',
   origin: INTERNAL_REQUEST_ORIGIN,

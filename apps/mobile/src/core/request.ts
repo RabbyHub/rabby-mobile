@@ -2,7 +2,7 @@ import { OpenApiService } from '@rabby-wallet/rabby-api';
 import type { RabbyApiPlugin } from '@rabby-wallet/rabby-api/dist/plugins/intf';
 
 import { gS } from '@rabby-wallet/rabby-sign-bvm/es/sign-rabby';
-import { APP_VERSIONS } from '@/constant';
+import { APP_VERSIONS, INITIAL_OPENAPI_URL } from '@/constant';
 import { openApiStore } from './storage/openapiStore';
 import { instrumentOpenApiRequestDiagnostics } from '@/utils/openapiRequestDiagnostics';
 
@@ -46,11 +46,11 @@ openapi.initSync();
 instrumentOpenApiRequestDiagnostics(openapi, 'openapi');
 
 // TODO: REMOVE ME
+// The extension removed its standalone testnet client and every request shares
+// the one OpenAPI host; keep this client on the same host in the meantime.
 export const testOpenapi = new OpenApiService({
   store: {
-    host: __DEV__
-      ? 'https://api.testnet.rabby.io'
-      : 'https://api.testnet.rabby.io',
+    host: INITIAL_OPENAPI_URL,
     apiKey: openApiStore.apiKey,
     apiTime: openApiStore.apiTime,
   },
