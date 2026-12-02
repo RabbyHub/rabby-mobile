@@ -1,5 +1,10 @@
 type AutoUnlockGateOptions = {
   isAtUnlock: () => boolean;
+  /**
+   * Android drops a biometric prompt requested while the app is in the
+   * background, so a request waits here until the app is active again.
+   */
+  isAppActive?: () => boolean;
   dispatch: () => void;
 };
 
@@ -9,6 +14,7 @@ type AutoUnlockRequestOptions = {
 
 export function createAutoUnlockGate({
   isAtUnlock,
+  isAppActive = () => true,
   dispatch,
 }: AutoUnlockGateOptions) {
   let screenReady = false;
@@ -21,7 +27,8 @@ export function createAutoUnlockGate({
       !screenReady ||
       (!presentationReady && !bypassPresentationReady) ||
       !pending ||
-      !isAtUnlock()
+      !isAtUnlock() ||
+      !isAppActive()
     ) {
       return;
     }
