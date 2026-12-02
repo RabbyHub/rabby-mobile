@@ -268,6 +268,16 @@ it('keeps the timezone in the holiday header and renders each notice with its ow
     closed_reason: { type: 'holiday', name: holiday.name },
     next_regular_open_at: reopen,
   };
+  data.special_days = [
+    {
+      type: 'holiday',
+      name: holiday.name,
+      date: holiday.event_date,
+      start_at: data.current.session_start_at,
+      end_at: data.current.session_end_at,
+      reopen_at: reopen,
+    },
+  ];
   data.notices = [
     { ...today, type: 'circuit_breaker' },
     { ...today, type: 'early_close' },
@@ -295,6 +305,23 @@ it('keeps the timezone in the holiday header and renders each notice with its ow
   expect(
     sheet.getByText('Today · Market event, reopens Fri 14:30'),
   ).toBeTruthy();
+
+  const latestMarket = { ...data.current, server_time: now + 1, notices: [] };
+  sheet.rerender(<MarketSessionsSheet active={false} market={latestMarket} />);
+  expect(sheet.getByText(/^UTC[+−]/)).toBeTruthy();
+  expect(sheet.queryByText(/Thanksgiving|reopens|DST ends/)).toBeNull();
+
+  const otherNotices = data.notices.filter(n => n.type === 'other');
+  sheet.rerender(
+    <MarketSessionsSheet
+      active={false}
+      market={{ ...latestMarket, notices: otherNotices }}
+    />,
+  );
+  expect(
+    sheet.getByText('Today · Market event, reopens Fri 14:30'),
+  ).toBeTruthy();
+  expect(sheet.queryByText(/Thanksgiving/)).toBeNull();
 });
 
 it.each([true, false])(

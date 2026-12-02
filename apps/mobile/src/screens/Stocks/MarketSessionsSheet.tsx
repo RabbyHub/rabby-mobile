@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import NoticeIcon from '@/assets2024/icons/stocks/notice-calendar.svg';
 import {
-  type CalendarNotice,
   buildLocalWeek,
   coversLocalWeek,
   countdown,
@@ -23,7 +22,7 @@ import {
 } from './marketCalendar';
 import { SessionIcon, sessionColor, StockText } from './visual';
 import { useStockSessionsResource } from './useStockSessionsResource';
-import type { Market, Session } from './types';
+import type { Market, Notice, Session } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
 
 const sessionOrder: Session[] = [
@@ -236,10 +235,10 @@ export function MarketSessionsSheet({
     time.format(current.session_end_at * 1000) +
     ' · ' +
     utcOffset(now);
-  function noticeText(n: CalendarNotice) {
-    const exchangeLabel = n.event_date
-      ? exchangeDate.format(Date.parse(n.event_date + 'T12:00:00Z'))
-      : '';
+  function noticeText(n: Notice) {
+    const exchangeLabel = exchangeDate.format(
+      Date.parse(n.event_date + 'T12:00:00Z'),
+    );
     const event = n.event_at;
     let label = exchangeLabel;
     if (event != null && n.type !== 'dst') {
@@ -248,7 +247,7 @@ export function MarketSessionsSheet({
         localDay.format(event * 1000) === localDay.format(now * 1000)
           ? t('page.stocks.today')
           : localDate;
-      if (exchangeLabel && localDate !== exchangeLabel)
+      if (localDate !== exchangeLabel)
         label = exchangeLabel + ' (US) · ' + label;
     }
     let text = n.name ?? t('page.stocks.' + n.type);
@@ -262,7 +261,7 @@ export function MarketSessionsSheet({
         'page.stocks.' +
           (n.dst_shift === 'earlier' ? 'dstEarlier' : 'dstLater'),
       );
-    const message = label ? label + ' · ' + text : text;
+    const message = label + ' · ' + text;
     if (n.type === 'dst' || n.reopen_at == null) return message;
     const reopenZone = utcOffset(n.reopen_at);
     const reopenTime =
@@ -298,13 +297,7 @@ export function MarketSessionsSheet({
           )}
         </View>
       </View>
-      {visibleNotices(
-        current,
-        notices,
-        data.special_days,
-        now,
-        exchangeDay.format(now * 1000),
-      ).map(n => (
+      {visibleNotices(notices, exchangeDay.format(now * 1000)).map(n => (
         <View
           key={[n.type, n.name, n.event_date, n.event_at].join('/')}
           style={{

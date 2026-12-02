@@ -160,50 +160,6 @@ it('splits an overnight segment at local midnight and leaves uncovered portions 
   }
 });
 
-it('keeps the active holiday in priority order and uses the calendar if its notice is missing', () => {
-  const now = date('2026-11-26T12:00:00Z');
-  const day = {
-    type: 'holiday' as const,
-    name: 'Thanksgiving',
-    date: '2026-11-26',
-    start_at: now - 3600,
-    end_at: now + 3600,
-    reopen_at: friday,
-  };
-  const holiday = {
-    type: day.type,
-    name: day.name,
-    event_date: day.date,
-    event_at: null,
-    reopen_at: friday,
-    dst_shift: null,
-  };
-  const current = {
-    ...regular,
-    session: 'closed' as const,
-    session_start_at: day.start_at,
-    session_end_at: day.end_at,
-    closed_reason: { type: day.type, name: day.name },
-  };
-  const dst: Notice = { ...holiday, type: 'dst', reopen_at: null };
-  expect(visibleNotices(current, [holiday, dst], [day], now, day.date)).toEqual(
-    [holiday, dst],
-  );
-  expect(visibleNotices(current, [dst], [day], now, day.date)).toEqual([
-    holiday,
-    dst,
-  ]);
-  expect(
-    visibleNotices(
-      current,
-      [{ ...holiday, reopen_at: null }],
-      [day],
-      now,
-      day.date,
-    ),
-  ).toEqual([holiday]);
-});
-
 it('only shows early closes and circuit breakers on the exchange event date', () => {
   const base: Notice = {
     type: 'early_close',
@@ -218,12 +174,8 @@ it('only shows early closes and circuit breakers on the exchange event date', ()
     base,
     { ...base, type: 'other' },
   ];
-  expect(visibleNotices(regular, notices, [], friday, base.event_date)).toEqual(
-    notices,
-  );
-  expect(
-    visibleNotices(regular, notices, [], friday + 86400, '2026-11-28'),
-  ).toEqual(notices.slice(2));
+  expect(visibleNotices(notices, base.event_date)).toEqual(notices);
+  expect(visibleNotices(notices, '2026-11-28')).toEqual(notices.slice(2));
   expect(countdown(regular, regular.session_end_at - 3601)).toEqual({
     hours: 1,
     minutes: 1,
