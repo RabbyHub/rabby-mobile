@@ -2150,7 +2150,7 @@
     },
     "watchlist": {
       "empty": {
-        "title": "Pas de tokens dans votre liste de surveillance pour l’instant"
+        "title": "Aucun token suivi pour l’instant"
       },
       "tokenHeader": {
         "token": "Token/FDV",

@@ -55,6 +55,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
+    textAlign: 'center',
   },
   line: {
     width: 40,
