@@ -18,27 +18,12 @@ import { useRefreshId, useSetQuoteVisible, useSetRefreshId } from './context';
 import { getChainDefaultToken } from '@/constant/swap';
 import { tokenAmountBn } from '@/screens/Swap/utils';
 import {
-  amountToSlider,
-  resolveSliderAmount,
-} from '@/screens/SwapBridge/state/swapFormMath';
-import {
-  bridgeAmountStore,
-  useBridgeAmount,
-} from '../state/bridgeAmountStores';
-import {
-  bridgeQuoteListStore,
-  getBridgeQuoteList as getBridgeQuoteListSnapshot,
-  setBridgeQuoteList,
-} from '../state/bridgeQuoteListStore';
-import {
   bridgeQuoteScore,
   getBestBridgeQuote,
   isSameBridgeQuote,
 } from '../utils/bridgeQuote';
 import BigNumber from 'bignumber.js';
-import { bridgeAmountControl } from '../state/bridgeAmountControl';
 import { useBridgeSlippage } from './slippage';
-import { areQuoteAmountsEqual } from '@/screens/SwapBridge/state/quoteAmount';
 import { isNaN } from 'lodash';
 import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
 import { useAggregatorsList, useBridgeSupportedChains } from './atom';
@@ -47,6 +32,7 @@ import { getGasTokenBalance } from '@/core/apis/transactions';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import { RootNames } from '@/constant/layout';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
+import { useSwapBridgeSlider } from '@/screens/Swap/hooks/slider';
 import { eventBus, EVENTS } from '@/utils/events';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
@@ -59,21 +45,11 @@ import {
   reportBridgeSdkError,
   reportBridgeSdkException,
 } from '@/core/bridgeSdkReport';
-import { isTempoChain } from '@/utils/tempo';
+import { convert18RawToTokenRaw, isTempoChain } from '@/utils/tempo';
 import type { SelectedBridgeQuote } from '../types';
 import { createBridgeInitializationController } from '../bridgeInitialization';
 import { getBridgeQuoteApproval } from '../utils/bridgeApproval';
-import {
-  BRIDGE_MOCK_SWITCHES,
-  getMockBridgeQuoteApproval,
-  isBridgeApprovalMockEnabled,
-  resetMockBridgeApprovalCycle,
-} from '../utils/bridgeApprovalMock';
-import {
-  getBridgeQuoteKey,
-  mergeBridgeQuoteBatch,
-} from '../utils/quoteResultBatch';
-import { useSyncMaxAmount } from '@/screens/SwapBridge/hooks/useSyncMaxAmount';
+import { mergeBridgeQuoteBatch } from '../utils/quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
 
@@ -258,6 +234,10 @@ export const useBridge = (
   // 标记是否已经初始化过 toChain，避免重复初始化
   const isToChainInitializedRef = useRef(false);
 
+  // `clearPendingSlider` is created by `useSwapBridgeSlider` below (it needs
+  // `handleSlider100`), so the early switch handlers call it through a ref.
+  const clearPendingSliderRef = useRef<() => void>(() => {});
+
   // 包装 switchFromChain，更新初始化标记
   const wrappedSwitchFromChain = useCallback(
     (chain?: CHAINS_ENUM, resetToken?: boolean) => {
@@ -265,6 +245,7 @@ export const useBridge = (
       if (chain) {
         isFromChainInitializedRef.current = true;
       }
+      clearPendingSliderRef.current();
       switchFromChain(chain, resetToken);
     },
     [switchFromChain],
@@ -276,6 +257,7 @@ export const useBridge = (
       if (chain) {
         isToChainInitializedRef.current = true;
       }
+      clearPendingSliderRef.current();
       switchToChain(chain, false);
       if (resetToken) {
         // 入口参数只用于预填，切链时直接选默认币，避免被旧 To 参数拦截。
@@ -291,30 +273,13 @@ export const useBridge = (
     }
   }, [active, setToToken, toChain, toToken]);
 
-  const amount = useBridgeAmount(state => state.committed);
-  const hasUncommittedInput = useBridgeAmount(
-    state =>
-      state.source === 'input' &&
-      !areQuoteAmountsEqual(state.draft, state.committed),
-  );
-  const isDragging = useBridgeAmount(state => state.isDragging);
-  const isMaxAmount = useBridgeAmount(state => state.isMax);
-  const bridgeAmountActions = bridgeAmountStore.getState().actions;
+  const [amount, setAmount] = useState('');
 
   const slippageObj = useBridgeSlippage();
 
-  const fetchIdRef = useRef(0);
   const [selectedBridgeQuote, setOriSelectedBridgeQuote] = useState<
     SelectedBridgeQuote | undefined
   >();
-  const selectedBridgeQuoteRef = useRef<SelectedBridgeQuote | undefined>(
-    selectedBridgeQuote,
-  );
-  selectedBridgeQuoteRef.current = selectedBridgeQuote;
-  const manualBridgeQuoteRef = useRef<{
-    quote: SelectedBridgeQuote;
-    cycleId: number | undefined;
-  }>(undefined);
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
@@ -418,6 +383,7 @@ export const useBridge = (
   ]);
 
   const switchToken = useCallback(() => {
+    clearPendingSliderRef.current();
     wrappedSwitchFromChain(toChain, false);
     wrappedSwitchToChain(fromChain, false);
     setFromToken(toToken);
@@ -433,7 +399,7 @@ export const useBridge = (
     fromChain,
   ]);
 
-  const setQuotesList = setBridgeQuoteList;
+  const [quoteList, setQuotesList] = useState<SelectedBridgeQuote[]>([]);
 
   const stopExpiredTimer = useCallback(() => {
     if (expiredTimer.current) {
@@ -497,23 +463,11 @@ export const useBridge = (
 
   const setSelectedBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
-      if (quote?.manualClick) {
-        const entry = getBridgeQuoteListSnapshot().find(item =>
-          isSameBridgeQuote(item, quote),
-        );
-        if (entry) {
-          manualBridgeQuoteRef.current = {
-            quote: entry,
-            cycleId: entry.loading ? undefined : fetchIdRef.current,
-          };
-          setOriSelectedBridgeQuote({ ...entry, manualClick: true });
-        }
-        return;
+      if (!quote?.manualClick) {
+        clearExpiredTimer();
       }
 
-      manualBridgeQuoteRef.current = undefined;
-      clearExpiredTimer();
-      if (quote) {
+      if (!quote?.manualClick && quote) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
       setOriSelectedBridgeQuote(quote);
@@ -599,23 +553,29 @@ export const useBridge = (
     [chainInfo.serverId],
   );
 
-  const { value: tempoGasTokenInfo } = useSceneActiveAsync(
-    async () => {
-      if (!currentAccount?.address || !isTempoBridgeChain) {
-        return null;
-      }
+  const { value: tempoGasTokenInfo, loading: isTempoGasTokenLoading } =
+    useSceneActiveAsync(
+      async () => {
+        if (!currentAccount?.address || !isTempoBridgeChain) {
+          return null;
+        }
 
-      return getGasTokenBalance({
-        account: currentAccount,
-        address: currentAccount.address,
-        chainId: chainInfo.id,
-      });
-    },
-    active,
-    [currentAccount, currentAccount?.address, chainInfo.id, isTempoBridgeChain],
-  );
+        return getGasTokenBalance({
+          account: currentAccount,
+          address: currentAccount.address,
+          chainId: chainInfo.id,
+        });
+      },
+      active,
+      [
+        currentAccount,
+        currentAccount?.address,
+        chainInfo.id,
+        isTempoBridgeChain,
+      ],
+    );
 
-  const { value: gasList } = useSceneActiveAsync(
+  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
     () =>
       apiProvider.gasMarketV2(
         {
@@ -627,7 +587,7 @@ export const useBridge = (
     [chainInfo.serverId, currentAccount],
   );
 
-  const passGasPrice = useBridgeAmount(state => state.passGasPrice);
+  const [passGasPrice, setUseGasPrice] = useState(false);
   const isMaxRef = useRef(false);
   const [clickMaxBtnCount, setClickMaxBtnCount] = useState(0);
 
@@ -688,34 +648,57 @@ export const useBridge = (
     tempoGasTokenInfo?.token.decimals,
   ]);
 
-  const resolveBridgeSliderAmount = useCallback(
-    (value: number) => {
-      if (!fromToken) {
-        return null;
-      }
-      return resolveSliderAmount({
-        balance: tokenAmountBn(fromToken),
-        value,
-        isGasToken: fromTokenIsGasToken,
-        gasTokenDecimals,
-        normalGasPrice,
-        gasLimit,
-      });
-    },
-    [
-      fromToken,
-      fromTokenIsGasToken,
-      gasLimit,
-      gasTokenDecimals,
-      normalGasPrice,
-    ],
-  );
+  const handleSlider100 = useCallback(() => {
+    if (!fromToken) {
+      return;
+    }
 
-  useSyncMaxAmount(
-    active,
-    bridgeAmountStore.getState,
-    resolveBridgeSliderAmount,
-  );
+    setUseGasPrice(false);
+    const fullAmount = tokenAmountBn(fromToken);
+    if (
+      fromTokenIsGasToken &&
+      gasTokenDecimals !== undefined &&
+      normalGasPrice
+    ) {
+      const val = fullAmount.minus(
+        convert18RawToTokenRaw(
+          new BigNumber(gasLimit).times(normalGasPrice),
+          gasTokenDecimals,
+        ).div(new BigNumber(10).pow(gasTokenDecimals)),
+      );
+      if (!val.lt(0)) {
+        setUseGasPrice(true);
+      }
+      setAmount(val.lt(0) ? fullAmount.toString(10) : val.toString(10));
+      return;
+    }
+
+    setAmount(fullAmount.toString(10));
+  }, [
+    fromToken,
+    fromTokenIsGasToken,
+    gasLimit,
+    gasTokenDecimals,
+    normalGasPrice,
+  ]);
+
+  const {
+    onChangeSlider,
+    slider,
+    setSlider,
+    useSlider,
+    setUseSlider,
+    isDraggingSlider,
+    setIsDraggingSlider,
+    clearPendingSlider,
+  } = useSwapBridgeSlider({
+    setAmount,
+    fromToken,
+    handleSlider100,
+    currentAmount: amount,
+  });
+
+  clearPendingSliderRef.current = clearPendingSlider;
 
   const handleAmountChange = useCallback(
     (e: string) => {
@@ -723,45 +706,77 @@ export const useBridge = (
       if (!/^\d*(\.\d*)?$/.test(v)) {
         return;
       }
-      bridgeAmountActions.setAmountFromInput({
-        draft: v,
-        slider: amountToSlider(
-          v,
-          fromToken ? tokenAmountBn(fromToken) : new BigNumber(0),
-        ),
-      });
+      if (fromToken) {
+        const slider = v
+          ? Number(
+              new BigNumber(v || 0)
+                .div(fromToken?.amount ? tokenAmountBn(fromToken) : 1)
+                .times(100)
+                .toFixed(0),
+            )
+          : 0;
+        setSlider(slider < 0 ? 0 : slider > 100 ? 100 : slider);
+        if (!fromToken?.amount) {
+          setSlider(0);
+        }
+      }
+      setUseGasPrice(false);
+      setUseSlider(false);
+      setAmount(v);
+      if (Number(v) > 0) {
+        setPending(true);
+      }
     },
-    [bridgeAmountActions, fromToken],
+    [fromToken, setSlider, setUseSlider],
   );
 
   const handleMax = useCallback(() => {
-    if (!fromToken) {
-      return;
+    setUseGasPrice(false);
+
+    if (fromToken) {
+      isMaxRef.current = true;
+      setUseSlider(true);
+      handleSlider100();
+      setSlider(100);
+      setClickMaxBtnCount(e => e + 1);
     }
-    isMaxRef.current = true;
-    const resolved = resolveBridgeSliderAmount(100);
-    if (!resolved) {
-      return;
+  }, [fromToken, handleSlider100, setSlider, setUseSlider]);
+
+  useEffect(() => {
+    if (
+      tabSelected &&
+      slider === 100 &&
+      useSlider &&
+      fromToken?.amount &&
+      !isGasMarketLoading &&
+      (!isTempoBridgeChain || !isTempoGasTokenLoading)
+    ) {
+      handleSlider100();
     }
-    bridgeAmountControl.value = 100;
-    bridgeAmountActions.endSlider({
-      draft: resolved.amount,
-      isMax: true,
-      passGasPrice: resolved.useGasPrice,
-    });
-    setClickMaxBtnCount(e => e + 1);
-  }, [bridgeAmountActions, fromToken, resolveBridgeSliderAmount]);
+  }, [
+    tabSelected,
+    slider,
+    useSlider,
+    fromToken?.amount,
+    isGasMarketLoading,
+    isTempoBridgeChain,
+    isTempoGasTokenLoading,
+    handleSlider100,
+  ]);
 
   useEffect(() => {
     if (tabSelected) {
       return;
     }
-    // The scene store owns the amount; reset it while the tab is hidden so the
-    // inactive page does not keep quoting a stale form (see `tabSelected`).
     isMaxRef.current = false;
-    bridgeAmountActions.resetAmount();
-  }, [bridgeAmountActions, tabSelected]);
+    setAmount('');
+    setSlider(0);
+    setUseSlider(false);
+    setIsDraggingSlider(false);
+    setUseGasPrice(false);
+  }, [setIsDraggingSlider, setSlider, setUseSlider, tabSelected]);
 
+  const fetchIdRef = useRef(0);
   const pendingQuoteUpdatesRef = useRef(new Map<string, SelectedBridgeQuote>());
   const quoteFlushFrameRef = useRef<number | null>(null);
 
@@ -773,25 +788,22 @@ export const useBridge = (
     pendingQuoteUpdatesRef.current.clear();
   }, []);
 
-  const flushPendingQuoteUpdates = useCallback(
-    (id: number) => {
-      if (quoteFlushFrameRef.current !== null) {
-        cancelAnimationFrame(quoteFlushFrameRef.current);
-        quoteFlushFrameRef.current = null;
-      }
-      if (id !== fetchIdRef.current) {
-        pendingQuoteUpdatesRef.current.clear();
-        return;
-      }
-
-      const updates = Array.from(pendingQuoteUpdatesRef.current.values());
+  const flushPendingQuoteUpdates = useCallback((id: number) => {
+    if (quoteFlushFrameRef.current !== null) {
+      cancelAnimationFrame(quoteFlushFrameRef.current);
+      quoteFlushFrameRef.current = null;
+    }
+    if (id !== fetchIdRef.current) {
       pendingQuoteUpdatesRef.current.clear();
-      if (updates.length) {
-        setQuotesList(current => mergeBridgeQuoteBatch(current, updates));
-      }
-    },
-    [setQuotesList],
-  );
+      return;
+    }
+
+    const updates = Array.from(pendingQuoteUpdatesRef.current.values());
+    pendingQuoteUpdatesRef.current.clear();
+    if (updates.length) {
+      setQuotesList(current => mergeBridgeQuoteBatch(current, updates));
+    }
+  }, []);
 
   const scheduleQuoteUpdates = useCallback(
     (id: number, quotes: SelectedBridgeQuote[]) => {
@@ -815,105 +827,6 @@ export const useBridge = (
     [flushPendingQuoteUpdates],
   );
 
-  /**
-   * The list update also refreshes a manual selection with the current row.
-   * An automatic selection shares the updated row without restarting its timer.
-   */
-  const publishBridgeQuoteApproval = useCallback(
-    (
-      cycleId: number,
-      quote: SelectedBridgeQuote,
-      patch: Partial<SelectedBridgeQuote>,
-    ) => {
-      if (cycleId !== fetchIdRef.current) {
-        return;
-      }
-
-      const nextQuote: SelectedBridgeQuote = {
-        ...quote,
-        loading: false,
-        approvalLoading: false,
-        ...patch,
-      };
-      scheduleQuoteUpdates(cycleId, [nextQuote]);
-
-      const currentSelected = selectedBridgeQuoteRef.current;
-      if (
-        !manualBridgeQuoteRef.current &&
-        currentSelected &&
-        isSameBridgeQuote(currentSelected, quote)
-      ) {
-        setOriSelectedBridgeQuote(nextQuote);
-      }
-    },
-    [scheduleQuoteUpdates, setOriSelectedBridgeQuote],
-  );
-
-  /**
-   * Drops a quote that turned out to be unusable (the approve result failed).
-   * The callers/results stay exactly the same as if that quote never arrived:
-   * the selector falls back to another quote, or the page shows `no-quote`.
-   */
-  const removeBridgeQuote = useCallback(
-    (quote: SelectedBridgeQuote) => {
-      pendingQuoteUpdatesRef.current.delete(getBridgeQuoteKey(quote));
-      setQuotesList(list =>
-        list.filter(item => !isSameBridgeQuote(item, quote)),
-      );
-    },
-    [setQuotesList],
-  );
-
-  /**
-   * Re-runs the approve check for the selected quote. Reachable only while the
-   * failed quote is kept visible (mock switch `keepFailedQuote`); a real
-   * failure drops the quote and the next refresh cycle re-checks it.
-   */
-  const retrySelectedBridgeQuoteApproval = useCallback(async () => {
-    const quote = selectedBridgeQuoteRef.current;
-    if (!quote || !fromToken?.id || !currentAccount?.address) {
-      return;
-    }
-    if (!(Number(amount) > 0)) {
-      return;
-    }
-
-    const cycleId = fetchIdRef.current;
-    const quoteEntry = manualBridgeQuoteRef.current?.quote ?? quote;
-    setOriSelectedBridgeQuote({
-      ...quote,
-      approvalLoading: true,
-      approvalError: false,
-    });
-
-    try {
-      const approval = isBridgeApprovalMockEnabled()
-        ? await getMockBridgeQuoteApproval({
-            isRetry: true,
-            quoteKey: getBridgeQuoteKey(quote),
-          })
-        : await getBridgeQuoteApproval({
-            fromToken,
-            approveContractId: quote.approve_contract_id,
-            amount,
-            account: currentAccount,
-            allowanceCache: new Map(),
-          });
-      publishBridgeQuoteApproval(cycleId, quoteEntry, {
-        ...approval,
-        approvalError: false,
-      });
-    } catch {
-      publishBridgeQuoteApproval(cycleId, quoteEntry, { approvalError: true });
-    }
-  }, [
-    amount,
-    currentAccount,
-    fromToken,
-    publishBridgeQuoteApproval,
-    setOriSelectedBridgeQuote,
-  ]);
-
   const [quoteRequestId, setQuoteRequestId] = useState(0);
   const [{ loading: quoteLoading, error: quotesError }, getQuoteList] =
     useAsyncFn(async () => {
@@ -934,144 +847,119 @@ export const useBridge = (
         toChain &&
         Number(amount) > 0 &&
         aggregatorsList.length > 0 &&
-        !bridgeAmountStore.getState().isDragging
+        !isDraggingSlider
       ) {
-        try {
-          setTokenRefreshId(e => e + 1);
+        setTokenRefreshId(e => e + 1);
 
-          setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
+        setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
 
-          const allowanceRequestCache = new Map<string, Promise<string>>();
+        const originData: Omit<BridgeQuote, 'tx'>[] = [];
+        const allowanceRequestCache = new Map<string, Promise<string>>();
 
-          /**
-           * The approve (allowance) check runs in parallel with the quote
-           * publication, so a quote becomes visible as soon as it arrives and
-           * its approve result is patched in when it settles.
-           */
-          const requestQuoteApproval = (quote: Omit<BridgeQuote, 'tx'>) =>
-            isBridgeApprovalMockEnabled()
-              ? getMockBridgeQuoteApproval({
-                  quoteKey: getBridgeQuoteKey(quote as SelectedBridgeQuote),
-                })
-              : getBridgeQuoteApproval({
-                  fromToken,
-                  approveContractId: quote.approve_contract_id,
-                  amount,
-                  account: currentAccount,
-                  allowanceCache: allowanceRequestCache,
-                });
-
-          if (isBridgeApprovalMockEnabled()) {
-            resetMockBridgeApprovalCycle();
+        const getQuoteWithApproval = async (
+          quote: Omit<BridgeQuote, 'tx'>,
+        ): Promise<SelectedBridgeQuote | undefined> => {
+          if (currentFetchId !== fetchIdRef.current) {
+            return;
           }
 
-          const getQUoteV2 = async () =>
-            await Promise.allSettled(
-              aggregatorsList.map(async bridgeAggregator => {
-                const data = await getBridgeQuoteList(
-                  bridgeAggregator.id,
-                  {
-                    userAddress,
-                    fromChainId: fromToken.chain,
-                    fromTokenId: fromToken.id,
-                    fromTokenRawAmount: new BigNumber(amount)
-                      .times(10 ** fromToken.decimals)
-                      .toFixed(0, 1)
-                      .toString(),
-                    toChainId: toToken.chain,
-                    toTokenId: toToken.id,
-                    slippage: new BigNumber(slippageObj.slippage)
-                      .div(100)
-                      .toString(10),
-                    feeRate: Number(feeRate),
-                    onError: reportBridgeSdkError,
-                  },
-                  openapi,
-                ).catch(error => {
-                  reportBridgeSdkException(error);
-                  return undefined;
-                });
+          const approval = await getBridgeQuoteApproval({
+            fromToken,
+            approveContractId: quote.approve_contract_id,
+            amount,
+            account: currentAccount,
+            allowanceCache: allowanceRequestCache,
+          });
 
-                const validData =
-                  data?.filter(
-                    quote =>
-                      !!quote?.bridge &&
-                      !!quote?.bridge?.id &&
-                      !!quote?.bridge?.logo_url &&
-                      !!quote.bridge.name,
-                  ) || [];
+          return {
+            ...quote,
+            loading: false,
+            ...approval,
+          };
+        };
 
-                if (validData.length && currentFetchId === fetchIdRef.current) {
-                  // Decoupled: every quote is published first, its approve
-                  // (allowance) result is patched in when it settles.
-                  scheduleQuoteUpdates(
-                    currentFetchId,
-                    validData.map(quote => ({
-                      ...quote,
-                      loading: false,
-                      approvalLoading: true,
-                      approvalError: false,
-                    })),
-                  );
+        const getQUoteV2 = async () =>
+          await Promise.allSettled(
+            aggregatorsList.map(async bridgeAggregator => {
+              const data = await getBridgeQuoteList(
+                bridgeAggregator.id,
+                {
+                  userAddress,
+                  fromChainId: fromToken.chain,
+                  fromTokenId: fromToken.id,
+                  fromTokenRawAmount: new BigNumber(amount)
+                    .times(10 ** fromToken.decimals)
+                    .toFixed(0, 1)
+                    .toString(),
+                  toChainId: toToken.chain,
+                  toTokenId: toToken.id,
+                  slippage: new BigNumber(slippageObj.slippage)
+                    .div(100)
+                    .toString(10),
+                  feeRate: Number(feeRate),
+                  onError: reportBridgeSdkError,
+                },
+                openapi,
+              ).catch(error => {
+                reportBridgeSdkException(error);
+                return undefined;
+              });
 
-                  await Promise.allSettled(
-                    validData.map(async quote => {
-                      const currentQuote = quote as SelectedBridgeQuote;
-                      try {
-                        const approval = await requestQuoteApproval(quote);
-                        publishBridgeQuoteApproval(
-                          currentFetchId,
-                          currentQuote,
-                          { ...approval, approvalError: false },
-                        );
-                      } catch {
-                        if (currentFetchId !== fetchIdRef.current) {
-                          return;
-                        }
-                        if (
-                          isBridgeApprovalMockEnabled() &&
-                          BRIDGE_MOCK_SWITCHES.approval.keepFailedQuote
-                        ) {
-                          // Demo only: keep the failed quote visible so the
-                          // orange banner + retry prototype stays inspectable.
-                          publishBridgeQuoteApproval(
-                            currentFetchId,
-                            currentQuote,
-                            { approvalError: true },
-                          );
-                          return;
-                        }
-                        // A failed approve check makes the quote unusable, so
-                        // treat it exactly like "this quote never arrived".
-                        removeBridgeQuote(currentQuote);
-                      }
-                    }),
-                  );
-                }
+              if (data && currentFetchId === fetchIdRef.current) {
+                originData.push(...data);
+              }
 
-                return data;
-              }),
-            );
+              const validData =
+                data?.filter(
+                  quote =>
+                    !!quote?.bridge &&
+                    !!quote?.bridge?.id &&
+                    !!quote?.bridge?.logo_url &&
+                    !!quote.bridge.name,
+                ) || [];
 
-          await getQUoteV2();
+              if (validData.length && currentFetchId === fetchIdRef.current) {
+                scheduleQuoteUpdates(
+                  currentFetchId,
+                  validData.map(quote => ({ ...quote, loading: true })),
+                );
 
-          if (currentFetchId === fetchIdRef.current) {
-            flushPendingQuoteUpdates(currentFetchId);
+                await Promise.allSettled(
+                  validData.map(async quote => {
+                    const nextQuote = await getQuoteWithApproval(quote);
+                    if (
+                      nextQuote &&
+                      currentFetchId === fetchIdRef.current &&
+                      Number(amount) > 0
+                    ) {
+                      scheduleQuoteUpdates(currentFetchId, [nextQuote]);
+                    }
+                  }),
+                );
+              }
 
-            const hasUsableQuote = getBridgeQuoteListSnapshot().some(
-              quote => !quote.loading && !quote.approvalError,
-            );
-            if (!hasUsableQuote) {
-              setSelectedBridgeQuote(undefined);
-            }
-          }
-        } finally {
-          if (currentFetchId === fetchIdRef.current) {
-            setPending(false);
+              return data;
+            }),
+          );
+
+        await getQUoteV2();
+
+        const data = originData?.filter(
+          quote =>
+            !!quote?.bridge &&
+            !!quote?.bridge?.id &&
+            !!quote?.bridge?.logo_url &&
+            !!quote.bridge.name,
+        );
+
+        if (currentFetchId === fetchIdRef.current) {
+          flushPendingQuoteUpdates(currentFetchId);
+          setPending(false);
+
+          if (data.length < 1) {
+            setSelectedBridgeQuote(undefined);
           }
         }
-      } else {
-        setPending(false);
       }
     }, [
       active,
@@ -1086,6 +974,7 @@ export const useBridge = (
       amount,
       feeRate,
       slippageObj.slippage,
+      isDraggingSlider,
       flushPendingQuoteUpdates,
       scheduleQuoteUpdates,
     ]);
@@ -1101,7 +990,7 @@ export const useBridge = (
     setQuoteRequestId(fetchIdRef.current);
     setQuotesList([]);
     setSelectedBridgeQuote(undefined);
-    setPending(Number(amount) > 0 && canRequestQuote);
+    setPending(false);
   }, [
     active,
     userAddress,
@@ -1110,11 +999,9 @@ export const useBridge = (
     fromChain,
     toChain,
     amount,
-    canRequestQuote,
     feeRate,
     slippageObj.slippage,
     cancelPendingQuoteFlush,
-    setQuotesList,
     setSelectedBridgeQuote,
   ]);
 
@@ -1178,112 +1065,68 @@ export const useBridge = (
       return;
     }
 
-    const runSelection = () => {
-      const quoteList = getBridgeQuoteListSnapshot();
-      const selectableQuoteList = bridgeQuoteRequestFinished
-        ? quoteList
-        : quoteList.filter(quote =>
-            canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-              quote,
-              fromToken,
-              toToken,
-              amount,
-            }),
-          );
+    const selectableQuoteList = bridgeQuoteRequestFinished
+      ? quoteList
+      : quoteList.filter(quote =>
+          canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+            quote,
+            fromToken,
+            toToken,
+            amount,
+          }),
+        );
 
-      const includeFailedQuote =
-        isBridgeApprovalMockEnabled() &&
-        BRIDGE_MOCK_SWITCHES.approval.keepFailedQuote;
-      const best = getBestBridgeQuote(selectableQuoteList, toToken, {
-        includeApprovalError: includeFailedQuote,
+    const best = getBestBridgeQuote(selectableQuoteList, toToken);
+    if (!best) {
+      return;
+    }
+
+    const bestQuote = best.quote;
+    if (bestQuote?.bridge_id && bestQuote?.aggregator?.id) {
+      setBestQuoteId({
+        bridgeId: bestQuote.bridge_id,
+        aggregatorId: bestQuote.aggregator.id,
       });
-      const manualSelection = manualBridgeQuoteRef.current;
-      const manualEntry =
-        manualSelection &&
-        quoteList.find(quote =>
-          isSameBridgeQuote(quote, manualSelection.quote),
-        );
-      if (!best) {
-        if (
-          bridgeQuoteRequestFinished &&
-          (selectedBridgeQuote || manualSelection)
-        ) {
-          setSelectedBridgeQuote(undefined);
-        } else if (
-          manualSelection &&
-          selectedBridgeQuote &&
-          !manualEntry?.loading
-        ) {
-          // The route was removed or its fresh price is below the early display threshold.
-          setOriSelectedBridgeQuote(undefined);
-        }
-        return;
-      }
 
-      const bestQuote = best.quote;
-      if (bestQuote?.bridge_id && bestQuote?.aggregator?.id) {
-        setBestQuoteId(prev =>
-          prev &&
-          prev.bridgeId === bestQuote.bridge_id &&
-          prev.aggregatorId === bestQuote.aggregator.id
-            ? prev
-            : {
-                bridgeId: bestQuote.bridge_id,
-                aggregatorId: bestQuote.aggregator.id,
-              },
-        );
+      const selectedQuoteLoaded = quoteList.some(
+        quote =>
+          !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
+      );
+      if (selectedQuoteLoaded && selectedBridgeQuote?.manualClick) {
+        const canDisplaySelectedQuote =
+          bridgeQuoteRequestFinished ||
+          canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+            quote: selectedBridgeQuote,
+            fromToken,
+            toToken,
+            amount,
+          });
 
-        if (manualSelection && manualEntry) {
-          if (manualEntry.loading && !bridgeQuoteRequestFinished) {
-            return;
-          }
-          if (
-            !manualEntry.loading &&
-            (!manualEntry.approvalError || includeFailedQuote) &&
-            selectableQuoteList.includes(manualEntry)
-          ) {
-            if (manualEntry !== manualSelection.quote || !selectedBridgeQuote) {
-              const cycleId = fetchIdRef.current;
-              manualBridgeQuoteRef.current = { quote: manualEntry, cycleId };
-              setOriSelectedBridgeQuote({ ...manualEntry, manualClick: true });
-              if (cycleId !== manualSelection.cycleId) {
-                scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
-              }
-            }
-            return;
-          }
-        }
-
-        const selectedQuoteInSync =
-          !!selectedBridgeQuote &&
-          quoteList.some(
-            quote =>
-              quote === selectedBridgeQuote &&
-              (!quote.approvalError || includeFailedQuote),
-          );
-        const shouldUpdateSelectedQuote =
-          !selectedBridgeQuote ||
-          !selectedQuoteInSync ||
-          best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
-
-        if (shouldUpdateSelectedQuote) {
-          setSelectedBridgeQuote(bestQuote);
+        if (canDisplaySelectedQuote) {
+          return;
         }
       }
-    };
 
-    runSelection();
-    return bridgeQuoteListStore.subscribe(runSelection);
+      const shouldUpdateSelectedQuote =
+        !selectedBridgeQuote ||
+        !selectedQuoteLoaded ||
+        best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
+
+      if (shouldUpdateSelectedQuote) {
+        setSelectedBridgeQuote(bestQuote);
+      }
+    }
+    // toToken price is needed by the early-display USD guard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     active,
+    quoteList,
     bridgeQuoteRequestFinished,
     fromToken,
     amount,
-    toToken,
     toToken?.id,
     toToken?.price,
     selectedBridgeQuote,
-    scheduleQuoteRefresh,
     setSelectedBridgeQuote,
   ]);
 
@@ -1318,7 +1161,10 @@ export const useBridge = (
     const canCommit = () => controller.isCurrent(run);
 
     const initializeBridge = async () => {
-      bridgeAmountActions.resetAmount();
+      setAmount('');
+      setSlider(0);
+      setUseSlider(false);
+      setIsDraggingSlider(false);
 
       let effectiveFromChain = latestFromChainRef.current;
       const routeFromChain = navState?.chainEnum
@@ -1458,9 +1304,11 @@ export const useBridge = (
     navState?.tokenId,
     navState?.toChainEnum,
     navState?.toTokenId,
-    bridgeAmountActions,
     setFromToken,
+    setIsDraggingSlider,
+    setSlider,
     setToToken,
+    setUseSlider,
     supportedChains,
     userAddress,
     wrappedSwitchFromChain,
@@ -1470,32 +1318,28 @@ export const useBridge = (
   useEffect(() => {
     setQuotesList([]);
     setSelectedBridgeQuote(undefined);
-  }, [
-    fromChain,
-    fromToken?.id,
-    setQuotesList,
-    setSelectedBridgeQuote,
-    toChain,
-    toToken?.id,
-  ]);
+  }, [fromToken?.id, toToken?.id, fromChain, toChain, setSelectedBridgeQuote]);
 
   useEffect(() => {
     if (active && !canRequestQuote) {
       setQuotesList([]);
       setSelectedBridgeQuote(undefined);
     }
-  }, [active, canRequestQuote, setQuotesList, setSelectedBridgeQuote]);
+  }, [active, canRequestQuote, setSelectedBridgeQuote]);
 
   useEffect(() => {
     if (!enableInsufficientQuote || !amount || Number(amount) === 0) {
       setQuotesList([]);
       setSelectedBridgeQuote(undefined);
     }
-  }, [amount, setQuotesList, setSelectedBridgeQuote]);
+  }, [amount, setSelectedBridgeQuote]);
 
   useEffect(() => {
-    bridgeAmountActions.resetAmount();
-  }, [bridgeAmountActions, fromChain]);
+    setAmount('');
+    setSlider(0);
+    setUseSlider(false);
+    setIsDraggingSlider(false);
+  }, [fromChain, setIsDraggingSlider, setSlider, setUseSlider]);
 
   useFocusEffect(
     useCallback(() => {
@@ -1524,53 +1368,23 @@ export const useBridge = (
     enabled: active,
   });
 
-  const selectedBridgeQuoteEntry = selectedBridgeQuote
-    ? getBridgeQuoteListSnapshot().find(quote =>
-        isSameBridgeQuote(quote, selectedBridgeQuote),
-      )
-    : undefined;
-  // A soft (same-amount) refresh marks every row as `loading` again while the
-  // current quote stays on screen, so `loading` must not make it undisplayable.
-  // Only a row that failed its approve check removes the quote from display.
   const selectedBridgeQuoteLoaded =
     !!selectedBridgeQuote &&
-    !!selectedBridgeQuoteEntry &&
-    !selectedBridgeQuoteEntry.approvalError;
-  /** Background refresh in flight while a quote is already on screen. */
-  const quoteRefreshing =
-    hasPendingBridgeQuote &&
-    !!selectedBridgeQuote &&
-    !!selectedBridgeQuoteEntry;
-  const selectedBridgeQuoteMeetsPriceThreshold =
-    bridgeQuoteRequestFinished ||
-    (!!toToken &&
-      !!selectedBridgeQuote &&
+    quoteList.some(
+      quote => !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
+    );
+  const selectedBridgeQuoteCanDisplay =
+    !!toToken &&
+    selectedBridgeQuoteLoaded &&
+    (bridgeQuoteRequestFinished ||
       canDisplayBridgeQuoteBeforeAllQuotesLoaded({
         quote: selectedBridgeQuote,
         fromToken,
         toToken,
         amount,
       }));
-  const selectedBridgeQuoteCanDisplay =
-    !!toToken &&
-    selectedBridgeQuoteLoaded &&
-    (quoteRefreshing || selectedBridgeQuoteMeetsPriceThreshold);
   const quoteDisplayLoading =
     !selectedBridgeQuoteCanDisplay && hasPendingBridgeQuote;
-  // The refresh is pending during the debounce, before the request marks its rows as loading.
-  const waitingForQuoteRequest = pending && !quoteLoading;
-  const selectedBridgeQuoteCanSubmit =
-    !isDragging &&
-    !hasUncommittedInput &&
-    !!selectedBridgeQuote &&
-    !selectedBridgeQuote.approvalLoading &&
-    !selectedBridgeQuote.approvalError &&
-    (!selectedBridgeQuote.manualClick ||
-      (!waitingForQuoteRequest &&
-        selectedBridgeQuoteMeetsPriceThreshold &&
-        !!selectedBridgeQuoteEntry &&
-        !selectedBridgeQuoteEntry.loading &&
-        selectedBridgeQuoteEntry === manualBridgeQuoteRef.current?.quote));
 
   return {
     clearExpiredTimer,
@@ -1589,22 +1403,20 @@ export const useBridge = (
     inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
     amount,
-    isMaxAmount,
     handleAmountChange,
     feeRate,
     feeTier,
     showLoss,
 
     openQuotesList,
-    quoteLoading: hasUncommittedInput || quoteDisplayLoading,
-    quoteRefreshing: !hasUncommittedInput && quoteRefreshing,
+    quoteLoading: quoteDisplayLoading,
     allQuotesLoaded: bridgeQuoteRequestFinished,
     quoteRequestId,
+    quoteList,
     setQuotesList,
 
     bestQuoteId,
-    selectedBridgeQuote: hasUncommittedInput ? undefined : selectedBridgeQuote,
-    selectedBridgeQuoteCanSubmit,
+    selectedBridgeQuote,
 
     gasLimit,
     gasList,
@@ -1615,12 +1427,13 @@ export const useBridge = (
     payTokenIsNativeToken,
 
     setSelectedBridgeQuote,
-    retrySelectedBridgeQuoteApproval,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
     quoteRefreshCountdown,
     ...slippageObj,
 
-    resolveSliderAmount: resolveBridgeSliderAmount,
+    onChangeSlider,
+    slider,
+    clearPendingSlider,
   };
 };

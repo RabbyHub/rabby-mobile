@@ -16,7 +16,6 @@ import {
 } from '@/utils/number';
 import BigNumber from 'bignumber.js';
 import { GestureSlider as Slider } from '@/components/GestureSlider';
-import type { SharedValue } from 'react-native-reanimated';
 
 import type { TokenSelectInst } from './TokenSelect';
 import TokenSelect from './TokenSelect';
@@ -48,10 +47,6 @@ interface SwapTokenItemProps {
   label?: React.ReactNode;
   slider?: number;
   onChangeSlider?: (value: number, syncAmount?: boolean) => void;
-  /** Two-way control channel for store-owned amount state. */
-  controlValue?: SharedValue<number>;
-  onGestureStart?: () => void;
-  onGestureComplete?: (value: number) => void;
   excludeTokens?: string[];
   inSufficient?: boolean;
   valueLoading?: boolean;
@@ -71,9 +66,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     chainId,
     slider,
     onChangeSlider,
-    controlValue,
-    onGestureStart,
-    onGestureComplete,
     inSufficient,
     valueLoading,
     currentQuote,
@@ -134,29 +126,23 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
       // Move the bubble before the amount update. That update re-renders the
       // page, which is what left the bubble behind the finger.
       bubbleRef.current?.setProgress(_value);
-      if (!controlValue) {
-        onChangeSlider?.(_value);
-      }
+      onChangeSlider?.(_value);
     },
-    [controlValue, onChangeSlider],
+    [onChangeSlider],
   );
 
   const onSlidingStart = useCallback(() => {
     if (!disabled) {
       setIsSliderBubbleVisible(true);
-      onGestureStart?.();
     }
-  }, [disabled, onGestureStart]);
+  }, [disabled]);
 
   const onAfterChangeSlider = useCallback(
     (v: number) => {
-      onGestureComplete?.(v);
-      if (!controlValue) {
-        onChangeSlider?.(v, true);
-      }
+      onChangeSlider?.(v, true);
       setIsSliderBubbleVisible(false);
     },
-    [controlValue, onChangeSlider, onGestureComplete],
+    [onChangeSlider],
   );
 
   const prevToken = usePrevious(token);
@@ -210,7 +196,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               style={styles.slider}>
               <Slider
                 key={`${token?.id}-${token?.chain}`}
-                controlValue={controlValue}
                 allowTouchTrack={!disabled}
                 disabled={disabled}
                 interactive={sceneActive}
@@ -253,7 +238,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
             <TokenSelect
               ref={openTokenModalRef}
               deferModalMount
-              sceneActive={sceneActive}
               token={token}
               onTokenChange={onTokenSelect}
               accountInScreen={account}
@@ -264,7 +248,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           ) : (
             <SwapToTokenSelect
               ref={openTokenModalRef}
-              sceneActive={sceneActive}
               token={token}
               onTokenChange={onTokenSelect}
               accountInScreen={account}
