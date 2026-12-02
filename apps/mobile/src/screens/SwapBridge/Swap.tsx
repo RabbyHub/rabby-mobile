@@ -126,7 +126,6 @@ type SwapRouteProps = CompositeScreenProps<
 >;
 
 type SwapProps = PropsForAccountSwitchScreen<{
-  disableHeaderRight?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
@@ -134,7 +133,6 @@ type SwapProps = PropsForAccountSwitchScreen<{
 
 const Swap = ({
   isForMultipleAddress = false,
-  disableHeaderRight = false,
   diagnosticActive = false,
   sceneActive = true,
   tabSelected = true,
@@ -611,9 +609,6 @@ const Swap = ({
         );
         handleAmountChange('');
         pendingTransactionsRef.current?.refreshLocal();
-        setTimeout(() => {
-          pendingTransactionsRef.current?.refreshRemote();
-        }, 500);
       } catch (error) {
         console.error(error);
       } finally {
@@ -1133,9 +1128,6 @@ const Swap = ({
             provider: activeProvider?.name,
           });
           handleAmountChange('');
-          setTimeout(() => {
-            pendingTransactionsRef.current?.refreshRemote();
-          }, 1000);
           pendingTransactionsRef.current?.refreshLocal();
         }
       } catch (error: any) {
@@ -1668,7 +1660,6 @@ const Swap = ({
 
             <SwapPendingTransactionsController
               ref={pendingTransactionsRef}
-              disableHeaderRight={disableHeaderRight}
               enabled={sceneActive}
               isForMultipleAddress={isForMultipleAddress}
               showPendingTransaction={showPendingSwapProgress}
