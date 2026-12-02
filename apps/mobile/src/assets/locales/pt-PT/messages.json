@@ -3161,6 +3161,7 @@
       "deleteAgentSuccess": "Agente eliminado com sucesso",
       "leverageRangeMaxError": "A alavancagem máxima é {{max}}x",
       "regionNotSupport": "Abrir posições não é suportado na sua região.",
+      "lowTradingVolume": "Um volume de negociação baixo nas últimas 24 h pode aumentar o slippage.",
       "deleteAgentModal": "Atingiu o número máximo de agentes. Pretende eliminar um agente existente para criar um novo?",
       "PerpsRiskPopup": {
         "currentPrice": "Preço atual",

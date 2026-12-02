@@ -2897,6 +2897,7 @@
       "deleteAgentSuccess": "Ajan başarıyla silindi",
       "leverageRangeMinError": "Minimum kaldıraç {{min}}x'dir.",
       "regionNotSupport": "Bölgenizde pozisyon açma desteklenmiyor.",
+      "lowTradingVolume": "Düşük 24 saatlik işlem hacmi kaymayı artırabilir.",
       "PerpsRiskPopup": {
         "currentPrice": "Mevcut Fiyat",
         "liquidationPrice": "Tasfiye Fiyatı",

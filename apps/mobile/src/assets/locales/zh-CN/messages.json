@@ -3045,6 +3045,7 @@
       "deleteAgentSuccess": "代理已删除",
       "leverageRangeMinError": "最低杠杆为 {{min}}x",
       "regionNotSupport": "您所在地区不支持开仓",
+      "lowTradingVolume": "24 小时交易量较低，可能增加滑点。",
       "leverageRangeMaxError": "最大杠杆为 {{max}}x",
       "deleteAgentModal": "您已达到代理数量上限。是否删除一个现有代理以创建新代理？",
       "PerpsRiskPopup": {

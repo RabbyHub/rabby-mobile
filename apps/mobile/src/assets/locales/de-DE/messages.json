@@ -3179,6 +3179,7 @@
       },
       "positions": "Positionen",
       "regionNotSupport": "Das Eröffnen von Positionen wird in Ihrer Region nicht unterstützt.",
+      "lowTradingVolume": "Ein geringes Handelsvolumen in den letzten 24 Stunden kann die Slippage erhöhen.",
       "deleteAgentSuccess": "Agent erfolgreich gelöscht",
       "deleteAgentModal": "Sie haben die maximale Anzahl von Agenten erreicht. Möchten Sie einen vorhandenen Agenten löschen, um einen neuen zu erstellen?",
       "leverageRangeMinError": "Der minimale Hebel beträgt {{min}}x",

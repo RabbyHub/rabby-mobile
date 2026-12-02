@@ -3002,6 +3002,7 @@
         "minimumAmount": "The minimum swap amount is {{amount}}"
       },
       "regionNotSupport": "Opening positions is not supported in your region",
+      "lowTradingVolume": "Low 24h trading volume may increase slippage.",
       "deleteAgentModal": "You’ve reached the maximum number of agents. Would you delete an existing agent to create a new one?",
       "deleteAgentSuccess": "Agent deleted successfully",
       "leverageRangeMinError": "The minimum leverage is {{min}}x",

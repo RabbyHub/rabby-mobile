@@ -2894,6 +2894,7 @@
       "positions": "포지션",
       "deleteAgentSuccess": "에이전트가 성공적으로 삭제되었습니다.",
       "regionNotSupport": "귀하의 지역에서는 포지션을 열 수 없습니다.",
+      "lowTradingVolume": "24시간 거래량이 적으면 슬리피지가 커질 수 있습니다.",
       "leverageRangeMaxError": "최대 레버리지는 {{max}}배입니다",
       "leverageRangeMinError": "최소 레버리지는 {{min}}x입니다.",
       "deleteAgentModal": "최대 에이전트 수에 도달했습니다. 새 에이전트를 생성하기 위해 기존 에이전트를 삭제하시겠습니까?",

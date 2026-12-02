@@ -46,22 +46,13 @@ jest.mock('react-native-safe-area-context', () => ({
 import { PerpsFooter } from './PerpsFooter';
 
 describe('PerpsFooter', () => {
-  it('keeps short opening actions disabled in restricted regions', () => {
+  it('removes the entire opening footer in restricted regions and restores it when allowed', () => {
     const onLongPress = jest.fn();
     const onShortPress = jest.fn();
     const props = { hasPosition: false, onLongPress, onShortPress };
     const view = render(<PerpsFooter {...props} hasPermission={false} />);
 
-    expect(screen.queryByText('noPermission')).toBeNull();
-    for (const title of ['long', 'short']) {
-      const button = screen.getByRole('button', { name: title });
-      expect(button).toBeDisabled();
-      expect(button.props).toMatchObject({
-        type: 'plain',
-        height: 48,
-      });
-      fireEvent.press(button);
-    }
+    expect(view.toJSON()).toBeNull();
     expect(onLongPress).not.toHaveBeenCalled();
     expect(onShortPress).not.toHaveBeenCalled();
 
@@ -70,6 +61,9 @@ describe('PerpsFooter', () => {
     fireEvent.press(screen.getByRole('button', { name: 'short' }));
     expect(onLongPress).toHaveBeenCalledTimes(1);
     expect(onShortPress).toHaveBeenCalledTimes(1);
+
+    view.rerender(<PerpsFooter {...props} hasPermission={false} />);
+    expect(view.toJSON()).toBeNull();
   });
 
   it('keeps closing a position available in restricted regions', () => {
@@ -101,5 +95,17 @@ describe('PerpsFooter', () => {
     expect(screen.queryByTestId('footer-button-skeleton')).toBeNull();
     expect(screen.getByText('add')).toBeTruthy();
     expect(screen.getByText('close')).toBeTruthy();
+  });
+
+  it('waits for restricted position loading before hiding the footer', () => {
+    const view = render(
+      <PerpsFooter hasPermission={false} hasPosition={false} loading />,
+    );
+    expect(screen.getAllByTestId('footer-button-skeleton')).toHaveLength(1);
+
+    view.rerender(
+      <PerpsFooter hasPermission={false} hasPosition={false} loading={false} />,
+    );
+    expect(view.toJSON()).toBeNull();
   });
 });

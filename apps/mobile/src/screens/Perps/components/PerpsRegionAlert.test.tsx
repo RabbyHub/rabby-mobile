@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
+import { PerpsWarningAlert } from '@/screens/PerpsShared/components/PerpsWarningAlert';
 
 import {
   PERPS_REGION_ALERT_DEFAULT_BOTTOM_SPACING,
@@ -35,6 +36,19 @@ jest.mock('react-i18next', () => ({
 }));
 
 describe('PerpsRegionAlert', () => {
+  it('uses the same warning style for the low-volume message without truncation', () => {
+    const view = render(<PerpsWarningAlert warning="region" />);
+    const regionStyle = screen.getByTestId('perps-region-alert').props.style;
+    view.rerender(<PerpsWarningAlert warning="lowVolume" />);
+    expect(screen.queryByTestId('perps-region-alert')).toBeNull();
+    expect(screen.getByTestId('perps-low-volume-alert').props.style).toEqual(
+      regionStyle,
+    );
+    expect(
+      screen.getByText('page.perps.lowTradingVolume').props.numberOfLines,
+    ).toBeUndefined();
+  });
+
   it('keeps the existing bottom spacing by default', () => {
     render(<PerpsRegionAlert />);
 
