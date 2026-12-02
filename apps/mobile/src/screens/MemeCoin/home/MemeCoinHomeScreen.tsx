@@ -18,6 +18,7 @@ import {
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 import { IS_IOS } from '@/core/native/utils';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
@@ -490,6 +491,7 @@ export const MemeCoinHomeScreen = () => {
             // with the keyboard up (search or amount), a tap on the list only closes it
             keyboardShouldPersistTaps="never"
             keyboardDismissMode="on-drag"
+            scrollsToTop={SCROLL_TO_TOP_POLICY['memecoin.home'].scrollsToTop}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
