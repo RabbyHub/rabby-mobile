@@ -507,16 +507,25 @@ export const HomeDappDrawer: React.FC<{
 
   const contentRef = useRef<HomeDappDrawerContentHandle>(null);
   const handlePressSearch = useCallback(() => {
-    // Searching is about the websites: from "More Features", bring their
-    // page up behind the search.
-    contentRef.current?.showWebsites();
-    setPartialBrowserState({
-      isShowBrowser: true,
-      isShowSearch: true,
-      searchText: '',
-      searchTabId: '',
-      trigger: 'home',
-    });
+    const openSearch = () => {
+      setPartialBrowserState({
+        isShowBrowser: true,
+        isShowSearch: true,
+        searchText: '',
+        searchTabId: '',
+        trigger: 'home',
+      });
+    };
+    // Searching is about the websites: from "More Features", their page
+    // slides in first and the search opens once it is there. Mounting the
+    // search during the slide held the slide still for about 0.25 s on an
+    // Android phone.
+    const content = contentRef.current;
+    if (content) {
+      content.showWebsites(openSearch);
+    } else {
+      openSearch();
+    }
   }, [setPartialBrowserState]);
 
   return (

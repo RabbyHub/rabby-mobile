@@ -168,8 +168,12 @@ const useDappTab = ({
 
 /** What the drawer can ask of its pages from outside the pager. */
 export type HomeDappDrawerContentHandle = {
-  /** From "More Features", go to the website category last visited. */
-  showWebsites: () => void;
+  /**
+   * From "More Features", go to the website category last visited.
+   * `onShown` runs once that page is on screen, or at once when there is no
+   * page to change.
+   */
+  showWebsites: (onShown: () => void) => void;
 };
 
 export const HomeDappDrawerContent: React.FC<{
@@ -207,6 +211,8 @@ export const HomeDappDrawerContent: React.FC<{
   const pendingJumpRef = useRef<{
     target: DrawerTabKey;
     timer: ReturnType<typeof setTimeout>;
+    /** Runs when the jump has come to rest. A newer jump drops it. */
+    onSettled?: () => void;
   } | null>(null);
   const { openTab } = useBrowser();
   const handleDappPress = useMemoizedFn(async (item: DappInfo) => {
@@ -268,16 +274,18 @@ export const HomeDappDrawerContent: React.FC<{
         clearPendingJump();
       }
       applyTab(tab);
+      pendingJump?.onSettled?.();
     },
     [applyTab, clearPendingJump],
   );
 
   const jumpToTab = useCallback(
-    (tab: DrawerTabKey) => {
+    (tab: DrawerTabKey, onSettled?: () => void) => {
       clearPendingJump();
       if (tab !== currentTabRef.current) {
         pendingJumpRef.current = {
           target: tab,
+          onSettled,
           // If the jump is cut short (the user grabs the pager mid-flight),
           // fall back to wherever the pager actually came to rest.
           timer: setTimeout(() => {
@@ -285,10 +293,14 @@ export const HomeDappDrawerContent: React.FC<{
             if (lastReportedTabRef.current !== currentTabRef.current) {
               applyTab(lastReportedTabRef.current);
             }
+            onSettled?.();
           }, JUMP_SETTLE_TIMEOUT_MS),
         };
       }
       pagerJumpRef.current?.(tab);
+      if (tab === currentTabRef.current) {
+        onSettled?.();
+      }
     },
     [applyTab, clearPendingJump],
   );
@@ -448,24 +460,30 @@ export const HomeDappDrawerContent: React.FC<{
   const handlePressMoreTab = useCallback(() => {
     jumpToTab(MORE_TAB);
   }, [jumpToTab]);
+  const showWebsites = useCallback(
+    (onShown?: () => void) => {
+      // Like the swipe: no leaving "More Features" while its cards are edited.
+      if (
+        homeFeatureLayoutApi.isEditing() ||
+        currentTabRef.current !== MORE_TAB
+      ) {
+        onShown?.();
+        return;
+      }
+      jumpToTab(activeTab, onShown);
+    },
+    [activeTab, jumpToTab],
+  );
   const handlePressWebsitesTab = useCallback(() => {
-    // Like the swipe: no leaving "More Features" while its cards are edited.
-    if (homeFeatureLayoutApi.isEditing()) {
-      return;
-    }
-    if (currentTabRef.current === MORE_TAB) {
-      jumpToTab(activeTab);
-    }
-  }, [activeTab, jumpToTab]);
+    showWebsites();
+  }, [showWebsites]);
   const handlePressCategoryTab = useCallback(
     (tab: string) => {
       jumpToTab(tab as DrawerTabKey);
     },
     [jumpToTab],
   );
-  useImperativeHandle(ref, () => ({ showWebsites: handlePressWebsitesTab }), [
-    handlePressWebsitesTab,
-  ]);
+  useImperativeHandle(ref, () => ({ showWebsites }), [showWebsites]);
 
   const renderTabBar = useCallback(
     (props: TabBarProps<string>) => {
