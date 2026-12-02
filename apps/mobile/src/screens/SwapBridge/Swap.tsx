@@ -1,3 +1,4 @@
+import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
@@ -217,9 +218,8 @@ const Swap = ({
 
     gasList,
     passGasPrice,
-    slider,
-    onChangeSlider,
-    clearPendingSlider,
+    amountSlider,
+    isQuoteBlockedBySlider,
 
     lowCreditToken: _lowCreditToken,
     lowCreditVisible,
@@ -461,15 +461,13 @@ const Swap = ({
     handleAmountChange(value);
   });
   const handlePayTokenChange = useMemoizedFn((token: TokenItem) => {
-    // An explicit token selection invalidates a deferred slider gesture.
-    clearPendingSlider();
     const chainItem = findChainByServerID(token.chain);
     const normalSetChainToken = () => {
       if (chainItem?.enum !== chain) {
         switchChain(chainItem?.enum || CHAINS_ENUM.ETH);
         setReceiveToken(undefined);
       }
-      setPayToken(token);
+      setPayToken(token, token.amount ? userAddress : undefined);
     };
 
     if (!isForMultipleAddress) {
@@ -507,9 +505,9 @@ const Swap = ({
   const buildFormSnapshot = useCallback(
     (): SwapFormSnapshot => ({
       amount: payAmount || '',
-      amountMode: slider === 100 ? 'max' : 'exact',
+      amountMode: amountSlider.percent === 100 ? 'max' : 'exact',
     }),
-    [payAmount, slider],
+    [payAmount, amountSlider.percent],
   );
 
   // ===== 签名与提交 =====
@@ -544,8 +542,15 @@ const Swap = ({
 
   // ===== 交易构建 =====
   const gotoSwap = useMemoizedFn(async () => {
-    if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
+    if (
+      !isQuoteBlockedBySlider() &&
+      !inSufficient &&
+      payToken &&
+      receiveToken &&
+      activeProvider?.quote
+    ) {
       try {
+        setIsSubmitting(true);
         setReloadTxRefreshPaused(true);
         const receive_token_amount = new BigNumber(
           activeProvider?.quote.toTokenAmount,
@@ -607,13 +612,18 @@ const Swap = ({
           },
           addSwapTxHistoryObj,
         );
-        handleAmountChange('');
+        if (!isQuoteBlockedBySlider()) {
+          handleAmountChange('');
+        }
         pendingTransactionsRef.current?.refreshLocal();
       } catch (error) {
         console.error(error);
       } finally {
+        setIsSubmitting(false);
         setReloadTxRefreshPaused(false);
-        refresh(e => e + 1);
+        if (!isQuoteBlockedBySlider()) {
+          refresh(e => e + 1);
+        }
       }
     }
   });
@@ -679,7 +689,10 @@ const Swap = ({
   const buildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
       const buildKey = expectedBuildKey || activeProviderBuildKeyRef.current;
-      if (expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current) {
+      const buildIsStale = () =>
+        isQuoteBlockedBySlider() ||
+        (!!expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current);
+      if (buildIsStale()) {
         return;
       }
 
@@ -731,10 +744,7 @@ const Swap = ({
             },
           },
         );
-        if (
-          expectedBuildKey &&
-          buildKey !== activeProviderBuildKeyRef.current
-        ) {
+        if (buildIsStale()) {
           return;
         }
         builtSwapTxsKeyRef.current = buildKey;
@@ -826,6 +836,12 @@ const Swap = ({
       isAccountSupportMiniApproval(currentAccount?.type),
     type: 'approveSwap',
   });
+  const sliderDisabled = !userAddress || isSubmitting || miniSignLoading;
+  const sliderInput = useAmountSliderInput(
+    amountSlider,
+    sliderDisabled,
+    () => !directSignBtnRef.current?.isAuthInProgress(),
+  );
 
   const miniSignNextStep = async (hash: string) => {
     if (isApprove) {
@@ -916,7 +932,7 @@ const Swap = ({
       quoteBlockedByClosedMarket,
     },
     quote: {
-      loading: quoteLoading,
+      loading: quoteLoading || amountSlider.pending,
       activeProvider,
       isSubmitting,
     },
@@ -1039,7 +1055,7 @@ const Swap = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
-    if (isSubmitting) {
+    if (isSubmitting || isQuoteBlockedBySlider()) {
       return;
     }
     if (receiveToken) {
@@ -1075,6 +1091,9 @@ const Swap = ({
           }
         }
 
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
         if (!txsForSigning?.length) {
           toast.info('please retry');
           throw new Error('no txs');
@@ -1143,7 +1162,7 @@ const Swap = ({
             MINI_SIGN_ERROR.CANT_PROCESS,
           ].includes(error)
         ) {
-        } else {
+        } else if (!isQuoteBlockedBySlider()) {
           await gotoSwap();
         }
       } finally {
@@ -1588,8 +1607,7 @@ const Swap = ({
                   disabled={!isSupportedChain}
                   sceneActive={sceneActive}
                   inSufficient={inSufficient}
-                  slider={slider}
-                  onChangeSlider={onChangeSlider}
+                  slider={sliderInput}
                   value={payAmount}
                   onValueChange={handlePayAmountChange}
                   token={payToken}
