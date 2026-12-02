@@ -882,8 +882,9 @@
         "swipeDownEdit": "Faites glisser vers le bas pour modifier l'accueil"
       },
       "featureEdit": {
-        "removeHint": "Touchez {{arrow}} pour retirer une fonctionnalité de l'accueil",
-        "addHint": "Touchez {{arrow}} pour ajouter une fonctionnalité à l'accueil",
+        "removeHint": "Touchez {{card}} pour retirer une fonctionnalité de l'accueil",
+        "addHint": "Touchez {{card}} pour ajouter une fonctionnalité à l'accueil",
+        "card": "Carte",
         "homeEmpty": "Aucune fonctionnalité sur l'accueil pour le moment"
       },
       "DappDrawer": {

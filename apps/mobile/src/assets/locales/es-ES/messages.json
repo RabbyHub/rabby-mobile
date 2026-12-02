@@ -973,8 +973,9 @@
         "swipeDownEdit": "Desliza hacia abajo para editar Inicio"
       },
       "featureEdit": {
-        "removeHint": "Toca {{arrow}} para quitar una función de Inicio",
-        "addHint": "Toca {{arrow}} para añadir una función a Inicio",
+        "removeHint": "Toca {{card}} para quitar una función de Inicio",
+        "addHint": "Toca {{card}} para añadir una función a Inicio",
+        "card": "Tarjeta",
         "homeEmpty": "Aún no hay funciones en Inicio"
       },
       "DappDrawer": {

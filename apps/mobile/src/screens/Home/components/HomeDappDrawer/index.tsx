@@ -39,6 +39,11 @@ import {
 } from './DappDrawerTabsButton';
 import { HomeDappDrawerContent } from './HomeDappDrawerContent';
 import {
+  DRAWER_FOOTER_MIN_PADDING_BOTTOM,
+  DRAWER_FOOTER_PADDING_TOP,
+  DRAWER_FOOTER_SEARCH_HEIGHT,
+} from './constants';
+import {
   HOME_GESTURE_AXIS,
   beginHomeGesture,
   resolveHomeGestureAxis,
@@ -645,8 +650,6 @@ export const HomeDappDrawer: React.FC<{
   );
 };
 
-const FOOTER_PB = 24;
-
 const getStyle = createGetStyles2024(
   ({ colors2024, isLight, safeAreaInsets }) => ({
     pullUpPanel: {
@@ -697,7 +700,7 @@ const getStyle = createGetStyles2024(
     searchBar: {
       flex: 1,
       flexDirection: 'row',
-      height: 46,
+      height: DRAWER_FOOTER_SEARCH_HEIGHT,
       borderRadius: 12,
       borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-bg-5'],
@@ -744,13 +747,16 @@ const getStyle = createGetStyles2024(
     footer: {
       backgroundColor: colors2024['neutral-bg-1'],
       paddingHorizontal: 16,
-      paddingVertical: 12,
+      paddingTop: DRAWER_FOOTER_PADDING_TOP,
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
       width: '100%',
-      paddingBottom: Math.max(safeAreaInsets.bottom, FOOTER_PB),
+      paddingBottom: Math.max(
+        safeAreaInsets.bottom,
+        DRAWER_FOOTER_MIN_PADDING_BOTTOM,
+      ),
     },
 
     container: {

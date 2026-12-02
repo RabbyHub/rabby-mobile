@@ -20,11 +20,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import RcIconEditDoneCC from '@/assets2024/icons/home/IconEditDoneCC.svg';
-import RcIconMoveDownCC from '@/assets2024/icons/home/IconMoveDownCC.svg';
 import { Text } from '@/components/Typography';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { useHomeTabIndex } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
+import { useStyleSafeAreaInsets, useTheme2024 } from '@/hooks/theme';
 import { triggerImpact } from '@/utils/common';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
@@ -43,10 +42,19 @@ import {
   getHomeFeatureEditFooterHeight,
 } from './constants';
 
-/** Stands in for the arrow icon inside the translated hint sentence. */
-const ARROW_SLOT = '￼';
+/** Stands in for the "Card" chip inside the translated hint sentence. */
+const CARD_SLOT = '￼';
 /** The gradient starts fading this far above the footer's own box. */
 const GRADIENT_OVERHANG = 25;
+/**
+ * From the top of the gradient: clear down to the first, solid from the
+ * second, as in the design (on a 147pt footer, 2% and 29% of the gradient).
+ * In points rather than shares, so a taller footer (Android adds its bottom
+ * inset) turns solid at the same place, over the swipe hint resting under
+ * it (`HOME_FEATURE_EDIT_HINT_UNDER_FOOTER`).
+ */
+const GRADIENT_CLEAR_TO = 3.5;
+const GRADIENT_SOLID_FROM = 50;
 /** The floors going back to the Home by themselves. */
 const AUTO_SWITCH_TIMING = { duration: HOME_FEATURE_AUTO_MOVE_DURATION };
 
@@ -60,38 +68,38 @@ function toWords(part: string) {
 
 function HintLine({
   text,
-  arrow,
   style,
 }: {
-  /** The sentence with `ARROW_SLOT` where the arrow icon belongs. */
+  /** The sentence with `CARD_SLOT` where the "Card" chip belongs. */
   text: string;
-  arrow: 'down' | 'up';
   style: React.ComponentProps<typeof Animated.View>['style'];
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
-  const [before = '', after = ''] = text.split(ARROW_SLOT);
+  const { styles } = useTheme2024({ getStyle });
+  const { t } = useTranslation();
+  const [before = '', after = ''] = text.split(CARD_SLOT);
+  const card = t('page.home.featureEdit.card');
 
-  // Word by word, with the arrow as one more word: a translation that does
+  // Word by word, with the chip as one more word: a translation that does
   // not fit on one line wraps between words, and each line is centred. A
   // view inside a text is placed differently on the two platforms (off by a
-  // few points on Android), so the arrow is not put inside a text.
+  // few points on Android), so the chip is not put inside a text.
   return (
     <Animated.View
       style={[styles.hintLine, style]}
       // Read as one sentence, not word by word.
       accessible
-      accessibilityLabel={[...toWords(before), ...toWords(after)].join(' ')}>
+      accessibilityLabel={[...toWords(before), card, ...toWords(after)].join(
+        ' ',
+      )}>
       {toWords(before).map((word, index) => (
         <Text key={`before-${index}`} style={styles.hintText}>
           {word}
         </Text>
       ))}
-      <RcIconMoveDownCC
-        width={20}
-        height={20}
-        color={colors2024['brand-default']}
-        style={arrow === 'up' ? styles.arrowUp : undefined}
-      />
+      {/* The dashed outline the cards wear while they are edited. */}
+      <View style={styles.cardChip}>
+        <Text style={styles.hintText}>{card}</Text>
+      </View>
       {toWords(after).map((word, index) => (
         <Text key={`after-${index}`} style={styles.hintText}>
           {word}
@@ -109,6 +117,7 @@ function HomeFeatureEditFooterContent({
   onHidden: () => void;
 }) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { safeAreaInsets } = useStyleSafeAreaInsets();
   const { t } = useTranslation();
   const { tabIndex } = useHomeTabIndex();
   const visible = useSharedValue(0);
@@ -213,6 +222,14 @@ function HomeFeatureEditFooterContent({
     const solid = colors2024['neutral-bg-1'];
     return [colord(solid).alpha(0).toRgbString(), solid];
   }, [colors2024]);
+  const gradientLocations = useMemo(() => {
+    const gradientHeight =
+      getHomeFeatureEditFooterHeight(safeAreaInsets.bottom) + GRADIENT_OVERHANG;
+    return [
+      GRADIENT_CLEAR_TO / gradientHeight,
+      GRADIENT_SOLID_FROM / gradientHeight,
+    ];
+  }, [safeAreaInsets.bottom]);
 
   return (
     <Animated.View
@@ -221,18 +238,16 @@ function HomeFeatureEditFooterContent({
       <LinearGradient
         pointerEvents="none"
         colors={gradientColors}
-        locations={GRADIENT_LOCATIONS}
+        locations={gradientLocations}
         style={styles.gradient}
       />
       <View pointerEvents="none" style={styles.hintBox}>
         <HintLine
-          text={t('page.home.featureEdit.removeHint', { arrow: ARROW_SLOT })}
-          arrow="down"
+          text={t('page.home.featureEdit.removeHint', { card: CARD_SLOT })}
           style={homeHintStyle}
         />
         <HintLine
-          text={t('page.home.featureEdit.addHint', { arrow: ARROW_SLOT })}
-          arrow="up"
+          text={t('page.home.featureEdit.addHint', { card: CARD_SLOT })}
           style={[styles.hintLineOverlay, moreHintStyle]}
         />
       </View>
@@ -278,8 +293,10 @@ export function HomeFeatureEditFooter() {
   );
 }
 
-// Transparent at the very top, solid from about a quarter of the way down.
-const GRADIENT_LOCATIONS = [0.02, 0.29];
+/** Between two words of the hint. */
+const WORD_GAP = 5;
+/** The hint's line: the chip, 20 of text with 2 of padding and 1 of border. */
+const HINT_ROW_HEIGHT = 26;
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
   const bottomOffset = getBottomButtonBottomOffset(safeAreaInsets.bottom);
@@ -305,7 +322,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       top: -GRADIENT_OVERHANG,
     },
     hintBox: {
-      minHeight: 20,
+      minHeight: HINT_ROW_HEIGHT,
       alignSelf: 'stretch',
       justifyContent: 'center',
     },
@@ -314,7 +331,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'center',
-      columnGap: 5,
+      columnGap: WORD_GAP,
     },
     hintLineOverlay: {
       position: 'absolute',
@@ -332,11 +349,22 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       textAlign: 'center',
       color: colors2024['brand-default-light'],
     },
-    arrowUp: {
-      transform: [{ rotate: '180deg' }],
+    // 8 from the words on either side, as in the design.
+    cardChip: {
+      marginHorizontal: 8 - WORD_GAP,
+      paddingHorizontal: 4,
+      paddingVertical: 2,
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors2024['brand-default-light'],
+      backgroundColor: colors2024['neutral-bg-1'],
     },
+    // The chip row is 6 taller than a line of text, so the button sits 6
+    // closer: it stays where the design puts it.
     doneButton: {
-      marginTop: 14,
+      marginTop: 14 - (HINT_ROW_HEIGHT - 20),
       width: 48,
       height: 48,
       borderRadius: 12,

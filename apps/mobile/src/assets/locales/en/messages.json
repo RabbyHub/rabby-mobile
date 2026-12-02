@@ -1027,8 +1027,9 @@
         "swipeDownEdit": "Swipe down to edit Home"
       },
       "featureEdit": {
-        "removeHint": "Tap {{arrow}} to remove a feature from Home",
-        "addHint": "Tap {{arrow}} to add a feature to Home",
+        "removeHint": "Tap {{card}} to remove a feature from Home",
+        "addHint": "Tap {{card}} to add a feature to Home",
+        "card": "Card",
         "homeEmpty": "No features on Home yet"
       },
       "DappDrawer": {

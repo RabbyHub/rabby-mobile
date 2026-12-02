@@ -1251,8 +1251,9 @@
         "swipeDownEdit": "Kéo xuống để chỉnh sửa Trang chủ"
       },
       "featureEdit": {
-        "removeHint": "Nhấn {{arrow}} để gỡ tính năng khỏi Trang chủ",
-        "addHint": "Nhấn {{arrow}} để thêm tính năng vào Trang chủ",
+        "removeHint": "Nhấn {{card}} để gỡ tính năng khỏi Trang chủ",
+        "addHint": "Nhấn {{card}} để thêm tính năng vào Trang chủ",
+        "card": "Thẻ",
         "homeEmpty": "Chưa có tính năng nào trên Trang chủ"
       },
       "DappDrawer": {
