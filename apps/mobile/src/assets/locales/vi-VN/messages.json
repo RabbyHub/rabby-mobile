@@ -3566,10 +3566,6 @@
         "continue": "Tiếp tục",
         "stop": "Dừng hoán đổi"
       },
-      "homeBanner": {
-        "title": "Chuyển đổi số dư nhỏ",
-        "description": "Hỗ trợ chuyển đổi số dư nhỏ thành token gốc"
-      },
       "colValueAmount": "Giá trị/Số tiền",
       "colToken": "Token",
       "colStatusToken": "Trạng thái/Token",

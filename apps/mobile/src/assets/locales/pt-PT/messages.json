@@ -3736,10 +3736,6 @@
         "continue": "Continuar",
         "stop": "Parar troca"
       },
-      "homeBanner": {
-        "title": "Converter saldos residuais",
-        "description": "Suporta a conversão de saldos pequenos no token nativo"
-      },
       "colValueAmount": "Valor/Quantidade",
       "colToken": "Token",
       "colStatusToken": "Estado/Token",

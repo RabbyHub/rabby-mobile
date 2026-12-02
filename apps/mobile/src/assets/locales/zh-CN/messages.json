@@ -3596,10 +3596,6 @@
         "continue": "继续",
         "stop": "停止兑换"
       },
-      "homeBanner": {
-        "title": "兑换零散资产",
-        "description": "支持将小额余额转换为原生代币"
-      },
       "colValueAmount": "价值/金额",
       "colToken": "代币",
       "colStatusToken": "状态/代币",

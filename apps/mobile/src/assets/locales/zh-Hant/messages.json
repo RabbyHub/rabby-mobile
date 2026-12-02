@@ -3621,10 +3621,6 @@
         "continue": "繼續",
         "stop": "停止兌換"
       },
-      "homeBanner": {
-        "title": "兌換零散資產",
-        "description": "支援將小額餘額兌換為原生代幣"
-      },
       "colValueAmount": "價值/金額",
       "colToken": "代幣",
       "colStatusToken": "狀態/代幣",

@@ -3,7 +3,6 @@ export type HomeCenterAreaBlocksVisibility = {
   rateGuideOnHome: boolean;
   offlineChainData: boolean;
   tipScreenshot: boolean;
-  convertDustBanner: boolean;
 };
 
 export type HomeCenterAreaVisibility = {
@@ -17,7 +16,6 @@ type ResolveHomeCenterAreaVisibilityParams = {
   isLoadingAccountToShowReceiveTip: boolean;
   hasAccountToShowReceiveTip: boolean;
   forceShowDepositAssetsCard: boolean;
-  shouldShowConvertDustBanner: boolean;
   hasCompletedTransaction: boolean;
   hasOfflineChainData: boolean;
   viewedScreenShotReportTip: boolean;
@@ -31,7 +29,6 @@ function createEmptyVisibility(): HomeCenterAreaVisibility {
       rateGuideOnHome: false,
       offlineChainData: false,
       tipScreenshot: false,
-      convertDustBanner: false,
     },
     noBetweenContent: true,
     onlyOneContent: false,
@@ -43,7 +40,6 @@ export function resolveHomeCenterAreaVisibility({
   isLoadingAccountToShowReceiveTip,
   hasAccountToShowReceiveTip,
   forceShowDepositAssetsCard,
-  shouldShowConvertDustBanner,
   hasCompletedTransaction,
   hasOfflineChainData,
   viewedScreenShotReportTip,
@@ -57,8 +53,6 @@ export function resolveHomeCenterAreaVisibility({
 
   if (hasAccountToShowReceiveTip || forceShowDepositAssetsCard) {
     blocks.soloAccountToShowReceiveTip = true;
-  } else if (shouldShowConvertDustBanner) {
-    blocks.convertDustBanner = true;
   } else {
     if (hasCompletedTransaction && hasOfflineChainData) {
       blocks.offlineChainData = true;
