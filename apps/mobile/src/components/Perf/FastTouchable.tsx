@@ -9,6 +9,13 @@ import Animated, {
 } from 'react-native-reanimated';
 
 const LONG_PRESS_MIN_DURATION = 400;
+/**
+ * How far the finger may move, in dp, and still end as a tap: Android's touch
+ * slop, the distance at which a list starts to scroll. A tap has no limit by
+ * default, and on an Android phone a swipe on the second floor's list could
+ * end as a tap where the finger came up, opening the card it started on.
+ */
+const TAP_MAX_DIST = 8;
 /** For a long press that must not fire: a duration no touch reaches. */
 const LONG_PRESS_NEVER = 24 * 60 * 60 * 1000;
 /** A quick pop with a slight overshoot, up and back down. */
@@ -65,6 +72,7 @@ export const FastTouchable = ({
 
   const tapGesture = Gesture.Tap()
     .enabled(!disabled)
+    .maxDistance(TAP_MAX_DIST)
     .onBegin(() => {
       opacity.value = withTiming(activeOpacity, { duration: 50 });
       console.debug('[FastTouchable] onBegin');
