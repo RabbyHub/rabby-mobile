@@ -1,11 +1,13 @@
 import { AppState } from 'react-native';
 
+import { INITIAL_OPENAPI_URL } from '@/constant';
+
 import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
-const PING_URL = 'https://app-api.rabby.io/ping';
+const PING_URL = `${INITIAL_OPENAPI_URL}/ping`;
 
 async function checkNetwork(): Promise<boolean> {
   const appState = AppState.currentState;
