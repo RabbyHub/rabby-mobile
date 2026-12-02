@@ -15,7 +15,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TxChange } from '@/screens/Transaction/components/TokenChange';
 import type {
   ApproveTokenRequireData,
-  ReceiveTokenItem,
   SendRequireData,
   SwapRequireData,
 } from '@rabby-wallet/rabby-action';
@@ -23,6 +22,7 @@ import { getTokenSymbol } from '@/utils/token';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { RootNames } from '@/constant/layout';
 import { TxStatusItem } from '@/screens/Transaction/components/TxStatusItem';
+import { pickLocalSwapReceiveToken } from '@/screens/Transaction/utils/localSwapReceive';
 import { getAliasName } from '@/core/apis/contact';
 import { findChain } from '@/utils/chain';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
@@ -209,10 +209,8 @@ export const TransactionItem = ({
         actionData?.unWrapToken ||
         actionData?.wrapToken)!;
       const send = swapData?.payToken!;
-      const receive =
-        'minReceive' in swapData
-          ? swapData.minReceive
-          : swapData?.receiveToken!;
+      // no synced lookup: lists drop a local row once its tx is synced
+      const receive = pickLocalSwapReceiveToken(swapData?.receiveToken);
       resToken.push({
         token: send!,
         amount: send?.amount!,
@@ -221,7 +219,7 @@ export const TransactionItem = ({
       });
       resToken.push({
         token: receive!,
-        amount: (receive?.amount || (receive as ReceiveTokenItem)?.min_amount)!,
+        amount: receive?.amount!,
         type: 'receive',
         token_id: receive?.id!,
       });
