@@ -864,8 +864,9 @@
         "swipeDownEdit": "下にスワイプしてホームを編集"
       },
       "featureEdit": {
-        "removeHint": "{{arrow}} をタップして機能をホームから外す",
-        "addHint": "{{arrow}} をタップして機能をホームに追加",
+        "removeHint": "{{card}} をタップして機能をホームから外す",
+        "addHint": "{{card}} をタップして機能をホームに追加",
+        "card": "カード",
         "homeEmpty": "ホームにはまだ機能がありません"
       },
       "DappDrawer": {

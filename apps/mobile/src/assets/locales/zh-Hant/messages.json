@@ -879,8 +879,9 @@
         "swipeDownEdit": "下滑編輯首頁"
       },
       "featureEdit": {
-        "removeHint": "點擊 {{arrow}} 將功能從首頁移出",
-        "addHint": "點擊 {{arrow}} 將功能移動至首頁",
+        "removeHint": "點擊 {{card}} 將功能從首頁移出",
+        "addHint": "點擊 {{card}} 將功能移動至首頁",
+        "card": "卡片",
         "homeEmpty": "首頁暫無功能"
       },
       "DappDrawer": {

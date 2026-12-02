@@ -970,8 +970,9 @@
         "swipeDownEdit": "Ana sayfayı düzenlemek için aşağı kaydırın"
       },
       "featureEdit": {
-        "removeHint": "Bir özelliği ana sayfadan kaldırmak için {{arrow}} simgesine dokunun",
-        "addHint": "Bir özelliği ana sayfaya eklemek için {{arrow}} simgesine dokunun",
+        "removeHint": "{{card}} dokunarak bir özelliği ana sayfadan kaldırın",
+        "addHint": "{{card}} dokunarak bir özelliği ana sayfaya ekleyin",
+        "card": "Karta",
         "homeEmpty": "Ana sayfada henüz özellik yok"
       },
       "DappDrawer": {

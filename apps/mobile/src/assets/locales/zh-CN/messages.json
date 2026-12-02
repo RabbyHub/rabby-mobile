@@ -802,8 +802,9 @@
         "swipeDownEdit": "下滑编辑首页"
       },
       "featureEdit": {
-        "removeHint": "点击 {{arrow}} 将功能从首页移出",
-        "addHint": "点击 {{arrow}} 将功能移动至首页",
+        "removeHint": "点击 {{card}} 将功能从首页移出",
+        "addHint": "点击 {{card}} 将功能移动至首页",
+        "card": "卡片",
         "homeEmpty": "首页暂无功能"
       },
       "DappDrawer": {

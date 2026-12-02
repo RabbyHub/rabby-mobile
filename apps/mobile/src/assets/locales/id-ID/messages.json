@@ -970,8 +970,9 @@
         "swipeDownEdit": "Geser ke bawah untuk mengedit Beranda"
       },
       "featureEdit": {
-        "removeHint": "Ketuk {{arrow}} untuk menghapus fitur dari Beranda",
-        "addHint": "Ketuk {{arrow}} untuk menambahkan fitur ke Beranda",
+        "removeHint": "Ketuk {{card}} untuk menghapus fitur dari Beranda",
+        "addHint": "Ketuk {{card}} untuk menambahkan fitur ke Beranda",
+        "card": "Kartu",
         "homeEmpty": "Belum ada fitur di Beranda"
       },
       "DappDrawer": {
