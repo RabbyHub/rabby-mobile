@@ -22,10 +22,10 @@ export function SetPasswordHomeTip({ onPress }: { onPress: () => void }) {
         accessibilityRole="button"
         onPress={onPress}>
         <View style={styles.content}>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={styles.title}>
             {t('page.home.setPasswordGuide.title')}
           </Text>
-          <Text style={styles.desc} numberOfLines={1}>
+          <Text style={styles.desc}>
             {t('page.home.setPasswordGuide.desc')}
           </Text>
         </View>
