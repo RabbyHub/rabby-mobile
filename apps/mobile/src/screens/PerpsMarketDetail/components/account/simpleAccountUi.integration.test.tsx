@@ -129,8 +129,8 @@ jest.mock('react-native-linear-gradient', () => require('react-native').View);
 jest.useFakeTimers();
 const { PerpsHeaderTitle } =
   require('../PerpsHeaderTitle') as typeof import('../PerpsHeaderTitle');
-const { PerpsHeaderRight } =
-  require('../PerpsHeaderRight') as typeof import('../PerpsHeaderRight');
+const { PerpsFavoriteButton } =
+  require('../PerpsFavoriteButton') as typeof import('../PerpsFavoriteButton');
 const { PerpEditTpSlPriceTag } =
   require('../PerpEditTpSlPriceTag') as typeof import('../PerpEditTpSlPriceTag');
 const { PerpsSlider } =
@@ -260,12 +260,13 @@ it.each(['simple', 'close', 'leverage', 'order', 'margin'] as const)(
   },
 );
 
-it('connects the real header to the page presenter and preserves coin selection/favorite restoration', async () => {
+it('connects the real header to the page presenter and keeps coin selection, favorite and wallet switch accessible while scrolling', async () => {
   const ref = React.createRef<AccountHeaderHandle>();
   const presenter = createAccountHeaderPresentation(next =>
     ref.current?.update(next),
   );
   const select = jest.fn();
+  const selectAccount = jest.fn();
   const ui = render(
     safe(
       <PerpsHeaderTitle
@@ -275,10 +276,11 @@ it('connects the real header to the page presenter and preserves coin selection/
         displayName="ETH"
         popupIsOpen={false}
         onSelectCoin={select}
+        onSelectAccount={selectAccount}
       />,
     ),
   );
-  expect(ui.UNSAFE_queryAllByType(PerpsHeaderRight)).toHaveLength(1);
+  expect(ui.UNSAFE_queryAllByType(PerpsFavoriteButton)).toHaveLength(1);
   fireEvent.press(ui.getByText('ETH/USDC'));
   act(() => {
     presenter.quote(accountHeaderQuote(110, 2), true);
@@ -288,7 +290,9 @@ it('connects the real header to the page presenter and preserves coin selection/
   expect(ui.getByText('$110.00')).toBeTruthy();
   expect(ui.queryByText('+10.00%')).toBeNull();
   expect(ui.queryByText('24h')).toBeNull();
-  expect(ui.UNSAFE_queryAllByType(PerpsHeaderRight)).toHaveLength(0);
+  expect(ui.UNSAFE_queryAllByType(PerpsFavoriteButton)).toHaveLength(1);
+  fireEvent.press(ui.getByTestId('perps-account-trigger'));
+  expect(selectAccount).toHaveBeenCalledTimes(1);
   fireEvent.press(ui.getByText('ETH/USDC'));
   expect(select).toHaveBeenCalledTimes(2);
   // The arrow's native SVG boundary stays present in both states.
@@ -298,7 +302,7 @@ it('connects the real header to the page presenter and preserves coin selection/
       .filter(node => node.props.width === 18 && node.props.height === 18),
   ).toHaveLength(1);
   act(() => presenter.scroll(0));
-  expect(ui.UNSAFE_queryAllByType(PerpsHeaderRight)).toHaveLength(1);
+  expect(ui.UNSAFE_queryAllByType(PerpsFavoriteButton)).toHaveLength(1);
   expect(
     ui
       .UNSAFE_getAllByType(View)

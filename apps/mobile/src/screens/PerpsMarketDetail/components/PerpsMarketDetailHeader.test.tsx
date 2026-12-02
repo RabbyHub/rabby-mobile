@@ -26,12 +26,15 @@ type HeaderMetadata = {
   markPx?: string;
 };
 const headerStore = perpsStore as unknown as UseBoundStore<
-  StoreApi<{ marketDataMap: Record<string, HeaderMetadata> }>
+  StoreApi<{
+    marketDataMap: Record<string, HeaderMetadata>;
+    currentPerpsAccount?: { address: string; aliasName: string };
+  }>
 >;
 
 describe('PerpsMarketDetailHeader', () => {
   beforeEach(() => {
-    headerStore.setState({ marketDataMap: {} });
+    headerStore.setState({ marketDataMap: {}, currentPerpsAccount: undefined });
     jest.clearAllMocks();
   });
 
@@ -94,6 +97,18 @@ describe('PerpsMarketDetailHeader', () => {
       logoUrl: undefined,
       quoteCoin: undefined,
     });
+  });
+
+  it('keeps the same market when the committed Perps wallet changes', () => {
+    render(<PerpsMarketDetailHeader market="xyz:GOOGL" />);
+    for (const address of ['0x01', '0x02']) {
+      const account = { address, aliasName: address };
+      act(() => headerStore.setState({ currentPerpsAccount: account }));
+      expect(mockHeaderRender.mock.lastCall?.[0]).toMatchObject({
+        coin: 'xyz:GOOGL',
+        account,
+      });
+    }
   });
 
   it('leaves market selection to the screen header', () => {
