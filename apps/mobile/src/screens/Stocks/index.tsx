@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { stockApi } from '@/core/apis/stocks';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { navigateToProMarket } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { navigateToSimpleMarketDetail } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
 import { useStockListResource } from './useStockListResource';
 import { useStockSessionsPrefetch } from './useStockSessionsResource';
@@ -83,21 +83,18 @@ export default function StocksScreen() {
     active && !!list.data && !!market.data && !selection && !hours,
     sessionStart,
   );
-  const cancelIntent = useRef<(() => void) | null>(null);
   const tradeGeneration = useRef(0);
   const canNavigate = useRef(active);
   canNavigate.current = active;
   useEffect(
     () => () => {
       canNavigate.current = false;
-      cancelIntent.current?.();
     },
     [],
   );
   useEffect(() => {
     if (!active) {
       tradeGeneration.current += 1;
-      cancelIntent.current?.();
     }
   }, [active]);
   const pendingTrade = useRef<{
@@ -110,13 +107,8 @@ export default function StocksScreen() {
   const open = useCallback((company: Stock) => {
     select({ company, symbol: company.symbol, range: '1d' });
   }, []);
-  const trade = useCallback((id: string, cancel: () => void) => {
-    if (pendingTrade.current || !canNavigate.current) {
-      cancel();
-      return;
-    }
-    cancelIntent.current?.();
-    cancelIntent.current = cancel;
+  const trade = useCallback((id: string) => {
+    if (pendingTrade.current || !canNavigate.current) return;
     const ready = prepareTransactionNavigatorForPerpsNavigation().then(
       () => true,
       () => false,
@@ -134,7 +126,7 @@ export default function StocksScreen() {
       return;
     }
     setLeaving(true);
-    void navigateToProMarket({
+    void navigateToSimpleMarketDetail({
       navigation,
       canonicalMarket: request.id,
       prepareNavigator: async () => {
@@ -148,7 +140,6 @@ export default function StocksScreen() {
       },
     }).then(result => {
       if (result === false) {
-        cancelIntent.current?.();
         setLeaving(false);
       }
     });

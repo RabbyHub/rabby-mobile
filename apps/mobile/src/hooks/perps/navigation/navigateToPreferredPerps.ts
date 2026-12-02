@@ -106,7 +106,7 @@ const normalizeCandidates = (candidates?: readonly string[]) => {
 };
 
 /** An explicit market entry must not depend on the persisted presentation mode. */
-export const navigateToProMarket = async ({
+export const navigateToSimpleMarketDetail = async ({
   navigation,
   canonicalMarket,
   prepareNavigator = prepareTransactionNavigatorForPerpsNavigation,
@@ -120,17 +120,12 @@ export const navigateToProMarket = async ({
   try {
     await prepareNavigator();
     navigation.push(RootNames.StackTransaction, {
-      screen: RootNames.Perps,
-      params: {
-        dappId: 'hyperliquid',
-        market,
-        initialViewMode: 'pro',
-        requireExactMarket: true,
-      },
+      screen: RootNames.PerpsMarketDetail,
+      params: { market, showOpenPosition: false },
     });
-    return 'pro' as const;
+    return 'simple' as const;
   } catch (error) {
-    console.error('[stockProNavigation] failed', error);
+    console.error('[stockSimpleNavigation] failed', error);
     return false;
   }
 };

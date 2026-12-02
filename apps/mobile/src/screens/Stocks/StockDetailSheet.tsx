@@ -27,7 +27,7 @@ export function StockDetailSheet({
   book: QuoteStore;
   active: boolean;
   session: Session;
-  onTrade: (id: string, cancelIntent: () => void) => void;
+  onTrade: (id: string) => void;
   settled: boolean;
   sessionKey?: string;
 }) {
