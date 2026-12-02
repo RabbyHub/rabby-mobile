@@ -39474,7 +39474,7 @@ __metadata:
 
 "react-native@patch:react-native@npm%3A0.81.6#./.yarn/patches/react-native-npm-0.81.6-e0b80aa8aa.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 0.81.6
-  resolution: "react-native@patch:react-native@npm%3A0.81.6#./.yarn/patches/react-native-npm-0.81.6-e0b80aa8aa.patch::version=0.81.6&hash=c318a4&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "react-native@patch:react-native@npm%3A0.81.6#./.yarn/patches/react-native-npm-0.81.6-e0b80aa8aa.patch::version=0.81.6&hash=105600&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@jest/create-cache-key-function": "npm:^29.7.0"
     "@react-native/assets-registry": "npm:0.81.6"
@@ -39518,7 +39518,7 @@ __metadata:
       optional: true
   bin:
     react-native: cli.js
-  checksum: 10/b759e0f8968fc4f293129ff6be4ab695e9869ef5dffc3ac89378f6bb3c0f4b851ab6234cefb564e9976b4a05903cbb468139c6a12a3ffc22804be16be26835e4
+  checksum: 10/4e8c37ab4551e93ead0d69f62dfb291f508fd345abbacd38b80996362f857fa6aaea1a740a43e57d68b960ad7353620bf50a84f3b21aaa6a00a6a36b524ac457
   languageName: node
   linkType: hard
 
