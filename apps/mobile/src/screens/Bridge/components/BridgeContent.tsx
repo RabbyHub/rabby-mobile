@@ -96,10 +96,6 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import {
-  BridgePendingTransactionsController,
-  type BridgePendingTransactionsControllerRef,
-} from './BridgePendingTransactionsController';
 
 /** Bridge form snapshot for validation during auth */
 export interface BridgeFormSnapshot {
@@ -240,13 +236,11 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
 
 export const BridgeContent = ({
   isForMultipleAddress = false,
-  disableHeaderRight = false,
   diagnosticActive = false,
   sceneActive = true,
   tabSelected = true,
 }: {
   isForMultipleAddress?: boolean;
-  disableHeaderRight?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
@@ -254,8 +248,6 @@ export const BridgeContent = ({
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const { styles } = useTheme2024({ getStyle });
-  const pendingTransactionsRef =
-    useRef<BridgePendingTransactionsControllerRef>(null);
 
   const [twoStepApproveModalVisible, setTwoStepApproveModalVisible] =
     useState(false);
@@ -520,11 +512,7 @@ export const BridgeContent = ({
           },
           addBridgeTxHistoryObj,
         );
-        pendingTransactionsRef.current?.refreshLocal();
         handleAmountChange('');
-        setTimeout(() => {
-          pendingTransactionsRef.current?.refreshRemote();
-        }, 500);
       } catch (error) {
         toast.info((error as any)?.message || String(error));
         setQuotesList(pre =>
@@ -1021,11 +1009,7 @@ export const BridgeContent = ({
         builtBridgeTxsKeyRef.current = '';
         prefetchedBridgeTxsKeyRef.current = '';
         mutateTxs([]);
-        pendingTransactionsRef.current?.refreshLocal();
         handleAmountChange('');
-        setTimeout(() => {
-          pendingTransactionsRef.current?.refreshRemote();
-        }, 500);
       } catch (error: any) {
         console.log('bridge mini sign error', error);
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
@@ -1453,12 +1437,6 @@ export const BridgeContent = ({
             toTokenId={toToken?.id}
           />
         ) : null}
-        <BridgePendingTransactionsController
-          isForMultipleAddress={isForMultipleAddress}
-          ref={pendingTransactionsRef}
-          disableHeaderRight={disableHeaderRight}
-          enabled={sceneActive}
-        />
         <KeyboardAwareScrollView
           style={styles.container}
           contentContainerStyle={{

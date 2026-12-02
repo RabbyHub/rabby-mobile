@@ -4,11 +4,9 @@ import { usePollSwapPendingNumber } from '../hooks';
 
 export type SwapPendingTransactionsControllerRef = {
   refreshLocal: () => void;
-  refreshRemote: () => void;
 };
 
 type SwapPendingTransactionsControllerProps = {
-  disableHeaderRight: boolean;
   enabled: boolean;
   isForMultipleAddress: boolean;
   showPendingTransaction: boolean;
@@ -24,21 +22,17 @@ export const SwapPendingTransactionsController = forwardRef<
     ref,
   ) => {
     const {
-      runAsync: runFetchPendingCount,
       localPendingTxData,
       clearLocalPendingTxData,
       runFetchLocalPendingTx,
-    } = usePollSwapPendingNumber(5000, enabled);
+    } = usePollSwapPendingNumber(enabled);
 
     useImperativeHandle(
       ref,
       () => ({
         refreshLocal: runFetchLocalPendingTx,
-        refreshRemote: () => {
-          runFetchPendingCount();
-        },
       }),
-      [runFetchLocalPendingTx, runFetchPendingCount],
+      [runFetchLocalPendingTx],
     );
 
     const hasSwapProgress = !!localPendingTxData;

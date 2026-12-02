@@ -7,7 +7,6 @@ import React from 'react';
 import { BridgeContent } from '../Bridge/components/BridgeContent';
 
 type BridgeProps = PropsForAccountSwitchScreen<{
-  disableHeaderRight?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
@@ -15,7 +14,6 @@ type BridgeProps = PropsForAccountSwitchScreen<{
 
 export const Bridge = ({
   isForMultipleAddress,
-  disableHeaderRight,
   diagnosticActive,
   sceneActive = true,
   tabSelected = true,
@@ -23,7 +21,6 @@ export const Bridge = ({
   return (
     <BridgeContent
       isForMultipleAddress={isForMultipleAddress}
-      disableHeaderRight={disableHeaderRight}
       diagnosticActive={diagnosticActive}
       sceneActive={sceneActive}
       tabSelected={tabSelected}

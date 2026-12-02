@@ -80,7 +80,6 @@ const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
       : Bridge;
   return (
     <Component
-      disableHeaderRight
       tabSelected={tabSelected}
       sceneActive={sceneActive}
       diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
