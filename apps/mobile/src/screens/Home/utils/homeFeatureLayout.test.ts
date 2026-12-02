@@ -307,20 +307,31 @@ describe('isSameHomeFeatureChoices', () => {
 
 describe('edit session', () => {
   const saved = { home: [GasAccount], more: [Market] };
-  const editing = () =>
-    startHomeFeatureEditing(getHomeFeatureEditSession(saved));
+  const idle = () => getHomeFeatureEditSession(saved);
+  const editing = () => startHomeFeatureEditing(idle());
+  const FIRST = 1;
+  const SECOND = 2;
 
   it('shows what is stored until the cards are edited', () => {
-    expect(getHomeFeatureEditSession(saved)).toEqual({
+    expect(idle()).toEqual({
       isEditing: false,
+      sessionId: 0,
+      confirmedSessionId: 0,
       shown: saved,
       saved,
-      keepsLateMoves: false,
     });
   });
 
+  it('numbers the sessions', () => {
+    const first = editing();
+    const second = startHomeFeatureEditing(cancelHomeFeatureEditing(first));
+
+    expect(first.sessionId).toBe(FIRST);
+    expect(second.sessionId).toBe(SECOND);
+  });
+
   it("shows a session's moves without storing them", () => {
-    const session = moveHomeFeatureInSession(editing(), History, 'more');
+    const session = moveHomeFeatureInSession(editing(), History, 'more', FIRST);
 
     expect(session.isEditing).toBe(true);
     expect(session.shown).toEqual({
@@ -331,7 +342,7 @@ describe('edit session', () => {
   });
 
   it('stores what shows once the user confirms', () => {
-    const moved = moveHomeFeatureInSession(editing(), History, 'more');
+    const moved = moveHomeFeatureInSession(editing(), History, 'more', FIRST);
     const session = confirmHomeFeatureEditing(moved);
 
     expect(session.isEditing).toBe(false);
@@ -340,7 +351,7 @@ describe('edit session', () => {
   });
 
   it('goes back to what is stored when the session ends any other way', () => {
-    const moved = moveHomeFeatureInSession(editing(), History, 'more');
+    const moved = moveHomeFeatureInSession(editing(), History, 'more', FIRST);
     const session = cancelHomeFeatureEditing(moved);
 
     expect(session.isEditing).toBe(false);
@@ -353,6 +364,7 @@ describe('edit session', () => {
       confirmHomeFeatureEditing(editing()),
       History,
       'more',
+      FIRST,
     );
 
     expect(session.isEditing).toBe(false);
@@ -366,38 +378,101 @@ describe('edit session', () => {
   it('drops a move that lands after its session was cancelled', () => {
     const cancelled = cancelHomeFeatureEditing(editing());
 
-    expect(moveHomeFeatureInSession(cancelled, History, 'more')).toBe(
+    expect(moveHomeFeatureInSession(cancelled, History, 'more', FIRST)).toBe(
       cancelled,
     );
   });
 
-  it('drops a late move once a later session was cancelled', () => {
-    const confirmed = confirmHomeFeatureEditing(editing());
-    const cancelled = cancelHomeFeatureEditing(
-      startHomeFeatureEditing(confirmed),
+  it('keeps a cancelled move out of the session that follows', () => {
+    // The arrow is tapped, editing is cancelled and started again, and only
+    // then does the card finish its way out.
+    const restarted = startHomeFeatureEditing(
+      cancelHomeFeatureEditing(editing()),
     );
+    const late = moveHomeFeatureInSession(restarted, History, 'more', FIRST);
 
-    expect(moveHomeFeatureInSession(cancelled, History, 'more')).toBe(
+    expect(late).toBe(restarted);
+    // Confirming the new session stores nothing of the cancelled one.
+    expect(confirmHomeFeatureEditing(late).saved).toBe(saved);
+    // The new session's own moves still land.
+    expect(
+      moveHomeFeatureInSession(restarted, History, 'more', SECOND).shown,
+    ).toEqual({ home: [GasAccount], more: [History, Market] });
+  });
+
+  it('stores a confirmed move that lands in the session that follows', () => {
+    const restarted = startHomeFeatureEditing(
+      confirmHomeFeatureEditing(editing()),
+    );
+    const late = moveHomeFeatureInSession(restarted, History, 'more', FIRST);
+    const expected = { home: [GasAccount], more: [History, Market] };
+
+    expect(late.isEditing).toBe(true);
+    expect(late.saved).toEqual(expected);
+    expect(late.shown).toEqual(expected);
+    // Stored whatever becomes of the new session.
+    expect(cancelHomeFeatureEditing(late).saved).toEqual(expected);
+  });
+
+  it('keeps a confirmed move apart from what the next session changed', () => {
+    const restarted = moveHomeFeatureInSession(
+      startHomeFeatureEditing(confirmHomeFeatureEditing(editing())),
+      GasAccount,
+      'more',
+      SECOND,
+    );
+    const late = moveHomeFeatureInSession(restarted, History, 'more', FIRST);
+
+    expect(late.saved).toEqual({
+      home: [GasAccount],
+      more: [History, Market],
+    });
+    expect(late.shown).toEqual({
+      home: [],
+      more: [History, Market, GasAccount],
+    });
+  });
+
+  it("stores a confirmed session's late move after a later one was cancelled", () => {
+    const cancelled = cancelHomeFeatureEditing(
+      startHomeFeatureEditing(confirmHomeFeatureEditing(editing())),
+    );
+    const late = moveHomeFeatureInSession(cancelled, History, 'more', FIRST);
+
+    expect(late.saved).toEqual({
+      home: [GasAccount],
+      more: [History, Market],
+    });
+    expect(late.shown).toBe(late.saved);
+    // The cancelled session's own late move is dropped.
+    expect(moveHomeFeatureInSession(cancelled, History, 'more', SECOND)).toBe(
       cancelled,
     );
   });
 
   it('moves nothing before the first session', () => {
-    const session = getHomeFeatureEditSession(saved);
+    const session = idle();
 
-    expect(moveHomeFeatureInSession(session, History, 'more')).toBe(session);
+    expect(moveHomeFeatureInSession(session, History, 'more', 0)).toBe(session);
+    expect(moveHomeFeatureInSession(session, History, 'more', FIRST)).toBe(
+      session,
+    );
   });
 
   it('returns the same session when nothing changes', () => {
-    const idle = getHomeFeatureEditSession(saved);
     const session = editing();
+    const notEditing = idle();
 
-    expect(confirmHomeFeatureEditing(idle)).toBe(idle);
-    expect(cancelHomeFeatureEditing(idle)).toBe(idle);
+    expect(confirmHomeFeatureEditing(notEditing)).toBe(notEditing);
+    expect(cancelHomeFeatureEditing(notEditing)).toBe(notEditing);
     expect(startHomeFeatureEditing(session)).toBe(session);
     // Already on that floor.
-    expect(moveHomeFeatureInSession(session, Market, 'more')).toBe(session);
-    expect(moveHomeFeatureInSession(session, GasAccount, 'home')).toBe(session);
+    expect(moveHomeFeatureInSession(session, Market, 'more', FIRST)).toBe(
+      session,
+    );
+    expect(moveHomeFeatureInSession(session, GasAccount, 'home', FIRST)).toBe(
+      session,
+    );
   });
 });
 

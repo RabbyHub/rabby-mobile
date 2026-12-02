@@ -163,28 +163,42 @@ export function moveHomeFeature(
  */
 export type HomeFeatureEditSession = {
   isEditing: boolean;
+  /**
+   * The number of the session that is on, or of the last one to end; 0
+   * before the first. A card's move carries the number of the session it was
+   * asked in: the card travels off the screen first, and its session can be
+   * over, and another one on, by the time the move lands.
+   */
+  sessionId: number;
+  /**
+   * The number of the last session the user confirmed, 0 when there is none.
+   * A move that lands after its session follows how that session ended.
+   */
+  confirmedSessionId: number;
   /** What the cards are laid out from. */
   shown: HomeFeatureChoices;
   /** What is stored: the choices as last confirmed. */
   saved: HomeFeatureChoices;
-  /**
-   * Whether the last session to end was confirmed. A card can still be
-   * travelling off the screen when its session ends; its move lands
-   * afterwards and follows how that session ended.
-   */
-  keepsLateMoves: boolean;
 };
 
 export function getHomeFeatureEditSession(
   saved: HomeFeatureChoices,
 ): HomeFeatureEditSession {
-  return { isEditing: false, shown: saved, saved, keepsLateMoves: false };
+  return {
+    isEditing: false,
+    sessionId: 0,
+    confirmedSessionId: 0,
+    shown: saved,
+    saved,
+  };
 }
 
 export function startHomeFeatureEditing(
   session: HomeFeatureEditSession,
 ): HomeFeatureEditSession {
-  return session.isEditing ? session : { ...session, isEditing: true };
+  return session.isEditing
+    ? session
+    : { ...session, isEditing: true, sessionId: session.sessionId + 1 };
 }
 
 /** The check button: what shows becomes what is stored. */
@@ -195,10 +209,10 @@ export function confirmHomeFeatureEditing(
     return session;
   }
   return {
+    ...session,
     isEditing: false,
-    shown: session.shown,
+    confirmedSessionId: session.sessionId,
     saved: session.shown,
-    keepsLateMoves: true,
   };
 }
 
@@ -209,38 +223,48 @@ export function cancelHomeFeatureEditing(
   if (!session.isEditing) {
     return session;
   }
-  return {
-    isEditing: false,
-    shown: session.saved,
-    saved: session.saved,
-    keepsLateMoves: false,
-  };
+  return { ...session, isEditing: false, shown: session.saved };
 }
 
 /**
- * Move a card to the other floor. Inside a session only what shows changes.
- * After one, a move is a late one (see `keepsLateMoves`): stored too if the
- * session was confirmed, dropped if it was not. Returns the same object when
- * nothing changes.
+ * Move a card to the other floor, for the session the move was asked in
+ * (`moveSessionId`).
+ *
+ * While that session is on, only what shows changes. Once it is over the
+ * move is a late one and follows how the session ended: stored if it was
+ * confirmed, dropped if it was not. Another session being on by then does
+ * not make the move its own: a move the user cancelled must not come back
+ * through the next session, where a confirm would store it.
+ *
+ * Returns the same object when nothing changes.
  */
 export function moveHomeFeatureInSession(
   session: HomeFeatureEditSession,
   key: MultiHomeFeatTitle,
   to: HomeFeaturePlace,
+  moveSessionId: number,
 ): HomeFeatureEditSession {
-  if (!session.isEditing && !session.keepsLateMoves) {
+  if (session.isEditing && moveSessionId === session.sessionId) {
+    const shown = moveHomeFeature(session.shown, key, to);
+    return shown === session.shown ? session : { ...session, shown };
+  }
+
+  if (moveSessionId <= 0 || moveSessionId !== session.confirmedSessionId) {
     return session;
   }
 
-  const shown = moveHomeFeature(session.shown, key, to);
-  if (shown === session.shown) {
+  // Confirmed by the user, so it belongs to what is stored. It also shows:
+  // outside a session what shows is what is stored, and a session that has
+  // started since is laid out from it.
+  const saved = moveHomeFeature(session.saved, key, to);
+  const shown =
+    session.shown === session.saved
+      ? saved
+      : moveHomeFeature(session.shown, key, to);
+  if (saved === session.saved && shown === session.shown) {
     return session;
   }
-  return {
-    ...session,
-    shown,
-    saved: session.isEditing ? session.saved : shown,
-  };
+  return { ...session, shown, saved };
 }
 
 /** What decides where the cards are being edited. */

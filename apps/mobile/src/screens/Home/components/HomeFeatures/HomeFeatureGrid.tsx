@@ -96,7 +96,7 @@ type SlotProps = {
   onLongPress: () => void;
   onLongPressEnd: (key: MultiHomeFeatTitle, released: boolean) => void;
   /** Returns whether the card moved; see `homeFeatureLayoutApi.move`. */
-  onMove: (key: MultiHomeFeatTitle) => boolean;
+  onMove: (key: MultiHomeFeatTitle, sessionId: number) => boolean;
 };
 
 /**
@@ -139,16 +139,19 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
     y.value = withTiming(targetY, MOVE_TIMING);
   }, [targetX, targetY, x, y]);
 
-  const commitMove = useCallback(() => {
-    if (onMove(item.key)) {
-      return;
-    }
-    // The move was dropped: editing ended unconfirmed while the card was on
-    // its way out. It stays on this floor, so put it back in its slot.
-    isLeavingRef.current = false;
-    setIsLeaving(false);
-    leaveOffset.value = 0;
-  }, [item.key, leaveOffset, onMove]);
+  const commitMove = useCallback(
+    (sessionId: number) => {
+      if (onMove(item.key, sessionId)) {
+        return;
+      }
+      // The move was dropped: editing ended unconfirmed while the card was on
+      // its way out. It stays on this floor, so put it back in its slot.
+      isLeavingRef.current = false;
+      setIsLeaving(false);
+      leaveOffset.value = 0;
+    },
+    [item.key, leaveOffset, onMove],
+  );
 
   const handleLongPressEnd = useCallback(
     (released: boolean) => {
@@ -164,6 +167,9 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
     isLeavingRef.current = true;
     setIsLeaving(true);
     triggerImpact();
+    // The move is asked for now, in this edit session, and lands when the
+    // card is off the screen. Editing can be over by then, or on again.
+    const sessionId = homeFeatureLayoutApi.getEditSessionId();
     runOnUI(() => {
       'worklet';
       // The slot's own transform lives on the UI thread, so the card is
@@ -181,7 +187,7 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
         ),
         MOVE_TIMING,
         () => {
-          runOnJS(commitMove)();
+          runOnJS(commitMove)(sessionId);
         },
       );
     })();
@@ -324,8 +330,12 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
   );
 
   const handleMove = useCallback(
-    (key: MultiHomeFeatTitle) =>
-      homeFeatureLayoutApi.move(key, place === 'home' ? 'more' : 'home'),
+    (key: MultiHomeFeatTitle, sessionId: number) =>
+      homeFeatureLayoutApi.move(
+        key,
+        place === 'home' ? 'more' : 'home',
+        sessionId,
+      ),
     [place],
   );
 
