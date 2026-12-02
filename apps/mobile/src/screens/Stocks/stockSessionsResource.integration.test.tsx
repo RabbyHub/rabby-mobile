@@ -233,18 +233,22 @@ it('renders the cached sheet immediately but keeps the missing-week guard and is
   expect(resource.getSnapshot().data).toBe(data);
 });
 
-it('shows the current holiday in the header and keeps independent notices', async () => {
+function mockEnglishNoticeStrings() {
   const strings = require('@/assets/locales/en/messages.json').page.stocks;
   jest
     .spyOn(jest.requireMock('react-i18next'), 'useTranslation')
     .mockReturnValue({
-      i18n: { language: 'en' },
+      i18n: { language: 'en-US' },
       t: (key: string, params?: { time: string }) =>
         strings[key.replace('page.stocks.', '')]?.replace(
           '{{time}}',
           params?.time ?? '',
         ) ?? key,
     });
+}
+
+it('shows the current holiday in the header and keeps independent notices', async () => {
+  mockEnglishNoticeStrings();
   openApiStore.host = 'https://sessions-notices.test.invalid';
   const data = calendar();
   const now = data.server_time;
@@ -299,7 +303,7 @@ it('shows the current holiday in the header and keeps independent notices', asyn
     sheet.getByText('Today · Early close 12:00, reopens Fri 14:30'),
   ).toBeTruthy();
   expect(
-    sheet.getByText(/Nov 25.*U.S. DST ends · opens 1h later$/),
+    sheet.getByText('Today · U.S. DST ends · opens 1h later'),
   ).toBeTruthy();
   expect(
     sheet.getByText('Today · Market event, reopens Fri 14:30'),
@@ -321,6 +325,34 @@ it('shows the current holiday in the header and keeps independent notices', asyn
     sheet.getByText('Today · Market event, reopens Fri 14:30'),
   ).toBeTruthy();
   expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
+});
+
+it('shows the local early-close date and switches to Today at local midnight', async () => {
+  mockEnglishNoticeStrings();
+  jest
+    .spyOn(jest.requireMock('react-native-localize'), 'getTimeZone')
+    .mockReturnValue('Asia/Shanghai');
+  jest.setSystemTime(new Date('2026-11-27T15:00:00Z'));
+  openApiStore.host = 'https://sessions-local-date.test.invalid';
+  const data = calendar();
+  data.notices = [
+    {
+      type: 'early_close',
+      name: null,
+      event_date: '2026-11-27',
+      event_at: Date.parse('2026-11-27T18:00:00Z') / 1000,
+      reopen_at: Date.parse('2026-11-30T14:30:00Z') / 1000,
+      dst_shift: null,
+    },
+  ];
+  jest.mocked(openapi.request.get).mockResolvedValue({ data });
+  await getStockSessionsResource().load('warmup');
+  const sheet = render(<MarketSessionsSheet active={false} />, { wrapper });
+  const notice = ' · Early close 02:00, reopens Mon 22:30';
+  expect(sheet.getByText('Sat 28 Nov' + notice)).toBeTruthy();
+  jest.advanceTimersByTime(3600000);
+  sheet.rerender(<MarketSessionsSheet active={false} />);
+  expect(sheet.getByText('Today' + notice)).toBeTruthy();
 });
 
 it.each([true, false])(

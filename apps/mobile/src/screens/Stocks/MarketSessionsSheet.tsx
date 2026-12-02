@@ -98,16 +98,18 @@ export function MarketSessionsSheet({
         opts: Intl.DateTimeFormatOptions,
         locale = i18n.language,
       ) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...opts });
+      const noticeLocale =
+        i18n.language?.split('-')[0] === 'en' ? 'en-GB' : i18n.language;
+      const noticeDate: Intl.DateTimeFormatOptions = {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      };
       return {
         time: format({ hour: '2-digit', minute: '2-digit', hour12: false }),
         weekday: format({ weekday: 'short' }),
-        date: format({ month: 'short', day: 'numeric', weekday: 'short' }),
-        exchangeDate: format({
-          month: 'short',
-          day: 'numeric',
-          weekday: 'short',
-          timeZone: 'UTC',
-        }),
+        date: format(noticeDate, noticeLocale),
+        exchangeDate: format({ ...noticeDate, timeZone: 'UTC' }, noticeLocale),
         exchangeDay: format(
           {
             timeZone: 'America/New_York',
@@ -230,19 +232,14 @@ export function MarketSessionsSheet({
     ' · ' +
     utcOffset(now);
   function noticeText(n: Notice) {
-    const exchangeLabel = exchangeDate.format(
-      Date.parse(n.event_date + 'T12:00:00Z'),
-    );
     const event = n.event_at;
-    let label = exchangeLabel;
-    if (event != null && n.type !== 'dst') {
-      const localDate = date.format(event * 1000);
-      label =
-        localDay.format(event * 1000) === localDay.format(now * 1000)
-          ? t('page.stocks.today')
-          : localDate;
-      if (localDate !== exchangeLabel)
-        label = exchangeLabel + ' (US) · ' + label;
+    let label: string;
+    if (event == null) {
+      label = exchangeDate.format(Date.parse(n.event_date + 'T12:00:00Z'));
+    } else if (localDay.format(event * 1000) === localDay.format(now * 1000)) {
+      label = t('page.stocks.today');
+    } else {
+      label = date.format(event * 1000);
     }
     let text = n.name ?? t('page.stocks.' + n.type);
     if (n.type === 'circuit_breaker') text = t('page.stocks.circuit_breaker');
