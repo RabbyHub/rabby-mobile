@@ -64,8 +64,8 @@ export type SignerConfig = {
   showCheck?: boolean;
   synGasHeaderInfo?: boolean;
   autoUseGasFree?: boolean;
-  /** Prefer the batch subsidy even when the deposit account can pay for gas. */
-  preferGasless?: boolean;
+  /** Validate the full deposit batch before enabling signing from the funding form. */
+  inlineDeposit?: boolean;
 };
 
 export type PreparedContext = {

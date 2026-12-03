@@ -37,7 +37,7 @@ const reduceSignatureState = (
         ...state,
         config,
         ctx:
-          state.ctx && config.preferGasless
+          state.ctx && config.inlineDeposit
             ? normalizeMiniSignGasState(state.ctx, config)
             : state.ctx,
       };

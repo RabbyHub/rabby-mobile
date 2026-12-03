@@ -602,7 +602,7 @@ export const DirectSignGasInfo = ({
     !ctx?.gasAccount.chain_not_support &&
     !!ctx?.gasAccount.is_gas_account;
 
-  const effectiveManualMethod = config?.preferGasless
+  const effectiveManualMethod = config?.inlineDeposit
     ? ctx?.manualGasMethod
     : manualGasMethod;
   const effectiveGasMethod = effectiveManualMethod ?? ctx?.gasMethod;
@@ -1008,7 +1008,7 @@ export const DirectSignGasInfo = ({
         topUpResult: result,
       });
 
-      if (config.preferGasless) {
+      if (config.inlineDeposit) {
         const latest = instance.getState();
         if (latest.status !== 'ready' || latest.ctx !== ctx) return;
 
@@ -1144,11 +1144,11 @@ export const DirectSignGasInfo = ({
           gasMethod: effectiveGasMethod,
           onChangeGasMethod: handleChangeGasMethod,
           onAutoChangeGasMethod: handleAutoChangeGasMethod,
-          noCustomRPC: config?.preferGasless ? noCustomRPC : undefined,
+          noCustomRPC: config?.inlineDeposit ? noCustomRPC : undefined,
           // Perps already selects the payment method during preparation.
           // A second automatic selection can restart the same estimate on mount.
           disableAutoGasLevelSwitch:
-            !!config?.preferGasless || !!effectiveManualMethod,
+            !!config?.inlineDeposit || !!effectiveManualMethod,
           showGasMethodShortcut: false,
           hideGasLevelInSummary,
           rightPrefix: sourceSelector,

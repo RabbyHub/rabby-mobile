@@ -13,6 +13,7 @@ type MiniSignGasState = {
   isGasNotEnough?: boolean;
   gasless?: {
     is_gasless?: boolean;
+    promotion?: { config?: unknown } | null;
   } | null;
   gasAccount?: {
     chain_not_support?: boolean;
@@ -44,7 +45,7 @@ const shouldAutoSwitchToGasAccount = (state: MiniSignGasState) => {
   });
 };
 
-export const canUsePreferredGasless = (
+export const canUseDepositGasless = (
   state: MiniSignGasState,
   config?: SignerConfig,
 ) =>
@@ -57,18 +58,15 @@ export const getMiniSignGaslessDisplay = (
   config?: SignerConfig,
 ) => {
   const canUseGasLess =
-    ctx && config?.preferGasless
-      ? canUsePreferredGasless(ctx, config)
+    ctx && config?.inlineDeposit
+      ? canUseDepositGasless(ctx, config)
       : !!ctx?.gasless?.is_gasless;
   const promotion = canUseGasLess ? ctx?.gasless?.promotion : undefined;
   const gasLessConfig =
     promotion?.config && promotion.id === '0ca5aaa5f0c9217e6f45fe1d109c24fb'
       ? { ...promotion.config, dark_color: '', theme_color: '' }
       : promotion?.config;
-  const offerGasless =
-    !!ctx?.isGasNotEnough ||
-    !!gasLessConfig ||
-    (!!config?.preferGasless && canUseGasLess);
+  const offerGasless = !!ctx?.isGasNotEnough || !!gasLessConfig;
   return {
     canUseGasLess,
     gasLessConfig,
@@ -81,8 +79,11 @@ export const normalizeMiniSignGasState = <T extends MiniSignGasState>(
   state: T,
   config?: SignerConfig,
 ): T => {
-  const useGasless = config?.preferGasless
-    ? !state.manualGasMethod && canUsePreferredGasless(state, config)
+  const useGasless = config?.inlineDeposit
+    ? !!state.useGasless &&
+      !state.manualGasMethod &&
+      (state.isGasNotEnough || !!state.gasless?.promotion?.config) &&
+      canUseDepositGasless(state, config)
     : !!state.useGasless;
 
   if (state.manualGasMethod) {
