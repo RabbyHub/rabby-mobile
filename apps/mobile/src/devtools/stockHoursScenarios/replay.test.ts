@@ -1,52 +1,88 @@
-import { catalogue } from './catalogue.regression';
+import { catalogue } from './scenarios.regression';
 import { replay } from './calendar.regression';
+import { sundaySessions, thursdaySessions } from './captures.regression';
 import { weekMidnights, zones } from './time.regression';
+import { coversLocalWeek } from '@/screens/Stocks/marketCalendar';
 
-it('keeps market, calendar, coverage and notice order consistent across the selectable instants', () => {
-  for (const scenario of catalogue) {
+it.each(catalogue)(
+  '$name matches its independent expectations on every selectable frame',
+  scenario => {
+    if (scenario.startBefore)
+      expect(
+        scenario.points.find(p => p.label === scenario.startBefore)?.before,
+      ).toBeDefined();
     for (const point of scenario.points) {
       for (const delta of point.before ? [-1, 0, 1] : [0]) {
         const now = point.time + delta;
-        const { market, data } = replay(now, scenario.variant, true);
-        const { notices, server_time, ...current } = market;
-        expect(data).toMatchObject({ current, server_time: now, notices });
-        expect(server_time).toBe(now);
-        expect(current.session_start_at).toBeLessThanOrEqual(now);
-        expect(current.session_end_at).toBeGreaterThan(now);
-        const calendar = data!;
-        let end = calendar.range_start_at;
-        for (const part of calendar.segments) {
-          if (
-            !(
-              end <= part.start_at &&
-              part.start_at < part.end_at &&
-              part.end_at <= calendar.range_end_at
-            )
-          )
-            throw new Error(
-              scenario.name + ': invalid interval ' + JSON.stringify(part),
-            );
-          end = part.end_at;
-        }
-        const active = calendar.segments.find(
-          s => s.start_at <= now && now < s.end_at,
+        const variant = scenario.variant ?? 'calendar';
+        const fault = ['short', 'unordered', 'overlap', 'error'].includes(
+          variant,
         );
-        expect(active?.session ?? 'closed').toBe(current.session);
-        if (active) expect(current.closed_reason).toBeNull();
-        const order = notices.map(n =>
-          ['circuit_breaker', 'early_close', 'holiday', 'dst', 'other'].indexOf(
-            n.type,
-          ),
-        );
-        expect(order).toEqual([...order].sort((a, b) => a - b));
-        for (const zone of zones) {
-          const bounds = weekMidnights(now, zone);
-          expect(bounds[0]).toBeGreaterThanOrEqual(calendar.range_start_at);
-          expect(bounds[7]).toBeLessThanOrEqual(calendar.range_end_at);
+        for (const recovered of fault ? [false, true] : [false]) {
+          const { market, data, error } = replay(
+            now,
+            variant,
+            recovered,
+            point.feed,
+          );
+          const useMarket = !data || market.server_time > data.server_time;
+          const current = useMarket ? market : data!.current;
+          const notices = useMarket ? market.notices : data!.notices;
+          expect({
+            session: current.session,
+            notices: notices.map(n => n.type),
+          }).toEqual(delta < 0 ? point.before : point.expected);
+          expect(error).toBe(variant === 'error' && !recovered);
+          if (!data) {
+            expect(error).toBe(true);
+            continue;
+          }
+          expect(current.session_start_at).toBeLessThanOrEqual(now);
+          expect(current.session_end_at).toBeGreaterThan(now);
+          for (const zone of zones) {
+            const bounds = weekMidnights(now, zone);
+            const short =
+              data === sundaySessions && bounds[7]! > data.range_end_at;
+            const malformed =
+              !recovered && (variant === 'unordered' || variant === 'overlap');
+            expect(
+              coversLocalWeek(now, data, {
+                start: bounds[0]!,
+                end: bounds[7]!,
+              }),
+            ).toBe(!short && !malformed);
+          }
+          const active = data.segments.find(
+            s => s.start_at <= now && now < s.end_at,
+          );
+          expect(active?.session ?? 'closed').toBe(current.session);
         }
       }
     }
-  }
+  },
+);
+
+it('keeps captured calendars intact and does not infer a notification from a historical special day', () => {
+  const live = replay(
+    thursdaySessions.server_time,
+    'calendar',
+    false,
+    'thursday',
+  );
+  expect(live.data).toBe(thursdaySessions);
+  expect(live.data!.segments).toHaveLength(41);
+  expect(live.data!.special_days.map(d => d.type)).toEqual([
+    'holiday',
+    'early_close',
+  ]);
+  expect(live.market.notices).toEqual([]);
+  const historic = replay(sundaySessions.server_time, 'short');
+  expect(historic.data).toBe(sundaySessions);
+  expect(historic.market.notices[0]).toMatchObject({
+    type: 'early_close',
+    event_at: 1795802400,
+    reopen_at: 1796049000,
+  });
 });
 
 it('uses actual reopen instants, distinct from the end of a holiday or intraday interruption', () => {
@@ -62,9 +98,9 @@ it('uses actual reopen instants, distinct from the end of a holiday or intraday 
     session_end_at: 1795816800,
     next_regular_open_at: 1796049000,
   });
-  const halt = replay(Date.parse('2026-11-17T15:20:00Z') / 1000, 'halt');
+  const halt = replay(Date.parse('2026-11-17T15:10:00Z') / 1000, 'halt');
   expect(halt.market.session_end_at).toBe(
-    Date.parse('2026-11-17T15:30:00Z') / 1000,
+    Date.parse('2026-11-17T15:15:00Z') / 1000,
   );
   expect(halt.market.notices[0]?.reopen_at).toBe(
     Date.parse('2026-11-18T14:30:00Z') / 1000,
@@ -81,8 +117,8 @@ it('uses actual reopen instants, distinct from the end of a holiday or intraday 
       new Date(s.end_at * 1000).toISOString().slice(11, 16),
     ]),
   ).toEqual([
-    ['14:30', '15:15'],
-    ['15:30', '21:00'],
+    ['14:30', '15:00'],
+    ['15:15', '21:00'],
   ]);
   for (const [now, hours] of [
     [1772953200, 23],

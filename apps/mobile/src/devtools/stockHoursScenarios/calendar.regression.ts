@@ -6,10 +6,13 @@ import type {
 } from '@/screens/Stocks/types';
 import { addDays, dayIn, exchange, instant } from './time.regression';
 import {
-  earlyCloseNotice,
-  thanksgivingDays,
-  thanksgivingSegments,
-} from './thanksgiving.regression';
+  sundaySessions,
+  thursdayMarket,
+  thursdaySessions,
+} from './captures.regression';
+
+const thanksgivingDays = sundaySessions.special_days;
+const earlyCloseNotice = sundaySessions.notices[0]!;
 
 export type Variant =
   | 'calendar'
@@ -35,10 +38,13 @@ function trades(day: string) {
   const weekday = new Date(day + 'T00:00:00Z').getUTCDay();
   return weekday !== 0 && weekday !== 6 && !holidays[day];
 }
-function followingOpen(day: string) {
+function nextTradingDay(day: string) {
   let next = addDays(day, 1);
   while (!trades(next)) next = addDays(next, 1);
-  return instant(next, 9, 30);
+  return next;
+}
+function followingOpen(day: string) {
+  return instant(nextTradingDay(day), 9, 30);
 }
 const priority: Notice['type'][] = [
   'circuit_breaker',
@@ -48,7 +54,7 @@ const priority: Notice['type'][] = [
   'other',
 ];
 
-export function replay(
+function calendarAt(
   now: number,
   variant: Variant,
   recovered = false,
@@ -64,7 +70,8 @@ export function replay(
   const special: Special[] = [];
   const notices: Notice[] = [];
   const unnamed = variant === 'anonymousHoliday';
-  const interruptions: Special[] = [];
+  const interruptions: (Special & { end_at: number; noticeUntil: number })[] =
+    [];
   if (
     variant === 'halt' ||
     variant === 'custom' ||
@@ -74,13 +81,14 @@ export function replay(
     const halt = variant === 'halt';
     const planned = variant === 'independent';
     const date = halt ? '2026-11-17' : planned ? earlyDay : '2026-11-18';
-    const start = instant(date, halt ? 10 : planned ? 12 : 11, halt ? 15 : 0);
+    const start = instant(date, planned ? 12 : 10);
     interruptions.push({
       date,
       type: halt ? 'circuit_breaker' : 'other',
       name: halt || variant === 'unnamed' ? null : 'Exchange maintenance',
       start_at: start,
-      end_at: start + (halt ? 15 : 20) * 60,
+      end_at: start + 15 * 60,
+      noticeUntil: start + (variant === 'custom' ? 10 : 30) * 60,
       reopen_at: variant === 'unnamed' ? null : followingOpen(date),
     });
   }
@@ -107,7 +115,10 @@ export function replay(
       if (unnamed) day.name = null;
       if (variant === 'noReopen') day.reopen_at = null;
       special.push(day);
-      if (now >= instant(date) - 86400 && now < followingOpen(date))
+      if (
+        now >= instant(date) - 86400 &&
+        now < instant(nextTradingDay(date), 4)
+      )
         notices.push({
           type: 'holiday',
           name: day.name,
@@ -121,8 +132,11 @@ export function replay(
     const start = instant(addDays(date, -1), 20);
     const close = instant(date, date === earlyDay ? 13 : 16);
     const postEnd = instant(date, date === earlyDay ? 17 : 20);
-    const captured = thanksgivingSegments.filter(
-      s => s.start_at >= start && s.start_at < postEnd,
+    const captured = sundaySessions.segments.filter(
+      s =>
+        s.start_at >= start &&
+        s.start_at < postEnd &&
+        postEnd <= sundaySessions.range_end_at,
     );
     if (captured.length) segments.push(...captured);
     else {
@@ -137,12 +151,12 @@ export function replay(
     }
     if (date === earlyDay) {
       special.push(...thanksgivingDays.filter(d => d.type === 'early_close'));
-      if (now >= instant(date) && now < earlyCloseNotice.reopen_at!)
+      if (now >= instant(date) && now < instant(nextTradingDay(date), 4))
         notices.push(earlyCloseNotice);
     }
   }
 
-  for (const event of interruptions) {
+  for (const { noticeUntil, ...event } of interruptions) {
     const planned = variant === 'independent';
     if (!planned && now < event.start_at) continue;
     special.push(event);
@@ -150,7 +164,7 @@ export function replay(
       s =>
         s.session === 'regular' &&
         s.start_at < event.start_at &&
-        s.end_at > event.end_at!,
+        s.end_at > event.end_at,
     );
     const full = segments[index];
     if (full)
@@ -158,10 +172,10 @@ export function replay(
         index,
         1,
         { ...full, end_at: event.start_at },
-        { ...full, start_at: event.end_at! },
+        { ...full, start_at: event.end_at },
       );
     const announce = planned ? instant('2026-11-26') : event.start_at;
-    if (now >= announce && now < followingOpen(event.date))
+    if (now >= announce && now < Math.min(event.end_at, noticeUntil))
       notices.push({
         type: event.type,
         name: event.name,
@@ -211,14 +225,12 @@ export function replay(
   };
   const market: Market = { ...current, server_time: now, notices };
   if (variant === 'error' && !recovered) return { market, error: true };
-  // Same historical range end as the short November 29 capture.
-  const end = variant === 'short' && !recovered ? 1796101200 : rangeEnd;
   const clipped = segments
-    .filter(s => s.end_at > rangeStart && s.start_at < end)
+    .filter(s => s.end_at > rangeStart && s.start_at < rangeEnd)
     .map(s => ({
       ...s,
       start_at: Math.max(s.start_at, rangeStart),
-      end_at: Math.min(s.end_at, end),
+      end_at: Math.min(s.end_at, rangeEnd),
     }));
   if (!recovered && variant === 'unordered')
     [clipped[0], clipped[1]] = [clipped[1]!, clipped[0]!];
@@ -232,11 +244,49 @@ export function replay(
       notices,
       server_time: now,
       range_start_at: rangeStart,
-      range_end_at: end,
+      range_end_at: rangeEnd,
       segments: clipped,
       special_days: special.filter(
-        d => d.start_at < end && (d.end_at ?? d.start_at) >= rangeStart,
+        d => d.start_at < rangeEnd && (d.end_at ?? d.start_at) >= rangeStart,
       ),
     },
+  };
+}
+
+export type Feed =
+  | 'paired'
+  | 'sunday'
+  | 'thursday'
+  | 'marketFirst'
+  | 'sessionsFirst'
+  | 'sameSecond';
+
+export function replay(
+  now: number,
+  variant: Variant,
+  recovered = false,
+  feed: Feed = 'paired',
+) {
+  if (feed === 'thursday')
+    return { market: thursdayMarket, data: thursdaySessions, error: false };
+  if (feed === 'sunday' || (variant === 'short' && !recovered)) {
+    const { current, notices, server_time } = sundaySessions;
+    return {
+      market: { ...current, notices, server_time },
+      data: sundaySessions,
+      error: false,
+    };
+  }
+  const frame = calendarAt(now, variant, recovered);
+  if (feed === 'paired') return frame;
+
+  // Deliver the two independent HTTP snapshots either side of Monday's 04:00 cutoff.
+  const previous = calendarAt(1796029199, 'calendar');
+  if (feed === 'marketFirst') return { ...frame, data: previous.data };
+  if (feed === 'sessionsFirst') return { ...frame, market: previous.market };
+  // A deliberately conflicting same-second notice list probes the sheet's tie-break.
+  return {
+    ...frame,
+    market: { ...frame.market, notices: previous.market.notices },
   };
 }
