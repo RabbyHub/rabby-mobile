@@ -88,7 +88,7 @@ export const CURATED_REGRESSION_SCREEN_IDS = [
   'SwapBridge',
   'Settings',
   'GasAccount',
-  'Market',
+  'Watchlist',
   'ApprovalAddressList',
   'Points',
   'ConvertDust',

@@ -9,13 +9,13 @@ import RcIconConvertDustCC from '@/assets2024/icons/home/IconDustCC.svg';
 import RcIconGasAccountCC from '@/assets2024/icons/home/IconGasAccountCC.svg';
 import RcIconHistoryCC from '@/assets2024/icons/home/IconHistoryCC.svg';
 import RcIconLending from '@/assets2024/icons/home/IconLending.svg';
-import RcIconMarketCC from '@/assets2024/icons/home/IconMarketCC.svg';
 import RcIconMemeCoinCC from '@/assets2024/icons/home/IconMemeCoinCC.svg';
 import RcIconPerps from '@/assets2024/icons/home/IconPerps.svg';
 import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
+import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
@@ -92,9 +92,9 @@ export function useHomeFeatureItems() {
         icon: RcIconHistoryCC,
       },
       {
-        key: MultiHomeFeatTitle.Market,
-        title: t('page.home.services.market'),
-        icon: RcIconMarketCC,
+        key: MultiHomeFeatTitle.Watchlist,
+        title: t('page.market.tabs.watchlist'),
+        icon: RcIconWatchlistCC,
       },
       {
         key: MultiHomeFeatTitle.Approvals,
@@ -141,9 +141,9 @@ export function useHomeFeaturePress() {
     };
   }, []);
 
-  const handlePressMarket = useCallback(() => {
+  const handlePressWatchlist = useCallback(() => {
     navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
-      screen: RootNames.Market,
+      screen: RootNames.Watchlist,
       params: {},
     });
   }, [navigation]);
@@ -305,8 +305,8 @@ export function useHomeFeaturePress() {
             }),
           );
           break;
-        case MultiHomeFeatTitle.Market: {
-          handlePressMarket();
+        case MultiHomeFeatTitle.Watchlist: {
+          handlePressWatchlist();
           break;
         }
         case MultiHomeFeatTitle.Ecosystem:
@@ -348,7 +348,7 @@ export function useHomeFeaturePress() {
     },
     [
       dismissConvertDustBanner,
-      handlePressMarket,
+      handlePressWatchlist,
       handlePressReceive,
       navigation,
     ],

@@ -9,15 +9,10 @@ import { Text } from '@/components/Typography';
 export type SortState = 'desc' | 'asc' | 'default';
 
 interface TokenHeaderProps {
-  tokenSort?: SortState;
-  onTokenSort?: () => void;
   changeSort: SortState;
   onChangeSort: () => void;
-  fdvSort?: SortState;
-  onFdvSort?: () => void;
-  showFdvSort?: boolean;
-  disableSort?: boolean;
-  disableLeftSort?: boolean;
+  fdvSort: SortState;
+  onFdvSort: () => void;
 }
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
@@ -71,21 +66,16 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 }));
 
 const WatchListHeader: React.FC<TokenHeaderProps> = ({
-  tokenSort,
-  onTokenSort,
   changeSort,
   onChangeSort,
-  fdvSort = 'default',
+  fdvSort,
   onFdvSort,
-  showFdvSort = false,
-  disableSort = false,
-  disableLeftSort = false,
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
 
   const getArrowColor = useCallback(
-    (sort?: SortState, direction?: 'asc' | 'desc') => {
+    (sort: SortState, direction: 'asc' | 'desc') => {
       if (sort === direction) {
         return colors2024['brand-default'];
       }
@@ -95,7 +85,7 @@ const WatchListHeader: React.FC<TokenHeaderProps> = ({
   );
 
   const getTextStyle = useCallback(
-    (sort?: SortState) => {
+    (sort: SortState) => {
       if (sort === 'default') {
         return styles.headerText;
       }
@@ -105,7 +95,7 @@ const WatchListHeader: React.FC<TokenHeaderProps> = ({
   );
 
   const renderArrows = useCallback(
-    (sort?: SortState) => (
+    (sort: SortState) => (
       <View style={styles.iconWrap}>
         <RcIconArrowDownCC
           style={[styles.icon, styles.iconUp]}
@@ -122,73 +112,31 @@ const WatchListHeader: React.FC<TokenHeaderProps> = ({
 
   return (
     <View style={styles.headerRow}>
-      {disableSort ? (
-        <>
-          <View style={[styles.headerCell, styles.tokenCell]}>
-            <Text style={styles.headerText}>
-              {t('page.watchlist.tokenHeader.token')}
+      <View style={[styles.headerCell, styles.tokenCell]}>
+        <View style={styles.tokenCompoundCell}>
+          <Text style={styles.headerText}>{t('global.Token')}</Text>
+          <Text style={styles.headerText}>/</Text>
+          <Pressable style={styles.headerCell} hitSlop={10} onPress={onFdvSort}>
+            <Text style={getTextStyle(fdvSort)}>
+              {t('page.meme.tokenHeader.fdv')}
             </Text>
-          </View>
-          <View style={[styles.headerCell, styles.changeCell]}>
-            <Text style={styles.headerText}>
-              {t('page.watchlist.tokenHeader.price')}
-            </Text>
-            <Text style={styles.headerText}>/</Text>
-            <Text style={styles.headerText}>
-              {t('page.watchlist.tokenHeader.change')}
-            </Text>
-          </View>
-        </>
-      ) : (
-        <>
-          {disableLeftSort ? (
-            <View style={[styles.headerCell, styles.tokenCell]}>
-              {showFdvSort ? (
-                <View style={styles.tokenCompoundCell}>
-                  <Text style={styles.headerText}>{t('global.Token')}</Text>
-                  <Text style={styles.headerText}>/</Text>
-                  <Pressable
-                    style={styles.headerCell}
-                    hitSlop={10}
-                    onPress={onFdvSort}>
-                    <Text style={getTextStyle(fdvSort)}>
-                      {t('page.meme.tokenHeader.fdv')}
-                    </Text>
-                    {renderArrows(fdvSort)}
-                  </Pressable>
-                </View>
-              ) : (
-                <Text style={styles.headerText}>
-                  {t('page.watchlist.tokenHeader.token')}
-                </Text>
-              )}
-            </View>
-          ) : (
-            <Pressable
-              style={[styles.headerCell, styles.tokenCell]}
-              hitSlop={10}
-              onPress={onTokenSort}>
-              <Text style={getTextStyle(tokenSort)}>
-                {t('page.watchlist.tokenHeader.token')}
-              </Text>
-              {renderArrows(tokenSort)}
-            </Pressable>
-          )}
-          <Pressable
-            style={[styles.headerCell, styles.changeCell]}
-            hitSlop={10}
-            onPress={onChangeSort}>
-            <Text style={getTextStyle('default')}>
-              {t('page.watchlist.tokenHeader.price')}
-            </Text>
-            <Text style={getTextStyle('default')}>/</Text>
-            <Text style={getTextStyle(changeSort)}>
-              {t('page.watchlist.tokenHeader.change')}
-            </Text>
-            {renderArrows(changeSort)}
+            {renderArrows(fdvSort)}
           </Pressable>
-        </>
-      )}
+        </View>
+      </View>
+      <Pressable
+        style={[styles.headerCell, styles.changeCell]}
+        hitSlop={10}
+        onPress={onChangeSort}>
+        <Text style={getTextStyle('default')}>
+          {t('page.watchlist.tokenHeader.price')}
+        </Text>
+        <Text style={getTextStyle('default')}>/</Text>
+        <Text style={getTextStyle(changeSort)}>
+          {t('page.watchlist.tokenHeader.change')}
+        </Text>
+        {renderArrows(changeSort)}
+      </Pressable>
     </View>
   );
 };

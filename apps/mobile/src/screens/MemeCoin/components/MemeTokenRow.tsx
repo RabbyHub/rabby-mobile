@@ -3,7 +3,7 @@ import { TouchableOpacity, View } from 'react-native';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatPercentageKMB } from '@/screens/Market/utils/formatPercentageKMB';
+import { formatPercentageKMB } from '@/utils/formatPercentageKMB';
 import { ellipsisAddress } from '@/utils/address';
 import { createGetStyles2024 } from '@/utils/styles';
 import { formatMemePnlUsd, isFlatMemePnl } from '../ui/formatBalance';

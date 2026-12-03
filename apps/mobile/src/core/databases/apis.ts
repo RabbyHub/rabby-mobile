@@ -1,10 +1,8 @@
-import './setup';
-
 import { MakeSurePromise } from '@rabby-wallet/base-utils';
 import { getRabbyAppDbDir } from '@/databases/constant';
 import { Platform } from 'react-native';
 import RNFS from '@rabby-wallet/react-native-fs';
-import { SQLite, SQLiteDriverType } from './exports';
+import { SQLite } from './exports';
 import {
   formatSQLiteTempStoreValue,
   resolveSQLiteConnectionTempStorePolicy,
@@ -24,13 +22,7 @@ type SQLiteRowResult = {
   };
 };
 
-const getFirstResultRow = (results: any) => {
-  return (
-    SQLiteDriverType === 'RNSQLiteStorage'
-      ? (results[0] as SQLiteRowResult).rows.item(0)
-      : (results as SQLiteRowResult).rows.item(0)
-  ) as Record<string, any>;
-};
+const getFirstResultRow = (results: SQLiteRowResult) => results.rows.item(0);
 
 const safeGet = <T>(getValue: () => T, fallback: T): T => {
   try {
@@ -52,7 +44,7 @@ async function getSingleRow(
   db: TypeormSQLiteConnection,
   sql: string,
 ): Promise<Record<string, any>> {
-  return db.executeSql<any>(sql, []).then(getFirstResultRow);
+  return db.executeSql<SQLiteRowResult>(sql, []).then(getFirstResultRow);
 }
 
 async function probeDirectoryWrite(
@@ -226,19 +218,3 @@ export async function getSQLiteInfo() {
 }
 
 export type SQLiteInfo = Awaited<ReturnType<typeof getSQLiteInfo>>;
-
-// export async function getSQLiteCompileOptions(): Promise<string[]> {
-//   const rabbtTestDB = await onTestDbReady();
-
-//   return rabbtTestDB
-//     .executeSql('SELECT * FROM sqlite_compile_options;', [])
-//     .then(([results]) => {
-//       return Array.from({ length: results.rows.length }, (_, i) => {
-//         return results.rows.item(i);
-//       });
-//     })
-//     .catch(err => {
-//       console.error(err);
-//       throw err;
-//     });
-// }

@@ -32,7 +32,7 @@ export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.ConvertDust,
   MultiHomeFeatTitle.MemeCoin,
   MultiHomeFeatTitle.Lending,
-  MultiHomeFeatTitle.Market,
+  MultiHomeFeatTitle.Watchlist,
   MultiHomeFeatTitle.GasAccount,
   MultiHomeFeatTitle.Points,
 ];
