@@ -34,6 +34,7 @@ jest.mock('@/components/AssetAvatar', () => ({
   DefaultToken: require('react-native').View,
 }));
 jest.mock('react-native-linear-gradient', () => require('react-native').View);
+jest.mock('react-native-fast-image', () => require('react-native').View);
 jest.mock('./StockPerpsCard', () => ({ StockPerpsCard: () => null }));
 jest.mock('./useStockDetail', () => ({
   useStockDetail: () => ({
@@ -49,6 +50,7 @@ jest.mock('./useStockDetail', () => ({
     codes: [],
     name: 'NVIDIA',
     pair: mockPerps,
+    companyLogoUrls: ['https://example.test/company.png'],
   }),
 }));
 
@@ -137,6 +139,9 @@ it('shows localized company copy and the static card only after contract availab
   expect(screen.getByText(mockDescription).props.numberOfLines).toBeUndefined();
   expect(screen.UNSAFE_queryAllByType(ScrollView)).toHaveLength(0);
   expect(screen.getByText('page.stocks.perpsUnavailable')).toBeTruthy();
+  expect(
+    screen.getByTestId('perps-pro-market-logo-image').props.source.uri,
+  ).toBe('https://example.test/company.png');
   expect(cardSlot()).toBe(pendingCard);
   expect(screen.queryByRole('button')).toBeNull();
 });

@@ -35,8 +35,23 @@ export function StockDetailSheet({
   const { symbol, range } = selection;
   const { t, i18n } = useTranslation(),
     { colors2024: c } = useTheme2024();
-  const { detail, description, line, points, codes, name, pair } =
-    useStockDetail(selection, book, active, session, sessionKey, i18n.language);
+  const {
+    detail,
+    description,
+    line,
+    points,
+    codes,
+    name,
+    pair,
+    companyLogoUrls,
+  } = useStockDetail(
+    selection,
+    book,
+    active,
+    session,
+    sessionKey,
+    i18n.language,
+  );
   const candle = line.data;
   const { frame, measurement, onLayout } = useStockChartFrame(
     candle
@@ -194,12 +209,17 @@ export function StockDetailSheet({
           <StockPerpsCard
             key={pair.pair_id}
             pair={pair}
+            symbol={symbol}
+            companyLogoUrls={companyLogoUrls}
             active={active}
             settled={settled}
             onTrade={onTrade}
           />
         ) : pair === null ? (
-          <StockUnavailablePerpsCard symbol={symbol} />
+          <StockUnavailablePerpsCard
+            symbol={symbol}
+            companyLogoUrls={companyLogoUrls}
+          />
         ) : null}
       </View>
     </>

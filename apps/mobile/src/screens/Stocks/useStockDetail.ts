@@ -122,6 +122,15 @@ export function useStockDetail(
       ? resource.getSnapshot(stockDetailKey(otherSymbol, sessionKey, lang)).data
       : undefined);
   const description = companyDetail?.description?.trim();
+  const detailLogo = detail.data?.logo_url;
+  const listLogo = company.logo_url;
+  const companyLogoUrls = useMemo(
+    () =>
+      [detailLogo, listLogo].filter(
+        (url): url is string => typeof url === 'string',
+      ),
+    [detailLogo, listLogo],
+  );
   const selectedClass = codes.find(code => code.symbol === symbol);
   const name =
     detail.data?.display_name ||
@@ -136,5 +145,14 @@ export function useStockDetail(
         ? detail.data.perps
         : company.perps
       : detail.data && (detail.data.perps ?? company.perps);
-  return { detail, description, line, points, codes, name, pair };
+  return {
+    detail,
+    description,
+    line,
+    points,
+    codes,
+    name,
+    pair,
+    companyLogoUrls,
+  };
 }
