@@ -207,7 +207,10 @@ export function MarketSessionsSheet({
     weekday.format(sec * 1000) + ' ' + time.format(sec * 1000);
   const reopen = current.next_regular_open_at;
   const summary = holiday
-    ? reopen != null && t('page.stocks.opensAt', { time: when(reopen) })
+    ? reopen != null &&
+      t('page.stocks.opensAt', { time: when(reopen) }) +
+        ' · ' +
+        utcOffset(reopen)
     : status === 'closed'
     ? t('page.stocks.closedText')
     : until
@@ -281,6 +284,9 @@ export function MarketSessionsSheet({
               size={13}
               height={16}
               weight="medium"
+              numberOfLines={holiday ? 1 : undefined}
+              adjustsFontSizeToFit={holiday}
+              style={holiday && { flexShrink: 0, maxWidth: '100%' }}
               color={c['neutral-body']}>
               {holiday
                 ? t('page.stocks.allDay')

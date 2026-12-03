@@ -249,6 +249,10 @@ function mockEnglishNoticeStrings() {
 
 it('shows the current holiday in the header and keeps independent notices', async () => {
   mockEnglishNoticeStrings();
+  jest
+    .spyOn(jest.requireMock('react-native-localize'), 'getTimeZone')
+    .mockReturnValue('Asia/Shanghai');
+  jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480);
   openApiStore.host = 'https://sessions-notices.test.invalid';
   const data = calendar();
   const now = data.server_time;
@@ -293,20 +297,20 @@ it('shows the current holiday in the header and keeps independent notices', asyn
   await getStockSessionsResource().load('warmup');
   const sheet = render(<MarketSessionsSheet active={false} />, { wrapper });
   expect(sheet.getByText('Thanksgiving')).toBeTruthy();
-  expect(sheet.getByText('Market closed all day')).toBeTruthy();
-  expect(sheet.getByText('Market opens Fri 14:30')).toBeTruthy();
+  expect(sheet.getByText('Market closed all day').props.numberOfLines).toBe(1);
+  expect(sheet.getByText('Market opens Fri 22:30 · UTC+8')).toBeTruthy();
   expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
   expect(
-    sheet.getByText('Today · Circuit breaker triggered, reopens Fri 14:30'),
+    sheet.getByText('Today · Circuit breaker triggered, reopens Fri 22:30'),
   ).toBeTruthy();
   expect(
-    sheet.getByText('Today · Early close 12:00, reopens Fri 14:30'),
+    sheet.getByText('Today · Early close 20:00, reopens Fri 22:30'),
   ).toBeTruthy();
   expect(
     sheet.getByText('Today · U.S. DST ends · opens 1h later'),
   ).toBeTruthy();
   expect(
-    sheet.getByText('Today · Market event, reopens Fri 14:30'),
+    sheet.getByText('Today · Market event, reopens Fri 22:30'),
   ).toBeTruthy();
 
   const latestMarket = { ...data.current, server_time: now + 1, notices: [] };
@@ -322,7 +326,7 @@ it('shows the current holiday in the header and keeps independent notices', asyn
     />,
   );
   expect(
-    sheet.getByText('Today · Market event, reopens Fri 14:30'),
+    sheet.getByText('Today · Market event, reopens Fri 22:30'),
   ).toBeTruthy();
   expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
 });
