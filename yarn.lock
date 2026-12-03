@@ -9870,15 +9870,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rabby-wallet/rabby-bridge@npm:0.0.18-alpha.1":
-  version: 0.0.18-alpha.1
-  resolution: "@rabby-wallet/rabby-bridge@npm:0.0.18-alpha.1"
+"@rabby-wallet/rabby-bridge@npm:0.0.19":
+  version: 0.0.19
+  resolution: "@rabby-wallet/rabby-bridge@npm:0.0.19"
   dependencies:
     "@ethersproject/hash": "npm:5.8.0"
     "@ethersproject/strings": "npm:5.8.0"
   peerDependencies:
     "@rabby-wallet/rabby-api": ">=0.9.58"
-  checksum: 10/78a46876d2f061579c63818e433bf77c5c0d339751eaf48903619c917b484cff111900a703d30ad23d601a83f5c784b59fee9024f710d2795ee12c7b80df00ff
+  checksum: 10/a33341194f574adaaed6cdf1cd9a04200c2d7e0ae1e4d40262148834f50c6958423874c8f7afbeb79f460e103ec21847507de1fcc789125ac20a888ec7a69399
   languageName: node
   linkType: hard
 
@@ -9920,9 +9920,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rabby-wallet/rabby-swap@npm:0.0.97-alpha.1":
-  version: 0.0.97-alpha.1
-  resolution: "@rabby-wallet/rabby-swap@npm:0.0.97-alpha.1"
+"@rabby-wallet/rabby-swap@npm:0.0.98":
+  version: 0.0.98
+  resolution: "@rabby-wallet/rabby-swap@npm:0.0.98"
   dependencies:
     "@ethersproject/abi": "npm:^5.7.0"
     "@uniswap/universal-router-sdk": "npm:5.14.0"
@@ -9931,7 +9931,7 @@ __metadata:
     web3-utils: "npm:1.8.1"
   peerDependencies:
     "@rabby-wallet/rabby-api": ">=0.6.28"
-  checksum: 10/f91e2fc3e14a4a8f1573ee8b9c71864c62077a11f900193b45cc2dafd59c1f02ae223c577c6c7632fe74cefd3c274c795ede93e8cecefadbb23e824605156048
+  checksum: 10/f4c5e0c9aecc0ad4bcda35456bdd4b9f3823e964f7f13839e563247be42fab3ac0abee4c866a7fe63d7aa8dbaf9c66059292bee49404620c4bd9ca6e1f3b8934
   languageName: node
   linkType: hard
 
@@ -37836,11 +37836,11 @@ __metadata:
     "@rabby-wallet/persist-store": "workspace:^"
     "@rabby-wallet/rabby-action": "npm:0.1.17"
     "@rabby-wallet/rabby-api": "npm:0.9.69"
-    "@rabby-wallet/rabby-bridge": "npm:0.0.18-alpha.1"
+    "@rabby-wallet/rabby-bridge": "npm:0.0.19"
     "@rabby-wallet/rabby-logger": "npm:0.3.1"
     "@rabby-wallet/rabby-security-engine": "npm:2.0.13"
     "@rabby-wallet/rabby-sign-bvm": "npm:0.1.1"
-    "@rabby-wallet/rabby-swap": "npm:0.0.97-alpha.1"
+    "@rabby-wallet/rabby-swap": "npm:0.0.98"
     "@rabby-wallet/react-native-bootsplash": "workspace:^"
     "@rabby-wallet/react-native-duration-picker": "workspace:^"
     "@rabby-wallet/react-native-fs": "workspace:^"
