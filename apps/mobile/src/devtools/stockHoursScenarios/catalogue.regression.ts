@@ -194,13 +194,13 @@ export const catalogue: Scenario[] = [
     p(
       '假期中午',
       '01-19T17:00',
-      '宽度足够时全天休市与节名同行；宽度不足时 Market closed all day 整句换行。',
+      'Market closed 与节名同行，宽度不足时整句换到下一行。',
     ),
     p(
       '当晚夜盘',
       '01-20T01:00',
       'Overnight，显示假期提醒。',
-      'Holiday，全天休市。',
+      'Holiday，显示 Market closed。',
     ),
   ]),
   scenario(
@@ -361,7 +361,13 @@ export const catalogue: Scenario[] = [
   ]),
   scenario(
     '假期 · 缺常规重开时刻',
-    [p('假期中午', '11-26T17:00', '顶部仍显示全天休市，省略 Market opens。')],
+    [
+      p(
+        '假期中午',
+        '11-26T17:00',
+        '顶部仍显示 Market closed，省略 Market opens。',
+      ),
+    ],
     exchange,
     captured + '；可空重开字段置 null',
     'noReopen',

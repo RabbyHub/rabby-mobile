@@ -307,7 +307,7 @@ it('shows the current holiday in the header and keeps independent notices', asyn
   await getStockSessionsResource().load('warmup');
   const sheet = render(<MarketSessionsSheet active={false} />, { wrapper });
   expect(sheet.getByText('Thanksgiving')).toBeTruthy();
-  expect(sheet.getByText('Market closed all day').props.numberOfLines).toBe(1);
+  expect(sheet.getByText('Market closed').props.numberOfLines).toBe(1);
   expect(sheet.getByText('Market opens Fri 22:30 · UTC+8')).toBeTruthy();
   expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
   expect(

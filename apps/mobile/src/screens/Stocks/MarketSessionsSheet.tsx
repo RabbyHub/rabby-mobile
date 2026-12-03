@@ -360,7 +360,7 @@ function MarketHoursContent({
               style={holiday && { flexShrink: 0, maxWidth: '100%' }}
               color={c['neutral-body']}>
               {holiday
-                ? t('page.stocks.allDay')
+                ? t('page.stocks.closedText')
                 : status === 'closed'
                 ? ''
                 : bounds}
