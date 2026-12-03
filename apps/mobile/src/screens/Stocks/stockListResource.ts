@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { stockApi } from '@/core/apis/stocks';
 import { openApiStore } from '@/core/storage/openapiStore';
 import type { StockListData } from './types';
@@ -85,11 +86,18 @@ export function createStockListResource(
 }
 
 export type StockListResource = ReturnType<typeof createStockListResource>;
-let current: { host: string; resource: StockListResource } | undefined;
+let current:
+  | { host: string; lang: string; resource: StockListResource }
+  | undefined;
 export function getStockListResource() {
   const host = openApiStore.host;
-  if (!current || current.host !== host) {
-    current = { host, resource: createStockListResource(stockApi.list) };
+  const lang = i18next.language || 'en-US';
+  if (!current || current.host !== host || current.lang !== lang) {
+    current = {
+      host,
+      lang,
+      resource: createStockListResource(() => stockApi.list(lang)),
+    };
   }
   return current.resource;
 }

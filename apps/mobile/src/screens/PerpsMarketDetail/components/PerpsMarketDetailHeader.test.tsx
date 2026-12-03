@@ -3,6 +3,10 @@ import { act, render } from '@testing-library/react-native';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { PerpsMarketDetailHeader } from './PerpsMarketDetailHeader';
+import {
+  perpsHeaderAccountControls,
+  resetPerpsHeaderSnapshot,
+} from './headerPresentationRegistry';
 
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   perpsStore: require('zustand').create(() => ({ marketDataMap: {} })),
@@ -32,12 +36,15 @@ type HeaderMetadata = {
   markPx?: string;
 };
 const headerStore = perpsStore as unknown as UseBoundStore<
-  StoreApi<{ marketDataMap: Record<string, HeaderMetadata> }>
+  StoreApi<{
+    marketDataMap: Record<string, HeaderMetadata>;
+    currentPerpsAccount?: { address: string; aliasName: string };
+  }>
 >;
 
 describe('PerpsMarketDetailHeader', () => {
   beforeEach(() => {
-    headerStore.setState({ marketDataMap: {} });
+    headerStore.setState({ marketDataMap: {}, currentPerpsAccount: undefined });
     jest.clearAllMocks();
   });
 
@@ -102,11 +109,54 @@ describe('PerpsMarketDetailHeader', () => {
     });
   });
 
-  it('owns the market selector so the route header never needs a screen swap', () => {
-    render(<PerpsMarketDetailHeader market="HYPE" />);
+  it('keeps the same market when the committed Perps wallet changes', () => {
+    render(<PerpsMarketDetailHeader market="xyz:GOOGL" />);
+    for (const address of ['0x01', '0x02']) {
+      const account = { address, aliasName: address };
+      act(() => headerStore.setState({ currentPerpsAccount: account }));
+      expect(mockHeaderRender.mock.lastCall?.[0]).toMatchObject({
+        coin: 'xyz:GOOGL',
+        account,
+      });
+    }
+  });
 
-    expect(mockHeaderRender.mock.lastCall?.[0].onSelectCoin).toEqual(
-      expect.any(Function),
+  it('keeps wallet and market selection scoped to the route and disables both while switching', () => {
+    const routeKey = 'market-hype';
+    const openAccounts = jest.fn();
+    const controls = {
+      openAccounts,
+      accountExpanded: false,
+      switchPending: false,
+    };
+    const page = render(
+      <PerpsMarketDetailHeader market="HYPE" routeKey={routeKey} />,
     );
+    const header = () => page.getByTestId('market-header').props;
+    try {
+      act(() => perpsHeaderAccountControls.setState({ [routeKey]: controls }));
+      expect(header().onSelectCoin).toEqual(expect.any(Function));
+      act(() => header().onSelectAccount());
+      expect(openAccounts).toHaveBeenCalledTimes(1);
+      act(() =>
+        perpsHeaderAccountControls.setState({
+          [routeKey]: {
+            ...controls,
+            accountExpanded: true,
+            switchPending: true,
+          },
+        }),
+      );
+      expect(header().accountExpanded).toBe(true);
+      expect(header().onSelectAccount).toBeUndefined();
+      expect(header().onSelectCoin).toBeUndefined();
+      page.rerender(
+        <PerpsMarketDetailHeader market="BTC" routeKey="market-btc" />,
+      );
+      expect(header().onSelectAccount).toBeUndefined();
+      expect(header().onSelectCoin).toEqual(expect.any(Function));
+    } finally {
+      act(() => resetPerpsHeaderSnapshot(routeKey));
+    }
   });
 });

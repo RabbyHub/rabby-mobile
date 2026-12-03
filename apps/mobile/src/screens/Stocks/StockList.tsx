@@ -18,6 +18,7 @@ type StockPageProps = {
   session: Session;
   listSession: Session;
   active: boolean;
+  interactive: boolean;
   book: QuoteStore;
   asOf: number;
   onOpen: (item: Stock) => void;
@@ -29,13 +30,14 @@ const StockPage = memo(function StockPage({
   session,
   listSession,
   active,
+  interactive,
   book,
   asOf,
   onOpen,
 }: StockPageProps) {
   const { t } = useTranslation();
   const { colors2024: c, isLight } = useTheme2024();
-  const { indicator, ...scrollProps } = useStockScrollIndicator(active);
+  const { indicator, ...scrollProps } = useStockScrollIndicator(interactive);
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<Stock>[] }) => {
@@ -53,6 +55,7 @@ const StockPage = memo(function StockPage({
       }}>
       <Animated.FlatList
         {...scrollProps}
+        scrollEnabled={interactive}
         data={rows}
         keyExtractor={item => item.symbol}
         initialNumToRender={10}
@@ -93,15 +96,18 @@ export function StockList({
   session,
   book,
   active,
+  sheetOpen,
   onOpen,
 }: {
   data: StockListData;
   session: Session;
   book: QuoteStore;
   active: boolean;
+  sheetOpen: boolean;
   onOpen: (item: Stock) => void;
 }) {
   const { t } = useTranslation();
+  const interactive = active && !sheetOpen;
   const [selectedKey, setSelectedKey] = useState('all');
   const pages = useMemo(() => stockTabs(data, t('page.stocks.all')), [data, t]);
   const keys = useMemo(() => pages.map(page => page.key), [pages]);
@@ -117,20 +123,20 @@ export function StockList({
   } = useNativePagerController({
     tabs: keys,
     activeTab: keys[selected],
-    active,
+    active: interactive,
     onChange: setSelectedKey,
     animateDistantTabs: true,
   });
   const select = useCallback(
     (index: number) => {
       const key = keys[index];
-      if (!active || !key) return;
+      if (!interactive || !key) return;
       selectTab(key);
     },
-    [active, keys, selectTab],
+    [interactive, keys, selectTab],
   );
   return (
-    <View style={{ flex: 1 }} pointerEvents={active ? 'auto' : 'none'}>
+    <View style={{ flex: 1 }} pointerEvents={interactive ? 'auto' : 'none'}>
       <StockTabs
         tabs={pages}
         selected={selected}
@@ -141,7 +147,7 @@ export function StockList({
         style={{ flex: 1, marginTop: 8 }}
         ref={pagerRef}
         initialPage={initialIndex}
-        scrollEnabled={active}
+        scrollEnabled={interactive}
         offscreenPageLimit={1}
         onPageScroll={handlePageScroll}
         onPageScrollStateChanged={handlePageScrollStateChanged}
@@ -160,6 +166,7 @@ export function StockList({
               asOf={data.server_time}
               book={book}
               active={active && i === selected}
+              interactive={interactive && i === selected}
               session={session}
               onOpen={onOpen}
             />

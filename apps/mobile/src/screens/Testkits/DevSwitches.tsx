@@ -75,6 +75,7 @@ import {
   deleteAllBackups,
   saveMnemonicToCloud,
 } from '@/core/utils/cloudBackup';
+import { StockHoursSetting } from '@/devtools/stockHoursScenarios/setting';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import {
   useExposureRateGuide,
@@ -1701,6 +1702,7 @@ function DevSwitches(): JSX.Element {
 
         <Text style={styles.areaTitle}>Mock</Text>
         <DevMock />
+        <StockHoursSetting />
 
         <Text style={styles.areaTitle}>Security</Text>
         <DevSwitchAboutScreenProtection />

@@ -135,7 +135,7 @@ it('catches up on entering regular trading and resuming, and derives points only
 
   session = 'regular';
   await act(async () => page.rerender({ active: true }));
-  expect(page.result.current.points[0].displayPrice).toBe('151.00');
+  expect(page.result.current.points[0].displayPrice).toBe('150.00');
   act(() => publish({ price: '152.00', updated_at: open + 2 }));
   expect(page.result.current.points[0].displayPrice).toBe('152.00');
   const points = page.result.current.points;

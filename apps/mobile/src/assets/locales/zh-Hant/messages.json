@@ -209,6 +209,8 @@
       "noData": "暫無行情",
       "retry": "點擊重試",
       "availablePerps": "可在 Rabby Perps 交易",
+      "perpsUnavailable": "暫不支援 {{symbol}} 永續合約",
+      "perpsLaunchHint": "市場上線後即可在此交易。",
       "trade": "交易",
       "pre": "盤前",
       "regular": "盤中",

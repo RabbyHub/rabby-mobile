@@ -323,6 +323,8 @@
       "noData": "Keine Kursdaten",
       "retry": "Erneut versuchen",
       "availablePerps": "Bei Rabby Perps verfügbar",
+      "perpsUnavailable": "{{symbol}}-Perps sind noch nicht verfügbar",
+      "perpsLaunchHint": "Sobald der Markt startet, kannst du hier handeln.",
       "trade": "Handeln",
       "pre": "Vorbörse",
       "regular": "Regulär",

@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { FlatList, Platform } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { Stock, StockListData } from './types';
 
@@ -112,6 +112,7 @@ jest.mock('./StockRow', () => {
 });
 
 import { StockList } from './StockList';
+import { StockRow } from './StockRow';
 import { createQuoteBook } from './useStockMarketData';
 const tags = ['a', 'b', 'c', 'd', 'e'].map(key => ({
   key,
@@ -132,6 +133,7 @@ const setup = () =>
       data={data}
       session="closed"
       active
+      sheetOpen={false}
       book={createQuoteBook()}
       onOpen={open}
     />,
@@ -142,6 +144,35 @@ beforeEach(() => {
   mockJSQueue = [];
 });
 afterEach(() => jest.restoreAllMocks());
+
+it('keeps only visible rows on the current tab subscribed behind an open sheet', () => {
+  const props = {
+    data,
+    session: data.session,
+    book: createQuoteBook(),
+    onOpen: open,
+    sheetOpen: true,
+  };
+  const { rerender } = render(<StockList {...props} active />);
+  const lists = screen.UNSAFE_getAllByType(FlatList);
+  act(() => {
+    for (const list of lists.slice(0, 2)) {
+      list.props.onViewableItemsChanged({
+        viewableItems: [{ item: data.items[0] }],
+      });
+    }
+  });
+  const subscribedSymbols = () =>
+    screen
+      .UNSAFE_getAllByType(StockRow)
+      .filter(row => row.props.active)
+      .map(row => row.props.item.symbol);
+  expect(subscribedSymbols()).toEqual(['a']);
+  expect(screen.getByTestId('stock-pager').props.scrollEnabled).toBe(false);
+  expect(lists[0].props.scrollEnabled).toBe(false);
+  rerender(<StockList {...props} active={false} />);
+  expect(subscribedSymbols()).toEqual([]);
+});
 
 const settle = (position: number) => {
   const pager = screen.getByTestId('stock-pager');

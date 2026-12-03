@@ -205,6 +205,8 @@
       "noData": "ไม่มีข้อมูลตลาด",
       "retry": "แตะเพื่อลองอีกครั้ง",
       "availablePerps": "ซื้อขายได้ใน Rabby Perps",
+      "perpsUnavailable": "ยังไม่มีสัญญา Perps สำหรับ {{symbol}}",
+      "perpsLaunchHint": "คุณจะซื้อขายได้ที่นี่เมื่อตลาดเปิดตัว",
       "trade": "ซื้อขาย",
       "pre": "ก่อนเปิดตลาด",
       "regular": "ปกติ",

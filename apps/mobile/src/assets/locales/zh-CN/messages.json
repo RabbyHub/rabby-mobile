@@ -163,6 +163,8 @@
       "noData": "暂无行情",
       "retry": "点击重试",
       "availablePerps": "可在 Rabby Perps 交易",
+      "perpsUnavailable": "暂不支持 {{symbol}} 永续合约",
+      "perpsLaunchHint": "市场上线后即可在此交易。",
       "trade": "交易",
       "pre": "盘前",
       "regular": "盘中",

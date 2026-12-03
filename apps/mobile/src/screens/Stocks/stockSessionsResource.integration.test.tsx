@@ -29,10 +29,20 @@ import {
   useStockSessionsPrefetch,
   useStockSessionsResource,
 } from './useStockSessionsResource';
+import { StockHoursSetting } from '@/devtools/stockHoursScenarios/setting.regression';
+import { withStockHours } from '@/devtools/stockHoursScenarios/boundary.regression';
+import { stockHoursPreference } from '@/devtools/stockHoursScenarios/preference.regression';
+import type { StockHoursProps } from '@/devtools/stockHoursScenarios/contracts';
+import { StockScreenLayout } from './StockLoading';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { localWeekRange } from './marketCalendar';
 import type { Sessions } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
+
+jest.mock('@react-navigation/native', () => ({
+  useIsFocused: () => true,
+  useNavigation: () => ({}),
+}));
 
 const calendar = (): Sessions => {
   const server_time = Date.now() / 1000;
@@ -233,12 +243,148 @@ it('renders the cached sheet immediately but keeps the missing-week guard and is
   expect(resource.getSnapshot().data).toBe(data);
 });
 
+function mockEnglishNoticeStrings() {
+  const strings = require('@/assets/locales/en/messages.json').page.stocks;
+  jest
+    .spyOn(jest.requireMock('react-i18next'), 'useTranslation')
+    .mockReturnValue({
+      i18n: { language: 'en-US' },
+      t: (key: string, params?: { time: string }) =>
+        strings[key.replace('page.stocks.', '')]?.replace(
+          '{{time}}',
+          params?.time ?? '',
+        ) ?? key,
+    });
+}
+
+it('shows the current holiday in the header and keeps independent notices', async () => {
+  mockEnglishNoticeStrings();
+  jest
+    .spyOn(jest.requireMock('react-native-localize'), 'getTimeZone')
+    .mockReturnValue('Asia/Shanghai');
+  jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480);
+  openApiStore.host = 'https://sessions-notices.test.invalid';
+  const data = calendar();
+  const now = data.server_time;
+  const reopen = Date.parse('2026-11-27T14:30:00Z') / 1000;
+  const holiday = {
+    type: 'holiday' as const,
+    name: 'Thanksgiving',
+    event_date: '2026-11-26',
+    event_at: null,
+    reopen_at: reopen,
+    dst_shift: null,
+  };
+  const today = {
+    ...holiday,
+    event_date: '2026-11-25',
+    event_at: now,
+    name: null,
+  };
+  data.current = {
+    ...data.current,
+    closed_reason: { type: 'holiday', name: holiday.name },
+    next_regular_open_at: reopen,
+  };
+  data.special_days = [
+    {
+      type: 'holiday',
+      name: holiday.name,
+      date: holiday.event_date,
+      start_at: data.current.session_start_at,
+      end_at: data.current.session_end_at,
+      reopen_at: reopen,
+    },
+  ];
+  data.notices = [
+    { ...today, type: 'circuit_breaker' },
+    { ...today, type: 'early_close' },
+    holiday,
+    { ...today, type: 'dst', dst_shift: 'later', reopen_at: null },
+    { ...today, type: 'other', name: 'Market event' },
+  ];
+  jest.mocked(openapi.request.get).mockResolvedValue({ data });
+  await getStockSessionsResource().load('warmup');
+  const sheet = render(<MarketSessionsSheet active={false} />, { wrapper });
+  expect(sheet.getByText('Thanksgiving')).toBeTruthy();
+  expect(sheet.getByText('Market closed').props.numberOfLines).toBe(1);
+  expect(sheet.getByText('Market opens Fri 22:30 · UTC+8')).toBeTruthy();
+  expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
+  expect(
+    sheet.getByText('Today · Circuit breaker triggered, reopens Fri 22:30'),
+  ).toBeTruthy();
+  expect(
+    sheet.getByText('Today · Early close 20:00, reopens Fri 22:30'),
+  ).toBeTruthy();
+  expect(
+    sheet.getByText('Today · U.S. DST ends · opens 1h later'),
+  ).toBeTruthy();
+  expect(
+    sheet.getByText('Today · Market event, reopens Fri 22:30'),
+  ).toBeTruthy();
+
+  const latestMarket = { ...data.current, server_time: now + 1, notices: [] };
+  sheet.rerender(<MarketSessionsSheet active={false} market={latestMarket} />);
+  expect(sheet.getByText('Thanksgiving')).toBeTruthy();
+  expect(sheet.queryByText(/reopens|DST ends/)).toBeNull();
+
+  const otherNotices = data.notices.filter(n => n.type === 'other');
+  sheet.rerender(
+    <MarketSessionsSheet
+      active={false}
+      market={{ ...latestMarket, notices: otherNotices }}
+    />,
+  );
+  expect(
+    sheet.getByText('Today · Market event, reopens Fri 22:30'),
+  ).toBeTruthy();
+  expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
+});
+
+it('shows the local early-close date and switches to Today at local midnight', async () => {
+  mockEnglishNoticeStrings();
+  jest
+    .spyOn(jest.requireMock('react-native-localize'), 'getTimeZone')
+    .mockReturnValue('Asia/Shanghai');
+  jest.setSystemTime(new Date('2026-11-27T15:00:00Z'));
+  openApiStore.host = 'https://sessions-local-date.test.invalid';
+  const data = calendar();
+  data.notices = [
+    {
+      type: 'early_close',
+      name: null,
+      event_date: '2026-11-27',
+      event_at: Date.parse('2026-11-27T18:00:00Z') / 1000,
+      reopen_at: Date.parse('2026-11-30T14:30:00Z') / 1000,
+      dst_shift: null,
+    },
+  ];
+  jest.mocked(openapi.request.get).mockResolvedValue({ data });
+  await getStockSessionsResource().load('warmup');
+  const sheet = render(<MarketSessionsSheet active={false} />, { wrapper });
+  const notice = ' · Early close 02:00, reopens Mon 22:30';
+  expect(sheet.getByText('Sat 28 Nov' + notice)).toBeTruthy();
+  jest.advanceTimersByTime(3600000);
+  sheet.rerender(<MarketSessionsSheet active={false} />);
+  expect(sheet.getByText('Today' + notice)).toBeTruthy();
+});
+
 it.each([true, false])(
   'keeps the weekly axis fixed during inspection and releases scrolling (overnight: %s)',
   async includeOvernight => {
     jest.setSystemTime(new Date(2026, 10, 30, 21, 39));
     openApiStore.host = `https://sessions-gesture-${includeOvernight}.test.invalid`;
     const data = calendar();
+    data.special_days = [
+      {
+        date: '2026-11-30',
+        type: 'early_close',
+        name: 'Early close',
+        start_at: data.range_start_at + 12 * 3600,
+        end_at: null,
+        reopen_at: null,
+      },
+    ];
     for (let day = 0; day < 5; day++) {
       const start = data.range_start_at + day * 86400;
       // Wednesday has a different close, so equal coverage must keep Tuesday.
@@ -309,6 +455,7 @@ it.each([true, false])(
     const inspectedTime = time.format((data.range_start_at + 12 * 3600) * 1000);
     act(start);
     expect(sheet.getByText(inspectedTime)).toBeTruthy();
+    expect(sheet.queryByText('Early close')).toBeNull();
     expect(setInspecting).toHaveBeenLastCalledWith(true);
     for (const day of [0, 1, 2, 5, 6]) {
       for (const ratio of [0.25, 0.75]) {
@@ -355,3 +502,82 @@ it.each([true, false])(
     sheet.unmount();
   },
 );
+
+it('opts into page-local hours, ignores a late live response, and restores the live calendar', async () => {
+  mockEnglishNoticeStrings();
+  openApiStore.host = 'https://stock-hours-replay.test.invalid';
+  const live = calendar();
+  let finish!: (result: { data: Sessions }) => void;
+  jest
+    .mocked(openapi.request.get)
+    .mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValue({ data: live });
+  const Screen = withStockHours(
+    ({ observation, controls }: StockHoursProps) => (
+      <StockScreenLayout session={observation?.market.session ?? 'closed'}>
+        {controls}
+        <MarketSessionsSheet active observation={observation} />
+      </StockScreenLayout>
+    ),
+  );
+  const app = render(
+    <>
+      <StockHoursSetting />
+      <Screen />
+    </>,
+    { wrapper },
+  );
+  const toggle = () =>
+    fireEvent.press(app.getByRole('switch', { name: '股票交易时间场景' }));
+  try {
+    await act(async () => {});
+    expect(app.queryByText(/交易时间场景 · /)).toBeNull();
+    toggle();
+    const select = (name: string) => {
+      fireEvent.press(app.getByText('交易时间场景 · 真实行情'));
+      fireEvent.press(app.getByText(name));
+    };
+    expect(app.getByText('Closed')).toBeTruthy();
+    select('感恩节次日 · 上海周五 23:00');
+    expect(
+      app.getByText('Sat 28 Nov · Early close 02:00, reopens Mon 22:30'),
+    ).toBeTruthy();
+    await act(async () => finish({ data: live }));
+    expect(
+      app.getByText('Sat 28 Nov · Early close 02:00, reopens Mon 22:30'),
+    ).toBeTruthy();
+    expect(getStockSessionsResource().getSnapshot().data).toEqual(live);
+    fireEvent.press(app.getByText('上海午夜'));
+    expect(
+      app.getByText('Today · Early close 02:00, reopens Mon 22:30'),
+    ).toBeTruthy();
+    fireEvent.press(app.getByText('America/New_York'));
+    expect(
+      app.getByText('Today · Early close 13:00, reopens Mon 09:30'),
+    ).toBeTruthy();
+    fireEvent.press(app.getByText('恢复真实行情'));
+    await act(async () => {});
+    expect(app.getByText('Market closed')).toBeTruthy();
+    select('历史短周历');
+    expect(app.getByText('Trading hours pending')).toBeTruthy();
+    fireEvent.press(app.getByText('Tap to retry'));
+    expect(app.queryByText('Trading hours pending')).toBeNull();
+    fireEvent.press(app.getByText('换场景'));
+    fireEvent.press(app.getByText('Good Friday · 假期接周末'));
+    expect(app.getByText('Market opens Mon 23:30 · UTC+10')).toBeTruthy();
+    toggle();
+    await act(async () => {});
+    expect(app.queryByText(/交易时间场景 · /)).toBeNull();
+    expect(app.getByText('Market closed')).toBeTruthy();
+    toggle();
+    expect(app.getByText('交易时间场景 · 真实行情')).toBeTruthy();
+  } finally {
+    app.unmount();
+    stockHoursPreference.setState({ enabled: false });
+  }
+});

@@ -21,16 +21,32 @@ export function StockSheet({
   onDismiss,
   onReadyChange,
   children,
+  detailKind,
 }: {
   modal: React.RefObject<AppBottomSheetModal | null>;
   onDismiss: () => void;
   onReadyChange?: (ready: boolean) => void;
   children: React.ReactNode;
+  detailKind?: 'single' | 'multi';
 }) {
   const { colors2024 } = useTheme2024(),
     insets = useSafeAreaInsets(),
     { height } = useWindowDimensions();
   const [inspecting, setInspecting] = useState(false);
+  const bottomPadding = getBottomButtonBottomOffset(insets.bottom);
+  const availableHeight = height - insets.top - 12;
+  const snapPoints = useMemo(() => {
+    if (!detailKind) return undefined;
+    // Handle + top inset + one-line header + chart and range bar (with gaps)
+    // + card with its margins. The class row adds 28dp and a 12dp gap.
+    const contentHeight = 36 + 12 + 44 + 16 + 248 + 16 + 24 + 24 + 104;
+    return [
+      Math.min(
+        availableHeight,
+        contentHeight + bottomPadding + (detailKind === 'multi' ? 40 : 0),
+      ),
+    ];
+  }, [detailKind, availableHeight, bottomPadding]);
   const [chartEnabled, setChartEnabled] = useState(true);
   const inspectionGestureRef = useRef<GestureType | undefined>(undefined);
   const chartInteraction = useMemo(
@@ -71,8 +87,9 @@ export function StockSheet({
           onReadyChange?.(false);
         }
       }}
-      enableDynamicSizing
-      maxDynamicContentSize={height - insets.top - 12}
+      snapPoints={snapPoints}
+      enableDynamicSizing={!detailKind}
+      maxDynamicContentSize={availableHeight}
       enablePanDownToClose
       enableContentPanningGesture
       waitFor={inspectionGestureRef}
@@ -94,7 +111,7 @@ export function StockSheet({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingTop: 12,
-            paddingBottom: getBottomButtonBottomOffset(insets.bottom),
+            paddingBottom: bottomPadding,
             gap: 16,
           }}>
           {children}

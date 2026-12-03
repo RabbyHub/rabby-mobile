@@ -1,10 +1,12 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { touchedFeedback } from '@/utils/touch';
 import { useStockDetail, type StockSelection } from './useStockDetail';
 import { StockChart } from './StockChart';
+import { useStockChartFrame } from './useStockChartFrame';
+import { StockUnavailablePerpsCard } from './StockUnavailablePerpsCard';
 import { StockPerpsCard } from './StockPerpsCard';
 import { StockText } from './visual';
 import type { QuoteStore } from './useStockMarketData';
@@ -26,12 +28,12 @@ export function StockDetailSheet({
   book: QuoteStore;
   active: boolean;
   session: Session;
-  onTrade: (id: string, cancelIntent: () => void) => void;
+  onTrade: (id: string) => void;
   settled: boolean;
   sessionKey?: string;
 }) {
   const { symbol, range } = selection;
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     { colors2024: c } = useTheme2024();
   const { detail, line, points, codes, name, pair } = useStockDetail(
     selection,
@@ -39,22 +41,66 @@ export function StockDetailSheet({
     active,
     session,
     sessionKey,
+    i18n.language,
   );
+  const candle = line.data;
+  const { frame, measurement, onLayout } = useStockChartFrame(
+    candle
+      ? {
+          points,
+          range: candle.range,
+          inspectionKey: symbol + ':' + candle.range,
+          live: session === 'regular' && candle.is_live,
+          reference:
+            candle.prev_close == null ? undefined : Number(candle.prev_close),
+          domain:
+            candle.session_open_at != null && candle.session_close_at != null
+              ? [candle.session_open_at, candle.session_close_at]
+              : undefined,
+        }
+      : undefined,
+    symbol + ':' + (sessionKey ?? session),
+    range,
+    i18n.language,
+  );
+  const displayedRange = frame?.range ?? range;
+  const description = detail.data?.description?.trim();
   return (
     <>
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
         <View style={{ gap: 12 }}>
-          <View
-            style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-            <StockText
-              numberOfLines={1}
-              style={{ flexShrink: 1 }}
-              size={codes.length > 1 ? 20 : 18}
-              height={codes.length > 1 ? 24 : 22}
-              weight="bold">
-              {name}
-            </StockText>
-            <StockText color={c['neutral-secondary']}>{symbol}</StockText>
+          <View style={{ gap: 4 }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+              <StockText
+                numberOfLines={1}
+                style={{ flexShrink: 1 }}
+                size={20}
+                height={24}
+                weight="bold">
+                {name}
+              </StockText>
+              <StockText
+                weight="medium"
+                size={16}
+                height={20}
+                color={c['neutral-secondary']}>
+                {symbol}
+              </StockText>
+            </View>
+            <View style={{ height: 16 }}>
+              {detail.error && !detail.data ? (
+                <StockText size={13} height={16} onPress={detail.retry}>
+                  {t('page.stocks.retry')}
+                </StockText>
+              ) : description ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <StockText size={13} height={16} color={c['neutral-foot']}>
+                    {description}
+                  </StockText>
+                </ScrollView>
+              ) : null}
+            </View>
           </View>
           {codes.length > 1 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -90,29 +136,11 @@ export function StockDetailSheet({
             </View>
           )}
         </View>
-        {detail.error && !detail.data && (
-          <StockText onPress={detail.retry}>{t('page.stocks.retry')}</StockText>
-        )}
         {/* Keep loading and measured chart content in the same layout slot. */}
-        <View style={{ height: 248 }}>
-          {line.data ? (
-            <StockChart
-              inspectionKey={symbol + ':' + line.data.range}
-              points={points}
-              live={session === 'regular' && line.data.is_live}
-              range={line.data.range}
-              reference={
-                line.data.prev_close === null
-                  ? undefined
-                  : Number(line.data.prev_close)
-              }
-              domain={
-                line.data.session_open_at != null &&
-                line.data.session_close_at != null
-                  ? [line.data.session_open_at, line.data.session_close_at]
-                  : undefined
-              }
-            />
+        <View style={{ height: 248 }} onLayout={onLayout}>
+          {measurement}
+          {frame ? (
+            <StockChart {...frame} />
           ) : (
             <View
               style={{
@@ -129,18 +157,22 @@ export function StockDetailSheet({
               )}
             </View>
           )}
+          {frame && line.error && (
+            <StockText
+              style={{ position: 'absolute', top: 0, right: 0 }}
+              onPress={line.retry}>
+              {t('page.stocks.retry')}
+            </StockText>
+          )}
         </View>
-        {line.data && line.error && (
-          <StockText onPress={line.retry}>{t('page.stocks.retry')}</StockText>
-        )}
         <View style={{ flexDirection: 'row' }}>
           {periods.map(value => (
             <Pressable
               key={value}
               accessibilityRole="tab"
               accessibilityState={{
-                selected: value === (line.data?.range ?? range),
-                busy: line.pending && value === range,
+                selected: value === displayedRange,
+                busy: (!frame || displayedRange !== range) && value === range,
               }}
               onPress={() => {
                 if (value === range) return;
@@ -154,24 +186,20 @@ export function StockDetailSheet({
                 justifyContent: 'center',
                 borderRadius: 5,
                 backgroundColor:
-                  value === (line.data?.range ?? range)
-                    ? c['neutral-bg-5']
-                    : undefined,
+                  value === displayedRange ? c['neutral-bg-5'] : undefined,
               }}>
               <StockText
                 size={12}
                 height={16}
-                weight={
-                  value === (line.data?.range ?? range) ? 'bold' : 'medium'
-                }>
+                weight={value === displayedRange ? 'bold' : 'medium'}>
                 {value === '1w' ? '7D' : value.toUpperCase()}
               </StockText>
             </Pressable>
           ))}
         </View>
       </View>
-      {pair && (
-        <View style={{ paddingHorizontal: 12, marginTop: 8 }}>
+      <View style={{ minHeight: 104, paddingHorizontal: 12, marginTop: 8 }}>
+        {pair ? (
           <StockPerpsCard
             key={pair.pair_id}
             pair={pair}
@@ -179,8 +207,10 @@ export function StockDetailSheet({
             settled={settled}
             onTrade={onTrade}
           />
-        </View>
-      )}
+        ) : pair === null ? (
+          <StockUnavailablePerpsCard symbol={symbol} />
+        ) : null}
+      </View>
     </>
   );
 }

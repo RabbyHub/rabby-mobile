@@ -1,3 +1,4 @@
+import { create } from 'zustand';
 import type {
   AccountHeaderHandle,
   AccountHeaderSnapshot,
@@ -13,6 +14,15 @@ import type {
  */
 const latestSnapshots = new Map<string, AccountHeaderSnapshot>();
 const headerHandles = new Map<string, AccountHeaderHandle>();
+
+type AccountControls = {
+  accountExpanded: boolean;
+  switchPending: boolean;
+  openAccounts: () => void;
+};
+export const perpsHeaderAccountControls = create<
+  Partial<Record<string, AccountControls>>
+>(() => ({}));
 
 export function reportPerpsHeaderSnapshot(
   routeKey: string,
@@ -40,4 +50,9 @@ export function registerPerpsHeaderHandle(
 export function resetPerpsHeaderSnapshot(routeKey: string) {
   latestSnapshots.delete(routeKey);
   headerHandles.delete(routeKey);
+  perpsHeaderAccountControls.setState(controls => {
+    const next = { ...controls };
+    delete next[routeKey];
+    return next;
+  }, true);
 }

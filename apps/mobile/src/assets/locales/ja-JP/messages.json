@@ -86,6 +86,8 @@
       "noData": "相場データなし",
       "retry": "タップして再試行",
       "availablePerps": "Rabby Perps で取引可能",
+      "perpsUnavailable": "{{symbol}} の無期限先物はまだ利用できません",
+      "perpsLaunchHint": "市場が開設されると、ここで取引できます。",
       "trade": "取引",
       "pre": "プレ市場",
       "regular": "通常取引",

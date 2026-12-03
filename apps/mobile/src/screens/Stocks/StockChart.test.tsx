@@ -92,6 +92,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 import { StockChart } from './StockChart';
+import { useStockChartFrame } from './useStockChartFrame';
 import { StockSheet } from './StockSheet';
 
 const points = [
@@ -99,6 +100,21 @@ const points = [
   { time: 1700000600, price: 110, displayPrice: '110.00', x: 1 },
 ];
 const modal = React.createRef<AppBottomSheetModal>();
+function PreparedChart(props: React.ComponentProps<typeof StockChart>) {
+  const range = props.range ?? '1d';
+  const { frame, measurement, onLayout } = useStockChartFrame(
+    { ...props, range },
+    props.inspectionKey?.split(':')[0] ?? '',
+    range,
+    mockLanguage,
+  );
+  return (
+    <View onLayout={onLayout}>
+      {measurement}
+      {frame && <StockChart {...frame} />}
+    </View>
+  );
+}
 const fixture = (
   key = 'A:1d',
   showChart = true,
@@ -107,7 +123,7 @@ const fixture = (
   <GestureHandlerRootView>
     <StockSheet modal={modal} onDismiss={jest.fn()}>
       {showChart && (
-        <StockChart points={points} live inspectionKey={key} {...props} />
+        <PreparedChart points={points} live inspectionKey={key} {...props} />
       )}
     </StockSheet>
   </GestureHandlerRootView>
@@ -135,12 +151,12 @@ const touch = (x = 10, y = 20) => ({
 });
 // Native recognition/competition needs device coverage. Drive its callbacks
 // here to protect inspection, lifecycle cleanup and tooltip placement.
-const hold = () => act(() => gesture().handlers.onStart!(touch()));
+const hold = (x = 10) => act(() => gesture().handlers.onStart!(touch(x)));
 const move = (x: number, y?: number) =>
   act(() => gesture().handlers.onUpdate!(touch(x, y)));
 const release = () => act(() => gesture().handlers.onFinalize!(touch(), true));
 // Node cannot lay out native glyphs. Supply the platform measurements while
-// keeping AutoFitText and the chart's width/alignment logic real.
+// keeping the chart's width and alignment logic real.
 const measurePrices = (tickWidth = 32, currentWidth = 36) => {
   const labels = screen
     .UNSAFE_getAllByType(Text)
@@ -163,6 +179,7 @@ const setup = (
   props: Partial<React.ComponentProps<typeof StockChart>> = {},
 ) => {
   const rendered = render(fixture('A:1d', true, props));
+  measurePrices();
   const frame = screen
     .UNSAFE_getAllByType(View)
     .find(view => view.props.onLayout)!;
@@ -228,6 +245,29 @@ it('keeps the measured tooltip centered or against the plot edge as its width ch
   });
 });
 
+it('lets a drag reach each of the first three points in a dense year chart', () => {
+  const firstPrices = ['315.12', '316.02', '320.62'];
+  const year = Array.from({ length: 251 }, (_, i) => {
+    const displayPrice = firstPrices[i] ?? '310.00';
+    return {
+      time: 1764599400 + i * 86400,
+      price: Number(displayPrice),
+      displayPrice,
+      x: i / 250,
+    };
+  });
+  setup({ points: year, range: '1y', live: false });
+  hold(5);
+  const tooltip = within(screen.getByTestId('stock-chart-tooltip'));
+  expect(tooltip.getByText('$315.12')).toBeTruthy();
+  move(6.5);
+  expect(tooltip.getByText('$316.02')).toBeTruthy();
+  move(7.25);
+  expect(tooltip.getByText('$320.62')).toBeTruthy();
+  move(-3);
+  expect(tooltip.getByText('$315.12')).toBeTruthy();
+});
+
 it.each(['en-US', 'zh-CN'])(
   'uses 00–23 hours in inspection for %s',
   language => {
@@ -254,16 +294,33 @@ it.each(['en-US', 'zh-CN'])(
   },
 );
 
+it('shows the year for previous-year 1Y ticks and inspected points only', () => {
+  jest.setSystemTime(new Date(2026, 0, 2));
+  const dates = [new Date(2025, 11, 30, 10), new Date(2026, 0, 2, 10)];
+  setup({
+    range: '1y',
+    points: points.map((p, i) => ({ ...p, time: dates[i].getTime() / 1000 })),
+  });
+  expect(screen.getAllByText('12/30/2025').length).toBeGreaterThan(0);
+  expect(screen.getByText('01/02')).toBeTruthy();
+  hold();
+  const tooltip = within(screen.getByTestId('stock-chart-tooltip'));
+  expect(tooltip.getByText(/12\/30\/2025.*10:00/)).toBeTruthy();
+  move(290);
+  expect(tooltip.getByText(/01\/02.*10:00/)).toBeTruthy();
+  expect(tooltip.queryByText(/2026/)).toBeNull();
+});
+
 it('keeps a live price separate from inspection and resets the scale for another stock', () => {
   const { rerender } = setup();
   expect(
     screen.getByTestId('stock-chart-current-price-text').props.children,
   ).toBe('110.00');
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '95.00',
+    '100.00',
   );
   expect(screen.getByTestId('stock-chart-price-tick-4').props.children).toBe(
-    '115.00',
+    '110.00',
   );
   hold();
   expect(
@@ -277,11 +334,12 @@ it('keeps a live price separate from inspection and resets the scale for another
     { ...points[1], price: 111, displayPrice: '111.00' },
   ];
   rerender(fixture('A:1d', true, { points: updated }));
+  measurePrices();
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '95.00',
+    '100.00',
   );
   expect(screen.getByTestId('stock-chart-price-tick-4').props.children).toBe(
-    '115.00',
+    '110.00',
   );
   expect(
     screen.getByTestId('stock-chart-current-price-text').props.children,
@@ -296,12 +354,13 @@ it('keeps a live price separate from inspection and resets the scale for another
       live: false,
     }),
   );
+  measurePrices();
   expect(screen.queryByTestId('stock-chart-tooltip')).toBeNull();
   expect(screen.queryByTestId('stock-chart-current-price')).toBeNull();
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '9.50',
+    '10.00',
   );
-  expect(screen.queryByText('115.00')).toBeNull();
+  expect(screen.queryByText('110.00')).toBeNull();
 });
 
 it('sizes the axis from native text and aligns tick starts with the live price background', () => {
@@ -317,12 +376,47 @@ it('sizes the axis from native text and aligns tick starts with the live price b
       textAlign: 'left',
     });
   }
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props
+      .adjustsFontSizeToFit,
+  ).toBeFalsy();
   expect(screen.getByTestId('stock-chart-current-price')).toHaveStyle({
     left: 0,
     paddingHorizontal: 4,
   });
   measurePrices(30, 34);
   expect(drawing().props.width).toBe(251);
+});
+
+it('keeps the complete displayed period until the latest requested axes have measurements', () => {
+  const { rerender } = setup();
+  const oldWidth = drawing().props.width;
+  const show = (range: '1m' | '1y', price: number) =>
+    rerender(
+      fixture('A:' + range, true, {
+        range,
+        points: [{ ...points[0], price, displayPrice: price.toFixed(2) }],
+      }),
+    );
+  show('1m', 200);
+  show('1y', 300);
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props.children,
+  ).toBe('110.00');
+  expect(drawing().props.width).toBe(oldWidth);
+  measurePrices(45, 50);
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props.children,
+  ).toBe('300.00');
+  expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
+    '300.00',
+  );
+  expect(drawing().props.width).toBe(238);
+  rerender(fixture());
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props.children,
+  ).toBe('110.00');
+  expect(drawing().props.width).toBe(oldWidth);
 });
 
 it('caps long prices to the content width and remeasures a new stock or locale', () => {
@@ -371,7 +465,10 @@ it.each(['cancel', 'selection', 'unmount', 'close'] as const)(
     hold();
     expect(scrollEnabled()).toBe(false);
     if (end === 'cancel') release();
-    if (end === 'selection') rerender(fixture('B:1w'));
+    if (end === 'selection') {
+      rerender(fixture('B:1w'));
+      measurePrices();
+    }
     if (end === 'unmount') rerender(fixture('A:1d', false));
     if (end === 'close')
       fireEvent(screen.getByTestId('sheet'), 'animate', 0, -1);

@@ -6,6 +6,8 @@ import { StockDetailSheet } from './StockDetailSheet';
 import { createQuoteBook } from './useStockMarketData';
 import type { StockSelection } from './useStockDetail';
 
+let mockDescription: string | undefined;
+let mockPerps: null | undefined;
 let mockHasLine = false;
 let mockLineError = false;
 
@@ -13,15 +15,29 @@ jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({ colors2024: {} }),
 }));
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { language: 'en-US' },
+  }),
 }));
 jest.mock('@/utils/touch', () => ({ touchedFeedback: jest.fn() }));
 jest.mock('./visual', () => ({ StockText: require('react-native').Text }));
+jest.mock('@/components/Typography', () => ({
+  Text: require('react-native').Text,
+}));
+jest.mock(
+  '@/assets2024/icons/stocks/perps-unavailable.svg',
+  () => require('react-native').View,
+);
 jest.mock('./StockChart', () => ({ StockChart: () => null }));
+jest.mock('@/components/AssetAvatar', () => ({
+  DefaultToken: require('react-native').View,
+}));
+jest.mock('react-native-linear-gradient', () => require('react-native').View);
 jest.mock('./StockPerpsCard', () => ({ StockPerpsCard: () => null }));
 jest.mock('./useStockDetail', () => ({
   useStockDetail: () => ({
-    detail: {},
+    detail: { data: { description: mockDescription } },
     line: {
       pending: !mockHasLine,
       error: mockLineError,
@@ -31,13 +47,15 @@ jest.mock('./useStockDetail', () => ({
     points: [],
     codes: [],
     name: 'NVIDIA',
-    pair: null,
+    pair: mockPerps,
   }),
 }));
 
 beforeEach(() => {
   mockHasLine = false;
   mockLineError = false;
+  mockDescription = undefined;
+  mockPerps = undefined;
 });
 
 it('retains the chart layout slot across loading, data and retry states', () => {
@@ -91,4 +109,31 @@ it('haptics only when requesting a different range, including while loading', ()
   );
   fireEvent.press(screen.getByText('7D'));
   expect(touchedFeedback).toHaveBeenCalledTimes(1);
+});
+
+it('shows localized company copy and the static card only after contract availability is known', () => {
+  const props = {
+    selection: { symbol: 'GOOG', range: '1d' } as StockSelection,
+    select: jest.fn(),
+    book: createQuoteBook(),
+    active: true,
+    session: 'regular' as const,
+    onTrade: jest.fn(),
+    settled: true,
+  };
+  const { rerender } = render(<StockDetailSheet {...props} />);
+  const cardSlot = () =>
+    screen
+      .UNSAFE_getAllByType(View)
+      .find(view => StyleSheet.flatten(view.props.style)?.minHeight === 104);
+  const pendingCard = cardSlot();
+  expect(pendingCard).toBeDefined();
+  expect(screen.queryByText('page.stocks.perpsUnavailable')).toBeNull();
+  mockDescription = '  Company profile  ';
+  mockPerps = null;
+  rerender(<StockDetailSheet {...props} />);
+  expect(screen.getByText('Company profile')).toBeTruthy();
+  expect(screen.getByText('page.stocks.perpsUnavailable')).toBeTruthy();
+  expect(cardSlot()).toBe(pendingCard);
+  expect(screen.queryByRole('button')).toBeNull();
 });

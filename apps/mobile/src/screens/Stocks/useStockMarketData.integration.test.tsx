@@ -16,12 +16,20 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('loads the selected share class and range and removes the primary contract on GOOG', async () => {
+it('keeps the selected share class chart and prefers its own contract over the primary one', async () => {
+  let siblingPair: Stock['perps'] = null;
   const company: Stock = {
     symbol: 'GOOGL',
     name: 'Alphabet',
+    display_name: 'Alphabet Class A',
     class_name: 'Class A',
-    siblings: [{ symbol: 'GOOG', class_name: 'Class C' }],
+    siblings: [
+      {
+        symbol: 'GOOG',
+        class_name: 'Class C',
+        display_name: 'Alphabet Class C',
+      },
+    ],
     tags: [],
     perps: { pair_id: 'xyz:GOOGL', pair_name: 'GOOGL', max_leverage: 20 },
     price: '274.83',
@@ -41,16 +49,26 @@ it('loads the selected share class and range and removes the primary contract on
     },
   };
   const book = createQuoteBook();
+  let resolveSibling!: () => void;
+  const siblingReady = new Promise<void>(resolve => {
+    resolveSibling = resolve;
+  });
   const http = jest
     .mocked(openapi.request.get)
     .mockImplementation(async (path, config) => {
-      const { symbol, range } = config?.params;
+      const { symbol, range, lang } = config?.params;
+      if (path.endsWith('/detail') && symbol === 'GOOG') await siblingReady;
       return {
         data: path.endsWith('/detail')
           ? {
               ...company,
               symbol,
-              perps: symbol === 'GOOG' ? null : company.perps,
+              display_name:
+                symbol === 'GOOG'
+                  ? 'Alphabet Inc. Class C'
+                  : company.display_name,
+              description: lang === 'zh-CN' ? '公司简介' : 'Company profile',
+              perps: symbol === 'GOOG' ? siblingPair : company.perps,
               server_time: 10,
             }
           : {
@@ -63,13 +81,34 @@ it('loads the selected share class and range and removes the primary contract on
       };
     });
   const { result, rerender, unmount } = renderHook(
-    ({ symbol, range }: { symbol: string; range: Range }) =>
-      useStockDetail({ company, symbol, range }, book, true, 'closed'),
-    { initialProps: { symbol: 'GOOGL', range: '1d' as Range } },
+    ({ symbol, range, lang }: { symbol: string; range: Range; lang: string }) =>
+      useStockDetail(
+        { company, symbol, range },
+        book,
+        true,
+        'closed',
+        'closed',
+        lang,
+      ),
+    {
+      initialProps: { symbol: 'GOOGL', range: '1d' as Range, lang: 'en-US' },
+    },
   );
   await act(async () => {});
   expect(result.current.pair?.pair_id).toBe('xyz:GOOGL');
-  await act(async () => rerender({ symbol: 'GOOG', range: '1w' }));
+  expect(result.current.name).toBe('Alphabet Class A');
+  expect(result.current.detail.data?.description).toBe('Company profile');
+  await act(async () =>
+    rerender({ symbol: 'GOOGL', range: '1d', lang: 'zh-CN' }),
+  );
+  expect(result.current.detail.data?.description).toBe('公司简介');
+  await act(async () =>
+    rerender({ symbol: 'GOOG', range: '1w', lang: 'zh-CN' }),
+  );
+  expect(result.current.pair).toBeUndefined();
+  expect(result.current.name).toBe('Alphabet Class C');
+  expect(result.current.detail.data).toBeUndefined();
+  await act(async () => resolveSibling());
   expect(http).toHaveBeenCalledWith('/v1/stock/kline', {
     params: { symbol: 'GOOG', range: '1w' },
     timeout: 10000,
@@ -78,9 +117,38 @@ it('loads the selected share class and range and removes the primary contract on
     'GOOGL',
     'GOOG',
   ]);
-  expect(result.current.pair).toBeNull();
+  expect(result.current.name).toBe('Alphabet Inc. Class C');
+  expect(result.current.pair).toEqual(company.perps);
   expect(result.current.points[0].displayPrice).toBe('272.28');
+  siblingPair = {
+    pair_id: 'xyz:GOOG',
+    pair_name: 'GOOG/USDC',
+    max_leverage: 10,
+  };
+  await act(async () =>
+    rerender({ symbol: 'GOOG', range: '1w', lang: 'de-DE' }),
+  );
+  expect(result.current.pair).toEqual(siblingPair);
   unmount();
+  const readsBeforeReopen = http.mock.calls.filter(([path]) =>
+    path.endsWith('/detail'),
+  ).length;
+  const reopened = renderHook(() =>
+    useStockDetail(
+      { company, symbol: 'GOOG', range: '1w' },
+      book,
+      true,
+      'closed',
+      'closed',
+      'de-DE',
+    ),
+  );
+  expect(reopened.result.current.pair).toEqual(siblingPair);
+  await act(async () => {});
+  expect(
+    http.mock.calls.filter(([path]) => path.endsWith('/detail')),
+  ).toHaveLength(readsBeforeReopen);
+  reopened.unmount();
 });
 
 it('discards late responses after a symbol/range switch and suspends polling while inactive', async () => {

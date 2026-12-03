@@ -220,6 +220,8 @@
       "noData": "Sin datos de mercado",
       "retry": "Toca para reintentar",
       "availablePerps": "Disponible en Rabby Perps",
+      "perpsUnavailable": "Los perpetuos de {{symbol}} aún no están disponibles",
+      "perpsLaunchHint": "Podrás operar aquí cuando se abra el mercado.",
       "trade": "Operar",
       "pre": "Preapertura",
       "regular": "Regular",

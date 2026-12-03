@@ -63,6 +63,28 @@ const setup = (listSession: Session, item = stock, session = listSession) => {
   return { book, props, ...render(<StockRow {...props} />, { wrapper }) };
 };
 
+it('keeps the primary ticker intact and the session icon visible for an empty extended quote', () => {
+  const item: Stock = {
+    ...stock,
+    symbol: 'GOOGL',
+    siblings: [{ symbol: 'GOOG', class_name: 'Class C' }],
+    ext: null,
+  };
+  const { book } = setup('pre', item);
+  expect(screen.getByText('GOOGL')).toBeTruthy();
+  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
+  act(() =>
+    publishQuotes(book, {
+      server_time: asOf + 1,
+      session: 'post',
+      quotes: { GOOGL: item },
+    }),
+  );
+  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
+});
+
 it.each(['list', 'quotes'] as const)(
   'uses the %s outer session and hides stale extended values without losing main data',
   source => {
@@ -80,7 +102,7 @@ it.each(['list', 'quotes'] as const)(
         }),
       );
     expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
-    expect(screen.getByText('--')).toHaveStyle({
+    expect(screen.getByText('--%')).toHaveStyle({
       color: getTheme2024().colors2024['neutral-secondary'],
     });
     expect(screen.queryByText('+0.75%')).toBeNull();
@@ -109,20 +131,21 @@ it('updates on an outer-session-only transition, recovers on a matching trade an
   expect(screen.getByText('+0.75%')).toBeTruthy();
   feed(asOf + 1, 'pre');
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
-  expect(screen.getByText('--')).toBeTruthy();
+  expect(screen.getByText('--%')).toBeTruthy();
   feed(asOf + 2, 'pre', { ...stock, ext: { ...ext, session: 'pre' } });
   expect(screen.getByText('+0.75%')).toBeTruthy();
-  expect(screen.queryByText('--')).toBeNull();
+  expect(screen.queryByText('--%')).toBeNull();
   rerender(<StockRow {...props} asOf={asOf + 3} listSession="post" />);
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
-  expect(screen.getByText('--')).toBeTruthy();
+  expect(screen.getByText('--%')).toBeTruthy();
 });
 
 it.each([
+  ['pre', 'pre', null, '--%'],
   ['pre', 'pre', 0, '0.00%'],
   ['post', 'post', -0.01, '-1.00%'],
   ['overnight', 'overnight', 0.007456, '+0.75%'],
-  ['closed', 'post', 0.007456, '--'],
+  ['closed', 'post', 0.007456, '--%'],
 ] as const)(
   'renders %s with a %s trade correctly',
   (session, trade, pct, text) => {
@@ -138,14 +161,13 @@ it.each([
 it.each([
   ['regular', 'pre', ext],
   ['pre', 'regular', ext],
-  ['pre', 'pre', null],
 ] as const)(
   'hides extended data for page=%s and quote=%s',
   (session, listSession, extended) => {
     setup(listSession, { ...stock, ext: extended }, session);
     expect(screen.UNSAFE_queryByType(SessionIcon)).toBeNull();
     expect(screen.queryByText('+0.75%')).toBeNull();
-    expect(screen.queryByText('--')).toBeNull();
+    expect(screen.queryByText('--%')).toBeNull();
     expect(screen.getByText('+4.47%')).toBeTruthy();
   },
 );

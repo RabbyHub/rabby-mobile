@@ -154,6 +154,8 @@
       "noData": "Chưa có dữ liệu thị trường",
       "retry": "Nhấn để thử lại",
       "availablePerps": "Có trên Rabby Perps",
+      "perpsUnavailable": "Hợp đồng vĩnh cửu {{symbol}} hiện chưa khả dụng",
+      "perpsLaunchHint": "Bạn có thể giao dịch tại đây khi thị trường ra mắt.",
       "trade": "Giao dịch",
       "pre": "Trước giờ",
       "regular": "Chính thức",

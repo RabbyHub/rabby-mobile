@@ -100,13 +100,14 @@ it('shows the actual extended-hours source and removes missing quotes without ch
 
   act(() => publish(null));
   expect(screen.queryByText('+3.00%')).toBeNull();
-  expect(screen.UNSAFE_queryByType(SessionIcon)).toBeNull();
+  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('overnight');
   expect(screen.getByText('150.60')).toBeTruthy();
   expect(paths()).toEqual(historicalPaths);
   page.unmount();
 });
 
-it('ends the holiday inspection label exactly when the holiday-night session begins', async () => {
+it('inspects the transition from a holiday to overnight trading without repeating the holiday title', async () => {
   jest.useFakeTimers();
   const now = seconds('2026-11-26T12:00:00Z');
   const end = seconds('2026-11-27T01:00:00Z');
@@ -147,7 +148,7 @@ it('ends the holiday inspection label exactly when the holiday-night session beg
     await act(async () => {});
     const bar = screen
       .UNSAFE_getAllByType(View)
-      .find(view => view.props.onLayout)!;
+      .find(view => view.props.onLayout && view.props.style?.height === 4)!;
     fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 240 } } });
     const gesture = screen.UNSAFE_getByType(GestureDetector).props
       .gesture as ReturnType<typeof Gesture.Pan>;
@@ -181,10 +182,21 @@ it('ends the holiday inspection label exactly when the holiday-night session beg
         ),
       );
     };
+    const segments = days.flatMap(day => day.segments);
+    expect(segments).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ session: 'closed', end }),
+        expect.objectContaining({ session: 'overnight', start: end }),
+      ]),
+    );
+    const openingTimeLabels = screen.queryAllByText('01:00').length;
     expect(screen.getAllByText('Thanksgiving')).toHaveLength(1);
     inspect(end - 1);
-    expect(screen.getAllByText('Thanksgiving')).toHaveLength(2);
+    expect(screen.getByText('00:59')).toBeTruthy();
+    expect(screen.getAllByText('Thanksgiving')).toHaveLength(1);
     inspect(end);
+    expect(screen.queryByText('00:59')).toBeNull();
+    expect(screen.getAllByText('01:00')).toHaveLength(openingTimeLabels + 1);
     expect(screen.getAllByText('Thanksgiving')).toHaveLength(1);
     act(() => fireGestureHandler(gesture));
   } finally {

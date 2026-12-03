@@ -23,28 +23,48 @@ import Svg, {
 } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
-import { AutoFitText, type AutoFitTextMeasure } from '@/components/AutoFitText';
-import { RoundedFontStyles } from '@/core/utils/fonts';
+import { Text } from '@/components/Typography';
+import {
+  priceTextStyles,
+  type StockChartData,
+  type StockPriceAxis,
+} from './useStockChartFrame';
 import { ThemeColors2024 } from '@/constant/theme';
 import { StockText, changeColor } from './visual';
-import type { PricePoint } from './chartData';
-import type { Range } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
-import { stockPriceScale, type StockPriceScale } from './stockPriceScale';
+import { DETAIL_PLOT_HEIGHT, DETAIL_PLOT_INSET } from './stockPriceScale';
 
-type Props = {
-  points: PricePoint[];
-  reference?: number;
+type Props = StockChartData & {
   mini?: boolean;
-  live: boolean;
-  range?: Range;
-  domain?: [number, number];
-  inspectionKey?: string;
+  axis?: StockPriceAxis;
+  containerWidth?: number;
 };
+const FIRST_POINT_HIT_WIDTH = 6;
+const EDGE_TRANSITION_END = FIRST_POINT_HIT_WIDTH * 3;
+
+function inspectionX(x: number, coords: { x: number }[]) {
+  if (
+    coords.length < 2 ||
+    x >= EDGE_TRANSITION_END ||
+    coords[coords.length - 1].x < EDGE_TRANSITION_END
+  )
+    return x;
+
+  const midpoint = (coords[0].x + coords[1].x) / 2;
+  if (midpoint >= FIRST_POINT_HIT_WIDTH) return x;
+  if (x <= FIRST_POINT_HIT_WIDTH) return coords[0].x;
+  // Give the first point room while keeping every subsequent point reachable.
+  const progress =
+    (x - FIRST_POINT_HIT_WIDTH) / (EDGE_TRANSITION_END - FIRST_POINT_HIT_WIDTH);
+  return midpoint + progress * (EDGE_TRANSITION_END - midpoint);
+}
+
 export const StockChart = memo(function StockChart({
   points,
   reference,
   mini = false,
+  axis,
+  containerWidth: measured = 0,
   live,
   range = '1d',
   domain,
@@ -52,79 +72,22 @@ export const StockChart = memo(function StockChart({
 }: Props) {
   const { colors2024: c } = useTheme2024();
   const { t, i18n } = useTranslation();
-  const [measured, setWidth] = useState(0);
   const { enabled, setInspecting, inspectionGestureRef } = useContext(
     StockChartInteractionContext,
   );
-  const scaleKey = inspectionKey ?? range;
-  const [retainedScale, setRetainedScale] = useState<{
-    key: string;
-    scale: StockPriceScale | null;
-  }>({ key: scaleKey, scale: null });
-  const scale = useMemo(
-    () =>
-      mini
-        ? null
-        : stockPriceScale(
-            points,
-            retainedScale.key === scaleKey ? retainedScale.scale : null,
-          ),
-    [mini, points, retainedScale, scaleKey],
-  );
-  // Adjust this component's state before committing a changed range. Effects
-  // would briefly draw the new stock against the old stock's price axis.
-  if (retainedScale.key !== scaleKey || retainedScale.scale !== scale) {
-    setRetainedScale({ key: scaleKey, scale });
-  }
-  const priceFormatter = useMemo(
-    () =>
-      mini
-        ? undefined
-        : new Intl.NumberFormat(i18n.language, {
-            minimumFractionDigits: scale?.fractionDigits ?? 2,
-            maximumFractionDigits: scale?.fractionDigits ?? 2,
-          }),
-    [i18n.language, scale?.fractionDigits, mini],
-  );
-  const priceLabels = useMemo(
-    () => scale?.ticks.map(price => priceFormatter!.format(price)) ?? [],
-    [scale, priceFormatter],
-  );
+  const scale = axis?.scale;
+  const priceLabels = axis?.labels ?? [];
   const last = points[points.length - 1];
   const currentPrice = !mini && live && scale ? last?.displayPrice : undefined;
-  const axisKey = scaleKey + ':' + i18n.language;
-  const [axisMeasurement, setAxisMeasurement] = useState({ key: '', width: 0 });
-  const measureAxis = useCallback(
-    (textWidth: number) => {
-      const nextWidth = Math.ceil(textWidth);
-      // Keep quotes from repeatedly stretching/shrinking the plot. A new
-      // stock, period or locale starts again with its own natural text widths.
-      setAxisMeasurement(previous =>
-        previous.key === axisKey && previous.width >= nextWidth
-          ? previous
-          : { key: axisKey, width: nextWidth },
-      );
-    },
-    [axisKey],
-  );
-  const measureTick = useCallback(
-    ({ singleLineWidth }: AutoFitTextMeasure) => measureAxis(singleLineWidth),
-    [measureAxis],
-  );
-  const measureCurrentPrice = useCallback(
-    ({ singleLineWidth }: AutoFitTextMeasure) =>
-      measureAxis(singleLineWidth + 8),
-    [measureAxis],
-  );
-  // Measure unshrunk native text; fitted text must not feed back into sizing.
-  const axisWidth = scale
-    ? Math.min(
-        measured * 0.4,
-        axisMeasurement.key === axisKey ? axisMeasurement.width : 0,
-      )
-    : 0;
+  const currentTextWidth = axis?.currentTextWidth ?? 0;
+  const axisWidth = Math.min(measured * 0.4, axis?.width ?? 0);
   const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 4 : 0));
-  const height = mini ? 36 : 224;
+  const height = mini ? 36 : DETAIL_PLOT_HEIGHT;
+  const priceTextSpace = Math.max(0, axisWidth - 8);
+  const priceTextScale =
+    currentTextWidth > priceTextSpace && currentTextWidth > 0
+      ? priceTextSpace / currentTextWidth
+      : 1;
   const [cursor, setCursor] = useState<number | null>(null);
   const [tooltipWidth, setTooltipWidth] = useState(0);
   const inspecting = useRef(false);
@@ -154,7 +117,7 @@ export const StockChart = memo(function StockChart({
     if (mini && reference != null) prices.push(reference);
     const lo = scale?.min ?? Math.min(...prices),
       hi = scale?.max ?? Math.max(...prices);
-    const pad = mini ? 2 : 10;
+    const pad = mini ? 2 : DETAIL_PLOT_INSET;
     const y = (p: number) =>
       hi === lo
         ? height / 2
@@ -205,9 +168,9 @@ export const StockChart = memo(function StockChart({
         inspecting.current = true;
         setInspecting(true);
       }
-      if (inspecting.current) setCursor(nearest(x));
+      if (inspecting.current) setCursor(nearest(inspectionX(x, coords)));
     },
-    [inspectionKey, nearest, setInspecting],
+    [inspectionKey, nearest, coords, setInspecting],
   );
   const inspectionGesture = useMemo(() => {
     if (mini) return null;
@@ -237,31 +200,38 @@ export const StockChart = memo(function StockChart({
       fillTo +
       ' Z'
     : '';
-  const formatter = useMemo(
-    () =>
-      mini
-        ? undefined
-        : new Intl.DateTimeFormat(
-            i18n.language,
-            range === '1d'
-              ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
-              : { month: '2-digit', day: '2-digit' },
-          ),
-    [i18n.language, range, mini],
-  );
-  const inspectionFormatter = useMemo(
-    () =>
-      mini
-        ? undefined
-        : new Intl.DateTimeFormat(i18n.language, {
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23',
-          }),
-    [i18n.language, mini],
-  );
+  const formatters = useMemo(() => {
+    if (mini) return;
+    const date = { month: '2-digit', day: '2-digit' } as const;
+    const time = {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    } as const;
+    const format = (options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(i18n.language, options);
+    return {
+      axis: format(range === '1d' ? time : date),
+      hover: format({ ...date, ...time }),
+      yearAxis:
+        range === '1y' ? format({ ...date, year: 'numeric' }) : undefined,
+      yearHover:
+        range === '1y'
+          ? format({ ...date, ...time, year: 'numeric' })
+          : undefined,
+    };
+  }, [i18n.language, range, mini]);
+  const currentYear = range === '1y' ? new Date().getFullYear() : undefined;
+  function formatTime(seconds: number, hover: boolean) {
+    if (!formatters) return;
+    const date = new Date(seconds * 1000);
+    const includeYear =
+      currentYear !== undefined && date.getFullYear() !== currentYear;
+    const formatter = hover
+      ? (includeYear && formatters.yearHover) || formatters.hover
+      : (includeYear && formatters.yearAxis) || formatters.axis;
+    return formatter.format(date);
+  }
   const labels = mini
     ? []
     : domain
@@ -312,7 +282,7 @@ export const StockChart = memo(function StockChart({
                   ['above', up],
                   ['below', down],
                 ].map(([id, stroke]) => (
-                  <G key={id} clipPath={'url(#' + id + ')'}>
+                  <G key={id} clipPath={'url(#' + id + ')'} clipRule="nonzero">
                     <Path
                       d={area}
                       fill={stroke}
@@ -364,14 +334,14 @@ export const StockChart = memo(function StockChart({
             )}
           </Svg>
         </View>
-      ) : (
+      ) : !first ? (
         <StockText color={c['neutral-secondary']}>
           {mini ? '—' : t('page.stocks.noData')}
         </StockText>
-      )}
+      ) : null}
       {scale && width > 0 && (
         <View
-          key={axisKey}
+          key={inspectionKey}
           testID="stock-chart-price-axis"
           pointerEvents="none"
           style={{
@@ -383,13 +353,11 @@ export const StockChart = memo(function StockChart({
             opacity: axisWidth ? 1 : 0,
           }}>
           {priceLabels.map((label, i) => (
-            <AutoFitText
+            <Text
               key={i}
               testID={'stock-chart-price-tick-' + i}
-              text={label}
               numberOfLines={1}
               adjustsFontSizeToFit
-              onMeasureTextWidth={measureTick}
               style={[
                 styles.priceTick,
                 {
@@ -402,8 +370,9 @@ export const StockChart = memo(function StockChart({
                       ? 0
                       : 1,
                 },
-              ]}
-            />
+              ]}>
+              {label}
+            </Text>
           ))}
           {currentPrice && lastCoord && (
             <View
@@ -418,17 +387,23 @@ export const StockChart = memo(function StockChart({
                 borderRadius: 4,
                 backgroundColor: color,
               }}>
-              <AutoFitText
-                testID="stock-chart-current-price-text"
-                text={currentPrice}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                onMeasureTextWidth={measureCurrentPrice}
-                style={[
-                  styles.currentPrice,
-                  { color: c['neutral-InvertHighlight'] },
-                ]}
-              />
+              <View
+                style={{
+                  width: Math.max(priceTextSpace, Math.ceil(currentTextWidth)),
+                  height: 16,
+                  transformOrigin: 'left center',
+                  transform: [{ scale: priceTextScale }],
+                }}>
+                <Text
+                  testID="stock-chart-current-price-text"
+                  numberOfLines={1}
+                  style={[
+                    styles.currentPrice,
+                    { color: c['neutral-InvertHighlight'] },
+                  ]}>
+                  {currentPrice}
+                </Text>
+              </View>
             </View>
           )}
         </View>
@@ -461,7 +436,7 @@ export const StockChart = memo(function StockChart({
             size={12}
             height={16}
             color={ThemeColors2024.light['neutral-info']}>
-            {inspectionFormatter?.format(active.time * 1000)}
+            {formatTime(active.tradeTime ?? active.time, true)}
           </StockText>
           <StockText
             size={12}
@@ -475,15 +450,13 @@ export const StockChart = memo(function StockChart({
     </View>
   );
   return (
-    <View
-      style={mini ? { width: 60, height: 36 } : undefined}
-      onLayout={mini ? undefined : e => setWidth(e.nativeEvent.layout.width)}>
+    <View style={mini ? { width: 60, height: 36 } : undefined}>
       {inspectionGesture ? (
         <GestureDetector gesture={inspectionGesture}>{plot}</GestureDetector>
       ) : (
         plot
       )}
-      {!mini && (
+      {!mini && measured > 0 && (
         <View
           style={{
             flexDirection: 'row',
@@ -499,7 +472,7 @@ export const StockChart = memo(function StockChart({
               height={16}
               numberOfLines={1}
               color={c['neutral-secondary']}>
-              {formatter?.format(v * 1000)}
+              {formatTime(v, false)}
             </StockText>
           ))}
         </View>
@@ -510,18 +483,14 @@ export const StockChart = memo(function StockChart({
 
 const styles = StyleSheet.create({
   priceTick: {
-    ...RoundedFontStyles.regular,
-    fontSize: 11,
-    lineHeight: 16,
+    ...priceTextStyles.tick,
     position: 'absolute',
     right: 0,
     left: 0,
     textAlign: 'left',
   },
   currentPrice: {
-    ...RoundedFontStyles.medium,
-    fontSize: 12,
-    lineHeight: 16,
+    ...priceTextStyles.current,
     textAlign: 'left',
   },
 });

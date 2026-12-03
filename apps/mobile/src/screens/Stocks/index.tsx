@@ -5,10 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { stockApi } from '@/core/apis/stocks';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { navigateToProMarket } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { navigateToSimpleMarketDetail } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
 import { useStockListResource } from './useStockListResource';
+import { getStockDetailResource } from './stockDetailResource';
+import { getStockKlineResource } from './stockKlineResource';
 import { useStockSessionsPrefetch } from './useStockSessionsResource';
+import { withStockHours } from '@/devtools/stockHoursScenarios/boundary';
+import type { StockHoursProps } from '@/devtools/stockHoursScenarios/contracts';
 import { StockList } from './StockList';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { StockDetailSheet } from './StockDetailSheet';
@@ -51,15 +55,26 @@ function QuoteFeed({
   }, [quotes.data, book, session, onTransition]);
   return null;
 }
-export default function StocksScreen() {
+function StocksScreen({
+  observation,
+  controls,
+  sheetControls,
+}: StockHoursProps) {
   const navigation = useRabbyAppNavigation(),
     focused = useIsFocused(),
     active = useActiveStockScreen(focused);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [book] = useState(createQuoteBook);
   const market = useStockResource('market', active, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
   );
+  const observing = !!observation;
+  const previouslyObserving = useRef(observing);
+  const { retry: refreshMarket } = market;
+  useEffect(() => {
+    if (previouslyObserving.current && !observing) refreshMarket();
+    previouslyObserving.current = observing;
+  }, [observing, refreshMarket]);
   const list = useStockListResource(active);
   const sessionStart = market.data?.session_start_at;
   const listTime = list.data?.server_time;
@@ -80,24 +95,26 @@ export default function StocksScreen() {
   const [leaving, setLeaving] = useState(false);
   const [sheetReady, setSheetReady] = useState(false);
   useStockSessionsPrefetch(
-    active && !!list.data && !!market.data && !selection && !hours,
+    active &&
+      !observing &&
+      !!list.data &&
+      !!market.data &&
+      !selection &&
+      !hours,
     sessionStart,
   );
-  const cancelIntent = useRef<(() => void) | null>(null);
   const tradeGeneration = useRef(0);
   const canNavigate = useRef(active);
   canNavigate.current = active;
   useEffect(
     () => () => {
       canNavigate.current = false;
-      cancelIntent.current?.();
     },
     [],
   );
   useEffect(() => {
     if (!active) {
       tradeGeneration.current += 1;
-      cancelIntent.current?.();
     }
   }, [active]);
   const pendingTrade = useRef<{
@@ -107,16 +124,21 @@ export default function StocksScreen() {
   } | null>(null);
   const modal = useRef<AppBottomSheetModal>(null);
   const session = market.data?.session ?? list.data?.session;
-  const open = useCallback((company: Stock) => {
-    select({ company, symbol: company.symbol, range: '1d' });
-  }, []);
-  const trade = useCallback((id: string, cancel: () => void) => {
-    if (pendingTrade.current || !canNavigate.current) {
-      cancel();
-      return;
-    }
-    cancelIntent.current?.();
-    cancelIntent.current = cancel;
+  const sessionKey = `${session ?? 'closed'}:${sessionStart ?? 0}`;
+  const open = useCallback(
+    (company: Stock) => {
+      void getStockDetailResource().load(
+        company.symbol,
+        sessionKey,
+        i18n.language,
+      );
+      void getStockKlineResource().load(company.symbol, '1d', sessionKey);
+      select({ company, symbol: company.symbol, range: '1d' });
+    },
+    [i18n, sessionKey],
+  );
+  const trade = useCallback((id: string) => {
+    if (pendingTrade.current || !canNavigate.current) return;
     const ready = prepareTransactionNavigatorForPerpsNavigation().then(
       () => true,
       () => false,
@@ -134,7 +156,7 @@ export default function StocksScreen() {
       return;
     }
     setLeaving(true);
-    void navigateToProMarket({
+    void navigateToSimpleMarketDetail({
       navigation,
       canonicalMarket: request.id,
       prepareNavigator: async () => {
@@ -148,7 +170,6 @@ export default function StocksScreen() {
       },
     }).then(result => {
       if (result === false) {
-        cancelIntent.current?.();
         setLeaving(false);
       }
     });
@@ -159,7 +180,10 @@ export default function StocksScreen() {
     if (!focused) setLeaving(false);
   }, [focused]);
   return (
-    <StockScreenLayout session={session} onHours={() => setHours(true)}>
+    <StockScreenLayout
+      session={observation?.market.session ?? session}
+      onHours={() => setHours(true)}>
+      {controls}
       <QuoteFeed
         book={book}
         active={active && !!list.data}
@@ -170,7 +194,8 @@ export default function StocksScreen() {
         <StockList
           data={list.data}
           session={session}
-          active={active && !selection && !hours}
+          active={active}
+          sheetOpen={!!selection || hours}
           book={book}
           onOpen={open}
         />
@@ -188,6 +213,13 @@ export default function StocksScreen() {
       {focused && !leaving && (selection || hours) && (
         <StockSheet
           modal={modal}
+          detailKind={
+            selection
+              ? selection.company.siblings.length
+                ? 'multi'
+                : 'single'
+              : undefined
+          }
           onDismiss={dismissed}
           onReadyChange={setSheetReady}>
           {selection ? (
@@ -197,15 +229,24 @@ export default function StocksScreen() {
               book={book}
               active={active}
               session={session ?? 'closed'}
-              sessionKey={`${session ?? 'closed'}:${sessionStart ?? 0}`}
+              sessionKey={sessionKey}
               onTrade={trade}
               settled={sheetReady}
             />
           ) : (
-            <MarketSessionsSheet active={active} market={market.data} />
+            <>
+              <MarketSessionsSheet
+                active={active}
+                market={market.data}
+                observation={observation}
+              />
+              {sheetControls}
+            </>
           )}
         </StockSheet>
       )}
     </StockScreenLayout>
   );
 }
+
+export default withStockHours(StocksScreen);

@@ -36,6 +36,8 @@
       "noData": "Tidak ada data pasar",
       "retry": "Ketuk untuk mencoba lagi",
       "availablePerps": "Tersedia di Rabby Perps",
+      "perpsUnavailable": "Perpetual {{symbol}} belum tersedia",
+      "perpsLaunchHint": "Anda dapat berdagang di sini setelah pasar diluncurkan.",
       "trade": "Trading",
       "pre": "Prapasar",
       "regular": "Reguler",

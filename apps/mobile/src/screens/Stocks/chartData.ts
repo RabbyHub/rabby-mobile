@@ -1,6 +1,7 @@
 import type { Kline, Quote, Stock } from './types';
 export type PricePoint = {
   time: number;
+  tradeTime?: number;
   price: number;
   displayPrice: string;
   x: number;
@@ -68,29 +69,51 @@ export function detailPoints(
 ) {
   const raw = line.points.slice();
   const last = raw[raw.length - 1];
-  if (
-    line.is_live &&
-    last &&
-    quote?.price &&
-    quote.updated_at != null &&
-    quote.updated_at >= last[0] &&
-    tradingDate.format(last[0] * 1000) ===
-      tradingDate.format(quote.updated_at * 1000)
-  ) {
-    raw[raw.length - 1] = [last[0], quote.price];
-  }
+  let tradeTime: number | undefined;
   const domain: [number, number] | undefined =
     line.range === '1d' &&
     line.session_open_at !== null &&
     line.session_close_at !== null
       ? [line.session_open_at, line.session_close_at]
       : undefined;
-  return seriesPoints(
+  if (
+    line.is_live &&
+    last &&
+    quote?.price &&
+    Number.isFinite(Number(quote.price)) &&
+    quote.updated_at != null &&
+    quote.updated_at >= last[0] &&
+    (line.range === '1d'
+      ? domain && quote.updated_at >= domain[0] && quote.updated_at <= domain[1]
+      : tradingDate.format(last[0] * 1000) ===
+        tradingDate.format(quote.updated_at * 1000))
+  ) {
+    if (line.range === '1d' || line.range === '1w') {
+      const trade: [number, string] = [quote.updated_at, quote.price];
+      // A quote can enter the next bucket before the refreshed kline arrives.
+      if (quote.updated_at >= last[0] + line.interval) raw.push(trade);
+      else raw[raw.length - 1] = trade;
+    } else if (
+      line.range === '1m' &&
+      quote.updated_at >= last[0] + line.interval
+    ) {
+      // Hourly bars are anchored to the regular open, including short sessions.
+      const buckets = Math.floor((quote.updated_at - last[0]) / line.interval);
+      raw.push([last[0] + buckets * line.interval, quote.price]);
+      tradeTime = quote.updated_at;
+    } else {
+      raw[raw.length - 1] = [last[0], quote.price];
+      tradeTime = quote.updated_at;
+    }
+  }
+  const points = seriesPoints(
     raw,
     line.interval,
     domain,
     line.range === '1y' || line.range === '6m',
   );
+  if (tradeTime !== undefined) points[points.length - 1].tradeTime = tradeTime;
+  return points;
 }
 export function formatPercent(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return '—';

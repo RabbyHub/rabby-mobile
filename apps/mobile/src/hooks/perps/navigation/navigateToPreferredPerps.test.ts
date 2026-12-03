@@ -16,7 +16,7 @@ jest.mock('@/perfs/preloads', () => ({
 }));
 
 import {
-  navigateToProMarket,
+  navigateToSimpleMarketDetail,
   runPerpsHomeNavigation,
   runPreferredPerpsNavigation,
 } from './navigateToPreferredPerps';
@@ -135,9 +135,9 @@ describe('preferred Perps external navigation', () => {
     ]);
   });
 
-  it('opens stocks in exact Pro without waiting for preferences or creating a second intent', async () => {
-    const { navigation, dependencies, push } = createHarness('simple');
-    await navigateToProMarket({
+  it('pushes the exact simple stock market once even with a Pro preference', async () => {
+    const { navigation, dependencies, push } = createHarness('pro');
+    await navigateToSimpleMarketDetail({
       navigation,
       canonicalMarket: 'xyz:GOOGL',
       prepareNavigator: dependencies.prepareNavigator,
@@ -148,19 +148,14 @@ describe('preferred Perps external navigation', () => {
       [
         RootNames.StackTransaction,
         {
-          screen: RootNames.Perps,
-          params: {
-            market: 'xyz:GOOGL',
-            dappId: 'hyperliquid',
-            initialViewMode: 'pro',
-            requireExactMarket: true,
-          },
+          screen: RootNames.PerpsMarketDetail,
+          params: { market: 'xyz:GOOGL', showOpenPosition: false },
         },
       ],
     ]);
     push.mockClear();
     expect(
-      await navigateToProMarket({
+      await navigateToSimpleMarketDetail({
         navigation,
         canonicalMarket: 'xyz:GOOGL',
         prepareNavigator: async () => {

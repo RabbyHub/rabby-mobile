@@ -45,6 +45,8 @@
       "noData": "Aucune donnée de marché",
       "retry": "Appuyez pour réessayer",
       "availablePerps": "Disponible sur Rabby Perps",
+      "perpsUnavailable": "Les contrats perpétuels {{symbol}} ne sont pas encore disponibles",
+      "perpsLaunchHint": "Vous pourrez les négocier ici dès leur lancement.",
       "trade": "Trader",
       "pre": "Préouverture",
       "regular": "Séance",

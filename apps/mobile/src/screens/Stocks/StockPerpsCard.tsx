@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, InteractionManager } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { perpsStore, usePerpsStore } from '@/hooks/perps/usePerpsStore';
@@ -12,7 +12,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { formatPerpsProMarketSelectorPrice } from '@/screens/PerpsPro/utils/format';
 import { formatPercent } from './chartData';
 import { StockText, changeColor } from './visual';
-import { useStockPerpsPreparation } from './useStockPerpsPreparation';
+import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
 import type { Contract } from './types';
 
 export function StockPerpsCard({
@@ -22,13 +22,21 @@ export function StockPerpsCard({
   settled,
 }: {
   pair: Contract;
-  onTrade: (id: string, cancelIntent: () => void) => void;
+  onTrade: (id: string) => void;
   settled: boolean;
   active: boolean;
 }) {
   const { colors2024: c, isLight } = useTheme2024(),
     { t } = useTranslation();
-  const startIntent = useStockPerpsPreparation(pair.pair_id, active && settled);
+  useEffect(() => {
+    if (!active || !settled) return;
+    const task = InteractionManager.runAfterInteractions(() => {
+      void prepareTransactionNavigatorForPerpsNavigation().catch(
+        () => undefined,
+      );
+    });
+    return () => task.cancel();
+  }, [active, settled]);
   const market = perpsStore(s => s.marketDataMap[pair.pair_id]);
   const { fetchMarketData } = usePerpsStore();
   useEffect(() => {
@@ -56,9 +64,7 @@ export function StockPerpsCard({
   const prev = Number(ctx?.prevDayPx || market?.prevDayPx);
   const change = price && prev > 0 ? Number(price) / prev - 1 : null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onTrade(pair.pair_id, startIntent())}>
+    <Pressable accessibilityRole="button" onPress={() => onTrade(pair.pair_id)}>
       <View
         style={{
           paddingHorizontal: 12,

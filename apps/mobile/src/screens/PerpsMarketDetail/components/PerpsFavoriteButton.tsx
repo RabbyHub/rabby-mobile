@@ -1,41 +1,43 @@
-/* eslint-disable react-native/no-inline-styles */
 import { TouchableOpacity } from 'react-native';
 import RcIconFavorite from '@/assets2024/icons/perps/PerpsSimpleAccount/favorite.svg';
 import { useTheme2024 } from '@/hooks/theme';
-import { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   addFavoriteMarket,
   perpsStore,
   removeFavoriteMarket,
 } from '@/hooks/perps/usePerpsStore';
-import { useShallow } from 'zustand/shallow';
 
 interface Props {
   marketName: string;
 }
 
-export const PerpsHeaderRight: React.FC<Props> = ({ marketName }) => {
+export const PerpsFavoriteButton: React.FC<Props> = ({ marketName }) => {
   const { colors2024 } = useTheme2024();
-  const { favoriteMarkets } = perpsStore(
-    useShallow(s => ({
-      favoriteMarkets: s.favoriteMarkets,
-    })),
+  const { t } = useTranslation();
+  const isFavorite = perpsStore(s =>
+    s.favoriteMarkets.includes(marketName.toUpperCase()),
   );
-
-  const isFavorite = useMemo(() => {
-    return favoriteMarkets.includes(marketName.toUpperCase());
-  }, [favoriteMarkets, marketName]);
-
-  const handlePress = useCallback(async () => {
+  const handlePress = () => {
     if (isFavorite) {
       removeFavoriteMarket(marketName);
     } else {
       addFavoriteMarket(marketName);
     }
-  }, [isFavorite, marketName]);
+  };
 
   return (
-    <TouchableOpacity onPress={handlePress}>
+    <TouchableOpacity
+      onPress={handlePress}
+      accessibilityRole="button"
+      accessibilityLabel={t(
+        isFavorite
+          ? 'page.perps.pro.marketSelector.removeFavorite'
+          : 'page.perps.pro.marketSelector.addFavorite',
+        { pair: marketName },
+      )}
+      accessibilityState={{ selected: isFavorite }}
+      hitSlop={{ top: 10, bottom: 10, left: 2, right: 2 }}>
       <RcIconFavorite
         width={24}
         height={24}
