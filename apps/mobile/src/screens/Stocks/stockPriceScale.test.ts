@@ -69,6 +69,39 @@ it('keeps a suitable scale across quotes and replaces it for a new high or a tig
   expect(stockPriceScale(points(1, 2))!.max).toBeLessThan(first.min);
 });
 
+it('holds live intraday ticks through tail replacements and expands only on a breakout', () => {
+  const open = stockPriceScale(points(100), null, 'liveIntraday')!;
+  expect([open.min, open.max]).toEqual([99.5, 100.5]);
+  for (const price of [100.04, 99.98, open.min, open.max]) {
+    expect(stockPriceScale(points(price), open, 'liveIntraday')).toBe(open);
+  }
+  const up = stockPriceScale(points(100, 100.51), open, 'liveIntraday')!;
+  expect([up.min, up.max]).toEqual([99.5, 101]);
+  expect(stockPriceScale(points(100, 100.03), up, 'liveIntraday')).toBe(up);
+
+  // A backfilled low and a new live high arrive in the same frame.
+  const jump = stockPriceScale(points(100, 80, 100, 120), up, 'liveIntraday')!;
+  expect(jump.ticks[0]).toBeLessThanOrEqual(70);
+  expect(jump.ticks[jump.ticks.length - 1]).toBeGreaterThanOrEqual(130);
+});
+
+it('pads the observed intraday range on entry and scales flat stocks at their own price level', () => {
+  const midSession = stockPriceScale(
+    points(100, 110, 105),
+    null,
+    'liveIntraday',
+  )!;
+  expect(midSession.min).toBeLessThanOrEqual(99);
+  expect(midSession.max).toBeGreaterThanOrEqual(111);
+  for (const price of [0, 0.001]) {
+    const scale = stockPriceScale(points(price), null, 'liveIntraday')!;
+    expect(scale.min).toBeGreaterThanOrEqual(0);
+    expect(scale.ticks[0]).toBeLessThanOrEqual(price);
+    expect(scale.max).toBeGreaterThan(price);
+    expect(scale.max).toBeLessThanOrEqual(price ? price * 1.01 : 0.0001);
+  }
+});
+
 it('prefers whole prices and adds only the decimals needed to fit the range', () => {
   expect(stockPriceScale(points(356.1, 360.9))?.ticks).toEqual([
     356, 357, 358, 359, 360, 361,
