@@ -14,8 +14,12 @@ export function localWeekRange(now: number) {
   return { start, end: day.getTime() / 1000 };
 }
 
-export function coversLocalWeek(now: number, calendar: Sessions) {
-  const { start, end } = localWeekRange(now);
+export function coversLocalWeek(
+  now: number,
+  calendar: Sessions,
+  range = localWeekRange(now),
+) {
+  const { start, end } = range;
   if (
     !Number.isFinite(calendar.range_start_at) ||
     !Number.isFinite(calendar.range_end_at) ||
@@ -39,15 +43,26 @@ export function coversLocalWeek(now: number, calendar: Sessions) {
 }
 // Date's local calendar operations follow the device IANA zone, including
 // midnight offset changes. Advancing by 86400 would shorten or extend DST rows.
-export function buildLocalWeek(now: number, calendar: Sessions): CalendarDay[] {
+function deviceMidnights(now: number) {
   const midnight = new Date(now * 1000);
   midnight.setHours(0, 0, 0, 0);
   midnight.setDate(midnight.getDate() - ((midnight.getDay() + 6) % 7));
-  const days: CalendarDay[] = [];
-  for (let i = 0; i < 7; i++) {
-    const start = midnight.getTime() / 1000;
+  return Array.from({ length: 8 }, () => {
+    const seconds = midnight.getTime() / 1000;
     midnight.setDate(midnight.getDate() + 1);
-    const end = midnight.getTime() / 1000;
+    return seconds;
+  });
+}
+
+export function buildLocalWeek(
+  now: number,
+  calendar: Sessions,
+  midnights: readonly number[] = deviceMidnights(now),
+): CalendarDay[] {
+  const days: CalendarDay[] = [];
+  for (const [index, start] of midnights.entries()) {
+    const end = midnights[index + 1];
+    if (end === undefined) break;
     const segments: CalendarDay['segments'] = [];
     let cursor = start;
     const append = (until: number, session: Session | 'unknown') => {
@@ -70,9 +85,11 @@ export function buildLocalWeek(now: number, calendar: Sessions): CalendarDay[] {
   }
   return days;
 }
-export function utcOffset(seconds: number) {
-  const offset = -new Date(seconds * 1000).getTimezoneOffset(),
-    abs = Math.abs(offset);
+export function utcOffset(
+  seconds: number,
+  offset = -new Date(seconds * 1000).getTimezoneOffset(),
+) {
+  const abs = Math.abs(offset);
   return (
     'UTC' +
     (offset < 0 ? '−' : '+') +

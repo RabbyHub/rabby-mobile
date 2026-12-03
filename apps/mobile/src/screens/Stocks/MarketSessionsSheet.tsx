@@ -22,7 +22,7 @@ import {
 } from './marketCalendar';
 import { SessionIcon, sessionColor, StockText } from './visual';
 import { useStockSessionsResource } from './useStockSessionsResource';
-import type { Market, Notice, Session } from './types';
+import type { Market, Notice, Session, Sessions } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
 
 const sessionOrder: Session[] = [
@@ -39,18 +39,51 @@ const liquidity = {
   overnight: 'low',
   closed: 'none',
 } as const;
+export type MarketHoursObservation = {
+  market: Market;
+  data?: Sessions;
+  error: boolean;
+  retry: () => void;
+  zone: string;
+  midnights: readonly number[];
+  offsetMinutesAt: (seconds: number) => number;
+};
+
+type SheetProps = { active: boolean; market?: Market };
 export function MarketSessionsSheet({
+  observation,
+  ...props
+}: SheetProps & { observation?: MarketHoursObservation }) {
+  // Revalidate when returning from a local observation to the live resource.
+  const wasObserved = React.useRef(false);
+  useEffect(() => {
+    wasObserved.current = !!observation;
+  }, [observation]);
+  if (observation)
+    return (
+      <MarketHoursContent
+        active={props.active}
+        market={observation.market}
+        now={observation.market.server_time}
+        resource={observation}
+        zone={observation.zone}
+        midnights={observation.midnights}
+        offsetMinutesAt={observation.offsetMinutesAt}
+      />
+    );
+  return <LiveMarketHours {...props} revalidate={wasObserved.current} />;
+}
+
+function LiveMarketHours({
   active,
   market,
-}: {
-  active: boolean;
-  market?: Market;
-}) {
-  const { colors2024: c, isLight } = useTheme2024(),
-    { t, i18n } = useTranslation();
-  const { enabled, setInspecting } = useContext(StockChartInteractionContext);
-  const zone = getTimeZone();
+  revalidate,
+}: SheetProps & { revalidate: boolean }) {
   const resource = useStockSessionsResource(active, market?.session_start_at);
+  const { retry } = resource;
+  useEffect(() => {
+    if (revalidate) retry();
+  }, [revalidate, retry]);
   const [, tick] = useState(0);
   useEffect(() => {
     if (active) {
@@ -62,10 +95,44 @@ export function MarketSessionsSheet({
   const now =
     (data?.server_time ?? Date.now() / 1000) +
     (data ? (performance.now() - resource.received) / 1000 : 0);
-  const midnight = new Date(now * 1000).setHours(0, 0, 0, 0) / 1000;
+  return (
+    <MarketHoursContent
+      active={active}
+      market={market}
+      now={now}
+      resource={resource}
+      zone={getTimeZone()}
+    />
+  );
+}
+
+function MarketHoursContent({
+  active,
+  market,
+  now,
+  resource,
+  zone,
+  midnights,
+  offsetMinutesAt,
+}: SheetProps & {
+  now: number;
+  resource: Pick<MarketHoursObservation, 'data' | 'error' | 'retry'>;
+  zone: string;
+  midnights?: readonly number[];
+  offsetMinutesAt?: (seconds: number) => number;
+}) {
+  const { colors2024: c, isLight } = useTheme2024(),
+    { t, i18n } = useTranslation();
+  const { enabled, setInspecting } = useContext(StockChartInteractionContext);
+  const data = resource.data;
+  const midnight = midnights
+    ? now
+    : new Date(now * 1000).setHours(0, 0, 0, 0) / 1000;
+  const offset = (seconds: number) =>
+    utcOffset(seconds, offsetMinutesAt?.(seconds));
   const days = useMemo(
-    () => (data ? buildLocalWeek(midnight, data) : []),
-    [midnight, data],
+    () => (data ? buildLocalWeek(midnight, data, midnights) : []),
+    [midnight, data, midnights],
   );
   const { axisDay, ticks } = useMemo(() => {
     let referenceDay: (typeof days)[number] | undefined;
@@ -126,7 +193,14 @@ export function MarketSessionsSheet({
     null,
   );
   const [barWidth, setBarWidth] = useState(0);
-  const complete = !!data && coversLocalWeek(now, data);
+  const firstDay = days[0],
+    lastDay = days[6];
+  const complete = !!(
+    data &&
+    firstDay &&
+    lastDay &&
+    coversLocalWeek(now, data, { start: firstDay.start, end: lastDay.end })
+  );
   const inspect = useCallback(
     (x: number, y: number) =>
       setDrag({
@@ -208,9 +282,7 @@ export function MarketSessionsSheet({
   const reopen = current.next_regular_open_at;
   const summary = holiday
     ? reopen != null &&
-      t('page.stocks.opensAt', { time: when(reopen) }) +
-        ' · ' +
-        utcOffset(reopen)
+      t('page.stocks.opensAt', { time: when(reopen) }) + ' · ' + offset(reopen)
     : status === 'closed'
     ? t('page.stocks.closedText')
     : until
@@ -233,7 +305,7 @@ export function MarketSessionsSheet({
     ' – ' +
     time.format(current.session_end_at * 1000) +
     ' · ' +
-    utcOffset(now);
+    offset(now);
   function noticeText(n: Notice) {
     const event = n.event_at;
     let label: string;
@@ -257,10 +329,9 @@ export function MarketSessionsSheet({
       );
     const message = label + ' · ' + text;
     if (n.type === 'dst' || n.reopen_at == null) return message;
-    const reopenZone = utcOffset(n.reopen_at);
+    const reopenZone = offset(n.reopen_at);
     const reopenTime =
-      when(n.reopen_at) +
-      (reopenZone === utcOffset(now) ? '' : ' ' + reopenZone);
+      when(n.reopen_at) + (reopenZone === offset(now) ? '' : ' ' + reopenZone);
     return message + ', ' + t('page.stocks.reopens', { time: reopenTime });
   }
   return (

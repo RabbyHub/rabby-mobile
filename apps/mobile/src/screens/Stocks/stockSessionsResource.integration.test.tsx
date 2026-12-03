@@ -29,10 +29,20 @@ import {
   useStockSessionsPrefetch,
   useStockSessionsResource,
 } from './useStockSessionsResource';
+import { StockHoursSetting } from '@/devtools/stockHoursScenarios/setting.regression';
+import { withStockHours } from '@/devtools/stockHoursScenarios/boundary.regression';
+import { stockHoursPreference } from '@/devtools/stockHoursScenarios/preference.regression';
+import type { StockHoursProps } from '@/devtools/stockHoursScenarios/contracts';
+import { StockScreenLayout } from './StockLoading';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { localWeekRange } from './marketCalendar';
 import type { Sessions } from './types';
 import { StockChartInteractionContext } from './stockChartInteraction';
+
+jest.mock('@react-navigation/native', () => ({
+  useIsFocused: () => true,
+  useNavigation: () => ({}),
+}));
 
 const calendar = (): Sessions => {
   const server_time = Date.now() / 1000;
@@ -492,3 +502,82 @@ it.each([true, false])(
     sheet.unmount();
   },
 );
+
+it('opts into page-local hours, ignores a late live response, and restores the live calendar', async () => {
+  mockEnglishNoticeStrings();
+  openApiStore.host = 'https://stock-hours-replay.test.invalid';
+  const live = calendar();
+  let finish!: (result: { data: Sessions }) => void;
+  jest
+    .mocked(openapi.request.get)
+    .mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValue({ data: live });
+  const Screen = withStockHours(
+    ({ observation, controls }: StockHoursProps) => (
+      <StockScreenLayout session={observation?.market.session ?? 'closed'}>
+        {controls}
+        <MarketSessionsSheet active observation={observation} />
+      </StockScreenLayout>
+    ),
+  );
+  const app = render(
+    <>
+      <StockHoursSetting />
+      <Screen />
+    </>,
+    { wrapper },
+  );
+  const toggle = () =>
+    fireEvent.press(app.getByRole('switch', { name: '股票交易时间场景' }));
+  try {
+    await act(async () => {});
+    expect(app.queryByText(/交易时间场景 · /)).toBeNull();
+    toggle();
+    const select = (name: string) => {
+      fireEvent.press(app.getByText('交易时间场景 · 真实行情'));
+      fireEvent.press(app.getByText(name));
+    };
+    expect(app.getByText('Closed')).toBeTruthy();
+    select('感恩节次日 · 上海周五 23:00');
+    expect(
+      app.getByText('Sat 28 Nov · Early close 02:00, reopens Mon 22:30'),
+    ).toBeTruthy();
+    await act(async () => finish({ data: live }));
+    expect(
+      app.getByText('Sat 28 Nov · Early close 02:00, reopens Mon 22:30'),
+    ).toBeTruthy();
+    expect(getStockSessionsResource().getSnapshot().data).toEqual(live);
+    fireEvent.press(app.getByText('上海午夜'));
+    expect(
+      app.getByText('Today · Early close 02:00, reopens Mon 22:30'),
+    ).toBeTruthy();
+    fireEvent.press(app.getByText('America/New_York'));
+    expect(
+      app.getByText('Today · Early close 13:00, reopens Mon 09:30'),
+    ).toBeTruthy();
+    fireEvent.press(app.getByText('恢复真实行情'));
+    await act(async () => {});
+    expect(app.getByText('Market closed')).toBeTruthy();
+    select('历史短周历');
+    expect(app.getByText('Trading hours pending')).toBeTruthy();
+    fireEvent.press(app.getByText('Tap to retry'));
+    expect(app.queryByText('Trading hours pending')).toBeNull();
+    fireEvent.press(app.getByText('换场景'));
+    fireEvent.press(app.getByText('Good Friday · 假期接周末'));
+    expect(app.getByText('Market opens Mon 23:30 · UTC+10')).toBeTruthy();
+    toggle();
+    await act(async () => {});
+    expect(app.queryByText(/交易时间场景 · /)).toBeNull();
+    expect(app.getByText('Market closed')).toBeTruthy();
+    toggle();
+    expect(app.getByText('交易时间场景 · 真实行情')).toBeTruthy();
+  } finally {
+    app.unmount();
+    stockHoursPreference.setState({ enabled: false });
+  }
+});

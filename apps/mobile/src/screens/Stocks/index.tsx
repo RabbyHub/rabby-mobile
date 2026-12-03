@@ -11,6 +11,8 @@ import { useStockListResource } from './useStockListResource';
 import { getStockDetailResource } from './stockDetailResource';
 import { getStockKlineResource } from './stockKlineResource';
 import { useStockSessionsPrefetch } from './useStockSessionsResource';
+import { withStockHours } from '@/devtools/stockHoursScenarios/boundary';
+import type { StockHoursProps } from '@/devtools/stockHoursScenarios/contracts';
 import { StockList } from './StockList';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { StockDetailSheet } from './StockDetailSheet';
@@ -53,7 +55,11 @@ function QuoteFeed({
   }, [quotes.data, book, session, onTransition]);
   return null;
 }
-export default function StocksScreen() {
+function StocksScreen({
+  observation,
+  controls,
+  sheetControls,
+}: StockHoursProps) {
   const navigation = useRabbyAppNavigation(),
     focused = useIsFocused(),
     active = useActiveStockScreen(focused);
@@ -62,6 +68,13 @@ export default function StocksScreen() {
   const market = useStockResource('market', active, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
   );
+  const observing = !!observation;
+  const previouslyObserving = useRef(observing);
+  const { retry: refreshMarket } = market;
+  useEffect(() => {
+    if (previouslyObserving.current && !observing) refreshMarket();
+    previouslyObserving.current = observing;
+  }, [observing, refreshMarket]);
   const list = useStockListResource(active);
   const sessionStart = market.data?.session_start_at;
   const listTime = list.data?.server_time;
@@ -82,7 +95,12 @@ export default function StocksScreen() {
   const [leaving, setLeaving] = useState(false);
   const [sheetReady, setSheetReady] = useState(false);
   useStockSessionsPrefetch(
-    active && !!list.data && !!market.data && !selection && !hours,
+    active &&
+      !observing &&
+      !!list.data &&
+      !!market.data &&
+      !selection &&
+      !hours,
     sessionStart,
   );
   const tradeGeneration = useRef(0);
@@ -162,7 +180,10 @@ export default function StocksScreen() {
     if (!focused) setLeaving(false);
   }, [focused]);
   return (
-    <StockScreenLayout session={session} onHours={() => setHours(true)}>
+    <StockScreenLayout
+      session={observation?.market.session ?? session}
+      onHours={() => setHours(true)}>
+      {controls}
       <QuoteFeed
         book={book}
         active={active && !!list.data}
@@ -213,10 +234,19 @@ export default function StocksScreen() {
               settled={sheetReady}
             />
           ) : (
-            <MarketSessionsSheet active={active} market={market.data} />
+            <>
+              <MarketSessionsSheet
+                active={active}
+                market={market.data}
+                observation={observation}
+              />
+              {sheetControls}
+            </>
           )}
         </StockSheet>
       )}
     </StockScreenLayout>
   );
 }
+
+export default withStockHours(StocksScreen);
