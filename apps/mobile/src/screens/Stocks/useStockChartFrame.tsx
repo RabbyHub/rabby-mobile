@@ -1,6 +1,5 @@
 import React, {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -25,8 +24,7 @@ export type StockPriceAxis = {
   scale: StockPriceScale;
   labels: string[];
   width: number;
-  currentTextWidth: number;
-  tickWidth: number;
+  priceInPlot: boolean;
 };
 export const priceTextStyles = StyleSheet.create({
   tick: { ...RoundedFontStyles.regular, fontSize: 11, lineHeight: 16 },
@@ -59,37 +57,19 @@ export function useStockChartFrame(
   const range = data?.range;
   const previousAxis = previous?.range === range ? previous?.axis : undefined;
   const previousScale = previousAxis?.scale;
-  const candidate = useMemo(
+  const scale = useMemo(
     () => (points ? stockPriceScale(points, previousScale) : null),
     [points, previousScale],
   );
-  const shrinking =
-    candidate &&
-    previousScale &&
-    candidate !== previousScale &&
-    candidate.min >= previousScale.min &&
-    candidate.max <= previousScale.max &&
-    candidate.ticks[0] >= previousScale.ticks[0] &&
-    candidate.ticks[candidate.ticks.length - 1] <=
-      previousScale.ticks[previousScale.ticks.length - 1]
-      ? previousScale
-      : null;
-  const [settledScale, setSettledScale] = useState<StockPriceScale | null>(
-    null,
-  );
-  useEffect(() => {
-    if (!shrinking) return;
-    const timer = setTimeout(() => setSettledScale(shrinking), 5000);
-    return () => clearTimeout(timer);
-  }, [shrinking]);
-  const scale = shrinking && shrinking !== settledScale ? shrinking : candidate;
   const digits = scale?.fractionDigits ?? 2;
   const formatter = useMemo(
     () =>
-      new Intl.NumberFormat(language, {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: digits,
-      }),
+      new Intl.NumberFormat(
+        language,
+        digits > 20
+          ? { notation: 'scientific', maximumSignificantDigits: 17 }
+          : { maximumFractionDigits: digits },
+      ),
     [language, digits],
   );
   const labels = useMemo(
@@ -127,16 +107,20 @@ export function useStockChartFrame(
     );
   const displayLabels = useMemo(() => {
     if (!scale || !useCompact) return labels;
-    // Increase precision only if abbreviation would merge distinct prices.
-    for (const maximumSignificantDigits of [3, 5, 8, 12, 16]) {
-      const fmt = new Intl.NumberFormat(language, {
-        notation: 'compact',
-        maximumSignificantDigits,
-      });
-      const values = scale.ticks.map(n => fmt.format(n));
-      if (new Set(values).size === values.length) return values;
-    }
-    return labels;
+    // Only abbreviate if the compact labels still express the exact ticks.
+    const compact = new Intl.NumberFormat(language, {
+      notation: 'compact',
+      maximumFractionDigits: 2,
+    });
+    const exact = new Intl.NumberFormat(language, {
+      notation: 'compact',
+      maximumSignificantDigits: 17,
+    });
+    const values = scale.ticks.map(n => compact.format(n));
+    return values.every((text, i) => text === exact.format(scale.ticks[i])) &&
+      new Set(values).size === values.length
+      ? values
+      : labels;
   }, [useCompact, language, labels, scale]);
   const measurements = displayLabels.map(text => ({
     key: owner + ':tick:' + text,
@@ -152,29 +136,32 @@ export function useStockChartFrame(
   const ready = measurements.every(m => widths.has(m.key));
   let frame = data ? previous : undefined;
   if (data && range === requested && ready && containerWidth > 0) {
-    const currentTextWidth = price ? widths.get(owner + ':price:' + price)! : 0;
-    const width = Math.max(
-      previousAxis?.width ?? 0,
-      ...measurements.map(m =>
-        Math.ceil(widths.get(m.key)! + (m.current ? 8 : 1)),
+    const priceWidth = price
+      ? Math.ceil(widths.get(owner + ':price:' + price)! + 8)
+      : 0;
+    // A quote wider than the available axis and plot shares the plot area.
+    // It can wrap there without covering or rescaling any tick labels.
+    const priceInPlot = priceWidth + 4 + 60 > containerWidth;
+    const tickWidth = Math.max(
+      0,
+      ...displayLabels.map(text =>
+        Math.ceil(widths.get(owner + ':tick:' + text)! + 1),
       ),
+    );
+    const retainedWidth =
+      previous?.containerWidth === containerWidth && !priceInPlot
+        ? previousAxis?.width ?? 0
+        : 0;
+    const width = Math.max(
+      tickWidth,
+      priceInPlot ? 0 : priceWidth,
+      retainedWidth,
     );
     frame = {
       ...data,
       containerWidth,
       axis: scale
-        ? {
-            scale,
-            labels: displayLabels,
-            currentTextWidth,
-            width,
-            tickWidth: Math.max(
-              1,
-              ...displayLabels.map(text =>
-                Math.ceil(widths.get(owner + ':tick:' + text)! + 1),
-              ),
-            ),
-          }
+        ? { scale, labels: displayLabels, width, priceInPlot }
         : undefined,
     };
   }

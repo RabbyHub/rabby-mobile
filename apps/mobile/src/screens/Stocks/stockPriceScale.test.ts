@@ -11,6 +11,9 @@ const points = (...prices: number[]) =>
 it('covers prices with visible enclosing ticks and at most 25% total vertical whitespace', () => {
   for (const prices of [
     [82.8, 86.2],
+    [356.1, 360.9],
+    [356.9, 360.8],
+    [100.001, 100.002],
     [346.08, 359.16],
     [0.0011, 0.0013],
     [99.95, 100.01],
@@ -33,9 +36,13 @@ it('covers prices with visible enclosing ticks and at most 25% total vertical wh
     expect(new Set(labels).size).toBe(scale.ticks.length);
     expect(labels.length).toBeGreaterThanOrEqual(2);
     for (let i = 1; i < labels.length; i++) {
+      expect(scale.ticks[i] - scale.ticks[i - 1]).toBeCloseTo(
+        scale.ticks[1] - scale.ticks[0],
+        10,
+      );
       expect(
         ((scale.ticks[i] - scale.ticks[i - 1]) * 204) / (scale.max - scale.min),
-      ).toBeGreaterThanOrEqual(21.99);
+      ).toBeGreaterThanOrEqual(40.79);
     }
   }
 });
@@ -62,8 +69,14 @@ it('keeps a suitable scale across quotes and replaces it for a new high or a tig
   expect(stockPriceScale(points(1, 2))!.max).toBeLessThan(first.min);
 });
 
-it('keeps integer grid lines between the MSTR edge labels', () => {
+it('prefers whole prices and adds only the decimals needed to fit the range', () => {
+  expect(stockPriceScale(points(356.1, 360.9))?.ticks).toEqual([
+    356, 357, 358, 359, 360, 361,
+  ]);
   expect(stockPriceScale(points(82.8, 86.2))?.ticks).toEqual([
-    82.5, 83, 84, 85, 86, 86.5,
+    82.5, 83.5, 84.5, 85.5, 86.5,
+  ]);
+  expect(stockPriceScale(points(100.001, 100.002))?.ticks).toEqual([
+    100.001, 100.002,
   ]);
 });

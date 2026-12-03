@@ -194,8 +194,8 @@ it('retains the skeleton on failure and lets an empty server list replace it', (
   mockList.error = true;
   page.rerender(<StocksScreen />);
   expect(screen.getByTestId('stock-list-skeleton')).toBeTruthy();
-  fireEvent.press(screen.getByText('page.stocks.retry'));
-  expect(mockList.retry).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('page.stocks.retry')).toBeNull();
+  expect(screen.queryByText('page.stocks.connectionIssue')).toBeNull();
   mockList.error = false;
   mockList.data = {
     server_time: Date.now() / 1000,
@@ -231,7 +231,7 @@ it('keeps the list when connectivity drops and requires fresh prices after recon
   act(() => notify({ isConnected: false } as NetInfoState));
   expect(list().props.online).toBe(false);
   expect(list().props.listFresh).toBe(false);
-  expect(screen.getByText('page.stocks.cachedAt')).toBeTruthy();
+  expect(screen.queryByText('page.stocks.cachedAt')).toBeNull();
   act(() => notify({ isConnected: true } as NetInfoState));
   expect(list().props.online).toBe(true);
   expect(list().props.listFresh).toBe(false);

@@ -10,7 +10,6 @@ import { StockRow } from './StockRow';
 import { useStockScrollIndicator } from './StockScrollIndicator';
 import { CAP_MAX_AGE } from './useStockFreshness';
 import { stockTabs } from './stockListData';
-import { StockText } from './visual';
 import type { QuoteStore } from './useStockMarketData';
 import type {
   StockListItem,
@@ -47,7 +46,6 @@ const StockPage = memo(function StockPage({
   asOf,
   onOpen,
 }: StockPageProps) {
-  const { t } = useTranslation();
   const { colors2024: c, isLight } = useTheme2024();
   const { indicator, ...scrollProps } = useStockScrollIndicator(interactive);
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
@@ -96,11 +94,6 @@ const StockPage = memo(function StockPage({
             onOpen={onOpen}
           />
         )}
-        ListEmptyComponent={
-          <StockText style={{ textAlign: 'center' }}>
-            {t('page.stocks.noData')}
-          </StockText>
-        }
       />
       {indicator}
     </View>
