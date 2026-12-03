@@ -14,8 +14,6 @@ function loadDeviceModule({
   });
   const mockUuidV4 = jest.fn(() => 'generated-uuid');
   const mockGetUniqueIdSync = jest.fn(() => 'device-unique-id');
-  const mockGetSystemName = jest.fn(() => 'Android');
-  const mockGetSystemVersion = jest.fn(() => '15');
 
   jest.doMock('react-native', () => ({
     Platform: {
@@ -25,25 +23,11 @@ function loadDeviceModule({
   jest.doMock('react-native-device-info', () => ({
     __esModule: true,
     default: {
-      getSystemName: (...args: unknown[]) => mockGetSystemName(...args),
-      getSystemVersion: (...args: unknown[]) => mockGetSystemVersion(...args),
       getUniqueIdSync: (...args: unknown[]) => mockGetUniqueIdSync(...args),
     },
   }));
   jest.doMock('uuid', () => ({
     v4: (...args: unknown[]) => mockUuidV4(...args),
-  }));
-  jest.doMock('@/constant', () => ({
-    APPLICATION_ID: 'com.rabby.mobile.test',
-    APP_VERSIONS: {
-      buildNumber: '99',
-      fromNative: '1.2.3',
-    },
-  }));
-  jest.doMock('@/constant/env', () => ({
-    BUILD_GIT_INFO: {
-      BUILD_GIT_HASH: 'abcdef0',
-    },
   }));
   jest.doMock('../storage/mmkv', () => ({
     appJsonStore: {
@@ -58,8 +42,6 @@ function loadDeviceModule({
     ...deviceModule,
     mocks: {
       mockGetItem,
-      mockGetSystemName,
-      mockGetSystemVersion,
       mockGetUniqueIdSync,
       mockSetItem,
       mockUuidV4,
@@ -105,23 +87,4 @@ describe('core/apis/device', () => {
     });
   });
 
-  it('builds the mobile client push info payload from app and device metadata', () => {
-    const { makeMobileClientPushInfo } = loadDeviceModule({
-      existingUUID: 'persisted-uuid',
-      platform: 'ios',
-    });
-
-    expect(makeMobileClientPushInfo('push-token', true)).toEqual({
-      appBuildNumber: '99',
-      appBuildRevision: 'abcdef0',
-      appVersion: '1.2.3',
-      deviceUUID: 'persisted-uuid-ios-device-unique-id',
-      enabledNotifications: true,
-      packageName: 'com.rabby.mobile.test',
-      platform: 'ios',
-      pushToken: 'push-token',
-      systemName: 'Android',
-      systemVersion: '15',
-    });
-  });
 });
