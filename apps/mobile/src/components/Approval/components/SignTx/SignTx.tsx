@@ -900,6 +900,12 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
 
   const explainTx = async (address: string, sequence: number) => {
     const isCurrent = () => sequence === explainSequence.current;
+    // The nonce follows the local txs of the same feature only; a dapp tx
+    // reads the chain alone.
+    const nonceScope =
+      origin === INTERNAL_REQUEST_ORIGIN
+        ? resolvePreExecScope(params?.$ctx?.ga)
+        : null;
     let recommendNonce = updateNonce ? '0x0' : tx.nonce || '0x0';
     if (!isGnosisAccount) {
       try {
@@ -912,6 +918,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               tx,
               chainId,
               account: currentAccount,
+              scope: nonceScope,
             });
           }
         }
@@ -922,6 +929,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               tx,
               chainId,
               account: currentAccount,
+              scope: nonceScope,
             })
           : recommendNonce;
         if (sequence !== explainSequence.current) return;

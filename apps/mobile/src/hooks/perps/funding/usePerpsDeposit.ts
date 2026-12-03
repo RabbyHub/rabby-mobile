@@ -1,4 +1,5 @@
 import { createTxNonceSequencer } from '@/utils/txNonceSequencer';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { sendRequest } from '@/core/apis/sendRequest';
 import type { Account } from '@/core/startupServices/preference';
@@ -150,6 +151,7 @@ export const usePerpsDeposit = ({
               ? createTxNonceSequencer({
                   account: currentPerpsAccount,
                   chainId: remaining[0].chainId,
+                  scope: PRE_EXEC_SCOPE.Perps,
                 })
               : undefined;
           for (const [index, tx] of remaining.entries()) {

@@ -1,3 +1,4 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type BigNumber from 'bignumber.js';
@@ -159,7 +160,11 @@ export const useBatchRevokeTask = ({
   // Each revoke waits for the one before it to be mined, but the RPC may
   // still report the old nonce right after the receipt.
   const nonceFloor = React.useMemo(
-    () => createSentTxNonceFloor({ account: currentAccount }),
+    () =>
+      createSentTxNonceFloor({
+        account: currentAccount,
+        scope: PRE_EXEC_SCOPE.Revoke,
+      }),
     [currentAccount],
   );
   const [list, setList] = React.useState<AssetApprovalSpenderWithStatus[]>([]);

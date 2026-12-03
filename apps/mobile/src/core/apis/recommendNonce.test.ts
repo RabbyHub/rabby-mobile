@@ -7,6 +7,7 @@ function loadRecommendNonceModule() {
   const mockGetNonceByChain = jest.fn();
   const mockIsTempoChain = jest.fn();
   const mockRequestReadOnlyETHRpc = jest.fn();
+  const mockGetScopedLocalNextNonce = jest.fn().mockResolvedValue(null);
 
   jest.doMock('i18next', () => ({
     t: (key: string) => key,
@@ -35,6 +36,10 @@ function loadRecommendNonceModule() {
   jest.doMock('@/utils/tempoChain', () => ({
     isTempoChain: (...args: unknown[]) => mockIsTempoChain(...args),
   }));
+  jest.doMock('./scopedNonce', () => ({
+    getScopedLocalNextNonce: (...args: unknown[]) =>
+      mockGetScopedLocalNextNonce(...args),
+  }));
   jest.doMock('./readOnlyRpc', () => ({
     requestReadOnlyETHRpc: (...args: unknown[]) =>
       mockRequestReadOnlyETHRpc(...args),
@@ -52,6 +57,7 @@ function loadRecommendNonceModule() {
       mockGetNonceByChain,
       mockIsTempoChain,
       mockRequestReadOnlyETHRpc,
+      mockGetScopedLocalNextNonce,
     },
   };
 }
@@ -77,7 +83,7 @@ describe('core/apis/recommendNonce', () => {
     expect(mocks.mockGetNonceByChain).not.toHaveBeenCalled();
   });
 
-  it('uses only the on-chain nonce, ignoring local pending transactions', async () => {
+  it('uses only the on-chain nonce when no feature is given (dapp txs)', async () => {
     const { getRecommendNonce, mocks } = loadRecommendNonceModule();
     const account = {
       address: '0xabc',
@@ -107,6 +113,50 @@ describe('core/apis/recommendNonce', () => {
       account,
     );
     expect(mocks.mockGetNonceByChain).not.toHaveBeenCalled();
+    expect(mocks.mockGetScopedLocalNextNonce).toHaveBeenCalledWith({
+      address: '0xabc',
+      chainId: 1,
+      scope: undefined,
+    });
+  });
+
+  it("raises the on-chain nonce past the same feature's own local txs", async () => {
+    const { getRecommendNonce, mocks } = loadRecommendNonceModule();
+    mocks.mockFindChain.mockReturnValue({ id: 1, serverId: 'eth' });
+    mocks.mockIsTempoChain.mockReturnValue(false);
+    mocks.mockRequestReadOnlyETHRpc.mockResolvedValue('0x5');
+    mocks.mockGetScopedLocalNextNonce.mockResolvedValue(7);
+
+    await expect(
+      getRecommendNonce({
+        account: null,
+        chainId: 1,
+        from: '0xabc',
+        scope: 'swap',
+      }),
+    ).resolves.toBe('0x7');
+    expect(mocks.mockGetScopedLocalNextNonce).toHaveBeenCalledWith({
+      address: '0xabc',
+      chainId: 1,
+      scope: 'swap',
+    });
+  });
+
+  it('keeps the on-chain nonce when it is already past the feature', async () => {
+    const { getRecommendNonce, mocks } = loadRecommendNonceModule();
+    mocks.mockFindChain.mockReturnValue({ id: 1, serverId: 'eth' });
+    mocks.mockIsTempoChain.mockReturnValue(false);
+    mocks.mockRequestReadOnlyETHRpc.mockResolvedValue('0x9');
+    mocks.mockGetScopedLocalNextNonce.mockResolvedValue(7);
+
+    await expect(
+      getRecommendNonce({
+        account: null,
+        chainId: 1,
+        from: '0xabc',
+        scope: 'swap',
+      }),
+    ).resolves.toBe('0x9');
   });
 
   it('reads Tempo keyed nonce with eth_call when a positive nonce key is provided', async () => {

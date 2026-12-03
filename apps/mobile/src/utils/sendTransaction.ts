@@ -184,6 +184,7 @@ export const sendTransaction = async ({
       from: tx.from,
       chainId: chain.id,
       account,
+      scope: resolvePreExecScope(ga),
       nonceKey: (tx as TxWithTempoExtras<Tx>).nonceKey as
         | string
         | number

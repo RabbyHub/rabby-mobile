@@ -79,6 +79,23 @@ describe('utils/txNonceSequencer', () => {
       expect(next.nonce).toBe('0x9');
     });
 
+    it("starts from the feature's recommended nonce", async () => {
+      mockGetRecommendNonce.mockResolvedValue('0x8');
+      const sequencer = createTxNonceSequencer({
+        account,
+        chainId: 1,
+        scope: 'swap',
+      });
+
+      expect((await sequencer.assign(tx())).nonce).toBe('0x8');
+      expect(mockGetRecommendNonce).toHaveBeenCalledWith({
+        from: '0xabc',
+        chainId: 1,
+        account,
+        scope: 'swap',
+      });
+    });
+
     it('leaves Safe txs and Tempo keyed txs untouched', async () => {
       const safe = createTxNonceSequencer({
         account: { address: '0xabc', type: 'Gnosis' } as never,
