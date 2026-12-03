@@ -86,5 +86,4 @@ describe('core/apis/device', () => {
       uniqId: 'device-unique-id',
     });
   });
-
 });

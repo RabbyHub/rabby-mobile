@@ -452,7 +452,6 @@ function DevNotifications() {
             />
           </View>
         </View>
-
       </View>
     </View>
   );
