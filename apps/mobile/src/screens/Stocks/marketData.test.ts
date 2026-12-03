@@ -3,7 +3,6 @@ import {
   coversLocalWeek,
   localWeekRange,
   countdown,
-  visibleNotices,
 } from './marketCalendar';
 import { stockTabs } from './stockListData';
 import {
@@ -12,7 +11,7 @@ import {
   seriesPoints,
   sparkPoints,
 } from './chartData';
-import type { MarketState, Notice, Sessions, Kline, Quote } from './types';
+import type { MarketState, Sessions, Kline, Quote } from './types';
 
 const date = (iso: string) => Date.parse(iso) / 1000;
 const friday = date('2026-11-27T14:30:00Z');
@@ -236,52 +235,11 @@ it('splits an overnight segment at local midnight and leaves uncovered portions 
   }
 });
 
-it('only shows early closes and circuit breakers on the exchange event date', () => {
-  const base: Notice = {
-    type: 'early_close',
-    name: null,
-    event_date: '2026-11-27',
-    event_at: friday,
-    reopen_at: null,
-    dst_shift: null,
-  };
-  const notices: Notice[] = [
-    { ...base, type: 'circuit_breaker' },
-    base,
-    { ...base, type: 'other' },
-  ];
-  expect(visibleNotices(notices, base.event_date, regular)).toEqual(notices);
-  expect(visibleNotices(notices, '2026-11-28', regular)).toEqual(
-    notices.slice(2),
-  );
+it('rounds the remaining session time up to the next minute', () => {
   expect(countdown(regular, regular.session_end_at - 3601)).toEqual({
     hours: 1,
     minutes: 1,
   });
-});
-
-it('keeps holiday previews and removes only the holiday already shown in the closed header', () => {
-  const holiday: Notice = {
-    type: 'holiday',
-    name: 'Thanksgiving',
-    event_date: '2026-11-26',
-    event_at: null,
-    reopen_at: friday,
-    dst_shift: null,
-  };
-  const other = { ...holiday, name: 'Christmas' };
-  const closed: MarketState = {
-    ...regular,
-    session: 'closed',
-    closed_reason: { type: 'holiday', name: holiday.name },
-    next_regular_open_at: friday,
-  };
-  expect(visibleNotices([holiday, other], holiday.event_date, regular)).toEqual(
-    [holiday, other],
-  );
-  expect(visibleNotices([holiday, other], holiday.event_date, closed)).toEqual([
-    other,
-  ]);
 });
 
 it('rejects a week whose authoritative range ends on Tuesday and accepts only ordered complete coverage', () => {

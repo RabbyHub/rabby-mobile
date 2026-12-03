@@ -18,7 +18,6 @@ import {
   coversLocalWeek,
   countdown,
   utcOffset,
-  visibleNotices,
 } from './marketCalendar';
 import { SessionIcon, sessionColor, StockText } from './visual';
 import { useStockSessionsResource } from './useStockSessionsResource';
@@ -159,36 +158,24 @@ function MarketHoursContent({
           .slice(0, 4) ?? [],
     };
   }, [days]);
-  const { time, weekday, date, exchangeDate, exchangeDay, localDay } =
-    useMemo(() => {
-      const format = (
-        opts: Intl.DateTimeFormatOptions,
-        locale = i18n.language,
-      ) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...opts });
-      const noticeLocale =
-        i18n.language?.split('-')[0] === 'en' ? 'en-GB' : i18n.language;
-      const noticeDate: Intl.DateTimeFormatOptions = {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      };
-      return {
-        time: format({ hour: '2-digit', minute: '2-digit', hour12: false }),
-        weekday: format({ weekday: 'short' }),
-        date: format(noticeDate, noticeLocale),
-        exchangeDate: format({ ...noticeDate, timeZone: 'UTC' }, noticeLocale),
-        exchangeDay: format(
-          {
-            timeZone: 'America/New_York',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-          },
-          'sv-SE',
-        ),
-        localDay: format({ year: 'numeric', month: '2-digit', day: '2-digit' }),
-      };
-    }, [i18n.language, zone]);
+  const { time, weekday, date, exchangeDate, localDay } = useMemo(() => {
+    const format = (opts: Intl.DateTimeFormatOptions, locale = i18n.language) =>
+      new Intl.DateTimeFormat(locale, { timeZone: zone, ...opts });
+    const noticeLocale =
+      i18n.language?.split('-')[0] === 'en' ? 'en-GB' : i18n.language;
+    const noticeDate: Intl.DateTimeFormatOptions = {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    };
+    return {
+      time: format({ hour: '2-digit', minute: '2-digit', hour12: false }),
+      weekday: format({ weekday: 'short' }),
+      date: format(noticeDate, noticeLocale),
+      exchangeDate: format({ ...noticeDate, timeZone: 'UTC' }, noticeLocale),
+      localDay: format({ year: 'numeric', month: '2-digit', day: '2-digit' }),
+    };
+  }, [i18n.language, zone]);
   const [drag, setDrag] = useState<{ index: number; ratio: number } | null>(
     null,
   );
@@ -259,15 +246,9 @@ function MarketHoursContent({
         )}
       </View>
     );
-  const current =
-    market && market.server_time > data.server_time ? market : data.current;
-  const notices = visibleNotices(
-    market && market.server_time > data.server_time
-      ? market.notices
-      : data.notices,
-    exchangeDay.format(now * 1000),
-    current,
-  );
+  const marketIsNewer = market && market.server_time > data.server_time;
+  const current = marketIsNewer ? market : data.current;
+  const notices = marketIsNewer ? market.notices : data.notices;
   const status = current.session,
     holiday = status === 'closed' && current.closed_reason?.type === 'holiday';
   const currentIndex = days.findIndex(d => now >= d.start && now < d.end);

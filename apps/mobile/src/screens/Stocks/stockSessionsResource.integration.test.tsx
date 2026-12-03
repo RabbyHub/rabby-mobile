@@ -257,13 +257,14 @@ function mockEnglishNoticeStrings() {
     });
 }
 
-it('shows the current holiday in the header and keeps independent notices', async () => {
+it('renders all notices in server order until a newer response removes them', async () => {
   mockEnglishNoticeStrings();
   jest
     .spyOn(jest.requireMock('react-native-localize'), 'getTimeZone')
     .mockReturnValue('Asia/Shanghai');
   jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480);
   openApiStore.host = 'https://sessions-notices.test.invalid';
+  jest.setSystemTime(new Date('2026-11-26T12:00:00Z'));
   const data = calendar();
   const now = data.server_time;
   const reopen = Date.parse('2026-11-27T14:30:00Z') / 1000;
@@ -277,9 +278,13 @@ it('shows the current holiday in the header and keeps independent notices', asyn
   };
   const today = {
     ...holiday,
-    event_date: '2026-11-25',
     event_at: now,
     name: null,
+  };
+  const yesterday = {
+    ...today,
+    event_date: '2026-11-25',
+    event_at: Date.parse('2026-11-25T12:00:00Z') / 1000,
   };
   data.current = {
     ...data.current,
@@ -297,8 +302,8 @@ it('shows the current holiday in the header and keeps independent notices', asyn
     },
   ];
   data.notices = [
-    { ...today, type: 'circuit_breaker' },
-    { ...today, type: 'early_close' },
+    { ...yesterday, type: 'circuit_breaker' },
+    { ...yesterday, type: 'early_close' },
     holiday,
     { ...today, type: 'dst', dst_shift: 'later', reopen_at: null },
     { ...today, type: 'other', name: 'Market event' },
@@ -309,19 +314,15 @@ it('shows the current holiday in the header and keeps independent notices', asyn
   expect(sheet.getByText('Thanksgiving')).toBeTruthy();
   expect(sheet.getByText('Market closed').props.numberOfLines).toBe(1);
   expect(sheet.getByText('Market opens Fri 22:30 · UTC+8')).toBeTruthy();
-  expect(sheet.queryByText(/Thanksgiving, reopens/)).toBeNull();
   expect(
-    sheet.getByText('Today · Circuit breaker triggered, reopens Fri 22:30'),
-  ).toBeTruthy();
-  expect(
-    sheet.getByText('Today · Early close 20:00, reopens Fri 22:30'),
-  ).toBeTruthy();
-  expect(
-    sheet.getByText('Today · U.S. DST ends · opens 1h later'),
-  ).toBeTruthy();
-  expect(
-    sheet.getByText('Today · Market event, reopens Fri 22:30'),
-  ).toBeTruthy();
+    sheet.getAllByText(/reopens|DST ends/).map(row => row.props.children),
+  ).toEqual([
+    'Wed 25 Nov · Circuit breaker triggered, reopens Fri 22:30',
+    'Wed 25 Nov · Early close 20:00, reopens Fri 22:30',
+    'Thu 26 Nov · Thanksgiving, reopens Fri 22:30',
+    'Today · U.S. DST ends · opens 1h later',
+    'Today · Market event, reopens Fri 22:30',
+  ]);
 
   const latestMarket = { ...data.current, server_time: now + 1, notices: [] };
   sheet.rerender(<MarketSessionsSheet active={false} market={latestMarket} />);
