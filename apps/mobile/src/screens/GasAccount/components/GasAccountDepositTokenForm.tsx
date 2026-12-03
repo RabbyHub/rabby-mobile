@@ -1350,9 +1350,9 @@ const getStyles = createGetStyles2024(ctx => ({
   tokenText: {
     color: ctx.colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
-    lineHeight: 22,
+    lineHeight: 20,
     maxWidth: 74,
   },
   tokenPlaceholder: {
@@ -1363,6 +1363,7 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 20,
     maxWidth: 84,
     paddingLeft: 6,
+    paddingVertical: 3,
   },
   maxButtonWrapper: {
     padding: 4,
