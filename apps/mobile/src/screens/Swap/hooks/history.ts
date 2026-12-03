@@ -18,16 +18,6 @@ import type {
   SendTxHistoryItem,
 } from '@/core/services/transactionHistory';
 import { useTransactionHistoryServiceReady } from '@/core/serviceApi/transactionHistoryHooks';
-const swapTxHistoryVisibleAtom = atom(false);
-
-export const useSwapTxHistoryVisible = () => {
-  const [visible, setVisible] = useAtom(swapTxHistoryVisibleAtom);
-  return {
-    visible,
-    setVisible,
-  };
-};
-
 const SWAP_HISTORY_PAGE_SIZE = 20;
 
 const swapHistoryKey = (item: SwapItem) =>
