@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -58,15 +59,35 @@ export function useStockChartFrame(
   const range = data?.range;
   const previousAxis = previous?.range === range ? previous?.axis : undefined;
   const previousScale = previousAxis?.scale;
-  const scale = useMemo(
+  const candidate = useMemo(
     () => (points ? stockPriceScale(points, previousScale) : null),
     [points, previousScale],
   );
+  const shrinking =
+    candidate &&
+    previousScale &&
+    candidate !== previousScale &&
+    candidate.min >= previousScale.min &&
+    candidate.max <= previousScale.max &&
+    candidate.ticks[0] >= previousScale.ticks[0] &&
+    candidate.ticks[candidate.ticks.length - 1] <=
+      previousScale.ticks[previousScale.ticks.length - 1]
+      ? previousScale
+      : null;
+  const [settledScale, setSettledScale] = useState<StockPriceScale | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!shrinking) return;
+    const timer = setTimeout(() => setSettledScale(shrinking), 5000);
+    return () => clearTimeout(timer);
+  }, [shrinking]);
+  const scale = shrinking && shrinking !== settledScale ? shrinking : candidate;
   const digits = scale?.fractionDigits ?? 2;
   const formatter = useMemo(
     () =>
       new Intl.NumberFormat(language, {
-        minimumFractionDigits: digits,
+        minimumFractionDigits: 0,
         maximumFractionDigits: digits,
       }),
     [language, digits],

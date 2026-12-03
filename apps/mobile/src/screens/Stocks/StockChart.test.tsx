@@ -161,15 +161,17 @@ const measurePrices = (tickWidth = 32, currentWidth = 36) => {
   const labels = screen
     .UNSAFE_getAllByType(Text)
     .filter(text => text.props.onLayout);
-  for (const label of labels) {
-    fireEvent(label, 'layout', {
-      nativeEvent: {
-        layout: {
-          width: label.props.style.fontSize === 11 ? tickWidth : currentWidth,
+  act(() => {
+    for (const label of labels) {
+      fireEvent(label, 'layout', {
+        nativeEvent: {
+          layout: {
+            width: label.props.style.fontSize === 11 ? tickWidth : currentWidth,
+          },
         },
-      },
-    });
-  }
+      });
+    }
+  });
 };
 const drawing = () =>
   screen
@@ -339,10 +341,10 @@ it('keeps a live price separate from inspection and resets the scale for another
     screen.getByTestId('stock-chart-current-price-text').props.children,
   ).toBe('110.00');
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '100.00',
+    '100',
   );
   expect(screen.getByTestId('stock-chart-price-tick-4').props.children).toBe(
-    '110.00',
+    '110',
   );
   hold();
   expect(
@@ -357,12 +359,10 @@ it('keeps a live price separate from inspection and resets the scale for another
   ];
   rerender(fixture('A:1d', true, { points: updated }));
   measurePrices();
-  expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '100.00',
-  );
-  expect(screen.getByTestId('stock-chart-price-tick-4').props.children).toBe(
-    '110.00',
-  );
+  const tickValues = screen
+    .getAllByTestId(/stock-chart-price-tick-/)
+    .map(tick => Number(tick.props.children));
+  expect(Math.max(...tickValues)).toBeGreaterThanOrEqual(111);
   expect(
     screen.getByTestId('stock-chart-current-price-text').props.children,
   ).toBe('111.00');
@@ -380,7 +380,7 @@ it('keeps a live price separate from inspection and resets the scale for another
   expect(screen.queryByTestId('stock-chart-tooltip')).toBeNull();
   expect(screen.queryByTestId('stock-chart-current-price')).toBeNull();
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '10.00',
+    '10',
   );
   expect(screen.queryByText('110.00')).toBeNull();
 });
@@ -435,7 +435,7 @@ it('keeps the complete displayed period until the latest requested axes have mea
     screen.getByTestId('stock-chart-current-price-text').props.children,
   ).toBe('300.00');
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '300.00',
+    '300',
   );
   expect(drawing().props.width).toBe(238);
   rerender(fixture());

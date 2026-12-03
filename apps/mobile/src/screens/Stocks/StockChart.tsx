@@ -149,6 +149,11 @@ export const StockChart = memo(function StockChart({
   const active = cursor === null ? undefined : points[cursor];
   const selected = cursor === null ? undefined : coords[cursor];
   const lastCoord = coords[coords.length - 1];
+  const endpoints = ticks.length ? [ticks[0], ticks[ticks.length - 1]] : [];
+  const badgeY = endpoints.reduce((y, edge) => {
+    if (Math.abs(y - edge) >= 20) return y;
+    return edge < height / 2 ? edge + 20 : edge - 20;
+  }, lastCoord?.y ?? 0);
   const nearest = useCallback(
     (x: number) => {
       let best = 0;
@@ -305,6 +310,15 @@ export const StockChart = memo(function StockChart({
                 <Path d={path} stroke={color} fill="none" strokeWidth={1.5} />
               </>
             )}
+            {currentPrice && lastCoord && badgeY !== lastCoord.y && (
+              <Line
+                x1={width - 6}
+                x2={width}
+                y1={lastCoord.y}
+                y2={badgeY}
+                stroke={color}
+              />
+            )}
             {currentPrice && lastCoord && (
               <Line
                 x2={width}
@@ -376,7 +390,9 @@ export const StockChart = memo(function StockChart({
                     opacity:
                       currentPrice &&
                       lastCoord &&
-                      Math.abs(ticks[i] - lastCoord.y) < 18
+                      i > 0 &&
+                      i < ticks.length - 1 &&
+                      Math.abs(ticks[i] - badgeY) < 18
                         ? 0
                         : 1,
                   },
@@ -390,7 +406,7 @@ export const StockChart = memo(function StockChart({
               testID="stock-chart-current-price"
               style={{
                 position: 'absolute',
-                top: lastCoord.y - 10,
+                top: badgeY - 10,
                 right: 0,
                 left: 0,
                 paddingHorizontal: 4,
