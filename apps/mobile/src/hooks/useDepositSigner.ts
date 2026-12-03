@@ -34,7 +34,8 @@ export function useDepositSigner({
         ? {
             txs,
             ga,
-            preferGasless: true,
+            inlineDeposit: true,
+            autoUseGasFree: true,
           }
         : undefined,
     [active, account, supported, txs, ga],

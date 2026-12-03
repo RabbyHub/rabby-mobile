@@ -105,7 +105,7 @@ const MiniSignTxV2 = ({
   const [manualGasMethod, setManualGasMethod] = useState<
     ApprovalGasMethod | undefined
   >(undefined);
-  const effectiveGasMethod = config?.preferGasless
+  const effectiveGasMethod = config?.inlineDeposit
     ? ctx?.gasMethod
     : manualGasMethod ?? ctx?.gasMethod;
   const manualGasScopeKey = useMemo(() => {
@@ -527,11 +527,11 @@ const MiniSignTxV2 = ({
   const { canUseGasLess, gasLessConfig, showGasLess, useGasLess } =
     getMiniSignGaslessDisplay(ctx, config);
   const isGasNotEnough = !!ctx.isGasNotEnough;
-  const preferredGaslessSelected = !!config.preferGasless && useGasLess;
+  const preferredGaslessSelected = !!config.inlineDeposit && useGasLess;
 
   const noCustomRPC = ctx.noCustomRPC ?? true;
   const gasAccountPayable = canPayWithMiniSignGasAccount(ctx);
-  const canGotoUseGasAccount = config.preferGasless
+  const canGotoUseGasAccount = config.inlineDeposit
     ? gasAccountPayable
     : noCustomRPC &&
       !!ctx.gasAccount?.balance_is_enough &&
@@ -547,7 +547,7 @@ const MiniSignTxV2 = ({
 
   const gasAccountCanPay =
     effectiveGasMethod === 'gasAccount' &&
-    (config.preferGasless
+    (config.inlineDeposit
       ? gasAccountPayable
       : canGotoUseGasAccount && !ctx.gasAccount?.err_msg);
 
@@ -682,7 +682,7 @@ const MiniSignTxV2 = ({
                 onChangeGasMethod={setGasMethod}
                 onAutoChangeGasMethod={handleAutoChangeGasMethod}
                 disableAutoGasLevelSwitch={
-                  !!config.preferGasless || !!manualGasMethod
+                  !!config.inlineDeposit || !!manualGasMethod
                 }
                 showGasMethodShortcut
                 pushType={pushType}
@@ -733,7 +733,7 @@ const MiniSignTxV2 = ({
                 nativeTokenInsufficient={nativeTokenInsufficient}
                 freeGasAvailable={canUseGasLess}
               />
-              {config.preferGasless &&
+              {config.inlineDeposit &&
               status === 'error' &&
               ctx.gasPaymentPending ? (
                 <View>
@@ -758,7 +758,7 @@ const MiniSignTxV2 = ({
         isFirstGasCostLoading={!ctx?.txsCalc.length}
         isFirstGasLessLoading={!ctx?.txsCalc.length}
         disableAutoGasAccountSwitch={
-          !!config.preferGasless || !!manualGasMethod
+          !!config.inlineDeposit || !!manualGasMethod
         }
         gasAccountCanPay={gasAccountCanPay}
         canGotoUseGasAccount={canGotoUseGasAccount}
@@ -807,7 +807,7 @@ const MiniSignTxV2 = ({
         disabledProcess={disabledProcess}
         disableSignBtn={
           !!disableSignBtn ||
-          (config.preferGasless &&
+          (config.inlineDeposit &&
             (ctx.disabledProcess || status !== 'ui-open')) ||
           (config.checkGasFeeTooHigh && ctx.gasFeeTooHigh)
         }

@@ -66,7 +66,8 @@ it.each([local, hardware])(
     const open = account === local ? mockSigner.openDirect : mockSigner.openUI;
     expect(open.mock.calls[0][0]).toBe(mockSigner.prefetch.mock.calls[0][0]);
     expect(open.mock.calls[0][0]).toMatchObject({
-      preferGasless: true,
+      inlineDeposit: true,
+      autoUseGasFree: true,
     });
   },
 );

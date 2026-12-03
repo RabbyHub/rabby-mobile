@@ -297,16 +297,12 @@ export class SignatureManager {
     const gasAccountCanPay =
       ctx?.gasMethod === 'gasAccount' && canPayWithMiniSignGasAccount(ctx);
 
-    if (config?.preferGasless) {
-      return !!ctx && canSubmitDepositWithGas(ctx, !!gasAccountCanPay);
-    }
-
     const { canUseGasLess, gasLessConfig, useGasLess } =
       getMiniSignGaslessDisplay(ctx, config);
     const loading = !ctx?.txsCalc?.length;
     // status === 'prefetching' || status === 'signing' || !ctx?.txsCalc?.length;
 
-    const disabledProcess = ctx?.txsCalc?.length
+    let disabledProcess = ctx?.txsCalc?.length
       ? gasMethod === 'gasAccount'
         ? !gasAccountCanPay
         : useGasLess
@@ -320,6 +316,7 @@ export class SignatureManager {
       !loading &&
       disabledProcess &&
       config?.autoUseGasFree &&
+      !(config.inlineDeposit && ctx?.manualGasMethod) &&
       (ctx?.isGasNotEnough || !!gasLessConfig) &&
       !!canUseGasLess;
 
@@ -328,9 +325,12 @@ export class SignatureManager {
         state.ctx.gasMethod = 'native';
       }
       state.ctx.useGasless = true;
-      return true;
+      disabledProcess = false;
     }
 
+    if (config?.inlineDeposit) {
+      return !!ctx && canSubmitDepositWithGas(ctx, !!gasAccountCanPay);
+    }
     return !disabledProcess;
   }
 
@@ -412,7 +412,7 @@ export class SignatureManager {
           if (this.isActive(opId, fingerprint)) {
             this.dispatch({
               type:
-                config.preferGasless && this.state.status === 'ready'
+                config.inlineDeposit && this.state.status === 'ready'
                   ? 'PREFETCH_FAILURE'
                   : 'OPEN_UI_FAILURE',
               fingerprint,
@@ -427,7 +427,7 @@ export class SignatureManager {
         fingerprint,
         ctx: {
           ...ctx,
-          ...(config.preferGasless && {
+          ...(config.inlineDeposit && {
             gasPaymentPending: true,
             gasless: undefined,
           }),
@@ -449,7 +449,7 @@ export class SignatureManager {
         this.state.fingerprint === fingerprint ? this.state.ctx : undefined;
       const manualGasMethod = this.getManualGasMethod(fingerprint);
       const recoveringSheet =
-        config.preferGasless &&
+        config.inlineDeposit &&
         this.state.status === 'error' &&
         ctx.gasPaymentPending;
       this.dispatch({
@@ -457,7 +457,7 @@ export class SignatureManager {
         fingerprint,
         ctx: {
           ...nextCtx,
-          ...(config.preferGasless && { gasPaymentPending: false }),
+          ...(config.inlineDeposit && { gasPaymentPending: false }),
           gasMethod:
             manualGasMethod ?? latestCtx?.gasMethod ?? nextCtx.gasMethod,
           manualGasMethod: manualGasMethod ?? latestCtx?.manualGasMethod,
@@ -766,7 +766,7 @@ export class SignatureManager {
     const { ctx, fingerprint } = this.state;
     if (!ctx || !fingerprint) return;
     const useGasless = typeof value === 'boolean' ? value : !ctx.useGasless;
-    if (this.state.config?.preferGasless) {
+    if (this.state.config?.inlineDeposit) {
       if (!useGasless) {
         this.setGasMethod('native', { manual: true });
         return;
@@ -778,7 +778,7 @@ export class SignatureManager {
       fingerprint,
       ctx: {
         ...ctx,
-        ...(this.state.config?.preferGasless && { manualGasMethod: undefined }),
+        ...(this.state.config?.inlineDeposit && { manualGasMethod: undefined }),
         useGasless,
       },
     });
@@ -870,7 +870,7 @@ export class SignatureManager {
 
   public async retry() {
     const { config, ctx, status } = this.state;
-    if (config?.preferGasless && !ctx?.signInfo) {
+    if (config?.inlineDeposit && !ctx?.signInfo) {
       if (status === 'error' && ctx?.gasPaymentPending && ctx.selectedGas) {
         await this.updateGas(ctx.selectedGas);
       }

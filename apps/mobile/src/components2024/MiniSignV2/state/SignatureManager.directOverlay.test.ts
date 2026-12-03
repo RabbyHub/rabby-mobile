@@ -138,7 +138,7 @@ describe('SignatureManager direct overlay', () => {
 describe('SignatureManager Perps deposit gas payment', () => {
   const deposit = {
     ...request,
-    config: { ...request.config, preferGasless: true },
+    config: { ...request.config, inlineDeposit: true, autoUseGasFree: true },
   };
   const gasAccount = {
     balance_is_enough: true,
@@ -156,9 +156,47 @@ describe('SignatureManager Perps deposit gas payment', () => {
     gasAccount,
   } as unknown as SignerCtx;
 
-  it('uses the batch subsidy with a funded account and no promotion, unless a payment is explicitly chosen', async () => {
+  it('pays natively when gas is sufficient even if eligible for Free Gas', async () => {
     const manager = new SignatureManager();
     prepare.mockResolvedValue(eligibleCtx);
+    send.mockResolvedValue([{ txHash: '0xabc' }]);
+    await manager.prefetch(deposit);
+    expect(
+      getMiniSignGaslessDisplay(manager.getState().ctx, deposit.config),
+    ).toMatchObject({ showGasLess: false, useGasLess: false });
+    await manager.openDirect(deposit);
+    expect(send.mock.calls[0][0].ctx.useGasless).toBeFalsy();
+  });
+
+  it('offers a promotion without automatically selecting it when native gas is sufficient', async () => {
+    const manager = new SignatureManager();
+    prepare.mockResolvedValue({
+      ...eligibleCtx,
+      gasless: {
+        is_gasless: true,
+        promotion: { config: { theme_color: 'blue' } },
+      },
+    });
+    await manager.prefetch(deposit);
+    expect(
+      getMiniSignGaslessDisplay(manager.getState().ctx, deposit.config),
+    ).toMatchObject({
+      showGasLess: true,
+      useGasLess: false,
+    });
+    manager.toggleGasless(true);
+    expect(manager.getState().ctx?.useGasless).toBe(true);
+  });
+
+  const shortCtx = {
+    ...eligibleCtx,
+    isGasNotEnough: true,
+    checkErrors: [{ code: 3001, level: 'forbidden', msg: 'Insufficient gas' }],
+  } as SignerCtx;
+
+  it('automatically covers a gas shortage unless a payment is explicitly chosen', async () => {
+    const manager = new SignatureManager();
+    prepare.mockResolvedValue(shortCtx);
     send.mockResolvedValue([{ txHash: '0xabc' }]);
     await manager.prefetch(deposit);
     expect(manager.getState().ctx).toMatchObject({
@@ -184,10 +222,10 @@ describe('SignatureManager Perps deposit gas payment', () => {
   });
 
   it.each([KEYRING_CLASS.HARDWARE.LEDGER, KEYRING_CLASS.HARDWARE.ONEKEY])(
-    'shows %s the selected Free Gas without a promotion or gas shortage',
+    'shows %s the selected Free Gas when gas is insufficient',
     async type => {
       const manager = new SignatureManager();
-      prepare.mockResolvedValue(eligibleCtx);
+      prepare.mockResolvedValue(shortCtx);
       const config = {
         ...deposit.config,
         account: { ...deposit.config.account, type },
@@ -209,17 +247,17 @@ describe('SignatureManager Perps deposit gas payment', () => {
 
   it('keeps the existing native default for other signers and for a custom RPC', async () => {
     const manager = new SignatureManager();
-    prepare.mockResolvedValue(eligibleCtx);
+    prepare.mockResolvedValue(shortCtx);
     await manager.prefetch(request);
     expect(manager.getState().ctx?.useGasless).toBeFalsy();
-    prepare.mockResolvedValue({ ...eligibleCtx, noCustomRPC: false });
+    prepare.mockResolvedValue({ ...shortCtx, noCustomRPC: false });
     await manager.prefetch(deposit);
     expect(manager.getState().ctx?.useGasless).toBeFalsy();
   });
 
   it('rechecks subsidy after a price edit and disables submission while recalculating', async () => {
     const manager = new SignatureManager();
-    prepare.mockResolvedValue(eligibleCtx);
+    prepare.mockResolvedValue(shortCtx);
     await manager.prefetch(deposit);
     let resolveGas: (ctx: SignerCtx) => void = () => undefined;
     const updateGas = jest.mocked(signatureService.updateGas);
@@ -253,7 +291,7 @@ describe('SignatureManager Perps deposit gas payment', () => {
       disabledProcess: true,
       useGasless: false,
     });
-    updateGas.mockResolvedValueOnce(eligibleCtx);
+    updateGas.mockResolvedValueOnce(shortCtx);
     await manager.updateGas(gas);
     expect(manager.getState().ctx?.useGasless).toBe(true);
   });
@@ -283,7 +321,7 @@ describe('SignatureManager Perps deposit gas payment', () => {
 
   it('routes failure after an inline gas edit back to prefetch and never sends the stale quote', async () => {
     const manager = new SignatureManager();
-    prepare.mockResolvedValue(eligibleCtx);
+    prepare.mockResolvedValue(shortCtx);
     await manager.prefetch(deposit);
     jest
       .mocked(signatureService.updateGas)
@@ -305,9 +343,9 @@ describe('SignatureManager Perps deposit gas payment', () => {
 
   it('retries a failed gas edit in an open signing sheet without submitting', async () => {
     const manager = new SignatureManager();
-    prepare.mockResolvedValue(eligibleCtx);
+    prepare.mockResolvedValue(shortCtx);
     await manager.prefetch(deposit);
-    jest.mocked(signatureService.openUI).mockResolvedValueOnce(eligibleCtx);
+    jest.mocked(signatureService.openUI).mockResolvedValueOnce(shortCtx);
     await manager.openUI(deposit);
     const updateGas = jest.mocked(signatureService.updateGas);
     updateGas.mockRejectedValueOnce(new Error('quote unavailable'));
@@ -318,7 +356,7 @@ describe('SignatureManager Perps deposit gas payment', () => {
       status: 'error',
       ctx: { disabledProcess: true },
     });
-    updateGas.mockResolvedValueOnce(eligibleCtx);
+    updateGas.mockResolvedValueOnce(shortCtx);
     await manager.retry();
     expect(manager.getState()).toMatchObject({
       status: 'ui-open',
