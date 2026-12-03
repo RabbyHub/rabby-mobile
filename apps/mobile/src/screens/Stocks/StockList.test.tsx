@@ -21,7 +21,6 @@ jest.mock('react-i18next', () => {
   const t = (key: string) => key;
   return { useTranslation: () => ({ t }) };
 });
-jest.mock('./visual', () => ({ StockText: require('react-native').Text }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }),
 }));
@@ -144,6 +143,21 @@ beforeEach(() => {
   mockJSQueue = [];
 });
 afterEach(() => jest.restoreAllMocks());
+
+it('keeps empty categories visible without adding a market data message', () => {
+  render(
+    <StockList
+      data={{ ...data, items: [] }}
+      active
+      sheetOpen={false}
+      book={createQuoteBook()}
+      onOpen={open}
+    />,
+  );
+  expect(screen.getByTestId('tab-all')).toBeTruthy();
+  expect(screen.getByTestId('tab-a')).toBeTruthy();
+  expect(screen.queryByText('page.stocks.noData')).toBeNull();
+});
 
 it('keeps only visible rows on the current tab subscribed behind an open sheet', () => {
   const props = {

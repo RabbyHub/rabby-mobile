@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
@@ -19,7 +18,6 @@ import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { StockDetailSheet } from './StockDetailSheet';
 import type { StockSelection } from './useStockDetail';
 import { StockSheet } from './StockSheet';
-import { StockText } from './visual';
 import { StockListSkeleton, StockScreenLayout } from './StockLoading';
 import {
   createQuoteBook,
@@ -37,23 +35,20 @@ import {
 } from './useStockFreshness';
 import type { Company, Session } from './types';
 
-type FeedStatus = { session?: Session; failed: boolean };
 function QuoteFeed({
   book,
   active,
   session,
   onTransition,
   since,
-  onStatus,
-  retryRevision,
+  onSession,
 }: {
   book: QuoteStore;
   active: boolean;
   session?: Session;
   onTransition: () => void;
   since: number;
-  onStatus: (value: FeedStatus) => void;
-  retryRevision: number;
+  onSession: (value: Session | undefined) => void;
 }) {
   const quotes = useStockResource('quotes', active, stockApi.quotes, 5000);
   const fresh = useFreshStockResponse(
@@ -62,17 +57,10 @@ function QuoteFeed({
     active,
     since,
   );
-  const { retry: refreshQuotes } = quotes;
-  const previousRetry = useRef(retryRevision);
-  useEffect(() => {
-    if (previousRetry.current !== retryRevision) refreshQuotes();
-    previousRetry.current = retryRevision;
-  }, [retryRevision, refreshQuotes]);
   const confirmedSession = fresh ? quotes.data?.session : undefined;
-  const failed = active && !fresh && (quotes.error || !!quotes.data);
   useEffect(() => {
-    onStatus({ session: confirmedSession, failed });
-  }, [confirmedSession, failed, onStatus]);
+    onSession(confirmedSession);
+  }, [confirmedSession, onSession]);
   const mismatch = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!fresh) {
@@ -99,12 +87,11 @@ function StocksScreen({
   const navigation = useRabbyAppNavigation(),
     focused = useIsFocused(),
     active = useActiveStockScreen(focused);
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const [book] = useState(createQuoteBook);
   const network = useStockNetwork(active);
   const online = active && !network.offline;
-  const [feed, setFeed] = useState<FeedStatus>({ failed: false });
-  const [retryRevision, retryFeeds] = useState(0);
+  const [feedSession, setFeedSession] = useState<Session>();
   const market = useStockResource('market', online, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
   );
@@ -140,11 +127,11 @@ function StocksScreen({
     (market.received ?? -Infinity) >= network.since;
   const marketData = marketValid ? market.data : undefined;
   const { retry: refreshList } = list;
-  const previousConnection = useRef(network.since);
+  const previousConnection = useRef<number | undefined>(network.since);
   useEffect(() => {
     if (online && previousConnection.current !== network.since) refreshList();
-    previousConnection.current = network.since;
-  }, [online, network.since, refreshList]);
+    previousConnection.current = network.offline ? undefined : network.since;
+  }, [online, network.offline, network.since, refreshList]);
   const sessionStart = market.data?.session_start_at;
   const listTime = list.data?.server_time;
   const previousSession = useRef(sessionStart);
@@ -193,7 +180,7 @@ function StocksScreen({
   const modal = useRef<AppBottomSheetModal>(null);
   const session = online
     ? marketData?.session ??
-      feed.session ??
+      feedSession ??
       (listFresh ? list.data?.session : undefined)
     : undefined;
   const sessionKey = `${
@@ -264,42 +251,10 @@ function StocksScreen({
         book={book}
         active={online && !!displayList}
         since={network.since}
-        onStatus={setFeed}
-        retryRevision={retryRevision}
+        onSession={setFeedSession}
         session={session}
         onTransition={market.retry}
       />
-      {(network.offline ||
-        list.error ||
-        feed.failed ||
-        (!!displayList && !list.data)) && (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: 16,
-            gap: 8,
-          }}>
-          <StockText size={12} style={{ flexShrink: 1 }}>
-            {displayList
-              ? t('page.stocks.cachedAt', {
-                  time: new Date(asOf * 1000).toLocaleString(i18n.language),
-                })
-              : t('page.stocks.connectionIssue')}
-          </StockText>
-          <StockText
-            size={12}
-            accessibilityRole="button"
-            onPress={() => {
-              refreshList();
-              refreshMarket();
-              retryFeeds(v => v + 1);
-            }}>
-            {t('page.stocks.retry')}
-          </StockText>
-        </View>
-      )}
       {displayList ? (
         <StockList
           data={displayList}
