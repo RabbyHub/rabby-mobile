@@ -37,7 +37,8 @@ import {
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { triggerImpact } from '@/utils/common';
 import { DappFavoriteList } from './DappFavoriteList';
-import { IS_ANDROID } from '@/core/native/utils';
+import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
+import type { PagerViewOnPageSelectedEvent } from 'react-native-pager-view';
 import {
   HomeDappDrawerAndroidTabs,
   type HomeDappDrawerAndroidTab,
@@ -262,22 +263,31 @@ export const HomeDappDrawerContent: React.FC<{
   }, []);
   useEffect(() => clearPendingJump, [clearPendingJump]);
 
-  const handleTabChange = useCallback(
-    (tab: DrawerTabKey) => {
-      lastReportedTabRef.current = tab;
+  // Memoized, not a callback: the iOS container keeps the `onTabChange` of
+  // its first render, so this must read the latest `activeTab` itself.
+  const handleTabChange = useMemoizedFn((tab: DrawerTabKey) => {
+    lastReportedTabRef.current = tab;
 
-      const pendingJump = pendingJumpRef.current;
-      if (pendingJump) {
-        if (tab !== pendingJump.target) {
-          return;
-        }
-        clearPendingJump();
+    const pendingJump = pendingJumpRef.current;
+    if (pendingJump) {
+      if (tab !== pendingJump.target) {
+        return;
       }
-      applyTab(tab);
-      pendingJump?.onSettled?.();
-    },
-    [applyTab, clearPendingJump],
-  );
+      clearPendingJump();
+    } else if (
+      IS_IOS &&
+      currentTabRef.current === MORE_TAB &&
+      tab !== MORE_TAB &&
+      tab !== activeTab
+    ) {
+      // iOS reports a page half-way through the swipe. A swipe off "More
+      // Features" goes on once it comes to rest (`handlePageSelected`), and
+      // the page it reaches first must not replace the category to go to.
+      return;
+    }
+    applyTab(tab);
+    pendingJump?.onSettled?.();
+  });
 
   const jumpToTab = useCallback(
     (tab: DrawerTabKey, onSettled?: () => void) => {
@@ -305,6 +315,30 @@ export const HomeDappDrawerContent: React.FC<{
     [applyTab, clearPendingJump],
   );
 
+  // A swipe off "More Features" reaches the favorites page, the first
+  // category. It is the way to the websites, as the "Websites" title is, so it
+  // goes on to the category last visited. Android's pager slides there in one
+  // go (`firstPageSwipeTarget`); iOS's goes on once the swipe has come to rest.
+  const drawerTabKeys = useMemo<DrawerTabKey[]>(
+    () => [MORE_TAB, ...tabs.map(tabItem => tabItem.id)],
+    [tabs],
+  );
+  const handlePageSelected = useCallback(
+    (event: PagerViewOnPageSelectedEvent) => {
+      const tab = drawerTabKeys[event.nativeEvent.position];
+      if (
+        currentTabRef.current === MORE_TAB &&
+        !pendingJumpRef.current &&
+        tab !== undefined &&
+        tab !== MORE_TAB &&
+        tab !== activeTab
+      ) {
+        jumpToTab(activeTab);
+      }
+    },
+    [activeTab, drawerTabKeys, jumpToTab],
+  );
+
   // Editing can start on the Home while this pager was left on a website
   // category: bring it back, so swiping up lands on the cards being edited.
   useEffect(() => {
@@ -316,8 +350,11 @@ export const HomeDappDrawerContent: React.FC<{
   // Nor is there any swiping from "More Features" to the websites while the
   // cards are edited: a stray sideways drag would end the session.
   const pagerProps = useMemo(
-    () => ({ scrollEnabled: !isFeatureEditing }),
-    [isFeatureEditing],
+    () => ({
+      scrollEnabled: !isFeatureEditing,
+      onPageSelected: handlePageSelected,
+    }),
+    [handlePageSelected, isFeatureEditing],
   );
 
   const renderFavoriteLabel = useCallback(
@@ -568,6 +605,7 @@ export const HomeDappDrawerContent: React.FC<{
           tabs={androidTabs}
           initialTabName={MORE_TAB}
           swipeEnabled={!isFeatureEditing}
+          firstPageSwipeTarget={activeTab}
           drawerScrollableGesture={drawerScrollableGesture}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}

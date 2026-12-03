@@ -47,6 +47,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   tabs,
   initialTabName,
   swipeEnabled = true,
+  firstPageSwipeTarget,
   drawerScrollableGesture,
   renderTabBar,
   onTabChange,
@@ -56,6 +57,11 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   initialTabName?: T;
   /** Whether a sideways drag turns the page. A tab press always does. */
   swipeEnabled?: boolean;
+  /**
+   * Where a swipe off the first page lands, in place of the page next to it.
+   * The slide goes on past the pages in between, as a tab press does.
+   */
+  firstPageSwipeTarget?: T;
   drawerScrollableGesture: NativeGesture;
   /** Tab bars are name-agnostic, as the iOS container hands them out. */
   renderTabBar?: (props: TabBarProps<string>) => React.ReactElement | null;
@@ -74,6 +80,13 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
     return index >= 0 ? index : 0;
   }, [initialTabName, tabs]);
   const initialIndex = useRef(resolvedInitialIndex).current;
+  const firstPageSwipeTargetIndex = useMemo(
+    () =>
+      firstPageSwipeTarget
+        ? tabs.findIndex(tab => tab.id === firstPageSwipeTarget)
+        : -1,
+    [firstPageSwipeTarget, tabs],
+  );
   const currentIndex = useSharedValue(initialIndex);
   const indexDecimal = useSharedValue(initialIndex);
   const focusedTab = useSharedValue(
@@ -263,6 +276,13 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
           } else {
             targetIndex = Math.round(indexDecimal.value);
           }
+          if (
+            currentIndex.value === 0 &&
+            targetIndex === 1 &&
+            firstPageSwipeTargetIndex > 0
+          ) {
+            targetIndex = firstPageSwipeTargetIndex;
+          }
 
           currentIndex.value = targetIndex;
           focusedTab.value = tabs[targetIndex].id;
@@ -284,6 +304,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
     [
       currentIndex,
       drawerScrollableGesture,
+      firstPageSwipeTargetIndex,
       focusedTab,
       indexDecimal,
       notifyTabChange,
