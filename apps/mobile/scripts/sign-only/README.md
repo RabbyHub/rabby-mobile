@@ -1,33 +1,45 @@
 # Sign-only packages
 
-Build an unsigned package locally, upload it to the fe-opcode artifact
-broker, then let the `Sign Only Package` GitHub Actions workflow perform only
-the signing, CDN publish and optional Lark notification.
+The weekly regression package is built, signed, published and optionally
+announced by the private CI repository. Its
+default `build_mode=ci` checks this repository out, runs the unsigned build
+(`apps/mobile/scripts/unsigned/build-unsigned-ios.sh` for iOS), signs it on the
+selected macOS runner and publishes the result.
 
-## Android
+This directory keeps only `publish.mjs`, which prepares a manual broker request
+for the legacy "upload a locally built artifact" flow, plus
+`build-unsigned-android.sh` for local unsigned builds. Signing, publishing and
+notification helpers all live in the private packaging repository.
+
+## Build an unsigned package locally
+
+Use the unsigned build scripts:
 
 ```bash
-bash scripts/sign-only/build-unsigned-android.sh
-```
+# Android APK (production identity, unsigned)
+bash scripts/unsigned/build-android.sh \
+  --channel production --kind apk --out-dir dist/unsigned/production
 
-Output: `.sign-only/app-signonly-unsigned.apk`.
+# Android AAB (production identity, unsigned; the default kind)
+bash scripts/unsigned/build-android.sh \
+  --channel production --kind aab --out-dir dist/unsigned/production
 
-## iOS
-
-Install Pods first if `ios/Pods` is missing:
-
-```bash
+# iOS archive (macOS only; install Pods first if needed)
 yarn ios:installpod
-bash scripts/sign-only/build-unsigned-ios.sh
+bash scripts/unsigned/build-unsigned-ios.sh dist/unsigned/production
 ```
 
-Output: `.sign-only/RabbyMobile.xcarchive.zip`.
+The Android script writes `dist/unsigned/production/app-release-unsigned.apk`
+or `.aab` depending on `--kind`; the iOS script writes
+`dist/unsigned/production/RabbyMobile.xcarchive` (plus a `.zip`).
 
-## Upload and trigger
+## Upload and trigger the legacy broker flow
 
-The upload endpoint needs a fe-opcode JWT. The dashboard stores one in
-`localStorage` after login; the JWT login tab can also produce one. Keep it in
-an ignored local environment variable rather than command history.
+The legacy flow uploads an unsigned artifact to the fe-opcode broker and prints
+a `gh workflow run` command for the private sign-only workflow. It needs a
+fe-opcode JWT. The dashboard stores one in `localStorage` after login; the JWT
+login tab can also produce one. Keep it in an ignored environment variable
+rather than command history.
 
 ```bash
 export OPFE_SIGN_ONLY_SERVICE_URL=https://rabby-fe-opcode-service.dbkops.com
@@ -35,118 +47,46 @@ export OPFE_SIGN_ONLY_TOKEN='<fe-opcode JWT>'
 
 node scripts/sign-only/publish.mjs \
   --platform android \
-  --file .sign-only/app-signonly-unsigned.apk \
+  --file dist/unsigned/production/app-release-unsigned.apk \
   --source-sha "$(git rev-parse HEAD)" \
   --prepare
 ```
 
 The command prints a `gh workflow run ...` command. Run that command yourself
 with your own GitHub identity; fe-opcode does not store a GitHub token or
-trigger workflows on your behalf. Add `--notify-lark` to generate inputs that
-push the signed package to the CI/CD Lark group after signing. Without it, the
-package is signed and published to the regression CDN but no Lark message is
-sent.
+trigger workflows on your behalf. Add `--notify-lark` to request the CI/CD Lark
+notification after signing.
 
-The prepare response suggests `--ref 'develop'`, because that is where the
-workflow is registered. When the workflow copy you want to run only exists on
-another branch — for example the weekly `tmp/YYYYMMDD` release branch, which is
-where the mobile-local sign-only runner wiring lands first — pass the branch to
-`--workflow-ref`:
+`--workflow-ref` rewrites the `--ref` of the prepared `gh workflow run`
+command, i.e. the branch in the workflow's own repository. It does **not**
+select the rabby-mobile build branch; the private workflow takes that as a
+separate `build_ref` input.
 
-```bash
-node scripts/sign-only/publish.mjs \
-  --platform ios \
-  --file .sign-only/RabbyMobile.xcarchive.zip \
-  --prepare --workflow-ref tmp/20261112
-```
-
-The printed command and the `--json` payload's `workflow.ref` then point at
-that branch.
-
-The workflow only downloads from the sign-only broker path for the same sign
+The private workflow only downloads from the broker path for the same sign
 request, requires the SHA-256 passed to the workflow to match the downloaded
 artifact, and refuses packages marked as built from a dirty source tree. The
 dirty flag is best-effort build metadata, not an attestation: `publish.mjs`
 always reports the real `git status` result, so only trigger signing from
 reviewed commits.
 
-The same flow is available from the `仅签名打包` page in the fe-opcode
-dashboard, including the Lark notification toggle.
-
-## One-shot: build -> cloud sign -> Lark
-
-```bash
-yarn sign-only:full:android   # build + upload + trigger + wait
-yarn sign-only:full:ios       # macOS only; run `yarn ios:installpod` first
-yarn sign-only:full:all       # Android then iOS, sequential
-```
-
-The script:
-
-1. builds the unsigned package with the same preparation as feature test;
-2. uploads it to fe-opcode and prepares the signing request;
-3. triggers the `Sign Only Package` workflow with `notify_lark=true` (default);
-4. waits for the cloud signing job and prints the signed CDN URL.
-
-The Lark message is sent by the cloud workflow **after signing**, never by the
-local script. Invoke the script directly when passing flags:
-
-```bash
-node apps/mobile/scripts/sign-only/one-shot.mjs --platform android --no-notify-lark
-```
-
-To dispatch a release branch's workflow copy instead of `develop`:
-
-```bash
-node apps/mobile/scripts/sign-only/one-shot.mjs --platform ios \
-  --workflow-ref tmp/20261112
-```
-
-`--workflow-ref` always uses `workflow_dispatch`, skips the temporary
-push-trigger branch, and keeps `--wait` polling on that branch.
-
-Pass any extra workflow input with a repeated `--workflow-input key=value`.
-For example, the Android job defaults to the Linux `mobile` runner; to re-sign
-the APK on the macOS `mobile-local` machine instead:
-
-```bash
-node apps/mobile/scripts/sign-only/one-shot.mjs --platform android \
-  --workflow-ref tmp/20261112 \
-  --workflow-input android_machine_location=mobile-local
-```
-
-`IOS` runs already default to `mobile-local` through `macos_machine_location`;
-the Android job keeps its Linux default unless `android_machine_location` is
-set to `mobile-local`. The macOS runner needs JDK 17 plus Android SDK
-`build-tools` (the workflow installs both), and uses `shasum` because macOS has
-no GNU `sha256sum`.
-
-Requirements: `OPFE_SIGN_ONLY_TOKEN` (or `~/.config/opfe/sign-only-token`) and
-an authenticated `gh` (`gh auth login`).
-
-`workflow_dispatch` only works once `sign_only_package.yml` is on the default
-branch. Until then the script bakes the inputs into a temporary `test/*`
-branch, triggers the workflow's push path and deletes the branch afterwards.
+Signing requests can also be prepared from the `仅签名打包` page in the
+fe-opcode dashboard, including the Lark notification toggle.
 
 ## Signing controls
 
-Who can dispatch this workflow is governed by repository write access; restrict
-it to the trusted release group. The Android credential must be a dedicated
-regression keystore that is never shared with the Play upload or store key. The
-signing jobs run on shared self-hosted runners with a warm workspace; prefer
-moving them to an isolated runner if the machine is also used for untrusted
-feature-test builds.
+Who can dispatch the private workflow is governed by the private CI repository
+access; restrict it to the trusted release group. The Android
+credential must be a dedicated regression keystore that is never shared with
+the Play upload or store key.
 
 ## Runner keychain
 
-The iOS job does not depend on the operator's login keychain. It creates a
-per-run keychain under `$RUNNER_TEMP`, imports the `match` certificate into it,
-sets the key partition list, and removes stale same-name provisioning profiles
-from both `~/Library/MobileDevice/Provisioning Profiles` and Xcode's
-`~/Library/Developer/Xcode/UserData/Provisioning Profiles` cache. The login
-keychain is hidden from codesign for the job and the original search list is
-restored afterwards. `macos_machine_location` selects `mobile-local` (default)
-or `mobile`.
+The iOS job does not depend on the operator's login keychain. The private
+workflow creates a per-run keychain under `$RUNNER_TEMP`, imports the `match`
+certificate into it, sets the key partition list, seeds the WWDR
+intermediates and removes stale same-name provisioning profiles from both
+`~/Library/MobileDevice/Provisioning Profiles` and Xcode's
+`~/Library/Developer/Xcode/UserData/Provisioning Profiles` cache.
 
 ## Artifact download proxy
 
@@ -161,20 +101,16 @@ connection to `download.rabby.io` is slow or drops HTTP/2 streams.
 cross-border upload is too slow, route only that upload through an HTTP proxy:
 
 ```bash
-node apps/mobile/scripts/sign-only/publish.mjs \
+node scripts/sign-only/publish.mjs \
   --platform android \
-  --file .sign-only/app-signonly-unsigned.apk \
+  --file dist/unsigned/production/app-release-unsigned.apk \
   --prepare --proxy http://127.0.0.1:7890
-
-# or for the one-shot command
-node apps/mobile/scripts/sign-only/one-shot.mjs \
-  --platform android --proxy http://127.0.0.1:7890
 ```
 
 `OPFE_SIGN_ONLY_PROXY` works as the environment-variable equivalent. The proxy
 must accept HTTP `CONNECT`; credentials in the URL are supported.
 
-Run the proxy upload test with:
+Run the publisher tests with:
 
 ```bash
 yarn sign-only:test

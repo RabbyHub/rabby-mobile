@@ -43,10 +43,7 @@ import { API_ETH_MOCK_ADDRESS } from '@aave/contract-helpers';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useRefreshHistoryId } from '../../hooks';
 import wrapperToken from '../../config/wrapperToken';
@@ -56,7 +53,7 @@ import { Button } from '@/components2024/Button';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
-import { SUPPLY_UI_SAFE_MARGIN } from '../../utils/constant';
+import { LENDING_TX_GA, SUPPLY_UI_SAFE_MARGIN } from '../../utils/constant';
 import { CHAINS_ENUM } from '@debank/common';
 import { ReserveErrorTip } from '../ErrorTip';
 import { isZeroAmount } from '../../utils/number';
@@ -611,7 +608,7 @@ export const SupplyActionPopup: React.FC<SupplyActionPopupProps> = ({
             results = await openDirect({
               txs: txsForMiniApproval,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_SUPPLY,
               },
             });
@@ -638,7 +635,7 @@ export const SupplyActionPopup: React.FC<SupplyActionPopupProps> = ({
                   params: [tx],
                   $ctx: {
                     ga: {
-                      customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      ...LENDING_TX_GA,
                       customActionTitleType:
                         CUSTOM_HISTORY_TITLE_TYPE.LENDING_SUPPLY,
                     },
@@ -703,6 +700,7 @@ export const SupplyActionPopup: React.FC<SupplyActionPopupProps> = ({
     if (currentAccount?.address && canShowDirectSubmit) {
       prefetchMiniSigner({
         txs: txsForMiniApproval?.length ? txsForMiniApproval : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }

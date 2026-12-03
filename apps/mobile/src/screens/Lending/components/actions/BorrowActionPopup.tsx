@@ -43,13 +43,11 @@ import {
   HF_RISK_CHECKBOX_THRESHOLD,
   RESERVE_USAGE_BLOCK_THRESHOLD,
   RESERVE_USAGE_WARNING_THRESHOLD,
+  LENDING_TX_GA,
 } from '../../utils/constant';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { useTranslation } from 'react-i18next';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useRefreshHistoryId } from '../../hooks';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
@@ -237,7 +235,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
             results = await openDirect({
               txs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
               },
             });
@@ -264,7 +262,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
                   params: [tx],
                   $ctx: {
                     ga: {
-                      customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                      ...LENDING_TX_GA,
                       customActionTitleType:
                         CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
                     },
@@ -358,6 +356,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: txs?.length ? txs : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
