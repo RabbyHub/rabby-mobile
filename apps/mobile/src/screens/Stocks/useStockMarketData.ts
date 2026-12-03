@@ -81,7 +81,10 @@ export function useStockResource<T extends Stamped>(
             ? Date.parse(header) - Date.now()
             : Number(header) * 1000;
         wait = Math.max(backoff, retryAfter || 0);
-        retryAt.set(key, performance.now() + wait);
+        // The running poll owns network backoff; a reconnect can retry immediately.
+        // Explicit server throttling survives reconnects and manual retries.
+        if (retryAfter > 0) retryAt.set(key, performance.now() + retryAfter);
+        else retryAt.delete(key);
         backoff = Math.min(backoff * 2, 120000);
       }
       if (active && wait > 0) timer = setTimeout(run, wait);
@@ -145,7 +148,10 @@ export function useStockQuote(
 ) {
   const snapshot = () => {
     const state = book.getState();
-    return state.time >= snapshotTime ? state.rows[symbol] : undefined;
+    // null means a newer authoritative packet omitted this symbol.
+    return state.time > 0 && state.time >= snapshotTime
+      ? state.rows[symbol] ?? null
+      : undefined;
   };
   return useSyncExternalStore(
     active ? book.subscribe : idleSubscription,

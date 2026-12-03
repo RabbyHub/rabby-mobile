@@ -31,6 +31,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "Data pasar per {{time}}",
+      "connectionIssue": "Data pasar tidak tersedia",
       "title": "Saham",
       "all": "Semua",
       "noData": "Tidak ada data pasar",

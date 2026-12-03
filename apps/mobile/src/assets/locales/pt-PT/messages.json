@@ -317,6 +317,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "Dados de mercado de {{time}}",
+      "connectionIssue": "Dados de mercado indisponíveis",
       "title": "Ações",
       "all": "Todas",
       "noData": "Sem dados de mercado",

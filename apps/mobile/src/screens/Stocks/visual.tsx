@@ -1,4 +1,5 @@
 import React from 'react';
+import { View, type DimensionValue } from 'react-native';
 import { Text } from '@/components/Typography';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useTheme2024 } from '@/hooks/theme';
@@ -81,4 +82,27 @@ export function changeColor(
     : value > 0
     ? colors['green-default']
     : colors['trading-down'];
+}
+
+export function StockPlaceholder({
+  width,
+  height,
+  testID,
+}: {
+  width: DimensionValue;
+  height: number;
+  testID?: string;
+}) {
+  const { colors2024: c } = useTheme2024();
+  return (
+    <View
+      testID={testID}
+      style={{
+        width,
+        height,
+        borderRadius: 4,
+        backgroundColor: c['neutral-bg-5'],
+      }}
+    />
+  );
 }

@@ -81,6 +81,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "{{time}} 時点の市場データ",
+      "connectionIssue": "市場データを取得できません",
       "title": "株式",
       "all": "すべて",
       "noData": "相場データなし",

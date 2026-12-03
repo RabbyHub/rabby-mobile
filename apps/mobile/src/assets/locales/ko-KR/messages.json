@@ -31,6 +31,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "{{time}} 기준 시장 데이터",
+      "connectionIssue": "시장 데이터를 불러올 수 없습니다",
       "title": "주식",
       "all": "전체",
       "noData": "시세 데이터 없음",

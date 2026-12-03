@@ -9,9 +9,9 @@ import { getStockDetailResource, stockDetailKey } from './stockDetailResource';
 import { detailPoints } from './chartData';
 import { useStockKline } from './useStockKline';
 import { useStockQuote, type QuoteStore } from './useStockMarketData';
-import type { Stock, Range, Session } from './types';
+import type { Company, Range, Session } from './types';
 
-export type StockSelection = { company: Stock; symbol: string; range: Range };
+export type StockSelection = { company: Company; symbol: string; range: Range };
 const idleSubscribe = () => () => undefined;
 export function useStockDetail(
   { company, symbol, range }: StockSelection,
@@ -150,6 +150,8 @@ export function useStockDetail(
     description,
     line,
     points,
+    regularQuote,
+    hasQuotePacket: quote !== undefined,
     codes,
     name,
     pair,

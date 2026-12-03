@@ -12,7 +12,7 @@ export function useStockListResource(
 ) {
   const activeRef = useRef(active);
   activeRef.current = active;
-  const enteredAt = useRef(performance.now());
+
   const snapshot = useSyncExternalStore(
     active ? resource.subscribe : idleSubscribe,
     resource.getSnapshot,
@@ -43,12 +43,5 @@ export function useStockListResource(
       clearTimeout(timer);
     };
   }, [active, resource, snapshot.received, snapshot.retryAt]);
-  return {
-    ...snapshot,
-    data:
-      snapshot.received >= enteredAt.current - STOCK_LIST_MAX_AGE
-        ? snapshot.data
-        : undefined,
-    retry,
-  };
+  return { ...snapshot, retry };
 }

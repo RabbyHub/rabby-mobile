@@ -1,3 +1,5 @@
+import { useFreshStockResponse } from './useStockFreshness';
+import { stockDirectoryStorage } from './stockDirectory';
 import { createStockListResource } from './stockListResource';
 import { useStockListResource } from './useStockListResource';
 import type { StockListData } from './types';
@@ -363,4 +365,76 @@ it('respects Retry-After across prefetch and visible retries and rejects older s
   await resource.load(true);
   await resource.load(true);
   expect(resource.getSnapshot().data?.server_time).toBe(200);
+});
+
+it('restores only directory fields and dates a carried market cap at its last valid observation', async () => {
+  const storage = stockDirectoryStorage('https://test.example', 'en');
+  const row = {
+    name: 'Strategy',
+    symbol: 'MSTR',
+    siblings: [],
+    tags: [],
+    class_name: null,
+    perps: null,
+    price: '84.00',
+    market_cap: 123,
+    change: null,
+    change_pct: null,
+    ext: null,
+    updated_at: null,
+    sparkline: {
+      points: [],
+      interval: 120,
+      trade_date: null,
+      session_open_at: null,
+      session_close_at: null,
+      prev_close: null,
+      is_live: false,
+    },
+  };
+  const list: StockListData = {
+    session: 'pre',
+    tags: [],
+    items: [row],
+    server_time: 100,
+  };
+  const read = jest
+    .fn()
+    .mockResolvedValueOnce(list)
+    .mockResolvedValueOnce({
+      ...list,
+      server_time: 200,
+      items: [{ ...row, market_cap: null }],
+    });
+  const resource = createStockListResource(read, undefined, storage);
+  await resource.load();
+  await resource.load(true);
+  const cold = createStockListResource(read, undefined, storage).getSnapshot();
+  expect(cold.data).toBeUndefined();
+  expect(cold.directory?.items[0]).toMatchObject({
+    symbol: 'MSTR',
+    market_cap: 123,
+    capTime: 100,
+  });
+  expect(cold.directory?.items[0]).not.toHaveProperty('price');
+  expect(cold.directory?.items[0]).not.toHaveProperty('sparkline');
+  expect(
+    stockDirectoryStorage('https://other.example', 'en').read(),
+  ).toBeUndefined();
+});
+
+it('expires an unrefreshed quote at 15 seconds and requires a post-reconnect response', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(1000000);
+  const { result, rerender } = renderHook(
+    ({ received, since }) => useFreshStockResponse(1000, received, true, since),
+    { initialProps: { received: 0, since: -Infinity } },
+  );
+  expect(result.current).toBe(true);
+  rerender({ received: 0, since: 1 });
+  expect(result.current).toBe(false);
+  rerender({ received: 2, since: 1 });
+  expect(result.current).toBe(true);
+  act(() => jest.advanceTimersByTime(15001));
+  expect(result.current).toBe(false);
 });

@@ -31,6 +31,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "{{time}} itibarıyla piyasa verileri",
+      "connectionIssue": "Piyasa verileri kullanılamıyor",
       "title": "Hisseler",
       "all": "Tümü",
       "noData": "Piyasa verisi yok",

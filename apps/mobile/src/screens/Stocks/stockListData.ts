@@ -1,6 +1,9 @@
-import type { StockListData } from './types';
+import type { StockListData, StockDirectory } from './types';
 
-export function stockTabs(data: StockListData, allLabel: string) {
+export function stockTabs(
+  data: StockListData | StockDirectory,
+  allLabel: string,
+) {
   return [
     { key: 'all', name: allLabel, count: data.items.length, rows: data.items },
     ...data.tags.map(tag => ({

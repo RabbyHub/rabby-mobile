@@ -1,12 +1,14 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Animated, AppState, StyleSheet, View } from 'react-native';
+import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import type { StockListData } from './types';
 
 const mockBack = jest.fn();
 let mockFocused = true;
 const mockList: {
   data?: StockListData;
+  received?: number;
   error: boolean;
   retry: jest.Mock;
 } = { error: false, retry: jest.fn() };
@@ -22,7 +24,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 54, bottom: 34 }),
 }));
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (factory: unknown) => factory,
@@ -42,6 +44,7 @@ jest.mock(
   () => require('react-native').View,
 );
 jest.mock('./visual', () => ({
+  StockPlaceholder: require('react-native').View,
   StockText: require('react-native').Text,
   SessionIcon: require('react-native').View,
 }));
@@ -88,6 +91,7 @@ const appStateDescriptor = Object.getOwnPropertyDescriptor(
 beforeEach(() => {
   mockFocused = true;
   mockList.data = undefined;
+  mockList.received = undefined;
   mockList.error = false;
   jest.clearAllMocks();
   Object.defineProperty(AppState, 'currentState', {
@@ -146,19 +150,52 @@ it('limits placeholders to the measured viewport and adapts after resizing', () 
   expect(rows()).toHaveLength(3);
 });
 
-it('uses the skeleton only without data, preserves retry, and shows cached or empty results', () => {
+it('retains the skeleton on failure and lets an empty server list replace it', () => {
   const page = render(<StocksScreen />);
   expect(screen.getByTestId('stock-list-skeleton')).toBeTruthy();
   mockList.error = true;
   page.rerender(<StocksScreen />);
-  expect(screen.queryByTestId('stock-list-skeleton')).toBeNull();
+  expect(screen.getByTestId('stock-list-skeleton')).toBeTruthy();
   fireEvent.press(screen.getByText('page.stocks.retry'));
   expect(mockList.retry).toHaveBeenCalledTimes(1);
-  mockList.data = { server_time: 1, session: 'closed', items: [], tags: [] };
+  mockList.error = false;
+  mockList.data = {
+    server_time: Date.now() / 1000,
+    session: 'closed',
+    items: [],
+    tags: [],
+  };
   page.rerender(<StocksScreen />);
   expect(screen.queryByTestId('stock-list-skeleton')).toBeNull();
   expect(screen.queryByText('page.stocks.retry')).toBeNull();
   expect(
     screen.UNSAFE_getAllByType(View).some(v => v.props.data === mockList.data),
   ).toBe(true);
+});
+
+it('keeps the list when connectivity drops and requires fresh prices after reconnection', () => {
+  let notify!: (state: NetInfoState) => void;
+  jest.spyOn(NetInfo, 'addEventListener').mockImplementation(listener => {
+    notify = listener;
+    return () => {};
+  });
+  mockList.data = {
+    server_time: Date.now() / 1000,
+    session: 'regular',
+    tags: [],
+    items: [],
+  };
+  mockList.received = performance.now() - 100;
+  render(<StocksScreen />);
+  const list = () =>
+    screen.UNSAFE_getAllByType(View).find(v => v.props.data === mockList.data)!;
+  expect(list().props.listFresh).toBe(true);
+  act(() => notify({ isConnected: false } as NetInfoState));
+  expect(list().props.online).toBe(false);
+  expect(list().props.listFresh).toBe(false);
+  expect(screen.getByText('page.stocks.cachedAt')).toBeTruthy();
+  act(() => notify({ isConnected: true } as NetInfoState));
+  expect(list().props.online).toBe(true);
+  expect(list().props.listFresh).toBe(false);
+  expect(mockList.retry).toHaveBeenCalledTimes(1);
 });
