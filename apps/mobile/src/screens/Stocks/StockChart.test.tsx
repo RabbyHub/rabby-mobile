@@ -163,10 +163,14 @@ const measurePrices = (tickWidth = 32, currentWidth = 36) => {
     .filter(text => text.props.onLayout);
   act(() => {
     for (const label of labels) {
+      const style = StyleSheet.flatten(label.props.style);
+      const width = style.fontSize === 11 ? tickWidth : currentWidth;
+      const maxWidth = style.maxWidth ?? width;
       fireEvent(label, 'layout', {
         nativeEvent: {
           layout: {
-            width: label.props.style.fontSize === 11 ? tickWidth : currentWidth,
+            width: Math.min(width, maxWidth),
+            height: width > maxWidth ? 32 : 16,
           },
         },
       });
@@ -400,8 +404,8 @@ it('keeps a live price separate from inspection and resets the scale for another
   expect(screen.queryByText('110.00')).toBeNull();
 });
 
-it('sizes the axis from native text and aligns tick starts with the live price background', () => {
-  setup({
+it('overlays the ticks at the live price as it crosses a grid line and reaches the extremes', () => {
+  const { rerender } = setup({
     points: [...points, { ...points[1], price: 106, displayPrice: '106.00' }],
   });
   measurePrices(33.2, 36.1);
@@ -422,12 +426,33 @@ it('sizes the axis from native text and aligns tick starts with the live price b
     const style = StyleSheet.flatten(tick.props.style);
     expect(style.top).toBeCloseTo(206 - i * 40.8);
     expect(style.opacity).not.toBe(0);
-    expect(Math.abs(style.top + 8 - center)).toBeGreaterThanOrEqual(19.99);
+    if (tick.props.children === '106')
+      expect(center).toBeCloseTo(style.top + 8);
   });
   expect(badge).toHaveStyle({
     right: 0,
     paddingHorizontal: 4,
   });
+  for (const price of [105.99, 106.01, 110, 100]) {
+    rerender(
+      fixture('A:1d', true, {
+        points: [
+          ...points,
+          { ...points[1], price, displayPrice: price.toFixed(2) },
+        ],
+      }),
+    );
+    measurePrices();
+    const guide = screen
+      .UNSAFE_getAllByType(View)
+      .find(view => view.props.strokeDasharray === '3 3')!;
+    const top = StyleSheet.flatten(
+      screen.getByTestId('stock-chart-current-price').props.style,
+    ).top;
+    expect(top + 10).toBeCloseTo(guide.props.y1);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top + 20).toBeLessThanOrEqual(224);
+  }
   measurePrices(30, 34);
   expect(drawing().props.width).toBe(251);
 });
@@ -463,7 +488,7 @@ it('keeps the complete displayed period until the latest requested axes have mea
   expect(drawing().props.width).toBe(oldWidth);
 });
 
-it('allocates full price width and keeps the quote beside the axis on narrow screens', () => {
+it('extends long quotes left over the axis and fits wrapped quotes inside the chart', () => {
   const { rerender } = setup();
   measurePrices(28, 200);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
@@ -472,13 +497,23 @@ it('allocates full price width and keeps the quote beside the axis on narrow scr
   const frame = screen
     .UNSAFE_getAllByType(View)
     .find(view => view.props.onLayout)!;
-  fireEvent(frame, 'layout', { nativeEvent: { layout: { width: 200 } } });
-  expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
-    width: 29,
-  });
-  expect(drawing().props.width).toBe(167);
+  for (const width of [220, 200]) {
+    fireEvent(frame, 'layout', { nativeEvent: { layout: { width } } });
+    measurePrices(28, 200);
+    expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
+      width: 29,
+    });
+    expect(drawing().props.width).toBe(width - 33);
+    expect(screen.getByTestId('stock-chart-current-price')).toHaveStyle({
+      right: 0,
+      width: Math.min(width, 208),
+      top: 0,
+    });
+  }
+  rerender(fixture('A:1d', true, { points: [...points, points[0]] }));
+  measurePrices(28, 200);
   expect(screen.getByTestId('stock-chart-current-price')).toHaveStyle({
-    maxWidth: 167,
+    top: 224 - 36,
   });
   expect(screen.getByTestId('stock-chart-current-price-text')).toHaveStyle({
     fontSize: 12,

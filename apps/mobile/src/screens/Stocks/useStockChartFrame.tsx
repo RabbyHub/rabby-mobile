@@ -24,8 +24,10 @@ export type StockPriceAxis = {
   scale: StockPriceScale;
   labels: string[];
   width: number;
-  priceInPlot: boolean;
+  badgeWidth: number;
+  badgeHeight: number;
 };
+export const priceBadgePadding = { paddingHorizontal: 4, paddingVertical: 2 };
 export const priceTextStyles = StyleSheet.create({
   tick: { ...RoundedFontStyles.regular, fontSize: 11, lineHeight: 16 },
   current: { ...RoundedFontStyles.medium, fontSize: 12, lineHeight: 16 },
@@ -80,11 +82,17 @@ export function useStockChartFrame(
     data?.live && points?.length
       ? points[points.length - 1].displayPrice
       : undefined;
-  const [widths, setWidths] = useState(() => new Map<string, number>());
-  function record(key: string, width: number) {
-    if (width <= 0) return;
-    setWidths(current => {
-      if (current.get(key) === width) return current;
+  const [sizes, setSizes] = useState(
+    () => new Map<string, { width: number; height: number }>(),
+  );
+  function record(
+    key: string,
+    { width, height }: LayoutChangeEvent['nativeEvent']['layout'],
+  ) {
+    if (width <= 0 || height <= 0) return;
+    setSizes(current => {
+      const cached = current.get(key);
+      if (cached?.width === width && cached.height === height) return current;
       const next = new Map(current);
       // Keep the visible measurements through eviction as well as recent ranges.
       if (next.size >= 128) {
@@ -95,7 +103,7 @@ export function useStockChartFrame(
           }
         }
       }
-      next.set(key, width);
+      next.set(key, { width, height });
       return next;
     });
   }
@@ -103,7 +111,8 @@ export function useStockChartFrame(
   const useCompact =
     maxTickWidth > 0 &&
     labels.some(
-      text => (widths.get(owner + ':tick:' + text) ?? 0) + 1 > maxTickWidth,
+      text =>
+        (sizes.get(owner + ':tick:' + text)?.width ?? 0) + 1 > maxTickWidth,
     );
   const displayLabels = useMemo(() => {
     if (!scale || !useCompact) return labels;
@@ -127,41 +136,51 @@ export function useStockChartFrame(
     text,
     current: false,
   }));
-  if (price)
+  const priceKey = owner + ':price:' + containerWidth + ':' + price;
+  if (price && containerWidth > 0)
     measurements.push({
-      key: owner + ':price:' + price,
+      key: priceKey,
       text: price,
       current: true,
     });
-  const ready = measurements.every(m => widths.has(m.key));
+  const ready = measurements.every(m => sizes.has(m.key));
   let frame = data ? previous : undefined;
   if (data && range === requested && ready && containerWidth > 0) {
-    const priceWidth = price
-      ? Math.ceil(widths.get(owner + ':price:' + price)! + 8)
+    const priceSize = sizes.get(priceKey);
+    const priceWidth = priceSize
+      ? Math.ceil(priceSize.width) + 2 * priceBadgePadding.paddingHorizontal
       : 0;
-    // A quote wider than the available axis and plot shares the plot area.
-    // It can wrap there without covering or rescaling any tick labels.
-    const priceInPlot = priceWidth + 4 + 60 > containerWidth;
+    const badgeHeight = priceSize
+      ? priceSize.height + 2 * priceBadgePadding.paddingVertical
+      : 0;
+    // A long badge may extend left of the axis while leaving room for the plot.
+    const reservePriceWidth = priceWidth + 4 + 60 <= containerWidth;
     const tickWidth = Math.max(
       0,
       ...displayLabels.map(text =>
-        Math.ceil(widths.get(owner + ':tick:' + text)! + 1),
+        Math.ceil(sizes.get(owner + ':tick:' + text)!.width + 1),
       ),
     );
     const retainedWidth =
-      previous?.containerWidth === containerWidth && !priceInPlot
+      previous?.containerWidth === containerWidth && reservePriceWidth
         ? previousAxis?.width ?? 0
         : 0;
     const width = Math.max(
       tickWidth,
-      priceInPlot ? 0 : priceWidth,
+      reservePriceWidth ? priceWidth : 0,
       retainedWidth,
     );
     frame = {
       ...data,
       containerWidth,
       axis: scale
-        ? { scale, labels: displayLabels, width, priceInPlot }
+        ? {
+            scale,
+            labels: displayLabels,
+            width,
+            badgeHeight,
+            badgeWidth: Math.min(containerWidth, Math.max(width, priceWidth)),
+          }
         : undefined,
     };
   }
@@ -178,9 +197,22 @@ export function useStockChartFrame(
         {measurements.map(m => (
           <Text
             key={m.key}
-            numberOfLines={1}
-            style={m.current ? priceTextStyles.current : priceTextStyles.tick}
-            onLayout={e => record(m.key, e.nativeEvent.layout.width)}>
+            numberOfLines={m.current ? undefined : 1}
+            style={
+              m.current
+                ? [
+                    priceTextStyles.current,
+                    {
+                      maxWidth: Math.max(
+                        0,
+                        containerWidth -
+                          2 * priceBadgePadding.paddingHorizontal,
+                      ),
+                    },
+                  ]
+                : priceTextStyles.tick
+            }
+            onLayout={e => record(m.key, e.nativeEvent.layout)}>
             {m.text}
           </Text>
         ))}
