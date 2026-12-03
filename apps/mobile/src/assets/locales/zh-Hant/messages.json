@@ -204,6 +204,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "行情資料更新於 {{time}}",
+      "connectionIssue": "行情資料暫時無法使用",
       "title": "股票",
       "all": "全部",
       "noData": "暫無行情",

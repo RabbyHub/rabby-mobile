@@ -7,7 +7,7 @@ import { fireGestureHandler } from 'react-native-gesture-handler/jest-utils';
 import { Path } from 'react-native-svg';
 import { openapi } from '@/core/request';
 import { StockRow } from './StockRow';
-import { SessionIcon } from './visual';
+import { SessionIcon, StockPlaceholder } from './visual';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
 import { buildLocalWeek } from './marketCalendar';
 import { createQuoteBook, publishQuotes } from './useStockMarketData';
@@ -54,53 +54,58 @@ const item: Stock = {
   },
 };
 
-it('shows the actual extended-hours source and removes missing quotes without changing the close or chart', () => {
+it('restores the chart with the overnight list and preserves the close when extended quotes disappear', () => {
   const book = createQuoteBook();
-  let time = close;
+  let time = close + 120;
   const publish = (ext: Quote['ext']) =>
     publishQuotes(book, {
       session: 'overnight',
       server_time: ++time,
       quotes: { NVDA: { ...item, ext } },
     });
-  const page = render(
+  const row = (listSession: 'post' | 'overnight', data: Stock) => (
     <StockRow
-      item={item}
+      item={data}
       session="overnight"
-      listSession="post"
+      listSession={listSession}
       book={book}
-      asOf={close}
+      asOf={time}
       active
       visible
       onOpen={jest.fn()}
-    />,
-    { wrapper },
+    />
   );
+  const page = render(row('post', item), { wrapper });
   const paths = () =>
-    screen.UNSAFE_getAllByType(Path).map(path => path.props.d);
-  const historicalPaths = paths();
+    screen.UNSAFE_queryAllByType(Path).map(path => path.props.d);
+  expect(paths()).toHaveLength(0);
+  expect(screen.UNSAFE_getByType(StockPlaceholder)).toBeTruthy();
   expect(screen.getByText('150.60')).toBeTruthy();
   expect(screen.getByText('+2.00%')).toBeTruthy();
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
 
-  act(() =>
-    publish({
-      ...item.ext!,
-      session: 'overnight',
-      price: '153.60',
-      change_pct: 0.03,
-      updated_at: close + 120,
-    }),
-  );
+  const overnightTrade: NonNullable<Quote['ext']> = {
+    ...item.ext!,
+    session: 'overnight',
+    price: '153.60',
+    change_pct: 0.03,
+    updated_at: close + 120,
+  };
+  act(() => publish(overnightTrade));
   expect(screen.getByText('+3.00%')).toBeTruthy();
   expect(screen.queryByText('+2.00%')).toBeNull();
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('overnight');
   expect(screen.getByText('150.60')).toBeTruthy();
-  expect(paths()).toEqual(historicalPaths);
+  expect(paths()).toHaveLength(0);
+  expect(screen.UNSAFE_getByType(StockPlaceholder)).toBeTruthy();
+
+  page.rerender(row('overnight', { ...item, ext: overnightTrade }));
+  const historicalPaths = paths();
+  expect(historicalPaths.length).toBeGreaterThan(0);
 
   act(() => publish(null));
   expect(screen.queryByText('+3.00%')).toBeNull();
-  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('overnight');
   expect(screen.getByText('150.60')).toBeTruthy();
   expect(paths()).toEqual(historicalPaths);

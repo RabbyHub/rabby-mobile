@@ -1,7 +1,6 @@
 import React from 'react';
 import { act, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { getTheme2024 } from '@/hooks/theme';
 import { StockRow } from './StockRow';
 import { SessionIcon } from './visual';
 import { createQuoteBook, publishQuotes } from './useStockMarketData';
@@ -72,7 +71,7 @@ it('keeps the primary ticker intact and the session icon visible for an empty ex
   };
   const { book } = setup('pre', item);
   expect(screen.getByText('GOOGL')).toBeTruthy();
-  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
   act(() =>
     publishQuotes(book, {
@@ -81,7 +80,7 @@ it('keeps the primary ticker intact and the session icon visible for an empty ex
       quotes: { GOOGL: item },
     }),
   );
-  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
 });
 
@@ -102,9 +101,7 @@ it.each(['list', 'quotes'] as const)(
         }),
       );
     expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
-    expect(screen.getByText('--%')).toHaveStyle({
-      color: getTheme2024().colors2024['neutral-secondary'],
-    });
+    expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
     expect(screen.queryByText('+0.75%')).toBeNull();
     for (const value of [
       'MercadoLibre',
@@ -131,13 +128,13 @@ it('updates on an outer-session-only transition, recovers on a matching trade an
   expect(screen.getByText('+0.75%')).toBeTruthy();
   feed(asOf + 1, 'pre');
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
-  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
   feed(asOf + 2, 'pre', { ...stock, ext: { ...ext, session: 'pre' } });
   expect(screen.getByText('+0.75%')).toBeTruthy();
   expect(screen.queryByText('--%')).toBeNull();
   rerender(<StockRow {...props} asOf={asOf + 3} listSession="post" />);
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
-  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
 });
 
 it.each([
@@ -154,7 +151,9 @@ it.each([
       ext: { ...ext, session: trade, change_pct: pct },
     });
     expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe(session);
-    expect(screen.getByText(text)).toBeTruthy();
+    if (text === '--%')
+      expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
+    else expect(screen.getByText(text)).toBeTruthy();
   },
 );
 
@@ -171,3 +170,29 @@ it.each([
     expect(screen.getByText('+4.47%')).toBeTruthy();
   },
 );
+
+it('retains the directory and cap offline and never restores an omitted price from the list', () => {
+  const { book, props, rerender } = setup('regular');
+  const cachedCap = stock.market_cap!;
+  rerender(<StockRow {...props} cachedCap={cachedCap} online={false} />);
+  expect(screen.getByText('MercadoLibre')).toBeTruthy();
+  expect(screen.getByText('$77.66B')).toBeTruthy();
+  expect(screen.getByTestId('stock-price-placeholder')).toBeTruthy();
+  act(() =>
+    publishQuotes(book, {
+      session: 'regular',
+      server_time: asOf + 1,
+      quotes: {},
+    }),
+  );
+  rerender(<StockRow {...props} cachedCap={cachedCap} online />);
+  expect(screen.queryByText('1532.92')).toBeNull();
+  act(() =>
+    publishQuotes(book, {
+      session: 'regular',
+      server_time: asOf + 2,
+      quotes: { MELI: stock },
+    }),
+  );
+  expect(screen.getByText('1532.92')).toBeTruthy();
+});

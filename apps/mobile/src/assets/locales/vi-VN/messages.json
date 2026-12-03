@@ -149,6 +149,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "Dữ liệu thị trường lúc {{time}}",
+      "connectionIssue": "Không có dữ liệu thị trường",
       "title": "Cổ phiếu",
       "all": "Tất cả",
       "noData": "Chưa có dữ liệu thị trường",

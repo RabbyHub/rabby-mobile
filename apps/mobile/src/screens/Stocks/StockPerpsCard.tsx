@@ -11,8 +11,9 @@ import Chevron from '@/assets2024/icons/stocks/trade-chevron.svg';
 import { useTheme2024 } from '@/hooks/theme';
 import { formatPerpsProMarketSelectorPrice } from '@/screens/PerpsPro/utils/format';
 import { formatPercent } from './chartData';
-import { StockText, changeColor } from './visual';
+import { StockText, StockPlaceholder, changeColor } from './visual';
 import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
+import { QUOTE_MAX_AGE, useBeforeDeadline } from './useStockFreshness';
 import type { Contract } from './types';
 
 export function StockPerpsCard({
@@ -47,25 +48,31 @@ export function StockPerpsCard({
     if (active && !perpsStore.getState().marketDataMap[pair.pair_id])
       void fetchMarketData();
   }, [pair.pair_id, active, fetchMarketData]);
-  const [ctx, setCtx] = useState<WsActiveAssetCtx['ctx']>();
+  const [ctx, setCtx] = useState<{
+    value: WsActiveAssetCtx['ctx'];
+    expires: number;
+  }>();
   useEffect(() => {
+    setCtx(undefined);
     if (!active) return;
     let subscribed = true;
     const subscription = apisPerps
       .getPerpsSDK()
       .ws.subscribeToActiveAssetCtx(pair.pair_id, message => {
-        if (subscribed && message.coin === pair.pair_id) setCtx(message.ctx);
+        if (subscribed && message.coin === pair.pair_id)
+          setCtx({ value: message.ctx, expires: Date.now() + QUOTE_MAX_AGE });
       });
     return () => {
       subscribed = false;
       subscription.unsubscribe();
     };
   }, [active, pair.pair_id]);
-  const price = ctx?.markPx || market?.markPx;
+  const fresh = useBeforeDeadline(ctx?.expires ?? 0, active);
+  const price = active && fresh ? ctx?.value.markPx : undefined;
   const slash = pair.pair_name.lastIndexOf('/');
   const base = slash < 0 ? pair.pair_name : pair.pair_name.slice(0, slash);
   const quote = slash < 0 ? '' : pair.pair_name.slice(slash);
-  const prev = Number(ctx?.prevDayPx || market?.prevDayPx);
+  const prev = Number(ctx?.value.prevDayPx);
   const change = price && prev > 0 ? Number(price) / prev - 1 : null;
   return (
     <Pressable accessibilityRole="button" onPress={() => onTrade(pair.pair_id)}>
@@ -131,22 +138,28 @@ export function StockPerpsCard({
             </View>
             <View
               style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-              <StockText weight="medium" color={c['neutral-body']}>
-                {price
-                  ? '$' +
+              {price ? (
+                <StockText weight="medium" color={c['neutral-body']}>
+                  {'$' +
                     formatPerpsProMarketSelectorPrice(
                       Number(price),
                       market?.pxDecimals,
-                    )
-                  : '—'}
-              </StockText>
-              <StockText
-                size={12}
-                height={16}
-                weight="medium"
-                color={changeColor(c, change)}>
-                {formatPercent(change)}
-              </StockText>
+                    )}
+                </StockText>
+              ) : (
+                <StockPlaceholder width={56} height={14} />
+              )}
+              {change != null ? (
+                <StockText
+                  size={12}
+                  height={16}
+                  weight="medium"
+                  color={changeColor(c, change)}>
+                  {formatPercent(change)}
+                </StockText>
+              ) : (
+                <StockPlaceholder width={40} height={12} />
+              )}
             </View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>

@@ -31,6 +31,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "Market data as of {{time}}",
+      "connectionIssue": "Market data unavailable",
       "title": "Stocks",
       "all": "All",
       "noData": "No market data",

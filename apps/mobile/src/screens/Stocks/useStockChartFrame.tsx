@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -25,6 +26,7 @@ export type StockPriceAxis = {
   labels: string[];
   width: number;
   currentTextWidth: number;
+  tickWidth: number;
 };
 export const priceTextStyles = StyleSheet.create({
   tick: { ...RoundedFontStyles.regular, fontSize: 11, lineHeight: 16 },
@@ -57,15 +59,35 @@ export function useStockChartFrame(
   const range = data?.range;
   const previousAxis = previous?.range === range ? previous?.axis : undefined;
   const previousScale = previousAxis?.scale;
-  const scale = useMemo(
+  const candidate = useMemo(
     () => (points ? stockPriceScale(points, previousScale) : null),
     [points, previousScale],
   );
+  const shrinking =
+    candidate &&
+    previousScale &&
+    candidate !== previousScale &&
+    candidate.min >= previousScale.min &&
+    candidate.max <= previousScale.max &&
+    candidate.ticks[0] >= previousScale.ticks[0] &&
+    candidate.ticks[candidate.ticks.length - 1] <=
+      previousScale.ticks[previousScale.ticks.length - 1]
+      ? previousScale
+      : null;
+  const [settledScale, setSettledScale] = useState<StockPriceScale | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!shrinking) return;
+    const timer = setTimeout(() => setSettledScale(shrinking), 5000);
+    return () => clearTimeout(timer);
+  }, [shrinking]);
+  const scale = shrinking && shrinking !== settledScale ? shrinking : candidate;
   const digits = scale?.fractionDigits ?? 2;
   const formatter = useMemo(
     () =>
       new Intl.NumberFormat(language, {
-        minimumFractionDigits: digits,
+        minimumFractionDigits: 0,
         maximumFractionDigits: digits,
       }),
     [language, digits],
@@ -97,7 +119,26 @@ export function useStockChartFrame(
       return next;
     });
   }
-  const measurements = labels.map(text => ({
+  const maxTickWidth = Math.floor(containerWidth * 0.4);
+  const useCompact =
+    maxTickWidth > 0 &&
+    labels.some(
+      text => (widths.get(owner + ':tick:' + text) ?? 0) + 1 > maxTickWidth,
+    );
+  const displayLabels = useMemo(() => {
+    if (!scale || !useCompact) return labels;
+    // Increase precision only if abbreviation would merge distinct prices.
+    for (const maximumSignificantDigits of [3, 5, 8, 12, 16]) {
+      const fmt = new Intl.NumberFormat(language, {
+        notation: 'compact',
+        maximumSignificantDigits,
+      });
+      const values = scale.ticks.map(n => fmt.format(n));
+      if (new Set(values).size === values.length) return values;
+    }
+    return labels;
+  }, [useCompact, language, labels, scale]);
+  const measurements = displayLabels.map(text => ({
     key: owner + ':tick:' + text,
     text,
     current: false,
@@ -115,13 +156,26 @@ export function useStockChartFrame(
     const width = Math.max(
       previousAxis?.width ?? 0,
       ...measurements.map(m =>
-        Math.ceil(widths.get(m.key)! + (m.current ? 8 : 0)),
+        Math.ceil(widths.get(m.key)! + (m.current ? 8 : 1)),
       ),
     );
     frame = {
       ...data,
       containerWidth,
-      axis: scale ? { scale, labels, currentTextWidth, width } : undefined,
+      axis: scale
+        ? {
+            scale,
+            labels: displayLabels,
+            currentTextWidth,
+            width,
+            tickWidth: Math.max(
+              1,
+              ...displayLabels.map(text =>
+                Math.ceil(widths.get(owner + ':tick:' + text)! + 1),
+              ),
+            ),
+          }
+        : undefined,
     };
   }
   useLayoutEffect(() => {

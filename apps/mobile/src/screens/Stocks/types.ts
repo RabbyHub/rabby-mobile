@@ -63,7 +63,7 @@ type ShareClass = {
   display_name?: string | null;
   class_name: string | null;
 };
-type Company = ShareClass & {
+export type Company = ShareClass & {
   name: string;
   logo_url?: string | null;
   siblings: ShareClass[];
@@ -99,3 +99,13 @@ export type Detail = Stamped &
   };
 export type Kline = Stamped &
   ChartSession & { symbol: string; range: Range; points: [number, string][] };
+
+export type StockDirectoryItem = Company & {
+  market_cap: number | null;
+  capTime: number;
+};
+export type StockDirectory = Stamped & {
+  tags: StockListData['tags'];
+  items: StockDirectoryItem[];
+};
+export type StockListItem = Stock | StockDirectoryItem;

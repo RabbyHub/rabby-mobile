@@ -21,7 +21,10 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 jest.mock('@/utils/touch', () => ({ touchedFeedback: jest.fn() }));
-jest.mock('./visual', () => ({ StockText: require('react-native').Text }));
+jest.mock('./visual', () => ({
+  StockPlaceholder: require('react-native').View,
+  StockText: require('react-native').Text,
+}));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));

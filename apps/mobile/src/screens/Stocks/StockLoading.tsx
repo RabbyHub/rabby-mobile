@@ -67,10 +67,18 @@ export function StockScreenLayout({
           disabled={!onHours}
           onPress={onHours}
           style={styles.session}>
-          {session && <SessionIcon session={session} size={16} />}
-          <StockText color={c['neutral-foot']}>
-            {session ? t('page.stocks.' + session) : '—'}
-          </StockText>
+          {session ? (
+            <>
+              <SessionIcon session={session} size={16} />
+              <StockText color={c['neutral-foot']}>
+                {t('page.stocks.' + session)}
+              </StockText>
+            </>
+          ) : (
+            <View
+              style={[styles.block, { width: 42, height: 12, opacity: 0.3 }]}
+            />
+          )}
         </Pressable>
       </View>
       {children}

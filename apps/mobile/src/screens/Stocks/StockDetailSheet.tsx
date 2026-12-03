@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { touchedFeedback } from '@/utils/touch';
@@ -8,7 +8,8 @@ import { StockChart } from './StockChart';
 import { useStockChartFrame } from './useStockChartFrame';
 import { StockUnavailablePerpsCard } from './StockUnavailablePerpsCard';
 import { StockPerpsCard } from './StockPerpsCard';
-import { StockText } from './visual';
+import { StockText, StockPlaceholder } from './visual';
+import { useFreshStockResponse } from './useStockFreshness';
 import type { QuoteStore } from './useStockMarketData';
 import type { Range, Session } from './types';
 
@@ -22,6 +23,7 @@ export function StockDetailSheet({
   onTrade,
   settled,
   sessionKey,
+  since = -Infinity,
 }: {
   selection: StockSelection;
   select: (selection: StockSelection) => void;
@@ -31,6 +33,7 @@ export function StockDetailSheet({
   onTrade: (id: string) => void;
   settled: boolean;
   sessionKey?: string;
+  since?: number;
 }) {
   const { symbol, range } = selection;
   const { t, i18n } = useTranslation(),
@@ -44,6 +47,8 @@ export function StockDetailSheet({
     name,
     pair,
     companyLogoUrls,
+    regularQuote,
+    hasQuotePacket,
   } = useStockDetail(
     selection,
     book,
@@ -53,8 +58,25 @@ export function StockDetailSheet({
     i18n.language,
   );
   const candle = line.data;
+  const freshCandle = useFreshStockResponse(
+    candle?.server_time,
+    line.received,
+    active && !!candle?.is_live,
+    since,
+  );
+  const last = points[points.length - 1];
+  const hasTrade =
+    regularQuote?.price != null &&
+    regularQuote.updated_at != null &&
+    last?.displayPrice === regularQuote.price &&
+    (last.tradeTime ?? last.time) === regularQuote.updated_at;
+  const chartReady =
+    !candle?.is_live ||
+    (active &&
+      session === 'regular' &&
+      (hasQuotePacket ? hasTrade : freshCandle));
   const { frame, measurement, onLayout } = useStockChartFrame(
-    candle
+    candle && chartReady && (active || candle.range === range)
       ? {
           points,
           range: candle.range,
@@ -154,16 +176,24 @@ export function StockDetailSheet({
                 justifyContent: 'center',
                 alignItems: 'center',
               }}>
-              {line.error ? (
+              <StockPlaceholder width="100%" height={160} />
+              {line.error && active ? (
                 <StockText onPress={line.retry}>
                   {t('page.stocks.retry')}
                 </StockText>
-              ) : (
-                <ActivityIndicator />
-              )}
+              ) : null}
             </View>
           )}
-          {frame && line.error && (
+          {frame && !active && !frame.live && frame.points.length > 0 && (
+            <StockText size={12} style={{ position: 'absolute', top: 0 }}>
+              {t('page.stocks.cachedAt', {
+                time: new Date(
+                  frame.points[frame.points.length - 1].time * 1000,
+                ).toLocaleDateString(i18n.language),
+              })}
+            </StockText>
+          )}
+          {frame && active && line.error && (
             <StockText
               style={{ position: 'absolute', top: 0, right: 0 }}
               onPress={line.retry}>

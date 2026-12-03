@@ -1,11 +1,13 @@
 import i18next from 'i18next';
 import { stockApi } from '@/core/apis/stocks';
 import { openApiStore } from '@/core/storage/openapiStore';
-import type { StockListData } from './types';
+import { directoryFromList, stockDirectoryStorage } from './stockDirectory';
+import type { StockDirectory, StockListData } from './types';
 
 export const STOCK_LIST_MAX_AGE = 120000;
 type Snapshot = {
   data?: StockListData;
+  directory?: StockDirectory;
   received: number;
   error: boolean;
   retryAt: number;
@@ -16,12 +18,19 @@ type Snapshot = {
 export function createStockListResource(
   read: () => Promise<StockListData>,
   now = () => performance.now(),
+  storage?: ReturnType<typeof stockDirectoryStorage>,
 ) {
-  let snapshot: Snapshot = { received: 0, error: false, retryAt: 0 };
+  let snapshot: Snapshot = {
+    directory: storage?.read(),
+    received: 0,
+    error: false,
+    retryAt: 0,
+  };
   let pending: Promise<void> | null = null;
   let invalidated = false;
   let revision = 0;
   let backoff = 5000;
+  let serverRetryAt = 0;
   const listeners = new Set<() => void>();
   const publish = (next: Snapshot) => {
     snapshot = next;
@@ -42,7 +51,7 @@ export function createStockListResource(
     load(force = false): Promise<void> {
       if (pending) return pending;
       if (
-        now() < snapshot.retryAt ||
+        now() < (force ? serverRetryAt : snapshot.retryAt) ||
         (!force &&
           !invalidated &&
           snapshot.data &&
@@ -54,11 +63,25 @@ export function createStockListResource(
         .then(read)
         .then(
           data => {
-            if (snapshot.data && data.server_time < snapshot.data.server_time)
+            if (
+              data.server_time <
+              (snapshot.data?.server_time ??
+                snapshot.directory?.server_time ??
+                0)
+            )
               return;
             invalidated = requestRevision !== revision;
             backoff = 5000;
-            publish({ data, received: now(), error: false, retryAt: 0 });
+            serverRetryAt = 0;
+            const directory = directoryFromList(data, snapshot.directory);
+            storage?.write(directory);
+            publish({
+              data,
+              directory,
+              received: now(),
+              error: false,
+              retryAt: 0,
+            });
           },
           (error: unknown) => {
             const header = (
@@ -68,6 +91,7 @@ export function createStockListResource(
               header && !Number.isFinite(Number(header))
                 ? Date.parse(header) - Date.now()
                 : Number(header) * 1000;
+            serverRetryAt = retryAfter > 0 ? now() + retryAfter : 0;
             publish({
               ...snapshot,
               error: true,
@@ -96,7 +120,11 @@ export function getStockListResource() {
     current = {
       host,
       lang,
-      resource: createStockListResource(() => stockApi.list(lang)),
+      resource: createStockListResource(
+        () => stockApi.list(lang),
+        undefined,
+        stockDirectoryStorage(host, lang),
+      ),
     };
   }
   return current.resource;

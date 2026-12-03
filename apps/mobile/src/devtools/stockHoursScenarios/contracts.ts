@@ -3,6 +3,6 @@ import type { MarketHoursObservation } from '@/screens/Stocks/MarketSessionsShee
 
 export type StockHoursProps = {
   observation?: MarketHoursObservation;
-  controls?: ReactNode;
-  sheetControls?: ReactNode;
+  controls?: (openReplay: () => void) => ReactNode;
+  sheetControls?: (showLive: () => void) => ReactNode;
 };

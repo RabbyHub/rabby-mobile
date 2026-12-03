@@ -318,6 +318,8 @@
   },
   "page": {
     "stocks": {
+      "cachedAt": "Marktdaten vom {{time}}",
+      "connectionIssue": "Marktdaten nicht verfügbar",
       "title": "Aktien",
       "all": "Alle",
       "noData": "Keine Kursdaten",
