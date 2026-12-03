@@ -104,6 +104,36 @@ it.each([
   },
 );
 
+it.each([
+  ['1m', 3600],
+  ['6m', 86400],
+  ['1y', 86400],
+] as const)(
+  'keeps the %s bucket on the axis and inspects the actual trade time',
+  (range, interval) => {
+    const line = {
+      ...chart,
+      range,
+      interval,
+      points: [[friday, '1.00']] as Kline['points'],
+    };
+    const trade = { ...quote, updated_at: friday + 3615 };
+    const points = detailPoints(line, trade);
+    const time = range === '1m' ? friday + 3600 : friday;
+    expect(points).toHaveLength(range === '1m' ? 2 : 1);
+    expect(points[points.length - 1]).toMatchObject({
+      time,
+      tradeTime: trade.updated_at,
+      displayPrice: trade.price,
+    });
+    expect(
+      detailPoints({ ...line, is_live: false }, trade)[0].tradeTime,
+    ).toBeUndefined();
+    const archived = { ...line, points: [[time, '1.00']] as Kline['points'] };
+    expect(detailPoints(archived, trade)).toHaveLength(1);
+  },
+);
+
 it('filters tags in the order of the server list without applying a client price or name sort', () => {
   const items = ['Z', 'B', 'A'].map(symbol => ({
     ...quote,

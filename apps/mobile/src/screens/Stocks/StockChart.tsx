@@ -508,7 +508,7 @@ export const StockChart = memo(function StockChart({
             size={12}
             height={16}
             color={ThemeColors2024.light['neutral-info']}>
-            {formatTime(active.time, true)}
+            {formatTime(active.tradeTime ?? active.time, true)}
           </StockText>
           <StockText
             size={12}
