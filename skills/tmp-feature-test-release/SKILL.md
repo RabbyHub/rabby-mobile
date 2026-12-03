@@ -1,6 +1,6 @@
 ---
 name: tmp-feature-test-release
-description: Promote one or more committed changes onto the Thursday tmp branch, push the result without disturbing the current worktree, and dispatch the Feature Test GitHub Actions workflow. Use when Codex needs to merge a fix into `tmp/YYYYMMDD`, especially the current Thursday tmp branch, and start a feature test build with explicit runner or cache settings.
+description: Promote one or more committed changes onto the Thursday tmp branch, push the result without disturbing the current worktree, and dispatch the Rabby Mobile Feature Test workflow in RabbyHub/rabby-ci. Use when Codex needs to merge a fix into `tmp/YYYYMMDD`, especially the current Thursday tmp branch, and start a feature test build.
 ---
 
 # Tmp Feature Test Release
@@ -17,8 +17,9 @@ Follow these rules:
 - Keep the user's main worktree untouched. Use the script's isolated worktree flow instead of switching branches in place.
 - Default to the upcoming Thursday tmp branch in `Asia/Shanghai` unless the user names a different `tmp/*` branch.
 - Assume the release target is `origin/develop` when the tmp branch does not exist yet. The script mirrors `.github/workflows/create_tmp_release_branch.yml` and creates the remote tmp branch from `origin/develop`.
-- Default Feature Test inputs to the release-friendly path used most often here: `mobile-local`, pod cache enabled, node_modules cache enabled, gradle cache enabled, and `REALLY_UPLOAD=true`.
-- Re-read [.github/workflows/feature_test.yml](../../.github/workflows/feature_test.yml) before editing the script if the workflow inputs may have changed.
+- The Feature Test workflow lives in `RabbyHub/rabby-ci` as `rabby-mobile-feature-test.yml`; the script dispatches it there with `ref=<tmp branch>` and `REALLY_UPLOAD=true`.
+- `--machine`, `--pod-cache`, `--nm-cache` and `--gradle-cache` are accepted for compatibility but ignored: rabby-ci owns the runner choice and cache flags.
+- Re-read `RabbyHub/rabby-ci`'s `.github/workflows/rabby-mobile-feature-test.yml` before editing the script if the workflow inputs may have changed.
 - Re-read [.github/workflows/create_tmp_release_branch.yml](../../.github/workflows/create_tmp_release_branch.yml) before editing branch-creation logic.
 
 Use these examples as the default entry points:
@@ -30,11 +31,10 @@ skills/tmp-feature-test-release/scripts/promote_to_tmp_feature_test.sh
 # Release a specific fix commit to the current Thursday tmp branch
 skills/tmp-feature-test-release/scripts/promote_to_tmp_feature_test.sh --commit 2dd2daa6b
 
-# Override the tmp branch or runner
+# Override the tmp branch (the runner flags remain accepted but are ignored)
 skills/tmp-feature-test-release/scripts/promote_to_tmp_feature_test.sh \
   --commit 2dd2daa6b \
-  --tmp-branch tmp/20260410 \
-  --machine mobile
+  --tmp-branch tmp/20260410
 ```
 
 Report these values after running the script:

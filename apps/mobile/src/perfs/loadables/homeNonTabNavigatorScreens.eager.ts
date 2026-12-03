@@ -4,5 +4,3 @@
 
 export { default as SearchScreen } from '@/screens/Search';
 export { default as WatchlistScreen } from '@/screens/Watchlist';
-export { default as MemeScreen } from '@/screens/Meme';
-export { default as MarketScreen } from '@/screens/Market';

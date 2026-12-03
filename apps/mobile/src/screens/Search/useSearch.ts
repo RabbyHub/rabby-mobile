@@ -1,6 +1,5 @@
 import { useDebounce } from 'ahooks';
 import { useEffect, useRef, useState } from 'react';
-import { CombineTokensItem } from '../Home/hooks/store';
 import { openapi } from '@/core/request';
 import { ITokenItem } from '@/store/tokens';
 import { tokenItemToITokenItem } from '@/utils/token';
@@ -14,24 +13,6 @@ export const useSearch = () => {
     searchState,
     setSearchState,
   };
-};
-export const filterTokens = (
-  tokens: CombineTokensItem[],
-  filterText?: string,
-) => {
-  if (!filterText) {
-    return tokens;
-  }
-  return tokens.filter(token => {
-    const tokenSymbolLower = token.symbol?.toLowerCase() || '';
-    const tokenAddressLower = token._tokenId?.toLowerCase() || '';
-    // const tokenChainLower = token.chain?.toLowerCase() || '';
-    const filterTextLower = filterText?.toLowerCase() || '';
-
-    return [tokenSymbolLower, tokenAddressLower].some(i =>
-      i.includes(filterTextLower),
-    );
-  });
 };
 
 export const useSearchTokens = (filterText?: string) => {
