@@ -9462,7 +9462,7 @@ __metadata:
   dependencies:
     "@metamask/auto-changelog": "npm:3.4.4"
     "@rabby-wallet/base-utils": "workspace:^"
-    "@rabby-wallet/rabby-api": "npm:0.10.0-alpha.0"
+    "@rabby-wallet/rabby-api": "npm:0.9.70"
     "@types/jest": "npm:27.5.2"
     "@types/node": "npm:20.14.9"
     "@types/sinon": "npm:9.0.11"
@@ -9825,21 +9825,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@rabby-wallet/rabby-action@npm:0.1.18-alpha.0":
-  version: 0.1.18-alpha.0
-  resolution: "@rabby-wallet/rabby-action@npm:0.1.18-alpha.0"
+"@rabby-wallet/rabby-action@npm:0.1.18":
+  version: 0.1.18
+  resolution: "@rabby-wallet/rabby-action@npm:0.1.18"
   peerDependencies:
     "@rabby-wallet/rabby-api": "*"
     "@rabby-wallet/rabby-security-engine": "*"
     bignumber.js: "*"
     p-queue: ^7.3.0
-  checksum: 10/59626c0db805ed6246ff8c3219d3f936dd5683665b6bc8726e5a3aa88d8e49b557547b91f94371c52949ace93945f110706a1111d3f75f5676282ec1d0f925f8
+  checksum: 10/1498a6bb677e67992d0b1df0ce57533407ce7f77b3c504c97ba2e578437c4ced14b27f12681f3b2cd9c3c995b2ed51644174e6675544f65d3863420ab3d03ebe
   languageName: node
   linkType: hard
 
-"@rabby-wallet/rabby-api@npm:0.10.0-alpha.0":
-  version: 0.10.0-alpha.0
-  resolution: "@rabby-wallet/rabby-api@npm:0.10.0-alpha.0"
+"@rabby-wallet/rabby-api@npm:0.9.70":
+  version: 0.9.70
+  resolution: "@rabby-wallet/rabby-api@npm:0.9.70"
   dependencies:
     "@rabby-wallet/rabby-sign": "npm:0.4.0"
     axios: "npm:0.35.0"
@@ -9849,19 +9849,19 @@ __metadata:
     qss: "npm:2.0.3"
   peerDependencies:
     "@rabby-wallet/rabby-sign": ">= 0.3"
-  checksum: 10/59016a71b8539135befa41dd62cab365d2c5c1d7cc26c888ad49ef8664ef8c12253cce4a54759c016ad620cfc310eef20bce1b3ecf0878a62a697ae37a389cf6
+  checksum: 10/7a1033ced09d61babeb4944a814cbbe8651e2ccfd3f40ddffc5efb2c3f0555668b59fdf6d3497a8d5036cf38c39eb10d6fc04b1ec3bd4de6dd483820e606ad75
   languageName: node
   linkType: hard
 
-"@rabby-wallet/rabby-bridge@npm:0.1.0-alpha.0":
-  version: 0.1.0-alpha.0
-  resolution: "@rabby-wallet/rabby-bridge@npm:0.1.0-alpha.0"
+"@rabby-wallet/rabby-bridge@npm:0.0.19":
+  version: 0.0.19
+  resolution: "@rabby-wallet/rabby-bridge@npm:0.0.19"
   dependencies:
     "@ethersproject/hash": "npm:5.8.0"
     "@ethersproject/strings": "npm:5.8.0"
   peerDependencies:
     "@rabby-wallet/rabby-api": ">=0.9.58"
-  checksum: 10/db5d8999dd8a6621f2b6731f6bb4137d4731fc9fa3019ed15c7d82d565e33740601b3dfa267a8023d7c23e05be30faf530d0192143a30267573ac3ec559c7167
+  checksum: 10/a33341194f574adaaed6cdf1cd9a04200c2d7e0ae1e4d40262148834f50c6958423874c8f7afbeb79f460e103ec21847507de1fcc789125ac20a888ec7a69399
   languageName: node
   linkType: hard
 
@@ -9874,13 +9874,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rabby-wallet/rabby-security-engine@npm:2.0.13":
-  version: 2.0.13
-  resolution: "@rabby-wallet/rabby-security-engine@npm:2.0.13"
+"@rabby-wallet/rabby-security-engine@npm:2.0.14":
+  version: 2.0.14
+  resolution: "@rabby-wallet/rabby-security-engine@npm:2.0.14"
   peerDependencies:
-    "@debank/common": "*"
     "@rabby-wallet/rabby-api": "*"
-  checksum: 10/f964c8a07a8fd3f5a0654643dc0fcdfce981de29192130b956916206b7a42b8c22581125e60994bc8bfe44eb1ee2fea6427c334837e7f8f2645f064f63ec3ae4
+  checksum: 10/764dbf28398334bb698b0367f1e49e2efa5b0f2ff7e62e062f54797a8c9a77280388e58175a1b4ab251f75528a124d2bfc936112b55b7e3cedfb6ec96cb08e65
   languageName: node
   linkType: hard
 
@@ -9903,9 +9902,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rabby-wallet/rabby-swap@npm:0.1.0-alpha.0":
-  version: 0.1.0-alpha.0
-  resolution: "@rabby-wallet/rabby-swap@npm:0.1.0-alpha.0"
+"@rabby-wallet/rabby-swap@npm:0.0.98":
+  version: 0.0.98
+  resolution: "@rabby-wallet/rabby-swap@npm:0.0.98"
   dependencies:
     "@ethersproject/abi": "npm:^5.7.0"
     "@uniswap/universal-router-sdk": "npm:5.14.0"
@@ -9914,7 +9913,7 @@ __metadata:
     web3-utils: "npm:1.8.1"
   peerDependencies:
     "@rabby-wallet/rabby-api": ">=0.6.28"
-  checksum: 10/8977b3a93a687be8cdb9dd7442578dfe3dfcb372a3bfd31ce3c5d9f6b1144effe12975b3f20941c8c5a4f730788a4b767309dd83db1da401411032c53e32c213
+  checksum: 10/f4c5e0c9aecc0ad4bcda35456bdd4b9f3823e964f7f13839e563247be42fab3ac0abee4c866a7fe63d7aa8dbaf9c66059292bee49404620c4bd9ca6e1f3b8934
   languageName: node
   linkType: hard
 
@@ -37834,13 +37833,13 @@ __metadata:
     "@rabby-wallet/keyring-utils": "workspace:^"
     "@rabby-wallet/object-multiplex": "workspace:^"
     "@rabby-wallet/persist-store": "workspace:^"
-    "@rabby-wallet/rabby-action": "npm:0.1.18-alpha.0"
-    "@rabby-wallet/rabby-api": "npm:0.10.0-alpha.0"
-    "@rabby-wallet/rabby-bridge": "npm:0.1.0-alpha.0"
+    "@rabby-wallet/rabby-action": "npm:0.1.18"
+    "@rabby-wallet/rabby-api": "npm:0.9.70"
+    "@rabby-wallet/rabby-bridge": "npm:0.0.19"
     "@rabby-wallet/rabby-logger": "npm:0.3.1"
-    "@rabby-wallet/rabby-security-engine": "npm:2.0.13"
+    "@rabby-wallet/rabby-security-engine": "npm:2.0.14"
     "@rabby-wallet/rabby-sign-bvm": "npm:0.1.1"
-    "@rabby-wallet/rabby-swap": "npm:0.1.0-alpha.0"
+    "@rabby-wallet/rabby-swap": "npm:0.0.98"
     "@rabby-wallet/react-native-bootsplash": "workspace:^"
     "@rabby-wallet/react-native-duration-picker": "workspace:^"
     "@rabby-wallet/react-native-fs": "workspace:^"
