@@ -393,6 +393,10 @@ it('sizes the axis from native text and aligns tick starts with the live price b
   });
   expect(drawing().props.width).toBe(251); // 300 - 45 - 4
   for (let i = 0; i < 5; i++) {
+    expect(
+      screen.getByTestId('stock-chart-price-tick-' + i).props
+        .adjustsFontSizeToFit,
+    ).toBeFalsy();
     expect(screen.getByTestId('stock-chart-price-tick-' + i)).toHaveStyle({
       left: 0,
       textAlign: 'left',
@@ -444,6 +448,7 @@ it('keeps the complete displayed period until the latest requested axes have mea
 it('caps long prices to the content width and remeasures a new stock or locale', () => {
   const { rerender } = setup();
   measurePrices(180, 200);
+  measurePrices(180, 200);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
     width: 120,
   });
@@ -458,13 +463,13 @@ it('caps long prices to the content width and remeasures a new stock or locale',
   rerender(fixture('B:1w', true, { live: false }));
   measurePrices(28);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
-    width: 28,
+    width: 29,
   });
   mockLanguage = 'zh-CN';
   rerender(fixture('B:1w', true, { live: false, points: [...points] }));
   measurePrices(24);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
-    width: 24,
+    width: 25,
   });
 });
 

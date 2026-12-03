@@ -83,6 +83,8 @@ export const StockChart = memo(function StockChart({
   const axisWidth = Math.min(measured * 0.4, axis?.width ?? 0);
   const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 4 : 0));
   const height = mini ? 36 : DETAIL_PLOT_HEIGHT;
+  const tickWidth = axis?.tickWidth ?? axisWidth;
+  const tickScale = tickWidth > axisWidth ? axisWidth / tickWidth : 1;
   const priceTextSpace = Math.max(0, axisWidth - 8);
   const priceTextScale =
     currentTextWidth > priceTextSpace && currentTextWidth > 0
@@ -353,26 +355,35 @@ export const StockChart = memo(function StockChart({
             opacity: axisWidth ? 1 : 0,
           }}>
           {priceLabels.map((label, i) => (
-            <Text
-              key={i}
-              testID={'stock-chart-price-tick-' + i}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[
-                styles.priceTick,
-                {
-                  top: ticks[i] - 8,
-                  color: c['neutral-secondary'],
-                  opacity:
-                    currentPrice &&
-                    lastCoord &&
-                    Math.abs(ticks[i] - lastCoord.y) < 18
-                      ? 0
-                      : 1,
-                },
-              ]}>
-              {label}
-            </Text>
+            <View
+              key={label}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: ticks[i] - 8,
+                width: Math.max(axisWidth, tickWidth),
+                height: 16,
+                transformOrigin: 'left center',
+                transform: [{ scale: tickScale }],
+              }}>
+              <Text
+                testID={'stock-chart-price-tick-' + i}
+                numberOfLines={1}
+                style={[
+                  styles.priceTick,
+                  {
+                    color: c['neutral-secondary'],
+                    opacity:
+                      currentPrice &&
+                      lastCoord &&
+                      Math.abs(ticks[i] - lastCoord.y) < 18
+                        ? 0
+                        : 1,
+                  },
+                ]}>
+                {label}
+              </Text>
+            </View>
           ))}
           {currentPrice && lastCoord && (
             <View
@@ -483,6 +494,7 @@ export const StockChart = memo(function StockChart({
 
 const styles = StyleSheet.create({
   priceTick: {
+    height: 16,
     ...priceTextStyles.tick,
     position: 'absolute',
     right: 0,

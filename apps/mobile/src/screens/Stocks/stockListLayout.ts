@@ -10,13 +10,12 @@ export const stockListLayout = StyleSheet.create({
     gap: 12,
   },
   // The ticker and leverage set the minimum width. The name fits that column.
-  company: { flexGrow: 1, minWidth: 80, gap: 6 },
+  company: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 6 },
   companyNameLine: { height: 20 },
   companyName: { position: 'absolute', left: 0, right: 0 },
   market: {
-    width: 232,
-    flexShrink: 1,
-    minWidth: 0,
+    minWidth: 216,
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -31,7 +30,7 @@ export const stockListLayout = StyleSheet.create({
     gap: 8,
   },
   // Hug the wider value, then center both lines within that shared width.
-  price: { flexShrink: 1, minWidth: 0, alignItems: 'center', gap: 6 },
+  price: { flexShrink: 0, minWidth: 0, alignItems: 'center', gap: 6 },
   priceLine: {
     height: 22,
     alignSelf: 'stretch',

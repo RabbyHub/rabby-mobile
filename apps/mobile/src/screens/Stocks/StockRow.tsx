@@ -110,7 +110,6 @@ export const StockRow = memo(function StockRow({
                 height={20}
                 weight="bold"
                 numberOfLines={1}
-                adjustsFontSizeToFit
                 style={layout.numericText}>
                 {quote.price ?? '—'}
               </StockText>
@@ -120,7 +119,6 @@ export const StockRow = memo(function StockRow({
               height={16}
               color={c['neutral-secondary']}
               numberOfLines={1}
-              adjustsFontSizeToFit
               style={layout.numericText}>
               {formatCap(quote.market_cap)}
             </StockText>
@@ -128,7 +126,7 @@ export const StockRow = memo(function StockRow({
           <View style={layout.change}>
             <View
               style={{
-                width: 60,
+                minWidth: 60,
                 height: session === 'regular' ? 32 : 24,
                 borderRadius: 6,
                 paddingHorizontal: 2,
@@ -141,8 +139,7 @@ export const StockRow = memo(function StockRow({
                 height={16}
                 weight="bold"
                 color={c['neutral-InvertHighlight']}
-                numberOfLines={1}
-                adjustsFontSizeToFit>
+                numberOfLines={1}>
                 {formatPercent(quote.change_pct)}
               </StockText>
             </View>
