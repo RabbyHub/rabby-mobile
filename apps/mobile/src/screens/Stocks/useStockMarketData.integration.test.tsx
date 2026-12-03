@@ -97,17 +97,18 @@ it('keeps the selected share class chart and prefers its own contract over the p
   await act(async () => {});
   expect(result.current.pair?.pair_id).toBe('xyz:GOOGL');
   expect(result.current.name).toBe('Alphabet Class A');
-  expect(result.current.detail.data?.description).toBe('Company profile');
+  expect(result.current.description).toBe('Company profile');
   await act(async () =>
     rerender({ symbol: 'GOOGL', range: '1d', lang: 'zh-CN' }),
   );
-  expect(result.current.detail.data?.description).toBe('公司简介');
+  expect(result.current.description).toBe('公司简介');
   await act(async () =>
     rerender({ symbol: 'GOOG', range: '1w', lang: 'zh-CN' }),
   );
   expect(result.current.pair).toBeUndefined();
   expect(result.current.name).toBe('Alphabet Class C');
   expect(result.current.detail.data).toBeUndefined();
+  expect(result.current.description).toBe('公司简介');
   await act(async () => resolveSibling());
   expect(http).toHaveBeenCalledWith('/v1/stock/kline', {
     params: { symbol: 'GOOG', range: '1w' },

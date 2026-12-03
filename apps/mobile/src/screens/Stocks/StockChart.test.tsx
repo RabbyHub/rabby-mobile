@@ -193,6 +193,28 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+it.each([
+  ['single', 540],
+  ['multi', 580],
+] as const)(
+  'keeps the %s detail sheet at its initial snap point as content grows',
+  (kind, height) => {
+    const sheet = (copy: string) => (
+      <StockSheet modal={modal} onDismiss={jest.fn()} detailKind={kind}>
+        <Text>{copy}</Text>
+      </StockSheet>
+    );
+    const { rerender } = render(sheet(''));
+    const initial = screen.getByTestId('sheet').props;
+    expect(initial.enableDynamicSizing).toBe(false);
+    expect(initial.snapPoints).toEqual([height]);
+    rerender(sheet('Company profile. '.repeat(20)));
+    expect(screen.getByTestId('sheet').props.snapPoints).toBe(
+      initial.snapPoints,
+    );
+  },
+);
+
 it('retains inspection during vertical and diagonal moves, then restores scrolling on release', () => {
   setup();
   expect(scrollEnabled()).toBe(true);

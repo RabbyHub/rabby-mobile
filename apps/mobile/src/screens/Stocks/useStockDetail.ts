@@ -114,6 +114,14 @@ export function useStockDetail(
     [candle, regularQuote],
   );
   const codes = [company, ...company.siblings];
+  // All classes share a localized description. Reuse it while the selected
+  // class loads its own quote, chart and contract.
+  const companyDetail =
+    detail.data ??
+    (otherSymbol
+      ? resource.getSnapshot(stockDetailKey(otherSymbol, sessionKey, lang)).data
+      : undefined);
+  const description = companyDetail?.description?.trim();
   const selectedClass = codes.find(code => code.symbol === symbol);
   const name =
     detail.data?.display_name ||
@@ -128,5 +136,5 @@ export function useStockDetail(
         ? detail.data.perps
         : company.perps
       : detail.data && (detail.data.perps ?? company.perps);
-  return { detail, line, points, codes, name, pair };
+  return { detail, description, line, points, codes, name, pair };
 }

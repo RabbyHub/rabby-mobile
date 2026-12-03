@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { touchedFeedback } from '@/utils/touch';
 import { StockDetailSheet } from './StockDetailSheet';
 import { createQuoteBook } from './useStockMarketData';
@@ -37,7 +37,8 @@ jest.mock('react-native-linear-gradient', () => require('react-native').View);
 jest.mock('./StockPerpsCard', () => ({ StockPerpsCard: () => null }));
 jest.mock('./useStockDetail', () => ({
   useStockDetail: () => ({
-    detail: { data: { description: mockDescription } },
+    detail: { data: mockDescription === undefined ? undefined : {} },
+    description: mockDescription,
     line: {
       pending: !mockHasLine,
       error: mockLineError,
@@ -129,10 +130,12 @@ it('shows localized company copy and the static card only after contract availab
   const pendingCard = cardSlot();
   expect(pendingCard).toBeDefined();
   expect(screen.queryByText('page.stocks.perpsUnavailable')).toBeNull();
-  mockDescription = '  Company profile  ';
+  mockDescription =
+    'Makes electric vehicles, batteries and energy storage; also building robotaxis and humanoid robots.';
   mockPerps = null;
   rerender(<StockDetailSheet {...props} />);
-  expect(screen.getByText('Company profile')).toBeTruthy();
+  expect(screen.getByText(mockDescription).props.numberOfLines).toBeUndefined();
+  expect(screen.UNSAFE_queryAllByType(ScrollView)).toHaveLength(0);
   expect(screen.getByText('page.stocks.perpsUnavailable')).toBeTruthy();
   expect(cardSlot()).toBe(pendingCard);
   expect(screen.queryByRole('button')).toBeNull();

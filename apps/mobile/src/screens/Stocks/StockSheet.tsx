@@ -37,9 +37,10 @@ export function StockSheet({
   const availableHeight = height - insets.top - 12;
   const snapPoints = useMemo(() => {
     if (!detailKind) return undefined;
-    // Handle + top inset + one-line header + chart and range bar (with gaps)
-    // + card with its margins. The class row adds 28dp and a 12dp gap.
-    const contentHeight = 36 + 12 + 44 + 16 + 248 + 16 + 24 + 24 + 104;
+    // Budget two description lines at open. Longer copy scrolls inside this snap point.
+    const headerHeight = 24 + 4 + 32;
+    const contentHeight =
+      36 + 12 + headerHeight + 16 + 248 + 16 + 24 + 24 + 104;
     return [
       Math.min(
         availableHeight,
