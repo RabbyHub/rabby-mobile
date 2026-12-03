@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { stockApi } from '@/core/apis/stocks';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import { getStockDetailResource, stockDetailKey } from './stockDetailResource';
 import { detailPoints } from './chartData';
 import { useStockKline } from './useStockKline';
-import {
-  useStockQuote,
-  useStockResource,
-  type QuoteStore,
-} from './useStockMarketData';
+import { useStockQuote, type QuoteStore } from './useStockMarketData';
 import type { Stock, Range, Session } from './types';
 
 export type StockSelection = { company: Stock; symbol: string; range: Range };
+const idleSubscribe = () => () => undefined;
 export function useStockDetail(
   { company, symbol, range }: StockSelection,
   book: QuoteStore,
@@ -18,12 +21,60 @@ export function useStockDetail(
   sessionKey: string = session,
   lang = 'en-US',
 ) {
-  const detail = useStockResource(
-    `detail:${symbol}:${session}:${lang}`,
-    active,
-    () => stockApi.detail(symbol, lang),
+  const resource = getStockDetailResource();
+  const key = stockDetailKey(symbol, sessionKey, lang);
+  const subscribe = useCallback(
+    (listener: () => void) => resource.subscribe(key, listener),
+    [key, resource],
   );
-  const line = useStockKline(symbol, range, sessionKey, active);
+  const snapshot = useSyncExternalStore(
+    active ? subscribe : idleSubscribe,
+    useCallback(() => resource.getSnapshot(key), [key, resource]),
+  );
+  const retry = useCallback(() => {
+    void resource.load(symbol, sessionKey, lang, true);
+  }, [resource, symbol, sessionKey, lang]);
+  useEffect(() => {
+    if (!active) return;
+    if (snapshot.error) {
+      const timer = setTimeout(
+        retry,
+        Math.max(1, snapshot.retryAt - performance.now()),
+      );
+      return () => clearTimeout(timer);
+    }
+    void resource.load(symbol, sessionKey, lang);
+  }, [
+    active,
+    resource,
+    symbol,
+    sessionKey,
+    lang,
+    snapshot.error,
+    snapshot.retryAt,
+    retry,
+  ]);
+  const detail = { ...snapshot, retry };
+  const otherSymbol =
+    symbol !== company.symbol ? company.symbol : company.siblings[0]?.symbol;
+  const sibling = useMemo(
+    () =>
+      otherSymbol
+        ? {
+            symbol: otherSymbol,
+            loadDetail: () => resource.load(otherSymbol, sessionKey, lang),
+          }
+        : undefined,
+    [otherSymbol, resource, sessionKey, lang],
+  );
+  const line = useStockKline(
+    symbol,
+    range,
+    sessionKey,
+    active,
+    undefined,
+    sibling,
+  );
   const quote = useStockQuote(
     book,
     symbol,

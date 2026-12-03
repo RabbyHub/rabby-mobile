@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { touchedFeedback } from '@/utils/touch';
@@ -66,11 +66,19 @@ export function StockDetailSheet({
                 {symbol}
               </StockText>
             </View>
-            {description ? (
-              <StockText size={13} height={16} color={c['neutral-foot']}>
-                {description}
-              </StockText>
-            ) : null}
+            <View style={{ height: 16 }}>
+              {detail.error && !detail.data ? (
+                <StockText size={13} height={16} onPress={detail.retry}>
+                  {t('page.stocks.retry')}
+                </StockText>
+              ) : description ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <StockText size={13} height={16} color={c['neutral-foot']}>
+                    {description}
+                  </StockText>
+                </ScrollView>
+              ) : null}
+            </View>
           </View>
           {codes.length > 1 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -106,9 +114,6 @@ export function StockDetailSheet({
             </View>
           )}
         </View>
-        {detail.error && !detail.data && (
-          <StockText onPress={detail.retry}>{t('page.stocks.retry')}</StockText>
-        )}
         {/* Keep loading and measured chart content in the same layout slot. */}
         <View style={{ height: 248 }}>
           {line.data ? (
@@ -145,10 +150,14 @@ export function StockDetailSheet({
               )}
             </View>
           )}
+          {line.data && line.error && (
+            <StockText
+              style={{ position: 'absolute', top: 0, right: 0 }}
+              onPress={line.retry}>
+              {t('page.stocks.retry')}
+            </StockText>
+          )}
         </View>
-        {line.data && line.error && (
-          <StockText onPress={line.retry}>{t('page.stocks.retry')}</StockText>
-        )}
         <View style={{ flexDirection: 'row' }}>
           {periods.map(value => (
             <Pressable
@@ -186,21 +195,19 @@ export function StockDetailSheet({
           ))}
         </View>
       </View>
-      {pair !== undefined && (
-        <View style={{ paddingHorizontal: 12, marginTop: 8 }}>
-          {pair ? (
-            <StockPerpsCard
-              key={pair.pair_id}
-              pair={pair}
-              active={active}
-              settled={settled}
-              onTrade={onTrade}
-            />
-          ) : (
-            <StockUnavailablePerpsCard symbol={symbol} />
-          )}
-        </View>
-      )}
+      <View style={{ minHeight: 104, paddingHorizontal: 12, marginTop: 8 }}>
+        {pair ? (
+          <StockPerpsCard
+            key={pair.pair_id}
+            pair={pair}
+            active={active}
+            settled={settled}
+            onTrade={onTrade}
+          />
+        ) : pair === null ? (
+          <StockUnavailablePerpsCard symbol={symbol} />
+        ) : null}
+      </View>
     </>
   );
 }

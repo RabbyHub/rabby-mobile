@@ -404,11 +404,11 @@ export const StockChart = memo(function StockChart({
             )}
           </Svg>
         </View>
-      ) : (
+      ) : !first ? (
         <StockText color={c['neutral-secondary']}>
           {mini ? '—' : t('page.stocks.noData')}
         </StockText>
-      )}
+      ) : null}
       {scale && width > 0 && (
         <View
           key={axisKey}

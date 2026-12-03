@@ -119,11 +119,18 @@ it('shows localized company copy and the static card only after contract availab
     settled: true,
   };
   const { rerender } = render(<StockDetailSheet {...props} />);
+  const cardSlot = () =>
+    screen
+      .UNSAFE_getAllByType(View)
+      .find(view => StyleSheet.flatten(view.props.style)?.minHeight === 104);
+  const pendingCard = cardSlot();
+  expect(pendingCard).toBeDefined();
   expect(screen.queryByText('page.stocks.perpsUnavailable')).toBeNull();
   mockDescription = '  Company profile  ';
   mockPerps = null;
   rerender(<StockDetailSheet {...props} />);
   expect(screen.getByText('Company profile')).toBeTruthy();
   expect(screen.getByText('page.stocks.perpsUnavailable')).toBeTruthy();
+  expect(cardSlot()).toBe(pendingCard);
   expect(screen.queryByRole('button')).toBeNull();
 });

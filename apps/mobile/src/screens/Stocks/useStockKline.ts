@@ -8,12 +8,16 @@ import {
 import type { Kline, Range } from './types';
 
 const idleSubscribe = () => () => undefined;
+// New selections share these two background slots with any unfinished warmup.
+// Foreground requests still start immediately and join a matching flight.
+const warmWorkers = [Promise.resolve(), Promise.resolve()];
 export function useStockKline(
   symbol: string,
   range: Range,
   session: string,
   active: boolean,
   resource: StockKlineResource = getStockKlineResource(),
+  sibling?: { symbol: string; loadDetail: () => Promise<void> },
 ) {
   const key = stockKlineKey(symbol, range, session);
   const subscribe = useCallback(
@@ -48,38 +52,39 @@ export function useStockKline(
     void resource.load(symbol, range, session, true);
   }, [resource, symbol, range, session]);
   useEffect(() => {
-    if (active) void resource.load(symbol, range, session);
-  }, [resource, symbol, range, session, active]);
-  // Start with the selected request, then warm only this symbol, two at a time.
-  // Switching range joins the same resource; it does not restart the warmup.
-  const initialRange = useRef(range);
-  initialRange.current = range;
-  useEffect(() => {
     if (!active) return;
     let canceled = false;
-    const firstRange = initialRange.current;
     const warm = async () => {
-      await resource.load(symbol, firstRange, session);
+      await resource.load(symbol, range, session);
       if (
-        resource.getSnapshot(stockKlineKey(symbol, firstRange, session)).error
+        canceled ||
+        resource.getSnapshot(stockKlineKey(symbol, range, session)).error
       )
         return;
-      const remaining = STOCK_RANGES.filter(value => value !== firstRange);
+      const chart = (code: string, period: Range) => async () => {
+        await resource.load(code, period, session);
+        if (resource.getSnapshot(stockKlineKey(code, period, session)).error)
+          canceled = true;
+      };
+      const remaining = STOCK_RANGES.filter(value => value !== range).map(
+        value => chart(symbol, value),
+      );
+      if (sibling)
+        remaining.unshift(sibling.loadDetail, chart(sibling.symbol, range));
       const worker = async () => {
         while (!canceled && remaining.length) {
-          const next = remaining.shift()!;
-          await resource.load(symbol, next, session);
-          if (resource.getSnapshot(stockKlineKey(symbol, next, session)).error)
-            canceled = true;
+          await remaining.shift()!();
         }
       };
-      if (!canceled) await Promise.all([worker(), worker()]);
+      warmWorkers.forEach((flight, index) => {
+        warmWorkers[index] = flight.then(worker, worker);
+      });
     };
     void warm();
     return () => {
       canceled = true;
     };
-  }, [active, resource, symbol, session]);
+  }, [active, resource, symbol, session, range, sibling]);
   useEffect(() => {
     if (!active) return;
     const retryDelay = snapshot.error

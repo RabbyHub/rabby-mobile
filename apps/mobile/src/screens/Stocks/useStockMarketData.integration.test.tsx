@@ -126,10 +126,29 @@ it('keeps the selected share class chart and prefers its own contract over the p
     max_leverage: 10,
   };
   await act(async () =>
-    rerender({ symbol: 'GOOG', range: '1w', lang: 'en-US' }),
+    rerender({ symbol: 'GOOG', range: '1w', lang: 'de-DE' }),
   );
   expect(result.current.pair).toEqual(siblingPair);
   unmount();
+  const readsBeforeReopen = http.mock.calls.filter(([path]) =>
+    path.endsWith('/detail'),
+  ).length;
+  const reopened = renderHook(() =>
+    useStockDetail(
+      { company, symbol: 'GOOG', range: '1w' },
+      book,
+      true,
+      'closed',
+      'closed',
+      'de-DE',
+    ),
+  );
+  expect(reopened.result.current.pair).toEqual(siblingPair);
+  await act(async () => {});
+  expect(
+    http.mock.calls.filter(([path]) => path.endsWith('/detail')),
+  ).toHaveLength(readsBeforeReopen);
+  reopened.unmount();
 });
 
 it('discards late responses after a symbol/range switch and suspends polling while inactive', async () => {

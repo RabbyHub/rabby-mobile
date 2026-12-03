@@ -8,6 +8,8 @@ import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { navigateToSimpleMarketDetail } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
 import { useStockListResource } from './useStockListResource';
+import { getStockDetailResource } from './stockDetailResource';
+import { getStockKlineResource } from './stockKlineResource';
 import { useStockSessionsPrefetch } from './useStockSessionsResource';
 import { StockList } from './StockList';
 import { MarketSessionsSheet } from './MarketSessionsSheet';
@@ -55,7 +57,7 @@ export default function StocksScreen() {
   const navigation = useRabbyAppNavigation(),
     focused = useIsFocused(),
     active = useActiveStockScreen(focused);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [book] = useState(createQuoteBook);
   const market = useStockResource('market', active, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
@@ -104,9 +106,19 @@ export default function StocksScreen() {
   } | null>(null);
   const modal = useRef<AppBottomSheetModal>(null);
   const session = market.data?.session ?? list.data?.session;
-  const open = useCallback((company: Stock) => {
-    select({ company, symbol: company.symbol, range: '1d' });
-  }, []);
+  const sessionKey = `${session ?? 'closed'}:${sessionStart ?? 0}`;
+  const open = useCallback(
+    (company: Stock) => {
+      void getStockDetailResource().load(
+        company.symbol,
+        sessionKey,
+        i18n.language,
+      );
+      void getStockKlineResource().load(company.symbol, '1d', sessionKey);
+      select({ company, symbol: company.symbol, range: '1d' });
+    },
+    [i18n, sessionKey],
+  );
   const trade = useCallback((id: string) => {
     if (pendingTrade.current || !canNavigate.current) return;
     const ready = prepareTransactionNavigatorForPerpsNavigation().then(
@@ -180,6 +192,13 @@ export default function StocksScreen() {
       {focused && !leaving && (selection || hours) && (
         <StockSheet
           modal={modal}
+          detailKind={
+            selection
+              ? selection.company.siblings.length
+                ? 'multi'
+                : 'single'
+              : undefined
+          }
           onDismiss={dismissed}
           onReadyChange={setSheetReady}>
           {selection ? (
@@ -189,7 +208,7 @@ export default function StocksScreen() {
               book={book}
               active={active}
               session={session ?? 'closed'}
-              sessionKey={`${session ?? 'closed'}:${sessionStart ?? 0}`}
+              sessionKey={sessionKey}
               onTrade={trade}
               settled={sheetReady}
             />
