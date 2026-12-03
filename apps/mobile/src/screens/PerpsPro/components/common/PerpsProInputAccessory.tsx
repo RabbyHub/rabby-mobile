@@ -7,7 +7,10 @@ import {
   getPerpsProKeyboardAccessoryID,
   isFabricInputAccessorySupported,
 } from './perpsProKeyboardAccessoryBinding';
-import { perpsProKeyboardSession } from './perpsProKeyboardSession';
+import {
+  PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR,
+  perpsProKeyboardSession,
+} from './perpsProKeyboardSession';
 
 const FabricInputAccessory = ({ nativeID }: { nativeID: string }) => {
   const getMinimum = useCallback(() => {
@@ -27,6 +30,7 @@ const FabricInputAccessory = ({ nativeID }: { nativeID: string }) => {
     <KeyboardAccessoryBar
       nativeID={nativeID}
       onDone={dismissPerpsProKeyboard}
+      doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
       width={width}
       testIDPrefix="perps-pro-keyboard"
       leftSlot={minimum ? <PerpsProKeyboardMinimum minimum={minimum} /> : null}
