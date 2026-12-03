@@ -92,6 +92,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 import { StockChart } from './StockChart';
+import { useStockChartFrame } from './useStockChartFrame';
 import { StockSheet } from './StockSheet';
 
 const points = [
@@ -99,6 +100,21 @@ const points = [
   { time: 1700000600, price: 110, displayPrice: '110.00', x: 1 },
 ];
 const modal = React.createRef<AppBottomSheetModal>();
+function PreparedChart(props: React.ComponentProps<typeof StockChart>) {
+  const range = props.range ?? '1d';
+  const { frame, measurement, onLayout } = useStockChartFrame(
+    { ...props, range },
+    props.inspectionKey?.split(':')[0] ?? '',
+    range,
+    mockLanguage,
+  );
+  return (
+    <View onLayout={onLayout}>
+      {measurement}
+      {frame && <StockChart {...frame} />}
+    </View>
+  );
+}
 const fixture = (
   key = 'A:1d',
   showChart = true,
@@ -107,7 +123,7 @@ const fixture = (
   <GestureHandlerRootView>
     <StockSheet modal={modal} onDismiss={jest.fn()}>
       {showChart && (
-        <StockChart points={points} live inspectionKey={key} {...props} />
+        <PreparedChart points={points} live inspectionKey={key} {...props} />
       )}
     </StockSheet>
   </GestureHandlerRootView>
@@ -140,7 +156,7 @@ const move = (x: number, y?: number) =>
   act(() => gesture().handlers.onUpdate!(touch(x, y)));
 const release = () => act(() => gesture().handlers.onFinalize!(touch(), true));
 // Node cannot lay out native glyphs. Supply the platform measurements while
-// keeping AutoFitText and the chart's width/alignment logic real.
+// keeping the chart's width and alignment logic real.
 const measurePrices = (tickWidth = 32, currentWidth = 36) => {
   const labels = screen
     .UNSAFE_getAllByType(Text)
@@ -163,6 +179,7 @@ const setup = (
   props: Partial<React.ComponentProps<typeof StockChart>> = {},
 ) => {
   const rendered = render(fixture('A:1d', true, props));
+  measurePrices();
   const frame = screen
     .UNSAFE_getAllByType(View)
     .find(view => view.props.onLayout)!;
@@ -317,6 +334,7 @@ it('keeps a live price separate from inspection and resets the scale for another
     { ...points[1], price: 111, displayPrice: '111.00' },
   ];
   rerender(fixture('A:1d', true, { points: updated }));
+  measurePrices();
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
     '100.00',
   );
@@ -336,6 +354,7 @@ it('keeps a live price separate from inspection and resets the scale for another
       live: false,
     }),
   );
+  measurePrices();
   expect(screen.queryByTestId('stock-chart-tooltip')).toBeNull();
   expect(screen.queryByTestId('stock-chart-current-price')).toBeNull();
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
@@ -367,6 +386,37 @@ it('sizes the axis from native text and aligns tick starts with the live price b
   });
   measurePrices(30, 34);
   expect(drawing().props.width).toBe(251);
+});
+
+it('keeps the complete displayed period until the latest requested axes have measurements', () => {
+  const { rerender } = setup();
+  const oldWidth = drawing().props.width;
+  const show = (range: '1m' | '1y', price: number) =>
+    rerender(
+      fixture('A:' + range, true, {
+        range,
+        points: [{ ...points[0], price, displayPrice: price.toFixed(2) }],
+      }),
+    );
+  show('1m', 200);
+  show('1y', 300);
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props.children,
+  ).toBe('110.00');
+  expect(drawing().props.width).toBe(oldWidth);
+  measurePrices(45, 50);
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props.children,
+  ).toBe('300.00');
+  expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
+    '300.00',
+  );
+  expect(drawing().props.width).toBe(238);
+  rerender(fixture());
+  expect(
+    screen.getByTestId('stock-chart-current-price-text').props.children,
+  ).toBe('110.00');
+  expect(drawing().props.width).toBe(oldWidth);
 });
 
 it('caps long prices to the content width and remeasures a new stock or locale', () => {
@@ -415,7 +465,10 @@ it.each(['cancel', 'selection', 'unmount', 'close'] as const)(
     hold();
     expect(scrollEnabled()).toBe(false);
     if (end === 'cancel') release();
-    if (end === 'selection') rerender(fixture('B:1w'));
+    if (end === 'selection') {
+      rerender(fixture('B:1w'));
+      measurePrices();
+    }
     if (end === 'unmount') rerender(fixture('A:1d', false));
     if (end === 'close')
       fireEvent(screen.getByTestId('sheet'), 'animate', 0, -1);

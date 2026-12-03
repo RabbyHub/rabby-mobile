@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { touchedFeedback } from '@/utils/touch';
 import { useStockDetail, type StockSelection } from './useStockDetail';
 import { StockChart } from './StockChart';
+import { useStockChartFrame } from './useStockChartFrame';
 import { StockUnavailablePerpsCard } from './StockUnavailablePerpsCard';
 import { StockPerpsCard } from './StockPerpsCard';
 import { StockText } from './visual';
@@ -42,6 +43,27 @@ export function StockDetailSheet({
     sessionKey,
     i18n.language,
   );
+  const candle = line.data;
+  const { frame, measurement, onLayout } = useStockChartFrame(
+    candle
+      ? {
+          points,
+          range: candle.range,
+          inspectionKey: symbol + ':' + candle.range,
+          live: session === 'regular' && candle.is_live,
+          reference:
+            candle.prev_close == null ? undefined : Number(candle.prev_close),
+          domain:
+            candle.session_open_at != null && candle.session_close_at != null
+              ? [candle.session_open_at, candle.session_close_at]
+              : undefined,
+        }
+      : undefined,
+    symbol + ':' + (sessionKey ?? session),
+    range,
+    i18n.language,
+  );
+  const displayedRange = frame?.range ?? range;
   const description = detail.data?.description?.trim();
   return (
     <>
@@ -115,25 +137,10 @@ export function StockDetailSheet({
           )}
         </View>
         {/* Keep loading and measured chart content in the same layout slot. */}
-        <View style={{ height: 248 }}>
-          {line.data ? (
-            <StockChart
-              inspectionKey={symbol + ':' + line.data.range}
-              points={points}
-              live={session === 'regular' && line.data.is_live}
-              range={line.data.range}
-              reference={
-                line.data.prev_close === null
-                  ? undefined
-                  : Number(line.data.prev_close)
-              }
-              domain={
-                line.data.session_open_at != null &&
-                line.data.session_close_at != null
-                  ? [line.data.session_open_at, line.data.session_close_at]
-                  : undefined
-              }
-            />
+        <View style={{ height: 248 }} onLayout={onLayout}>
+          {measurement}
+          {frame ? (
+            <StockChart {...frame} />
           ) : (
             <View
               style={{
@@ -150,7 +157,7 @@ export function StockDetailSheet({
               )}
             </View>
           )}
-          {line.data && line.error && (
+          {frame && line.error && (
             <StockText
               style={{ position: 'absolute', top: 0, right: 0 }}
               onPress={line.retry}>
@@ -164,8 +171,8 @@ export function StockDetailSheet({
               key={value}
               accessibilityRole="tab"
               accessibilityState={{
-                selected: value === (line.data?.range ?? range),
-                busy: line.pending && value === range,
+                selected: value === displayedRange,
+                busy: (!frame || displayedRange !== range) && value === range,
               }}
               onPress={() => {
                 if (value === range) return;
@@ -179,16 +186,12 @@ export function StockDetailSheet({
                 justifyContent: 'center',
                 borderRadius: 5,
                 backgroundColor:
-                  value === (line.data?.range ?? range)
-                    ? c['neutral-bg-5']
-                    : undefined,
+                  value === displayedRange ? c['neutral-bg-5'] : undefined,
               }}>
               <StockText
                 size={12}
                 height={16}
-                weight={
-                  value === (line.data?.range ?? range) ? 'bold' : 'medium'
-                }>
+                weight={value === displayedRange ? 'bold' : 'medium'}>
                 {value === '1w' ? '7D' : value.toUpperCase()}
               </StockText>
             </Pressable>
