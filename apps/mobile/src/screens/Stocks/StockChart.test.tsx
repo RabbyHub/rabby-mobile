@@ -14,7 +14,7 @@ import {
   screen,
   within,
 } from '@testing-library/react-native';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Typography';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 
@@ -343,9 +343,10 @@ it('keeps a live price separate from inspection and resets the scale for another
   expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
     '100',
   );
-  expect(screen.getByTestId('stock-chart-price-tick-4').props.children).toBe(
-    '110',
-  );
+  expect(
+    screen.getAllByTestId(/stock-chart-price-tick-/).slice(-1)[0].props
+      .children,
+  ).toBe('110');
   hold();
   expect(
     within(screen.getByTestId('stock-chart-tooltip')).getByText(/\$100\.00/),
@@ -367,6 +368,20 @@ it('keeps a live price separate from inspection and resets the scale for another
     screen.getByTestId('stock-chart-current-price-text').props.children,
   ).toBe('111.00');
   rerender(
+    fixture('A:1d', true, {
+      points: [
+        points[0],
+        { ...points[1], price: 100.01, displayPrice: '100.01' },
+      ],
+    }),
+  );
+  measurePrices();
+  expect(
+    screen
+      .getAllByTestId(/stock-chart-price-tick-/)
+      .map(tick => tick.props.children),
+  ).toEqual(['100', '100.01']);
+  rerender(
     fixture('B:1d', true, {
       points: points.map(p => ({
         ...p,
@@ -386,28 +401,31 @@ it('keeps a live price separate from inspection and resets the scale for another
 });
 
 it('sizes the axis from native text and aligns tick starts with the live price background', () => {
-  setup();
+  setup({
+    points: [...points, { ...points[1], price: 106, displayPrice: '106.00' }],
+  });
   measurePrices(33.2, 36.1);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
     width: 45,
   });
   expect(drawing().props.width).toBe(251); // 300 - 45 - 4
-  for (let i = 0; i < 5; i++) {
-    expect(
-      screen.getByTestId('stock-chart-price-tick-' + i).props
-        .adjustsFontSizeToFit,
-    ).toBeFalsy();
-    expect(screen.getByTestId('stock-chart-price-tick-' + i)).toHaveStyle({
-      left: 0,
-      textAlign: 'left',
-    });
-  }
+  const ticks = screen.getAllByTestId(/stock-chart-price-tick-/);
   expect(
     screen.getByTestId('stock-chart-current-price-text').props
       .adjustsFontSizeToFit,
   ).toBeFalsy();
-  expect(screen.getByTestId('stock-chart-current-price')).toHaveStyle({
-    left: 0,
+  const badge = screen.getByTestId('stock-chart-current-price');
+  const center = StyleSheet.flatten(badge.props.style).top + 10;
+  ticks.forEach((tick, i) => {
+    expect(tick.props.adjustsFontSizeToFit).toBeFalsy();
+    expect(tick).toHaveStyle({ fontSize: 11, textAlign: 'left' });
+    const style = StyleSheet.flatten(tick.props.style);
+    expect(style.top).toBeCloseTo(206 - i * 40.8);
+    expect(style.opacity).not.toBe(0);
+    expect(Math.abs(style.top + 8 - center)).toBeGreaterThanOrEqual(19.99);
+  });
+  expect(badge).toHaveStyle({
+    right: 0,
     paddingHorizontal: 4,
   });
   measurePrices(30, 34);
@@ -445,21 +463,26 @@ it('keeps the complete displayed period until the latest requested axes have mea
   expect(drawing().props.width).toBe(oldWidth);
 });
 
-it('caps long prices to the content width and remeasures a new stock or locale', () => {
+it('allocates full price width and keeps the quote beside the axis on narrow screens', () => {
   const { rerender } = setup();
-  measurePrices(180, 200);
-  measurePrices(180, 200);
+  measurePrices(28, 200);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
-    width: 120,
+    width: 208,
   });
   const frame = screen
     .UNSAFE_getAllByType(View)
     .find(view => view.props.onLayout)!;
   fireEvent(frame, 'layout', { nativeEvent: { layout: { width: 200 } } });
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
-    width: 80,
+    width: 29,
   });
-  expect(drawing().props.width).toBe(116);
+  expect(drawing().props.width).toBe(167);
+  expect(screen.getByTestId('stock-chart-current-price')).toHaveStyle({
+    maxWidth: 167,
+  });
+  expect(screen.getByTestId('stock-chart-current-price-text')).toHaveStyle({
+    fontSize: 12,
+  });
   rerender(fixture('B:1w', true, { live: false }));
   measurePrices(28);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({

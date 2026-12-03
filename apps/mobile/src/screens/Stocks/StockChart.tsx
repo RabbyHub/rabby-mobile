@@ -79,17 +79,9 @@ export const StockChart = memo(function StockChart({
   const priceLabels = axis?.labels ?? [];
   const last = points[points.length - 1];
   const currentPrice = !mini && live && scale ? last?.displayPrice : undefined;
-  const currentTextWidth = axis?.currentTextWidth ?? 0;
-  const axisWidth = Math.min(measured * 0.4, axis?.width ?? 0);
+  const axisWidth = axis?.width ?? 0;
   const width = mini ? 60 : Math.max(0, measured - (scale ? axisWidth + 4 : 0));
   const height = mini ? 36 : DETAIL_PLOT_HEIGHT;
-  const tickWidth = axis?.tickWidth ?? axisWidth;
-  const tickScale = tickWidth > axisWidth ? axisWidth / tickWidth : 1;
-  const priceTextSpace = Math.max(0, axisWidth - 8);
-  const priceTextScale =
-    currentTextWidth > priceTextSpace && currentTextWidth > 0
-      ? priceTextSpace / currentTextWidth
-      : 1;
   const [cursor, setCursor] = useState<number | null>(null);
   const [tooltipWidth, setTooltipWidth] = useState(0);
   const inspecting = useRef(false);
@@ -149,11 +141,17 @@ export const StockChart = memo(function StockChart({
   const active = cursor === null ? undefined : points[cursor];
   const selected = cursor === null ? undefined : coords[cursor];
   const lastCoord = coords[coords.length - 1];
-  const endpoints = ticks.length ? [ticks[0], ticks[ticks.length - 1]] : [];
-  const badgeY = endpoints.reduce((y, edge) => {
-    if (Math.abs(y - edge) >= 20) return y;
-    return edge < height / 2 ? edge + 20 : edge - 20;
-  }, lastCoord?.y ?? 0);
+  const priceY = lastCoord?.y ?? 0;
+  const collision = ticks.find(y => Math.abs(y - priceY) < 20);
+  let badgeY = priceY;
+  if (collision !== undefined && !axis?.priceInPlot) {
+    const below = collision + 20;
+    const above = collision - 20;
+    badgeY =
+      above < 10 || (below <= height - 10 && priceY >= collision)
+        ? below
+        : above;
+  }
   const nearest = useCallback(
     (x: number) => {
       let best = 0;
@@ -369,70 +367,44 @@ export const StockChart = memo(function StockChart({
             opacity: axisWidth ? 1 : 0,
           }}>
           {priceLabels.map((label, i) => (
-            <View
+            <Text
               key={label}
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: ticks[i] - 8,
-                width: Math.max(axisWidth, tickWidth),
-                height: 16,
-                transformOrigin: 'left center',
-                transform: [{ scale: tickScale }],
-              }}>
-              <Text
-                testID={'stock-chart-price-tick-' + i}
-                numberOfLines={1}
-                style={[
-                  styles.priceTick,
-                  {
-                    color: c['neutral-secondary'],
-                    opacity:
-                      currentPrice &&
-                      lastCoord &&
-                      i > 0 &&
-                      i < ticks.length - 1 &&
-                      Math.abs(ticks[i] - badgeY) < 18
-                        ? 0
-                        : 1,
-                  },
-                ]}>
-                {label}
-              </Text>
-            </View>
+              testID={'stock-chart-price-tick-' + i}
+              numberOfLines={1}
+              style={[
+                styles.priceTick,
+                { top: ticks[i] - 8, color: c['neutral-secondary'] },
+              ]}>
+              {label}
+            </Text>
           ))}
-          {currentPrice && lastCoord && (
-            <View
-              testID="stock-chart-current-price"
-              style={{
-                position: 'absolute',
-                top: badgeY - 10,
-                right: 0,
-                left: 0,
-                paddingHorizontal: 4,
-                paddingVertical: 2,
-                borderRadius: 4,
-                backgroundColor: color,
-              }}>
-              <View
-                style={{
-                  width: Math.max(priceTextSpace, Math.ceil(currentTextWidth)),
-                  height: 16,
-                  transformOrigin: 'left center',
-                  transform: [{ scale: priceTextScale }],
-                }}>
-                <Text
-                  testID="stock-chart-current-price-text"
-                  numberOfLines={1}
-                  style={[
-                    styles.currentPrice,
-                    { color: c['neutral-InvertHighlight'] },
-                  ]}>
-                  {currentPrice}
-                </Text>
-              </View>
-            </View>
-          )}
+        </View>
+      )}
+      {currentPrice && lastCoord && width > 0 && (
+        <View
+          pointerEvents="none"
+          testID="stock-chart-current-price"
+          style={[
+            styles.priceBadge,
+            { backgroundColor: color },
+            axis?.priceInPlot
+              ? {
+                  right: axisWidth + 4,
+                  maxWidth: width,
+                  ...(priceY < height / 2
+                    ? { top: priceY }
+                    : { bottom: height - priceY }),
+                }
+              : { top: badgeY - 10, right: 0, width: axisWidth },
+          ]}>
+          <Text
+            testID="stock-chart-current-price-text"
+            style={[
+              styles.currentPrice,
+              { color: c['neutral-InvertHighlight'] },
+            ]}>
+            {currentPrice}
+          </Text>
         </View>
       )}
       {active && selected && !mini && (
@@ -516,6 +488,12 @@ const styles = StyleSheet.create({
     right: 0,
     left: 0,
     textAlign: 'left',
+  },
+  priceBadge: {
+    position: 'absolute',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderRadius: 4,
   },
   currentPrice: {
     ...priceTextStyles.current,
