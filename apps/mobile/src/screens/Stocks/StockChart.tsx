@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 import {
+  priceBadgePadding,
   priceTextStyles,
   type StockChartData,
   type StockPriceAxis,
@@ -141,17 +142,6 @@ export const StockChart = memo(function StockChart({
   const active = cursor === null ? undefined : points[cursor];
   const selected = cursor === null ? undefined : coords[cursor];
   const lastCoord = coords[coords.length - 1];
-  const priceY = lastCoord?.y ?? 0;
-  const collision = ticks.find(y => Math.abs(y - priceY) < 20);
-  let badgeY = priceY;
-  if (collision !== undefined && !axis?.priceInPlot) {
-    const below = collision + 20;
-    const above = collision - 20;
-    badgeY =
-      above < 10 || (below <= height - 10 && priceY >= collision)
-        ? below
-        : above;
-  }
   const nearest = useCallback(
     (x: number) => {
       let best = 0;
@@ -308,15 +298,6 @@ export const StockChart = memo(function StockChart({
                 <Path d={path} stroke={color} fill="none" strokeWidth={1.5} />
               </>
             )}
-            {currentPrice && lastCoord && badgeY !== lastCoord.y && (
-              <Line
-                x1={width - 6}
-                x2={width}
-                y1={lastCoord.y}
-                y2={badgeY}
-                stroke={color}
-              />
-            )}
             {currentPrice && lastCoord && (
               <Line
                 x2={width}
@@ -380,22 +361,23 @@ export const StockChart = memo(function StockChart({
           ))}
         </View>
       )}
-      {currentPrice && lastCoord && width > 0 && (
+      {currentPrice && lastCoord && axis && width > 0 && (
         <View
           pointerEvents="none"
           testID="stock-chart-current-price"
           style={[
             styles.priceBadge,
-            { backgroundColor: color },
-            axis?.priceInPlot
-              ? {
-                  right: axisWidth + 4,
-                  maxWidth: width,
-                  ...(priceY < height / 2
-                    ? { top: priceY }
-                    : { bottom: height - priceY }),
-                }
-              : { top: badgeY - 10, right: 0, width: axisWidth },
+            {
+              backgroundColor: color,
+              width: axis.badgeWidth,
+              top: Math.max(
+                0,
+                Math.min(
+                  lastCoord.y - axis.badgeHeight / 2,
+                  height - axis.badgeHeight,
+                ),
+              ),
+            },
           ]}>
           <Text
             testID="stock-chart-current-price-text"
@@ -491,8 +473,8 @@ const styles = StyleSheet.create({
   },
   priceBadge: {
     position: 'absolute',
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    right: 0,
+    ...priceBadgePadding,
     borderRadius: 4,
   },
   currentPrice: {
