@@ -209,6 +209,14 @@ const {
 
 /** From the last row of cards to the swipe-up hint, at least. */
 const SWIPE_UP_HINT_GAP = 36;
+/** The swipe-up hint: its 24 arrow, 4 of gap and a 20 line. */
+const SWIPE_UP_HINT_HEIGHT = 48;
+/**
+ * Outside edit mode, a Home whose cards leave room ends a little below the
+ * screen: the swipe-up hint rests this far under the bottom of the screen, as
+ * in the design, and comes into view as the list is pushed up.
+ */
+const SWIPE_UP_HINT_BELOW_SCREEN = 20;
 
 /**
  * Bottom padding the swipe-up hint's box gets in edit mode. With the scroll
@@ -1048,6 +1056,17 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     paddingBottom: getScrollContainerPb(safeAreaInsets.bottom),
     // ...makeDebugBorder('orange'),
   },
+  // The content grows to fill the list as if it were this much taller: the
+  // swipe-up hint, last in it, then starts `SWIPE_UP_HINT_BELOW_SCREEN` under
+  // the bottom of the list. Cards that fill more than that make it longer
+  // anyway, and the hint follows them.
+  scrollContainerHintBelowScreen: {
+    marginBottom: -(
+      SWIPE_UP_HINT_BELOW_SCREEN +
+      SWIPE_UP_HINT_HEIGHT +
+      getScrollContainerPb(safeAreaInsets.bottom)
+    ),
+  },
   iosAbsIndicatorOffset: {
     paddingTop: 0,
   },
@@ -1303,6 +1322,35 @@ function HomeFeatureEditTouchLock({ children }: { children: React.ReactNode }) {
   }));
 
   return <Animated.View style={lockStyle}>{children}</Animated.View>;
+}
+
+/**
+ * The Home's scroll view. Outside edit mode a Home with cards is at least a
+ * screen and `SWIPE_UP_HINT_BELOW_SCREEN` plus the hint tall, so where the
+ * cards leave room the hint at its end rests under the bottom of the screen:
+ * the content grows to fill the scroll view and the hint's room under it (a
+ * negative bottom margin), and the spacer over the hint takes that room. A
+ * Home without a card keeps its hint on the screen, where it says where the
+ * features are, and edit mode has its own place for it, under the edit
+ * footer.
+ *
+ * It reads the edit state itself and is handed the content, so entering or
+ * leaving edit mode renders the scroll view and not the whole overview.
+ */
+function HomeTabsScrollView(props: TabsScrollViewProps) {
+  const { styles } = useTheme2024({ getStyle });
+  const isEditing = useIsHomeFeatureEditing();
+  const hasHomeFeatures = useHasHomeFeatures();
+
+  return (
+    <TabsScrollView
+      {...props}
+      contentContainerStyle={[
+        styles.scrollContainer,
+        !isEditing && hasHomeFeatures && styles.scrollContainerHintBelowScreen,
+      ]}
+    />
+  );
 }
 
 /**
@@ -1594,11 +1642,10 @@ export const HomeOverview = React.memo(() => {
       <HomeOverviewDeferredStartupGate triggerUpdate={triggerUpdate} />
       <Animated.View style={[styles.main, mainStyle]}>
         <GestureDetector gesture={panGestureRef.current}>
-          <TabsScrollView
+          <HomeTabsScrollView
             ref={scrollableRef}
             showsVerticalScrollIndicator={false}
             style={[styles.scroll, { flex: undefined }]}
-            contentContainerStyle={[styles.scrollContainer]}
             bounces={false}
             overScrollMode={'never'}
             scrollEventThrottle={16}
@@ -1642,7 +1689,7 @@ export const HomeOverview = React.memo(() => {
                 <HomeSwipeUpHint />
               </View>
             </Animated.View>
-          </TabsScrollView>
+          </HomeTabsScrollView>
         </GestureDetector>
       </Animated.View>
       <DeferredHomeDappDrawer onScrollBack={uiOnScrollBack} />

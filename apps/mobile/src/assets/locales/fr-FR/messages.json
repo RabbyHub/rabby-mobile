@@ -878,8 +878,7 @@
       },
       "moreFeatures": {
         "title": "Plus de fonctionnalités",
-        "empty": "Aucune autre fonctionnalité",
-        "swipeDownEdit": "Faites glisser vers le bas pour modifier l'accueil"
+        "empty": "Aucune autre fonctionnalité"
       },
       "featureEdit": {
         "removeHint": "Touchez {{card}} pour retirer une fonctionnalité de l'accueil",

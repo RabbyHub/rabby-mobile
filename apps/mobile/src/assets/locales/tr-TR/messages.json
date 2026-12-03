@@ -1006,8 +1006,7 @@
       },
       "moreFeatures": {
         "title": "Daha Fazla Özellik",
-        "empty": "Başka özellik yok",
-        "swipeDownEdit": "Ana sayfayı düzenlemek için aşağı kaydırın"
+        "empty": "Başka özellik yok"
       },
       "featureEdit": {
         "removeHint": "{{card}} dokunarak bir özelliği ana sayfadan kaldırın",

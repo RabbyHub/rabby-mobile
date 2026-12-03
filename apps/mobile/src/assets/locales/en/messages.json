@@ -1023,8 +1023,7 @@
       },
       "moreFeatures": {
         "title": "More Features",
-        "empty": "No More Features",
-        "swipeDownEdit": "Swipe down to edit Home"
+        "empty": "No More Features"
       },
       "featureEdit": {
         "removeHint": "Tap {{card}} to remove a feature from Home",

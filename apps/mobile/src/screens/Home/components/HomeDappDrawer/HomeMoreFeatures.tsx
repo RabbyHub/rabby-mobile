@@ -16,8 +16,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 
-import RcIconDoubleArrowCC from '@/assets2024/icons/common/double-arrow-cc.svg';
-import { Text } from '@/components/Typography';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
 import { useWindowDimensions } from '@/core/dimensions';
 import { useTheme2024 } from '@/hooks/theme';
@@ -33,7 +31,7 @@ import {
 } from '../../hooks/useHomeDrawerAnimate';
 import {
   HOME_FEATURE_AUTO_MOVE_DURATION,
-  HOME_FEATURE_EDIT_HINT_UNDER_FOOTER,
+  HOME_FEATURE_EDIT_CARD_GAP,
   getHomeFeatureEditFooterHeight,
 } from '../HomeFeatures/constants';
 import { HomeFeatureEmptyState } from '../HomeFeatures/HomeFeatureEmptyState';
@@ -53,8 +51,7 @@ type HomeMoreFeaturesProps = {
 
 /**
  * First page of the second floor: the feature cards the user keeps off the
- * Home, with a hint back to it while they are edited, or an empty state once
- * every card lives on the Home.
+ * Home, or an empty state once every card lives on the Home.
  *
  * It is a scroll view tied to the drawer gesture exactly like the website
  * lists, even though its content rarely scrolls: a page with no vertical
@@ -71,7 +68,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   scrollableStatus,
   isActive,
 }: HomeMoreFeaturesProps) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
   const isEditing = useIsHomeFeatureEditing();
@@ -164,22 +161,6 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
           {hasFeatures ? (
             <>
               <HomeFeatureGrid place="more" />
-              {isEditing ? (
-                // Takes the room the cards leave, which puts the hint at the
-                // bottom, under the edit footer with only its arrow showing.
-                <View style={styles.swipeDownHintGap} />
-              ) : null}
-              {isEditing ? (
-                <View style={styles.swipeDownHint}>
-                  <RcIconDoubleArrowCC
-                    style={styles.swipeDownIcon}
-                    color={colors2024['neutral-secondary']}
-                  />
-                  <Text style={styles.swipeDownHintText}>
-                    {t('page.home.moreFeatures.swipeDownEdit')}
-                  </Text>
-                </View>
-              ) : null}
             </>
           ) : (
             <Animated.View
@@ -193,7 +174,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStyles2024(({ safeAreaInsets }) => ({
   page: {
     flex: 1,
     paddingTop: DRAWER_TOP_BAR_HEIGHT,
@@ -215,35 +196,14 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     right: 0,
     transform: [{ translateY: '-50%' }],
   },
-  // Room for the edit footer pinned over the bottom of the screen: the swipe
-  // hint, last on the page, rests `HOME_FEATURE_EDIT_HINT_UNDER_FOOTER` under
-  // the footer's top. The page itself ends on top of the bottom bar, which
+  // Room for the edit footer pinned over the bottom of the screen: at the end
+  // of the page the last row of cards rests `HOME_FEATURE_EDIT_CARD_GAP` above
+  // it, as on the Home. The page itself ends on top of the bottom bar, which
   // keeps its room while the cards are edited.
   editingContent: {
     paddingBottom:
-      getHomeFeatureEditFooterHeight(safeAreaInsets.bottom) -
-      HOME_FEATURE_EDIT_HINT_UNDER_FOOTER -
+      getHomeFeatureEditFooterHeight(safeAreaInsets.bottom) +
+      HOME_FEATURE_EDIT_CARD_GAP -
       getDrawerFooterHeight(safeAreaInsets.bottom),
-  },
-  // From the last row of cards to the hint, at least.
-  swipeDownHintGap: {
-    flexGrow: 1,
-    minHeight: 20,
-  },
-  swipeDownHint: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  swipeDownIcon: {
-    transform: [{ rotate: '180deg' }],
-  },
-  swipeDownHintText: {
-    marginTop: 4,
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '500',
-    fontSize: 16,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: colors2024['neutral-secondary'],
   },
 }));

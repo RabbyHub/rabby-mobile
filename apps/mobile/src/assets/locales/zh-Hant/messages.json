@@ -916,8 +916,7 @@
       },
       "moreFeatures": {
         "title": "更多功能",
-        "empty": "暫無更多功能",
-        "swipeDownEdit": "下滑編輯首頁"
+        "empty": "暫無更多功能"
       },
       "featureEdit": {
         "removeHint": "點擊 {{card}} 將功能從首頁移出",

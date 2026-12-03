@@ -839,8 +839,7 @@
       },
       "moreFeatures": {
         "title": "更多功能",
-        "empty": "暂无更多功能",
-        "swipeDownEdit": "下滑编辑首页"
+        "empty": "暂无更多功能"
       },
       "featureEdit": {
         "removeHint": "点击 {{card}} 将功能从首页移出",
