@@ -1,3 +1,4 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { sendRequest } from '@/core/apis/sendRequest';
@@ -114,6 +115,7 @@ export const usePerpsDeposit = ({
         const results = await sendTxsWithPresetNonce({
           txs,
           account: currentPerpsAccount,
+          scope: PRE_EXEC_SCOPE.Perps,
           send: tx =>
             sendRequest({
               data: {

@@ -570,6 +570,7 @@ export class SignatureSteps {
         tx: txs[0],
         chainId: chain.id,
         account,
+        scope: resolvePreExecScope(config?.ga),
       }),
     ]);
 

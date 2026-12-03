@@ -651,6 +651,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
       const hashes = await sendTxsWithPresetNonce({
         txs,
         account,
+        scope: PRE_EXEC_SCOPE.GasAccount,
         send: tx =>
           sendRequest<string>({
             data: {

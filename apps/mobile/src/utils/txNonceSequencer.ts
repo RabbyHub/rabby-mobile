@@ -1,6 +1,7 @@
 import { getRecommendNonce } from '@/core/apis/recommendNonce';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { Account } from '@/types/account';
+import type { PreExecScope } from '@/utils/preExecScope';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import BigNumber from 'bignumber.js';
@@ -62,9 +63,12 @@ export const readSentTxNonce = async ({
 export const createTxNonceSequencer = ({
   account,
   chainId,
+  scope,
 }: {
   account: Account;
   chainId: number;
+  /** The feature sending the txs, so the first one also follows its own pending txs. */
+  scope?: PreExecScope | null;
 }) => {
   let nextNonce: BigNumber | null = null;
 
@@ -78,7 +82,7 @@ export const createTxNonceSequencer = ({
     }
     if (!nextNonce) {
       nextNonce = new BigNumber(
-        await getRecommendNonce({ from: tx.from, chainId, account }),
+        await getRecommendNonce({ from: tx.from, chainId, account, scope }),
       );
     }
     const nonce = nextNonce;
@@ -109,15 +113,18 @@ export const sendTxsWithPresetNonce = async <
 >({
   txs,
   account,
+  scope,
   send,
 }: {
   txs: T[];
   account: Account;
+  /** The feature sending the txs. */
+  scope?: PreExecScope | null;
   send: (tx: T) => Promise<string>;
 }) => {
   const sequencer =
     txs.length > 1
-      ? createTxNonceSequencer({ account, chainId: txs[0].chainId })
+      ? createTxNonceSequencer({ account, chainId: txs[0].chainId, scope })
       : undefined;
   const results: string[] = [];
   for (const tx of txs) {
@@ -134,7 +141,14 @@ export const sendTxsWithPresetNonce = async <
  * so each chain's next nonce is kept above the last nonce this task sent.
  * Only sent txs move it, so a tx that failed to submit leaves no gap.
  */
-export const createSentTxNonceFloor = ({ account }: { account: Account }) => {
+export const createSentTxNonceFloor = ({
+  account,
+  scope,
+}: {
+  account: Account;
+  /** The feature the task sends for, when it has one. */
+  scope?: PreExecScope | null;
+}) => {
   const lastSentNonce = new Map<number, BigNumber>();
 
   /** Presets consecutive nonces for one group of txs of one chain. */
@@ -153,6 +167,7 @@ export const createSentTxNonceFloor = ({ account }: { account: Account }) => {
         from: first.from,
         chainId: first.chainId,
         account,
+        scope,
       }),
     );
     const floor = lastSentNonce.get(first.chainId)?.plus(1);

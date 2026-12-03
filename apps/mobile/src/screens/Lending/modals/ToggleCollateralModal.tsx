@@ -1,3 +1,4 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -342,6 +343,7 @@ function ToggleCollateralContent({}: {}) {
           const sentHashes = await sendTxsWithPresetNonce({
             txs: txs,
             account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
             send: tx =>
               apiProvider.sendRequest({
                 data: {

@@ -948,6 +948,7 @@ export const MiniSignTx = ({
         tx: txs[0],
         chainId: chain.id,
         account,
+        scope: resolvePreExecScope(ga),
       });
       setRecommendNonce(recommendNonce);
 

@@ -1,3 +1,4 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import BigNumber from 'bignumber.js';
 import type { OpenApiService } from '@rabby-wallet/rabby-api';
 import type { CHAINS_ENUM } from '@debank/common';
@@ -277,7 +278,11 @@ export const dexSwap = async (
     // one before it is mined, so their nonces are preset in order.
     const nonceSequencer =
       needApprove || shouldTwoStepApprove
-        ? createTxNonceSequencer({ account, chainId: chainObj.id })
+        ? createTxNonceSequencer({
+            account,
+            chainId: chainObj.id,
+            scope: PRE_EXEC_SCOPE.Swap,
+          })
         : undefined;
 
     if (shouldTwoStepApprove) {

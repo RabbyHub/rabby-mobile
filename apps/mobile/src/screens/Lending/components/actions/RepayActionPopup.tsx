@@ -1,3 +1,4 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -507,6 +508,7 @@ const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
           const sentHashes = await sendTxsWithPresetNonce({
             txs: txsForMiniApproval,
             account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
             send: tx =>
               apiProvider.sendRequest({
                 data: {

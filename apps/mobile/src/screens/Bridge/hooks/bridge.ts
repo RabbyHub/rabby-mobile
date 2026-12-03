@@ -1,3 +1,4 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { RootNames } from '@/constant/layout';
 import { sendRequest } from '@/core/apis/provider';
@@ -161,7 +162,11 @@ export const bridgeToken = async (
     // one before it is mined, so their nonces are preset in order.
     const nonceSequencer =
       shouldApprove || shouldTwoStepApprove
-        ? createTxNonceSequencer({ account, chainId: chainObj.id })
+        ? createTxNonceSequencer({
+            account,
+            chainId: chainObj.id,
+            scope: PRE_EXEC_SCOPE.Bridge,
+          })
         : undefined;
 
     if (shouldTwoStepApprove) {
