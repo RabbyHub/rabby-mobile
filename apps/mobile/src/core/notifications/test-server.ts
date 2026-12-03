@@ -30,9 +30,12 @@ export const connectFeService = async (data: { pushToken: string }) => {
 
   const pushToken = data.pushToken;
   if (!pushToken) {
-    throw new Error(
-      '[connectFeService] Empty push token, cannot connect to push server',
-    );
+    // Transaction notifications are disabled, so an empty push token is an
+    // expected no-op. Do not throw/report it to Sentry.
+    if (__DEV__) {
+      console.debug('[connectFeService] skip: empty push token');
+    }
+    return;
   }
 
   const connectURL = getFeServiceURL();
