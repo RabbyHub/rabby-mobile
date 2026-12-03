@@ -32,13 +32,13 @@ type KeyboardAccessoryBarProps = {
   leftSlot?: React.ReactNode;
   /** Called after the keyboard is dismissed. */
   onDone?: () => void;
+  /** Defaults to `brand-default`; scenes with their own palette override it. */
+  doneColor?: string;
   width: number;
   testIDPrefix?: string;
 };
 
 const consumeTouch = () => true;
-// Approved Figma 83992:157364 colors, scoped to this accessory.
-const DONE_COLOR = '#23C0B0';
 const SHADOW_COLOR = '#494B5B';
 const TOP_RADIUS = 14;
 const SHADOW_OFFSET_Y = -8;
@@ -141,6 +141,7 @@ export const KeyboardAccessoryBar = ({
   nativeID,
   leftSlot,
   onDone,
+  doneColor,
   width,
   testIDPrefix = 'keyboard-accessory',
 }: KeyboardAccessoryBarProps) => {
@@ -148,6 +149,7 @@ export const KeyboardAccessoryBar = ({
     <AccessoryBarView
       leftSlot={leftSlot}
       onDone={onDone}
+      doneColor={doneColor}
       width={width}
       testIDPrefix={testIDPrefix}
     />
@@ -164,6 +166,7 @@ export const KeyboardAccessoryBar = ({
 const AccessoryBarView = ({
   leftSlot,
   onDone,
+  doneColor,
   width,
   testIDPrefix = 'keyboard-accessory',
 }: Omit<KeyboardAccessoryBarProps, 'nativeID'>) => {
@@ -193,7 +196,10 @@ const AccessoryBarView = ({
           onPress={handleDone}
           style={styles.done}
           testID={`${testIDPrefix}-done`}>
-          <Text style={styles.doneText}>{t('global.Done')}</Text>
+          <Text
+            style={[styles.doneText, doneColor ? { color: doneColor } : null]}>
+            {t('global.Done')}
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -245,7 +251,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 14,
   },
   doneText: {
-    color: DONE_COLOR,
+    color: colors2024['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

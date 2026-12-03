@@ -27,6 +27,7 @@ import {
 
 import {
   getPerpsProKeyboardAccessoryTop,
+  PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR,
   PERPS_PRO_KEYBOARD_ACCESSORY_HEIGHT,
   PERPS_PRO_KEYBOARD_ACCESSORY_ID,
   perpsProKeyboardSession,
@@ -180,6 +181,7 @@ export const PerpsProKeyboardAccessory = () => {
         nativeID={PERPS_PRO_KEYBOARD_ACCESSORY_ID}
         leftSlot={minimumSlot}
         onDone={dismissPerpsProKeyboard}
+        doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
         width={dimensions.width}
         testIDPrefix="perps-pro-keyboard"
       />
@@ -213,6 +215,7 @@ export const PerpsProKeyboardAccessory = () => {
           <KeyboardAccessoryBar
             leftSlot={minimumSlot}
             onDone={dismissPerpsProKeyboard}
+            doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
             width={dimensions.width}
             testIDPrefix="perps-pro-keyboard"
           />
