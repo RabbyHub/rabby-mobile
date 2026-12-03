@@ -392,13 +392,21 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
 
   useAnimatedReaction(
     () => translateY.value,
-    translateYValue => {
+    (translateYValue, prevTranslateYValue) => {
       pullPercent.value =
         (translateYValue / svsLayout.screenLayout.value.height) * 100;
       const percentValue = pullPercent.value;
       if (percentValue === -100) {
         isExpanded.value = true;
-        scrollToEnd(true, false);
+        // Pin the list to its end when the second floor arrives, not when
+        // it leaves: an animation away from it reports its start value once
+        // more on its first step. A pin then lands after the Home icon has
+        // started the list's trip back to the top, and unless the list is at
+        // its exact end (iOS skips a scroll to where it already is), it
+        // cancels that trip and the list stays at its end.
+        if (prevTranslateYValue !== translateYValue) {
+          scrollToEnd(true, false);
+        }
       } else if (percentValue === 0) {
         isExpanded.value = false;
       }

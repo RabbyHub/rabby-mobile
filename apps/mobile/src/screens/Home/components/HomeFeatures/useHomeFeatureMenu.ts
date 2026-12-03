@@ -9,7 +9,6 @@ import RcIconConvertDustCC from '@/assets2024/icons/home/IconDustCC.svg';
 import RcIconGasAccountCC from '@/assets2024/icons/home/IconGasAccountCC.svg';
 import RcIconHistoryCC from '@/assets2024/icons/home/IconHistoryCC.svg';
 import RcIconLending from '@/assets2024/icons/home/IconLending.svg';
-import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import RcIconMemeCoinCC from '@/assets2024/icons/home/IconMemeCoinCC.svg';
 import RcIconPerps from '@/assets2024/icons/home/IconPerps.svg';
 import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
@@ -17,6 +16,7 @@ import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
 import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
+import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
@@ -146,6 +146,13 @@ export function useHomeFeaturePress() {
       }
     };
   }, []);
+
+  const handlePressWatchlist = useCallback(() => {
+    navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
+      screen: RootNames.Watchlist,
+      params: {},
+    });
+  }, [navigation]);
 
   const navigateToReceive = useCallback(
     async (account: Account) => {
@@ -304,12 +311,10 @@ export function useHomeFeaturePress() {
             }),
           );
           break;
-        case MultiHomeFeatTitle.Watchlist:
-          navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
-            screen: RootNames.Watchlist,
-            params: {},
-          });
+        case MultiHomeFeatTitle.Watchlist: {
+          handlePressWatchlist();
           break;
+        }
         case MultiHomeFeatTitle.Ecosystem:
           break;
         case MultiHomeFeatTitle.Perps:
@@ -355,6 +360,11 @@ export function useHomeFeaturePress() {
           break;
       }
     },
-    [dismissConvertDustBanner, handlePressReceive, navigation],
+    [
+      dismissConvertDustBanner,
+      handlePressWatchlist,
+      handlePressReceive,
+      navigation,
+    ],
   );
 }

@@ -1,6 +1,6 @@
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
@@ -32,12 +32,14 @@ import {
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
 import { Text } from '@/components/Typography';
-import { type HomeDappDrawerContentHandle } from './HomeDappDrawerContent';
+import {
+  HomeDappDrawerContent,
+  type HomeDappDrawerContentHandle,
+} from './HomeDappDrawerContent';
 import {
   DAPP_DRAWER_TABS_BUTTON_WIDTH,
   DappDrawerTabsButton,
 } from './DappDrawerTabsButton';
-import { HomeDappDrawerContent } from './HomeDappDrawerContent';
 import {
   DRAWER_FOOTER_MIN_PADDING_BOTTOM,
   DRAWER_FOOTER_PADDING_TOP,
