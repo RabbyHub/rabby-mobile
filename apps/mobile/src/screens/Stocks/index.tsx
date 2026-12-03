@@ -159,7 +159,7 @@ function StocksScreen({
       refreshList();
   }, [sessionStart, refreshList, listTime]);
   const [selection, select] = useState<StockSelection | null>(null);
-  const [hours, setHours] = useState(false);
+  const [hours, setHours] = useState<'live' | 'replay' | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [sheetReady, setSheetReady] = useState(false);
   useStockSessionsPrefetch(
@@ -227,7 +227,7 @@ function StocksScreen({
     pendingTrade.current = null;
     setSheetReady(false);
     if (!request) {
-      setHours(false);
+      setHours(null);
       select(null);
       return;
     }
@@ -258,8 +258,8 @@ function StocksScreen({
   return (
     <StockScreenLayout
       session={observation?.market.session ?? session}
-      onHours={() => setHours(true)}>
-      {controls}
+      onHours={() => setHours(observing ? 'replay' : 'live')}>
+      {controls?.(() => setHours('replay'))}
       <QuoteFeed
         book={book}
         active={online && !!displayList}
@@ -309,7 +309,7 @@ function StocksScreen({
           online={online}
           session={session}
           active={active}
-          sheetOpen={!!selection || hours}
+          sheetOpen={!!selection || !!hours}
           book={book}
           onOpen={open}
         />
@@ -345,12 +345,12 @@ function StocksScreen({
             />
           ) : (
             <>
+              {hours === 'replay' && sheetControls?.(() => setHours('live'))}
               <MarketSessionsSheet
                 active={online}
                 market={marketData}
                 observation={observation}
               />
-              {sheetControls}
             </>
           )}
         </StockSheet>

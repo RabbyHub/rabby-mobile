@@ -39,6 +39,7 @@ const liquidity = {
   closed: 'none',
 } as const;
 export type MarketHoursObservation = {
+  now: number;
   market: Market;
   data?: Sessions;
   error: boolean;
@@ -63,7 +64,7 @@ export function MarketSessionsSheet({
       <MarketHoursContent
         active={props.active}
         market={observation.market}
-        now={observation.market.server_time}
+        now={observation.now}
         resource={observation}
         zone={observation.zone}
         midnights={observation.midnights}

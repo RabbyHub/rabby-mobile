@@ -518,14 +518,20 @@ it('opts into page-local hours, ignores a late live response, and restores the l
         }),
     )
     .mockResolvedValue({ data: live });
-  const Screen = withStockHours(
-    ({ observation, controls }: StockHoursProps) => (
+  const Screen = withStockHours(function HoursHarness({
+    observation,
+    controls,
+    sheetControls,
+  }: StockHoursProps) {
+    const [replaying, setReplaying] = React.useState(false);
+    return (
       <StockScreenLayout session={observation?.market.session ?? 'closed'}>
-        {controls}
+        {controls?.(() => setReplaying(true))}
+        {replaying && sheetControls?.(() => setReplaying(false))}
         <MarketSessionsSheet active observation={observation} />
       </StockScreenLayout>
-    ),
-  );
+    );
+  });
   const app = render(
     <>
       <StockHoursSetting />
@@ -533,50 +539,99 @@ it('opts into page-local hours, ignores a late live response, and restores the l
     </>,
     { wrapper },
   );
+  const press = (label: string) =>
+    fireEvent.press(app.getByRole('button', { name: label }));
   const toggle = () =>
     fireEvent.press(app.getByRole('switch', { name: '股票交易时间场景' }));
+  const early = / · Early close .*, reopens /;
+  const holiday = / · Thanksgiving, reopens /;
   try {
     await act(async () => {});
-    expect(app.queryByText(/交易时间场景 · /)).toBeNull();
+    expect(app.queryByText('交易时段回放')).toBeNull();
     toggle();
-    const select = (name: string) => {
-      fireEvent.press(app.getByText('交易时间场景 · 真实行情'));
-      fireEvent.press(app.getByText(name));
-    };
-    expect(app.getByText('Closed')).toBeTruthy();
-    select('感恩节次日 · 上海周五 23:00');
-    expect(
-      app.getByText('Sat 28 Nov · Early close 02:00, reopens Mon 22:30'),
-    ).toBeTruthy();
+    press('交易时段回放');
+    press('感恩节通知何时消失');
+    expect(app.getByText(early)).toBeTruthy();
+    expect(app.getByText(holiday)).toBeTruthy();
     await act(async () => finish({ data: live }));
+    expect(getStockSessionsResource().getSnapshot().data).toEqual(live);
+    press('下一步');
+    expect(app.queryByText(holiday)).toBeNull();
+    expect(app.getByText(early)).toBeTruthy();
+    press('上一步');
+    expect(app.getByText(holiday)).toBeTruthy();
+    press('换场景');
+    press('通知先到期时市场是否仍暂停');
+    expect(app.getByText(/ · Exchange maintenance/)).toBeTruthy();
+    press('下一步');
+    expect(app.queryByText(/ · Exchange maintenance/)).toBeNull();
+    expect(app.getByText('Market closed')).toBeTruthy();
+    press('时区与数据');
+    press('10:15 恢复交易');
+    expect(app.queryByText('Market closed')).toBeNull();
+    press('换场景');
+    press('熔断恢复时通知是否消失');
+    expect(app.getByText(/ · Circuit breaker triggered/)).toBeTruthy();
+    press('下一步');
+    expect(app.queryByText(/ · Circuit breaker triggered/)).toBeNull();
+    expect(app.queryByText('Market closed')).toBeNull();
+    press('换场景');
+    press('换时区后怎么显示');
+    press('提前收盘日期何时变为 Today');
     expect(
       app.getByText('Sat 28 Nov · Early close 02:00, reopens Mon 22:30'),
     ).toBeTruthy();
-    expect(getStockSessionsResource().getSnapshot().data).toEqual(live);
-    fireEvent.press(app.getByText('上海午夜'));
+    press('下一步');
     expect(
       app.getByText('Today · Early close 02:00, reopens Mon 22:30'),
     ).toBeTruthy();
-    fireEvent.press(app.getByText('America/New_York'));
+    press('时区与数据');
+    press('纽约');
     expect(
       app.getByText('Today · Early close 13:00, reopens Mon 09:30'),
     ).toBeTruthy();
-    fireEvent.press(app.getByText('恢复真实行情'));
+    press('恢复线上');
     await act(async () => {});
     expect(app.getByText('Market closed')).toBeTruthy();
-    select('历史短周历');
-    expect(app.getByText('Trading hours pending')).toBeTruthy();
-    fireEvent.press(app.getByText('Tap to retry'));
-    expect(app.queryByText('Trading hours pending')).toBeNull();
-    fireEvent.press(app.getByText('换场景'));
-    fireEvent.press(app.getByText('Good Friday · 假期接周末'));
+    press('交易时段回放');
+    press('周五假期连周末何时撤下通知');
+    press('时区与数据');
+    press('Good Friday 休市');
     expect(app.getByText('Market opens Mon 23:30 · UTC+10')).toBeTruthy();
+
+    for (const name of [
+      '新 market 能否清空旧周历通知',
+      '旧 market 迟到会不会带回通知',
+      '同秒响应以哪份通知为准',
+    ]) {
+      press('换场景');
+      press('接口异常后怎么恢复');
+      press(name);
+      expect(app.getByText(early)).toBeTruthy();
+      press('下一步');
+      expect(app.queryByText(early)).toBeNull();
+    }
+    for (const name of [
+      '历史短周历如何恢复',
+      '区段乱序如何恢复',
+      '区段重叠如何恢复',
+      '首次请求失败如何重试',
+    ]) {
+      press('换场景');
+      press('接口异常后怎么恢复');
+      press(name);
+      if (name !== '首次请求失败如何重试')
+        expect(app.getByText('Trading hours pending')).toBeTruthy();
+      fireEvent.press(app.getByText('Tap to retry'));
+      expect(app.queryByText('Tap to retry')).toBeNull();
+      expect(app.getByText(early)).toBeTruthy();
+    }
     toggle();
     await act(async () => {});
-    expect(app.queryByText(/交易时间场景 · /)).toBeNull();
+    expect(app.queryByText('交易时段回放')).toBeNull();
     expect(app.getByText('Market closed')).toBeTruthy();
     toggle();
-    expect(app.getByText('交易时间场景 · 真实行情')).toBeTruthy();
+    expect(app.queryByText('仅回放交易时段，报价使用线上数据')).toBeNull();
   } finally {
     app.unmount();
     stockHoursPreference.setState({ enabled: false });
