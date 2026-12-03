@@ -260,7 +260,7 @@ it.each(['simple', 'close', 'leverage', 'order', 'margin'] as const)(
   },
 );
 
-it('connects the real header to the page presenter and keeps coin selection, favorite and wallet switch accessible while scrolling', async () => {
+it('keeps coin selection and live price in the compact header and restores the favorite and wallet controls on scroll back', () => {
   const ref = React.createRef<AccountHeaderHandle>();
   const presenter = createAccountHeaderPresentation(next =>
     ref.current?.update(next),
@@ -281,6 +281,8 @@ it('connects the real header to the page presenter and keeps coin selection, fav
     ),
   );
   expect(ui.UNSAFE_queryAllByType(PerpsFavoriteButton)).toHaveLength(1);
+  fireEvent.press(ui.getByTestId('perps-account-trigger'));
+  expect(selectAccount).toHaveBeenCalledTimes(1);
   fireEvent.press(ui.getByText('ETH/USDC'));
   act(() => {
     presenter.quote(accountHeaderQuote(110, 2), true);
@@ -290,9 +292,10 @@ it('connects the real header to the page presenter and keeps coin selection, fav
   expect(ui.getByText('$110.00')).toBeTruthy();
   expect(ui.queryByText('+10.00%')).toBeNull();
   expect(ui.queryByText('24h')).toBeNull();
-  expect(ui.UNSAFE_queryAllByType(PerpsFavoriteButton)).toHaveLength(1);
-  fireEvent.press(ui.getByTestId('perps-account-trigger'));
-  expect(selectAccount).toHaveBeenCalledTimes(1);
+  expect(ui.UNSAFE_queryAllByType(PerpsFavoriteButton)).toHaveLength(0);
+  expect(ui.queryByTestId('perps-account-trigger')).toBeNull();
+  act(() => presenter.quote(accountHeaderQuote(111, 2), true));
+  expect(ui.getByText('$111.00')).toBeTruthy();
   fireEvent.press(ui.getByText('ETH/USDC'));
   expect(select).toHaveBeenCalledTimes(2);
   // The arrow's native SVG boundary stays present in both states.
@@ -302,7 +305,10 @@ it('connects the real header to the page presenter and keeps coin selection, fav
       .filter(node => node.props.width === 18 && node.props.height === 18),
   ).toHaveLength(1);
   act(() => presenter.scroll(0));
+  expect(ui.queryByText('$111.00')).toBeNull();
   expect(ui.UNSAFE_queryAllByType(PerpsFavoriteButton)).toHaveLength(1);
+  fireEvent.press(ui.getByTestId('perps-account-trigger'));
+  expect(selectAccount).toHaveBeenCalledTimes(2);
   expect(
     ui
       .UNSAFE_getAllByType(View)
