@@ -3,13 +3,19 @@ import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { colord } from 'colord';
-import { DefaultToken } from '@/components/AssetAvatar';
+import { PerpsProMarketLogo } from '@/screens/PerpsPro/components/market/PerpsProMarketLogo';
 import UnavailableIcon from '@/assets2024/icons/stocks/perps-unavailable.svg';
 import { useTheme2024 } from '@/hooks/theme';
 import { StockText } from './visual';
 
 // A stock without a contract has no Perps market or quote subscription.
-export function StockUnavailablePerpsCard({ symbol }: { symbol: string }) {
+export function StockUnavailablePerpsCard({
+  symbol,
+  companyLogoUrls,
+}: {
+  symbol: string;
+  companyLogoUrls: readonly string[];
+}) {
   const { colors2024: c, isLight } = useTheme2024();
   const { t } = useTranslation();
   const background = c['neutral-bg-4'];
@@ -33,7 +39,12 @@ export function StockUnavailablePerpsCard({ symbol }: { symbol: string }) {
         </StockText>
       </View>
       <View style={styles.row}>
-        <DefaultToken size={36} isLight={isLight} style={styles.logo} />
+        <PerpsProMarketLogo
+          size={36}
+          isLight={isLight}
+          marketKey={symbol}
+          fallbackLogoUrls={companyLogoUrls}
+        />
         <View style={styles.copy}>
           <StockText size={16} height={20} weight="bold">
             {t('page.stocks.perpsUnavailable', { symbol })}
@@ -63,6 +74,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 36, height: 36, borderRadius: 18 },
   copy: { flex: 1, gap: 4 },
 });

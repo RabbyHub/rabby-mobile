@@ -22,6 +22,7 @@ it('keeps the selected share class chart and prefers its own contract over the p
     symbol: 'GOOGL',
     name: 'Alphabet',
     display_name: 'Alphabet Class A',
+    logo_url: 'https://example.test/alphabet.png',
     class_name: 'Class A',
     siblings: [
       {
@@ -63,6 +64,7 @@ it('keeps the selected share class chart and prefers its own contract over the p
           ? {
               ...company,
               symbol,
+              logo_url: `https://example.test/${symbol}.png`,
               display_name:
                 symbol === 'GOOG'
                   ? 'Alphabet Inc. Class C'
@@ -96,18 +98,24 @@ it('keeps the selected share class chart and prefers its own contract over the p
   );
   await act(async () => {});
   expect(result.current.pair?.pair_id).toBe('xyz:GOOGL');
+  expect(result.current.companyLogoUrls).toEqual([
+    'https://example.test/GOOGL.png',
+    company.logo_url,
+  ]);
   expect(result.current.name).toBe('Alphabet Class A');
-  expect(result.current.detail.data?.description).toBe('Company profile');
+  expect(result.current.description).toBe('Company profile');
   await act(async () =>
     rerender({ symbol: 'GOOGL', range: '1d', lang: 'zh-CN' }),
   );
-  expect(result.current.detail.data?.description).toBe('公司简介');
+  expect(result.current.description).toBe('公司简介');
   await act(async () =>
     rerender({ symbol: 'GOOG', range: '1w', lang: 'zh-CN' }),
   );
   expect(result.current.pair).toBeUndefined();
   expect(result.current.name).toBe('Alphabet Class C');
   expect(result.current.detail.data).toBeUndefined();
+  expect(result.current.companyLogoUrls).toEqual([company.logo_url]);
+  expect(result.current.description).toBe('公司简介');
   await act(async () => resolveSibling());
   expect(http).toHaveBeenCalledWith('/v1/stock/kline', {
     params: { symbol: 'GOOG', range: '1w' },
@@ -119,6 +127,10 @@ it('keeps the selected share class chart and prefers its own contract over the p
   ]);
   expect(result.current.name).toBe('Alphabet Inc. Class C');
   expect(result.current.pair).toEqual(company.perps);
+  expect(result.current.companyLogoUrls).toEqual([
+    'https://example.test/GOOG.png',
+    company.logo_url,
+  ]);
   expect(result.current.points[0].displayPrice).toBe('272.28');
   siblingPair = {
     pair_id: 'xyz:GOOG',

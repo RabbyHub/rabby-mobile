@@ -17,11 +17,15 @@ import type { Contract } from './types';
 
 export function StockPerpsCard({
   pair,
+  symbol,
+  companyLogoUrls,
   onTrade,
   active,
   settled,
 }: {
   pair: Contract;
+  symbol: string;
+  companyLogoUrls: readonly string[];
   onTrade: (id: string) => void;
   settled: boolean;
   active: boolean;
@@ -93,8 +97,9 @@ export function StockPerpsCard({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <PerpsProMarketLogo
             size={36}
-            marketKey={pair.pair_id}
+            marketKey={symbol + ':' + pair.pair_id}
             logoUrl={market?.logoUrl || ''}
+            fallbackLogoUrls={companyLogoUrls}
             isLight={isLight}
           />
           <View style={{ flex: 1, gap: 4 }}>

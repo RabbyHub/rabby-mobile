@@ -115,27 +115,30 @@ export const PerpsHeaderTitle = React.memo(
                 color={colors2024['neutral-bg-4']}
               />
             </TouchableOpacity>
-            <View style={styles.favorite}>
-              <PerpsFavoriteButton marketName={coin} />
-            </View>
+            {!compact && (
+              <View style={styles.favorite}>
+                <PerpsFavoriteButton marketName={coin} />
+              </View>
+            )}
           </View>
-          {compact && (
+          {compact ? (
             <View style={styles.quoteColumn}>
               <Text style={styles.price} numberOfLines={1}>
                 {quote.price}
               </Text>
             </View>
+          ) : (
+            <View style={styles.account}>
+              <PerpsAccountTrigger
+                address={account?.address}
+                brandName={account?.brandName}
+                expanded={accountExpanded}
+                label={accountLabel || t('component.AccountSelector.title')}
+                onPress={onSelectAccount}
+                variant="wallet-icon"
+              />
+            </View>
           )}
-          <View style={styles.account}>
-            <PerpsAccountTrigger
-              address={account?.address}
-              brandName={account?.brandName}
-              expanded={accountExpanded}
-              label={accountLabel || t('component.AccountSelector.title')}
-              onPress={onSelectAccount}
-              variant="wallet-icon"
-            />
-          </View>
         </View>
       </View>
     );
@@ -192,7 +195,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   reverseCaret: { transform: [{ rotate: '180deg' }] },
   favorite: { marginLeft: 2, flexShrink: 0 },
   account: { maxWidth: '32%', alignItems: 'flex-end' },
-  quoteColumn: { alignItems: 'flex-end', maxWidth: '28%' },
+  quoteColumn: { alignItems: 'flex-end', flexShrink: 0 },
   price: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',

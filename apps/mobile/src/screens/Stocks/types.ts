@@ -65,6 +65,7 @@ type ShareClass = {
 };
 type Company = ShareClass & {
   name: string;
+  logo_url?: string | null;
   siblings: ShareClass[];
   tags: string[];
   perps: Contract | null;

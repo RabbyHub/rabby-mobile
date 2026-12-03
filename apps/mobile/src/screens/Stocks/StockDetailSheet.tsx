@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { touchedFeedback } from '@/utils/touch';
@@ -35,7 +35,16 @@ export function StockDetailSheet({
   const { symbol, range } = selection;
   const { t, i18n } = useTranslation(),
     { colors2024: c } = useTheme2024();
-  const { detail, line, points, codes, name, pair } = useStockDetail(
+  const {
+    detail,
+    description,
+    line,
+    points,
+    codes,
+    name,
+    pair,
+    companyLogoUrls,
+  } = useStockDetail(
     selection,
     book,
     active,
@@ -64,7 +73,6 @@ export function StockDetailSheet({
     i18n.language,
   );
   const displayedRange = frame?.range ?? range;
-  const description = detail.data?.description?.trim();
   return (
     <>
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
@@ -88,17 +96,15 @@ export function StockDetailSheet({
                 {symbol}
               </StockText>
             </View>
-            <View style={{ height: 16 }}>
+            <View style={{ minHeight: 32 }}>
               {detail.error && !detail.data ? (
                 <StockText size={13} height={16} onPress={detail.retry}>
                   {t('page.stocks.retry')}
                 </StockText>
               ) : description ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <StockText size={13} height={16} color={c['neutral-foot']}>
-                    {description}
-                  </StockText>
-                </ScrollView>
+                <StockText size={13} height={16} color={c['neutral-foot']}>
+                  {description}
+                </StockText>
               ) : null}
             </View>
           </View>
@@ -203,12 +209,17 @@ export function StockDetailSheet({
           <StockPerpsCard
             key={pair.pair_id}
             pair={pair}
+            symbol={symbol}
+            companyLogoUrls={companyLogoUrls}
             active={active}
             settled={settled}
             onTrade={onTrade}
           />
         ) : pair === null ? (
-          <StockUnavailablePerpsCard symbol={symbol} />
+          <StockUnavailablePerpsCard
+            symbol={symbol}
+            companyLogoUrls={companyLogoUrls}
+          />
         ) : null}
       </View>
     </>
