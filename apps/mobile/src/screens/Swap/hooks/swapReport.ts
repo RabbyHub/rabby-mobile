@@ -92,6 +92,11 @@ const reportSwapSdkVerificationUnsafe = ({
   if (calldataReasons) {
     tags.swap_calldata_reasons = calldataReasons;
   }
+  if (result?.minReceiveDiagnostic) {
+    tags.swap_min_receive_shortfall =
+      result.minReceiveDiagnostic.shortfallBucket;
+    tags.swap_min_receive_slippage = result.minReceiveDiagnostic.slippageBucket;
+  }
 
   Sentry.captureException(new Error('swap SDK verification failed'), {
     level: 'warning',
