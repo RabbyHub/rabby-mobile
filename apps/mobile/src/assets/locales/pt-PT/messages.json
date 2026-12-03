@@ -958,8 +958,7 @@
       },
       "moreFeatures": {
         "title": "Mais funcionalidades",
-        "empty": "Sem mais funcionalidades",
-        "swipeDownEdit": "Deslize para baixo para editar o Início"
+        "empty": "Sem mais funcionalidades"
       },
       "featureEdit": {
         "removeHint": "Toque em {{card}} para remover uma funcionalidade do Início",

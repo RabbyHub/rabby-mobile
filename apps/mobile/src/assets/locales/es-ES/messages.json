@@ -929,8 +929,7 @@
       },
       "moreFeatures": {
         "title": "Más funciones",
-        "empty": "No hay más funciones",
-        "swipeDownEdit": "Desliza hacia abajo para editar Inicio"
+        "empty": "No hay más funciones"
       },
       "featureEdit": {
         "removeHint": "Toca {{card}} para quitar una función de Inicio",

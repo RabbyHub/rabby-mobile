@@ -860,8 +860,7 @@
       },
       "moreFeatures": {
         "title": "その他の機能",
-        "empty": "その他の機能はありません",
-        "swipeDownEdit": "下にスワイプしてホームを編集"
+        "empty": "その他の機能はありません"
       },
       "featureEdit": {
         "removeHint": "{{card}} をタップして機能をホームから外す",

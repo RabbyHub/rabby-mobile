@@ -966,8 +966,7 @@
       },
       "moreFeatures": {
         "title": "Fitur Lainnya",
-        "empty": "Tidak ada fitur lainnya",
-        "swipeDownEdit": "Geser ke bawah untuk mengedit Beranda"
+        "empty": "Tidak ada fitur lainnya"
       },
       "featureEdit": {
         "removeHint": "Ketuk {{card}} untuk menghapus fitur dari Beranda",

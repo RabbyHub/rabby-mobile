@@ -1031,8 +1031,7 @@
       },
       "moreFeatures": {
         "title": "Weitere Funktionen",
-        "empty": "Keine weiteren Funktionen",
-        "swipeDownEdit": "Wischen Sie nach unten, um die Startseite zu bearbeiten"
+        "empty": "Keine weiteren Funktionen"
       },
       "featureEdit": {
         "removeHint": "Tippen Sie auf {{card}}, um eine Funktion von der Startseite zu entfernen",

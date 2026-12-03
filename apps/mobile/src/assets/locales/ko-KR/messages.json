@@ -737,8 +737,7 @@
       },
       "moreFeatures": {
         "title": "더 많은 기능",
-        "empty": "추가 기능이 없습니다",
-        "swipeDownEdit": "아래로 스와이프하여 홈 편집하기"
+        "empty": "추가 기능이 없습니다"
       },
       "featureEdit": {
         "removeHint": "{{card}} 탭하여 홈에서 기능 제거",

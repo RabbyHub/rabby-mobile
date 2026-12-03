@@ -1206,8 +1206,7 @@
       },
       "moreFeatures": {
         "title": "Thêm tính năng",
-        "empty": "Không còn tính năng nào khác",
-        "swipeDownEdit": "Kéo xuống để chỉnh sửa Trang chủ"
+        "empty": "Không còn tính năng nào khác"
       },
       "featureEdit": {
         "removeHint": "Nhấn {{card}} để gỡ tính năng khỏi Trang chủ",
