@@ -11,6 +11,7 @@ export const DETAIL_PLOT_HEIGHT = 224;
 export const DETAIL_PLOT_INSET = 10;
 const drawableFraction = 1 - (2 * DETAIL_PLOT_INSET) / DETAIL_PLOT_HEIGHT;
 const minCoverage = 0.75;
+const subDollarFlatPadding = 0.0001;
 
 // At most five intervals leave 40.8 points between labels, enough for a
 // 20-point live badge beside two 16-point tick labels.
@@ -70,6 +71,7 @@ function enclosingGrid(low: number, high: number): StockPriceScale {
           aligned + length >= last
             ? aligned
             : Math.max(0, first - Math.floor((length - extent) / 2));
+        if (!Number.isFinite(price(start + length))) continue;
         return grid(start, step, count);
       }
     }
@@ -86,9 +88,40 @@ function enclosingGrid(low: number, high: number): StockPriceScale {
   };
 }
 
+function liveIntradayScale(
+  low: number,
+  high: number,
+  previous: StockPriceScale | null,
+): StockPriceScale {
+  if (!previous) {
+    const span = high - low;
+    const midpoint = low + span / 2;
+    // Start with ±0.5% or leave 10% of the observed span on each side.
+    const halfRange = Math.max(
+      midpoint * 0.005,
+      span * 0.6,
+      high === 0 ? subDollarFlatPadding : Number.MIN_VALUE,
+    );
+    return enclosingGrid(
+      Math.max(0, midpoint - halfRange),
+      Math.min(Number.MAX_VALUE, midpoint + halfRange),
+    );
+  }
+  if (low >= previous.min && high <= previous.max) return previous;
+
+  const min = Math.min(previous.min, low);
+  const max = Math.max(previous.max, high);
+  const padding = (max - min) * 0.25;
+  return enclosingGrid(
+    low < previous.min ? Math.max(0, min - padding) : min,
+    high > previous.max ? Math.min(Number.MAX_VALUE, max + padding) : max,
+  );
+}
+
 export function stockPriceScale(
   points: readonly PricePoint[],
   previous: StockPriceScale | null = null,
+  mode: 'compact' | 'liveIntraday' = 'compact',
 ): StockPriceScale | null {
   let low = Infinity;
   let high = -Infinity;
@@ -98,6 +131,7 @@ export function stockPriceScale(
     high = Math.max(high, price);
   }
   if (!Number.isFinite(low)) return null;
+  if (mode === 'liveIntraday') return liveIntradayScale(low, high, previous);
   const span = high - low;
   if (
     previous &&
@@ -114,7 +148,7 @@ export function stockPriceScale(
   if (!span) {
     const digits =
       low > 0 && low < 1 ? Math.max(4, -Math.floor(Math.log10(low))) : 2;
-    const pad = Math.max(high * 0.005, low < 1 ? 0.0001 : 0.01);
+    const pad = Math.max(high * 0.005, low < 1 ? subDollarFlatPadding : 0.01);
     return {
       min: Math.max(0, low - pad),
       max: high + pad,

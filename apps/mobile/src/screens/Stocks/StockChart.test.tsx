@@ -341,16 +341,15 @@ it('shows the year for previous-year 1Y ticks and inspected points only', () => 
 
 it('keeps a live price separate from inspection and resets the scale for another stock', () => {
   const { rerender } = setup();
+  const ticks = () =>
+    screen
+      .getAllByTestId(/stock-chart-price-tick-/)
+      .map(tick => Number(tick.props.children));
   expect(
     screen.getByTestId('stock-chart-current-price-text').props.children,
   ).toBe('110.00');
-  expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '100',
-  );
-  expect(
-    screen.getAllByTestId(/stock-chart-price-tick-/).slice(-1)[0].props
-      .children,
-  ).toBe('110');
+  expect(Math.min(...ticks())).toBeLessThan(100);
+  expect(Math.max(...ticks())).toBeGreaterThan(110);
   hold();
   expect(
     within(screen.getByTestId('stock-chart-tooltip')).getByText(/\$100\.00/),
@@ -360,53 +359,42 @@ it('keeps a live price separate from inspection and resets the scale for another
   ).toBe('110.00');
   const updated = [
     points[0],
-    { ...points[1], price: 111, displayPrice: '111.00' },
+    { ...points[1], price: 120, displayPrice: '120.00' },
   ];
   rerender(fixture('A:1d', true, { points: updated }));
-  measurePrices();
-  const tickValues = screen
-    .getAllByTestId(/stock-chart-price-tick-/)
-    .map(tick => Number(tick.props.children));
-  expect(Math.max(...tickValues)).toBeGreaterThanOrEqual(111);
   expect(
     screen.getByTestId('stock-chart-current-price-text').props.children,
-  ).toBe('111.00');
-  rerender(
-    fixture('A:1d', true, {
-      points: [
-        points[0],
-        { ...points[1], price: 100.01, displayPrice: '100.01' },
-      ],
-    }),
-  );
+  ).toBe('110.00');
   measurePrices();
+  const expanded = ticks();
+  expect(Math.max(...expanded)).toBeGreaterThan(120);
   expect(
-    screen
-      .getAllByTestId(/stock-chart-price-tick-/)
-      .map(tick => tick.props.children),
-  ).toEqual(['100', '100.01']);
-  rerender(
-    fixture('B:1d', true, {
-      points: points.map(p => ({
-        ...p,
-        price: p.price / 10,
-        displayPrice: (p.price / 10).toFixed(2),
-      })),
-      live: false,
-    }),
-  );
+    screen.getByTestId('stock-chart-current-price-text').props.children,
+  ).toBe('120.00');
+  const narrow = [
+    points[0],
+    { ...points[1], price: 100.01, displayPrice: '100.01' },
+  ];
+  rerender(fixture('A:1d', true, { points: narrow }));
   measurePrices();
+  expect(ticks()).toEqual(expanded);
+  rerender(fixture('B:1d', true, { points: narrow }));
+  measurePrices();
+  const newStock = ticks();
+  expect(Math.max(...newStock)).toBeLessThan(101);
   expect(screen.queryByTestId('stock-chart-tooltip')).toBeNull();
+  rerender(fixture('B:1d', true, { points: narrow, live: false }));
+  measurePrices();
+  expect(ticks()).toEqual([100, 100.01]);
   expect(screen.queryByTestId('stock-chart-current-price')).toBeNull();
-  expect(screen.getByTestId('stock-chart-price-tick-0').props.children).toBe(
-    '10',
-  );
-  expect(screen.queryByText('110.00')).toBeNull();
+  rerender(fixture('B:1d', true, { points: narrow }));
+  measurePrices();
+  expect(ticks()).toEqual(newStock);
 });
 
 it('overlays the ticks at the live price as it crosses a grid line and reaches the extremes', () => {
   const { rerender } = setup({
-    points: [...points, { ...points[1], price: 106, displayPrice: '106.00' }],
+    points: [...points, { ...points[1], price: 105, displayPrice: '105.00' }],
   });
   measurePrices(33.2, 36.1);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
@@ -424,16 +412,16 @@ it('overlays the ticks at the live price as it crosses a grid line and reaches t
     expect(tick.props.adjustsFontSizeToFit).toBeFalsy();
     expect(tick).toHaveStyle({ fontSize: 11, textAlign: 'left' });
     const style = StyleSheet.flatten(tick.props.style);
-    expect(style.top).toBeCloseTo(206 - i * 40.8);
+    expect(style.top).toBeCloseTo(206 - (i * 204) / (ticks.length - 1));
     expect(style.opacity).not.toBe(0);
-    if (tick.props.children === '106')
+    if (tick.props.children === '105')
       expect(center).toBeCloseTo(style.top + 8);
   });
   expect(badge).toHaveStyle({
     right: 0,
     paddingHorizontal: 4,
   });
-  for (const price of [105.99, 106.01, 110, 100]) {
+  for (const price of [104.99, 105.01, 111, 99]) {
     rerender(
       fixture('A:1d', true, {
         points: [
@@ -489,7 +477,7 @@ it('keeps the complete displayed period until the latest requested axes have mea
 });
 
 it('extends long quotes left over the axis and fits wrapped quotes inside the chart', () => {
-  const { rerender } = setup();
+  const { rerender } = setup({ range: '1w' });
   measurePrices(28, 200);
   expect(screen.getByTestId('stock-chart-price-axis')).toHaveStyle({
     width: 208,
@@ -510,7 +498,9 @@ it('extends long quotes left over the axis and fits wrapped quotes inside the ch
       top: 0,
     });
   }
-  rerender(fixture('A:1d', true, { points: [...points, points[0]] }));
+  rerender(
+    fixture('A:1w', true, { range: '1w', points: [...points, points[0]] }),
+  );
   measurePrices(28, 200);
   expect(screen.getByTestId('stock-chart-current-price')).toHaveStyle({
     top: 224 - 36,

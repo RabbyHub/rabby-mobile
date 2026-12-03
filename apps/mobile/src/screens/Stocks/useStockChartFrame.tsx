@@ -58,10 +58,14 @@ export function useStockChartFrame(
   const points = data?.points;
   const range = data?.range;
   const previousAxis = previous?.range === range ? previous?.axis : undefined;
-  const previousScale = previousAxis?.scale;
+  const mode = range === '1d' && data?.live ? 'liveIntraday' : 'compact';
+  const previousScale =
+    range !== '1d' || previous?.live === data?.live
+      ? previousAxis?.scale
+      : undefined;
   const scale = useMemo(
-    () => (points ? stockPriceScale(points, previousScale) : null),
-    [points, previousScale],
+    () => (points ? stockPriceScale(points, previousScale, mode) : null),
+    [points, previousScale, mode],
   );
   const digits = scale?.fractionDigits ?? 2;
   const formatter = useMemo(
