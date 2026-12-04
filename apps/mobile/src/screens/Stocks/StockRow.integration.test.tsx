@@ -2,6 +2,7 @@ import React from 'react';
 import { act, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StockRow } from './StockRow';
+import { directoryFromList } from './stockDirectory';
 import { SessionIcon } from './visual';
 import { createQuoteBook, publishQuotes } from './useStockMarketData';
 import type { Session, Stock } from './types';
@@ -69,39 +70,32 @@ it('keeps the primary ticker intact and the session icon visible for an empty ex
     siblings: [{ symbol: 'GOOG', class_name: 'Class C' }],
     ext: null,
   };
-  const { book } = setup('pre', item);
+  setup('pre', item);
   expect(screen.getByText('GOOGL')).toBeTruthy();
-  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
+  expect(screen.getByText('--%')).toBeTruthy();
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
-  act(() =>
-    publishQuotes(book, {
-      server_time: asOf + 1,
-      session: 'post',
-      quotes: { GOOGL: item },
-    }),
-  );
-  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
-  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
 });
 
 it.each(['list', 'quotes'] as const)(
-  'uses the %s outer session and hides stale extended values without losing main data',
+  'rejects an otherwise valid %s extended quote from a different market session',
   source => {
-    const { book } = setup(
-      source === 'list' ? 'pre' : 'post',
-      stock,
-      'overnight',
-    );
-    if (source === 'quotes')
+    const preTrade = { ...stock, ext: { ...ext, session: 'pre' as const } };
+    const { book } =
+      source === 'list'
+        ? setup('overnight', stock, 'pre')
+        : setup('pre', preTrade);
+    if (source === 'quotes') {
+      expect(screen.getByText('+0.75%')).toBeTruthy();
       act(() =>
         publishQuotes(book, {
           server_time: asOf,
-          session: 'pre',
+          session: 'overnight',
           quotes: { MELI: stock },
         }),
       );
+    }
     expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
-    expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
+    expect(screen.getByText('--%')).toBeTruthy();
     expect(screen.queryByText('+0.75%')).toBeNull();
     for (const value of [
       'MercadoLibre',
@@ -114,9 +108,10 @@ it.each(['list', 'quotes'] as const)(
   },
 );
 
-it('updates on an outer-session-only transition, recovers on a matching trade and falls back to a newer list', () => {
-  const { book, props, rerender } = setup('overnight');
-  const feed = (time: number, session: Session, item = stock) =>
+it('drops the previous session at close and resumes only with a matching extended trade', () => {
+  const postTrade = { ...stock, ext: { ...ext, session: 'post' as const } };
+  const { book, props, rerender } = setup('post', postTrade);
+  const feed = (time: number, session: Session, item: Stock) =>
     act(() =>
       publishQuotes(book, {
         server_time: time,
@@ -124,21 +119,26 @@ it('updates on an outer-session-only transition, recovers on a matching trade an
         quotes: { MELI: item },
       }),
     );
-  feed(asOf, 'overnight');
+  feed(asOf, 'post', postTrade);
   expect(screen.getByText('+0.75%')).toBeTruthy();
-  feed(asOf + 1, 'pre');
-  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('pre');
-  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
-  feed(asOf + 2, 'pre', { ...stock, ext: { ...ext, session: 'pre' } });
+  rerender(<StockRow {...props} session="closed" />);
+  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('closed');
+  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.queryByText('+0.75%')).toBeNull();
+  feed(asOf + 1, 'regular', postTrade);
+  expect(screen.getByText('--%')).toBeTruthy();
+  rerender(<StockRow {...props} session="overnight" />);
+  feed(asOf + 2, 'overnight', postTrade);
+  expect(screen.getByText('--%')).toBeTruthy();
+  feed(asOf + 3, 'overnight', stock);
   expect(screen.getByText('+0.75%')).toBeTruthy();
-  expect(screen.queryByText('--%')).toBeNull();
-  rerender(<StockRow {...props} asOf={asOf + 3} listSession="post" />);
-  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
-  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
+  rerender(<StockRow {...props} session="overnight" asOf={asOf + 4} />);
+  expect(screen.getByText('--%')).toBeTruthy();
 });
 
 it.each([
   ['pre', 'pre', null, '--%'],
+  ['pre', 'pre', NaN, '--%'],
   ['pre', 'pre', 0, '0.00%'],
   ['post', 'post', -0.01, '-1.00%'],
   ['overnight', 'overnight', 0.007456, '+0.75%'],
@@ -151,25 +151,41 @@ it.each([
       ext: { ...ext, session: trade, change_pct: pct },
     });
     expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe(session);
-    if (text === '--%')
-      expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
-    else expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
   },
 );
 
-it.each([
-  ['regular', 'pre', ext],
-  ['pre', 'regular', ext],
-] as const)(
-  'hides extended data for page=%s and quote=%s',
-  (session, listSession, extended) => {
-    setup(listSession, { ...stock, ext: extended }, session);
-    expect(screen.UNSAFE_queryByType(SessionIcon)).toBeNull();
-    expect(screen.queryByText('+0.75%')).toBeNull();
-    expect(screen.queryByText('--%')).toBeNull();
-    expect(screen.getByText('+4.47%')).toBeTruthy();
-  },
-);
+it('hides extended data during regular trading even with an overnight quote', () => {
+  setup('overnight', stock, 'regular');
+  expect(screen.UNSAFE_queryByType(SessionIcon)).toBeNull();
+  expect(screen.queryByText('+0.75%')).toBeNull();
+  expect(screen.queryByText('--%')).toBeNull();
+  expect(screen.getByText('+4.47%')).toBeTruthy();
+});
+
+it('shows a skeleton only while waiting for the first quote in a cached row', () => {
+  const { book, props, rerender } = setup('pre');
+  const [item] = directoryFromList({
+    items: [stock],
+    tags: [],
+    server_time: asOf,
+    session: 'pre',
+  }).items;
+  rerender(<StockRow {...props} item={item} initialQuotesPending />);
+  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
+  rerender(
+    <StockRow {...props} item={item} initialQuotesPending session="closed" />,
+  );
+  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('closed');
+  act(() =>
+    publishQuotes(book, { server_time: asOf, session: 'pre', quotes: {} }),
+  );
+  rerender(<StockRow {...props} item={item} />);
+  expect(screen.getByText('--%')).toBeTruthy();
+  rerender(<StockRow {...props} listFresh={false} asOf={asOf + 1} />);
+  expect(screen.getByText('--%')).toBeTruthy();
+});
 
 it('retains the directory and cap offline and never restores an omitted price from the list', () => {
   const { book, props, rerender } = setup('regular');

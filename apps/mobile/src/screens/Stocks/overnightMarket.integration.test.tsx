@@ -81,8 +81,9 @@ it('restores the chart with the overnight list and preserves the close when exte
   expect(paths()).toHaveLength(0);
   expect(screen.UNSAFE_getByType(StockPlaceholder)).toBeTruthy();
   expect(screen.getByText('150.60')).toBeTruthy();
-  expect(screen.getByText('+2.00%')).toBeTruthy();
-  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('post');
+  expect(screen.queryByText('+2.00%')).toBeNull();
+  expect(screen.getByText('--%')).toBeTruthy();
+  expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('overnight');
 
   const overnightTrade: NonNullable<Quote['ext']> = {
     ...item.ext!,
@@ -105,7 +106,7 @@ it('restores the chart with the overnight list and preserves the close when exte
 
   act(() => publish(null));
   expect(screen.queryByText('+3.00%')).toBeNull();
-  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
+  expect(screen.getByText('--%')).toBeTruthy();
   expect(screen.UNSAFE_getByType(SessionIcon).props.session).toBe('overnight');
   expect(screen.getByText('150.60')).toBeTruthy();
   expect(paths()).toEqual(historicalPaths);
