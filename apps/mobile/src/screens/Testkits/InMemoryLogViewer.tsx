@@ -57,6 +57,14 @@ function LogEntry({
   );
 }
 
+/** Log lines that together show where a biometric unlock spends its time. */
+const UNLOCK_PERF_LOG_MARKERS = [
+  '[RabbyUnlockPerf:',
+  '[RabbyKeyringPerf]',
+  '[keychain] biometric read timing',
+  '[Unlock] biometric unlock timing',
+];
+
 export default function InMemoryLogViewerScreen(): JSX.Element {
   const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
   const [logs, setLogs] = useState<DebugLogEntry[]>(() =>
@@ -65,7 +73,7 @@ export default function InMemoryLogViewerScreen(): JSX.Element {
 
   useEffect(() => {
     debugLogService.setFilter(entry =>
-      entry.message.includes('[RabbyUnlockPerf:keychain]'),
+      UNLOCK_PERF_LOG_MARKERS.some(marker => entry.message.includes(marker)),
     );
     setLogs(debugLogService.getLogs());
 
@@ -96,15 +104,15 @@ export default function InMemoryLogViewerScreen(): JSX.Element {
     );
     const content = lines.join('\n');
     const tmpDir = RNFS.TemporaryDirectoryPath || RNFS.CachesDirectoryPath;
-    const tmpPath = `${tmpDir}/rabby-keychain-perf-${Date.now()}.log`;
+    const tmpPath = `${tmpDir}/rabby-unlock-perf-${Date.now()}.log`;
 
     await RNFS.writeFile(tmpPath, content, 'utf8');
     await shareLocalFile({
       path: tmpPath,
       mimeType: 'text/plain',
-      title: 'Share Keychain Perf Logs',
-      subject: 'Rabby keychain perf logs',
-      message: `Rabby keychain perf logs (${logs.length} entries)`,
+      title: 'Share Unlock Perf Logs',
+      subject: 'Rabby unlock perf logs',
+      message: `Rabby unlock perf logs (${logs.length} entries)`,
       cleanupPaths: [tmpPath],
     });
   }, [logs]);
