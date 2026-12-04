@@ -249,7 +249,15 @@ function summarizeFailures(failures, limit = 4) {
   return `${names.join(', ')}${more}`;
 }
 
-function makeReport({ apkPath, format, zipalign, elfRows, tools, mode, error }) {
+function makeReport({
+  apkPath,
+  format,
+  zipalign,
+  elfRows,
+  tools,
+  mode,
+  error,
+}) {
   const failed64Bit = elfRows.filter(item => item.is64Bit && !item.ok);
   const failed32Bit = elfRows.filter(item => !item.is64Bit && !item.ok);
   const status = error
