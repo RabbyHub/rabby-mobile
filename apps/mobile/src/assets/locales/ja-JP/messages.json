@@ -898,7 +898,19 @@
         "convertDust": "ダスト変換"
       },
       "swipeUp": {
-        "desc": "ウェブサイトを探索・検索するには上にスワイプしてください"
+        "more": "上にスワイプしてその他の機能を表示",
+        "editMore": "上にスワイプしてその他の機能を編集",
+        "viewMore": "上にスワイプしてその他の機能を見る"
+      },
+      "moreFeatures": {
+        "title": "その他の機能",
+        "empty": "その他の機能はありません"
+      },
+      "featureEdit": {
+        "removeHint": "{{card}} をタップして機能をホームから外す",
+        "addHint": "{{card}} をタップして機能をホームに追加",
+        "card": "カード",
+        "homeEmpty": "ホームにはまだ機能がありません"
       },
       "DappDrawer": {
         "favorite": "お気に入り",
@@ -3533,10 +3545,6 @@
         "desc": "今停止すると、残りのスワップは完了しません。完了済みのスワップは取り消せません。",
         "continue": "続行",
         "stop": "スワップを停止"
-      },
-      "homeBanner": {
-        "title": "ダスト変換",
-        "description": "少額残高をネイティブトークンに変換できます"
       },
       "colValueAmount": "評価額/数量",
       "colToken": "トークン",

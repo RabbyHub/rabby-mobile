@@ -876,7 +876,19 @@
         "convertDust": "Convertir les petits soldes"
       },
       "swipeUp": {
-        "desc": "Faites glisser vers le haut pour explorer et rechercher des sites web"
+        "more": "Faites glisser vers le haut pour explorer plus de fonctionnalités",
+        "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
+        "viewMore": "Faites glisser vers le haut pour voir plus de fonctionnalités"
+      },
+      "moreFeatures": {
+        "title": "Plus de fonctionnalités",
+        "empty": "Aucune autre fonctionnalité"
+      },
+      "featureEdit": {
+        "removeHint": "Touchez {{card}} pour retirer une fonctionnalité de l'accueil",
+        "addHint": "Touchez {{card}} pour ajouter une fonctionnalité à l'accueil",
+        "card": "Carte",
+        "homeEmpty": "Aucune fonctionnalité sur l'accueil pour le moment"
       },
       "DappDrawer": {
         "favorite": "Favori",
@@ -3488,10 +3500,6 @@
         "desc": "Si vous arrêtez maintenant, les swaps restants ne seront pas terminés. Veuillez noter que les swaps terminés ne peuvent pas être annulés.",
         "continue": "Continuer",
         "stop": "Arrêter le swap"
-      },
-      "homeBanner": {
-        "title": "Convertir les petits soldes",
-        "description": "Prend en charge la conversion des petits soldes en token natif"
       },
       "colValueAmount": "Valeur/Montant",
       "colToken": "Jeton",

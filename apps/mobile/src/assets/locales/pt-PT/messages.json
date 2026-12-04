@@ -996,7 +996,19 @@
         "convertDust": "Converter saldos residuais"
       },
       "swipeUp": {
-        "desc": "Deslize para cima para explorar e pesquisar websites"
+        "more": "Deslize para cima para explorar mais funcionalidades",
+        "editMore": "Deslize para cima para editar mais funcionalidades",
+        "viewMore": "Deslize para cima para ver mais funcionalidades"
+      },
+      "moreFeatures": {
+        "title": "Mais funcionalidades",
+        "empty": "Sem mais funcionalidades"
+      },
+      "featureEdit": {
+        "removeHint": "Toque em {{card}} para remover uma funcionalidade do Início",
+        "addHint": "Toque em {{card}} para adicionar uma funcionalidade ao Início",
+        "card": "Cartão",
+        "homeEmpty": "Ainda não há funcionalidades no Início"
       },
       "DappDrawer": {
         "favorite": "Favorito",
@@ -3770,10 +3782,6 @@
         "desc": "Se parar agora, as trocas restantes não serão concluídas. Note que as trocas concluídas não podem ser revertidas.",
         "continue": "Continuar",
         "stop": "Parar troca"
-      },
-      "homeBanner": {
-        "title": "Converter saldos residuais",
-        "description": "Suporta a conversão de saldos pequenos no token nativo"
       },
       "colValueAmount": "Valor/Quantidade",
       "colToken": "Token",

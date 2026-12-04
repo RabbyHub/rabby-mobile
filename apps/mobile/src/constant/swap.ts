@@ -164,9 +164,9 @@ export const defaultGasFee = {
   estimated_seconds: 0,
 };
 
-export const SWAP_SUPPORT_CHAINS = Array.from(
+export const SWAP_SUPPORT_CHAINS: CHAINS_ENUM[] = Array.from(
   new Set(Object.values(DEX_SUPPORT_CHAINS).flat()),
-);
+) as CHAINS_ENUM[];
 
 /**
  *

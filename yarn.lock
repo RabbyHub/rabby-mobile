@@ -9853,15 +9853,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rabby-wallet/rabby-bridge@npm:0.0.19":
-  version: 0.0.19
-  resolution: "@rabby-wallet/rabby-bridge@npm:0.0.19"
+"@rabby-wallet/rabby-bridge@npm:0.0.20":
+  version: 0.0.20
+  resolution: "@rabby-wallet/rabby-bridge@npm:0.0.20"
   dependencies:
     "@ethersproject/hash": "npm:5.8.0"
     "@ethersproject/strings": "npm:5.8.0"
   peerDependencies:
     "@rabby-wallet/rabby-api": ">=0.9.58"
-  checksum: 10/a33341194f574adaaed6cdf1cd9a04200c2d7e0ae1e4d40262148834f50c6958423874c8f7afbeb79f460e103ec21847507de1fcc789125ac20a888ec7a69399
+  checksum: 10/09b2488037a5d4426fbb06fee67a66a0aa88630ca2680c441067b60b9e2a0b96706db63db4c4d5e49571e98e6bf73f037c47c93680d6a8ef1157a15483e1dd2b
   languageName: node
   linkType: hard
 
@@ -37835,7 +37835,7 @@ __metadata:
     "@rabby-wallet/persist-store": "workspace:^"
     "@rabby-wallet/rabby-action": "npm:0.1.18"
     "@rabby-wallet/rabby-api": "npm:0.9.70"
-    "@rabby-wallet/rabby-bridge": "npm:0.0.19"
+    "@rabby-wallet/rabby-bridge": "npm:0.0.20"
     "@rabby-wallet/rabby-logger": "npm:0.3.1"
     "@rabby-wallet/rabby-security-engine": "npm:2.0.14"
     "@rabby-wallet/rabby-sign-bvm": "npm:0.1.1"

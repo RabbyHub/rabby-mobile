@@ -967,7 +967,19 @@
         "convertDust": "Convertir saldos residuales"
       },
       "swipeUp": {
-        "desc": "Desliza hacia arriba para explorar y buscar sitios web"
+        "more": "Desliza hacia arriba para explorar más funciones",
+        "editMore": "Desliza hacia arriba para editar más funciones",
+        "viewMore": "Desliza hacia arriba para ver más funciones"
+      },
+      "moreFeatures": {
+        "title": "Más funciones",
+        "empty": "No hay más funciones"
+      },
+      "featureEdit": {
+        "removeHint": "Toca {{card}} para quitar una función de Inicio",
+        "addHint": "Toca {{card}} para añadir una función a Inicio",
+        "card": "Tarjeta",
+        "homeEmpty": "Aún no hay funciones en Inicio"
       },
       "DappDrawer": {
         "favorite": "Favorito",
@@ -3668,10 +3680,6 @@
         "desc": "Si detienes ahora, los swaps restantes no se completarán. Ten en cuenta que los swaps completados no se pueden revertir.",
         "continue": "Continuar",
         "stop": "Detener swap"
-      },
-      "homeBanner": {
-        "title": "Convertir saldos residuales",
-        "description": "Soporta la conversión de pequeños saldos al token nativo"
       },
       "colValueAmount": "Valor/Cantidad",
       "colToken": "Token",

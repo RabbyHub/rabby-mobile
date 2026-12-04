@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
@@ -20,13 +20,9 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useAccountHomeShowReceiveTip } from '@/screens/Address/components/MultiAssets/hooks';
 import { useMockDataForHomeCenterArea } from '../hooks/homeCenterArea';
 import { DepositAssetsCard } from './DepositAssetsCard';
-import { ConvertDustBanner } from './ConvertDustBanner';
-import { useConvertDustBanner } from '../hooks/useConvertDustBanner';
 import { SetPasswordHomeTip } from './SetPasswordHomeTip';
 import { useSetPasswordGuide } from '../hooks/useSetPasswordGuide';
 import SetPasswordBottomSheet from '@/screens/ManagePassword/components/SetPasswordBottomSheet';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { RootNames } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
 import {
   resolveHomeCenterAreaVisibility,
@@ -37,7 +33,6 @@ export function HomeCenterArea() {
   const { styles } = useTheme2024({
     getStyle,
   });
-  const navigation = useRabbyAppNavigation();
 
   const { accountToShowReceiveTip, isLoadingAccountToShowReceiveTip } =
     useAccountHomeShowReceiveTip();
@@ -46,8 +41,6 @@ export function HomeCenterArea() {
   const txCount = rateGuideLastExposureState(state => state.txCount);
   const { mockData } = useMockDataForHomeCenterArea();
   const forceShowDepositAssetsCard = mockData?.forceShowDepositAssetsCard;
-  const { shouldShowConvertDustBanner, dismissConvertDustBanner } =
-    useConvertDustBanner();
   const {
     shouldShowSetPasswordGuide,
     onPressSetPasswordGuide,
@@ -77,16 +70,6 @@ export function HomeCenterArea() {
 
   const { viewedHomeTip: viewedScreenShotReportTip } = useViewedHomeTip();
 
-  const handlePressConvertDustBanner = useCallback(() => {
-    dismissConvertDustBanner();
-    navigation.push(RootNames.StackTransaction, {
-      screen: RootNames.ConvertDust,
-      params: {
-        fromHomeConvertDustBanner: true,
-      },
-    });
-  }, [dismissConvertDustBanner, navigation]);
-
   const { blocksVisibility, noBetweenContent, onlyOneContent } = useMemo(() => {
     const hasOfflineChainData = !!(
       offlineChainData.displayWillClosedChain &&
@@ -98,7 +81,6 @@ export function HomeCenterArea() {
       isLoadingAccountToShowReceiveTip,
       hasAccountToShowReceiveTip: !!accountToShowReceiveTip,
       forceShowDepositAssetsCard: !!forceShowDepositAssetsCard,
-      shouldShowConvertDustBanner,
       hasCompletedTransaction,
       hasOfflineChainData,
       viewedScreenShotReportTip,
@@ -113,7 +95,6 @@ export function HomeCenterArea() {
     return visibility;
   }, [
     shouldShowRateGuideOnHome,
-    shouldShowConvertDustBanner,
     offlineChainData,
     accountToShowReceiveTip,
     viewedScreenShotReportTip,
@@ -164,15 +145,6 @@ export function HomeCenterArea() {
           <RateModalTriggerOnHome /* totalBalanceText={combineData.netWorth} */
           />
           <RateModal /* totalBalanceText={combineData.netWorth} */ />
-        </Animated.View>
-      )}
-
-      {blocksVisibility.convertDustBanner && (
-        <Animated.View entering={homeCenterEntering}>
-          <ConvertDustBanner
-            onPress={handlePressConvertDustBanner}
-            onClose={dismissConvertDustBanner}
-          />
         </Animated.View>
       )}
 
