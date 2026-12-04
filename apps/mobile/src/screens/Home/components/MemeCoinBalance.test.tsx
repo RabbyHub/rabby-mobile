@@ -127,6 +127,7 @@ describe('MemeCoinBalance', () => {
     const hiddenView = render(<MemeCoinBalance />);
     await act(async () => {});
     expect(hiddenView.toJSON()).toBeNull();
+    hiddenView.unmount();
 
     useMemeHoldingsStore.setState({ byAddress: {}, failedByAddress: {} });
     mockGetMemeUserTokenList.mockResolvedValue({
