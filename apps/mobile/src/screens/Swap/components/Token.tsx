@@ -28,7 +28,6 @@ import {
   type AmountSlider,
 } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import { KeyboardAccessoryHost } from '@/components/KeyboardAccessory';
-import usePrevious from 'react-use/lib/usePrevious';
 import { Text } from '@/components/Typography';
 import {
   AutoShrinkAmountText,

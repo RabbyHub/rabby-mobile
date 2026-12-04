@@ -1,5 +1,4 @@
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
-import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
   useKeyboardAccessoryInset,
