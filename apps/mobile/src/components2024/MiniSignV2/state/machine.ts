@@ -9,12 +9,18 @@ export const signatureReducer = (
   // Direct mode exists only to block input while work is in flight. Any
   // terminal state must leave it, otherwise the (now hidden) overlay state and
   // the flow state disagree and the next render can bring the blocker back.
+  //
+  // A send failure ('error') is not terminal for a direct signing: the error
+  // sheet offers Retry, which must sign again in place instead of opening the
+  // signing sheet with the gas selector. The overlay stays hidden while in
+  // 'error' because getDirectOverlayPhase only shows it for prefetching and
+  // signing; Cancel resets the flow, and a rejected caller goes through
+  // END_DIRECT.
   if (
     next.ctx?.mode === 'direct' &&
     (next.status === 'idle' ||
       next.status === 'prefetch_failure' ||
-      next.status === 'completed' ||
-      next.status === 'error')
+      next.status === 'completed')
   ) {
     return { ...next, ctx: { ...next.ctx, mode: 'ui' } };
   }

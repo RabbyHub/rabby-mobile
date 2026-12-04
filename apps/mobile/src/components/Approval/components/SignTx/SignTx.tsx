@@ -942,7 +942,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
 
     // Dapps usually wait for the previous tx to land, so replaying local
     // pending txs only skews their simulation.
-    const scope =
+    const pendingTxScope =
       origin !== INTERNAL_REQUEST_ORIGIN
         ? null
         : isSpeedUp || isCancel
@@ -952,7 +952,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       recommendNonce,
       address,
       chainId: tx.chainId,
-      scope,
+      scope: pendingTxScope,
     });
 
     const blockPromise: Promise<BlockInfo | null> =
@@ -1054,7 +1054,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                   recommendNonce: nonce,
                   address,
                   chainId: retryParams.tx.chainId,
-                  scope,
+                  // Replay the same pending txs as the first pre-exec.
+                  scope: pendingTxScope,
                 }),
         };
       },

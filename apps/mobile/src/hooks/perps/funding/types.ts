@@ -32,6 +32,8 @@ export type PerpsFundingConfirmation = Readonly<{
 }>;
 
 export interface AccountHistoryItem {
+  /** Simple history only. Set for strongly identified withdrawal settlements. */
+  withdrawalKey?: string;
   time: number;
   hash: string;
   accountAddress?: string;
