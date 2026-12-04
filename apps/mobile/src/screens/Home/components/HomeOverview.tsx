@@ -85,6 +85,7 @@ import {
 } from './HomeFeatures/constants';
 import { HomeFeatureEditFooter } from './HomeFeatures/HomeFeatureEditFooter';
 import { HomeFeatureGrid } from './HomeFeatures/HomeFeatureGrid';
+import { HomeFeatureLongPressArea } from './HomeFeatures/HomeFeatureLongPressArea';
 import { HomeFeaturesEmpty } from './HomeFeatures/HomeFeaturesEmpty';
 import {
   useHasHomeFeatures,
@@ -1094,6 +1095,9 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     //   backgroundColor: colors2024['orange-light-2'],
     // }),
   },
+  featureArea: {
+    flexGrow: 1,
+  },
   grid: {
     flexGrow: 1,
     marginTop: 0,
@@ -1712,13 +1716,17 @@ export const HomeOverview = React.memo(() => {
 
                 <HomeCenterArea />
               </HomeFeatureEditTouchLock>
-              {/* Before the grid, which has no height without a card: its
-                  place in this view then follows the header alone. */}
-              <HomeFeaturesEmpty />
-              <View style={styles.grid}>
-                <HomeFeatureGrid place="home" />
-                <HomeSwipeUpHint />
-              </View>
+              {/* Everything under the header takes a long press that starts
+                  editing the cards, not only the cards. */}
+              <HomeFeatureLongPressArea place="home" style={styles.featureArea}>
+                {/* Before the grid, which has no height without a card: its
+                    place in this view then follows the header alone. */}
+                <HomeFeaturesEmpty />
+                <View style={styles.grid}>
+                  <HomeFeatureGrid place="home" />
+                  <HomeSwipeUpHint />
+                </View>
+              </HomeFeatureLongPressArea>
             </Animated.View>
           </HomeTabsScrollView>
         </GestureDetector>

@@ -14,6 +14,7 @@ import Animated, {
   Extrapolate,
   interpolate,
   runOnJS,
+  runOnUI,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -177,8 +178,14 @@ function HomeFeatureEditFooterContent({
 
     const floor = getHomeFeatureEditFloorSwitch(prev, next);
     if (floor === 'home') {
-      // The Home is already held at its end under the second floor.
-      translateY.value = withTiming(0, AUTO_SWITCH_TIMING);
+      // The Home is already held at its end under the second floor. Editing
+      // started on the Home asks for nothing new: the Home is in place.
+      runOnUI(() => {
+        'worklet';
+        if (translateY.value !== 0) {
+          translateY.value = withTiming(0, AUTO_SWITCH_TIMING);
+        }
+      })();
       return;
     }
     if (floor === 'more') {

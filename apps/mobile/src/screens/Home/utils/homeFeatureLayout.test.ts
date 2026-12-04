@@ -546,13 +546,13 @@ describe('getHomeFeatureEditFloorSwitch', () => {
     ).toBe('more');
   });
 
-  it('stays on the Home when editing starts with More Features empty', () => {
+  it('goes back to the Home when editing starts with More Features empty', () => {
     expect(
       getHomeFeatureEditFloorSwitch(
         { ...idle, hasMoreCards: false },
         { ...editing, hasMoreCards: false },
       ),
-    ).toBeNull();
+    ).toBe('home');
   });
 
   it('does not move again for a floor that was already empty', () => {

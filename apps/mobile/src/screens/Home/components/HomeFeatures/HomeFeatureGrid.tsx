@@ -37,6 +37,7 @@ import {
   HOME_FEATURE_MOVE_DURATION,
 } from './constants';
 import { HomeFeatureCard } from './HomeFeatureCard';
+import { useHomeFeatureLongPressArea } from './HomeFeatureLongPressArea';
 import {
   useHomeFeatureItems,
   useHomeFeaturePress,
@@ -239,7 +240,11 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
   const featureItems = useHomeFeatureItems();
   const handlePress = useHomeFeaturePress();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const gridRef = useAnimatedRef<Animated.View>();
+  // The area around the grid finds the row a press off the cards was held
+  // on from it.
+  const longPressArea = useHomeFeatureLongPressArea();
+  const ownGridRef = useAnimatedRef<Animated.View>();
+  const gridRef = longPressArea?.gridRef ?? ownGridRef;
   // Both the card width and the column step sit on the pixel grid, and the
   // step is derived from the row width so the last column ends exactly at the
   // row's right edge.

@@ -279,10 +279,13 @@ export type HomeFeatureEditState = {
 /**
  * The floor editing has to go on at by itself after a change, or null to
  * stay. Editing follows the cards:
- * - the last card of "More Features" was sent to the Home: the Home;
+ * - the last card of "More Features" was sent to the Home, or editing starts
+ *   with "More Features" empty: the Home;
  * - the Home's last card was sent away, or editing starts on a Home that has
  *   none: "More Features".
- * Only those moments count, not a floor that has been empty all along.
+ * Only those moments count, not a floor that has been empty all along. When
+ * editing starts, the floor on screen may be that floor already; it then
+ * stays where it is.
  */
 export function getHomeFeatureEditFloorSwitch(
   prev: HomeFeatureEditState,
@@ -291,7 +294,7 @@ export function getHomeFeatureEditFloorSwitch(
   if (!next.editing) {
     return null;
   }
-  if (prev.hasMoreCards && !next.hasMoreCards) {
+  if ((prev.hasMoreCards || !prev.editing) && !next.hasMoreCards) {
     return 'home';
   }
   if ((prev.hasHomeCards || !prev.editing) && !next.hasHomeCards) {

@@ -1,5 +1,9 @@
 import React, { useCallback } from 'react';
-import { GestureDetector, Gesture } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  Gesture,
+  type GestureType,
+} from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -8,7 +12,7 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 
-const LONG_PRESS_MIN_DURATION = 400;
+export const LONG_PRESS_MIN_DURATION = 400;
 /**
  * How far the finger may move, in dp, and still end as a tap: Android's touch
  * slop, the distance at which a list starts to scroll. A tap has no limit by
@@ -28,6 +32,7 @@ export const FastTouchable = ({
   disabled = false,
   longPressDisabled = false,
   longPressScale,
+  longPressBlocks,
   testID,
   onPress: prop_onPress,
   onLongPress: prop_onLongPress,
@@ -48,6 +53,12 @@ export const FastTouchable = ({
    * screen. Needs `onLongPress`.
    */
   longPressScale?: number;
+  /**
+   * A gesture that may only start once this view's long press has failed,
+   * e.g. a long press on the area around the view: a press held on the view
+   * is the view's own. Needs `onLongPress`.
+   */
+  longPressBlocks?: GestureType;
   onPress?: () => void;
   /** The long press fires: the finger has been down long enough. */
   onLongPress?: () => void;
@@ -123,7 +134,8 @@ export const FastTouchable = ({
             if (scale.value !== 1) {
               scale.value = withSpring(1, LIFT_SPRING);
             }
-          }),
+          })
+          .blocksExternalGesture(...(longPressBlocks ? [longPressBlocks] : [])),
         tapGesture,
       )
     : tapGesture;

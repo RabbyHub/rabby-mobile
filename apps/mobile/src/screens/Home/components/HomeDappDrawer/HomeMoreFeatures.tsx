@@ -36,6 +36,7 @@ import {
 } from '../HomeFeatures/constants';
 import { HomeFeatureEmptyState } from '../HomeFeatures/HomeFeatureEmptyState';
 import { HomeFeatureGrid } from '../HomeFeatures/HomeFeatureGrid';
+import { HomeFeatureLongPressArea } from '../HomeFeatures/HomeFeatureLongPressArea';
 import {
   DRAWER_MORE_CONTENT_GAP,
   DRAWER_TOP_BAR_HEIGHT,
@@ -150,24 +151,27 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
         <Animated.ScrollView
           ref={scrollableRef}
           style={styles.scroll}
-          contentContainerStyle={[
-            styles.content,
-            isEditing && styles.editingContent,
-          ]}
+          contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           animatedProps={animatedProps}>
-          {hasFeatures ? (
-            <>
+          {/* The whole page takes a long press that starts editing the
+              cards, the empty state too. */}
+          <HomeFeatureLongPressArea
+            place="more"
+            style={[styles.area, isEditing && styles.editingArea]}>
+            {hasFeatures ? (
               <HomeFeatureGrid place="more" />
-            </>
-          ) : (
-            <Animated.View
-              style={[styles.empty, emptyPositionStyle, emptyStyle]}>
-              <HomeFeatureEmptyState text={t('page.home.moreFeatures.empty')} />
-            </Animated.View>
-          )}
+            ) : (
+              <Animated.View
+                style={[styles.empty, emptyPositionStyle, emptyStyle]}>
+                <HomeFeatureEmptyState
+                  text={t('page.home.moreFeatures.empty')}
+                />
+              </Animated.View>
+            )}
+          </HomeFeatureLongPressArea>
         </Animated.ScrollView>
       </GestureDetector>
     </View>
@@ -183,6 +187,10 @@ const getStyle = createGetStyles2024(({ safeAreaInsets }) => ({
     flex: 1,
   },
   content: {
+    flexGrow: 1,
+  },
+  // The paddings belong to the area, so a long press there starts editing too.
+  area: {
     flexGrow: 1,
     paddingTop: DRAWER_MORE_CONTENT_GAP,
     paddingBottom: 24,
@@ -200,7 +208,7 @@ const getStyle = createGetStyles2024(({ safeAreaInsets }) => ({
   // of the page the last row of cards rests `HOME_FEATURE_EDIT_CARD_GAP` above
   // it, as on the Home. The page itself ends on top of the bottom bar, which
   // keeps its room while the cards are edited.
-  editingContent: {
+  editingArea: {
     paddingBottom:
       getHomeFeatureEditFooterHeight(safeAreaInsets.bottom) +
       HOME_FEATURE_EDIT_CARD_GAP -
