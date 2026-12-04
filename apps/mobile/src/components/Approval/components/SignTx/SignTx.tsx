@@ -139,6 +139,7 @@ import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { calcGasLimit } from '@/core/apis/transactions';
 import { isHyperEvmChain } from '@/utils/hyperEvm';
 import { getEIP7702MiniGasLimit } from '@/utils/7702';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import { Text } from '@/components/Typography';
 import { checkGasAccountLevelValidation } from './useGasAccountLevelValidation';
 import type { GasAccountTopUpResult } from '@/screens/GasAccount/components/topUpContinuation';
@@ -902,6 +903,14 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       recommendNonce,
       address,
       chainId: tx.chainId,
+      // Dapps usually wait for the previous tx to land, so replaying local
+      // pending txs only skews their simulation.
+      scope:
+        origin !== INTERNAL_REQUEST_ORIGIN
+          ? null
+          : isSpeedUp || isCancel
+          ? 'all'
+          : resolvePreExecScope(params?.$ctx?.ga),
     });
 
     const blockPromise =
