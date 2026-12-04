@@ -55,6 +55,13 @@ export function registerSetupAppBeforeRenderDeferredTasks(reason = 'unknown') {
   }, STARTUP_TASKS.setupRuntimePerpsAppStateSubscription);
 
   runStartupTask(async () => {
+    const { startStocksListWarmup } = await import(
+      './startup/deferredTasks/stocksListWarmup'
+    );
+    await startStocksListWarmup();
+  }, STARTUP_TASKS.stocksListWarmup);
+
+  runStartupTask(async () => {
     const { startPerpsProAffinityWarmup } = await import(
       './startup/deferredTasks/perpsProAffinityWarmup'
     );

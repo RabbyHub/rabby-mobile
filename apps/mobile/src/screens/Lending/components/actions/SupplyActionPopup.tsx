@@ -1,3 +1,5 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, {
@@ -42,10 +44,7 @@ import { API_ETH_MOCK_ADDRESS } from '@aave/contract-helpers';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useRefreshHistoryId } from '../../hooks';
 import wrapperToken from '../../config/wrapperToken';
@@ -55,7 +54,7 @@ import { Button } from '@/components2024/Button';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
-import { SUPPLY_UI_SAFE_MARGIN } from '../../utils/constant';
+import { LENDING_TX_GA, SUPPLY_UI_SAFE_MARGIN } from '../../utils/constant';
 import { CHAINS_ENUM } from '@/types/chain';
 import { ReserveErrorTip } from '../ErrorTip';
 import { isZeroAmount } from '../../utils/number';
@@ -610,7 +609,7 @@ export const SupplyActionPopup: React.FC<SupplyActionPopupProps> = ({
             results = await openDirect({
               txs: txsForMiniApproval,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_SUPPLY,
               },
             });
@@ -625,24 +624,30 @@ export const SupplyActionPopup: React.FC<SupplyActionPopupProps> = ({
             return;
           }
         } else {
-          for (const tx of txsForMiniApproval) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType:
-                      CUSTOM_HISTORY_TITLE_TYPE.LENDING_SUPPLY,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: txsForMiniApproval,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType:
+                        CUSTOM_HISTORY_TITLE_TYPE.LENDING_SUPPLY,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
         const txId = last(results);
         if (txId && txsForMiniApproval[0]?.chainId) {
@@ -697,6 +702,7 @@ export const SupplyActionPopup: React.FC<SupplyActionPopupProps> = ({
     if (currentAccount?.address && canShowDirectSubmit) {
       prefetchMiniSigner({
         txs: txsForMiniApproval?.length ? txsForMiniApproval : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }

@@ -30,6 +30,46 @@
     }
   },
   "page": {
+    "stocks": {
+      "cachedAt": "{{time}} 기준 시장 데이터",
+      "connectionIssue": "시장 데이터를 불러올 수 없습니다",
+      "title": "주식",
+      "all": "전체",
+      "noData": "시세 데이터 없음",
+      "retry": "눌러서 다시 시도",
+      "availablePerps": "Rabby Perps에서 거래 가능",
+      "perpsUnavailable": "{{symbol}} 무기한 선물은 아직 지원되지 않습니다",
+      "perpsLaunchHint": "마켓이 열리면 여기에서 거래할 수 있습니다.",
+      "trade": "거래",
+      "pre": "프리마켓",
+      "regular": "정규장",
+      "post": "애프터마켓",
+      "overnight": "야간장",
+      "closed": "휴장",
+      "medium": "보통 유동성",
+      "high": "높은 유동성",
+      "low": "낮은 유동성",
+      "none": "거래 없음",
+      "opensAt": "{{time}} 개장",
+      "closedText": "휴장 중",
+      "closesIn": "폐장까지 {{hours}}시간 {{minutes}}분",
+      "closesInMinutes": "폐장까지 {{minutes}}분",
+      "postEnds": "시간외 거래 종료까지 {{hours}}시간 {{minutes}}분",
+      "postEndsMinutes": "시간외 거래 종료까지 {{minutes}}분",
+      "opensIn": "개장까지 {{hours}}시간 {{minutes}}분",
+      "opensInMinutes": "개장까지 {{minutes}}분",
+      "today": "오늘",
+      "holiday": "공휴일",
+      "early_close": "조기 폐장",
+      "circuit_breaker": "서킷브레이커 발동",
+      "other": "시장 공지",
+      "dst": "서머타임 변경",
+      "dstEarlier": "미국 서머타임 시작 · 1시간 일찍 개장",
+      "dstLater": "미국 서머타임 종료 · 1시간 늦게 개장",
+      "reopens": "{{time}} 재개장",
+      "allDay": "종일 휴장",
+      "pendingHours": "거래 시간 확인 중"
+    },
     "transactions": {
       "explain": {
         "unknown": "컨트랙트 상호작용",
@@ -714,6 +754,10 @@
       }
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "비밀번호 설정",
+        "desc": "비밀번호를 추가해 보안을 한층 강화하세요."
+      },
       "services": {
         "send": "보내기",
         "bridge": "브리지",
@@ -731,7 +775,19 @@
         "convertDust": "소액 전환"
       },
       "swipeUp": {
-        "desc": "위로 스와이프하여 웹사이트 탐색 및 검색하기"
+        "more": "위로 스와이프하여 더 많은 기능 탐색하기",
+        "editMore": "위로 스와이프하여 더 많은 기능 편집하기",
+        "viewMore": "위로 스와이프하여 더 많은 기능 보기"
+      },
+      "moreFeatures": {
+        "title": "더 많은 기능",
+        "empty": "추가 기능이 없습니다"
+      },
+      "featureEdit": {
+        "removeHint": "{{card}} 탭하여 홈에서 기능 제거",
+        "addHint": "{{card}} 탭하여 홈에 기능 추가",
+        "card": "카드",
+        "homeEmpty": "홈에 아직 기능이 없습니다"
       },
       "DappDrawer": {
         "search": "검색",
@@ -1071,6 +1127,7 @@
       "biometrics": {
         "failedAndTipTitle": "잠금 해제 실패",
         "usePassword": "비밀번호로 잠금 해제하도록 전환되었습니다.",
+        "keyInvalidated": "기기의 생체 인식 정보가 변경되었습니다. 비밀번호로 잠금을 해제한 후 다시 켜 주세요.",
         "enableBiometricAlert": {
           "yes": "예",
           "no": "취소",
@@ -2841,6 +2898,7 @@
       "positions": "포지션",
       "deleteAgentSuccess": "에이전트가 성공적으로 삭제되었습니다.",
       "regionNotSupport": "귀하의 지역에서는 포지션을 열 수 없습니다.",
+      "lowTradingVolume": "24시간 거래량이 적으면 슬리피지가 커질 수 있습니다.",
       "leverageRangeMaxError": "최대 레버리지는 {{max}}배입니다",
       "leverageRangeMinError": "최소 레버리지는 {{min}}x입니다.",
       "deleteAgentModal": "최대 에이전트 수에 도달했습니다. 새 에이전트를 생성하기 위해 기존 에이전트를 삭제하시겠습니까?",
@@ -3437,10 +3495,6 @@
         "desc": "지금 중단하면 남은 스왑이 완료되지 않습니다. 완료된 스왑은 취소할 수 없으므로 주의하시기 바랍니다.",
         "continue": "계속",
         "stop": "스왑 중단"
-      },
-      "homeBanner": {
-        "title": "소액 전환",
-        "description": "소액 잔액을 네이티브 토큰으로 전환하는 것을 지원합니다"
       },
       "colValueAmount": "값/금액",
       "colToken": "토큰",

@@ -197,7 +197,6 @@ export function BridgeTxHistory({
 }: {
   visible: boolean;
   onClose: () => void;
-  recentShowTime?: number;
   isForMultipleAddress?: boolean;
 }) {
   const ref = useRef<BottomSheetModalMethods>(null);

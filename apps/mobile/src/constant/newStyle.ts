@@ -11,6 +11,7 @@ export enum MultiHomeFeatTitle {
   Points = 'Rabby Points',
   Buy = 'Buy',
   Search = 'Search',
+  Stocks = 'Stocks',
   Watchlist = 'Watchlist',
   Perps = 'Perps',
   Lending = 'Lending',

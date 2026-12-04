@@ -1,3 +1,4 @@
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import {
   RcIconSwapBottomArrow,
   RcIconSwapReceiveInfo,
@@ -98,6 +99,9 @@ import {
 } from '@/constant/layout';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { getGasAccountLastDepositAccount } from '@/core/serviceApi/gasAccount';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+
+const GAS_ACCOUNT_TOP_UP_GA = { preExecScope: PRE_EXEC_SCOPE.GasAccount };
 
 type DepositAccount = Account;
 
@@ -642,23 +646,28 @@ const GasAccountDepositTokenFormInner: React.FC<{
 
   const sendBridgeTxsDirectly = useCallback(
     async (txs: Tx[], account: DepositAccount) => {
-      let lastHash = '';
-
-      for (const tx of txs) {
-        lastHash = await sendRequest<string>({
-          data: {
-            method: 'eth_sendTransaction',
-            params: [tx],
-            $ctx: {
-              gasAccountTopUp: true,
+      // Each tx opens its own signing page before the previous one is
+      // mined, so their nonces are preset in order.
+      const hashes = await sendTxsWithPresetNonce({
+        txs,
+        account,
+        scope: PRE_EXEC_SCOPE.GasAccount,
+        send: tx =>
+          sendRequest<string>({
+            data: {
+              method: 'eth_sendTransaction',
+              params: [tx],
+              $ctx: {
+                gasAccountTopUp: true,
+                ga: GAS_ACCOUNT_TOP_UP_GA,
+              },
             },
-          },
-          session: INTERNAL_REQUEST_SESSION,
-          account,
-        });
-      }
+            session: INTERNAL_REQUEST_SESSION,
+            account,
+          }),
+      });
 
-      return lastHash;
+      return hashes[hashes.length - 1] || '';
     },
     [],
   );
@@ -705,6 +714,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
                 txs: [tx],
                 autoUseGasFree: true,
                 purpose: 'gasAccountTopUp',
+                ga: GAS_ACCOUNT_TOP_UP_GA,
               });
               directDepositTxHash = res?.[0] || '';
             } catch (error) {
@@ -747,6 +757,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
               txs: bridgeTxs,
               autoUseGasFree: true,
               purpose: 'gasAccountTopUp',
+              ga: GAS_ACCOUNT_TOP_UP_GA,
             });
             lastHash = hashes?.[hashes.length - 1] || '';
           } catch (error) {
@@ -808,6 +819,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
               type: 'token',
               ownerAddress: selectedOwnerAccount.address,
               chainServerId: selectedToken.chain,
+              txHash: depositTxHash,
             });
             await onDeposit?.();
           } else {

@@ -52,6 +52,11 @@ module.exports = api => {
       ? 'nonprod'
       : 'prod';
 
+  const stockHoursImpl =
+    inputBuildEnv === 'regression' && inputBuildChannel === 'selfhost-reg'
+      ? 'regression'
+      : 'prod';
+
   api.cache.using(() =>
     JSON.stringify({
       buildChannel: resolvedBuildChannel,
@@ -61,6 +66,10 @@ module.exports = api => {
       isDevTransform,
       moduleLoadingMode,
       regressionScenarioImplExt,
+      stockHoursInputs: [
+        process.env.RABBY_MOBILE_BUILD_ENV,
+        process.env.buildchannel || process.env.RABBY_MOBILE_BUILD_CHANNEL,
+      ],
       shouldEnableRozenite,
       shouldDeferStartupProfilerWorker,
       shouldInlineDevDynamicImports,
@@ -91,8 +100,6 @@ module.exports = api => {
             shouldDeferStartupProfilerWorker ? 'true' : 'false',
           'process.env.WITH_ROZENITE': shouldEnableRozenite ? 'true' : 'false',
           'process.env.buildchannel': resolvedBuildChannel,
-          'process.env.RABBY_MOBILE_FE_SERVICE_URL':
-            process.env.RABBY_MOBILE_FE_SERVICE_URL || '',
         },
       ],
       [
@@ -110,6 +117,8 @@ module.exports = api => {
             '.ios.tsx',
           ],
           alias: {
+            '^@/devtools/stockHoursScenarios/boundary$': `./src/devtools/stockHoursScenarios/boundary.${stockHoursImpl}`,
+            '^@/devtools/stockHoursScenarios/setting$': `./src/devtools/stockHoursScenarios/setting.${stockHoursImpl}`,
             '^@/devtools/regressionScenarios/entry$': `./src/devtools/regressionScenarios/entry.${regressionScenarioImplExt}`,
             '^@/devtools/regressionScenarios/runtime$': `./src/devtools/regressionScenarios/runtime.${regressionScenarioImplExt}`,
             '^@/devtools/regressionScenarios/react$': `./src/devtools/regressionScenarios/react.${regressionScenarioImplExt}`,

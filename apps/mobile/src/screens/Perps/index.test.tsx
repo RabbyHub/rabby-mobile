@@ -19,6 +19,7 @@ const mockAddListener = jest.fn(
     return mockRemoveBeforeRemoveListener;
   },
 );
+let mockRouteParams: { initialViewMode?: 'pro' } | undefined;
 let mockRuntimeMounts = 0;
 let mockRuntimeUnmounts = 0;
 let mockMarketDataStatus: 'idle' | 'success' = 'idle';
@@ -37,7 +38,7 @@ let mockViewModeState = {
 };
 
 jest.mock('@react-navigation/native', () => ({
-  useRoute: () => ({ params: undefined }),
+  useRoute: () => ({ params: mockRouteParams }),
 }));
 
 jest.mock('@/hooks/navigation', () => ({
@@ -177,6 +178,7 @@ jest.mock('../PerpsPro', () => {
 describe('PerpsOriginScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRouteParams = undefined;
     mockRuntimeMounts = 0;
     mockRuntimeUnmounts = 0;
     mockMarketDataStatus = 'idle';
@@ -367,3 +369,21 @@ describe('PerpsOriginScreen', () => {
     expect(mockHidePortfolioBreakdown).toHaveBeenCalledTimes(2);
   });
 });
+
+it.each([false, true])(
+  'honors a stock Pro entry before/after preference hydration (%s)',
+  async hydrated => {
+    jest.clearAllMocks();
+    mockRouteParams = { initialViewMode: 'pro' };
+    mockViewModeState = { ...mockViewModeState, hydrated, viewMode: 'simple' };
+    const screen = render(<PerpsOriginScreen />);
+    expect(screen.getByTestId('pro-scene')).toBeTruthy();
+    expect(screen.queryByTestId('simple-scene')).toBeNull();
+    expect(mockSetViewMode).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.press(screen.getByTestId('switch-to-simple')),
+    );
+    expect(mockSetViewMode).toHaveBeenCalledWith('simple');
+    screen.unmount();
+  },
+);

@@ -611,10 +611,12 @@ const toggleBiometrics = async <T extends boolean>(
         throw new Error('Validated password is required to enable biometrics.');
       }
 
+      const nextAuthenticationType =
+        authenticationType ??
+        apisKeychain.getDefaultBiometricsAuthenticationType();
       await apisKeychain.setGenericPassword(
         validatedPassword,
-        authenticationType ??
-          apisKeychain.getDefaultBiometricsAuthenticationType(),
+        nextAuthenticationType,
       );
       recordAuthReadinessDiagnostic('biometrics-keychain-updated', {
         operationId,
@@ -628,6 +630,19 @@ const toggleBiometrics = async <T extends boolean>(
       const requestResult = await apisKeychain.requestGenericPassword({
         purpose: RequestGenericPurpose.VERIFY,
         androidRequireBiometricProof: shouldRequireBiometricProof,
+        // The entry was just written with the type the caller chose. Wallet
+        // setup persists the password-origin flag only afterwards, so a
+        // post-read rewrite here could move it to a different type.
+        skipPostDecryptKeychainRewrite: true,
+        // The auth-bound write above already took a biometric prompt; reuse
+        // it instead of asking again a moment later.
+        ...(apisKeychain.usesAndroidAuthBoundKey(nextAuthenticationType)
+          ? {
+              androidAuthPromptPolicy:
+                apisKeychain.ANDROID_AUTH_PROMPT_POLICIES
+                  .ALLOW_AUTHENTICATED_SESSION_REUSE,
+            }
+          : null),
       });
       recordAuthReadinessDiagnostic('biometrics-keychain-verified', {
         operationId,

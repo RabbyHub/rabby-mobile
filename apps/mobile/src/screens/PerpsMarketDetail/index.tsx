@@ -1,16 +1,20 @@
 import {
   createAccountHeaderPresentation,
   simplePositionPriceText,
-  type AccountHeaderHandle,
 } from './components/account/model';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { apisPerps } from '@/core/apis';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { perpsStore } from '@/hooks/perps/usePerpsStore';
+import type { Account } from '@/core/startupServices/preference';
+import {
+  hasCurrentPerpPermission,
+  perpsStore,
+} from '@/hooks/perps/usePerpsStore';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { useTheme2024 } from '@/hooks/theme';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useRoute } from '@react-navigation/native';
+import { useIsFocused, useRoute } from '@react-navigation/native';
 import { sortBy } from 'lodash';
 import React, {
   useCallback,
@@ -28,17 +32,11 @@ import { PerpsDepositPopup } from '../Perps/components/PerpsDepositPopup';
 import { EnableUnifiedAccountPopup } from '../Perps/components/EnableUnifiedAccountPopup';
 import { PerpsSpotSwapPopup } from '../Perps/components/PerpsSpotSwapPopup';
 import { PerpsHistorySection } from '../Perps/components/PerpsHistorySection';
-import { usePerpsDeposit } from '../Perps/hooks/usePerpsDeposit';
 import { PerpsChart } from './components/PerpsChart';
 import { PerpsSimpleChartSource } from './components/chart/PerpsSimpleChartSource';
 import { PerpsClosePositionPopup } from './components/PerpsClosePositionPopup';
 import { PerpsDepositCard } from './components/PerpsDepositCard';
 import { PerpsFooter } from './components/PerpsFooter';
-import { PerpsHeaderTitle } from './components/PerpsHeaderTitle';
-import {
-  PerpsMarketSelectorSheet,
-  type PerpsMarketSelectorSheetHandle,
-} from './components/PerpsMarketSelectorSheet';
 import { PerpsAbout } from './components/PerpsAbout';
 import { PerpsOpenPositionPopup } from './components/PerpsOpenPositionPopup';
 import { PerpsPosition } from './components/PerpsPosition';
@@ -46,12 +44,17 @@ import { usePerpsPosition } from './hooks/usePerpsPosition';
 import { useSimplePositionTpSl } from './hooks/useSimplePositionTpSl';
 import { useActiveAssetSubscription } from './hooks/useActiveAssetSubscription';
 import { PERPS_MAX_NTL_VALUE } from '@/constant/perps';
-import { PerpsRegionAlert } from '../Perps/components/PerpsRegionAlert';
+import { PerpsWarningAlert } from '../PerpsShared/components/PerpsWarningAlert';
+import { resolvePerpsMarketWarning } from '../PerpsShared/utils/perpsMarketWarning';
 
-import { usePerpsPopupState } from '../Perps/hooks/usePerpsPopupState';
+import { PerpsAccountSelectorPopup } from '../Perps/components/PerpsAccountSelectorPopup';
+import {
+  reportPerpsHeaderSnapshot,
+  resetPerpsHeaderSnapshot,
+  usePerpsHeaderAccounts,
+} from './components/headerPresentationRegistry';
 
-import { naviReplace } from '@/utils/navigation';
-import { RootNames, getBottomButtonBottomOffset } from '@/constant/layout';
+import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { PerpsAddPositionPopup } from './components/PerpsAddPositionPopup';
 import { PerpsLimitOrdersForCoin } from './components/PerpsLimitOrdersForCoin';
 import { usePerpsState } from '@/hooks/perps/usePerpsState';
@@ -74,7 +77,14 @@ export const PerpsMarketDetailScreen = () => {
   const { t } = useTranslation();
 
   const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
-  const [popupState, setPopupState] = usePerpsPopupState();
+  const focused = useIsFocused();
+  const [accountDialog, setAccountDialog] = useState<
+    'select' | 'agentLimit' | null
+  >(null);
+  const [switchPending, setSwitchPending] = useState(false);
+  const closeAccounts = useCallback(() => {
+    setAccountDialog(dialog => (dialog === 'select' ? null : dialog));
+  }, []);
   const [isShowDepositPopup, setIsShowDepositPopup] = useState(false);
 
   const navigation = useRabbyAppNavigation();
@@ -107,16 +117,43 @@ export const PerpsMarketDetailScreen = () => {
     accountNeedApproveBuilderFee,
     handleActionApproveStatus,
 
+    login,
     handleDeleteAgent,
     handleEnableUnifiedAccount,
-  } = usePerpsState();
+  } = usePerpsState({
+    onAgentLimit: () => {
+      if (navigation.isFocused()) setAccountDialog('agentLimit');
+    },
+  });
+  // The picker can dismiss while unlock or login is still in progress.
+  // Keep ownership on this screen so reopening cannot start another login.
+  const accountLogin = useRef<ReturnType<typeof login> | null>(null);
+  const openAccounts = useCallback(() => {
+    if (!accountLogin.current) setAccountDialog('select');
+  }, []);
+  const selectAccount = useCallback(
+    (account: Account) => {
+      if (!accountLogin.current) {
+        setSwitchPending(true);
+        accountLogin.current = login(account).finally(() => {
+          accountLogin.current = null;
+          setSwitchPending(false);
+        });
+      }
+      return accountLogin.current;
+    },
+    [login],
+  );
+
+  useEffect(() => {
+    if (!focused) setAccountDialog(null);
+  }, [focused]);
 
   const currentAssetCtx = perpsStore(s => s.marketDataMap[coin]);
   const perpsRuntimeStatus = usePerpsRuntimeStatus().status;
-  // Footer actions depend on whether a position exists. A failed runtime never
-  // initializes, so keep the existing actions reachable in that case.
-  const isPositionStateResolved =
-    isInitialized || perpsRuntimeStatus === 'error';
+  const positionReady = perpsStore(s => s.isUserDataReady);
+  const tradePermitted = perpsStore(hasCurrentPerpPermission);
+  const positionLoading = !isInitialized || !positionReady;
   // const hasPermission = true;
   const [showRiskPopup, setShowRiskPopup] = useState(false);
   // useEffect(() => {
@@ -137,9 +174,21 @@ export const PerpsMarketDetailScreen = () => {
   const {
     activeAssetCtx,
     displayAssetCtx,
-    activeAssetData,
+    activeAssetData: assetSnapshot,
     refreshActiveAssetData,
   } = useActiveAssetSubscription(coin, { trackContextFreshness: true });
+  // The subscription reseeds in an effect. Its previous render can still
+  // carry the old wallet's available balance or leverage during a switch.
+  const activeAssetData =
+    assetSnapshot?.coin === coin &&
+    isSameAddress(assetSnapshot.user, currentPerpsAccount?.address || '')
+      ? assetSnapshot
+      : null;
+
+  const marketWarning = resolvePerpsMarketWarning({
+    hasPermission,
+    dayNtlVlm: displayAssetCtx?.dayNtlVlm,
+  });
 
   const [positionDirection, setPositionDirection] = React.useState<
     'Long' | 'Short'
@@ -181,10 +230,6 @@ export const PerpsMarketDetailScreen = () => {
     cancelOrder: handleCancelOrder,
   });
 
-  const { handleDeposit } = usePerpsDeposit({
-    currentPerpsAccount,
-  });
-
   const lineTagInfo = useMemo(() => {
     return {
       tpPrice: Number(tpPrice || 0),
@@ -223,8 +268,12 @@ export const PerpsMarketDetailScreen = () => {
     (s.openOrders || []).some(o => o.coin === coin && isLimitOrder(o)),
   );
 
-  const { accountValue, isUnifiedAccount, getAvailableByAsset } =
-    usePerpsAccount();
+  const {
+    accountValue,
+    isUnifiedAccount,
+    getAvailableByAsset,
+    isAvailableBalanceReady,
+  } = usePerpsAccount();
 
   const quoteAsset = currentAssetCtx?.quoteAsset;
 
@@ -360,13 +409,14 @@ export const PerpsMarketDetailScreen = () => {
     [currentPosition, currentAssetCtx?.pxDecimals],
   );
 
-  const accountHeaderRef = useRef<AccountHeaderHandle>(null);
+  // The header is declared on the route; the screen publishes the scroll/quote
+  // snapshot through a registry keyed by this route.
   const headerPresentation = useMemo(
     () =>
       createAccountHeaderPresentation(snapshot =>
-        accountHeaderRef.current?.update(snapshot),
+        reportPerpsHeaderSnapshot(route.key, snapshot),
       ),
-    [],
+    [route.key],
   );
   const chartContainerRef = useRef<View>(null);
   const chartContainerY = useRef(0);
@@ -409,47 +459,13 @@ export const PerpsMarketDetailScreen = () => {
     priceMeasureId.current += 1;
   }, [coin, headerPresentation]);
 
-  const marketSelectorRef = useRef<PerpsMarketSelectorSheetHandle>(null);
-  const selectMarket = useCallback((market: string) => {
-    naviReplace(RootNames.StackTransaction, {
-      screen: RootNames.PerpsMarketDetail,
-      params: {
-        market,
-        fromSource: 'marketDetail',
-        showOpenPosition: false,
-        direction: 'Long',
-      },
+  const accountsExpanded = accountDialog === 'select';
+  useLayoutEffect(() => {
+    usePerpsHeaderAccounts.setState({
+      [route.key]: { expanded: accountsExpanded, switchPending, openAccounts },
     });
-  }, []);
-
-  const HeaderTitle = useCallback(() => {
-    return (
-      <PerpsHeaderTitle
-        ref={accountHeaderRef}
-        snapshotRef={headerPresentation.snapshot}
-        // account={currentPerpsAccount}
-        popupIsOpen={false}
-        quoteCoin={currentAssetCtx?.quoteAsset}
-        displayName={currentAssetCtx?.displayName || coin}
-        coin={coin}
-        logoUrl={currentAssetCtx?.logoUrl}
-        onSelectCoin={() => marketSelectorRef.current?.present()}
-      />
-    );
-  }, [
-    coin,
-    currentAssetCtx?.logoUrl,
-    currentAssetCtx?.quoteAsset,
-    currentAssetCtx?.displayName,
-    headerPresentation,
-    // currentPerpsAccount,
-  ]);
-
-  useEffect(() => {
-    navigation.setOptions({
-      header: HeaderTitle,
-    });
-  }, [navigation, HeaderTitle]);
+  }, [route.key, accountsExpanded, switchPending, openAccounts]);
+  useLayoutEffect(() => () => resetPerpsHeaderSnapshot(route.key), [route.key]);
 
   // if (!market) {
   //   navigation.goBack();
@@ -463,7 +479,7 @@ export const PerpsMarketDetailScreen = () => {
       <NormalScreenContainer2024 type={isLight ? 'bg0' : 'bg1'}>
         {/* Owns the Done bar of the funding popups' amount inputs. */}
         <PerpsProKeyboardAccessory />
-        {!hasPermission ? <PerpsRegionAlert /> : null}
+        {marketWarning ? <PerpsWarningAlert warning={marketWarning} /> : null}
         {/* Overscroll would expose the page's bg-0 between the bg-1 header
             and chart, so the content stops at the top like Perps Pro. */}
         <PerpsSimpleChartScrollView
@@ -471,6 +487,7 @@ export const PerpsMarketDetailScreen = () => {
           overScrollMode="never"
           scrollGesture={scrollGesture}
           onScroll={onAccountScroll}
+          pointerEvents={switchPending ? 'none' : 'auto'}
           scrollEventThrottle={16}
           style={styles.container}
           showsVerticalScrollIndicator={false}
@@ -494,7 +511,11 @@ export const PerpsMarketDetailScreen = () => {
               accountKey={currentPerpsAccount?.address.toLowerCase() || ''}
               history={singleCoinHistoryList}
             />
-            {isLogin && isInitialized && !hasPosition ? (
+            {isLogin &&
+            isInitialized &&
+            positionReady &&
+            isAvailableBalanceReady &&
+            !hasPosition ? (
               <PerpsDepositCard
                 accountValue={accountValue}
                 availableBalance={availableBalance}
@@ -516,7 +537,7 @@ export const PerpsMarketDetailScreen = () => {
               handleActionApproveStatus={handleActionApproveStatus}
             />
           )}
-          {!isInitialized ? (
+          {!isInitialized || (isLogin && !positionReady) ? (
             <PerpsPositionSkeletonLoader />
           ) : (
             <PerpsPosition
@@ -567,9 +588,16 @@ export const PerpsMarketDetailScreen = () => {
         </PerpsSimpleChartScrollView>
         {isLogin ? (
           <PerpsFooter
-            hasPermission={hasPermission}
+            hasPermission={tradePermitted}
             hasPosition={hasPosition}
-            loading={!isPositionStateResolved}
+            loading={
+              switchPending ||
+              (perpsRuntimeStatus !== 'error' &&
+                (positionLoading ||
+                  (!hasPosition &&
+                    !activeAssetData &&
+                    !isAvailableBalanceReady)))
+            }
             direction={positionData?.direction}
             onAddPress={async () => {
               await handleActionApproveStatus();
@@ -608,11 +636,6 @@ export const PerpsMarketDetailScreen = () => {
           />
         ) : null}
       </NormalScreenContainer2024>
-      <PerpsMarketSelectorSheet
-        currentMarket={coin}
-        onSelect={selectMarket}
-        ref={marketSelectorRef}
-      />
 
       <PerpsDepositPopup
         account={currentPerpsAccount}
@@ -620,33 +643,22 @@ export const PerpsMarketDetailScreen = () => {
         onClose={() => {
           setIsShowDepositPopup(false);
         }}
-        onDeposit={async (txs, amount, cacheBridgeHistory, options) => {
-          try {
-            return await handleDeposit(
-              txs,
-              amount,
-              cacheBridgeHistory,
-              options,
-            );
-          } catch (e) {
-            console.error(e);
-          }
-        }}
       />
+      {focused && accountDialog === 'select' && (
+        <PerpsAccountSelectorPopup
+          visible
+          value={currentPerpsAccount}
+          title={t('page.perps.selectAccountTitle')}
+          onChange={selectAccount}
+          onClose={closeAccounts}
+        />
+      )}
       <PerpsAgentsLimitModal
-        visible={popupState.isShowDeleteAgentPopup}
-        onCancel={() => {
-          setPopupState(prev => ({
-            ...prev,
-            isShowDeleteAgentPopup: false,
-          }));
-        }}
+        visible={focused && accountDialog === 'agentLimit'}
+        onCancel={() => setAccountDialog(null)}
         onConfirm={() => {
-          handleDeleteAgent();
-          setPopupState(prev => ({
-            ...prev,
-            isShowDeleteAgentPopup: false,
-          }));
+          void handleDeleteAgent();
+          setAccountDialog(null);
         }}
       />
       <PerpsOpenPositionPopup
