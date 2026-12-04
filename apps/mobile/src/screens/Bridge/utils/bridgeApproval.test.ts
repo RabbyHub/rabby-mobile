@@ -93,45 +93,4 @@ describe('getBridgeQuoteApproval', () => {
       shouldTwoStepApprove: true,
     });
   });
-
-  it('isolates pending reads by account and spender, and retries a failed read next round', async () => {
-    const inFlightAllowances = new Map<string, Promise<string>>();
-    const allowanceCache = new Map(inFlightAllowances);
-    const read = (owner: Account, spender: string, cache = allowanceCache) =>
-      getBridgeQuoteApproval({
-        fromToken: USDT,
-        account: owner,
-        approveContractId: spender,
-        amount: 5,
-        allowanceCache: cache,
-        inFlightAllowances,
-      });
-    let reject!: (error: Error) => void;
-    mockGetERC20Allowance
-      .mockImplementationOnce(
-        () =>
-          new Promise((_, fail) => {
-            reject = fail;
-          }),
-      )
-      .mockResolvedValue('5000000');
-    const first = read(account, '0xA');
-    const carried = read(account, '0xa', new Map(inFlightAllowances));
-    await read(account, '0xB');
-    await read({ ...account, address: '0xOther' }, '0xA');
-    expect(mockGetERC20Allowance).toHaveBeenCalledTimes(3);
-    reject(new Error('unavailable'));
-    const results = await Promise.allSettled([first, carried]);
-    expect(results.map(result => result.status)).toEqual([
-      'rejected',
-      'rejected',
-    ]);
-    expect(inFlightAllowances.size).toBe(0);
-    await expect(
-      read(account, '0xA', new Map(inFlightAllowances)),
-    ).resolves.toMatchObject({
-      shouldApproveToken: false,
-    });
-    expect(mockGetERC20Allowance).toHaveBeenCalledTimes(4);
-  });
 });

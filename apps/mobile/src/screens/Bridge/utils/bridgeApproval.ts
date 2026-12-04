@@ -17,14 +17,12 @@ export const getBridgeQuoteApproval = async ({
   amount,
   account,
   allowanceCache,
-  inFlightAllowances,
 }: {
   fromToken: Pick<TokenItem, 'id' | 'chain' | 'decimals'>;
   approveContractId?: string;
   amount: string | number;
   account: Account;
   allowanceCache: Map<string, Promise<string>>;
-  inFlightAllowances?: Map<string, Promise<string>>;
 }): Promise<{ shouldApproveToken: boolean; shouldTwoStepApprove: boolean }> => {
   let tokenApproved = false;
   let allowance = '0';
@@ -51,7 +49,6 @@ export const getBridgeQuoteApproval = async ({
           account.address,
           account,
         ),
-      inFlightAllowances,
     );
     tokenApproved = new BigNumber(allowance).gte(
       new BigNumber(amount).times(10 ** fromToken.decimals),

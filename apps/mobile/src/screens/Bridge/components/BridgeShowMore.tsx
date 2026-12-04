@@ -29,7 +29,6 @@ import { AppSwitch } from '@/components';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
-import { QuoteFlux, QuoteSourceSwap } from './QuoteTransition';
 import { formatGasHeaderUsdValue, formatTokenAmount } from '@/utils/number';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { findChain, findChainByServerID } from '@/utils/chain';
@@ -117,7 +116,6 @@ const BridgeShowMore = ({
   renderSwapQuotes,
   onRefreshSwapQuotes,
   swapQuotesLoading,
-  sourceKey,
 }: {
   openQuotesList: () => void;
   sourceName: string;
@@ -159,8 +157,6 @@ const BridgeShowMore = ({
   renderSwapQuotes?: (onSelect: () => void) => React.ReactNode;
   onRefreshSwapQuotes?: () => void;
   swapQuotesLoading?: boolean;
-  /** Identity of the displayed quote, used to fade a provider swap. */
-  sourceKey?: string;
 }) => {
   const { t } = useTranslation();
   const { styles, colors2024, colors } = useTheme2024({ getStyle });
@@ -319,15 +315,7 @@ const BridgeShowMore = ({
           ? t('page.bridge.showMore.source')
           : t('page.swap.source')
       }>
-      {/* The loading placeholder stays outside the swap animation: a quote
-          must never cross-fade into/out of a skeleton. */}
-      {quoteLoading ? (
-        <CustomSkeleton style={styles.sourceSkeleton} />
-      ) : (
-        <QuoteSourceSwap triggerKey={sourceKey || ''}>
-          {sourceSelectorRender()}
-        </QuoteSourceSwap>
-      )}
+      {sourceSelectorRender()}
     </ListItem>
   ));
 
@@ -335,19 +323,17 @@ const BridgeShowMore = ({
     <View style={[styles.lossInfo, { marginBottom: 0 }]}>
       <View style={styles.flexRow}>
         <Text style={styles.impactText}>{t('page.bridge.price-impact')}</Text>
-        <QuoteFlux enabled={!quoteLoading}>
-          <TouchableOpacity
-            style={styles.diffBox}
-            onPress={() => setLossImpactOpen(i => !i)}>
-            <Text style={styles.lossAmount}>-{data?.diff}%</Text>
-            <Animated.View
-              style={{
-                transform: [{ rotate: !lossImpactOpen ? '180deg' : '0deg' }],
-              }}>
-              <RcIconBluePolygon color={colors2024['orange-default']} />
-            </Animated.View>
-          </TouchableOpacity>
-        </QuoteFlux>
+        <TouchableOpacity
+          style={styles.diffBox}
+          onPress={() => setLossImpactOpen(i => !i)}>
+          <Text style={styles.lossAmount}>-{data?.diff}%</Text>
+          <Animated.View
+            style={{
+              transform: [{ rotate: !lossImpactOpen ? '180deg' : '0deg' }],
+            }}>
+            <RcIconBluePolygon color={colors2024['orange-default']} />
+          </Animated.View>
+        </TouchableOpacity>
       </View>
 
       <WarningText>
@@ -383,7 +369,7 @@ const BridgeShowMore = ({
       <View style={styles.containerContent}>
         {priceImpactContent}
 
-        {type === 'bridge' ? sourceContentRender() : null}
+        {type === 'bridge' && sourceContentRender()}
 
         {!showSourceFallback && fromToken ? (
           <DirectSignGasInfo
@@ -395,7 +381,6 @@ const BridgeShowMore = ({
             hideGasLevelInSummary
             sourceSelector={swapGasRowSourceSelector}
             fallbackSourceSelector={swapGasRowFallbackSourceSelector}
-            valueFluxEnabled={!quoteLoading}
             onDepositPopupVisibleChange={onDepositPopupVisibleChange}
             onGasSettingsOpenChange={onGasSettingsOpenChange}
             renderSwapQuotes={renderSwapQuotes}
@@ -534,7 +519,6 @@ export const DirectSignGasInfo = ({
   sourceSelector,
   fallbackSourceSelector,
   gasFeeLabel,
-  valueFluxEnabled,
 }: {
   supportDirectSign: boolean;
   loading: boolean;
@@ -555,8 +539,6 @@ export const DirectSignGasInfo = ({
   swapGasQuoteVisible?: boolean;
   onSwapGasQuoteVisibleChange?: (visible: boolean) => void;
   gasFeeLabel?: React.ReactNode;
-  /** Breathe only the gas value (label untouched) when the source changes. */
-  valueFluxEnabled?: boolean;
 } & RNViewProps) => {
   const { t } = useTranslation();
   const resolvedGasFeeLabel =
@@ -1169,7 +1151,6 @@ export const DirectSignGasInfo = ({
             !!config?.inlineDeposit || !!effectiveManualMethod,
           showGasMethodShortcut: false,
           hideGasLevelInSummary,
-          valueFluxEnabled,
           rightPrefix: sourceSelector,
           disabled: false,
           isReady,
@@ -1235,12 +1216,7 @@ export const DirectSignGasInfo = ({
           name={<>{resolvedGasFeeLabel}</>}
           style={gasFeeListItemStyle}
           innerStyle={gasFeeListItemInnerStyle}>
-          {/* The flux wrapper must carry the row layout itself: a bare
-              Animated.View defaults to a column, which stacked the source and
-              gas placeholders vertically inside the 20pt row. */}
-          <QuoteFlux
-            enabled={!!valueFluxEnabled}
-            style={styles.previewValueSlot}>
+          <View style={styles.previewValueSlot}>
             {fallbackSourceSelector ?? sourceSelector}
             {!loading && noQuote ? (
               <Text style={styles.noQuotePlaceholder}>-</Text>
@@ -1253,7 +1229,7 @@ export const DirectSignGasInfo = ({
                 }
               />
             )}
-          </QuoteFlux>
+          </View>
         </ListItem>
       )}
       {showGasFeeTooHighTips ? (

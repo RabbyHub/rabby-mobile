@@ -74,19 +74,12 @@ export const getBestBridgeQuote = (
       }
     | undefined
   >((best, quote) => {
-    if (
-      quote.loading ||
-      (quote.approvalLoading && best && !best.quote.approvalLoading)
-    ) {
+    if (quote.loading) {
       return best;
     }
 
     const score = bridgeQuoteScore(quote, receiveToken);
-    if (
-      !best ||
-      (best.quote.approvalLoading && !quote.approvalLoading) ||
-      score.gt(best.score)
-    ) {
+    if (!best || score.gt(best.score)) {
       return { quote, score };
     }
 

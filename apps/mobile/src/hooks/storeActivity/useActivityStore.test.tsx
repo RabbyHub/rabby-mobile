@@ -4,9 +4,7 @@ import { createStore } from 'zustand/vanilla';
 
 import { createStoreActivityScope } from '@/core/state/storeActivity';
 import { StoreActivityProvider } from './StoreActivityProvider';
-import { useActivityStore, useScopedActivityStore } from './useActivityStore';
-import TestRenderer from 'react-test-renderer';
-import { StoreActivityBoundary } from './StoreActivityBoundary';
+import { useActivityStore } from './useActivityStore';
 
 type TestState = {
   count: number;
@@ -36,7 +34,7 @@ describe('useActivityStore', () => {
     let renderCount = 0;
 
     const { result, rerender } = renderHook(
-      ({ marker }: { marker: number }) => {
+      ({ marker }) => {
         renderCount += 1;
         return {
           marker,
@@ -166,73 +164,3 @@ describe('useActivityStore', () => {
     expect(result.current).toBe(1);
   });
 });
-
-it.each(['hook', 'boundary'])(
-  'freezes and resumes the %s store after Strict Mode replays its effects',
-  kind => {
-    const store = createStore(() => ({ count: 0 }));
-    const subscribe = store.subscribe;
-    let listeners = 0;
-    store.subscribe = fn => {
-      listeners++;
-      const off = subscribe(fn);
-      return () => {
-        listeners--;
-        off();
-      };
-    };
-    const replay = jest.fn();
-    let seen = -1;
-    function Value({ value }: { value: number }) {
-      React.useLayoutEffect(() => {
-        seen = value;
-      });
-      React.useEffect(() => {
-        replay();
-      }, []);
-      return null;
-    }
-    function HookScene({ active }: { active: boolean }) {
-      return (
-        <Value
-          value={useScopedActivityStore(active, store, state => state.count)}
-        />
-      );
-    }
-    function BoundValue() {
-      return <Value value={useActivityStore(store, state => state.count)} />;
-    }
-    const scene = (active: boolean) =>
-      kind === 'hook' ? (
-        <HookScene active={active} />
-      ) : (
-        <StoreActivityBoundary label="strict-tab" active={active}>
-          <BoundValue />
-        </StoreActivityBoundary>
-      );
-    const options = {
-      unstable_strictMode: true,
-      unstable_isConcurrent: true,
-      createNodeMock: () => null,
-    };
-    let root!: TestRenderer.ReactTestRenderer;
-    act(() => {
-      root = TestRenderer.create(scene(true), options);
-    });
-    try {
-      expect(replay).toHaveBeenCalledTimes(2);
-      act(() => root.update(scene(false)));
-      act(() => store.setState({ count: 1 }));
-      expect(seen).toBe(0);
-      expect(listeners).toBe(0);
-      act(() => root.update(scene(true)));
-      expect(seen).toBe(1);
-      expect(listeners).toBe(1);
-      act(() => store.setState({ count: 2 }));
-      expect(seen).toBe(2);
-    } finally {
-      act(() => root.unmount());
-    }
-    expect(listeners).toBe(0);
-  },
-);

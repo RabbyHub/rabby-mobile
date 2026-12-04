@@ -112,13 +112,11 @@ const ItemSeparator = () => {
 const HistoryList = ({
   onGotoDetail,
   recentShowTime,
-  enabled = true,
 }: {
   onGotoDetail: (txId: string, chain: string) => void;
   recentShowTime: number;
-  enabled?: boolean;
 }) => {
-  const { txList, loading, loadMore, noMore } = useSwapHistory(enabled);
+  const { txList, loading, loadMore, noMore } = useSwapHistory();
   const { t } = useTranslation();
   const { styles, isLight } = useTheme2024({ getStyle });
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
@@ -421,14 +419,7 @@ export const SwapTxHistory = ({
         colors: colors2024,
         linearGradientType: isDarkTheme ? 'bg1' : 'bg0',
       })}>
-      {/* Keep the list mounted while the sheet is closed so its data and
-          layout stay warm; only the paged read is gated by visibility. */}
-      <HistoryList
-        key={currentAccount?.address?.toLowerCase()}
-        onGotoDetail={goToDetail}
-        recentShowTime={recentShowTime}
-        enabled={visible}
-      />
+      <HistoryList onGotoDetail={goToDetail} recentShowTime={recentShowTime} />
     </AppBottomSheetModal>
   );
 };

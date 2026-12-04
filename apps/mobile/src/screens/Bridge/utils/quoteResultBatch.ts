@@ -1,6 +1,6 @@
 import type { SelectedBridgeQuote } from '../types';
 
-export const getBridgeQuoteKey = (quote: SelectedBridgeQuote) =>
+const getBridgeQuoteKey = (quote: SelectedBridgeQuote) =>
   `${quote.aggregator.id}:${quote.bridge.id}`;
 
 export function mergeBridgeQuoteBatch(
@@ -42,7 +42,6 @@ export function getOrCreateBridgeAllowanceRequest(
   requests: Map<string, Promise<string>>,
   key: string,
   createRequest: () => Promise<string>,
-  inFlight?: Map<string, Promise<string>>,
 ) {
   const existing = requests.get(key);
   if (existing) {
@@ -51,14 +50,5 @@ export function getOrCreateBridgeAllowanceRequest(
 
   const request = createRequest();
   requests.set(key, request);
-  if (inFlight) {
-    inFlight.set(key, request);
-    const release = () => {
-      if (inFlight.get(key) === request) {
-        inFlight.delete(key);
-      }
-    };
-    request.then(release, release);
-  }
   return request;
 }

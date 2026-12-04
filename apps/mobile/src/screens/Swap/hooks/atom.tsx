@@ -15,6 +15,10 @@ const rabbyFeeVisibleAtom = atom({ visible: false, compareVisible: false } as {
 
 export const useRabbyFeeVisible = () => useAtom(rabbyFeeVisibleAtom);
 
+export const refreshIdAtom = atom(0, (get, set, _) => {
+  set(refreshIdAtom, get(refreshIdAtom) + 1);
+});
+
 const longPressTokenAtom = atom({
   visible: false,
   position: { x: 0, y: 0, height: 0 },

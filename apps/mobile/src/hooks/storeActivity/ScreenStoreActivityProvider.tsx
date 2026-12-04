@@ -49,7 +49,14 @@ export function ScreenStoreActivityProvider({
     };
   }, [navigation, scope]);
 
-  useEffect(() => registerStoreActivityScope(scope), [scope]);
+  useEffect(() => {
+    const unregisterDiagnostics = registerStoreActivityScope(scope);
+
+    return () => {
+      unregisterDiagnostics();
+      scope.dispose();
+    };
+  }, [scope]);
 
   return (
     <StoreActivityProvider scope={scope}>{children}</StoreActivityProvider>
