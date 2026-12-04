@@ -3,7 +3,7 @@ index a4db7497712b65eecc5055e09311f959eda9fd26..15f5d5db88c3016aef99bfd4521b5653
 --- a/MMKV/Core/KeyValueHolder.cpp
 +++ b/MMKV/Core/KeyValueHolder.cpp
 @@ -131,7 +131,7 @@ uint32_t KeyValueHolderCrypt::realValueSize() const {
- 
+
  // get decrypt data with [position, -1)
  static MMBuffer decryptBuffer(AESCrypt &crypter, const MMBuffer &inputBuffer, size_t position) {
 -    static size_t smallBuffer[16 / sizeof(size_t)];
@@ -18,14 +18,14 @@ index 5f4cebf4957f329978b7c1737f07e50640a3a8b7..9c4f54b02ec4f84151f55f13195255f1
 @@ -78,7 +78,11 @@ struct KeyValueHolderCrypt {
          return sizeof(KeyValueHolderCrypt) - offsetof(KeyValueHolderCrypt, paddedValue);
      }
- 
+
 -    static bool isValueStoredAsOffset(size_t valueSize) { return valueSize >= 256; }
 +    static constexpr size_t MediumBufferSize() {
 +        return 256;
 +    }
 +
 +    static bool isValueStoredAsOffset(size_t valueSize) { return valueSize > MediumBufferSize(); }
- 
+
      KeyValueHolderCrypt() = default;
      KeyValueHolderCrypt(const void *valuePtr, size_t valueLength);
 diff --git a/MMKV/Core/MMKV_IO.cpp b/MMKV/Core/MMKV_IO.cpp
@@ -55,11 +55,11 @@ index 02588edf1e81a6f82b2da705c2a6dfb0105e478d..62f635cb77e09e0b64a7f1a5846157e9
 +            }
 +        }
 +#endif
- 
+
          if (isKeyEncoded) {
              m_output->writeRawData(keyData);
 @@ -929,10 +935,10 @@ KVHolderRet_t MMKV::doOverrideDataWithKey(const MMBuffer &data,
- 
+
      auto offset = static_cast<uint32_t>(m_actualSize);
      m_actualSize += size;
 -    auto ptr = (uint8_t *) m_file->getMemory() + Fixed32Size;
@@ -97,7 +97,7 @@ index 1ffbdc2d960f800cae56de82ae4cff2d6586a477..44efb8f76433e3b49c6c38b4262c9eb0
 +  result.push_back(jsi::PropNameID::forUtf8(rt, std::string("trim")));
    return result;
  }
- 
+
 @@ -86,9 +89,9 @@ jsi::Value MmkvHostObject::get(jsi::Runtime& runtime, const jsi::PropNameID& pro
            } else if (arguments[1].isObject()) {
              // object
@@ -122,7 +122,7 @@ index 1ffbdc2d960f800cae56de82ae4cff2d6586a477..44efb8f76433e3b49c6c38b4262c9eb0
 @@ -286,5 +289,39 @@ jsi::Value MmkvHostObject::get(jsi::Runtime& runtime, const jsi::PropNameID& pro
          });
    }
- 
+
 +  if (propName == "trim") {
 +    // MMKV.trim()
 +    return jsi::Function::createFromHostFunction(
@@ -160,11 +160,51 @@ index 1ffbdc2d960f800cae56de82ae4cff2d6586a477..44efb8f76433e3b49c6c38b4262c9eb0
    return jsi::Value::undefined();
  }
 diff --git a/android/src/main/cpp/cpp-adapter.cpp b/android/src/main/cpp/cpp-adapter.cpp
-index 976a2789bd3d1437d40ceec84a580afd1f52a97d..d4a728b0bbc8f0fd3f8878409b100d23aad1afbf 100644
+index 976a2789bd3d1437d40ceec84a580afd1f52a97d..53a6dbd1abf1c64d7148296ea4418dfcc8825515 100644
 --- a/android/src/main/cpp/cpp-adapter.cpp
 +++ b/android/src/main/cpp/cpp-adapter.cpp
-@@ -37,7 +37,7 @@ void install(jsi::Runtime& jsiRuntime) {
- 
+@@ -3,6 +3,7 @@
+ #include <MMKV.h>
+ #include <jni.h>
+ #include <jsi/jsi.h>
++#include <sys/stat.h>
+
+ using namespace facebook;
+
+@@ -13,6 +14,19 @@ std::string getPropertyAsStringOrEmptyFromObject(jsi::Object& object,
+   return value.isString() ? value.asString(runtime).utf8(runtime) : "";
+ }
+
++static bool isHistoricalBackupFileValid(const std::string& id, std::string* path) {
++  const auto file = (path ? *path : MMKV::getRootDir()) + "/" + id;
++  struct stat primary {}, crc {};
++  const bool hasPrimary = stat(file.c_str(), &primary) == 0;
++  const bool hasCrc = stat((file + ".crc").c_str(), &crc) == 0;
++  if (!hasPrimary && !hasCrc) {
++    return true;
++  }
++  // MMKV maps at least one page. Its CRC helper assumes a full metadata header.
++  return hasPrimary && hasCrc && S_ISREG(primary.st_mode) && S_ISREG(crc.st_mode) &&
++      primary.st_size >= 4096 && crc.st_size >= 4096 && MMKV::isFileValid(id, path);
++}
++
+ void install(jsi::Runtime& jsiRuntime) {
+   // MMKV.createNewInstance()
+   auto mmkvCreateNewInstance = jsi::Function::createFromHostFunction(
+@@ -29,6 +43,11 @@ void install(jsi::Runtime& jsiRuntime) {
+         std::string encryptionKey =
+             getPropertyAsStringOrEmptyFromObject(config, "encryptionKey", runtime);
+
++        std::string* pathPtr = path.empty() ? nullptr : &path;
++        if (instanceId == "mmkv.keyring.kdfBackup" && !isHistoricalBackupFileValid(instanceId, pathPtr)) {
++          throw jsi::JSError(runtime, "KDF backup storage failed native integrity verification.");
++        }
++
+         auto instance = std::make_shared<MmkvHostObject>(instanceId, path, encryptionKey);
+         return jsi::Object::createFromHostObject(runtime, instance);
+       });
+@@ -37,7 +56,7 @@ void install(jsi::Runtime& jsiRuntime) {
+
    // Adds the PropNameIDCache object to the Runtime. If the Runtime gets destroyed, the Object gets
    // destroyed and the cache gets invalidated.
 -  auto propNameIdCache = std::make_shared<InvalidateCacheOnDestroy>(jsiRuntime);
@@ -179,11 +219,11 @@ index 5ad11ee6909221b599ac42a4054588ea68126a1a..def1a450d94c8a90212c6b1e4b56d28c
 @@ -15,6 +15,8 @@
  #include <utility>
  #include <vector>
- 
+
 +namespace rnmmkv {
 +
  template <TypedArrayKind T> using ContentType = typename typedArrayTypeMap<T>::type;
- 
+
  enum class Prop {
 @@ -320,3 +322,5 @@ template class TypedArray<TypedArrayKind::Uint16Array>;
  template class TypedArray<TypedArrayKind::Uint32Array>;
@@ -197,21 +237,21 @@ index c58140bc012f5ccef3ab9acc128d0ab0eed90635..a0345ea726ae419e4f7443c3d72af932
 --- a/cpp/TypedArray.h
 +++ b/cpp/TypedArray.h
 @@ -14,6 +14,8 @@
- 
+
  namespace jsi = facebook::jsi;
- 
+
 +namespace rnmmkv {
 +
  enum class TypedArrayKind {
    Int8Array,
    Int16Array,
 @@ -110,7 +112,7 @@ TypedArrayBase getTypedArray(jsi::Runtime& runtime, const jsi::Object& jsObj);
- 
+
  std::vector<uint8_t> arrayBufferToVector(jsi::Runtime& runtime, jsi::Object& jsObj);
  void arrayBufferUpdate(jsi::Runtime& runtime, jsi::ArrayBuffer& buffer, std::vector<uint8_t> data,
 -                       size_t offset);
 +                      size_t offset);
- 
+
  template <TypedArrayKind T> class TypedArray : public TypedArrayBase {
  public:
 @@ -151,3 +153,5 @@ template <TypedArrayKind T> TypedArray<T> TypedArrayBase::as(jsi::Runtime& runti
@@ -233,7 +273,7 @@ index 16045fd7d4b020e9fcb10d0550d5668501b385fb..6961bb41ff593667fd5679c7c9d57f7c
 +  result.push_back(jsi::PropNameID::forUtf8(rt, std::string("trim")));
    return result;
  }
- 
+
 @@ -97,9 +100,9 @@
            } else if (arguments[1].isObject()) {
              // object
@@ -258,7 +298,7 @@ index 16045fd7d4b020e9fcb10d0550d5668501b385fb..6961bb41ff593667fd5679c7c9d57f7c
 @@ -291,5 +294,38 @@
          });
    }
- 
+
 +  if (propName == "trim") {
 +    // MMKV.trim()
 +    return jsi::Function::createFromHostFunction(
@@ -295,18 +335,39 @@ index 16045fd7d4b020e9fcb10d0550d5668501b385fb..6961bb41ff593667fd5679c7c9d57f7c
    return jsi::Value::undefined();
  }
 diff --git a/ios/MmkvModule.mm b/ios/MmkvModule.mm
-index 85f93830ebaebe7887f77fccc01bccc682413f25..b2974ac1b7df1ae2258b1fa2fcdea0333a3e0c95 100644
+index 85f93830ebaebe7887f77fccc01bccc682413f25..a81f21bffc1255738c9af4cba4d6b7df2f9ceb97 100644
 --- a/ios/MmkvModule.mm
 +++ b/ios/MmkvModule.mm
-@@ -90,7 +90,7 @@ + (NSString*)getPropertyAsStringOrNilFromObject:(jsi::Object&)object
- 
+@@ -83,6 +83,20 @@ + (NSString*)getPropertyAsStringOrNilFromObject:(jsi::Object&)object
+                                                                     propertyName:"encryptionKey"
+                                                                          runtime:runtime];
+
++        if ([instanceId isEqualToString:@"mmkv.keyring.kdfBackup"]) {
++          NSString* documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
++          NSString* file = [(path ?: [documents stringByAppendingPathComponent:@"mmkv"])
++              stringByAppendingPathComponent:instanceId];
++          NSFileManager* manager = [NSFileManager defaultManager];
++          NSDictionary* primary = [manager attributesOfItemAtPath:file error:nullptr];
++          NSDictionary* crc = [manager attributesOfItemAtPath:[file stringByAppendingString:@".crc"] error:nullptr];
++          if ((primary || crc) &&
++              (!primary || !crc || [primary fileSize] < 4096 || [crc fileSize] < 4096 ||
++               ![MMKV isFileValid:instanceId rootPath:path])) {
++            throw jsi::JSError(runtime, "KDF backup storage failed native integrity verification.");
++          }
++        }
++
+         auto instance = std::make_shared<MmkvHostObject>(instanceId, path, encryptionKey);
+         return jsi::Object::createFromHostObject(runtime, instance);
+       });
+@@ -90,7 +104,7 @@ + (NSString*)getPropertyAsStringOrNilFromObject:(jsi::Object&)object
+
    // Adds the PropNameIDCache object to the Runtime. If the Runtime gets destroyed, the Object gets
    // destroyed and the cache gets invalidated.
 -  auto propNameIdCache = std::make_shared<InvalidateCacheOnDestroy>(runtime);
 +  auto propNameIdCache = std::make_shared<rnmmkv::InvalidateCacheOnDestroy>(runtime);
    runtime.global().setProperty(runtime, "mmkvArrayBufferPropNameIdCache",
                                 jsi::Object::createFromHostObject(runtime, propNameIdCache));
- 
+
 diff --git a/lib/commonjs/MMKV.js b/lib/commonjs/MMKV.js
 index 291f0ba4f08c10896ea1abbc82c1e631cbf1f53b..b3d1b45f77d09b518f1c5f97989e7deda5a39fbe 100644
 --- a/lib/commonjs/MMKV.js
@@ -442,7 +503,7 @@ index 599f39e20baad5a1db037a80560f5105a0ad7d20..34c5f847d787e44f53f7ed7da632a3ed
 @@ -27,7 +27,7 @@ Pod::Spec.new do |s|
      'ios/**/*.h'
    ]
- 
+
 -  s.dependency "MMKV", ">= 1.3.3"
 +  s.dependency "MMKV", "= 1.3.5"
    if respond_to?(:install_modules_dependencies, true)
@@ -481,7 +542,7 @@ index 973a5e74244c28ab22c47b2bffba078e20b84fe1..61cfe0851fb438fc1bacbbbb7bb75d8e
 +  | 'reload'
 +  | 'trim'
  >;
- 
+
  const onValueChangedListeners = new Map<string, ((key: string) => void)[]>();
 @@ -227,6 +244,18 @@ export class MMKV implements MMKVInterface {
      const func = this.getFunctionFromCache('recrypt');
@@ -499,7 +560,7 @@ index 973a5e74244c28ab22c47b2bffba078e20b84fe1..61cfe0851fb438fc1bacbbbb7bb75d8e
 +    const func = this.getFunctionFromCache('trim');
 +    return func();
 +  }
- 
+
    toString(): string {
      return `MMKV (${this.id}): [${this.getAllKeys().join(', ')}]`;
 diff --git a/src/createMMKV.mock.ts b/src/createMMKV.mock.ts

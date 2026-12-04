@@ -23,8 +23,8 @@ describe('KeyringService setup', () => {
     });
 
     it('should booted', async () => {
-      keyringService.boot('password');
-      expect(keyringService.store.getState().booted).toBeUndefined();
+      await keyringService.boot('password');
+      expect(keyringService.store.getState().booted).toBeDefined();
     });
   });
 
@@ -206,8 +206,8 @@ describe('keyringService', () => {
     it('resets the submitting guard when password verification fails', async () => {
       await keyringService.setLocked();
       sinon
-        .stub(keyringService, 'verifyPassword')
-        .rejects(new Error('bad password'));
+        .stub(mockEncryptor, 'decryptWithDetail')
+        .throws(new Error('bad password'));
 
       await expect(
         keyringService.submitPassword('wrong-password'),
@@ -223,16 +223,15 @@ describe('keyringService', () => {
       await keyringService.setLocked();
       keyringService.store.updateState({ vault: 'encrypted-vault' });
 
-      const verifySpy = sinon.spy(keyringService, 'verifyPassword');
-      const unlockStub = sinon
-        .stub(keyringService, 'unlockKeyrings')
-        .resolves([]);
+      const decrypt = sinon
+        .stub(mockEncryptor, 'decryptWithDetail')
+        .returns({ vault: [], exportedKeyString: 'test-only' } as any);
 
       await keyringService.submitPassword(password, { trustedPassword: true });
 
-      expect(verifySpy.called).toBe(false);
-      expect(unlockStub.calledOnce).toBe(true);
-      expect(unlockStub.firstCall.args[0]).toBe(password);
+      expect(decrypt.calledOnceWithExactly(password, 'encrypted-vault')).toBe(
+        true,
+      );
       expect(keyringService.memStore.getState().isUnlocked).toBe(true);
     });
 
@@ -240,16 +239,17 @@ describe('keyringService', () => {
       await keyringService.setLocked();
       keyringService.store.updateState({ vault: 'encrypted-vault' });
 
-      const verifySpy = sinon.spy(keyringService, 'verifyPassword');
-      sinon
-        .stub(keyringService, 'unlockKeyrings')
-        .rejects(new Error('bad vault'));
+      const decrypt = sinon
+        .stub(mockEncryptor, 'decryptWithDetail')
+        .throws(new Error('bad vault'));
 
       await expect(
         keyringService.submitPassword(password, { trustedPassword: true }),
       ).rejects.toThrow('bad vault');
 
-      expect(verifySpy.called).toBe(false);
+      expect(decrypt.calledOnceWithExactly(password, 'encrypted-vault')).toBe(
+        true,
+      );
       expect(keyringService.memStore.getState().isUnlocked).toBe(false);
       expect((keyringService as any)._isSubmittingPassword).toBe(false);
     });

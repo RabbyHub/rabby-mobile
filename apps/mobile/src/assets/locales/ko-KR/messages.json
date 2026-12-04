@@ -30,6 +30,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "지갑 구조",
+      "intro": "로컬 백업을 인증하여 저장된 시드 문구와 개인 키를 확인하세요.",
+      "noBackup": "사용할 수 있는 지갑 백업이 없습니다.",
+      "currentBackup": "현재 지갑 백업",
+      "historicalBackup": "이전 지갑 백업",
+      "stagedBackup": "확인되지 않은 지갑 백업",
+      "password": "백업 당시의 비밀번호",
+      "verifyPassword": "백업 비밀번호 확인",
+      "verifyDevice": "기기로 인증",
+      "verified": "항목을 선택하여 확인하세요. 이 정보는 다른 사람에게 공개하지 마세요.",
+      "noCredentials": "이 백업에는 시드 문구 또는 가져온 개인 키가 없습니다.",
+      "seedPhrases": "시드 문구",
+      "privateKeys": "개인 키",
+      "seedPhrase": "시드 문구 {{index}}",
+      "privateKey": "개인 키 {{index}}",
+      "clickToShow": "클릭하여 보기",
+      "cancelled": "기기 인증이 취소되었습니다.",
+      "unavailable": "기기 인증 정보를 사용할 수 없거나 지갑에서 다른 작업을 처리 중입니다.",
+      "invalid": "백업을 확인할 수 없습니다.",
+      "wrongPassword": "이 인증 정보로 백업을 잠금 해제할 수 없습니다.",
+      "rateLimited": "시도 횟수가 너무 많습니다. 나중에 다시 시도하세요."
+    },
     "transactions": {
       "explain": {
         "unknown": "컨트랙트 상호작용",

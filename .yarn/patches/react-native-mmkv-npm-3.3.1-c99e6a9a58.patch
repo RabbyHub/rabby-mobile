@@ -1,0 +1,150 @@
+diff --git a/cpp/MmkvHostObject.cpp b/cpp/MmkvHostObject.cpp
+index 5d8997001856c92b3c2fe8f27d2db89d8ba08c0a..71fff3f54c7a1eab6dff19e859a09718efd4147d 100644
+--- a/cpp/MmkvHostObject.cpp
++++ b/cpp/MmkvHostObject.cpp
+@@ -11,11 +11,25 @@
+ #include "MmkvLogger.h"
+ #include <MMKV.h>
+ #include <string>
++#include <sys/stat.h>
+ #include <vector>
+
+ using namespace mmkv;
+ using namespace facebook;
+
++static bool isHistoricalBackupFileValid(const std::string& id, std::string* path) {
++  const auto file = (path ? *path : MMKV::getRootDir()) + "/" + id;
++  struct stat primary {}, crc {};
++  const bool hasPrimary = stat(file.c_str(), &primary) == 0;
++  const bool hasCrc = stat((file + ".crc").c_str(), &crc) == 0;
++  if (!hasPrimary && !hasCrc) {
++    return true;
++  }
++  // MMKV maps at least one page. Its CRC helper assumes a full metadata header.
++  return hasPrimary && hasCrc && S_ISREG(primary.st_mode) && S_ISREG(crc.st_mode) &&
++      primary.st_size >= 4096 && crc.st_size >= 4096 && MMKV::isFileValid(id, path);
++}
++
+ MmkvHostObject::MmkvHostObject(const facebook::react::MMKVConfig& config) {
+   std::string path = config.path.has_value() ? config.path.value() : "";
+   std::string encryptionKey = config.encryptionKey.has_value() ? config.encryptionKey.value() : "";
+@@ -25,6 +39,10 @@ MmkvHostObject::MmkvHostObject(const facebook::react::MMKVConfig& config) {
+
+   std::string* pathPtr = path.size() > 0 ? &path : nullptr;
+   std::string* encryptionKeyPtr = encryptionKey.size() > 0 ? &encryptionKey : nullptr;
++  // Keep historical wallet backups untouched if the native file requires repair.
++  if (config.id == "mmkv.keyring.kdfBackup" && !isHistoricalBackupFileValid(config.id, pathPtr)) {
++    throw std::runtime_error("KDF backup storage failed native integrity verification.");
++  }
+   MMKVMode mode = getMMKVMode(config);
+   if (config.readOnly.has_value() && config.readOnly.value()) {
+     MmkvLogger::log("RNMMKV", "Instance is read-only!");
+@@ -66,7 +84,7 @@ MmkvHostObject::~MmkvHostObject() {
+ std::vector<jsi::PropNameID> MmkvHostObject::getPropertyNames(jsi::Runtime& rt) {
+   return jsi::PropNameID::names(rt, "set", "getBoolean", "getBuffer", "getString", "getNumber",
+                                 "contains", "delete", "getAllKeys", "deleteAll", "recrypt", "trim",
+-                                "size", "isReadOnly");
++                                "size", "isReadOnly", "syncAndReload");
+ }
+
+ MMKVMode MmkvHostObject::getMMKVMode(const facebook::react::MMKVConfig& config) {
+@@ -326,6 +344,16 @@ jsi::Value MmkvHostObject::get(jsi::Runtime& runtime, const jsi::PropNameID& pro
+         });
+   }
+
++  if (propName == "syncAndReload") {
++    return jsi::Function::createFromHostFunction(
++        runtime, jsi::PropNameID::forAscii(runtime, propName), 0,
++        [this](jsi::Runtime&, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value {
++          instance->sync(MMKV_SYNC);
++          instance->clearMemoryCache();
++          return jsi::Value::undefined();
++        });
++  }
++
+   if (propName == "trim") {
+     // MMKV.trim()
+     return jsi::Function::createFromHostFunction(
+diff --git a/lib/commonjs/MMKV.js b/lib/commonjs/MMKV.js
+index 5e4768917a219e40f2d6d08917aa503612b4bbcc..b03ea4132b94887a1913683aa5a1a9b71846ef9d 100644
+--- a/lib/commonjs/MMKV.js
++++ b/lib/commonjs/MMKV.js
+@@ -96,6 +96,10 @@ class MMKV {
+     const func = this.getFunctionFromCache('recrypt');
+     return func(key);
+   }
++  syncAndReload() {
++    this.getFunctionFromCache('syncAndReload')?.();
++  }
++
+   trim() {
+     const func = this.getFunctionFromCache('trim');
+     func();
+diff --git a/lib/module/MMKV.js b/lib/module/MMKV.js
+index 161c8014b78e236c860dc9315f82657b75cabd2a..f694eb059ac94c96f4df27989746feed8f2023da 100644
+--- a/lib/module/MMKV.js
++++ b/lib/module/MMKV.js
+@@ -92,6 +92,10 @@ export class MMKV {
+     const func = this.getFunctionFromCache('recrypt');
+     return func(key);
+   }
++  syncAndReload() {
++    this.getFunctionFromCache('syncAndReload')?.();
++  }
++
+   trim() {
+     const func = this.getFunctionFromCache('trim');
+     func();
+diff --git a/lib/typescript/src/MMKV.d.ts b/lib/typescript/src/MMKV.d.ts
+index 1cca4bc5f456661ed68915436b3892044cfb3063..95f6422288019834c53c1d5d0e1c9862a60f3b0a 100644
+--- a/lib/typescript/src/MMKV.d.ts
++++ b/lib/typescript/src/MMKV.d.ts
+@@ -26,6 +26,7 @@ export declare class MMKV implements MMKVInterface {
+     getAllKeys(): string[];
+     clearAll(): void;
+     recrypt(key: string | undefined): void;
++    syncAndReload(): void;
+     trim(): void;
+     toString(): string;
+     toJSON(): object;
+diff --git a/lib/typescript/src/Types.d.ts b/lib/typescript/src/Types.d.ts
+index 6968e43635602d45cc43276d86f7dbd6667c661a..d47636bd0619f72301855f72a690fece8f540926 100644
+--- a/lib/typescript/src/Types.d.ts
++++ b/lib/typescript/src/Types.d.ts
+@@ -137,6 +137,8 @@ export interface NativeMMKV {
+      * @throws an Error if the instance cannot be recrypted.
+      */
+     recrypt: (key: string | undefined) => void;
++
++    syncAndReload?: () => void;
+     /**
+      * Trims the storage space and clears memory cache.
+      *
+diff --git a/src/MMKV.ts b/src/MMKV.ts
+index 5ee1f01b082e335a84b5a5b2160e08d31005d3a0..35ff9b25131559dae532d31a2a05519eb6032616 100644
+--- a/src/MMKV.ts
++++ b/src/MMKV.ts
+@@ -113,6 +113,10 @@ export class MMKV implements MMKVInterface {
+     const func = this.getFunctionFromCache('recrypt');
+     return func(key);
+   }
++  syncAndReload(): void {
++    this.getFunctionFromCache('syncAndReload')?.();
++  }
++
+   trim(): void {
+     const func = this.getFunctionFromCache('trim');
+     func();
+diff --git a/src/Types.ts b/src/Types.ts
+index 8f7db3e8a4b19566263e1654e270d1c8096a4406..8407633ab03c19358b22e1869ed5b4bee052fad5 100644
+--- a/src/Types.ts
++++ b/src/Types.ts
+@@ -140,6 +140,8 @@ export interface NativeMMKV {
+    * @throws an Error if the instance cannot be recrypted.
+    */
+   recrypt: (key: string | undefined) => void;
++
++  syncAndReload?: () => void;
+   /**
+    * Trims the storage space and clears memory cache.
+    *

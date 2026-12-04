@@ -25,7 +25,10 @@ import * as import_english from '@scure/bip39/wordlists/english';
 import type { KeyringClassType, KeyringInstance } from './types';
 import { keyringSdks } from './types';
 import { normalizeAddress } from './utils/address';
-import type { EncryptorAdapter } from './utils/encryptor';
+import type {
+  EncryptorAdapter,
+  EncryptorDecryptDetail,
+} from './utils/encryptor';
 import { nodeEncryptor } from './utils/encryptor';
 import { mergeVault } from './utils/mergeVault';
 import { passwordDecrypt, passwordEncrypt } from './utils/password';
@@ -50,14 +53,38 @@ export type KeyringPasswordUpdateOptions = {
   passwordState?: KeyringPasswordState;
 };
 
-type KeyringState = {
+export type KeyringState = {
   booted?: string;
   vault?: string;
   unencryptedKeyringData?: KeyringSerializedData[];
   publicAccountSnapshot?: PublicAccountSnapshot;
   hasEncryptedKeyringData: boolean;
   passwordState?: KeyringPasswordState;
+  kdfBackupId?: string;
 };
+
+export type KeyringMaintenanceContext = {
+  previousState: string;
+  reason:
+    | 'kdf-upgrade'
+    | 'metadata-normalization'
+    | 'public-metadata-backfill'
+    | 'wallet-replacement';
+  credentialSource?: 'password' | 'trusted-password';
+  passwordOrigin?: KeyringPasswordOrigin;
+  canCommit: () => boolean;
+};
+
+export type KeyringMaintenanceResult =
+  | { status: 'committed'; state: KeyringState }
+  | { status: 'not-committed' | 'unknown' };
+
+export class KeyringPersistenceError extends Error {
+  constructor() {
+    super('Keyring persistence requires verification.');
+    this.name = 'KeyringPersistenceError';
+  }
+}
 
 type MemStoreState = {
   isUnlocked: boolean;
@@ -163,12 +190,24 @@ export type KeyringServiceOptions = {
   onSetAddressAliases?: OnSetAddressAliases;
   onCreateKeyring?: OnCreateKeyring;
   perfLogger?: KeyringPerfLogger;
-  /**
-   * Synchronously persist and verify an upgraded state before it is published
-   * to the ObservableStore. Throw on failure; never return a Promise. Without
-   * this durable boundary, automatic vault upgrades remain disabled.
-   */
-  onPersistVaultUpgrade?: (nextState: KeyringState) => true;
+  allowVaultMaintenance?: boolean;
+  /** Read the exact primary record matching the current loaded state. */
+  readVaultPersistenceSource?: (
+    expectedState: KeyringState,
+  ) => string | undefined;
+  getResumableVaultUpgrade?: (
+    previousState: string,
+  ) => Pick<KeyringState, 'booted' | 'vault'> | undefined;
+  /** Commit and verify the primary before returning the state to publish. */
+  onPersistVaultUpgrade?: (
+    nextState: KeyringState,
+    context: KeyringMaintenanceContext,
+  ) => KeyringMaintenanceResult;
+  /** Persist an ordinary wallet mutation before exposing it to observers. */
+  onPersistWalletMutation?: (nextState: KeyringState) => true;
+  confirmVaultBackup?: (previousState: string) => void;
+  assertPersistenceWritable?: (expectedState: KeyringState) => void;
+  isBuiltInPassword?: (password: string) => boolean;
 };
 
 export type KeyringPerfLogger = {
@@ -208,6 +247,7 @@ export type SubmitPasswordOptions = {
    * biometric keychain. In this case vault decryption is enough validation.
    */
   trustedPassword?: boolean;
+  passwordFromSystemAuth?: boolean;
   /**
    * OS-protected exported encryptor key for the current vault.
    * When valid, this lets biometric unlock skip PBKDF2 derivation.
@@ -220,6 +260,8 @@ export type SubmitPasswordOptions = {
   onTrustedVaultKeyString?: (vaultKeyString: string) => void | Promise<void>;
   deferMemStoreKeyringsUpdate?: boolean;
   deferKeyringRuntimeRestore?: boolean;
+  /** Silent startup unlocks leave vault maintenance to an interactive unlock. */
+  skipVaultMaintenance?: boolean;
 };
 
 type DeferredKeyringRuntimeRestore = {
@@ -233,6 +275,22 @@ type VaultKeyCandidate = {
   vault: string;
   exportedKeyString: string;
 };
+
+type PasswordProof = {
+  ciphertext: string;
+  detail: EncryptorDecryptDetail;
+};
+
+type WalletOperation = {
+  store: ObservableStore<KeyringState>;
+  state: KeyringState;
+  unlockSessionId: number;
+  mutationId: number;
+};
+
+type VaultUpgradeResult =
+  | { status: 'committed'; key?: VaultKeyCandidate }
+  | { status: 'not-needed' | 'deferred' | 'not-committed' | 'unknown' };
 
 function getUtf8ByteLength(value: string) {
   if (typeof Buffer !== 'undefined') {
@@ -277,6 +335,7 @@ export class KeyringService extends RNEventEmitter {
   store!: ObservableStore<KeyringState>;
   memStore: ObservableStore<MemStoreState>;
   #password: string | null = null;
+  private passwordRequiresVaultVerification = false;
   private readonly encryptor: EncryptorAdapter;
   private readonly contactService?: ContactBookService;
   private readonly onSetAddressAlias?: OnSetAddressAlias;
@@ -284,13 +343,28 @@ export class KeyringService extends RNEventEmitter {
   private readonly onCreateKeyring?: OnCreateKeyring;
   private readonly perfLogger?: KeyringPerfLogger;
 
-  private readonly onPersistVaultUpgrade?: KeyringServiceOptions['onPersistVaultUpgrade'];
+  private readonly persistence: Pick<
+    KeyringServiceOptions,
+    | 'allowVaultMaintenance'
+    | 'readVaultPersistenceSource'
+    | 'getResumableVaultUpgrade'
+    | 'onPersistVaultUpgrade'
+    | 'onPersistWalletMutation'
+    | 'confirmVaultBackup'
+    | 'assertPersistenceWritable'
+    | 'isBuiltInPassword'
+  >;
 
   private unlockSessionId = 0;
-  private resolvedVaultKdfVersion?: string;
-  private resolvedVaultCiphertext?: string;
-  private resolvedBootedKdfVersion?: string;
-  private resolvedBootedCiphertext?: string;
+  private mutationId = 0;
+  private pendingWalletWrites = 0;
+  private walletWriteQueue = Promise.resolve();
+  private upgradeAttempted = false;
+  private pendingPublicMetadataBackfill?: WalletOperation;
+  private readonly serializedKeyringExtensions = new WeakMap<
+    KeyringInstance,
+    Record<string, unknown>
+  >();
 
   private trustedVaultKeyWrite: Promise<void> = Promise.resolve();
   private pendingKeyringRuntimeRestore: DeferredKeyringRuntimeRestore | null =
@@ -311,8 +385,8 @@ export class KeyringService extends RNEventEmitter {
       onSetAddressAliases,
       onCreateKeyring,
       perfLogger,
-      onPersistVaultUpgrade,
       contactService,
+      ...persistence
     } = options || {};
 
     this.contactService = contactService;
@@ -332,7 +406,7 @@ export class KeyringService extends RNEventEmitter {
     this.onSetAddressAliases = onSetAddressAliases;
     this.onCreateKeyring = onCreateKeyring;
     this.perfLogger = perfLogger;
-    this.onPersistVaultUpgrade = onPersistVaultUpgrade;
+    this.persistence = persistence;
 
     this.keyrings = [];
   }
@@ -358,6 +432,7 @@ export class KeyringService extends RNEventEmitter {
     this.keyringRuntimeRestoreId += 1;
     this.pendingKeyringRuntimeRestore = null;
     this.keyringRuntimeRestorePromise = null;
+    this.pendingPublicMetadataBackfill = undefined;
     this.updateKeyringRuntimeState({
       keyringRuntimeReady: false,
       keyringRuntimeRestoring: false,
@@ -376,7 +451,18 @@ export class KeyringService extends RNEventEmitter {
   }
   loadStore(initState: Partial<KeyringState>) {
     this.unlockSessionId += 1;
+    if (this.store) {
+      this.setRuntimePassword(null);
+      this.keyrings = [];
+      this.resetKeyringRuntimeState();
+      this.memStore.updateState({
+        isUnlocked: false,
+        keyrings: [],
+        preMnemonics: '',
+      });
+    }
     this.store = new ObservableStore({
+      ...initState,
       booted: initState.booted || undefined,
       vault: initState.vault || undefined,
       unencryptedKeyringData: initState.unencryptedKeyringData || undefined,
@@ -386,6 +472,137 @@ export class KeyringService extends RNEventEmitter {
       hasEncryptedKeyringData: initState.hasEncryptedKeyringData || false,
       passwordState: normalizeKeyringPasswordState(initState.passwordState),
     });
+  }
+
+  assertPersistenceWritable() {
+    try {
+      this.persistence.assertPersistenceWritable?.(this.store.getState());
+    } catch {
+      throw new KeyringPersistenceError();
+    }
+  }
+
+  async prepareKeyringMutation() {
+    this.beginKeyringMutation();
+    if (this.passwordRequiresVaultVerification) {
+      await this.verifyCachedUnlockPasswordForWrite();
+    }
+  }
+
+  private setRuntimePassword(
+    password: string | null,
+    fromCachedUnlock = false,
+  ) {
+    this.#password = password;
+    this.passwordRequiresVaultVerification = fromCachedUnlock;
+  }
+
+  private async verifyCachedUnlockPasswordForWrite() {
+    if (!this.passwordRequiresVaultVerification) {
+      return;
+    }
+    const operation = this.captureWalletOperation();
+    const { vault } = operation.state;
+    const password = this.#password;
+    if (!vault || !password) {
+      throw new KeyringPersistenceError();
+    }
+    // Cached-key unlock remains derivation-free; only an operation that will
+    // save wallet data proves that the supplied password opens this vault.
+    try {
+      const detail = await this.encryptor.decryptWithDetail(password, vault);
+      if (!Array.isArray(detail.vault)) {
+        throw new KeyringPersistenceError();
+      }
+    } catch {
+      throw new KeyringPersistenceError();
+    }
+    this.assertWalletWriteCurrent(operation);
+    if (this.store.getState().vault !== vault || this.#password !== password) {
+      throw new KeyringPersistenceError();
+    }
+    this.passwordRequiresVaultVerification = false;
+  }
+
+  private captureWalletOperation(): WalletOperation {
+    return {
+      store: this.store,
+      state: this.store.getState(),
+      unlockSessionId: this.unlockSessionId,
+      mutationId: this.mutationId,
+    };
+  }
+
+  private isCurrentWalletOperation(operation: WalletOperation) {
+    return (
+      this.isCurrentWalletSession(operation) &&
+      this.store.getState() === operation.state &&
+      this.mutationId === operation.mutationId
+    );
+  }
+
+  private isCurrentWalletSession(operation: WalletOperation) {
+    return (
+      this.store === operation.store &&
+      this.unlockSessionId === operation.unlockSessionId
+    );
+  }
+
+  private canMaintainVault(operation: WalletOperation) {
+    return (
+      this.isCurrentWalletOperation(operation) &&
+      this.isUnlocked() &&
+      this.pendingWalletWrites === 0
+    );
+  }
+
+  private beginKeyringMutation() {
+    this.assertPersistenceWritable();
+    this.mutationId += 1;
+  }
+
+  private async writeWallet<T>(write: () => Promise<T>): Promise<T> {
+    this.beginKeyringMutation();
+    const operation = this.captureWalletOperation();
+    this.pendingWalletWrites += 1;
+    const queued = this.walletWriteQueue.then(() => {
+      this.assertWalletWriteCurrent(operation);
+      return write();
+    });
+    this.walletWriteQueue = queued.then(
+      () => undefined,
+      () => undefined,
+    );
+    try {
+      return await queued;
+    } finally {
+      this.pendingWalletWrites -= 1;
+    }
+  }
+
+  private assertWalletWriteCurrent(operation: WalletOperation) {
+    if (!this.isCurrentWalletSession(operation)) {
+      throw new KeyringPersistenceError();
+    }
+    this.assertPersistenceWritable();
+  }
+
+  private publishWalletMutation(
+    operation: WalletOperation,
+    state: KeyringState,
+  ) {
+    this.assertWalletWriteCurrent(operation);
+    const persist = this.persistence.onPersistWalletMutation;
+    if (persist) {
+      try {
+        if (persist(state) !== true) {
+          throw new KeyringPersistenceError();
+        }
+      } catch {
+        throw new KeyringPersistenceError();
+      }
+    }
+    operation.store.putState(state);
   }
   private encryptKeyringState(
     password: string,
@@ -405,25 +622,55 @@ export class KeyringService extends RNEventEmitter {
     passwordState?: KeyringPasswordState,
   ) {
     this.unlockSessionId += 1;
-    this.#password = password;
-    const { vault, booted } = this.store.getState();
+    const operation = this.captureWalletOperation();
+    const { vault, booted } = operation.state;
+    const initializesWallet =
+      !vault &&
+      !booted &&
+      !operation.state.unencryptedKeyringData?.length &&
+      !operation.state.publicAccountSnapshot?.accounts.length;
+    const previousState = initializesWallet
+      ? this.persistence.readVaultPersistenceSource?.(operation.state)
+      : undefined;
     const encryptBooted = await this.encryptKeyringState(
       password,
       'true',
       booted || vault,
     );
-    this.store.updateState({
+    this.assertWalletWriteCurrent(operation);
+    const nextState = {
+      ...operation.state,
       booted: encryptBooted,
       ...(passwordState ? { passwordState } : null),
-    });
+    };
+    if (initializesWallet) {
+      this.publishReplacement(
+        operation,
+        {
+          booted: encryptBooted,
+          hasEncryptedKeyringData: false,
+          passwordState,
+          // An explicit clear already persisted empty wallet metadata. Keep it
+          // when startup creates the built-in boot marker for that wallet.
+          unencryptedKeyringData: operation.state.unencryptedKeyringData,
+          publicAccountSnapshot: operation.state.publicAccountSnapshot,
+        },
+        previousState,
+      );
+    } else {
+      this.publishWalletMutation(operation, nextState);
+    }
+    this.setRuntimePassword(password);
   }
   async boot(password: string, options: KeyringPasswordUpdateOptions = {}) {
-    await this._setupBoot(password, options.passwordState);
-    this.memStore.updateState({
-      isUnlocked: true,
-      keyringRuntimeReady: true,
-      keyringRuntimeRestoring: false,
-      keyringRuntimeRestoreError: null,
+    await this.writeWallet(async () => {
+      await this._setupBoot(password, options.passwordState);
+      this.memStore.updateState({
+        isUnlocked: true,
+        keyringRuntimeReady: true,
+        keyringRuntimeRestoring: false,
+        keyringRuntimeRestoreError: null,
+      });
     });
   }
   // TODO: add strict check for newPassword in logic layer too.
@@ -432,27 +679,37 @@ export class KeyringService extends RNEventEmitter {
     newPassword: string,
     options: KeyringPasswordUpdateOptions = {},
   ) {
-    await this.verifyPassword(oldPassword);
-    this.unlockSessionId += 1;
-    const wasUnlocked = this.isUnlocked();
+    await this.writeWallet(async () => {
+      const previous = this.captureWalletOperation();
+      await this.verifyBooted(oldPassword, previous.state.booted);
+      this.assertWalletWriteCurrent(previous);
+      this.unlockSessionId += 1;
+      const operation = this.captureWalletOperation();
+      const wasUnlocked = this.isUnlocked();
 
-    this.emit('beforeUpdatePassword', {
-      keyringState: this.store.getState(),
+      this.emit('beforeUpdatePassword', {
+        keyringState: operation.state,
+      });
+
+      try {
+        const restoredVaultIntoRuntime =
+          await this.ensureVaultLoadedForPasswordUpdate(oldPassword);
+        await this.persistPasswordAndAllKeyrings(
+          operation,
+          newPassword,
+          options.passwordState,
+        );
+        if (wasUnlocked && restoredVaultIntoRuntime) {
+          await this._updateMemStoreKeyrings(() =>
+            this.isCurrentWalletSession(operation),
+          );
+        }
+      } finally {
+        if (!wasUnlocked && this.isCurrentWalletSession(operation)) {
+          await this.restoreLockedRuntimeAfterPasswordUpdate();
+        }
+      }
     });
-
-    const restoredVaultIntoRuntime =
-      await this.ensureVaultLoadedForPasswordUpdate(oldPassword);
-
-    await this.persistPasswordAndAllKeyrings(
-      newPassword,
-      options.passwordState,
-    );
-
-    if (!wasUnlocked) {
-      await this.restoreLockedRuntimeAfterPasswordUpdate();
-    } else if (restoredVaultIntoRuntime) {
-      await this._updateMemStoreKeyrings();
-    }
   }
   // #filterAllKeyringsNeedPassword() {
   //   return this.keyrings.filter(
@@ -489,60 +746,120 @@ export class KeyringService extends RNEventEmitter {
     newPassword: string,
     options: KeyringPasswordUpdateOptions = {},
   ) {
-    if (await this.getCountOfAccountsInKeyring()) {
-      throw new Error(
-        "You're trying to overwrite password on existing keyrings.",
+    await this.writeWallet(async () => {
+      const previous = this.captureWalletOperation();
+      if (
+        previous.state.vault &&
+        !this.isKeyringRuntimeReady() &&
+        !this.hasPersistedPublicAccountSnapshot()
+      ) {
+        throw new KeyringPersistenceError();
+      }
+      if (await this.getCountOfAccountsInKeyring()) {
+        throw new Error(
+          "You're trying to overwrite password on existing keyrings.",
+        );
+      }
+      this.assertWalletWriteCurrent(previous);
+      await this.replaceWalletWithEmptyState(
+        newPassword,
+        options.passwordState,
       );
-    }
-
-    this.keyrings = [];
-    await this.persistPasswordAndAllKeyrings(
-      newPassword,
-      options.passwordState,
-    );
-    this.memStore.updateState({ keyrings: [] });
-
-    // TODO: forgot password
-    // update vault and boted with new password
-    // const { unencryptedKeyringData } = this.store.getState();
-    // const booted = await this.encryptor.encrypt(newPassword, 'true');
-    // const vault = await this.encryptor.encrypt(
-    //   newPassword,
-    //   unencryptedKeyringData || [],
-    // );
-
-    // this.store.updateState({ vault, booted, hasEncryptedKeyringData: false });
-
-    // this.emit('resetPassword');
-    // // lock wallet
-    // await this.setLocked();
+    });
   }
   async dangerouslyResetPasswordAndKeyrings(
     oldPassword: string,
     newPassword?: string,
+    options: KeyringPasswordUpdateOptions = {},
   ) {
-    if (newPassword) {
-      this.keyrings = [];
-      await this.updatePassword(oldPassword, newPassword);
-      await this.persistAllKeyrings();
-    } else {
-      await this.verifyPassword(oldPassword);
+    await this.writeWallet(async () => {
+      const previous = this.captureWalletOperation();
+      await this.verifyBooted(oldPassword, previous.state.booted);
+      this.assertWalletWriteCurrent(previous);
+      await this.replaceWalletWithEmptyState(
+        newPassword,
+        options.passwordState,
+      );
+    });
+  }
 
-      this.keyrings = [];
-      await this.persistAllKeyrings();
-      this.memStore.updateState({ keyrings: [] });
-      this.store.updateState({
-        vault: undefined,
-        booted: undefined,
-        passwordState: undefined,
-      });
+  private async replaceWalletWithEmptyState(
+    newPassword?: string,
+    passwordState?: KeyringPasswordState,
+  ) {
+    this.unlockSessionId += 1;
+    const operation = this.captureWalletOperation();
+    const previousState = this.persistence.readVaultPersistenceSource?.(
+      operation.state,
+    );
+    const nextState: KeyringState = {
+      hasEncryptedKeyringData: false,
+      unencryptedKeyringData: [],
+      publicAccountSnapshot: {
+        version: PUBLIC_ACCOUNT_SNAPSHOT_VERSION,
+        updatedAt: nowMs(),
+        accounts: [],
+      },
+    };
+    if (newPassword) {
+      const [booted, vault] = await Promise.all([
+        this.encryptKeyringState(newPassword, 'true'),
+        this.encryptKeyringState(newPassword, []),
+      ]);
+      nextState.booted = booted;
+      nextState.vault = vault;
+      nextState.passwordState = passwordState;
+    }
+    await this.trustedVaultKeyWrite;
+    this.publishReplacement(operation, nextState, previousState);
+    this.keyrings = [];
+    this.setRuntimePassword(newPassword ?? null);
+    this.resetKeyringRuntimeState();
+    if (newPassword && this.isUnlocked()) {
+      this.markKeyringRuntimeReady();
+    }
+    this.memStore.updateState({
+      keyrings: [],
+      ...(!newPassword ? { isUnlocked: false, preMnemonics: '' } : null),
+    });
+  }
+
+  private publishReplacement(
+    operation: WalletOperation,
+    state: KeyringState,
+    previousState: string | undefined,
+  ) {
+    this.assertWalletWriteCurrent(operation);
+    if (previousState !== undefined) {
+      if (
+        this.persistVerifiedState(operation, state, {
+          previousState,
+          reason: 'wallet-replacement',
+        }) !== 'committed'
+      ) {
+        throw new KeyringPersistenceError();
+      }
+    } else if (
+      this.persistence.readVaultPersistenceSource &&
+      (operation.state.booted ||
+        operation.state.vault ||
+        operation.state.kdfBackupId)
+    ) {
+      throw new KeyringPersistenceError();
+    } else {
+      this.publishWalletMutation(operation, state);
     }
   }
   getPasswordState() {
     return this.store.getState().passwordState;
   }
   setPasswordState(passwordState: KeyringPasswordState) {
-    this.store.updateState({ passwordState });
+    this.beginKeyringMutation();
+    const operation = this.captureWalletOperation();
+    this.publishWalletMutation(operation, {
+      ...operation.state,
+      passwordState,
+    });
   }
   completeAuthTransition(transition: KeyringAuthTransition) {
     const current = this.getPasswordState();
@@ -550,7 +867,10 @@ export class KeyringService extends RNEventEmitter {
       return false;
     }
 
-    this.store.updateState({
+    this.beginKeyringMutation();
+    const operation = this.captureWalletOperation();
+    this.publishWalletMutation(operation, {
+      ...operation.state,
       passwordState: {
         ...current,
         pendingAuthTransition: undefined,
@@ -625,31 +945,22 @@ export class KeyringService extends RNEventEmitter {
    * @param privateKey - The privateKey to generate address
    * @returns A Promise that resolves to the state.
    */
-  importPrivateKey(privateKey: string): Promise<any> {
-    let keyring: any;
-
-    return this.persistAllKeyrings()
-      .then(
-        this.addNewKeyring.bind(this, KEYRING_TYPE.SimpleKeyring, [privateKey]),
-      )
-      .then(async _keyring => {
-        keyring = _keyring;
-        const [address] = await keyring.getAccounts();
-        const curAccount = {
-          address,
-          type: keyring.type as KeyringTypeName,
-          brandName: keyring.type,
-        };
-        return this.onSetAddressAlias?.(
-          keyring,
-          curAccount,
-          this.contactService,
-        );
-      })
-      .then(this.persistAllKeyrings.bind(this))
-      .then(() => this._setUnlocked({ scene: 'finish:importPrivateKey' }))
-      .then(this.fullUpdate.bind(this))
-      .then(() => keyring);
+  async importPrivateKey(privateKey: string): Promise<any> {
+    await this.prepareKeyringMutation();
+    const operation = this.captureWalletOperation();
+    const keyring = await this.addNewKeyring(KEYRING_TYPE.SimpleKeyring, [
+      privateKey,
+    ]);
+    const [address] = await keyring.getAccounts();
+    await this.onSetAddressAlias?.(
+      keyring,
+      { address, type: keyring.type, brandName: keyring.type },
+      this.contactService,
+    );
+    this.assertWalletWriteCurrent(operation);
+    this._setUnlocked({ scene: 'finish:importPrivateKey' });
+    this.fullUpdate();
+    return keyring;
   }
   /**
    * @param keyringInst
@@ -749,13 +1060,16 @@ export class KeyringService extends RNEventEmitter {
     }
     // set locked
     this.unlockSessionId += 1;
-    this.#password = null;
+    const lockSessionId = this.unlockSessionId;
+    this.setRuntimePassword(null);
     this.resetKeyringRuntimeState();
     this.memStore.updateState({ isUnlocked: false });
     // remove keyrings
     this.keyrings = [];
     await Promise.all([this.restoreUnencryptedKeyrings(), ...oneKeyCleanUps]);
-    await this._updateMemStoreKeyrings();
+    if (this.unlockSessionId !== lockSessionId) {
+      return this.memStore.getState();
+    }
     this.emit('lock');
     return this.fullUpdate();
   }
@@ -776,6 +1090,9 @@ export class KeyringService extends RNEventEmitter {
     this.emit('unlock', { scene: options.scene });
   }
   _isSubmittingPassword = false;
+  isUnlockInProgress() {
+    return this._isSubmittingPassword;
+  }
   /**
    * Submit Password
    *
@@ -802,7 +1119,10 @@ export class KeyringService extends RNEventEmitter {
     const encryptedVault = this.store.getState().vault;
     const hasVault = Boolean(encryptedVault);
     const trustedPassword = Boolean(options.trustedPassword);
-    const shouldVerifyBeforeUnlock = !trustedPassword || !hasVault;
+    const shouldVerifyBeforeUnlock =
+      !hasVault || (!trustedPassword && !options.trustedVaultKeyString);
+    const skipVaultMaintenance =
+      this.isUnlocked() || options.skipVaultMaintenance;
 
     this.traceKeyringPerf('submit_password.start', {
       hasVault,
@@ -817,48 +1137,46 @@ export class KeyringService extends RNEventEmitter {
     try {
       this._isSubmittingPassword = true;
       this.unlockSessionId += 1;
-      const { unlockSessionId } = this;
-      this.resolvedVaultKdfVersion = undefined;
-      this.resolvedVaultCiphertext = undefined;
-      this.resolvedBootedKdfVersion = undefined;
-      this.resolvedBootedCiphertext = undefined;
-      let vaultKeyCandidate: VaultKeyCandidate | undefined;
+      const operation = this.captureWalletOperation();
+      let bootedProof: PasswordProof | undefined;
+      let vaultProof: PasswordProof | undefined;
       if (shouldVerifyBeforeUnlock) {
         this.traceKeyringPerf('submit_password.verify_password_start', {
           elapsedMs: nowMs() - startedAt,
         });
-        await this.verifyPassword(password);
+        bootedProof = await this.verifyBooted(password, operation.state.booted);
         this.traceKeyringPerf('submit_password.verify_password_end', {
           elapsedMs: nowMs() - startedAt,
         });
       }
-      this.#password = password;
-      try {
-        if (hasVault) {
-          this.traceKeyringPerf('submit_password.unlock_keyrings_start', {
-            elapsedMs: nowMs() - startedAt,
-          });
-          this.keyrings = await this.unlockKeyrings(password, {
+      if (!this.isCurrentWalletOperation(operation)) {
+        throw walletLockedError('submit_password_stale');
+      }
+      if (hasVault) {
+        this.traceKeyringPerf('submit_password.unlock_keyrings_start', {
+          elapsedMs: nowMs() - startedAt,
+        });
+        await this.restoreVaultKeyrings(
+          password,
+          {
             trustedVaultKeyString: options.trustedVaultKeyString,
-            onTrustedVaultKeyString: exportedKeyString => {
-              vaultKeyCandidate = {
-                vault: encryptedVault!,
-                exportedKeyString,
-              };
-            },
             deferMemStoreKeyringsUpdate: options.deferMemStoreKeyringsUpdate,
             deferKeyringRuntimeRestore: options.deferKeyringRuntimeRestore,
-          });
-          this.traceKeyringPerf('submit_password.unlock_keyrings_end', {
-            elapsedMs: nowMs() - startedAt,
-            keyringCount: this.keyrings.length,
-          });
-        }
-      } catch (error) {
-        if (hasVault) {
-          throw error;
-        }
+          },
+          proof => {
+            vaultProof = proof;
+          },
+          () => this.isCurrentWalletOperation(operation),
+        );
+        this.traceKeyringPerf('submit_password.unlock_keyrings_end', {
+          elapsedMs: nowMs() - startedAt,
+          keyringCount: this.keyrings.length,
+        });
       }
+      if (!this.isCurrentWalletOperation(operation)) {
+        throw walletLockedError('submit_password_stale');
+      }
+      this.setRuntimePassword(password, hasVault && !vaultProof);
       this.traceKeyringPerf('submit_password.set_unlocked_start', {
         elapsedMs: nowMs() - startedAt,
       });
@@ -867,46 +1185,27 @@ export class KeyringService extends RNEventEmitter {
         elapsedMs: nowMs() - startedAt,
       });
 
-      // Backfill public metadata without rewriting an existing vault through
-      // the ordinary memory-first persistence path. KDF changes must go
-      // through the verified upgrade below, even for the oldest vault format.
-      if (
-        this.keyrings.length &&
-        (!this.store.getState().unencryptedKeyringData ||
-          !this.hasPublicAccountSnapshot())
-      ) {
-        this.traceKeyringPerf('submit_password.legacy_persist_start', {
-          elapsedMs: nowMs() - startedAt,
-        });
-        if (hasVault) {
-          await this.persistPublicKeyringState();
-        } else {
-          await this.persistAllKeyrings();
-        }
-        this.traceKeyringPerf('submit_password.legacy_persist_end', {
-          elapsedMs: nowMs() - startedAt,
-        });
-      }
-
-      // This is optional maintenance after successful unlock. It must never
-      // turn a crypto/storage failure into a failed password submission.
-      const upgradedVaultKey = await this.upgradeVaultAfterUnlock(
-        password,
-        unlockSessionId,
-        options,
-      );
-      vaultKeyCandidate = upgradedVaultKey ?? vaultKeyCandidate;
-      this.normalizeVaultMetadataAfterUnlock(unlockSessionId);
-      if (vaultKeyCandidate) {
-        // Metadata normalization preserves the key but changes the envelope
-        // string. Keep the cached-key candidate bound to the persisted vault.
-        vaultKeyCandidate.vault =
-          this.store.getState().vault ?? vaultKeyCandidate.vault;
+      const passwordVerified = hasVault ? !!vaultProof : !!bootedProof;
+      const exportedKeyString = vaultProof?.detail.exportedKeyString;
+      let vaultKeyCandidate =
+        exportedKeyString && vaultProof
+          ? { exportedKeyString, vault: vaultProof.ciphertext }
+          : undefined;
+      if (passwordVerified && !skipVaultMaintenance) {
+        vaultKeyCandidate = await this.maintainVaultAfterUnlock(
+          password,
+          operation,
+          { vaultProof, bootedProof },
+          options.passwordFromSystemAuth || trustedPassword
+            ? 'trusted-password'
+            : 'password',
+          vaultKeyCandidate,
+        );
       }
       if (vaultKeyCandidate && options.onTrustedVaultKeyString) {
         this.queueTrustedVaultKeyWrite(
           vaultKeyCandidate,
-          unlockSessionId,
+          operation.unlockSessionId,
           options.onTrustedVaultKeyString,
         );
       }
@@ -926,7 +1225,7 @@ export class KeyringService extends RNEventEmitter {
     } catch (error) {
       this.traceKeyringPerf('submit_password.error', {
         elapsedMs: nowMs() - startedAt,
-        error: getErrorText(error),
+        category: 'authentication-or-runtime-restore',
       });
       throw error;
     } finally {
@@ -957,212 +1256,287 @@ export class KeyringService extends RNEventEmitter {
       });
   }
 
-  private async upgradeVaultAfterUnlock(
+  private async maintainVaultAfterUnlock(
     password: string,
-    unlockSessionId: number,
-    options: SubmitPasswordOptions,
+    operation: WalletOperation,
+    proofs: { vaultProof?: PasswordProof; bootedProof?: PasswordProof },
+    credentialSource: NonNullable<
+      KeyringMaintenanceContext['credentialSource']
+    >,
+    cacheKey?: VaultKeyCandidate,
   ): Promise<VaultKeyCandidate | undefined> {
-    // A cached-key unlock does not prove the accompanying password is correct.
-    // Preserve its fast path and wait for a password-only unlock to migrate.
+    const startedAt = nowMs();
+    const { allowVaultMaintenance, readVaultPersistenceSource } =
+      this.persistence;
     if (
-      options.trustedVaultKeyString ||
-      this.unlockSessionId !== unlockSessionId ||
-      this.#password !== password ||
-      !this.isUnlocked() ||
-      !this.encryptor.isVaultUpdated ||
-      !this.encryptor.encryptWithDetail ||
-      !this.onPersistVaultUpgrade
+      !allowVaultMaintenance ||
+      !readVaultPersistenceSource ||
+      !this.canMaintainVault(operation)
     ) {
-      return undefined;
-    }
-
-    const { store } = this;
-    const { vault, booted } = store.getState();
-    if (!vault || !booted) {
-      return undefined;
+      return cacheKey;
     }
 
     try {
-      const upgradeVault = !this.encryptor.isVaultUpdated(vault);
-      const upgradeBooted = !this.encryptor.isVaultUpdated(booted);
-      if (!upgradeVault && !upgradeBooted) {
+      const previousState = readVaultPersistenceSource(operation.state);
+      if (previousState === undefined) {
+        return cacheKey;
+      }
+      const upgraded = await this.upgradeVaultAfterUnlock(
+        password,
+        operation,
+        previousState,
+        proofs,
+        credentialSource,
+      );
+      this.traceKeyringPerf('vault_maintenance.upgrade', {
+        outcome: upgraded.status,
+        elapsedMs: nowMs() - startedAt,
+      });
+      if (upgraded.status !== 'committed' && upgraded.status !== 'not-needed') {
         return undefined;
       }
 
-      // Read the complete persisted payload, not runtime keyrings: restore may
-      // be deferred, and public-only keyrings may be held outside the vault.
-      const detail = await this.encryptor.decryptWithDetail(password, vault);
-      const originalVault = JSON.stringify(detail.vault);
-      const bootedValue = await this.encryptor.decrypt(password, booted);
-      if (bootedValue !== 'true') {
-        throw new Error('Invalid booted payload');
-      }
-
-      const [encrypted, nextBooted] = await Promise.all([
-        upgradeVault
-          ? this.encryptor.encryptWithDetail(password, detail.vault)
-          : { vault, exportedKeyString: detail.exportedKeyString },
-        upgradeBooted ? this.encryptor.encrypt(password, bootedValue) : booted,
-      ]);
-
-      // Verify password recovery and the cached-key path before replacing the
-      // only current vault. No state or cache writes occur during preparation.
-      const verifiedVault = await this.encryptor.decrypt(
-        password,
-        encrypted.vault,
-      );
-      const verifiedBooted = await this.encryptor.decrypt(password, nextBooted);
-      if (
-        JSON.stringify(verifiedVault) !== originalVault ||
-        verifiedBooted !== bootedValue ||
-        !this.encryptor.isVaultUpdated(encrypted.vault) ||
-        !this.encryptor.isVaultUpdated(nextBooted)
-      ) {
-        throw new Error('Vault upgrade verification failed');
-      }
-      if (encrypted.exportedKeyString) {
-        const cachedVault = await this.encryptor.decryptWithExportedKey(
-          encrypted.vault,
-          encrypted.exportedKeyString,
+      if (upgraded.status === 'committed') {
+        cacheKey = upgraded.key;
+      } else {
+        if (!this.canMaintainVault(operation)) {
+          return undefined;
+        }
+        if (operation.state.kdfBackupId) {
+          this.persistence.confirmVaultBackup?.(previousState);
+        }
+        const normalized = this.normalizeVaultMetadataAfterUnlock(
+          operation,
+          previousState,
+          proofs,
         );
-        if (JSON.stringify(cachedVault) !== originalVault) {
-          throw new Error('Vault upgrade cached key verification failed');
+        if (normalized === 'unknown' || normalized === 'not-committed') {
+          return undefined;
+        }
+        if (normalized === 'committed' && cacheKey) {
+          cacheKey = {
+            ...cacheKey,
+            vault: this.store.getState().vault || cacheKey.vault,
+          };
         }
       }
 
-      const currentState = store.getState();
       if (
-        this.store !== store ||
-        this.unlockSessionId !== unlockSessionId ||
-        this.#password !== password ||
-        !this.isUnlocked() ||
-        currentState.vault !== vault ||
-        currentState.booted !== booted
+        !this.isCurrentWalletSession(operation) ||
+        this.mutationId !== operation.mutationId
       ) {
         return undefined;
       }
-
-      const nextState = {
-        ...currentState,
-        vault: encrypted.vault,
-        booted: nextBooted,
-      };
-      // This boundary is synchronous: no other JS operation can interleave
-      // between the snapshot check, verified durable write and publication.
-      // Store subscribers cannot report durable success (SafeEventEmitter
-      // rethrows their failures asynchronously), so do not commit through one.
-      const persisted: unknown = this.onPersistVaultUpgrade(nextState);
-      if (persisted !== true) {
-        throw new Error('Vault upgrade persistence was not confirmed');
-      }
-      // Also reject synchronous re-entry from a persistence adapter. Its disk
-      // write cannot be undone here, but it must not overwrite newer memory.
-      if (
-        this.store !== store ||
-        store.getState() !== currentState ||
-        this.unlockSessionId !== unlockSessionId ||
-        this.#password !== password ||
-        !this.isUnlocked()
-      ) {
-        return undefined;
-      }
-      store.putState(nextState);
-      return encrypted.exportedKeyString
-        ? {
-            vault: encrypted.vault,
-            exportedKeyString: encrypted.exportedKeyString,
-          }
-        : undefined;
+      const backfill = await this.schedulePublicMetadataBackfill(
+        this.captureWalletOperation(),
+      );
+      return backfill === 'unknown' ? undefined : cacheKey;
     } catch {
-      // The existing vault/checkpoint remains recoverable. Retry after a later
-      // password unlock; never log passwords, ciphertexts or exported keys.
+      this.traceKeyringPerf('vault_maintenance.error', {
+        category: 'preparation-or-storage',
+        elapsedMs: nowMs() - startedAt,
+      });
       return undefined;
     }
   }
 
-  /**
-   * Add explicit KDF metadata to legacy envelopes after a successful unlock.
-   * This is a metadata-only repair: cipher, IV, salt and the derived key remain
-   * unchanged, so it is safe to run after the normal unlock path.
-   *
-   * The resolved version belongs to the exact envelope that was decrypted. If
-   * the store now holds different ciphertext (a concurrent writer replaced it
-   * while the upgrade was pending), skip that field instead of stamping the
-   * previous envelope's version onto unrelated bytes.
-   */
-  private normalizeVaultMetadataAfterUnlock(unlockSessionId: number) {
-    const normalize = this.encryptor.normalizeKdfMetadata;
-    const persist = this.onPersistVaultUpgrade;
-    if (!normalize || !persist) {
-      return;
+  private async upgradeVaultAfterUnlock(
+    password: string,
+    operation: WalletOperation,
+    previousState: string,
+    proofs: { vaultProof?: PasswordProof; bootedProof?: PasswordProof },
+    credentialSource: NonNullable<
+      KeyringMaintenanceContext['credentialSource']
+    >,
+  ): Promise<VaultUpgradeResult> {
+    const { vault, booted } = operation.state;
+    const isCurrentKdf = this.encryptor.isVaultUpdated?.bind(this.encryptor);
+    const encryptWithDetail = this.encryptor.encryptWithDetail?.bind(
+      this.encryptor,
+    );
+    if (!isCurrentKdf || !encryptWithDetail) {
+      return { status: 'deferred' };
+    }
+    const upgradeVault = !!vault && !isCurrentKdf(vault);
+    const upgradeBooted = !!booted && !isCurrentKdf(booted);
+    if (!upgradeVault && !upgradeBooted) {
+      return { status: 'not-needed' };
+    }
+    if (this.upgradeAttempted || !this.canMaintainVault(operation)) {
+      return { status: 'deferred' };
+    }
+    this.upgradeAttempted = true;
+
+    const { vaultProof, bootedProof } = proofs;
+    if (vault && vaultProof?.ciphertext !== vault) {
+      return { status: 'deferred' };
+    }
+    // Verify booted even when only the vault needs upgrading. A malformed or
+    // inconsistent boot marker must never be copied into a verified candidate.
+    if (booted && bootedProof?.ciphertext !== booted) {
+      await this.verifyBooted(password, booted);
+    }
+    // Keyring deserializers may mutate their input. Read an independent
+    // payload directly from the verified ciphertext for the exact roundtrip.
+    const original = vault
+      ? await this.encryptor.decryptWithDetail(password, vault)
+      : undefined;
+    const originalVault = JSON.stringify(original?.vault);
+    const resumed = this.persistence.getResumableVaultUpgrade?.(previousState);
+    if (
+      resumed &&
+      ((!upgradeVault && resumed.vault !== vault) ||
+        (!upgradeBooted && resumed.booted !== booted))
+    ) {
+      return { status: 'not-committed' };
+    }
+    const [encrypted, nextBooted] = await Promise.all([
+      upgradeVault
+        ? resumed?.vault
+          ? { vault: resumed.vault, exportedKeyString: undefined }
+          : encryptWithDetail(password, original?.vault)
+        : { vault, exportedKeyString: original?.exportedKeyString },
+      upgradeBooted
+        ? resumed?.booted ?? this.encryptor.encrypt(password, 'true')
+        : booted,
+    ]);
+
+    let exportedKeyString = encrypted.exportedKeyString;
+    if (encrypted.vault) {
+      if (upgradeVault) {
+        const verified = await this.encryptor.decryptWithDetail(
+          password,
+          encrypted.vault,
+        );
+        if (JSON.stringify(verified.vault) !== originalVault) {
+          throw new Error('Vault upgrade password verification failed');
+        }
+        exportedKeyString ??= verified.exportedKeyString;
+      }
+      if (!exportedKeyString || !isCurrentKdf(encrypted.vault)) {
+        throw new Error('Vault upgrade key verification failed');
+      }
+      const cachedVault = await this.encryptor.decryptWithExportedKey(
+        encrypted.vault,
+        exportedKeyString,
+      );
+      if (JSON.stringify(cachedVault) !== originalVault) {
+        throw new Error('Vault upgrade cached key verification failed');
+      }
+    }
+    if (nextBooted) {
+      if (
+        !isCurrentKdf(nextBooted) ||
+        (upgradeBooted &&
+          (await this.encryptor.decrypt(password, nextBooted)) !== 'true')
+      ) {
+        throw new Error('Vault upgrade boot marker verification failed');
+      }
     }
 
-    const store = this.store;
-    const currentState = store.getState();
+    const result = this.persistVerifiedState(
+      operation,
+      { ...operation.state, vault: encrypted.vault, booted: nextBooted },
+      {
+        previousState,
+        reason: 'kdf-upgrade',
+        credentialSource,
+        passwordOrigin: this.persistence.isBuiltInPassword?.(password)
+          ? 'built-in'
+          : undefined,
+      },
+    );
+    if (result !== 'committed') {
+      return { status: result };
+    }
+    return {
+      status: 'committed',
+      key:
+        encrypted.vault && exportedKeyString
+          ? { vault: encrypted.vault, exportedKeyString }
+          : undefined,
+    };
+  }
+
+  private normalizeVaultMetadataAfterUnlock(
+    operation: WalletOperation,
+    previousState: string,
+    {
+      vaultProof,
+      bootedProof,
+    }: { vaultProof?: PasswordProof; bootedProof?: PasswordProof },
+  ) {
+    const { vault, booted } = operation.state;
     const nextVault =
-      currentState.vault && currentState.vault === this.resolvedVaultCiphertext
-        ? normalize(currentState.vault, this.resolvedVaultKdfVersion)
+      vault && vaultProof?.ciphertext === vault
+        ? this.encryptor.normalizeKdfMetadata?.(
+            vault,
+            vaultProof.detail.kdfVersion,
+          )
         : null;
     const nextBooted =
-      currentState.booted &&
-      currentState.booted === this.resolvedBootedCiphertext
-        ? normalize(currentState.booted, this.resolvedBootedKdfVersion)
+      booted && bootedProof?.ciphertext === booted
+        ? this.encryptor.normalizeKdfMetadata?.(
+            booted,
+            bootedProof.detail.kdfVersion,
+          )
         : null;
-    if (nextVault === null && nextBooted === null) {
-      return;
+    if (!nextVault && !nextBooted) {
+      return 'not-needed';
     }
-
-    if (
-      this.store !== store ||
-      this.unlockSessionId !== unlockSessionId ||
-      !this.isUnlocked() ||
-      store.getState() !== currentState
-    ) {
-      return;
-    }
-
-    const nextState = {
-      ...currentState,
-      ...(nextVault !== null ? { vault: nextVault } : null),
-      ...(nextBooted !== null ? { booted: nextBooted } : null),
-    };
-
-    try {
-      const persisted: unknown = persist(nextState);
-      if (
-        persisted !== true ||
-        this.store !== store ||
-        store.getState() !== currentState ||
-        this.unlockSessionId !== unlockSessionId ||
-        !this.isUnlocked()
-      ) {
-        return;
-      }
-      store.putState(nextState);
-    } catch {
-      // Metadata repair is optional maintenance after a successful unlock.
-    }
+    return this.persistVerifiedState(
+      operation,
+      {
+        ...operation.state,
+        ...(nextVault ? { vault: nextVault } : null),
+        ...(nextBooted ? { booted: nextBooted } : null),
+      },
+      { previousState, reason: 'metadata-normalization' },
+    );
   }
-  /**
-   * Verify Password
-   *
-   * Attempts to decrypt the current vault with a given password
-   * to verify its validity.
-   *
-   * @param password
-   */
-  async verifyPassword(password: string): Promise<void> {
-    const encryptedBooted = this.store.getState().booted;
-    if (!encryptedBooted) {
-      // throw new Error(i18n.t('background.error.canNotUnlock'));
+
+  private persistVerifiedState(
+    operation: WalletOperation,
+    nextState: KeyringState,
+    context: Omit<KeyringMaintenanceContext, 'canCommit'>,
+  ) {
+    const canCommit = () =>
+      context.reason === 'wallet-replacement'
+        ? this.isCurrentWalletOperation(operation)
+        : this.canMaintainVault(operation);
+    if (!canCommit()) {
+      return 'not-committed';
+    }
+    const persisted = this.persistence.onPersistVaultUpgrade?.(nextState, {
+      ...context,
+      canCommit,
+    });
+    if (persisted?.status !== 'committed') {
+      return persisted?.status ?? 'not-committed';
+    }
+    if (!canCommit()) {
+      return 'unknown';
+    }
+    operation.store.putState(persisted.state);
+    return 'committed';
+  }
+
+  private async verifyBooted(
+    password: string,
+    ciphertext = this.store.getState().booted,
+  ): Promise<PasswordProof> {
+    if (!ciphertext) {
       throw new Error('Cannot unlock without a previous vault');
     }
-    const detail = await this.encryptor.decryptWithDetail(
-      password,
-      encryptedBooted,
-    );
-    this.resolvedBootedKdfVersion = detail.kdfVersion;
-    this.resolvedBootedCiphertext = encryptedBooted;
+    const detail = await this.encryptor.decryptWithDetail(password, ciphertext);
+    if (detail.vault !== 'true') {
+      throw new Error('Invalid booted payload');
+    }
+    return { ciphertext, detail };
+  }
+
+  async verifyPassword(password: string): Promise<void> {
+    await this.verifyBooted(password);
   }
   /**
    * Remove Empty Keyrings
@@ -1171,6 +1545,7 @@ export class KeyringService extends RNEventEmitter {
    * (usually after removing the last / only account) from a keyring
    */
   async removeEmptyKeyrings() {
+    this.beginKeyringMutation();
     if (this.shouldWaitForKeyringRuntime()) {
       await this.ensureKeyringRuntimeReady('remove_empty_keyrings');
     }
@@ -1236,14 +1611,10 @@ export class KeyringService extends RNEventEmitter {
    * @param selectedKeyring
    * @param options.onAddedAddress
    */
-  addNewAccount(
+  async addNewAccount(
     selectedKeyring: KeyringInstance | KeyringIntf,
   ): Promise<string[] | AccountItemWithBrandQueryResult[]> {
-    try {
-      this.assertCanPersistKeyringMutation(selectedKeyring);
-    } catch (error) {
-      return Promise.reject(error);
-    }
+    await this.assertCanPersistKeyringMutation(selectedKeyring);
 
     let _accounts: string[] | AccountItemWithBrandQueryResult[] = [];
 
@@ -1281,7 +1652,7 @@ export class KeyringService extends RNEventEmitter {
         );
       })
       .then(() => this.persistKeyringsForKeyring(selectedKeyring))
-      .then(this._updateMemStoreKeyrings.bind(this))
+      .then(() => this._updateMemStoreKeyrings())
       .then(this.fullUpdate.bind(this))
       .then(() => _accounts);
   }
@@ -1294,7 +1665,7 @@ export class KeyringService extends RNEventEmitter {
       'add_new_watch_accounts',
       selectedKeyring.type,
     );
-    this.assertCanPersistKeyringMutation(selectedKeyring);
+    await this.assertCanPersistKeyringMutation(selectedKeyring);
 
     if (
       selectedKeyring.type !== KEYRING_TYPE.WatchAddressKeyring ||
@@ -1553,7 +1924,7 @@ export class KeyringService extends RNEventEmitter {
   ): Promise<any> {
     return this.getKeyringForAccount(address, type)
       .then(async keyring => {
-        this.assertCanPersistKeyringMutation(keyring);
+        await this.assertCanPersistKeyringMutation(keyring);
 
         // Not all the keyrings support this, so we have to check
         if (typeof keyring.removeAccount === 'function') {
@@ -1584,7 +1955,7 @@ export class KeyringService extends RNEventEmitter {
         return currentKeyring;
       })
       .then(currentKeyring => this.persistKeyringsForKeyring(currentKeyring))
-      .then(this._updateMemStoreKeyrings.bind(this))
+      .then(() => this._updateMemStoreKeyrings())
       .then(this.fullUpdate.bind(this))
       .catch(e => {
         return Promise.reject(e);
@@ -1592,12 +1963,14 @@ export class KeyringService extends RNEventEmitter {
   }
   removeKeyringByPublicKey(publicKey: string) {
     return this.ensureKeyringRuntimeReady('remove_keyring_by_public_key')
-      .then(() => {
+      .then(async () => {
         const keyring = (this.keyrings as KeyringIntf[]).find(
           item => item.publicKey === publicKey,
         );
         if (keyring) {
-          this.assertCanPersistKeyringMutation(keyring);
+          await this.assertCanPersistKeyringMutation(keyring);
+        } else {
+          await this.prepareKeyringMutation();
         }
 
         this.keyrings = (this.keyrings as KeyringIntf[]).filter(item => {
@@ -1608,7 +1981,7 @@ export class KeyringService extends RNEventEmitter {
         });
       })
       .then(() => this.persistAllKeyrings())
-      .then(this._updateMemStoreKeyrings.bind(this))
+      .then(() => this._updateMemStoreKeyrings())
       .then(this.fullUpdate.bind(this))
       .catch(e => {
         return Promise.reject(e);
@@ -1620,22 +1993,27 @@ export class KeyringService extends RNEventEmitter {
     if (this.shouldWaitForKeyringRuntime(keyring.type)) {
       await this.ensureKeyringRuntimeReady('add_keyring');
     }
-    this.assertCanPersistKeyringMutation(keyring);
+    await this.assertCanPersistKeyringMutation(keyring);
+    const operation = this.captureWalletOperation();
 
-    return keyring
-      .getAccounts()
-      .then(accounts => {
-        return this.checkForDuplicate(keyring.type, accounts);
-      })
-      .then(() => {
-        this.keyrings.push(keyring);
-        return this.persistKeyringsForKeyring(keyring);
-      })
-      .then(() => this._updateMemStoreKeyrings())
-      .then(() => this.fullUpdate())
-      .then(() => {
-        return keyring as T;
-      });
+    const accounts = await keyring.getAccounts();
+    await this.checkForDuplicate(keyring.type, accounts);
+    this.assertWalletWriteCurrent(operation);
+    this.keyrings.push(keyring);
+    try {
+      await this.persistKeyringsForKeyring(keyring);
+    } catch (error) {
+      if (this.isCurrentWalletSession(operation)) {
+        this.keyrings = this.keyrings.filter(item => item !== keyring);
+      }
+      throw error;
+    }
+    await this._updateMemStoreKeyrings(() =>
+      this.isCurrentWalletSession(operation),
+    );
+    this.assertWalletWriteCurrent(operation);
+    this.fullUpdate();
+    return keyring as T;
   }
   /**
    * Persist All Keyrings
@@ -1652,6 +2030,7 @@ export class KeyringService extends RNEventEmitter {
           serializedKeyringArray => {
             // Label the output values on each serialized Keyring:
             return {
+              ...this.serializedKeyringExtensions.get(keyring),
               type: serializedKeyringArray[0],
               data: serializedKeyringArray[1],
             } as KeyringSerializedData;
@@ -1671,6 +2050,29 @@ export class KeyringService extends RNEventEmitter {
     password: string,
     options: SubmitPasswordOptions = {},
   ): Promise<any[]> {
+    const operation = this.captureWalletOperation();
+    return this.restoreVaultKeyrings(
+      password,
+      options,
+      ({ detail }) => {
+        if (detail.exportedKeyString && options.onTrustedVaultKeyString) {
+          Promise.resolve()
+            .then(() =>
+              options.onTrustedVaultKeyString?.(detail.exportedKeyString!),
+            )
+            .catch(() => undefined);
+        }
+      },
+      () => this.isCurrentWalletOperation(operation),
+    );
+  }
+
+  private async restoreVaultKeyrings(
+    password: string,
+    options: SubmitPasswordOptions,
+    onPasswordProof: (proof: PasswordProof) => void,
+    isCurrent: () => boolean,
+  ): Promise<any[]> {
     const startedAt = nowMs();
     const encryptedVault = this.store.getState().vault;
     if (!encryptedVault) {
@@ -1684,11 +2086,6 @@ export class KeyringService extends RNEventEmitter {
       deferMemStoreKeyringsUpdate: Boolean(options.deferMemStoreKeyringsUpdate),
       deferKeyringRuntimeRestore: Boolean(options.deferKeyringRuntimeRestore),
     });
-    this.traceKeyringPerf('unlock_keyrings.clear_keyrings_start');
-    await this.clearKeyrings();
-    this.traceKeyringPerf('unlock_keyrings.clear_keyrings_end', {
-      elapsedMs: nowMs() - startedAt,
-    });
     let vault: unknown = null;
 
     if (options.trustedVaultKeyString) {
@@ -1700,6 +2097,9 @@ export class KeyringService extends RNEventEmitter {
           encryptedVault,
           options.trustedVaultKeyString,
         );
+        if (!Array.isArray(vault)) {
+          throw new Error('Invalid cached vault');
+        }
         this.traceKeyringPerf('unlock_keyrings.decrypt_cached_key_end', {
           elapsedMs: nowMs() - startedAt,
           success: true,
@@ -1722,23 +2122,26 @@ export class KeyringService extends RNEventEmitter {
         encryptedVault,
       );
       vault = decryptDetail.vault;
-      this.resolvedVaultKdfVersion = decryptDetail.kdfVersion;
-      this.resolvedVaultCiphertext = encryptedVault;
+      onPasswordProof({ ciphertext: encryptedVault, detail: decryptDetail });
       this.traceKeyringPerf('unlock_keyrings.decrypt_password_end', {
         elapsedMs: nowMs() - startedAt,
         hasExportedKeyString: Boolean(decryptDetail.exportedKeyString),
       });
-
-      if (decryptDetail.exportedKeyString) {
-        Promise.resolve()
-          .then(() =>
-            options.onTrustedVaultKeyString?.(decryptDetail.exportedKeyString!),
-          )
-          .catch(() => {
-            // The cache is only a fast path for future unlocks.
-          });
-      }
     }
+    if (!Array.isArray(vault)) {
+      throw new Error('Invalid vault payload');
+    }
+    if (!isCurrent()) {
+      throw walletLockedError('restore_vault_stale');
+    }
+    this.traceKeyringPerf('unlock_keyrings.clear_keyrings_start');
+    await this.clearKeyrings();
+    if (!isCurrent()) {
+      throw walletLockedError('restore_vault_stale');
+    }
+    this.traceKeyringPerf('unlock_keyrings.clear_keyrings_end', {
+      elapsedMs: nowMs() - startedAt,
+    });
 
     const unencryptedKeyringData = this.store.getState().unencryptedKeyringData;
     const hasUnencryptedKeyringData = Array.isArray(unencryptedKeyringData);
@@ -1790,7 +2193,7 @@ export class KeyringService extends RNEventEmitter {
       return this.keyrings;
     }
 
-    // TODO: FIXME
+    const targetKeyrings: KeyringInstance[] = [];
     this.traceKeyringPerf('unlock_keyrings.restore_sensitive_start', {
       elapsedMs: nowMs() - startedAt,
       keyringCount: keyringsToRestore.length,
@@ -1798,12 +2201,12 @@ export class KeyringService extends RNEventEmitter {
     });
     await Promise.all(
       Array.from(keyringsToRestore as KeyringSerializedData[]).map(serialized =>
-        this._restoreKeyring(serialized),
+        this._restoreKeyring(serialized, { targetKeyrings }),
       ),
     );
     this.traceKeyringPerf('unlock_keyrings.restore_sensitive_end', {
       elapsedMs: nowMs() - startedAt,
-      runtimeKeyringCount: this.keyrings.length,
+      runtimeKeyringCount: targetKeyrings.length,
     });
     if (hasUnencryptedKeyringData) {
       this.traceKeyringPerf('unlock_keyrings.restore_unencrypted_start', {
@@ -1812,19 +2215,23 @@ export class KeyringService extends RNEventEmitter {
       });
       await Promise.all(
         unencryptedKeyringData.map(serialized =>
-          this._restoreKeyring(serialized),
+          this._restoreKeyring(serialized, { targetKeyrings }),
         ),
       );
       this.traceKeyringPerf('unlock_keyrings.restore_unencrypted_end', {
         elapsedMs: nowMs() - startedAt,
-        runtimeKeyringCount: this.keyrings.length,
+        runtimeKeyringCount: targetKeyrings.length,
       });
     }
+    if (!isCurrent()) {
+      throw walletLockedError('restore_vault_stale');
+    }
+    this.keyrings = targetKeyrings;
     if (!options.deferMemStoreKeyringsUpdate) {
       this.traceKeyringPerf('unlock_keyrings.update_memstore_start', {
         elapsedMs: nowMs() - startedAt,
       });
-      await this._updateMemStoreKeyrings();
+      await this._updateMemStoreKeyrings(isCurrent);
       this.traceKeyringPerf('unlock_keyrings.update_memstore_end', {
         elapsedMs: nowMs() - startedAt,
       });
@@ -1837,6 +2244,9 @@ export class KeyringService extends RNEventEmitter {
       elapsedMs: nowMs() - startedAt,
       keyringCount: this.keyrings.length,
     });
+    if (!isCurrent()) {
+      throw walletLockedError('restore_vault_stale');
+    }
     this.markKeyringRuntimeReady();
     return this.keyrings;
   }
@@ -1940,13 +2350,23 @@ export class KeyringService extends RNEventEmitter {
           elapsedMs: nowMs() - startedAt,
           runtimeKeyringCount: this.keyrings.length,
         });
-        await this._updateMemStoreKeyrings();
+        await this._updateMemStoreKeyrings(
+          () => restoreId === this.keyringRuntimeRestoreId,
+        );
         this.traceKeyringPerf('keyring_runtime_restore_update_memstore_end', {
           reason,
           elapsedMs: nowMs() - startedAt,
           runtimeKeyringCount: this.keyrings.length,
         });
+        if (restoreId !== this.keyringRuntimeRestoreId) {
+          return this.keyrings;
+        }
         this.markKeyringRuntimeReady();
+        const backfill = this.pendingPublicMetadataBackfill;
+        this.pendingPublicMetadataBackfill = undefined;
+        if (backfill) {
+          await this.schedulePublicMetadataBackfill(backfill);
+        }
         this.traceKeyringPerf('keyring_runtime_restore_end', {
           reason,
           elapsedMs: nowMs() - startedAt,
@@ -1968,7 +2388,7 @@ export class KeyringService extends RNEventEmitter {
         this.traceKeyringPerf('keyring_runtime_restore_error', {
           reason,
           elapsedMs: nowMs() - startedAt,
-          error: getErrorText(error),
+          category: 'keyring-restore-failed',
         });
         throw error;
       }
@@ -2189,7 +2609,7 @@ export class KeyringService extends RNEventEmitter {
     } = {},
   ): Promise<any> {
     const startedAt = nowMs();
-    const { type, data } = serialized;
+    const { type, data, ...extensions } = serialized;
     this.traceKeyringPerf('restore_keyring.start', {
       type,
     });
@@ -2230,6 +2650,12 @@ export class KeyringService extends RNEventEmitter {
     }
 
     const targetKeyrings = options.targetKeyrings ?? this.keyrings;
+    if (Object.keys(extensions).length > 0) {
+      this.serializedKeyringExtensions.set(
+        keyring as KeyringInstance,
+        extensions,
+      );
+    }
     targetKeyrings.push(keyring);
     this.traceKeyringPerf('restore_keyring.end', {
       type,
@@ -2467,7 +2893,7 @@ export class KeyringService extends RNEventEmitter {
       this.store.getState().publicAccountSnapshot,
     );
   }
-  private async writeMergedPublicAccountSnapshotFromRuntime(
+  private async buildMergedPublicAccountSnapshotFromRuntime(
     changedTypes: string[] = [],
   ) {
     const runtimeSnapshot = await this.buildPublicAccountSnapshotFromRuntime();
@@ -2487,7 +2913,6 @@ export class KeyringService extends RNEventEmitter {
       ],
     };
 
-    this.store.updateState({ publicAccountSnapshot: snapshot });
     return snapshot;
   }
   private getAccountsFromSnapshot() {
@@ -2586,7 +3011,8 @@ export class KeyringService extends RNEventEmitter {
       throw walletLockedError('assert_unlocked');
     }
   }
-  private assertCanPersistKeyringMutation(keyring: { type: string }) {
+  private async assertCanPersistKeyringMutation(keyring: { type: string }) {
+    await this.prepareKeyringMutation();
     if (!isSensitiveKeyringType(keyring.type)) {
       return;
     }
@@ -2616,9 +3042,10 @@ export class KeyringService extends RNEventEmitter {
     serializedKeyrings: KeyringSerializedData[],
   ) {
     return serializedKeyrings
-      .map(({ type, data }) => {
+      .map(serialized => {
+        const { type, data } = serialized;
         if (!isSensitiveKeyringType(type)) {
-          return { type, data };
+          return serialized;
         }
 
         // maybe empty keyring
@@ -2675,12 +3102,14 @@ export class KeyringService extends RNEventEmitter {
     return true;
   }
   private async restoreLockedRuntimeAfterPasswordUpdate() {
-    this.#password = null;
+    this.setRuntimePassword(null);
+    this.resetKeyringRuntimeState();
     this.memStore.updateState({ isUnlocked: false });
     this.keyrings = [];
     await this.restoreUnencryptedKeyrings();
   }
   private async persistPasswordAndAllKeyrings(
+    operation: WalletOperation,
     password: string,
     passwordState?: KeyringPasswordState,
   ) {
@@ -2695,18 +3124,18 @@ export class KeyringService extends RNEventEmitter {
       this.getUnencryptedKeyringData(serializedKeyrings);
     const publicAccountSnapshot =
       await this.buildPublicAccountSnapshotFromRuntime();
-    const state = this.store.getState();
+    const state = operation.state;
     const [booted, vault] = await Promise.all([
       this.encryptKeyringState(password, 'true', state.booted || state.vault),
       this.encryptKeyringState(
         password,
-        serializedKeyrings as unknown as Buffer,
+        serializedKeyrings,
         state.vault || state.booted,
       ),
     ]);
 
-    this.#password = password;
-    this.store.updateState({
+    this.publishWalletMutation(operation, {
+      ...this.store.getState(),
       booted,
       vault,
       unencryptedKeyringData,
@@ -2714,44 +3143,107 @@ export class KeyringService extends RNEventEmitter {
       hasEncryptedKeyringData,
       ...(passwordState ? { passwordState } : null),
     });
+    this.setRuntimePassword(password);
   }
 
-  private async persistPublicKeyringState() {
-    const { store, unlockSessionId } = this;
-    const state = store.getState();
-    const password = this.#password;
-    const serializedKeyrings = await this.serializeKeyrings();
-    const publicAccountSnapshot =
-      await this.buildPublicAccountSnapshotFromRuntime();
+  private async schedulePublicMetadataBackfill(operation: WalletOperation) {
+    const { state } = operation;
+    const missingUnencrypted = !Array.isArray(state.unencryptedKeyringData);
+    const missingSnapshot = !state.publicAccountSnapshot;
     if (
-      this.store !== store ||
-      store.getState() !== state ||
-      this.unlockSessionId !== unlockSessionId ||
-      this.#password !== password ||
-      !this.isUnlocked()
+      (!missingUnencrypted && !missingSnapshot) ||
+      !this.canMaintainVault(operation)
     ) {
-      return;
+      return 'not-needed';
     }
-    store.updateState({
-      unencryptedKeyringData:
-        this.getUnencryptedKeyringData(serializedKeyrings),
-      hasEncryptedKeyringData: this.hasEncryptedKeyrings(serializedKeyrings),
-      publicAccountSnapshot,
-    });
+
+    const startedAt = nowMs();
+    try {
+      const previousState =
+        this.persistence.readVaultPersistenceSource?.(state);
+      if (previousState === undefined) {
+        return 'not-committed';
+      }
+      const raw = JSON.parse(previousState) as KeyringState;
+      // A future snapshot version may be unreadable to this build but should
+      // survive a downgrade and remain readable by the version that wrote it.
+      const snapshotVersion = raw.publicAccountSnapshot?.version;
+      const rebuildSnapshot =
+        missingSnapshot &&
+        (typeof snapshotVersion !== 'number' ||
+          snapshotVersion <= PUBLIC_ACCOUNT_SNAPSHOT_VERSION);
+      if (!rebuildSnapshot && !missingUnencrypted) {
+        return 'not-needed';
+      }
+      if (!this.isKeyringRuntimeReady()) {
+        if (
+          this.pendingKeyringRuntimeRestore ||
+          this.keyringRuntimeRestorePromise
+        ) {
+          this.pendingPublicMetadataBackfill = operation;
+          return 'deferred';
+        }
+        if (state.vault || state.hasEncryptedKeyringData) {
+          return 'deferred';
+        }
+        // A booted-only record has no encrypted keyrings. Locked startup and
+        // setLocked restore its public keyrings before this route is exposed.
+        if (state.unencryptedKeyringData?.length && !this.keyrings.length) {
+          return 'deferred';
+        }
+      }
+      const serialized = await this.serializeKeyrings();
+      const publicAccountSnapshot = rebuildSnapshot
+        ? await this.buildPublicAccountSnapshotFromRuntime()
+        : state.publicAccountSnapshot;
+      this.traceKeyringPerf('vault_maintenance.public_metadata_built', {
+        elapsedMs: nowMs() - startedAt,
+      });
+      const commitStartedAt = nowMs();
+      const outcome = this.persistVerifiedState(
+        operation,
+        {
+          ...state,
+          hasEncryptedKeyringData: this.hasEncryptedKeyrings(serialized),
+          ...(rebuildSnapshot ? { publicAccountSnapshot } : null),
+          ...(missingUnencrypted
+            ? {
+                unencryptedKeyringData:
+                  this.getUnencryptedKeyringData(serialized),
+              }
+            : null),
+        },
+        { previousState, reason: 'public-metadata-backfill' },
+      );
+      this.traceKeyringPerf('vault_maintenance.public_metadata_commit', {
+        elapsedMs: nowMs() - commitStartedAt,
+        outcome,
+      });
+      return outcome;
+    } catch {
+      this.traceKeyringPerf('vault_maintenance.public_metadata_error', {
+        elapsedMs: nowMs() - startedAt,
+        category: 'construction-or-storage',
+      });
+      return 'not-committed';
+    }
   }
   async persistUnencryptedKeyrings(
     changedTypes: string[] = [],
   ): Promise<boolean> {
-    const serializedKeyrings = await this.serializeKeyrings();
-    const unencryptedKeyringData =
-      this.getUnencryptedKeyringData(serializedKeyrings);
-    await this.writeMergedPublicAccountSnapshotFromRuntime(changedTypes);
-
-    this.store.updateState({
-      unencryptedKeyringData,
+    return this.writeWallet(async () => {
+      const operation = this.captureWalletOperation();
+      const serializedKeyrings = await this.serializeKeyrings();
+      const publicAccountSnapshot =
+        await this.buildMergedPublicAccountSnapshotFromRuntime(changedTypes);
+      this.publishWalletMutation(operation, {
+        ...this.store.getState(),
+        unencryptedKeyringData:
+          this.getUnencryptedKeyringData(serializedKeyrings),
+        publicAccountSnapshot,
+      });
+      return true;
     });
-
-    return true;
   }
   async persistKeyringsForKeyring(keyring: any): Promise<boolean> {
     if (isSensitiveKeyringType(keyring.type)) {
@@ -2765,55 +3257,62 @@ export class KeyringService extends RNEventEmitter {
     return this.persistUnencryptedKeyrings([keyring.type]);
   }
   async persistAllKeyrings(): Promise<boolean> {
-    if (this.isUnlocked() && !this.isKeyringRuntimeReady()) {
-      await this.ensureKeyringRuntimeReady('persist_all_keyrings');
-    }
+    return this.writeWallet(async () => {
+      const operation = this.captureWalletOperation();
+      if (this.isUnlocked() && !this.isKeyringRuntimeReady()) {
+        await this.ensureKeyringRuntimeReady('persist_all_keyrings');
+      }
 
-    if (!this.#password || typeof this.#password !== 'string') {
-      return Promise.reject(
-        new Error('KeyringService - password is not a string'),
+      const password = this.#password;
+      if (!password) {
+        throw new Error('KeyringService - password is not a string');
+      }
+      await this.verifyCachedUnlockPasswordForWrite();
+
+      const serializedKeyrings = await this.serializeKeyrings();
+      const hasEncryptedKeyringData =
+        this.hasEncryptedKeyrings(serializedKeyrings);
+      const unencryptedKeyringData =
+        this.getUnencryptedKeyringData(serializedKeyrings);
+      const publicAccountSnapshot =
+        await this.buildPublicAccountSnapshotFromRuntime();
+
+      const { vault, booted } = operation.state;
+      const encryptedString = await this.encryptKeyringState(
+        password,
+        serializedKeyrings,
+        vault || booted,
       );
-    }
 
-    const serializedKeyrings = await this.serializeKeyrings();
-    const hasEncryptedKeyringData =
-      this.hasEncryptedKeyrings(serializedKeyrings);
-    const unencryptedKeyringData =
-      this.getUnencryptedKeyringData(serializedKeyrings);
-    const publicAccountSnapshot =
-      await this.buildPublicAccountSnapshotFromRuntime();
-
-    const state = this.store.getState();
-    const encryptedString = await this.encryptKeyringState(
-      this.#password as string,
-      serializedKeyrings as unknown as Buffer,
-      state.vault || state.booted,
-    );
-
-    this.store.updateState({
-      vault: encryptedString,
-      unencryptedKeyringData,
-      publicAccountSnapshot,
-      hasEncryptedKeyringData,
+      this.publishWalletMutation(operation, {
+        ...this.store.getState(),
+        vault: encryptedString,
+        unencryptedKeyringData,
+        publicAccountSnapshot,
+        hasEncryptedKeyringData,
+      });
+      return true;
     });
-
-    return true;
   }
   async restoreUnencryptedKeyrings(): Promise<any[]> {
-    const unencryptedKeyringData = this.store.getState().unencryptedKeyringData;
-    if (!Array.isArray(unencryptedKeyringData)) {
-      return this.keyrings;
-    }
-
-    this.keyrings = this.keyrings.filter(keyring =>
+    const operation = this.captureWalletOperation();
+    const { unencryptedKeyringData } = operation.state;
+    const isCurrent = () => this.isCurrentWalletOperation(operation);
+    const targetKeyrings = this.keyrings.filter(keyring =>
       isSensitiveKeyringType(keyring.type),
     );
-    await Promise.all(
-      unencryptedKeyringData.map(serialized =>
-        this._restoreKeyring(serialized),
-      ),
-    );
-    await this._updateMemStoreKeyrings();
+    if (Array.isArray(unencryptedKeyringData)) {
+      await Promise.all(
+        unencryptedKeyringData.map(serialized =>
+          this._restoreKeyring(serialized, { targetKeyrings }),
+        ),
+      );
+      if (!isCurrent()) {
+        return this.keyrings;
+      }
+      this.keyrings = targetKeyrings;
+    }
+    await this._updateMemStoreKeyrings(isCurrent);
     return this.keyrings;
   }
   /* eslint-disable require-await */
@@ -3071,7 +3570,9 @@ export class KeyringService extends RNEventEmitter {
    *
    * Updates the in-memory keyrings, without persisting.
    */
-  private async _updateMemStoreKeyrings(): Promise<void> {
+  private async _updateMemStoreKeyrings(
+    isCurrent: () => boolean = () => true,
+  ): Promise<void> {
     const startedAt = nowMs();
     this.traceKeyringPerf('update_memstore_keyrings.start', {
       keyringCount: this.keyrings.length,
@@ -3083,6 +3584,9 @@ export class KeyringService extends RNEventEmitter {
       elapsedMs: nowMs() - startedAt,
       displayedKeyringCount: keyrings.length,
     });
+    if (!isCurrent()) {
+      return;
+    }
     const result = this.memStore.updateState({ keyrings });
     this.traceKeyringPerf('update_memstore_keyrings.end', {
       elapsedMs: nowMs() - startedAt,
@@ -3099,11 +3603,18 @@ export class KeyringService extends RNEventEmitter {
   }
 
   async generatePreMnemonic(): Promise<string> {
-    if (!this.#password) {
+    const password = this.#password;
+    if (!password) {
       throw walletLockedError('generate_pre_mnemonic');
     }
+    if (this.passwordRequiresVaultVerification) {
+      await this.verifyCachedUnlockPasswordForWrite();
+    }
     const mnemonic = this.generateMnemonic();
-    const preMnemonics = await this.encryptor.encrypt(this.#password, mnemonic);
+    const preMnemonics = await this.encryptor.encrypt(password, mnemonic);
+    if (this.#password !== password) {
+      throw walletLockedError('generate_pre_mnemonic_stale');
+    }
     this.memStore.updateState({ preMnemonics });
 
     return mnemonic;
@@ -3219,7 +3730,12 @@ export class KeyringService extends RNEventEmitter {
   }
 
   async resetBooted() {
-    this.store.updateState({ booted: undefined });
+    this.beginKeyringMutation();
+    const operation = this.captureWalletOperation();
+    this.publishWalletMutation(operation, {
+      ...operation.state,
+      booted: undefined,
+    });
   }
 
   async getUnencryptedKeyringTypes() {
@@ -3255,6 +3771,8 @@ export class KeyringService extends RNEventEmitter {
   }
 
   async syncExtensionData(vault: KeyringSerializedData[]) {
+    await this.prepareKeyringMutation();
+    const operation = this.captureWalletOperation();
     if (!this.#password || typeof this.#password !== 'string') {
       throw walletLockedError('sync_extension_data');
     }
@@ -3342,6 +3860,7 @@ export class KeyringService extends RNEventEmitter {
       ),
     );
 
+    this.assertWalletWriteCurrent(operation);
     await this.clearKeyrings();
 
     const mergeKeyringSerializedData = mergeVault(
@@ -3366,12 +3885,16 @@ export class KeyringService extends RNEventEmitter {
   }
 
   async encryptWithPassword(content: any) {
-    if (!this.#password) {
+    const password = this.#password;
+    if (!password) {
       throw new Error('password can not be null');
+    }
+    if (this.passwordRequiresVaultVerification) {
+      await this.verifyCachedUnlockPasswordForWrite();
     }
     const encrypted = await passwordEncrypt({
       data: content,
-      password: this.#password,
+      password,
     });
     return encrypted;
   }

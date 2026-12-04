@@ -1,4 +1,5 @@
 import { MMKV } from 'react-native-mmkv';
+import { Platform } from 'react-native';
 import { MMKV_FILE_NAMES } from './mmkvConstants';
 
 export const appMMKV = new MMKV({
@@ -16,6 +17,56 @@ export const keyringCheckpointMMKV = new MMKV({
   id: MMKV_FILE_NAMES.KEYRING_CHECKPOINT,
   encryptionKey: 'keyring',
 });
+
+const KDF_BACKUP_CONFIGURATION = {
+  id: MMKV_FILE_NAMES.KEYRING_KDF_BACKUP,
+  encryptionKey: 'keyring',
+};
+let keyringKdfBackupMMKV: MMKV | undefined;
+
+/** Historical storage is deliberately omitted from the devtools registry. */
+export function getKeyringKdfBackupMMKV() {
+  if (!keyringKdfBackupMMKV) {
+    keyringKdfBackupMMKV = new MMKV(KDF_BACKUP_CONFIGURATION);
+    if (Platform.OS === 'ios') {
+      const { MMKV_ROOT_PATH } =
+        require('../utils/appFS') as typeof import('../utils/appFS');
+      const { default: RNHelpers } =
+        require('../native/RNHelpers') as typeof import('../native/RNHelpers');
+      const path = `${MMKV_ROOT_PATH}/${KDF_BACKUP_CONFIGURATION.id}`;
+      void Promise.allSettled([
+        RNHelpers.iosExcludeFileFromBackup(path),
+        RNHelpers.iosExcludeFileFromBackup(`${path}.crc`),
+      ]);
+    }
+  }
+  return keyringKdfBackupMMKV;
+}
+
+export async function getExistingKeyringKdfBackupMMKV(): Promise<
+  Pick<MMKV, 'contains' | 'getAllKeys' | 'getString'> | undefined
+> {
+  if (keyringKdfBackupMMKV) return keyringKdfBackupMMKV;
+
+  const { default: RNFS } = await import('@rabby-wallet/react-native-fs');
+  const { MMKV_ROOT_PATH } = await import('../utils/appFS');
+  const path = `${MMKV_ROOT_PATH}/${KDF_BACKUP_CONFIGURATION.id}`;
+  const [fileExists, crcExists] = await Promise.all([
+    RNFS.exists(path),
+    RNFS.exists(`${path}.crc`),
+  ]);
+  if (!fileExists && !crcExists) return undefined;
+  if (!fileExists || !crcExists)
+    throw new Error('Incomplete KDF backup storage.');
+
+  return (
+    keyringKdfBackupMMKV ??
+    new MMKV({
+      ...KDF_BACKUP_CONFIGURATION,
+      readOnly: true,
+    })
+  );
+}
 
 export const keychainMMKV = new MMKV({
   id: MMKV_FILE_NAMES.KEYCHAIN,

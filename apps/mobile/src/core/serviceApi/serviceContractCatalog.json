@@ -64,6 +64,7 @@
     },
     "keyringService": {
       "DEV_GET_UNENCRYPTED_KEYRING_DATA": "query",
+      "assertPersistenceWritable": "command",
       "refreshMemStoreKeyrings": "command"
     },
     "perpsService": {

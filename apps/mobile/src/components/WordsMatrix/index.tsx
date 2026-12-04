@@ -11,21 +11,13 @@ interface Props {
 export const WordsMatrix: FC<Props> = ({ style, words = [] }) => {
   const colors = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const [checkedWords, setCheckedWords] = React.useState<string[]>(
-    words.slice(),
-  );
-
-  React.useEffect(() => {
-    setCheckedWords(words.slice());
-  }, [words]);
-
   return (
     <View style={[styles.grid, style]}>
-      {checkedWords.map((word, idx, list) => {
+      {words.map((word, idx, list) => {
         const number = idx + 1;
         return (
           <View
-            key={`word-item-${word}-${idx}`}
+            key={idx}
             style={[
               styles.gridItem,
               idx % 2 === 0 && styles.borderRight,

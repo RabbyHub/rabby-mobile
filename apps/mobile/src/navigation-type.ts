@@ -65,6 +65,7 @@ export type RootStackParamsList = {
     allowCancel?: boolean;
     unlockRequestId?: number;
   };
+  [RootNames.WalletRescue]: undefined;
   SetupWallet?:
     | { seedPhraseVaultId: string }
     | { privateKeyVaultId: string }

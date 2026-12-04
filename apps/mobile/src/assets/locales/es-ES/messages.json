@@ -214,6 +214,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "Rescate de la cartera",
+      "intro": "Verifica una copia local para ver las frases semilla y las claves privadas que contiene.",
+      "noBackup": "No hay ninguna copia de seguridad disponible.",
+      "currentBackup": "Copia de la cartera actual",
+      "historicalBackup": "Copia de una cartera anterior",
+      "stagedBackup": "Copia de cartera sin confirmar",
+      "password": "Contraseña usada al crear la copia",
+      "verifyPassword": "Verificar la contraseña de la copia",
+      "verifyDevice": "Verificar con tu dispositivo",
+      "verified": "Selecciona un elemento para verlo. Mantén estas credenciales en privado.",
+      "noCredentials": "Esta copia no contiene frases semilla ni claves privadas importadas.",
+      "seedPhrases": "Frases semilla",
+      "privateKeys": "Claves privadas",
+      "seedPhrase": "Frase semilla {{index}}",
+      "privateKey": "Clave privada {{index}}",
+      "clickToShow": "Haz clic para mostrar",
+      "cancelled": "Se ha cancelado la verificación del dispositivo.",
+      "unavailable": "La credencial del dispositivo no está disponible o la cartera está ocupada.",
+      "invalid": "No se ha podido verificar la copia.",
+      "wrongPassword": "La credencial no ha desbloqueado esta copia.",
+      "rateLimited": "Demasiados intentos. Vuelve a intentarlo más tarde."
+    },
     "getStart": {
       "goToHome": "Ir al inicio",
       "alreadyHaveAddress": "Ya tengo una cartera",

@@ -44,6 +44,7 @@ type KeyringServiceWithVaultDebug = KeyringService & {
 
 type KeyringSubmitPasswordOptions = {
   trustedPassword?: boolean;
+  passwordFromSystemAuth?: boolean;
   trustedVaultKeyString?: string;
   onTrustedVaultKeyString?: (vaultKeyString: string) => void | Promise<void>;
   deferMemStoreKeyringsUpdate?: boolean;
@@ -64,6 +65,10 @@ export const keyringServiceApi = createDeferredServiceApi<
   'keyringService',
   KeyringServiceApiContract
 >('keyringService');
+
+export function isKeyringPersistenceError(error: unknown) {
+  return error instanceof Error && error.name === 'KeyringPersistenceError';
+}
 
 type KeyringMemStoreState = ReturnType<KeyringService['memStore']['getState']>;
 type KeyringMemStoreListener = (state: KeyringMemStoreState) => void;

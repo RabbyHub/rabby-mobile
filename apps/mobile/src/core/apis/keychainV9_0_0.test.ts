@@ -126,7 +126,11 @@ describe('core/apis/keychainV9_0_0', () => {
     }));
     const mockUpdateUnlockTime = jest.fn();
     const mockCaptureException = jest.fn();
-    const mockSimplePrompt = jest.fn(async () => ({ success: true }));
+    const mockSimplePrompt = jest.fn(
+      async (): Promise<{ success: boolean; error?: string }> => ({
+        success: true,
+      }),
+    );
     const mockPrepareSimplePrompt = jest.fn(async () => true);
     const mockGetSupportedBiometryType = jest.fn(async () => 'Fingerprint');
     const mockIsPasscodeAuthAvailable = jest.fn(async () => true);
@@ -274,6 +278,7 @@ describe('core/apis/keychainV9_0_0', () => {
       mockDecrypt,
       mockGetGenericPassword,
       mockSetGenericPassword,
+      mockResetGenericPassword,
       mockCanImplyAuthentication,
       mockGetGenericPasswordEntryStateForOptions,
       mockDebugGetGenericPasswordStateForOptions,
@@ -288,6 +293,60 @@ describe('core/apis/keychainV9_0_0', () => {
       mockGetAndroidBiometricPromptOptimization,
     };
   };
+
+  it('reads a historical credential after a fresh system prompt without upgrading it', async () => {
+    const {
+      module,
+      mockGetGenericPassword,
+      mockSetGenericPassword,
+      mockResetGenericPassword,
+      mockSimplePrompt,
+      mockDecrypt,
+      mockUpdateUnlockTime,
+      mockSafeVerifyPasswordAndUpdateUnlockTime,
+    } = await setup({ storage: 'KeystoreRSAECB', authType: 0 });
+
+    mockDecrypt
+      .mockRejectedValueOnce(new Error('Older rabbit code'))
+      .mockResolvedValueOnce({ password: 'historical-password' });
+
+    await expect(module.authenticateForWalletRescue(true)).resolves.toEqual({
+      status: 'authenticated',
+      password: 'historical-password',
+    });
+    expect(mockSimplePrompt).toHaveBeenCalledTimes(1);
+    expect(mockGetGenericPassword).toHaveBeenCalledTimes(1);
+    expect(mockGetGenericPassword).toHaveBeenCalledWith(
+      expect.objectContaining({
+        service: 'com.debank',
+        rules: 'none',
+        androidReadOnlyCredentials: true,
+        androidAllowKeyStoreRecovery: false,
+        androidAllowAuthenticatedSessionReuse: false,
+      }),
+    );
+    expect(mockSetGenericPassword).not.toHaveBeenCalled();
+    expect(mockResetGenericPassword).not.toHaveBeenCalled();
+    expect(mockUpdateUnlockTime).not.toHaveBeenCalled();
+    expect(mockSafeVerifyPasswordAndUpdateUnlockTime).not.toHaveBeenCalled();
+  });
+
+  it('returns cancellation before reading credentials and can authenticate a built-in backup without reading Keychain', async () => {
+    const { module, mockGetGenericPassword, mockSimplePrompt } = await setup();
+    mockSimplePrompt.mockResolvedValueOnce({
+      success: false,
+      error: 'User cancellation',
+    });
+
+    await expect(module.authenticateForWalletRescue(true)).resolves.toEqual({
+      status: 'cancelled',
+    });
+    await expect(module.authenticateForWalletRescue(false)).resolves.toEqual({
+      status: 'authenticated',
+    });
+    expect(mockSimplePrompt).toHaveBeenCalledTimes(2);
+    expect(mockGetGenericPassword).not.toHaveBeenCalled();
+  });
 
   it('falls back to the default rabbit code and silently rewrites stored credentials', async () => {
     const currentRabbitCode = 'CURRENT_RABBIT_CODE';

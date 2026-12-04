@@ -80,6 +80,11 @@ jest.mock('@/core/apis/mnemonic', () => ({
 }));
 jest.mock('@/core/apis', () => ({ apiPrivateKey: {}, apiMnemonic: {} }));
 jest.mock('@/core/apis/keyring', () => ({ requestKeyring: jest.fn() }));
+jest.mock('@/core/serviceApi/keyring', () => ({
+  isKeyringPersistenceError: jest.fn(),
+  keyringServiceApi: { assertPersistenceWritable: jest.fn() },
+}));
+jest.mock('@/components2024/Toast', () => ({ toast: { show: jest.fn() } }));
 jest.mock('@rabby-wallet/keyring-utils', () => ({
   KEYRING_CLASS: {},
   KEYRING_TYPE: {},
