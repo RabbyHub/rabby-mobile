@@ -1,3 +1,5 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, {
@@ -37,6 +39,7 @@ import {
   API_ETH_MOCK_ADDRESS,
   HF_RISK_CHECKBOX_THRESHOLD,
   MAX_CLICK_WITHDRAW_HF_THRESHOLD,
+  LENDING_TX_GA,
 } from '../../utils/constant';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 import { CheckBoxRect } from '@/components2024/CheckBox';
@@ -44,10 +47,7 @@ import { useMiniSigner } from '@/hooks/useSigner';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { useRefreshHistoryId } from '../../hooks';
 import wrapperToken from '../../config/wrapperToken';
 import { calculateMaxWithdrawAmount } from '../../utils/calculateMaxWithdrawAmount';
@@ -57,7 +57,7 @@ import { Button } from '@/components2024/Button';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { ReserveDataHumanized } from '@aave/contract-helpers';
 import { isZeroAmount } from '../../utils/number';
 import { Text } from '@/components/Typography';
@@ -453,7 +453,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
             results = await openDirect({
               txs: activeTxs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType:
                   CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
               },
@@ -469,24 +469,30 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
             return;
           }
         } else {
-          for (const tx of activeTxs) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType:
-                      CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: activeTxs,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType:
+                        CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
 
         const txId = last(results);
@@ -564,6 +570,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: activeTxs,
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }

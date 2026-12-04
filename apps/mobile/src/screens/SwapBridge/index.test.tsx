@@ -21,6 +21,21 @@ jest.mock('@react-navigation/native', () => {
     useRoute: () => ReactModule.useContext(Context).route,
     useNavigation: () => ReactModule.useContext(Context).navigation,
     useIsFocused: () => ReactModule.useContext(Context).focused,
+    // The header now decides whether it is the top-most route from navigator
+    // state instead of the focus event (QA 1483). In this harness the focused
+    // route is the top-most one, which keeps both existing expectations:
+    // only the focused route hosts the shared account/history cluster.
+    useNavigationState: (selector: Function) => {
+      const context = ReactModule.useContext(Context);
+      return selector(
+        context.focused
+          ? {
+              index: 1,
+              routes: [{ key: 'background-route' }, { key: context.route.key }],
+            }
+          : { index: 0, routes: [{ key: 'background-route' }] },
+      );
+    },
   };
 });
 jest.mock('react-native-safe-area-context', () => ({

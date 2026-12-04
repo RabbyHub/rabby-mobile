@@ -1,6 +1,7 @@
 import IconEmptyWatchlist from '@/assets2024/images/watchlist/empty-watchlist.png';
 import IconEmptyWatchlistDark from '@/assets2024/images/watchlist/empty-watchlist-dark.png';
 import { useTheme2024 } from '@/hooks/theme';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import { View, ViewProps, Image } from 'react-native';
@@ -10,8 +11,10 @@ import { Text } from '@/components/Typography';
 export const EmptyWatchlist = ({ style }: { style?: ViewProps['style'] }) => {
   const { styles, isLight } = useTheme2024({ getStyle });
   const { t } = useTranslation();
+  // Match the page container's top inset so the list centers this group on the full page.
+  const { safeOffHeader } = useSafeSizes();
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, { marginTop: -safeOffHeader }, style]}>
       <View style={styles.empty}>
         <Image
           source={isLight ? IconEmptyWatchlist : IconEmptyWatchlistDark}
@@ -29,7 +32,7 @@ export const EmptyWatchlist = ({ style }: { style?: ViewProps['style'] }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
   img: {
     width: 163,
     height: 126,
@@ -39,7 +42,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 17,
   },
   empty: {
     flexDirection: 'column',
@@ -53,6 +55,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
+    textAlign: 'center',
   },
   line: {
     width: 40,
@@ -64,6 +67,5 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingBottom: 27,
   },
 }));

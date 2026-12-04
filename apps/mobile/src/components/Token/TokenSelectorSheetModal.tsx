@@ -123,6 +123,7 @@ import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import {
   getTokenSelectorActivityState,
+  isTokenSelectorSheetClosingCommand,
   isTokenSelectorSheetOpeningCommand,
 } from './tokenSelectorActivity';
 
@@ -464,16 +465,26 @@ const TokenSelectorSheetModalContent = ({
     sheetModalRef: tokenSelectorModalRef,
     toggleShowSheetModal: toggleNativeSheetModal,
   } = useSheetModal();
+  const inputRef = useRef<TextInput | null>(null);
+  // The closed sheet stays mounted, so its search input would otherwise keep
+  // first responder and leave the keyboard over the host Screen. `blur()` is a
+  // no-op unless this input is the focused one.
+  const blurSearchInput = useCallback(() => {
+    inputRef.current?.blur();
+  }, []);
   const toggleShowSheetModal = useCallback(
     (command: SheetModalShowType) => {
       if (isTokenSelectorSheetOpeningCommand(command)) {
         onActivityVisibleChange(true);
+      } else if (isTokenSelectorSheetClosingCommand(command)) {
+        // Blur before the native close so the keyboard leaves with the sheet.
+        blurSearchInput();
       }
       // A close command only starts the native animation. The native
       // onChange/onDismiss callbacks confirm when the sheet is actually gone.
       return toggleNativeSheetModal(command);
     },
-    [onActivityVisibleChange, toggleNativeSheetModal],
+    [blurSearchInput, onActivityVisibleChange, toggleNativeSheetModal],
   );
   const isSheetMountedRef = useRef(false);
   const listRef = useRef<BottomSheetFlatListMethods>(null);
@@ -533,7 +544,6 @@ const TokenSelectorSheetModalContent = ({
   const isBridgeTo = type === 'bridgeTo';
   const isSwapTo = type === 'swapTo';
   const isSend = type === 'send';
-  const inputRef = useRef<TextInput | null>(null);
   const [query, setQuery] = useState('');
 
   const clearSearchInput = useCallback(() => {
@@ -1365,6 +1375,8 @@ const TokenSelectorSheetModalContent = ({
       }}
       onChange={idx => {
         if (idx < 0) {
+          // Backstop for closes that bypass toggleShowSheetModal.
+          blurSearchInput();
           onActivityVisibleChange(false);
           onCancel();
           onClosed?.();

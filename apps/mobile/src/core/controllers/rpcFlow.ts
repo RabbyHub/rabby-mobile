@@ -20,7 +20,7 @@ import providerController from './provider';
 // import eventBus from '@/eventBus';
 import { ProviderRequest } from './type';
 import * as Sentry from '@sentry/react-native';
-import { addHexPrefix, stripHexPrefix } from 'ethereumjs-util';
+import { addHexPrefix, isHexString, stripHexPrefix } from 'ethereumjs-util';
 import { eventBus, EVENTS } from '@/utils/events';
 import { CHAINS_ENUM, getTestnetChainList } from '@/constant/chains';
 import { isNonPublicProductionEnv } from '@/constant';
@@ -46,9 +46,64 @@ import {
   normalizeProviderRequestChainId,
 } from './requestContext';
 import { createSigningOperationId } from '../utils/signingOperation';
+import { INTERNAL_REQUEST_ORIGIN } from '@/constant/internalRequest';
+import { normalizeTxParams } from '@/utils/transactionParams';
+import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 
 export const resemblesETHAddress = (str: string): boolean => {
   return str.length === 42;
+};
+
+const normalizeDappSignTx = (params: unknown): Tx => {
+  const tx = Array.isArray(params) ? params[0] : undefined;
+  if (typeof tx?.from !== 'string') {
+    throw ethErrors.rpc.invalidParams('Invalid transaction parameters');
+  }
+
+  const { value, data, authorizationList, type } = tx;
+  if (value != null && typeof value !== 'string' && typeof value !== 'number') {
+    throw ethErrors.rpc.invalidParams('Invalid transaction value');
+  }
+
+  let requestTx = tx;
+  if (data === null || authorizationList === null) {
+    const is7702Type =
+      (typeof type === 'string' || typeof type === 'number') &&
+      Number(type) === 4;
+    const hasAuthorizations =
+      Array.isArray(authorizationList) && authorizationList.length > 0;
+    if (is7702Type || hasAuthorizations) {
+      throw ethErrors.rpc.invalidParams('Invalid transaction parameters');
+    }
+
+    requestTx = { ...tx };
+    if (data === null) {
+      requestTx.data = '0x';
+    }
+    if (authorizationList === null) {
+      delete requestTx.authorizationList;
+    }
+  }
+
+  let normalizedTx: Tx;
+  try {
+    normalizedTx = normalizeTxParams({ ...requestTx }, true);
+  } catch {
+    throw ethErrors.rpc.invalidParams('Invalid transaction parameters');
+  }
+
+  if (!('value' in requestTx)) {
+    return requestTx;
+  }
+
+  const normalizedValue = normalizedTx.value;
+  if (typeof normalizedValue !== 'string' || !isHexString(normalizedValue)) {
+    throw ethErrors.rpc.invalidParams('Invalid transaction value');
+  }
+  return {
+    ...requestTx,
+    value: normalizedValue === '0x' ? '0x0' : normalizedValue.toLowerCase(),
+  };
 };
 
 const isSignApproval = (type: string) => {
@@ -84,9 +139,8 @@ const flowContext = flow
   })
   .use(async (ctx, next) => {
     // check method
-    const {
-      data: { method },
-    } = ctx.request;
+    const { data, session } = ctx.request;
+    const { method } = data;
     ctx.mapMethod = underline2Camelcase(method);
 
     // // leave here for debug
@@ -109,6 +163,21 @@ const flowContext = flow
         message: `method [${method}] doesn't has corresponding handler`,
         data: ctx.request.data,
       });
+    }
+
+    if (
+      ctx.mapMethod === 'ethSendTransaction' &&
+      ctx.request.requestContext?.source !== 'internal' &&
+      session.origin !== INTERNAL_REQUEST_ORIGIN
+    ) {
+      const normalizedTx = normalizeDappSignTx(data.params);
+      const [tx, ...otherParams] = data.params;
+      if (normalizedTx !== tx) {
+        ctx.request.data = {
+          ...data,
+          params: [normalizedTx, ...otherParams],
+        };
+      }
     }
 
     return next();

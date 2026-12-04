@@ -1,6 +1,13 @@
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, TextInput as NativeTextInput } from 'react-native';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
+import {
+  BOTTOM_BUTTON_TOP_OFFSET,
+  BOTTOM_BUTTON_SINGLE_HEIGHT,
+  getBottomButtonBottomOffset,
+} from '@/constant/layout';
 import { ThemeColors2024 } from '@/constant/theme';
 import { PERPS_PRO_INPUT_COLOR_PROPS } from '../../PerpsPro/components/common/perpsProInputVisual';
 
@@ -36,11 +43,11 @@ jest.mock('@/components/customized/BottomSheet', () => {
   };
 });
 jest.mock('@gorhom/bottom-sheet', () => ({
+  BottomSheetScrollView: require('react-native').ScrollView,
   BottomSheetView: require('react-native').View,
   BottomSheetTextInput: require('react-native').TextInput,
 }));
 jest.mock('@rneui/themed', () => ({ Skeleton: () => null }));
-jest.mock('@debank/common', () => ({ CHAINS_ENUM: { ETH: 'ETH' } }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -69,6 +76,26 @@ jest.mock('@/utils/number', () => ({
   formatUsdValue: String,
 }));
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: false }));
+jest.mock('../hooks/usePerpsDeposit', () => ({
+  usePerpsDeposit: () => ({
+    signer: { supported: false, hasCurrentGasResult: false },
+  }),
+}));
+jest.mock('@/components2024/MiniSignV2/state/SignatureManager', () => ({
+  MINI_SIGN_ERROR: { USER_CANCELLED: 'User cancelled' },
+}));
+jest.mock('@/components2024/MiniSignV2/components/DepositGasRow', () => ({
+  DepositGasRow: ({
+    hasCurrentGasResult,
+  }: {
+    hasCurrentGasResult: boolean;
+  }) => {
+    const Text = require('react-native').Text;
+    return (
+      <Text>{hasCurrentGasResult ? 'Gas estimate' : 'Gas placeholder'}</Text>
+    );
+  },
+}));
 jest.mock('@/core/request', () => ({ openapi: {} }));
 jest.mock('@/constant/swap', () => ({ ETH_USDT_CONTRACT: '' }));
 jest.mock('@/core/apis', () => ({ apisPerps: {} }));
@@ -224,5 +251,29 @@ describe.each([
         });
       }
     },
+  );
+});
+
+it('shows the Gas placeholder before a deposit amount is available and unmounts it when hidden', () => {
+  const props = { account: testAccount, onClose: jest.fn() };
+  const view = render(<PerpsDepositPopup {...props} visible />);
+  expect(screen.getByText('Gas placeholder')).toBeTruthy();
+
+  view.rerender(<PerpsDepositPopup {...props} visible={false} />);
+  expect(screen.queryByText('Gas placeholder')).toBeNull();
+});
+
+it('sizes the deposit sheet to its scroll content including room for the pinned button', () => {
+  render(
+    <PerpsDepositPopup account={testAccount} onClose={jest.fn()} visible />,
+  );
+  const sheet = screen.UNSAFE_getByType(AppBottomSheetModal);
+  expect(sheet.props.enableDynamicSizing).toBe(true);
+  expect(sheet.props.snapPoints).toBeUndefined();
+  const scroll = screen.UNSAFE_getByType(BottomSheetScrollView);
+  expect(scroll.props.contentContainerStyle.paddingBottom).toBe(
+    BOTTOM_BUTTON_TOP_OFFSET +
+      BOTTOM_BUTTON_SINGLE_HEIGHT +
+      getBottomButtonBottomOffset(0),
   );
 });

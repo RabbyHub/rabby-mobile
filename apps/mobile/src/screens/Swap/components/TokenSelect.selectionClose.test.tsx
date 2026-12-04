@@ -178,6 +178,7 @@ jest.mock('@/components/Typography', () => {
     Text,
     TextInput: ReactMock.forwardRef((props: any, ref: any) => {
       ReactMock.useImperativeHandle(ref, () => ({
+        blur: mockEmpty,
         focus: mockFocus,
         setNativeProps: mockEmpty,
       }));

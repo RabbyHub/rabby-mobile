@@ -6,6 +6,7 @@ import { FlatList, RefreshControl, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { getMainnetChainList } from '@/constant/chains';
 import { DEFAULT_CHAIN_LIST } from '@/constant/default-chain-data';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
 import { useTheme2024 } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
@@ -380,6 +381,7 @@ const MyAssetHome: React.FC = () => {
         key={marketKey}
         data={loading ? [] : myAssetList}
         showsVerticalScrollIndicator={false}
+        scrollsToTop={SCROLL_TO_TOP_POLICY['lending.home'].statusBar}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.listContentContainer}
         renderItem={renderItem}

@@ -10,7 +10,6 @@ const PERSIST_KEY = '@devServerSettings';
 export enum DevServerScene {
   LOCAL_WEBVIEW = 'localWebView',
   REACTOTRON = 'reactotron',
-  FE_PUSH_SERVICE = 'fePushService',
 }
 
 /** @deprecated Use DevServerScene instead */
@@ -25,7 +24,6 @@ type DevServerHostState = {
 type DevServerHostsMap = {
   [DevServerScene.LOCAL_WEBVIEW]: DevServerHostState;
   [DevServerScene.REACTOTRON]: DevServerHostState;
-  [DevServerScene.FE_PUSH_SERVICE]: DevServerHostState;
 };
 
 type DevServerSettingsState = {
@@ -50,7 +48,6 @@ const devServerSettingsStore = zustandByMMKV<DevServerSettingsState>(
     devServerHosts: {
       [DevServerScene.LOCAL_WEBVIEW]: { ...DEFAULT_HOST_STATE },
       [DevServerScene.REACTOTRON]: { ...DEFAULT_HOST_STATE },
-      [DevServerScene.FE_PUSH_SERVICE]: { ...DEFAULT_HOST_STATE },
     },
   },
 );
@@ -215,20 +212,6 @@ export function useDevServerHostForReactotron() {
     devServerHost: hostState.devServerHost,
     setDevServerHost: (host: string) =>
       setDevServerHost(DevServerScene.REACTOTRON, host),
-  };
-}
-
-/** Hook for FE Push Service scene */
-export function useDevServerHostForFePushService() {
-  const hostState = devServerSettingsStore(
-    s => s.devServerHosts[DevServerScene.FE_PUSH_SERVICE],
-  );
-
-  return {
-    devServerHost: hostState.devServerHost,
-    devServerHostAvailable: hostState.devServerHostAvailable,
-    setDevServerHost: (host: string) =>
-      setDevServerHost(DevServerScene.FE_PUSH_SERVICE, host),
   };
 }
 

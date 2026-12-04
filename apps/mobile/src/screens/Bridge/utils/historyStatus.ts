@@ -39,14 +39,14 @@ export type BridgeHistoryScene =
   | 'refundOther'
   | 'failedNoRefund';
 
-export type BridgeHistoryDetailHeader =
+type BridgeHistoryDetailHeader =
   | 'processing'
   | 'pending'
   | 'succeeded'
   | 'refund'
   | 'failed';
 
-export type BridgeHistoryDetailAction =
+type BridgeHistoryDetailAction =
   | { kind: 'none' }
   | { kind: 'countdown'; time: string }
   | { kind: 'stillBridging' }

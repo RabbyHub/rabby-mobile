@@ -54,7 +54,7 @@ import { useSafeSizes } from '@/hooks/useAppLayout';
 import { SWAP_SUPPORT_CHAINS } from '@/constant/swap';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { RootNames } from '@/constant/layout';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { ensureAbstractPortfolioToken } from '@/screens/Home/utils/token';
 import { TOKEN_DETAIL_HISTORY_SIZES } from './layout';
 import AutoLockView from '../AutoLockView';

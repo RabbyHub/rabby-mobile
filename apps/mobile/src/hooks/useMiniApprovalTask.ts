@@ -119,6 +119,9 @@ export const useMiniApprovalTask = ({ ga }: { ga?: Record<string, any> }) => {
 
       try {
         setStatus('active');
+        // The first tx sent again in this retry takes the retry nonce and the
+        // ones after it follow in order, so no two share a nonce.
+        let firstRetryIndex: number | null = null;
         for (let index = 0; index < list.length; index++) {
           let item = list[index];
 
@@ -128,6 +131,9 @@ export const useMiniApprovalTask = ({ ga }: { ga?: Record<string, any> }) => {
 
           if (isRetry) {
             item = retryTxs.current[index];
+            if (firstRetryIndex === null) {
+              firstRetryIndex = index;
+            }
           }
 
           let tx = item.tx;
@@ -138,7 +144,9 @@ export const useMiniApprovalTask = ({ ga }: { ga?: Record<string, any> }) => {
             switch (retryType) {
               case 'nonce': {
                 const recommendNonce = getRetryTxRecommendNonce();
-                tx.nonce = recommendNonce;
+                tx.nonce = `0x${new BigNumber(recommendNonce)
+                  .plus(index - (firstRetryIndex ?? index))
+                  .toString(16)}`;
                 break;
               }
               case 'gasPrice': {

@@ -1,20 +1,12 @@
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-} from 'react';
-import { SwapHeader } from './Header';
+import React, { forwardRef, useEffect, useImperativeHandle } from 'react';
 import { PendingTxItem } from './PendingTxItem';
-import { useLocalPendingSwap } from '../hooks';
+import { usePollSwapPendingNumber } from '../hooks';
 
 export type SwapPendingTransactionsControllerRef = {
   refreshLocal: () => void;
 };
 
 type SwapPendingTransactionsControllerProps = {
-  disableHeaderRight: boolean;
   enabled: boolean;
   isForMultipleAddress: boolean;
   showPendingTransaction: boolean;
@@ -26,32 +18,22 @@ export const SwapPendingTransactionsController = forwardRef<
   SwapPendingTransactionsControllerProps
 >(
   (
-    {
-      disableHeaderRight,
-      enabled,
-      isForMultipleAddress,
-      showPendingTransaction,
-      onProgressChange,
-    },
+    { enabled, isForMultipleAddress, showPendingTransaction, onProgressChange },
     ref,
   ) => {
-    const { setNavigationOptions } = useSafeSetNavigationOptions();
-    const { localPendingTxData, clearLocal, refreshLocal } =
-      useLocalPendingSwap(enabled);
-    useImperativeHandle(ref, () => ({ refreshLocal }), [refreshLocal]);
-    const headerRight = useCallback(
-      () => <SwapHeader isForMultipleAddress={isForMultipleAddress} />,
-      [isForMultipleAddress],
-    );
+    const {
+      localPendingTxData,
+      clearLocalPendingTxData,
+      runFetchLocalPendingTx,
+    } = usePollSwapPendingNumber(enabled);
 
-    useEffect(() => {
-      if (disableHeaderRight) {
-        return;
-      }
-      setNavigationOptions({
-        headerRight,
-      });
-    }, [disableHeaderRight, headerRight, setNavigationOptions]);
+    useImperativeHandle(
+      ref,
+      () => ({
+        refreshLocal: runFetchLocalPendingTx,
+      }),
+      [runFetchLocalPendingTx],
+    );
 
     const hasSwapProgress = !!localPendingTxData;
 
@@ -69,7 +51,7 @@ export const SwapPendingTransactionsController = forwardRef<
         type="swap"
         isForMultipleAddress={isForMultipleAddress}
         data={localPendingTxData}
-        clearLocalPendingTxData={clearLocal}
+        clearLocalPendingTxData={clearLocalPendingTxData}
       />
     );
   },

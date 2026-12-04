@@ -27,10 +27,13 @@ import {
   getAuthenticationType,
   getAuthenticationTypeLabel,
   isAuthenticatedByBiometrics,
+  isBiometricPromptNotShownError,
+  isBiometricsKeyInvalidatedError,
   isBrokenBiometricsEntryError,
   makeKeyChainError,
   parseKeychainError,
   summarizeKeychainDebugState,
+  usesAndroidAuthBoundKey,
   type DebugDecryptedKeychainPayload,
   type DebugGenericPasswordDecryptResult,
   type KeychainBusinessApi,
@@ -64,9 +67,12 @@ export {
   getAuthenticationType,
   getAuthenticationTypeLabel,
   isAuthenticatedByBiometrics,
+  isBiometricPromptNotShownError,
+  isBiometricsKeyInvalidatedError,
   isBrokenBiometricsEntryError,
   makeKeyChainError,
   parseKeychainError,
+  usesAndroidAuthBoundKey,
   type CurrentKeychainVersion,
   type DebugDecryptedKeychainPayload,
   type DebugGenericPasswordDecryptResult,
@@ -165,9 +171,12 @@ async function recordAndroidBiometricsFailureDiagnostic(options: {
   error: unknown;
   request?: KeychainBiometricsFailureDiagnostic['request'];
 }) {
+  // Biometrics-only is now the normal type for an Android user password, so a
+  // cancelled prompt is not worth a diagnostic snapshot.
   if (
     !isAndroid ||
-    getAuthenticationType() !== KEYCHAIN_AUTH_TYPES.BIOMETRICS
+    getAuthenticationType() !== KEYCHAIN_AUTH_TYPES.BIOMETRICS ||
+    parseKeychainError(options.error).isCancelledByUser
   ) {
     return null;
   }
@@ -338,6 +347,18 @@ export async function repairBiometricsAfterPasswordUnlock(
       repaired: false,
       skipped: true,
       reason: 'not-biometrics-auth',
+    } as const;
+  }
+
+  // A biometrics-only entry is the expected one for an Android user password;
+  // rewriting it here would move it out from behind its auth-bound key.
+  if (
+    getDefaultBiometricsAuthenticationType() === KEYCHAIN_AUTH_TYPES.BIOMETRICS
+  ) {
+    return {
+      repaired: false,
+      skipped: true,
+      reason: 'auth-bound-entry',
     } as const;
   }
 

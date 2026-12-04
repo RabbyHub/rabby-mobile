@@ -1,3 +1,4 @@
+import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import React, {
   useCallback,
   useEffect,
@@ -21,10 +22,6 @@ import { useTranslation } from 'react-i18next';
 import { TwpStepApproveModal } from '@/screens/Swap/components/TwoStepApproveModal';
 import BigNumber from 'bignumber.js';
 import { QuoteList } from './BridgeQuotes';
-import {
-  type BridgeQuoteListStore,
-  useBridgeQuoteList,
-} from '../state/bridgeQuoteListStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openapi } from '@/core/request';
 import pRetry, { AbortError } from 'p-retry';
@@ -33,8 +30,12 @@ import { toast } from '@/components2024/Toast';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import { useRoute } from '@react-navigation/native';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
-import BridgeToken from './BridgeToken';
-import { BridgeAmountCard } from './BridgeAmountCard';
+import {
+  KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
+import BridgeToken, { BRIDGE_AMOUNT_ACCESSORY_ID } from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
@@ -47,7 +48,7 @@ import {
   type TokenItemMaybeWithOwner,
   useSwitchSceneAccountOnSelectedTokenWithOwner,
 } from '@/databases/hooks/token';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { useExternalSwapBridgeDapps } from '@/components/ExternalSwapBridgeDappPopup/hook';
 import {
@@ -79,7 +80,6 @@ import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
 import { FormValuesOnSubmit, createAmountComparer } from '@/utils/form';
-import { tokenAmountBn } from '@/screens/Swap/utils';
 import { buildTx as buildBridgeTx } from '@rabby-wallet/rabby-bridge';
 import {
   reportBridgeSdkError,
@@ -87,26 +87,23 @@ import {
   shouldStopBridgeBuildRetry,
 } from '@/core/bridgeSdkReport';
 import { getBridgeToTokenRawAmount } from '../utils/bridgeQuote';
-import { BridgeQuoteTransitionContext } from '../state/quoteTransitionControl';
 import { useMiniSignerEffectPause } from '@/hooks/useMiniSignerEffectPause';
 import {
   hasQuotePollingPauseReason,
   type QuotePollingPauseReasonState,
   updateQuotePollingPauseReason,
 } from '@/utils/quotePolling';
+import { BridgeActivationDataProbe } from '@/screens/SwapBridge/diagnostics/activation';
 import {
-  ensureFeatureActivation,
-  markFeatureActivation,
-} from '@/core/utils/featureActivationDiagnostics';
-import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
+  useBridgeRegressionAmount,
+  useBridgeRegressionContext,
+  useBridgeRegressionQuote,
+} from '@/screens/SwapBridge/diagnostics/useBridgeFundedRegression';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
-  RootNames,
 } from '@/constant/layout';
-import type { GetNestedScreenRouteProp } from '@/navigation-type';
-import { BridgeScreenHeaderOptions } from './BridgeHeader';
 
 /** Bridge form snapshot for validation during auth */
 export interface BridgeFormSnapshot {
@@ -114,90 +111,19 @@ export interface BridgeFormSnapshot {
   amountMode?: FormAmountMode;
 }
 
-function BridgeActivationDataProbe({
-  currentAddress,
-  fromChainReady,
-  fromTokenChain,
-  fromTokenId,
-  toChainReady,
-  toTokenChain,
-  toTokenId,
-}: {
-  currentAddress?: string;
-  fromChainReady: boolean;
-  fromTokenChain?: string;
-  fromTokenId?: string;
-  toChainReady: boolean;
-  toTokenChain?: string;
-  toTokenId?: string;
-}) {
-  useEffect(() => {
-    if (
-      !currentAddress ||
-      !fromChainReady ||
-      !fromTokenId ||
-      !toChainReady ||
-      !toTokenId
-    ) {
-      return;
-    }
-
-    const cycleId = ensureFeatureActivation('bridge', 'bridge_data_probe');
-    markFeatureActivation('bridge', 'data-ready', {
-      cycleId,
-      reason: 'bridge_token_pair_ready',
-      detail: `${fromTokenChain}:${fromTokenId}->${toTokenChain}:${toTokenId}`,
-    });
-  }, [
-    currentAddress,
-    fromChainReady,
-    fromTokenChain,
-    fromTokenId,
-    toChainReady,
-    toTokenChain,
-    toTokenId,
-  ]);
-
-  return null;
-}
-
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
 const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
 const BUILD_BRIDGE_TXS_DEBOUNCE_MS = 500;
-const DEFAULT_REGRESSION_TARGET_USD = '0.1';
-const DEFAULT_REGRESSION_MAX_TOTAL_USD = '1';
-
-function readRegressionUsdParam(value: string | undefined, fallback: string) {
-  const parsed = new BigNumber(value || fallback);
-  if (!parsed.isFinite() || !parsed.gt(0)) {
-    return new BigNumber(fallback);
-  }
-  return parsed;
-}
-
-function isSameAmountValue(left: string | number, right: BigNumber) {
-  return new BigNumber(left || 0).eq(right);
-}
-
-function normalizeRegressionTokenId(tokenId?: string | null) {
-  return (tokenId || '').toLowerCase();
-}
-
-function isSameRegressionTokenId(left?: string | null, right?: string | null) {
-  return (
-    !!left &&
-    !!right &&
-    normalizeRegressionTokenId(left) === normalizeRegressionTokenId(right)
-  );
-}
-
+// Keep `contentContainerStyle` as a plain object so Android `KeyboardAwareHOC`
+// can read `contentContainerStyle.paddingBottom` directly instead of resetting it to 0.
+const SCROLL_CONTENT_TOP_PADDING = 16;
+const SCROLL_CONTENT_BOTTOM_GAP = 24;
 const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   screen: {
     backgroundColor: colors2024['neutral-bg-1'],
   },
   container: {
     flex: 1,
-    paddingTop: 16,
   },
   noRecoomedTokenText: {
     fontSize: 14,
@@ -319,31 +245,13 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   },
 }));
 
-type BridgeQuoteListOverlayProps = Omit<
-  React.ComponentProps<typeof QuoteList>,
-  'list'
-> & { active: boolean; store: BridgeQuoteListStore };
-
-const BridgeQuoteListOverlay = React.memo(function BridgeQuoteListOverlay({
-  active,
-  store,
-  ...props
-}: BridgeQuoteListOverlayProps) {
-  const list = useBridgeQuoteList(active, store);
-  return <QuoteList {...props} list={list} />;
-});
-
 export const BridgeContent = ({
   isForMultipleAddress = false,
-  disableHeaderRight = false,
-  disableAccountSwitcherModal = false,
   diagnosticActive = false,
   sceneActive = true,
   tabSelected = true,
 }: {
   isForMultipleAddress?: boolean;
-  disableHeaderRight?: boolean;
-  disableAccountSwitcherModal?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
@@ -378,22 +286,7 @@ export const BridgeContent = ({
     }
     setQuoteVisible(false);
   }, [setQuoteVisible, tabSelected]);
-  const regressionScenario = useRegressionScenario<'SwapBridge'>();
-  const regressionScenarioActive = regressionScenario.active;
-  const regressionScenarioId = regressionScenario.active
-    ? regressionScenario.scenario
-    : null;
-  const regressionScenarioTab = regressionScenario.active
-    ? regressionScenario.params.tab
-    : null;
-  const bridgeFundedAmountAppliedRunIdRef = useRef('');
-  const route =
-    useRoute<
-      GetNestedScreenRouteProp<
-        'TransactionNavigatorParamList',
-        typeof RootNames.SwapBridge | typeof RootNames.MultiSwapBridge
-      >
-    >();
+  const regressionContext = useBridgeRegressionContext();
 
   const {
     fromChain,
@@ -414,16 +307,13 @@ export const BridgeContent = ({
 
     openQuotesList,
     quoteLoading: originQuoteLoading,
-    quoteRefreshing,
     allQuotesLoaded,
     quoteRequestId,
-    quoteListStore,
+    quoteList,
     setQuotesList,
 
     bestQuoteId,
     selectedBridgeQuote,
-    selectedBridgeQuoteCanSubmit,
-    isDisplayedQuoteCurrent,
 
     setSelectedBridgeQuote,
 
@@ -446,175 +336,18 @@ export const BridgeContent = ({
 
     gasList,
     passGasPrice,
-    handleMax,
-    clickMaxBtnCount,
-    isMaxRef,
     payTokenIsNativeToken,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
-    isMaxAmount,
-    resolveSliderAmount,
+    amountSlider,
+    dragging,
+    isQuoteBlockedBySlider,
   } = useBridge(isForMultipleAddress, { active: sceneActive, tabSelected });
 
-  // Quote batches publish through the store; length is read at render time.
-  const quoteListLength = quoteListStore.getState().list.length;
-  const selectedBridgeQuoteRef = useRef(selectedBridgeQuote);
-  selectedBridgeQuoteRef.current = selectedBridgeQuote;
-
-  // Single trigger for the quote transition animations: when the displayed best
-  // quote switches source, bump a shared token once. Every affected value reacts
-  // to it on the UI thread, so they start on the same frame.
-  const quoteTransition = React.useContext(BridgeQuoteTransitionContext);
-  const sourceKey = selectedBridgeQuote
-    ? `${selectedBridgeQuote.aggregator.id}:${selectedBridgeQuote.bridge_id}`
-    : '';
-  const prevSourceKeyRef = useRef(sourceKey);
-  useEffect(() => {
-    const prev = prevSourceKeyRef.current;
-    prevSourceKeyRef.current = sourceKey;
-    if (!prev || !sourceKey || prev === sourceKey || originQuoteLoading) {
-      return;
-    }
-    quoteTransition?.set(value => value + 1);
-  }, [quoteTransition, sourceKey, originQuoteLoading]);
-
-  const isRegressionBridgePairMatched = useMemo(() => {
-    const params = route.params;
-    if (
-      !regressionScenarioActive ||
-      regressionScenarioId !== 'swap-bridge' ||
-      regressionScenarioTab !== 'bridge' ||
-      !params?.chainEnum ||
-      !params.tokenId ||
-      !params.toChainEnum ||
-      !params.toTokenId ||
-      !fromToken ||
-      !toToken
-    ) {
-      return false;
-    }
-
-    const expectedFromChain = findChainByEnum(params.chainEnum)?.serverId;
-    const expectedToChain = findChainByEnum(params.toChainEnum)?.serverId;
-
-    return (
-      !!expectedFromChain &&
-      !!expectedToChain &&
-      fromToken.chain === expectedFromChain &&
-      toToken.chain === expectedToChain &&
-      isSameRegressionTokenId(fromToken.id, params.tokenId) &&
-      isSameRegressionTokenId(toToken.id, params.toTokenId)
-    );
-  }, [
-    fromToken,
-    regressionScenarioActive,
-    regressionScenarioId,
-    regressionScenarioTab,
-    route.params,
-    toToken,
-  ]);
-
-  useEffect(() => {
-    if (
-      !sceneActive ||
-      !regressionScenario.active ||
-      regressionScenario.scenario !== 'swap-bridge' ||
-      regressionScenario.params.tab !== 'bridge' ||
-      !isRegressionBridgePairMatched ||
-      !fromToken ||
-      !toToken
-    ) {
-      return;
-    }
-
-    const price = new BigNumber(fromToken.price || 0);
-    if (!price.gt(0)) {
-      return;
-    }
-
-    const targetUsd = readRegressionUsdParam(
-      regressionScenario.params.targetUsd,
-      DEFAULT_REGRESSION_TARGET_USD,
-    );
-    const maxTotalUsd = readRegressionUsdParam(
-      regressionScenario.params.maxTotalUsd,
-      DEFAULT_REGRESSION_MAX_TOTAL_USD,
-    );
-    const amountValue = targetUsd
-      .div(price)
-      .decimalPlaces(Math.min(fromToken.decimals || 6, 6), BigNumber.ROUND_UP);
-    const actualUsd = amountValue.times(price);
-    const balance = tokenAmountBn(fromToken);
-
-    if (
-      !amountValue.gt(0) ||
-      actualUsd.gt(maxTotalUsd) ||
-      !balance.gt(amountValue)
-    ) {
-      if (regressionScenario.claimOnce('bridge-funded-amount-invalid')) {
-        regressionScenario.report('assertion', {
-          assertion: 'bridge-funded-amount-valid',
-          passed: false,
-          fromChain: fromToken.chain,
-          fromToken: fromToken.symbol,
-          toChain: toToken.chain,
-          toToken: toToken.symbol,
-          targetUsd: targetUsd.toString(10),
-          actualUsd: actualUsd.toString(10),
-          balance: balance.toString(10),
-        });
-      }
-      return;
-    }
-
-    if (!isSameAmountValue(amount, amountValue)) {
-      const hasApplied =
-        bridgeFundedAmountAppliedRunIdRef.current === regressionScenario.runId;
-      const assertion = hasApplied
-        ? 'bridge-funded-amount-reapplied'
-        : 'bridge-funded-amount-applied';
-      handleAmountChange(amountValue.toString(10));
-      if (!hasApplied || regressionScenario.claimOnce(assertion)) {
-        regressionScenario.report('assertion', {
-          assertion,
-          passed: true,
-          mode: 'dry-run',
-          fromChain: fromToken.chain,
-          fromToken: fromToken.symbol,
-          toChain: toToken.chain,
-          toToken: toToken.symbol,
-          amount: amountValue.toString(10),
-          targetUsd: targetUsd.toString(10),
-          actualUsd: actualUsd.toString(10),
-        });
-      }
-      bridgeFundedAmountAppliedRunIdRef.current = regressionScenario.runId;
-      return;
-    }
-
-    if (regressionScenario.claimOnce('bridge-funded-form-amount-ready')) {
-      regressionScenario.report('assertion', {
-        assertion: 'bridge-funded-form-amount-ready',
-        passed: true,
-        mode: 'dry-run',
-        fromChain: fromToken.chain,
-        fromToken: fromToken.symbol,
-        toChain: toToken.chain,
-        toToken: toToken.symbol,
-        amount,
-        targetUsd: targetUsd.toString(10),
-        actualUsd: actualUsd.toString(10),
-      });
-    }
-  }, [
-    amount,
-    fromToken,
-    handleAmountChange,
-    isRegressionBridgePairMatched,
-    regressionScenario,
+  const isRegressionBridgePairMatched = useBridgeRegressionAmount(
+    regressionContext,
+    { amount, fromToken, toToken, handleAmountChange },
     sceneActive,
-    toToken,
-  ]);
+  );
 
   const quotePollingPauseReasonsRef = useRef<QuotePollingPauseReasonState>({});
   const setQuotePollingPauseReason = useCallback(
@@ -688,8 +421,8 @@ export const BridgeContent = ({
   const [fetchingBridgeQuote, setFetchingBridgeQuote] = useState(false);
 
   const gotoBridge = useMemoizedFn(async () => {
-    if (!isDisplayedQuoteCurrent()) return;
     if (
+      !isQuoteBlockedBySlider() &&
       !inSufficient &&
       fromToken &&
       toToken &&
@@ -732,7 +465,10 @@ export const BridgeContent = ({
             }),
           { retries: 1 },
         );
-        if (!isDisplayedQuoteCurrent()) return;
+        // 普通签名也要在交易构建后复查报价。
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
         const addBridgeTxHistoryObj = {
           address: currentAccount?.address!,
           fromChainId: findChainByServerID(fromToken?.chain || '')?.id || 0,
@@ -794,7 +530,9 @@ export const BridgeContent = ({
         );
         handleAmountChange('');
       } catch (error) {
-        if (!isDisplayedQuoteCurrent()) return;
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
         toast.info((error as any)?.message || String(error));
         setQuotesList(pre =>
           pre?.filter(
@@ -808,7 +546,9 @@ export const BridgeContent = ({
         console.log(error);
       } finally {
         setReloadTxRefreshPaused(false);
-        refresh(e => e + 1);
+        if (!isQuoteBlockedBySlider()) {
+          refresh(e => e + 1);
+        }
         setFetchingBridgeQuote(false);
       }
     }
@@ -825,7 +565,6 @@ export const BridgeContent = ({
         : '';
 
     return [
-      quoteRequestId,
       fromToken.chain,
       fromToken.id,
       toToken.chain,
@@ -852,7 +591,6 @@ export const BridgeContent = ({
     gasList,
     passGasPrice,
     payTokenIsNativeToken,
-    quoteRequestId,
     selectedBridgeQuote,
     slippageState,
     toToken,
@@ -871,8 +609,8 @@ export const BridgeContent = ({
     bestQuoteId.bridgeId === selectedBridgeQuote.bridge_id;
   const selectedBridgeQuoteIsManualQuote = !!selectedBridgeQuote?.manualClick;
   const selectedBridgeQuoteCanAutoPreExec =
-    (selectedBridgeQuoteIsBestQuote || selectedBridgeQuoteIsManualQuote) &&
-    selectedBridgeQuoteCanSubmit;
+    selectedBridgeQuoteIsBestQuote || selectedBridgeQuoteIsManualQuote;
+  const builtBridgeTxsKeyRef = useRef('');
   const prefetchedBridgeTxsKeyRef = useRef('');
 
   const buildTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
@@ -886,10 +624,11 @@ export const BridgeContent = ({
       const buildKey =
         expectedBuildKey || selectedBridgeQuoteBuildKeyRef.current;
       const requestId = quoteRequestIdRef.current;
-      if (
-        expectedBuildKey &&
-        buildKey !== selectedBridgeQuoteBuildKeyRef.current
-      ) {
+      const buildIsStale = () =>
+        isQuoteBlockedBySlider() ||
+        (!!expectedBuildKey &&
+          buildKey !== selectedBridgeQuoteBuildKeyRef.current);
+      if (buildIsStale()) {
         return;
       }
 
@@ -915,10 +654,7 @@ export const BridgeContent = ({
           openapi,
         );
 
-        if (
-          expectedBuildKey &&
-          buildKey !== selectedBridgeQuoteBuildKeyRef.current
-        ) {
+        if (buildIsStale()) {
           return;
         }
 
@@ -966,16 +702,15 @@ export const BridgeContent = ({
             },
           },
         );
-        if (
-          expectedBuildKey &&
-          buildKey !== selectedBridgeQuoteBuildKeyRef.current
-        ) {
+        if (buildIsStale()) {
           return;
         }
-        return { key: buildKey, txs: result };
+        builtBridgeTxsKeyRef.current = buildKey;
+        return result;
       } catch (error) {
         reportBridgeSdkException(error);
         if (
+          isQuoteBlockedBySlider() ||
           buildKey !== selectedBridgeQuoteBuildKeyRef.current ||
           requestId !== quoteRequestIdRef.current
         ) {
@@ -998,16 +733,13 @@ export const BridgeContent = ({
   });
 
   const {
-    data: builtQuote,
+    data: txs,
     runAsync: runBuildTxs,
     mutate: mutateTxs,
     loading: buildingTxsLoading,
   } = useRequest(buildTxs, {
     manual: true,
   });
-  const txs = builtQuote?.txs;
-  const hasCurrentBridgeTxs =
-    builtQuote?.key === selectedBridgeQuoteBuildKey && !!txs?.length;
 
   const runBuildBridgeTxsRef = useRef<
     ReturnType<typeof runBuildTxs> | undefined
@@ -1016,7 +748,12 @@ export const BridgeContent = ({
   const buildBridgeTxsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
-  const earlyBuildRequestIdRef = useRef<number | undefined>(undefined);
+  const bridgeAutoPreExecRef = useRef({
+    requestId: 0,
+    earlyBuildKey: '',
+    finalBuildKey: '',
+    manualBuildKey: '',
+  });
   const allQuotesLoadedRef = useRef(allQuotesLoaded);
 
   useEffect(() => {
@@ -1029,13 +766,15 @@ export const BridgeContent = ({
 
   useEffect(() => {
     quoteRequestIdRef.current = quoteRequestId;
+    bridgeAutoPreExecRef.current = {
+      requestId: quoteRequestId,
+      earlyBuildKey: '',
+      finalBuildKey: '',
+      manualBuildKey: '',
+    };
+    builtBridgeTxsKeyRef.current = '';
     prefetchedBridgeTxsKeyRef.current = '';
-    // Keep the previously built txs on a soft refresh: the gas row then keeps
-    // its last value (breathing with the rest of the quote) instead of dropping
-    // into a skeleton while the quote itself is still displayed.
-    if (!selectedBridgeQuoteRef.current) {
-      mutateTxs(undefined);
-    }
+    mutateTxs([]);
     runBuildBridgeTxsRef.current = undefined;
     runBuildBridgeTxsKeyRef.current = '';
     if (buildBridgeTxsTimerRef.current) {
@@ -1062,16 +801,9 @@ export const BridgeContent = ({
   const quoteLoading =
     originQuoteLoading ||
     buildingTxsLoading ||
-    (selectedBridgeQuoteCanSubmit &&
-      canUseMiniTx &&
-      !hasCurrentBridgeTxs &&
+    (!!selectedBridgeQuote &&
+      (canUseMiniTx ? !txs?.length : false) &&
       !inSufficient);
-  /**
-   * What the UI reflects: only "there is nothing to show yet". A background
-   * mini-signer rebuild must not flip the displayed quote back into skeletons,
-   * otherwise a soft refresh looks like a loading state again.
-   */
-  const quoteDisplayLoading = originQuoteLoading;
 
   const canShowDirectSubmit = useMemo(
     () =>
@@ -1110,7 +842,6 @@ export const BridgeContent = ({
   const signatureGuardFlags = useSignatureStoreOf(
     instance,
     selectSignatureGuardFlags,
-    sceneActive,
   );
   const miniSignGasFeeTooHigh = isSignatureGasFeeTooHigh(signatureGuardFlags);
   const canDirectSign = canProcessSignature(signatureGuardFlags);
@@ -1124,9 +855,9 @@ export const BridgeContent = ({
   const buildFormSnapshot = useCallback(
     (): BridgeFormSnapshot => ({
       amount: amount || '',
-      amountMode: isMaxAmount ? 'max' : 'exact',
+      amountMode: amountSlider.percent === 100 ? 'max' : 'exact',
     }),
-    [amount, isMaxAmount],
+    [amount, amountSlider.percent],
   );
 
   useEffect(() => {
@@ -1145,11 +876,15 @@ export const BridgeContent = ({
       closeMiniSigner({ preserveManualGasMethod: true });
       return;
     }
-    if (!selectedBridgeQuoteCanAutoPreExec || !hasCurrentBridgeTxs) {
+    const canPrefetchCurrentTxs =
+      selectedBridgeQuoteCanAutoPreExec &&
+      !!builtBridgeTxsKeyRef.current &&
+      builtBridgeTxsKeyRef.current === selectedBridgeQuoteBuildKeyRef.current;
+    if (!canPrefetchCurrentTxs) {
       return;
     }
     const prefetchKey = [
-      selectedBridgeQuoteBuildKey,
+      builtBridgeTxsKeyRef.current,
       buildFingerprint(txs || []),
     ].join('|');
     if (prefetchedBridgeTxsKeyRef.current === prefetchKey) {
@@ -1171,7 +906,6 @@ export const BridgeContent = ({
     canShowDirectSubmit,
     closeMiniSigner,
     currentAccount?.address,
-    hasCurrentBridgeTxs,
     sceneActive,
     miniSignGa,
     prefetchMiniSigner,
@@ -1212,34 +946,20 @@ export const BridgeContent = ({
           [{ text: t('global.ok') || 'OK' }],
         );
         refresh(e => e + 1);
+        builtBridgeTxsKeyRef.current = '';
         prefetchedBridgeTxsKeyRef.current = '';
         runBuildBridgeTxsRef.current = undefined;
         runBuildBridgeTxsKeyRef.current = '';
-        mutateTxs(undefined);
+        mutateTxs([]);
         return;
       }
     }
 
     // Clear snapshot after validation
     formValuesRef.current.clear();
-
-    if (!isDisplayedQuoteCurrent()) {
+    if (isQuoteBlockedBySlider()) {
       return;
     }
-
-    // // leave here for debug __DEV__ mode: don't actually submit, just console.debug and clear form
-    // if (__DEV__) {
-    //   console.debug('[Bridge] DEV mode - Skipping actual transaction submission');
-    //   console.debug('[Bridge] Amount:', amount);
-    //   console.debug('[Bridge] fromToken:', fromToken?.id);
-    //   console.debug('[Bridge] toToken:', toToken?.id);
-
-    //   // Still clear the form as if transaction was submitted
-    //   handleAmountChange('');
-    //   refresh(e => e + 1);
-    //   mutateTxs(undefined);
-    //   return;
-    // }
 
     if (canUseMiniTx && canShowDirectSubmit) {
       try {
@@ -1257,7 +977,11 @@ export const BridgeContent = ({
         }
 
         const currentBuildKey = selectedBridgeQuoteBuildKeyRef.current;
-        let currentTxs = hasCurrentBridgeTxs ? txs : undefined;
+        const canReuseCurrentTxs =
+          !!currentBuildKey &&
+          builtBridgeTxsKeyRef.current === currentBuildKey &&
+          !!txs?.length;
+        let currentTxs = canReuseCurrentTxs ? txs : undefined;
         if (!currentTxs?.length && currentBuildKey) {
           const reusableBuildPromise =
             runBuildBridgeTxsKeyRef.current === currentBuildKey
@@ -1266,12 +990,14 @@ export const BridgeContent = ({
           const buildPromise =
             reusableBuildPromise || runBuildBridgeTxsForKey(currentBuildKey);
           const res = await buildPromise;
-          if (res?.key === currentBuildKey) {
-            currentTxs = res.txs;
+          if (res?.length) {
+            currentTxs = res;
           }
         }
 
-        if (!isDisplayedQuoteCurrent()) return;
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
         if (!currentTxs?.length) {
           toast.info('please retry');
           throw new Error('no txs');
@@ -1303,15 +1029,17 @@ export const BridgeContent = ({
           });
         }
 
+        builtBridgeTxsKeyRef.current = '';
         prefetchedBridgeTxsKeyRef.current = '';
-        mutateTxs(undefined);
+        mutateTxs([]);
         handleAmountChange('');
       } catch (error: any) {
         console.log('bridge mini sign error', error);
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
           refresh(e => e + 1);
+          builtBridgeTxsKeyRef.current = '';
           prefetchedBridgeTxsKeyRef.current = '';
-          mutateTxs(undefined);
+          mutateTxs([]);
         } else if (
           [
             MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
@@ -1321,8 +1049,8 @@ export const BridgeContent = ({
           setTimeout(() => {
             refresh(e => e + 1);
           }, 10 * 1000);
-        } else {
-          if (isDisplayedQuoteCurrent()) await gotoBridge();
+        } else if (!isQuoteBlockedBySlider()) {
+          await gotoBridge();
         }
       } finally {
         setReloadTxRefreshPaused(false);
@@ -1338,13 +1066,12 @@ export const BridgeContent = ({
   const amountAvailable = useMemo(() => Number(amount) > 0, [amount]);
 
   const noQuote =
-    inSufficientCanGetQuote &&
     !quoteBlockedByClosedMarket &&
     !!fromToken &&
     !!toToken &&
     Number(amount) > 0 &&
     !quoteLoading &&
-    !quoteListLength;
+    !quoteList?.length;
   const showStickyInfo = !!fromToken && !!toToken && !noQuote;
   const hideBridgeProgress = amountAvailable || !!selectedBridgeQuote;
   const showClosedMarketTip =
@@ -1355,58 +1082,21 @@ export const BridgeContent = ({
     !fromToken ||
     !toToken ||
     !amountAvailable ||
+    !selectedBridgeQuote ||
     quoteLoading ||
-    !quoteListLength ||
-    !selectedBridgeQuoteCanSubmit;
+    !quoteList?.length;
 
-  useEffect(() => {
-    if (
-      !sceneActive ||
-      !regressionScenario.active ||
-      regressionScenario.scenario !== 'swap-bridge' ||
-      regressionScenario.params.tab !== 'bridge' ||
-      !isRegressionBridgePairMatched ||
-      !fromToken ||
-      !toToken ||
-      !amountAvailable ||
-      quoteLoading ||
-      !selectedBridgeQuote ||
-      !selectedBridgeQuoteCanSubmit ||
-      !quoteListLength
-    ) {
-      return;
-    }
-
-    if (!regressionScenario.claimOnce('bridge-funded-dry-run-ready')) {
-      return;
-    }
-
-    regressionScenario.report('assertion', {
-      assertion: 'bridge-funded-dry-run-ready',
-      passed: true,
-      mode: 'dry-run',
-      fromChain: fromToken.chain,
-      fromToken: fromToken.symbol,
-      toChain: toToken.chain,
-      toToken: toToken.symbol,
-      amount,
-      aggregator: selectedBridgeQuote.aggregator.id,
-      bridge: selectedBridgeQuote.bridge_id,
-      quoteCount: quoteListLength,
-    });
-  }, [
+  useBridgeRegressionQuote(regressionContext, {
     amount,
     amountAvailable,
     fromToken,
     isRegressionBridgePairMatched,
-    quoteListLength,
+    quoteList,
     quoteLoading,
-    regressionScenario,
     sceneActive,
     selectedBridgeQuote,
-    selectedBridgeQuoteCanSubmit,
     toToken,
-  ]);
+  });
 
   useEffect(() => {
     const clearBuildTimer = () => {
@@ -1424,41 +1114,79 @@ export const BridgeContent = ({
       !canShowDirectSubmit ||
       !amountAvailable ||
       quoteBlockedByClosedMarket ||
-      !quoteListLength ||
+      !quoteList?.length ||
       !selectedBridgeQuoteBuildKey ||
-      !selectedBridgeQuoteCanAutoPreExec ||
-      hasCurrentBridgeTxs ||
-      runBuildBridgeTxsKeyRef.current === selectedBridgeQuoteBuildKey
+      !selectedBridgeQuoteCanAutoPreExec
     ) {
       return clearBuildTimer;
     }
 
-    const isEarlyAutomaticQuote =
-      !allQuotesLoaded && !selectedBridgeQuoteIsManualQuote;
-    if (
-      isEarlyAutomaticQuote &&
-      earlyBuildRequestIdRef.current === quoteRequestId
-    ) {
-      return clearBuildTimer;
+    const tracker = bridgeAutoPreExecRef.current;
+    if (tracker.requestId !== quoteRequestId) {
+      tracker.requestId = quoteRequestId;
+      tracker.earlyBuildKey = '';
+      tracker.finalBuildKey = '';
+      tracker.manualBuildKey = '';
     }
+
+    const phase = allQuotesLoaded ? 'final' : 'early';
+    if (selectedBridgeQuoteIsManualQuote) {
+      if (tracker.manualBuildKey === selectedBridgeQuoteBuildKey) {
+        return clearBuildTimer;
+      }
+    } else {
+      if (!allQuotesLoaded && tracker.earlyBuildKey) {
+        return clearBuildTimer;
+      }
+      if (allQuotesLoaded) {
+        if (
+          tracker.finalBuildKey === selectedBridgeQuoteBuildKey ||
+          tracker.earlyBuildKey === selectedBridgeQuoteBuildKey
+        ) {
+          tracker.finalBuildKey = selectedBridgeQuoteBuildKey;
+          return clearBuildTimer;
+        }
+      }
+    }
+
+    builtBridgeTxsKeyRef.current = '';
+    prefetchedBridgeTxsKeyRef.current = '';
+    mutateTxs([]);
+    runBuildBridgeTxsRef.current = undefined;
+    runBuildBridgeTxsKeyRef.current = '';
 
     const scheduledBuildKey = selectedBridgeQuoteBuildKey;
     const scheduledQuoteRequestId = quoteRequestId;
+    const scheduledIsManualQuote = selectedBridgeQuoteIsManualQuote;
     buildBridgeTxsTimerRef.current = setTimeout(() => {
       buildBridgeTxsTimerRef.current = null;
+      const latestTracker = bridgeAutoPreExecRef.current;
       if (
         quoteRequestIdRef.current !== scheduledQuoteRequestId ||
-        selectedBridgeQuoteBuildKeyRef.current !== scheduledBuildKey ||
-        runBuildBridgeTxsKeyRef.current === scheduledBuildKey
+        latestTracker.requestId !== scheduledQuoteRequestId ||
+        selectedBridgeQuoteBuildKeyRef.current !== scheduledBuildKey
       ) {
         return;
       }
 
-      if (isEarlyAutomaticQuote) {
-        if (allQuotesLoadedRef.current) {
+      if (scheduledIsManualQuote) {
+        if (latestTracker.manualBuildKey === scheduledBuildKey) {
           return;
         }
-        earlyBuildRequestIdRef.current = scheduledQuoteRequestId;
+        latestTracker.manualBuildKey = scheduledBuildKey;
+      } else if (phase === 'early') {
+        if (allQuotesLoadedRef.current || latestTracker.earlyBuildKey) {
+          return;
+        }
+        latestTracker.earlyBuildKey = scheduledBuildKey;
+      } else {
+        if (
+          !allQuotesLoadedRef.current ||
+          latestTracker.finalBuildKey === scheduledBuildKey
+        ) {
+          return;
+        }
+        latestTracker.finalBuildKey = scheduledBuildKey;
       }
 
       runBuildBridgeTxsForKey(scheduledBuildKey);
@@ -1470,9 +1198,9 @@ export const BridgeContent = ({
     amountAvailable,
     canShowDirectSubmit,
     canUseMiniTx,
-    hasCurrentBridgeTxs,
+    mutateTxs,
     quoteBlockedByClosedMarket,
-    quoteListLength,
+    quoteList?.length,
     quoteRequestId,
     runBuildBridgeTxsForKey,
     selectedBridgeQuoteBuildKey,
@@ -1535,7 +1263,7 @@ export const BridgeContent = ({
           switchFromChain(chainItem?.enum || CHAINS_ENUM.ETH);
         }
         handleAmountChange('');
-        setFromToken(token);
+        setFromToken(token, token.amount ? currentAccount?.address : undefined);
       };
 
       if (!isForMultipleAddress) {
@@ -1556,7 +1284,6 @@ export const BridgeContent = ({
     }
     handleAmountChange(value);
   });
-
   const handleToTokenChange = useMemoizedFn((token: TokenItem) => {
     setToToken(token);
   });
@@ -1646,9 +1373,6 @@ export const BridgeContent = ({
 
       return;
     }
-    if (!selectedBridgeQuoteCanSubmit) {
-      return;
-    }
     if (selectedBridgeQuote?.shouldTwoStepApprove) {
       setTwoStepApproveModalVisible(true);
       return;
@@ -1656,7 +1380,17 @@ export const BridgeContent = ({
     handleBridge({ ignoreGasFee: riskChecked });
   };
 
-  const [scrollEnabled, setScrollEnabled] = useState(true);
+  const sliderDisabled =
+    !currentAccount?.address ||
+    !fromChain ||
+    !fromToken?.id ||
+    fetchingBridgeQuote ||
+    miniSignLoading;
+  const sliderInput = useAmountSliderInput(
+    amountSlider,
+    sliderDisabled,
+    () => !directSignBtnRef.current?.isAuthInProgress(),
+  );
   const handleSlippageChange = useCallback(
     (nextSlippage: string) => {
       setSlippageChanged(true);
@@ -1681,8 +1415,7 @@ export const BridgeContent = ({
       amount={amount || 0}
       toAmount={selectedBridgeQuote?.to_token_amount}
       openQuotesList={openQuotesList}
-      quoteLoading={quoteDisplayLoading}
-      sourceKey={sourceKey}
+      quoteLoading={quoteLoading}
       slippageError={isSlippageHigh || isSlippageLow}
       autoSlippage={autoSlippage}
       isCustomSlippage={isCustomSlippage}
@@ -1706,20 +1439,23 @@ export const BridgeContent = ({
   const footerBottomOffset = getBottomButtonBottomOffset(bottom);
   /**
    * The footer grows when extra rows appear above the button (e.g. the risk
-   * confirm checkbox). Measure it instead of only reserving for the button so
-   * the scrollable content can always scroll clear of it.
+   * confirm checkbox), so a fixed estimate under-reserves and the scroll content
+   * ends up hidden behind it. Measure the real footer height instead; the old
+   * formula stays as the first-frame fallback.
    */
-  const [footerMeasuredHeight, setFooterMeasuredHeight] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
   const handleFooterLayout = useCallback((event: LayoutChangeEvent) => {
     const nextHeight = Math.ceil(event.nativeEvent.layout.height);
-    setFooterMeasuredHeight(prev => (prev === nextHeight ? prev : nextHeight));
+    setFooterHeight(prev => (prev === nextHeight ? prev : nextHeight));
   }, []);
   const footerReserveFallback =
     BOTTOM_BUTTON_TOP_OFFSET +
     BOTTOM_BUTTON_SINGLE_HEIGHT +
     footerBottomOffset +
     (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
-  const footerReserveHeight = footerMeasuredHeight || footerReserveFallback;
+  const footerReserveHeight = footerHeight || footerReserveFallback;
+  const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
 
   return (
     <SignatureInstanceProvider instance={instance}>
@@ -1735,40 +1471,37 @@ export const BridgeContent = ({
             toTokenId={toToken?.id}
           />
         ) : null}
-        {isForMultipleAddress && !disableAccountSwitcherModal && (
-          <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
-        )}
-        {!disableHeaderRight && (
-          <BridgeScreenHeaderOptions
-            isForMultipleAddress={isForMultipleAddress}
-          />
-        )}
         <KeyboardAwareScrollView
-          style={styles.container}
+          style={[
+            styles.container,
+            {
+              marginBottom: footerReserveHeight,
+            },
+          ]}
           contentContainerStyle={{
-            paddingBottom: footerReserveHeight,
+            paddingTop: SCROLL_CONTENT_TOP_PADDING,
+            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP + accessoryInset,
           }}
           enableOnAndroid
-          scrollEnabled={scrollEnabled}
+          scrollEnabled={!dragging}
           extraHeight={200}
           keyboardOpeningTime={0}>
           <View style={styles.card}>
             <View style={styles.cardContainer}>
-              <BridgeAmountCard
+              <BridgeToken
+                type="from"
                 sceneActive={sceneActive}
+                slider={sliderInput}
                 disabled={!isSupportedChain}
                 account={currentAccount}
+                inSufficient={inSufficient}
                 chain={fromChain}
                 token={fromToken}
-                isMaxRef={isMaxRef}
-                clickMaxBtnCount={clickMaxBtnCount}
-                handleMax={handleMax}
-                onSliderScrollEnabledChange={setScrollEnabled}
                 onChangeToken={handleFromTokenChange}
                 onChangeChain={handleFromChainChange}
+                value={amount}
                 onInputChange={handleBridgeAmountChange}
                 excludeChains={fromTokenExcludeChains}
-                resolveSliderAmount={resolveSliderAmount}
               />
               <BridgeToken
                 type="to"
@@ -1781,20 +1514,19 @@ export const BridgeContent = ({
                   fromToken?.chain || findChainByEnum(fromChain)?.serverId
                 }
                 fromTokenId={fromToken?.id}
-                valueLoading={quoteDisplayLoading}
+                valueLoading={quoteLoading}
                 value={
-                  quoteDisplayLoading
+                  quoteLoading
                     ? undefined
                     : selectedBridgeQuote?.to_token_amount
                 }
                 excludeChains={toTokenExcludeChains}
                 noQuote={noQuote}
-                valueFluxEnabled={!quoteDisplayLoading}
               />
               <BridgeSwitchBtn
                 style={styles.switchButtonContainer}
                 onPress={switchToken}
-                loading={quoteDisplayLoading || quoteRefreshing}
+                loading={quoteLoading}
                 refreshCountdown={
                   sceneActive && selectedBridgeQuote
                     ? quoteRefreshCountdown
@@ -1846,7 +1578,7 @@ export const BridgeContent = ({
                           setAutoSlippage={setAutoSlippage}
                           setIsCustomSlippage={setIsCustomSlippage}
                           type="bridge"
-                          loading={quoteDisplayLoading}
+                          loading={quoteLoading}
                           onOptionsOpenChange={
                             setSlippageOptionsQuoteRefreshPaused
                           }
@@ -1860,15 +1592,16 @@ export const BridgeContent = ({
             )}
           </BridgePendingTxItem>
         </KeyboardAwareScrollView>
+        <KeyboardAccessoryOverlay />
 
         <View
-          onLayout={handleFooterLayout}
           style={[
             styles.buttonContainer,
             {
               paddingBottom: footerBottomOffset,
             },
-          ]}>
+          ]}
+          onLayout={handleFooterLayout}>
           <Tip
             noPressable={!footerTipContent}
             isVisible={footerTipContent ? undefined : false}
@@ -1941,10 +1674,9 @@ export const BridgeContent = ({
         />
 
         {fromToken && toToken && Number(amount) > 0 ? (
-          <BridgeQuoteListOverlay
-            store={quoteListStore}
-            active={sceneActive && quoteVisible}
-            loading={quoteDisplayLoading}
+          <QuoteList
+            list={quoteList}
+            loading={quoteLoading}
             visible={quoteVisible}
             onClose={() => {
               setQuoteVisible(false);

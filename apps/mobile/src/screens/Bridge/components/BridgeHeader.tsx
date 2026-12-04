@@ -1,7 +1,9 @@
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
-import { bridgeServiceApi } from '@/core/serviceApi/bridge';
 import React, { useCallback, useState, useEffect } from 'react';
-import { useSetSettingVisible, useSettingVisible } from '../hooks';
+import {
+  useClearBridgeHistoryRedDot,
+  useSetSettingVisible,
+  useSettingVisible,
+} from '../hooks';
 import { BridgeTxHistory } from './BridgeHistory';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
@@ -54,6 +56,7 @@ export const BridgeHeader = ({
   isForMultipleAddress?: boolean;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
+  const clearBridgeHistoryRedDot = useClearBridgeHistoryRedDot();
   const route = useRoute();
   const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -98,9 +101,8 @@ export const BridgeHeader = ({
   const openHistory = useCallback(async () => {
     Keyboard.dismiss();
     setHistoryVisible(true);
-    if (account?.address)
-      await bridgeServiceApi.setOpenBridgeHistoryTs(account.address);
-  }, [account?.address]);
+    await clearBridgeHistoryRedDot();
+  }, [clearBridgeHistoryRedDot]);
 
   const closeFeePopup = useCallback(() => {
     setFeePopupVisible(prev =>
@@ -151,19 +153,3 @@ export const BridgeHeader = ({
     </>
   );
 };
-
-export function BridgeScreenHeaderOptions({
-  isForMultipleAddress,
-}: {
-  isForMultipleAddress: boolean;
-}) {
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
-  const headerRight = useCallback(
-    () => <BridgeHeader isForMultipleAddress={isForMultipleAddress} />,
-    [isForMultipleAddress],
-  );
-  useEffect(() => {
-    setNavigationOptions({ headerRight });
-  }, [headerRight, setNavigationOptions]);
-  return null;
-}

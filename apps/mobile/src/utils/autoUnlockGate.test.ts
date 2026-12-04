@@ -28,6 +28,24 @@ describe('createAutoUnlockGate', () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
+  it('holds a request until the app is active again', () => {
+    let appActive = false;
+    gate = createAutoUnlockGate({
+      isAtUnlock: () => atUnlock,
+      isAppActive: () => appActive,
+      dispatch,
+    });
+    gate.setScreenReady(true);
+    gate.setPresentationReady(true);
+
+    gate.request();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    appActive = true;
+    gate.dispatchIfReady();
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
   it('does not retain a request after the unlock screen is removed', () => {
     gate.request();
     gate.setScreenReady(false);
