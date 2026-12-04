@@ -3676,7 +3676,8 @@
     "from": "送信元",
     "to": "送信先",
     "copiedSuccessfully": "コピーしました",
-    "failed": "失敗しました"
+    "failed": "失敗しました",
+    "Select": "選択"
   },
   "bluetooth": {
     "powered_off_alert": {
