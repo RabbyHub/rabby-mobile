@@ -239,4 +239,236 @@ describe('store/appchain batch refresh', () => {
     await store.getState().getAppChains('0xA', true);
     expect(mockGetAppChainList).toHaveBeenCalledTimes(2);
   });
+
+  it('does not return stale empty array when getAppChains(A, false) is called while batchGetAppChains([A, B]) is waiting on B', async () => {
+    store.setState({ appChainMap: { '0xa': [] } });
+    let resolveA!: (value: { apps: AppChainItem[]; error_apps: [] }) => void;
+    let resolveB!: (value: { apps: AppChainItem[]; error_apps: [] }) => void;
+    mockGetAppChainList
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveA = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveB = resolve;
+          }),
+      );
+
+    const batchPromise = store
+      .getState()
+      .batchGetAppChains(['0xA', '0xB'], true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    resolveA({ apps: [app], error_apps: [] });
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const singlePromise = store.getState().getAppChains('0xA', false);
+    resolveB({ apps: [], error_apps: [] });
+
+    const [singleResult] = await Promise.all([singlePromise, batchPromise]);
+    expect(singleResult).toEqual([{ ...app, netWorth: 0 }]);
+    expect(store.getState().appChainMap['0xa']).toEqual([
+      { ...app, netWorth: 0 },
+    ]);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(2);
+  });
+
+  it('reuses in-flight getAppChains request when batchGetAppChains(addr, false) runs concurrently', async () => {
+    let resolveSingle!: (value: {
+      apps: AppChainItem[];
+      error_apps: [];
+    }) => void;
+    mockGetAppChainList.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveSingle = resolve;
+        }),
+    );
+
+    const singlePromise = store.getState().getAppChains('0xA', false);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const batchPromise = store.getState().batchGetAppChains(['0xA'], false);
+    await Promise.resolve();
+
+    resolveSingle({ apps: [app], error_apps: [] });
+    const [singleResult] = await Promise.all([singlePromise, batchPromise]);
+
+    expect(singleResult).toEqual([{ ...app, netWorth: 0 }]);
+    expect(store.getState().appChainMap['0xa']).toEqual([
+      { ...app, netWorth: 0 },
+    ]);
+    expect(store.getState().isLoadingByAddress['0xa']).toBe(false);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores out-of-order stale response so an earlier empty response cannot overwrite newer positions', async () => {
+    let resolveSlow!: (value: { apps: AppChainItem[]; error_apps: [] }) => void;
+    let resolveFast!: (value: { apps: AppChainItem[]; error_apps: [] }) => void;
+    mockGetAppChainList
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveSlow = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveFast = resolve;
+          }),
+      );
+
+    const slowSingle = store.getState().getAppChains('0xA', false);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const fastBatch = store.getState().batchGetAppChains(['0xA'], true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    resolveFast({ apps: [app], error_apps: [] });
+    await fastBatch;
+    expect(store.getState().appChainMap['0xa']).toEqual([
+      { ...app, netWorth: 0 },
+    ]);
+
+    resolveSlow({ apps: [], error_apps: [] });
+    await slowSingle;
+
+    expect(store.getState().appChainMap['0xa']).toEqual([
+      { ...app, netWorth: 0 },
+    ]);
+    expect(mockPersist).toHaveBeenCalledTimes(1);
+    expect(await store.getState().getAppChains('0xA', false)).toEqual([
+      { ...app, netWorth: 0 },
+    ]);
+  });
+
+  it('deduplicates concurrent getAppChains(addr, false) calls across the async isExpired check', async () => {
+    let resolveExpired!: (expired: boolean) => void;
+    mockIsExpired.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveExpired = resolve;
+        }),
+    );
+    mockGetAppChainList.mockResolvedValueOnce({ apps: [app], error_apps: [] });
+
+    const first = store.getState().getAppChains('0xA', false);
+    const second = store.getState().getAppChains('0xA', false);
+    await Promise.resolve();
+
+    resolveExpired(true);
+    const [res1, res2] = await Promise.all([first, second]);
+
+    expect(res1).toEqual([{ ...app, netWorth: 0 }]);
+    expect(res2).toEqual([{ ...app, netWorth: 0 }]);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(1);
+  });
+
+  it('reuses in-flight force=true request when another force=true refresh arrives concurrently', async () => {
+    let resolveForce!: (value: {
+      apps: AppChainItem[];
+      error_apps: [];
+    }) => void;
+    mockGetAppChainList.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveForce = resolve;
+        }),
+    );
+
+    const batchForce = store.getState().batchGetAppChains(['0xA'], true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const singleForce = store.getState().getAppChains('0xA', true);
+    await Promise.resolve();
+
+    resolveForce({ apps: [app], error_apps: [] });
+    const [singleResult] = await Promise.all([singleForce, batchForce]);
+
+    expect(singleResult).toEqual([{ ...app, netWorth: 0 }]);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(1);
+
+    mockGetAppChainList.mockResolvedValueOnce({ apps: [], error_apps: [] });
+    const nextResult = await store.getState().getAppChains('0xA', true);
+    expect(nextResult).toEqual([]);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses batch DB queries when getExpirationByAddresses and queryByOwners are available', async () => {
+    const mockBatchExpiration = jest.fn(async () => ({
+      '0xa': false,
+      '0xb': true,
+    }));
+    const mockQueryByOwners = jest.fn(async () => ({
+      '0xa': [app],
+    }));
+
+    jest.resetModules();
+    jest.doMock('@/databases/entities/appchain', () => ({
+      AppChainEntity: {
+        isExpired: mockIsExpired,
+        queryByOwner: mockQueryByOwner,
+        getExpirationByAddresses: mockBatchExpiration,
+        queryByOwners: mockQueryByOwners,
+      },
+    }));
+    const batchStore = require('./appchain').useAppChainStore;
+
+    mockGetAppChainList.mockResolvedValueOnce({ apps: [], error_apps: [] });
+    await batchStore.getState().batchGetAppChains(['0xA', '0xB'], false);
+
+    expect(mockBatchExpiration).toHaveBeenCalledTimes(1);
+    expect(mockBatchExpiration).toHaveBeenCalledWith(['0xa', '0xb']);
+    expect(mockQueryByOwners).toHaveBeenCalledTimes(1);
+    expect(mockQueryByOwners).toHaveBeenCalledWith(['0xa']);
+    expect(mockIsExpired).not.toHaveBeenCalled();
+    expect(mockQueryByOwner).not.toHaveBeenCalled();
+    expect(batchStore.getState().appChainMap['0xa']).toEqual([
+      { ...app, netWorth: 0 },
+    ]);
+    expect(batchStore.getState().appChainMap['0xb']).toEqual([]);
+  });
+
+  it('coalesces repeated batchGetAppChains force=true within 2s while retrying failures and refreshing after 2s', async () => {
+    let now = 1_000_000;
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      mockGetAppChainList.mockResolvedValue({ apps: [app], error_apps: [] });
+
+      await store.getState().batchGetAppChains(['0xA', '0xB'], true);
+      expect(mockGetAppChainList).toHaveBeenCalledTimes(2);
+
+      now += 1_000;
+      await store.getState().batchGetAppChains(['0xA', '0xB'], true);
+      expect(mockGetAppChainList).toHaveBeenCalledTimes(2);
+
+      now += 2_500;
+      await store.getState().batchGetAppChains(['0xA'], true);
+      expect(mockGetAppChainList).toHaveBeenCalledTimes(3);
+
+      mockGetAppChainList.mockRejectedValueOnce(new Error('network error'));
+      now += 3_000;
+      await store.getState().batchGetAppChains(['0xC'], true);
+      expect(mockGetAppChainList).toHaveBeenCalledTimes(4);
+
+      now += 500;
+      mockGetAppChainList.mockResolvedValueOnce({ apps: [], error_apps: [] });
+      await store.getState().batchGetAppChains(['0xC'], true);
+      expect(mockGetAppChainList).toHaveBeenCalledTimes(5);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
