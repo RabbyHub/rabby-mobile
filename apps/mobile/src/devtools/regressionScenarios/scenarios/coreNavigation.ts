@@ -1,5 +1,5 @@
 import { StackActions } from '@react-navigation/native';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import BigNumber from 'bignumber.js';
 
 import { RootNames } from '@/constant/layout';

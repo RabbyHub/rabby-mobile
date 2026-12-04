@@ -1,4 +1,5 @@
 export type HomeCenterAreaBlocksVisibility = {
+  setPasswordGuide: boolean;
   soloAccountToShowReceiveTip: boolean;
   rateGuideOnHome: boolean;
   offlineChainData: boolean;
@@ -20,11 +21,13 @@ type ResolveHomeCenterAreaVisibilityParams = {
   hasOfflineChainData: boolean;
   viewedScreenShotReportTip: boolean;
   shouldShowRateGuideOnHome: boolean;
+  shouldShowSetPasswordGuide: boolean;
 };
 
 function createEmptyVisibility(): HomeCenterAreaVisibility {
   return {
     blocksVisibility: {
+      setPasswordGuide: false,
       soloAccountToShowReceiveTip: false,
       rateGuideOnHome: false,
       offlineChainData: false,
@@ -44,8 +47,23 @@ export function resolveHomeCenterAreaVisibility({
   hasOfflineChainData,
   viewedScreenShotReportTip,
   shouldShowRateGuideOnHome,
+  shouldShowSetPasswordGuide,
 }: ResolveHomeCenterAreaVisibilityParams): HomeCenterAreaVisibility {
+  // The set-password tip owns the whole slot and does not depend on the
+  // account-tip check, so it shows without waiting for that to resolve.
+  if (shouldShowSetPasswordGuide) {
+    const visibility = createEmptyVisibility();
+    visibility.blocksVisibility.setPasswordGuide = true;
+    visibility.noBetweenContent = false;
+    visibility.onlyOneContent = true;
+    return visibility;
+  }
+
   if (isLoadingAccountToShowReceiveTip) {
+    // Never keep a set-password tip that is no longer wanted.
+    if (previousResolvedVisibility?.blocksVisibility.setPasswordGuide) {
+      return createEmptyVisibility();
+    }
     return previousResolvedVisibility ?? createEmptyVisibility();
   }
 

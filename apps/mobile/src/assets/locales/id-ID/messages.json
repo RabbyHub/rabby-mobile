@@ -943,6 +943,10 @@
       "moreWallets": "Lebih Banyak Dompet"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Atur Kata Sandi",
+        "desc": "Tambahkan kata sandi untuk perlindungan ekstra."
+      },
       "services": {
         "swap": "Tukar",
         "send": "Kirim",
@@ -1376,7 +1380,8 @@
           "no": "Batalkan"
         },
         "failedAndTipTitle": "Pembukaan gagal",
-        "usePassword": "Beralih ke penggunaan kata sandi untuk membuka kunci."
+        "usePassword": "Beralih ke penggunaan kata sandi untuk membuka kunci.",
+        "keyInvalidated": "Biometrik di perangkat ini berubah. Buka kunci dengan kata sandi untuk mengaktifkannya kembali."
       },
       "unlocking": "Membuka Kunci"
     },
@@ -2852,6 +2857,7 @@
       "leverageRangeMaxError": "Leverage maksimum adalah {{max}}x",
       "deleteAgentSuccess": "Agen berhasil dihapus",
       "regionNotSupport": "Membuka posisi tidak didukung di wilayah Anda",
+      "lowTradingVolume": "Volume perdagangan 24 jam yang rendah dapat meningkatkan slippage.",
       "leverageRangeMinError": "Leverage minimum adalah {{min}}x",
       "positions": "Posisi",
       "deleteAgentModal": "Anda telah mencapai jumlah maksimum agen. Apakah Anda ingin menghapus agen yang ada untuk membuat yang baru?",

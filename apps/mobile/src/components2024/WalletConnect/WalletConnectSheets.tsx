@@ -206,7 +206,9 @@ export function WalletConnectConnectSheet({
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(() =>
     selectWalletConnectAccountForOrigin(origin, accounts),
   );
-  const [defaultChain, setDefaultChain] = useState(CHAINS_ENUM.ETH);
+  const [defaultChain, setDefaultChain] = useState<CHAINS_ENUM>(
+    CHAINS_ENUM.ETH,
+  );
   const [busy, setBusy] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [listDrawerVisible, setListDrawerVisible] = useState(false);

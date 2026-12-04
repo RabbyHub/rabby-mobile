@@ -1154,6 +1154,7 @@
       "biometrics": {
         "failedAndTipTitle": "Mở khóa không thành công",
         "usePassword": "Đã chuyển sang sử dụng mật khẩu để mở khóa.",
+        "keyInvalidated": "Dữ liệu sinh trắc học trên thiết bị đã thay đổi. Hãy mở khóa bằng mật khẩu để bật lại.",
         "enableBiometricAlert": {
           "yes": "Có",
           "title": "Bật {{ bioType }}",
@@ -1183,6 +1184,10 @@
       "tokenCustomized": "Token này đã được thêm vào danh sách tùy chỉnh"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Đặt mật khẩu",
+        "desc": "Thêm mật khẩu để tăng cường bảo vệ."
+      },
       "services": {
         "swap": "Hoán đổi",
         "send": "Gửi",
@@ -2970,6 +2975,7 @@
       "positions": "Vị thế",
       "deleteAgentSuccess": "Đã xóa agent",
       "regionNotSupport": "Khu vực của bạn không hỗ trợ mở vị thế.",
+      "lowTradingVolume": "Khối lượng giao dịch 24 giờ thấp có thể làm tăng trượt giá.",
       "leverageRangeMinError": "Tỉ lệ đòn bẩy tối thiểu là {{min}}x",
       "deleteAgentModal": "Bạn đã đạt số lượng agent tối đa. Bạn có muốn xóa một agent hiện có để tạo agent mới không?",
       "leverageRangeMaxError": "Tỷ lệ đòn bẩy tối đa là {{max}}x",

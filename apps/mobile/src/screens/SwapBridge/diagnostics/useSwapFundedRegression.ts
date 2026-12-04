@@ -1,7 +1,7 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef } from 'react';
 import BigNumber from 'bignumber.js';
 import { useMemoizedFn } from 'ahooks';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import {
@@ -18,7 +18,7 @@ import {
   isSameAmountValue,
   readRegressionSwapChain,
   readRegressionUsdParam,
-} from '../util';
+} from './regressionUtils';
 
 const DEFAULT_REGRESSION_TARGET_USD = '0.1';
 const DEFAULT_REGRESSION_MAX_TOTAL_USD = '1';

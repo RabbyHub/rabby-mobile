@@ -1,23 +1,13 @@
-import { useInfiniteScroll, useMemoizedFn, useRequest } from 'ahooks';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useInfiniteScroll } from 'ahooks';
+import React, { useCallback, useEffect, useState } from 'react';
 import { uniqBy } from 'lodash';
 import { openapi } from '@/core/request';
 import useAsync from 'react-use/lib/useAsync';
-import { atom, useAtom, useSetAtom } from 'jotai';
-import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import { bridgeServiceApi } from '@/core/serviceApi/bridge';
-import { getTransactionHistoryRecentPendingSnapshot } from '@/core/serviceApi/transactionHistory';
 import type { BridgeHistory } from '@rabby-wallet/rabby-api/dist/types';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
-import { useTransactionHistoryServiceReady } from '@/core/serviceApi/transactionHistoryHooks';
-
-const pendingCountAtom = atom(0);
-const bridgeTxDataPendingAtom = atom<BridgeHistory | null>(null);
-export const bridgeHistoryRedDotAtom = atom(false);
 
 export const useClearBridgeHistoryRedDot = () => {
-  const setBridgeHistoryRedDot = useSetAtom(bridgeHistoryRedDotAtom);
-
   const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
@@ -27,167 +17,12 @@ export const useClearBridgeHistoryRedDot = () => {
       return 0;
     }
 
-    setBridgeHistoryRedDot(false);
     const currentTs = await bridgeServiceApi.getOpenBridgeHistoryTs(
       account.address,
     );
     await bridgeServiceApi.setOpenBridgeHistoryTs(account.address);
     return currentTs;
-  }, [account?.address, setBridgeHistoryRedDot]);
-};
-
-export const fetchLocalBridgePendingTx = (address: string) => {
-  return getTransactionHistoryRecentPendingSnapshot(
-    address,
-    'bridge',
-  ) as BridgeTxHistoryItem;
-};
-
-export const usePollBridgePendingNumber = (timer = 10000, enabled = true) => {
-  const transactionHistoryReady = useTransactionHistoryServiceReady();
-  const [, setCount] = useAtom(pendingCountAtom);
-  const [, setPendingTxData] = useAtom(bridgeTxDataPendingAtom);
-  const [localPendingTxData, setLocalPendingTxData] =
-    useState<BridgeTxHistoryItem | null>(null);
-
-  const [, setBridgeHistoryRedDot] = useAtom(bridgeHistoryRedDotAtom);
-
-  const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
-    forScene: 'MakeTransactionAbout',
-  });
-
-  const timerRef = useRef<NodeJS.Timeout>(undefined);
-  const clearTimer = useMemoizedFn(() => {
-    timerRef.current && clearTimeout(timerRef.current);
-  });
-
-  useEffect(() => {
-    if (account?.address) {
-      setPendingTxData(null);
-      clearTimer();
-    }
-  }, [account?.address, clearTimer, setPendingTxData]);
-
-  const runFetchLocalPendingTx = useCallback(() => {
-    if (enabled && transactionHistoryReady && account?.address) {
-      const resTx = fetchLocalBridgePendingTx(account.address);
-      setLocalPendingTxData(resTx);
-    }
-  }, [
-    account?.address,
-    enabled,
-    setLocalPendingTxData,
-    transactionHistoryReady,
-  ]);
-
-  useEffect(() => {
-    runFetchLocalPendingTx();
-  }, [runFetchLocalPendingTx]);
-
-  const res = useRequest(
-    async () => {
-      if (!enabled) {
-        return 0;
-      }
-      if (!account?.address) {
-        return 0;
-      }
-
-      const data = await openapi.getBridgeHistoryList({
-        user_addr: account!.address,
-        start: 0,
-        limit: 10,
-        is_all: true,
-      });
-
-      const openModalTs = await bridgeServiceApi.getOpenBridgeHistoryTs(
-        account.address,
-      );
-      const ts = data?.history_list
-        ?.filter(item => item?.status !== 'pending')
-        .sort((a, b) => b.create_at - a.create_at);
-      const latestCreateAt = ts?.[0]?.create_at;
-      if (openModalTs) {
-        setBridgeHistoryRedDot(
-          latestCreateAt != null && latestCreateAt > openModalTs / 1000,
-        );
-      } else {
-        await bridgeServiceApi.setOpenBridgeHistoryTs(account.address);
-      }
-
-      // const pendingTx = data?.history_list
-      //   ?.filter(item => item?.status === 'pending')
-      //   .sort((a, b) => b.create_at - a.create_at);
-
-      return (
-        data?.history_list?.filter(item => item?.status === 'pending')
-          ?.length || 0
-      );
-    },
-    {
-      refreshDeps: [account?.address, enabled],
-      onSuccess(v) {
-        setCount(v);
-      },
-    },
-  );
-
-  const { loading, error, data: value, runAsync } = res;
-
-  useEffect(() => {
-    if (enabled && ((!loading && value !== undefined) || error)) {
-      clearTimer();
-      timerRef.current = setTimeout(() => {
-        runAsync();
-      }, timer);
-    } else if (!enabled) {
-      clearTimer();
-    }
-
-    return clearTimer;
-  }, [enabled, loading, value, error, timer, runAsync, clearTimer]);
-
-  useEffect(() => {
-    return clearTimer;
-  }, [clearTimer]);
-
-  const clearLocalPendingTxData = () => {
-    setLocalPendingTxData(null);
-    // setPendingTxData(null);
-  };
-
-  const clearBridgeHistoryRedDot = useCallback(async () => {
-    setBridgeHistoryRedDot(false);
-    const currentTs = await bridgeServiceApi.getOpenBridgeHistoryTs(
-      account?.address!,
-    );
-    await bridgeServiceApi.setOpenBridgeHistoryTs(account?.address!);
-    return currentTs;
-  }, [setBridgeHistoryRedDot, account?.address]);
-
-  // useInterval(() => {
-  //   if (localPendingTxData) {
-  //     const refreshTx = fetchRefreshLocalData(localPendingTxData);
-  //     if (refreshTx) {
-  //       if (refreshTx.maxGasTx.action?.actionData?.cancelTx) {
-  //         setLocalPendingTxData(null);
-  //       } else {
-  //         setLocalPendingTxData(refreshTx);
-  //         setBridgeHistoryRedDot(true);
-  //       }
-  //     }
-  //   }
-  // }, 1000);
-
-  return {
-    runAsync,
-    localPendingTxData,
-    // pendingTxData,
-    clearLocalPendingTxData,
-    runFetchLocalPendingTx,
-    setBridgeHistoryRedDot,
-    clearBridgeHistoryRedDot,
-  };
+  }, [account?.address]);
 };
 
 const BRIDGE_HISTORY_PAGE_SIZE = 20;

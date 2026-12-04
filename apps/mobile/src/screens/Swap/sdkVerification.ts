@@ -6,8 +6,8 @@ export const sdkCheckKeys = [
   'callDataPass',
   'receiverPass',
 ] as const;
-export type SwapFailedCheck = (typeof sdkCheckKeys)[number];
-export type SwapFailureCategory =
+type SwapFailedCheck = (typeof sdkCheckKeys)[number];
+type SwapFailureCategory =
   | 'router'
   | 'spender'
   | 'decode'

@@ -20,6 +20,9 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useAccountHomeShowReceiveTip } from '@/screens/Address/components/MultiAssets/hooks';
 import { useMockDataForHomeCenterArea } from '../hooks/homeCenterArea';
 import { DepositAssetsCard } from './DepositAssetsCard';
+import { SetPasswordHomeTip } from './SetPasswordHomeTip';
+import { useSetPasswordGuide } from '../hooks/useSetPasswordGuide';
+import SetPasswordBottomSheet from '@/screens/ManagePassword/components/SetPasswordBottomSheet';
 import { IS_ANDROID } from '@/core/native/utils';
 import {
   resolveHomeCenterAreaVisibility,
@@ -38,6 +41,15 @@ export function HomeCenterArea() {
   const txCount = rateGuideLastExposureState(state => state.txCount);
   const { mockData } = useMockDataForHomeCenterArea();
   const forceShowDepositAssetsCard = mockData?.forceShowDepositAssetsCard;
+  const {
+    shouldShowSetPasswordGuide,
+    onPressSetPasswordGuide,
+    sheetMounted: setPasswordSheetMounted,
+    sheetVisible: setPasswordSheetVisible,
+    sheetLoading: setPasswordSheetLoading,
+    onConfirmSetPassword,
+    onCloseSetPasswordSheet,
+  } = useSetPasswordGuide();
   const homeCenterEntering =
     IS_ANDROID &&
     (global as typeof global & { RN$Bridgeless?: boolean }).RN$Bridgeless
@@ -73,6 +85,7 @@ export function HomeCenterArea() {
       hasOfflineChainData,
       viewedScreenShotReportTip,
       shouldShowRateGuideOnHome,
+      shouldShowSetPasswordGuide,
     });
 
     if (!isLoadingAccountToShowReceiveTip) {
@@ -88,6 +101,7 @@ export function HomeCenterArea() {
     isLoadingAccountToShowReceiveTip,
     txCount,
     forceShowDepositAssetsCard,
+    shouldShowSetPasswordGuide,
   ]);
 
   return (
@@ -98,6 +112,12 @@ export function HomeCenterArea() {
           : styles.contentBetweenHeaderAndMatrix,
         onlyOneContent ? styles.contentBetweenHeaderAndMatrixOnlyOne : null,
       ]}>
+      {blocksVisibility.setPasswordGuide && (
+        <Animated.View entering={homeCenterEntering}>
+          <SetPasswordHomeTip onPress={onPressSetPasswordGuide} />
+        </Animated.View>
+      )}
+
       {blocksVisibility.offlineChainData && (
         <Animated.View entering={homeCenterEntering}>
           <OfflineChainNotify data={offlineChainData} />
@@ -126,6 +146,16 @@ export function HomeCenterArea() {
           />
           <RateModal /* totalBalanceText={combineData.netWorth} */ />
         </Animated.View>
+      )}
+
+      {setPasswordSheetMounted && (
+        <SetPasswordBottomSheet
+          visible={setPasswordSheetVisible}
+          loading={setPasswordSheetLoading}
+          showBiometricIcon
+          onConfirm={onConfirmSetPassword}
+          onClose={onCloseSetPasswordSheet}
+        />
       )}
     </View>
   );

@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { findChainByServerID } from '@/utils/chain';
 
 export function readRegressionUsdParam(

@@ -50,6 +50,7 @@ import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFundingHistoryJournal';
 import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStatus';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
 export type PerpsSimpleScreenProps = {
   isModeSwitching: boolean;
@@ -293,6 +294,7 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               style={styles.container}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
+              scrollsToTop={SCROLL_TO_TOP_POLICY['perps.simple'].statusBar}
               onScroll={handleScroll}
               scrollEventThrottle={16}
               refreshControl={

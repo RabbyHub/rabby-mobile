@@ -775,6 +775,10 @@
       "Balance": "余额"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "设置密码",
+        "desc": "设置密码，为钱包多加一层保护"
+      },
       "services": {
         "receive": "接收",
         "history": "交易记录",
@@ -1227,6 +1231,7 @@
       },
       "biometrics": {
         "usePassword": "已切换为使用密码解锁。",
+        "keyInvalidated": "设备的生物识别信息有变化，请用密码解锁后重新开启",
         "failedAndTipTitle": "解锁失败",
         "enableBiometricAlert": {
           "yes": "是",
@@ -3004,6 +3009,7 @@
       "deleteAgentSuccess": "代理已删除",
       "leverageRangeMinError": "最低杠杆为 {{min}}x",
       "regionNotSupport": "您所在地区不支持开仓",
+      "lowTradingVolume": "24 小时交易量较低，可能增加滑点。",
       "leverageRangeMaxError": "最大杠杆为 {{max}}x",
       "deleteAgentModal": "您已达到代理数量上限。是否删除一个现有代理以创建新代理？",
       "PerpsRiskPopup": {

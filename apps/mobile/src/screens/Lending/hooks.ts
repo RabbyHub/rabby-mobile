@@ -24,7 +24,7 @@ import { FormattedReservesAndIncentives, formatUserYield } from './utils/apy';
 import { CustomMarket, MarketDataType, marketsData } from './config/market';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import wrapperToken from './config/wrapperToken';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { API_ETH_MOCK_ADDRESS } from './utils/constant';
 import { DisplayPoolReserveInfo, UserSummary } from './type';
 import {
