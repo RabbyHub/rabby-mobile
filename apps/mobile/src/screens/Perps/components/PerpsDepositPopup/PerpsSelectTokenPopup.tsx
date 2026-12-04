@@ -10,7 +10,7 @@ import {
   HYPE_USDC_TOKEN_SERVER_CHAIN,
 } from '@/constant/perps';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatAmount, formatUsdValue } from '@/utils/number';
+import { formatAmount, formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import {
@@ -186,7 +186,7 @@ const PerpsSelectTokenRow = React.memo(
         </View>
         <View style={styles.rightArea}>
           <Text style={styles.text}>
-            {formatUsdValue(
+            {formatAssetUsdValue(
               isDirect ? token.amount : token.amount * token.price || 0,
             )}
           </Text>

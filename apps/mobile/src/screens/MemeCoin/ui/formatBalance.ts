@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatUsdValue } from '@/utils/number';
 
 const WHOLE_DOLLARS_ABOVE_USD = 50;
 
@@ -13,7 +13,7 @@ export const formatMemeBalanceUsd = (usd: number) => {
       .integerValue(BigNumber.ROUND_DOWN)
       .toFormat(0)}`;
   }
-  const text = formatUsdValue(usd);
+  const text = formatAssetUsdValue(usd);
   return text === '$0.00' ? '$0' : text;
 };
 

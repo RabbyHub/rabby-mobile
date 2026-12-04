@@ -15,7 +15,7 @@ import type {
 } from '@/screens/GasAccount/hooks/useDepositTokenAvailability';
 import { useTokenEntity } from '@/store/tokens';
 import { ellipsisAddress } from '@/utils/address';
-import { formatTokenAmount, formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { findAccountByPriority } from '@/utils/account';
 import { getTokenSymbol } from '@/utils/token';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -275,7 +275,7 @@ const GasAccountDepositTokenPickerRow = React.memo(
 
         <View style={styles.tokenCardRight}>
           <Text style={styles.balanceUsd}>
-            {formatUsdValue(availableToken.usd_value || 0)}
+            {formatAssetUsdValue(availableToken.usd_value || 0)}
           </Text>
           <Text style={styles.balanceAmount}>
             {formatTokenAmount(availableToken.amount || 0)}

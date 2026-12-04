@@ -47,7 +47,7 @@ export const formatSmallUsdValue = (value: number) => {
     return '$0';
   }
   if (value < 0.01) {
-    return '<$0.01';
+    return '$0.00';
   }
   if (value <= 10) {
     return `$${splitNumberByStep(value.toFixed(2))}`;
@@ -68,7 +68,7 @@ export const formatSmallCurrencyValue = (
   }
 
   if (val.isLessThan(0.01)) {
-    return `<${currency.symbol}0.01`;
+    return `${currency.symbol}0.00`;
   }
   if (val.isLessThanOrEqualTo(10)) {
     return `${currency.symbol}${splitNumberByStep(val.toFixed(2))}`;

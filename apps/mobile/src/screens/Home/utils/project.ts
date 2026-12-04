@@ -3,7 +3,7 @@ import {
   WithdrawAction,
 } from '@rabby-wallet/rabby-api/dist/types';
 import { AbstractPortfolio, AbstractProject, PortfolioProject } from '../types';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { DisplayedToken } from '@/utils/token';
 
 export { pQueue } from '@/utils/requestQueue';
@@ -61,8 +61,8 @@ export class DisplayedProject implements AbstractProject {
         }
       }
       this.netWorth += position.netWorth;
-      this._netWorth = formatUsdValue(this.netWorth);
-      this._intNetworth = formatUsdValue(this.netWorth);
+      this._netWorth = formatAssetUsdValue(this.netWorth);
+      this._intNetworth = formatAssetUsdValue(this.netWorth);
 
       this._portfolioDict[position.id] = position;
 
@@ -116,6 +116,6 @@ export class DisplayedPortfolio implements AbstractPortfolio {
     });
 
     this.netWorth = p.stats ? p.stats.net_usd_value : tokenNetWorth;
-    this._netWorth = formatUsdValue(this.netWorth);
+    this._netWorth = formatAssetUsdValue(this.netWorth);
   }
 }

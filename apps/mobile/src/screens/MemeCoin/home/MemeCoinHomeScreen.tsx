@@ -26,7 +26,7 @@ import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import type { Account } from '@/types/account';
 import { isAccountSupportDirectSign } from '@/utils/account';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BalanceCard } from '../components/BalanceCard';
 import { HoldingsPill } from '../components/HoldingsPill';
@@ -372,7 +372,7 @@ export const MemeCoinHomeScreen = () => {
         valueText={
           item.valueUsd === null
             ? formatMarketCapUsd(item.meme.marketCap)
-            : formatUsdValue(item.valueUsd)
+            : formatAssetUsdValue(item.valueUsd)
         }
         change24h={item.meme.change24h}
         pnl={item.valueUsd === null ? undefined : item.pnl}

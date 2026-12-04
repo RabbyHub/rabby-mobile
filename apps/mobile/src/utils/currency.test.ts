@@ -26,6 +26,12 @@ describe('currency utils', () => {
       '$12.34',
     );
     expect(formatSmallCurrencyValueParts(0.001, { currency: usd }).text).toBe(
+      '$0.00',
+    );
+    expect(formatSmallCurrencyValueParts(0.009, { currency: usd }).text).toBe(
+      '$0.00',
+    );
+    expect(formatCurrencyValueParts(0.001, { currency: usd }).text).toBe(
       '<$0.01',
     );
     expect(

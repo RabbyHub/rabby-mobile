@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js';
 
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth, formatNetworth } from '@/utils/math';
 import { formatPercent, formatUsdValueKMB } from '@/screens/TokenDetail/util';
 
 export const ellipsisSymbol = (symbol: string) => {
@@ -29,7 +29,7 @@ export const formatListNetWorth = (num?: number) => {
   if (num > 1000) {
     return formatUsdValueKMB(num);
   }
-  return formatNetworth(num);
+  return formatAssetNetworth(num);
 };
 
 export const formatApy = (apy: number) => {

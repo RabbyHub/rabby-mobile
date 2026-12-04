@@ -13,7 +13,11 @@ import type { CustomTestnetToken } from '@/types/customTestnet';
 import BigNumber from 'bignumber.js';
 import { MINIMUM_GAS_LIMIT } from '@/constant/gas';
 import { calcPercent } from '@/utils/math';
-import { formatUsdValue, formatAmount } from '@/utils/number';
+import {
+  formatAssetUsdValue,
+  formatUsdValue,
+  formatAmount,
+} from '@/utils/number';
 import { bizNumberUtils } from '@rabby-wallet/biz-utils';
 import { safeParseJSON } from '@rabby-wallet/base-utils/dist/isomorphic/string';
 import type { Account } from '@/types/account';
@@ -269,7 +273,7 @@ export class DisplayedToken implements AbstractPortfolioToken {
     this._usdValue = Math.abs(this._realUsdValue);
     this.symbol = getTokenSymbol(token);
 
-    this._usdValueStr = formatUsdValue(this._usdValue);
+    this._usdValueStr = formatAssetUsdValue(this._usdValue);
     this._priceStr = bizNumberUtils.formatPrice(this.price);
     this._amountStr = formatAmount(Math.abs(this.amount));
     this.decimals = token.decimals;

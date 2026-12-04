@@ -7,7 +7,7 @@ import { WrapperDappActionsMemoItem } from '../../components/ProtocolMoreItem';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import type { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import BigNumber from 'bignumber.js';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { ellipsisAddress } from '@/utils/address';
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
@@ -30,7 +30,7 @@ import {
   isWhitelistSpender,
 } from '../DappActions/hook';
 import type { IProtocolItem, IProtocolPortfolio } from '@/store/protocols';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import useProtocols from '@/store/protocols';
 import { Text } from '@/components/Typography';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
@@ -136,8 +136,8 @@ export const FullDefiRenderItem = ({
       return pre.plus(cur.totalUsdValue);
     }, new BigNumber(0));
     return res
-      ? formatNetworth(res.toNumber())
-      : formatUsdValue(data?.netWorth) || 0;
+      ? formatAssetNetworth(res.toNumber())
+      : formatAssetUsdValue(data?.netWorth) || 0;
   }, [data?.netWorth, sectionsMultiProject]);
 
   const { config } = useProtocolConfig();

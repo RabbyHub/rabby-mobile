@@ -3,7 +3,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { apisLending, useLendingHF } from '@/screens/Lending/hooks';
 import { getHealthStatusColor } from '@/screens/Lending/utils';
 import { formatNum } from '@/utils/math';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useEffect } from 'react';
 import { Text } from '@/components/Typography';
@@ -32,7 +32,7 @@ const NetWorthBadge: React.FC<{ netWorth: string; isHidden: boolean }> = ({
   }
   return (
     <Text style={styles.netWorthText}>
-      {isHidden ? '****' : formatUsdValue(netWorth)}
+      {isHidden ? '****' : formatAssetUsdValue(netWorth)}
     </Text>
   );
 };

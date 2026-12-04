@@ -1,6 +1,6 @@
 import { usePerpsHomePnl } from '@/hooks/perps/usePerpsHomePnl';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { RNGHText as Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
@@ -28,7 +28,7 @@ const PerpsPnlByHyperliquid: React.FC<{}> = () => {
       </Text>
     ) : Number(perpsPositionInfo.availableBalance) >= 0 ? (
       <Text style={styles.accountValue}>
-        {formatUsdValue(perpsPositionInfo.availableBalance)}
+        {formatAssetUsdValue(perpsPositionInfo.availableBalance)}
       </Text>
     ) : null
   ) : null;

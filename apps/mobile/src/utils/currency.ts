@@ -135,9 +135,8 @@ export const formatSmallCurrencyValueParts = (
   }
 
   if (val.isLessThan(0.01)) {
-    return joinCurrencyValueParts('0.01', {
+    return joinCurrencyValueParts('0.00', {
       currency,
-      lessThan: true,
     });
   }
 

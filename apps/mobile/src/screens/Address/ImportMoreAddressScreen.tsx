@@ -24,7 +24,7 @@ import { settingAtom } from '@/components/HDSetting/MainContainer';
 import { Radio } from '@/components/Radio';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { getAccountBalance } from '@/components/HDSetting/util';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { isNumber } from 'lodash';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { useTranslation } from 'react-i18next';
@@ -496,7 +496,7 @@ export const ImportMoreAddressScreen = () => {
                   <View style={styles.itemRight}>
                     {isNumber(balance) && (
                       <Text style={styles.itemBalance}>
-                        {formatUsdValue(balance)}
+                        {formatAssetUsdValue(balance)}
                       </Text>
                     )}
                     <View>
