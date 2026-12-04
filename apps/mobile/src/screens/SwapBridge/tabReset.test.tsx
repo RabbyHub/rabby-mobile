@@ -22,6 +22,8 @@ import { isSwapBridgeSceneActive } from './sceneActivation';
 
 const mockAccount = { address: '0x123' } as Account;
 let mockBridgeAccount = mockAccount;
+let mockAutoSlippage = false;
+let mockIsWrapToken = false;
 const defaultBridgeRoute = {
   chainEnum: CHAINS_ENUM.ETH,
   toChainEnum: CHAINS_ENUM.ARBITRUM,
@@ -80,6 +82,7 @@ jest.mock('@/core/request', () => ({
     isSameBridgeToken: jest.fn(async () => []),
     getBridgeHistoryList: jest.fn(),
     getRecommendBridgeToChain: jest.fn(),
+    suggestSlippage: jest.fn(async () => ({ suggest_slippage: '0.005' })),
   },
 }));
 jest.mock('@/core/apis', () => ({
@@ -117,7 +120,7 @@ jest.mock('../Swap/hooks/slippage', () => {
   return {
     useSlippageStore: () => ({
       slippage: '1',
-      autoSlippage: false,
+      autoSlippage: mockAutoSlippage,
       setSlippage,
     }),
     getSwapAutoSlippageValue: () => '1',
@@ -152,7 +155,7 @@ jest.mock('@rabby-wallet/rabby-bridge', () => ({
 }));
 jest.mock('@rabby-wallet/rabby-swap', () => ({
   WrapTokenAddressMap: {},
-  isSwapWrapToken: () => false,
+  isSwapWrapToken: jest.fn(() => mockIsWrapToken),
   isStableTokenPair: () => false,
   isNativeAndDerivativeTokenPair: () => false,
 }));
@@ -203,9 +206,16 @@ type SceneProps = { activeTab: 'swap' | 'bridge'; focused: boolean };
 beforeEach(() => {
   jest.useFakeTimers();
   mockBridgeAccount = mockAccount;
+  mockAutoSlippage = false;
+  mockIsWrapToken = false;
   mockBridgeRoute = defaultBridgeRoute;
   mockBridgeAggregators.length = 0;
   jest.mocked(getBridgeQuotes).mockClear();
+  jest.mocked(openapi.suggestSlippage).mockClear();
+  const { getAllQuotes, validSlippage } =
+    renderHook(useQuoteMethods).result.current;
+  jest.mocked(getAllQuotes).mockClear();
+  jest.mocked(validSlippage).mockClear();
 });
 afterEach(() => {
   jest.clearAllTimers();
@@ -980,5 +990,84 @@ describe('Bridge tab form reset', () => {
     expect(
       jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
     ).toBe('3000000000000000000');
+  });
+});
+
+describe('Swap wrap token quote refresh', () => {
+  function setup() {
+    return renderHook(
+      () => ({
+        pair: useTokenPair({
+          account: mockAccount,
+          active: true,
+          tabSelected: true,
+        }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+  }
+
+  it('skips auto-refresh and slippage requests for wrap token pairs while preserving manual refresh', async () => {
+    mockIsWrapToken = true;
+    mockAutoSlippage = true;
+
+    const { result } = setup();
+    const { getAllQuotes, validSlippage } =
+      renderHook(useQuoteMethods).result.current;
+    await settle();
+
+    jest.mocked(getAllQuotes).mockClear();
+    jest.mocked(validSlippage).mockClear();
+    jest.mocked(openapi.suggestSlippage).mockClear();
+
+    act(() => result.current.pair.handleAmountChange('2'));
+    await settle();
+    await settle();
+
+    expect(getAllQuotes).toHaveBeenCalledTimes(1);
+    expect(openapi.suggestSlippage).not.toHaveBeenCalled();
+    expect(validSlippage).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.pair.setActiveProvider({ name: 'WrapToken' } as never);
+    });
+    expect(result.current.pair.quoteRefreshCountdown).toBeNull();
+
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+    });
+    await settle();
+    expect(getAllQuotes).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    expect(getAllQuotes).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps 20s auto-refresh and countdown active for non-wrap token pairs', async () => {
+    mockIsWrapToken = false;
+
+    const { result } = setup();
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+
+    jest.mocked(getAllQuotes).mockClear();
+
+    act(() => result.current.pair.handleAmountChange('2'));
+    await settle();
+    await settle();
+    expect(getAllQuotes).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      result.current.pair.setActiveProvider({ name: '1inch' } as never);
+    });
+    expect(result.current.pair.quoteRefreshCountdown).not.toBeNull();
+
+    await act(async () => {
+      jest.advanceTimersByTime(20_000);
+    });
+    await settle();
+    expect(getAllQuotes).toHaveBeenCalledTimes(2);
   });
 });
