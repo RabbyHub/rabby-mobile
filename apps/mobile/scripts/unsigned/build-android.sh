@@ -73,10 +73,21 @@ validate_rabbit_code || exit 1
 rm -f "$project_dir/android/app/src/main/assets/modules.json"
 unsigned_prepare_android_artifacts || exit $?
 export RABBY_UNSIGNED_REPO_ROOT="$(cd "$project_dir/../.." && pwd)"
+
+# Feature-test / throwaway regression packaging may opt into Gradle's build
+# cache and parallelism for speed. The reproducibility lanes (production
+# artifacts and the cross-machine hash check) keep the strict defaults.
+gradle_parallel=false
+gradle_caching=false
+if [ "${RABBY_MOBILE_UNSIGNED_FAST:-0}" = "1" ]; then
+  echo "[unsigned] fast packaging: Gradle cache and parallelism enabled"
+  gradle_parallel=true
+  gradle_caching=true
+fi
 ./android/gradlew -p ./android "${tasks[@]}" --no-daemon \
   -I "$script_dir/unsigned.init.gradle" \
   -PreactNativeDevServerIp=127.0.0.1 \
-  -Porg.gradle.parallel=false -Porg.gradle.caching=false || exit $?
+  -Porg.gradle.parallel="$gradle_parallel" -Porg.gradle.caching="$gradle_caching" || exit $?
 
 if [ "$kind" != "apk" ]; then
   built_aab="$(find "$project_dir/android/app/build/outputs/bundle/$output_subdir" -type f -name '*.aab' | head -n 1)"

@@ -1,6 +1,4 @@
-jest.mock('@debank/common', () => ({
-  CHAINS_ENUM: { ARBITRUM: 'ARBITRUM', ETH: 'ETH' },
-}));
+import { CHAINS_ENUM } from '@/types/chain';
 
 const mockNativeToken = (chain: string, symbol: string) => ({
   amount: 0,
@@ -30,9 +28,6 @@ jest.mock('@/constant/swap', () => ({
   getDefaultSwapToTokenItem: (chain: string) => mockReceiveTokens[chain],
 }));
 
-const { CHAINS_ENUM } = require('@debank/common') as {
-  CHAINS_ENUM: { ARBITRUM: string; ETH: string };
-};
 const { resolveSwapChainTokens } =
   require('./swapChainTokens') as typeof import('./swapChainTokens');
 

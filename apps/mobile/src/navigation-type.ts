@@ -151,9 +151,7 @@ export type HomeNavigatorParamsList = {
 
 export type HomeNonTabNavigatorParamsList = {
   [RootNames.Search]?: {};
-  [RootNames.Market]?: {};
   [RootNames.Watchlist]?: {};
-  [RootNames.Meme]?: {};
 };
 
 export type DappsNavigatorParamsList = {
@@ -196,10 +194,6 @@ type TestKitsNavigatorParamsList = {
     appLaunchLock?: boolean;
   };
   [RootNames.DevScreenInjectionProbe]?: {};
-  [RootNames.DevTabsHost]?: {
-    screenId?: string;
-    params?: Record<string, unknown>;
-  };
   [RootNames.DevPerf]?: {};
   [RootNames.DebugLogViewer]?: {};
   [RootNames.StartupPerformanceLogViewer]?: {};

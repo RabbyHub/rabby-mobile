@@ -1,7 +1,6 @@
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant';
-import { findChain } from '@/utils/chain';
-import type { Chain } from '@debank/common';
-import { CHAINS } from '@debank/common';
+import { findChain, getEthChain } from '@/utils/chain';
+import type { Chain } from '@/types/chain';
 import React, { useEffect, useMemo } from 'react';
 import SecurityLevelTagNoText from './SecurityEngine/SecurityLevelTagNoText';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
@@ -99,13 +98,13 @@ export const OriginInfo: React.FC<Props> = ({
     }
 
     if (inDappAction || origin === INTERNAL_REQUEST_ORIGIN || !connectedSite) {
-      return CHAINS.ETH;
+      return getEthChain();
     }
 
     return (
       findChain({
         enum: connectedSite.chainId,
-      }) || CHAINS.ETH
+      }) || getEthChain()
     );
   }, [inDappAction, origin, chain, connectedSite]);
 

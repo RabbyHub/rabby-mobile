@@ -14,6 +14,7 @@ if (process.argv[2] === '--probe') {
   runProbe('', 'lazy', 'development', 'inline', 'dev');
   runProbe('eager', 'eager', 'development', 'preserve', 'dev');
   runProbe('lazy', 'lazy', 'production', 'preserve', 'release');
+  runProbe('eager', 'lazy', 'production', 'preserve', 'release');
 
   console.log(
     '[module-loading] lazy defaults, eager audit aliases, and dev-only dynamic import inlining verified',

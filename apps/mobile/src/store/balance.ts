@@ -751,7 +751,14 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
       .getState()
       .batchGetAppChains(fetchAddresses, force, diagnostic || undefined)
       .then(() => diagnostic?.mark('app-chain-refresh-settled'));
-    if (trace?.scene !== 'Home') {
+    // Home only waits for the EVM totals: App-Chain values land later through
+    // `syncAppChainTotalsForAddresses`, so a slow App-Chain request never
+    // holds the Home refresh (and its loading indicator) open.
+    const isAppChainInBackground = trace?.scene === 'Home';
+    if (isAppChainInBackground) {
+      // Mark it handled now; the failure is reported once the EVM round ends.
+      appChainsReady.catch(() => undefined);
+    } else {
       await appChainsReady;
     }
 
@@ -797,10 +804,7 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
               requestDurations.push(Date.now() - requestStartedAt);
             }
           });
-          const [queuedBalance] = await Promise.all([
-            evmBalance,
-            appChainsReady,
-          ]);
+          const queuedBalance = await evmBalance;
           if (!queuedBalance) {
             throw new Error(
               'address balance remote task returned empty result',
@@ -902,7 +906,33 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
 
       this.persistInBackground(
         result.address,
-        () => syncBalanceToDb(result.address, result.isCore, formatBalance),
+        async () => {
+          if (!isAppChainInBackground) {
+            return syncBalanceToDb(
+              result.address,
+              result.isCore,
+              formatBalance,
+            );
+          }
+          // Persist the total with the App-Chain value that lands after the
+          // EVM total was applied, so the next cold start reads a full total.
+          await appChainsReady.catch(() => undefined);
+          const current = this.getAddressValue(result.address);
+          if (!current || current.evmBalance !== value.evmBalance) {
+            // A newer refresh replaced this value and persists its own.
+            return;
+          }
+          const latest = buildRemoteBalancePayload(
+            result.balance,
+            getAppChainUsdValue(result.address, current),
+            result.isCore,
+          );
+          return syncBalanceToDb(
+            result.address,
+            result.isCore,
+            latest.formatBalance,
+          );
+        },
         {
           requestId: result.requestId,
           localTargets: result.localTargets,
@@ -918,6 +948,26 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
         },
       );
     });
+    if (isAppChainInBackground) {
+      diagnostic?.mark('remote-values-applied', {
+        elapsedMs: Date.now() - applyStartedAt,
+      });
+      // App-Chain totals are merged by the appchain store subscription in
+      // `startProcessAddressBalanceEvents` once the new map lands.
+      void appChainsReady.then(
+        () => {
+          diagnostic?.finish({
+            path: 'remote-refresh',
+          });
+        },
+        error => {
+          diagnostic?.fail({ phase: 'app-chain-refresh' });
+          console.error('[balance] background app-chain refresh failed', error);
+        },
+      );
+      return;
+    }
+
     // Propagate a batch failure after clearing the per-address loading states.
     await appChainsReady.catch(error => {
       diagnostic?.fail({ phase: 'app-chain-refresh' });

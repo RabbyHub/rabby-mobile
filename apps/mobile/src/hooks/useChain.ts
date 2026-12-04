@@ -1,8 +1,8 @@
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 
 import { findChainByEnum, varyAndSortChainItems } from '@/utils/chain';
-import type { Chain } from '@debank/common';
-import { CHAINS_ENUM } from '@debank/common';
+import type { Chain } from '@/types/chain';
+import { CHAINS_ENUM } from '@/types/chain';
 import {
   useChainBalances,
   useLoadMatteredChainBalances,

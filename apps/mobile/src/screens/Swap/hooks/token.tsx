@@ -1,4 +1,4 @@
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import BigNumber from 'bignumber.js';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
@@ -387,10 +387,7 @@ export const useTokenPair = ({
     [markExplicitSwapSelection, swapService],
   );
 
-  const chainInfo = useMemo(
-    () => findChainByEnum(chain) || CHAINS[chain],
-    [chain],
-  );
+  const chainInfo = useMemo(() => findChainByEnum(chain)!, [chain]);
 
   const [payAmount, setPayAmount] = useState('');
   const [quoteList, setQuotesList] = useState<TDexQuoteData[]>([]);
@@ -543,7 +540,6 @@ export const useTokenPair = ({
   const tokenOptions = {
     userAddress,
     chain,
-    fallbackChainId: CHAINS[chain]?.serverId,
     active,
     refreshId: tokenRefreshId,
   };

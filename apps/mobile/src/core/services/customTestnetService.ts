@@ -3,7 +3,7 @@ import {
   isSameTestnetToken,
 } from '@/utils/token';
 import { findChain } from '@/utils/chain';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { BigNumber } from 'bignumber.js';
 import { sortBy } from 'lodash';
 import cloneDeep from 'lodash/cloneDeep';

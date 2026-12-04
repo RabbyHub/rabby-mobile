@@ -19,6 +19,20 @@ export function isTokenSelectorSheetOpeningCommand(
   );
 }
 
+/**
+ * The sheet keeps its content mounted after a close (`enableDismissOnClose` is
+ * off), so a close must blur its search input or the keyboard stays open.
+ */
+export function isTokenSelectorSheetClosingCommand(
+  command: TokenSelectorSheetCommand,
+) {
+  return (
+    command === false ||
+    command === 'destroy' ||
+    (typeof command === 'number' && command < 0)
+  );
+}
+
 export function getTokenSelectorActivityState({
   controlledVisible,
   sheetVisible,
