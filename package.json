@@ -43,11 +43,7 @@
     "test:integration": "yarn workspace rabby-mobile test:integration:ci",
     "test:mergeVault": "yarn workspace @rabby-wallet/service-keyring  test:mergeVault",
     "test:verbose": "yarn workspaces foreach --parallel --verbose run test:verbose",
-    "update-readme-content": "ts-node scripts/update-readme-content.ts",
-    "sign-only:android": "yarn workspace rabby-mobile sign-only:android",
-    "sign-only:upload:android": "yarn workspace rabby-mobile sign-only:upload:android",
-    "sign-only:upload:ios": "yarn workspace rabby-mobile sign-only:upload:ios",
-    "sign-only:test": "yarn workspace rabby-mobile sign-only:test"
+    "update-readme-content": "ts-node scripts/update-readme-content.ts"
   },
   "simple-git-hooks": {
     "pre-push": "yarn lint"
@@ -90,8 +86,6 @@
     "typeorm@0.3.20": "patch:typeorm@npm%3A0.3.20#./.yarn/patches/typeorm-npm-0.3.20-3cdc45367a.patch",
     "react-native-bundle-visualizer@3.1.0": "patch:react-native-bundle-visualizer@npm%3A3.1.0#./.yarn/patches/react-native-bundle-visualizer-npm-3.1.0-6744c68ec9.patch",
     "react-native-ble-plx": "3.5.1",
-    "@debank/common@^0.3.54": "patch:@debank/common@npm%3A0.3.60#./.yarn/patches/@debank-common-npm-0.3.60-676123558a.patch",
-    "@debank/common@0.3.60": "patch:@debank/common@npm%3A0.3.60#./.yarn/patches/@debank-common-npm-0.3.60-676123558a.patch",
     "@safe-global/types-kit@1.0.4": "patch:@safe-global/types-kit@npm%3A1.0.4#./.yarn/patches/@safe-global-types-kit-npm-1.0.4-47a7ac1904.patch",
     "@safe-global/types-kit@^1.0.0": "patch:@safe-global/types-kit@npm%3A1.0.4#./.yarn/patches/@safe-global-types-kit-npm-1.0.4-47a7ac1904.patch",
     "@safe-global/types-kit@1.0.2": "patch:@safe-global/types-kit@npm%3A1.0.4#./.yarn/patches/@safe-global-types-kit-npm-1.0.4-47a7ac1904.patch",

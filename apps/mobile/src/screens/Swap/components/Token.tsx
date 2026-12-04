@@ -1,13 +1,7 @@
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { QuoteProvider } from '../hooks';
 import { useTranslation } from 'react-i18next';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { tokenAmountBn } from '../utils';
 import {
   formatTokenAmount,
@@ -26,18 +20,23 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
-import { SliderBubblePortal, type SliderBubbleHandle } from './Slider';
+import { SliderBubblePortal } from './Slider';
 import type { Account } from '@/core/startupServices/preference';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import usePrevious from 'react-use/lib/usePrevious';
+import {
+  useAmountSliderPreview,
+  type AmountSlider,
+} from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import { Text } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
 
-interface SwapTokenItemProps {
-  type: 'from' | 'to';
+type SwapTokenItemProps = (
+  | { type: 'from'; slider: AmountSlider }
+  | { type: 'to'; slider?: never }
+) & {
   token?: TokenItem;
   value: string;
   account?: Account | null;
@@ -45,8 +44,6 @@ interface SwapTokenItemProps {
   onTokenChange: (token: TokenItem) => void;
   onValueChange?: (s: string) => void;
   label?: React.ReactNode;
-  slider?: number;
-  onChangeSlider?: (value: number, syncAmount?: boolean) => void;
   excludeTokens?: string[];
   inSufficient?: boolean;
   valueLoading?: boolean;
@@ -54,19 +51,18 @@ interface SwapTokenItemProps {
   skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
-}
+};
 const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   const {
     type,
     token,
-    value,
+    value: committedAmount,
     onTokenChange,
     onValueChange,
     account,
     chainId,
     slider,
-    onChangeSlider,
-    inSufficient,
+    inSufficient: committedInsufficient,
     valueLoading,
     currentQuote,
     skeletonLoading,
@@ -87,19 +83,21 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     }
   }, [currentQuote, isFrom, valueLoading, account]);
 
-  const [balance, usdValue] = useMemo(() => {
-    if (token) {
-      const amount = tokenAmountBn(token);
-      return [
-        formatTokenAmount(amount.toString(10)),
+  const preview = useAmountSliderPreview(slider, sceneActive, !!token?.amount);
+  const value = preview.amount ?? committedAmount;
+  const inSufficient = !preview.visible && committedInsufficient;
 
-        formatUsdValue(
-          new BigNumber(value || 0).times(token?.price).toString(10),
-        ),
-      ];
-    }
-    return [0, formatUsdValue(0)];
-  }, [token, value]);
+  const balance = useMemo(
+    () => (token ? formatTokenAmount(tokenAmountBn(token).toString(10)) : 0),
+    [token],
+  );
+  const usdValue = useMemo(
+    () =>
+      formatUsdValue(
+        new BigNumber(value || 0).times(token?.price || 0).toString(10),
+      ),
+    [token?.price, value],
+  );
 
   const onTokenSelect = useCallback(
     (newToken: TokenItem) => {
@@ -118,54 +116,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     [onValueChange, token?.decimals],
   );
 
-  const [isSliderBubbleVisible, setIsSliderBubbleVisible] = useState(false);
-  const bubbleRef = useRef<SliderBubbleHandle>(null);
   const sliderTrackRef = useRef<View>(null);
-  const onSliderValueChange = useCallback(
-    (_value: number) => {
-      // Move the bubble before the amount update. That update re-renders the
-      // page, which is what left the bubble behind the finger.
-      bubbleRef.current?.setProgress(_value);
-      onChangeSlider?.(_value);
-    },
-    [onChangeSlider],
-  );
-
-  const onSlidingStart = useCallback(() => {
-    if (!disabled) {
-      setIsSliderBubbleVisible(true);
-    }
-  }, [disabled]);
-
-  const onAfterChangeSlider = useCallback(
-    (v: number) => {
-      onChangeSlider?.(v, true);
-      setIsSliderBubbleVisible(false);
-    },
-    [onChangeSlider],
-  );
-
-  const prevToken = usePrevious(token);
-
-  const shouldSyncAmountWithToken =
-    isFrom &&
-    !!slider &&
-    Number(value) === 0 &&
-    !!onChangeSlider &&
-    prevToken?.chain === token?.chain &&
-    prevToken?.id === token?.id &&
-    (token?.amount !== prevToken?.amount ||
-      token?.raw_amount_hex_str !== prevToken?.raw_amount_hex_str);
-
-  useEffect(() => {
-    if (!shouldSyncAmountWithToken || !slider) {
-      return;
-    }
-
-    console.debug('sync amount with token', slider);
-    onAfterChangeSlider(slider);
-  }, [onAfterChangeSlider, shouldSyncAmountWithToken, slider]);
-
   const Linear = useCallback(() => {
     return (
       <LinearGradient
@@ -188,22 +139,18 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           Keep the slider on screen for the whole pager transition; only the
           native gesture detaches while the scene is inactive (Fabric recycling).
         */}
-        {isFrom && (
+        {slider && (
           <View style={styles.sliderContainer}>
             <View
               ref={sliderTrackRef}
               collapsable={false}
               style={styles.slider}>
               <Slider
-                key={`${token?.id}-${token?.chain}`}
-                allowTouchTrack={!disabled}
-                disabled={disabled}
-                interactive={sceneActive}
+                key={slider.key}
+                allowTouchTrack={!disabled && !slider.disabled}
+                disabled={disabled || slider.disabled}
+                {...preview.gestureProps}
                 style={styles.sliderInner}
-                value={slider ?? 0}
-                onSlidingStart={onSlidingStart}
-                onValueChange={onSliderValueChange}
-                onSlidingComplete={onAfterChangeSlider}
                 minimumValue={0}
                 maximumValue={100}
                 minimumTrackTintColor={colors2024['brand-default']}
@@ -222,12 +169,12 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               />
             </View>
             <SliderBubblePortal
-              ref={bubbleRef}
+              ref={preview.bubbleRef}
               trackRef={sliderTrackRef}
-              slide={slider || 0}
-              visible={isSliderBubbleVisible}
+              slide={preview.percent}
+              visible={preview.visible}
             />
-            <Text style={styles.sliderValue}>{slider}%</Text>
+            <Text style={styles.sliderValue}>{preview.percent}%</Text>
           </View>
         )}
       </View>

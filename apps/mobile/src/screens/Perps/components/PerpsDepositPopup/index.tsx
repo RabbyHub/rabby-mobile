@@ -57,7 +57,7 @@ import {
   isAccountSupportDirectSign,
   isAccountSupportMiniApproval,
 } from '@/utils/account';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { PerpBridgeQuote, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { abiCoder } from '@/core/apis/sendRequest';

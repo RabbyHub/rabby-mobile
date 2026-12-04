@@ -906,6 +906,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Establecer Contraseña",
+        "desc": "Añade una contraseña para mayor protección."
+      },
       "services": {
         "bridge": "Bridge",
         "swap": "Intercambiar",
@@ -1514,6 +1518,7 @@
       "biometrics": {
         "failedAndTipTitle": "Desbloqueo fallido",
         "usePassword": "Cambiado a usar contraseña para desbloquear.",
+        "keyInvalidated": "La biometría de este dispositivo ha cambiado. Desbloquea con tu contraseña para volver a activarla.",
         "enableBiometricAlert": {
           "yes": "Sí",
           "content": "¿Deseas habilitar {{ bioType }} para desbloquear Rabby Wallet?",
@@ -3025,6 +3030,7 @@
       "more": "Más",
       "deleteAgentSuccess": "Agente eliminado con éxito",
       "regionNotSupport": "La apertura de posiciones no está disponible en tu región",
+      "lowTradingVolume": "Un volumen de negociación bajo en las últimas 24 h puede aumentar el deslizamiento.",
       "leverageRangeMinError": "El apalancamiento mínimo es de {{min}}x",
       "deleteAgentModal": "Ha alcanzado el número máximo de agentes. ¿Desea eliminar un agente existente para crear uno nuevo?",
       "leverageRangeMaxError": "El apalancamiento máximo es {{max}}x",

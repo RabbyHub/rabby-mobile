@@ -48,7 +48,6 @@ jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetTextInput: require('react-native').TextInput,
 }));
 jest.mock('@rneui/themed', () => ({ Skeleton: () => null }));
-jest.mock('@debank/common', () => ({ CHAINS_ENUM: { ETH: 'ETH' } }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));

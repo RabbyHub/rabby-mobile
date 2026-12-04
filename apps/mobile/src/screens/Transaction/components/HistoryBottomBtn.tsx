@@ -17,7 +17,7 @@ import { findChain, findChainByServerID } from '@/utils/chain';
 import { naviPush } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
 import { makeHistoryDetailColors } from './detailColors';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils/src/types';
 import { StackActions } from '@react-navigation/native';

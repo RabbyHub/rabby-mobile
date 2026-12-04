@@ -23,7 +23,7 @@ import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
 } from '@/components2024/GlobalBottomSheetModal';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import { Image } from 'react-native';
 import { findChainByEnum } from '@/utils/chain';
 import { add0x, ellipsisAddress } from '@/utils/address';

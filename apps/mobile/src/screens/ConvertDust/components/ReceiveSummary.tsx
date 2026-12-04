@@ -9,7 +9,7 @@ import { formatAmount, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
-import type { Chain } from '@debank/common';
+import type { Chain } from '@/types/chain';
 import type { BatchSwapTaskType } from '../hooks/useBatchSwapTask';
 import { useTranslation } from 'react-i18next';
 

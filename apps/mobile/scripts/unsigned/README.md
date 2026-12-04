@@ -31,7 +31,7 @@ Output goes to `dist/unsigned/<channel>/` (ignored by git):
    and other installed SDKs are diagnostic only.
 2. **Canonical build environment**: ambient `RABBY_MOBILE_*` variables are
    dropped except the business inputs (`RABBY_MOBILE_CODE`, `_KR_PWD`,
-   `_SAFE_API_KEY`, `_WALLETCONNECT_PROJECT_ID`, `_FE_SERVICE_URL`), and
+   `_SAFE_API_KEY`, `_WALLETCONNECT_PROJECT_ID`), and
    debug-only knobs are pinned to production-safe values.
 3. **Normalization is a last resort**, and every applied step is listed in
    `attest.json → normalization`.

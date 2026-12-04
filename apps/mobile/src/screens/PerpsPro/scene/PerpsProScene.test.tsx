@@ -75,6 +75,8 @@ let mockManualTouchesDown:
   | ((event: unknown, stateManager: { fail: () => void }) => void)
   | null = null;
 let mockTradeHasPermission = true;
+let mockLiveVolume: string | undefined;
+let mockLocale = 'en';
 let mockTradeFocusedLeg: 'sl' | 'tp' | null = null;
 let mockOrderBookPriceIntent:
   | { type: 'attachedTpSlPrice'; leg: 'sl' | 'tp' }
@@ -83,6 +85,7 @@ let mockOrderBookPriceIntent:
 let mockOrderBookSelectionOutcome: 'accepted' | 'invalidPrice' | 'rejected' =
   'accepted';
 const initialPlatform = Platform.OS;
+const infoPlatforms = ['ios', 'android'] as const;
 let mockTradeForm: {
   bboEnabled: boolean;
   orderType: 'conditional' | 'limit' | 'market';
@@ -194,6 +197,7 @@ jest.mock('./usePerpsProAndroidScenePresentation', () => ({
     infoTabsAnimatedStyle: {
       transform: [{ translateY: infoTabsAnchorY }],
     },
+    infoTabsTranslateY: { value: infoTabsAnchorY },
     marketAnimatedStyle: {
       transform: [{ translateY: marketNaturalAnchorY }],
     },
@@ -206,22 +210,27 @@ jest.mock('./usePerpsProAndroidScenePresentation', () => ({
   }),
 }));
 
-jest.mock('@/screens/Perps/components/PerpsRegionAlert', () => {
+jest.mock('@/screens/PerpsShared/components/PerpsWarningAlert', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return {
-    PERPS_REGION_ALERT_HEADER_SPACING: 8,
-    PERPS_REGION_ALERT_HORIZONTAL_MARGIN: 16,
-    PerpsRegionAlert: (props: object) =>
+    PERPS_WARNING_ALERT_HEADER_SPACING: 8,
+    PERPS_WARNING_ALERT_HORIZONTAL_MARGIN: 16,
+    PerpsWarningAlert: (props: { warning: string }) =>
       ReactModule.createElement(View, {
         ...props,
-        testID: 'perps-region-alert',
+        testID:
+          props.warning === 'region'
+            ? 'perps-region-alert'
+            : 'perps-low-volume-alert',
       }),
   };
 });
 
 jest.mock('@/hooks/perps/subscriptions/useActiveAssetSubscription', () => ({
   useActiveAssetSubscription: () => ({
+    displayAssetCtx:
+      mockLiveVolume == null ? null : { dayNtlVlm: mockLiveVolume },
     activeAssetData: null,
     refreshActiveAssetData: jest.fn(async () => null),
   }),
@@ -402,7 +411,7 @@ jest.mock('@/utils/styles', () => ({
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string) => (mockLocale === 'en' ? key : `${mockLocale}:${key}`),
   }),
 }));
 
@@ -904,6 +913,8 @@ describe('PerpsProScene market loading states', () => {
       () => mockOrderBookSelectionOutcome,
     );
     mockTradeHasPermission = true;
+    mockLiveVolume = undefined;
+    mockLocale = 'en';
     mockTradeFocusedLeg = null;
     mockOrderBookPriceIntent = { type: 'tradePrice' };
     mockOrderBookSelectionOutcome = 'accepted';
@@ -2133,6 +2144,56 @@ describe('PerpsProScene market loading states', () => {
     view.unmount();
   });
 
+  it.each(['positions', 'openOrders'] as const)(
+    'keeps Android %s controls outside the vertical list and attached to the tabs',
+    tab => {
+      Object.defineProperty(Platform, 'OS', {
+        configurable: true,
+        value: 'android',
+      });
+      mockUsePerpsProScene.mockReturnValue(createSceneState());
+      mockUsePerpsProInfoPanel.mockReturnValue(
+        createInfoState({ activeInfoTab: tab }),
+      );
+      render(
+        <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+      );
+
+      const controlsId = `perps-pro-${
+        tab === 'positions' ? 'positions' : 'open-orders'
+      }-controls`;
+      const page = within(screen.getByTestId(`perps-pro-info-page-${tab}`));
+      const scroll = screen.getByTestId('perps-pro-scroll');
+      expect(page.getAllByTestId(controlsId)).toHaveLength(1);
+      expect(within(scroll).queryByTestId(controlsId)).toBeNull();
+      expect(scroll.props.StickyHeaderComponent).toBeUndefined();
+      expect(scroll.props.stickyHeaderIndices).toEqual([]);
+
+      const placeholder = within(scroll).getByTestId(
+        `perps-pro-${tab}-controls-row`,
+      );
+      expect(placeholder.children).toHaveLength(0);
+      expect(StyleSheet.flatten(placeholder.props.style).height).toBe(
+        tab === 'positions' ? 48 : 74,
+      );
+      const overlay = page.getByTestId('perps-pro-info-controls-overlay');
+      expect(within(overlay).getByTestId(controlsId)).toBeOnTheScreen();
+      expect(overlay.props.pointerEvents).toBe('box-none');
+      const overlayStyle = StyleSheet.flatten(overlay.props.style);
+      const tabsStyle = StyleSheet.flatten(
+        screen.getByTestId('perps-pro-info-tabs-overlay').props.style,
+      );
+      expect(overlayStyle).toMatchObject({
+        backgroundColor: StyleSheet.flatten(placeholder.props.style)
+          .backgroundColor,
+        paddingTop: tabsStyle.height,
+        position: 'absolute',
+        top: 0,
+        transform: tabsStyle.transform,
+      });
+    },
+  );
+
   it('animates adjacent info tabs and persists only after Pager selection', () => {
     const setActiveInfoTab = jest.fn();
     mockUsePerpsProScene.mockReturnValue(createSceneState());
@@ -2430,6 +2491,78 @@ describe('PerpsProScene market loading states', () => {
     expect(mockOrderBookRender).toHaveBeenCalledTimes(
       orderBookRendersBeforeOpen,
     );
+  });
+
+  it('shares the warning slot, prioritizes region, and remeasures a changed message', () => {
+    mockLiveVolume = '49999';
+    mockUsePerpsProScene.mockReturnValue(
+      createSceneState({
+        currentMarket: {
+          canonicalCoin: 'BTC',
+          marketKey: 'hyperliquid::BTC',
+          marketData: { maxLeverage: 40, onlyIsolated: false },
+          quoteAsset: 'USDC',
+        },
+      }),
+    );
+    const scene = (
+      <PerpsProScene
+        initialRegionAlertLayout={{
+          height: 42,
+          width: getDimensionsSnapshot('window').width - 32,
+        }}
+        isModeSwitching={false}
+        onSwitchToSimple={jest.fn()}
+      />
+    );
+    const view = render(scene);
+    const layout = (testID: string, height: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', {
+        nativeEvent: {
+          layout: {
+            height,
+            width: getDimensionsSnapshot('window').width - 32,
+            x: 16,
+            y: 0,
+          },
+        },
+      });
+    const slotHeight = () =>
+      StyleSheet.flatten(
+        screen.getByTestId('perps-pro-region-alert-slot').props.style,
+      ).height;
+
+    expect(screen.getByTestId('perps-low-volume-alert')).toBeOnTheScreen();
+    // The region measurement from Simple cannot position a different warning.
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-low-volume-alert', 60);
+    expect(slotHeight()).toBe(72);
+    expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
+    expect(screen.getByTestId('trade-form')).toBeOnTheScreen();
+
+    mockTradeHasPermission = false;
+    view.rerender(React.cloneElement(scene));
+    expect(screen.queryByTestId('perps-low-volume-alert')).toBeNull();
+    expect(screen.getByTestId('perps-region-alert')).toBeOnTheScreen();
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-region-alert', 42);
+    expect(slotHeight()).toBe(54);
+
+    mockLocale = 'zh-CN';
+    view.rerender(React.cloneElement(scene));
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-region-alert', 60);
+    expect(slotHeight()).toBe(72);
+
+    mockTradeHasPermission = true;
+    for (const volume of ['0', '50000', undefined]) {
+      mockLiveVolume = volume;
+      view.rerender(React.cloneElement(scene));
+      expect(screen.queryByTestId('perps-low-volume-alert')).toBeNull();
+      expect(screen.queryByTestId('perps-region-alert')).toBeNull();
+      expect(screen.queryByTestId('perps-pro-region-alert-slot')).toBeNull();
+      expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
+    }
   });
 
   it('places the measured region alert above the Market and outside Trade', () => {
@@ -2904,7 +3037,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.queryByTestId('funding-overlay')).toBeNull();
   });
 
-  it('renders approved Position and Open Orders empty rows only for authoritative emptiness', () => {
+  it.each(infoPlatforms)('%s authoritative empty collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -2940,7 +3077,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.getByTestId('perps-pro-open-orders-controls')).toBeTruthy();
   });
 
-  it('keeps controls when a filter has no visible rows but the source is not empty', () => {
+  it.each(infoPlatforms)('%s filtered empty collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -2969,7 +3110,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.getByTestId('perps-pro-open-orders-empty')).toBeTruthy();
   });
 
-  it('keeps collection controls visible without showing a false empty row while data is unresolved', () => {
+  it.each(infoPlatforms)('%s unresolved collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -2996,7 +3141,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.queryByTestId('perps-pro-open-orders-empty')).toBeNull();
   });
 
-  it('routes Position and Open Orders filters to independent local state', () => {
+  it.each(infoPlatforms)('%s independent collection filters', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     const setHideOtherPositionSymbols = jest.fn();
     const setHideOtherOpenOrderSymbols = jest.fn();
     mockUsePerpsProScene.mockReturnValue(createSceneState());

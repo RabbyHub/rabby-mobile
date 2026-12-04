@@ -11,7 +11,6 @@ declare module '@env' {
     DEV_CONSOLE_URL: string;
     DEV_SERVER_HOSTNAME?: string;
 
-    RABBY_MOBILE_FE_SERVICE_URL?: string;
     RABBY_MOBILE_WALLETCONNECT_PROJECT_ID?: string;
   };
 

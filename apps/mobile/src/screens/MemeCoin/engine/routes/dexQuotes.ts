@@ -1,4 +1,4 @@
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { GasLevel, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { DEX_ENUM } from '@rabby-wallet/rabby-swap';
 import type { Account } from '@/core/startupServices/preference';

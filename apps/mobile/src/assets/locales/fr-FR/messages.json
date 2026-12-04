@@ -815,6 +815,10 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Définir le mot de passe",
+        "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
+      },
       "services": {
         "receive": "Recevoir",
         "swap": "Échanger",
@@ -1186,6 +1190,7 @@
       "biometrics": {
         "failedAndTipTitle": "Échec du déverrouillage",
         "usePassword": "Passé à l'utilisation d'un mot de passe pour déverrouiller.",
+        "keyInvalidated": "Les données biométriques de cet appareil ont changé. Déverrouillez avec votre mot de passe pour les réactiver.",
         "enableBiometricAlert": {
           "yes": "Oui",
           "no": "Annuler",
@@ -2096,7 +2101,7 @@
     },
     "watchlist": {
       "empty": {
-        "title": "Pas de tokens dans votre liste de surveillance pour l’instant"
+        "title": "Aucun token suivi pour l’instant"
       },
       "tokenHeader": {
         "token": "Token/FDV",
@@ -2851,6 +2856,7 @@
       "positions": "Positions",
       "deleteAgentSuccess": "Agent supprimé avec succès",
       "regionNotSupport": "L'ouverture de positions n'est pas prise en charge dans votre région.",
+      "lowTradingVolume": "Un faible volume de trading sur 24 h peut augmenter le slippage.",
       "leverageRangeMaxError": "Le levier maximum est de {{max}}x",
       "deleteAgentModal": "Vous avez atteint le nombre maximum d'agents. Souhaitez-vous supprimer un agent existant pour en créer un nouveau ?",
       "leverageRangeMinError": "Le levier minimum est de {{min}}x.",

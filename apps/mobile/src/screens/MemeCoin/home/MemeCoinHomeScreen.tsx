@@ -18,6 +18,10 @@ import {
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
+import {
+  SCROLL_TO_TOP_POLICY,
+  useScrollSceneTarget,
+} from '@/constant/scrollToTopPolicy';
 import { IS_IOS } from '@/core/native/utils';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
@@ -107,6 +111,7 @@ export const MemeCoinHomeScreen = () => {
   const pnl = useMemePnl(address);
 
   const [mode, setMode] = useState<HomeMode>('market');
+  const listRef = useScrollSceneTarget<FlatList<HomeRow>>('memecoin.home');
   const [keyword, setKeyword] = useState('');
   const [searching, setSearching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -480,6 +485,7 @@ export const MemeCoinHomeScreen = () => {
       <GestureDetector gesture={swipeBackToMarket}>
         <View style={styles.listArea}>
           <FlatList
+            ref={listRef}
             data={rows}
             keyExtractor={keyExtractor}
             renderItem={renderItem}
@@ -490,6 +496,7 @@ export const MemeCoinHomeScreen = () => {
             // with the keyboard up (search or amount), a tap on the list only closes it
             keyboardShouldPersistTaps="never"
             keyboardDismissMode="on-drag"
+            scrollsToTop={SCROLL_TO_TOP_POLICY['memecoin.home'].statusBar}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
