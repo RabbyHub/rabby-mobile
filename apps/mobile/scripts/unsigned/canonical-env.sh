@@ -10,6 +10,19 @@
 # Usage: . scripts/unsigned/canonical-env.sh && unsigned_apply_canonical_env
 
 unsigned_apply_canonical_env() {
+  # Cross-machine reproducibility: stable timezone/locale/file modes. macOS
+  # does not ship the Linux C.UTF-8 locale, so use en_US.UTF-8 there; the
+  # content is ASCII in both cases.
+  export TZ=UTC
+  if [ "$(uname -s)" = "Darwin" ]; then
+    export LC_ALL=en_US.UTF-8
+    export LANG=en_US.UTF-8
+  else
+    export LC_ALL=C.UTF-8
+    export LANG=C.UTF-8
+  fi
+  umask 0022
+
   local ambient
   while IFS= read -r ambient; do
     [ -n "$ambient" ] || continue
@@ -35,4 +48,10 @@ EOF
   export RABBY_MOBILE_ANDROID_FAST_BUILD=false
   export RABBY_MOBILE_IOS_FAST_BUILD=false
   export RABBY_MOBILE_IOS_PREBUNDLE_JS=false
+
+  # Local shells inject this through .bashrc_debank; CI does not. It is
+  # inlined into the Android JS bundle, so comparison builds must drop it.
+  if [ "${RABBY_REPRO_BUILD:-0}" = "1" ]; then
+    unset RABBY_MOBILE_FE_SERVICE_URL
+  fi
 }
