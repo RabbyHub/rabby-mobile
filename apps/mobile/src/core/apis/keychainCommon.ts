@@ -350,6 +350,15 @@ type DefaultRet =
       actionSuccess?: boolean;
     });
 
+/** Where the app's own prompt path of one Android read spent its time. */
+type BiometricReadTiming = {
+  /** The native read of an unauthenticated entry, before the app's prompt. */
+  entryReadMs?: number;
+  availabilityMs?: number;
+  /** The app's prompt, from asking for it to the user's answer. */
+  appPromptMs?: number;
+};
+
 type KeyChainErrorCode = keyof typeof KEYCHAIN_ERROR_CODES;
 type KeyChainError = Error & {
   code: KeyChainErrorCode;
@@ -1252,6 +1261,7 @@ export function createBusinessKeychainApi({
     walletUnlockDiagnosticsAttemptId?: string,
     androidRequireBiometricProof = false,
     androidPreferBiometricOnly = false,
+    timing: BiometricReadTiming = {},
   ) {
     const api29FingerprintPromptPreparation =
       isAndroid &&
@@ -1272,6 +1282,7 @@ export function createBusinessKeychainApi({
     );
     const result = await keychainModule.getGenericPassword(options);
     const credentials = result as DefaultRet;
+    timing.entryReadMs = Date.now() - startedAt;
 
     traceAndroidKeychainPerf('biometric_entry_read_end', {
       elapsedMs: Date.now() - startedAt,
@@ -1360,6 +1371,7 @@ export function createBusinessKeychainApi({
         );
       }
 
+      timing.availabilityMs = Date.now() - availabilityStartedAt;
       traceAndroidKeychainPerf('system_auth_availability_end', {
         elapsedMs: Date.now() - availabilityStartedAt,
         strategy: useApi29FingerprintFastPath
@@ -1581,6 +1593,7 @@ export function createBusinessKeychainApi({
         throw error;
       }
 
+      timing.appPromptMs = Date.now() - promptStartedAt;
       traceAndroidKeychainPerf('system_auth_prompt_end', {
         elapsedMs: Date.now() - promptStartedAt,
         requestElapsedMs: Date.now() - startedAt,
@@ -1891,6 +1904,41 @@ export function createBusinessKeychainApi({
     throw lastError;
   }
 
+  /** Takes the native read's timings off the entry so callers never see them. */
+  function takeNativeReadTimings(credentials: DefaultRet) {
+    if (!credentials) {
+      return undefined;
+    }
+    const entry = credentials as { timings?: unknown };
+    const { timings } = entry;
+    delete entry.timings;
+    return timings && typeof timings === 'object'
+      ? (timings as Record<string, number>)
+      : undefined;
+  }
+
+  /**
+   * One line per successful Android biometric read in test builds, so a slow
+   * unlock on a given device can be traced to its stage from the app's logs.
+   */
+  function logBiometricReadTiming(fields: Record<string, unknown>) {
+    if (!isAndroid || !isNonProductionDiagnosticsEnabled) {
+      return;
+    }
+    let model: string | undefined;
+    try {
+      model = DeviceInfo.getModel();
+    } catch {
+      // A log line must never fail the read it describes.
+    }
+    logger.info('[keychain] biometric read timing', {
+      sourceLabel,
+      model,
+      apiLevel: Number(Platform.Version),
+      ...fields,
+    });
+  }
+
   async function requestGenericPassword<T extends RequestGenericPurpose>({
     purpose = RequestGenericPurpose.VERIFY as T,
     onCredentialRead,
@@ -1950,6 +1998,7 @@ export function createBusinessKeychainApi({
         !skipBiometricsPasscodeUpgrade &&
         isAuthenticatedByBiometrics() &&
         usesAndroidAuthBoundKey(getDefaultBiometricsAuthenticationType());
+      const readTiming: BiometricReadTiming = {};
 
       const keychainObject = (await getGenericPasswordWithBiometricPrompt(
         {
@@ -1964,7 +2013,10 @@ export function createBusinessKeychainApi({
         walletUnlockDiagnosticsAttemptId,
         androidRequireBiometricProof,
         androidPreferBiometricOnly,
+        readTiming,
       )) as DefaultRet;
+      const readMs = Date.now() - startedAt;
+      const nativeReadTimings = takeNativeReadTimings(keychainObject);
       traceAndroidKeychainPerf('request_generic_password_native_end', {
         elapsedMs: Date.now() - startedAt,
         hasPassword: !!keychainObject && !!keychainObject.password,
@@ -2000,11 +2052,13 @@ export function createBusinessKeychainApi({
                 : undefined,
           },
         );
+        const payloadDecryptStartedAt = Date.now();
         const { decrypted, usedFallbackRabbitCode } =
           await decryptStoredPasswordWithRabbitCodeCandidates(
             instance,
             encryptedPassword,
           );
+        const payloadDecryptMs = Date.now() - payloadDecryptStartedAt;
         traceAndroidKeychainPerf('decrypt_password_payload_end', {
           elapsedMs: Date.now() - startedAt,
           usedFallbackRabbitCode,
@@ -2036,7 +2090,9 @@ export function createBusinessKeychainApi({
         // An auth-bound write only skips its own prompt within a few seconds
         // of the one just shown, so it runs now rather than after the
         // caller's work or deferred.
+        let authBoundRewriteMs: number | undefined;
         if (storedCredentialsRewrite && rewriteNeedsRecentAuth) {
+          const rewriteStartedAt = Date.now();
           traceAndroidKeychainPerf('auth_bound_rewrite_start', {
             elapsedMs: Date.now() - startedAt,
             reason: storedCredentialsRewrite.reason,
@@ -2048,7 +2104,30 @@ export function createBusinessKeychainApi({
             storedCredentialsRewrite,
             decrypted.vaultKeyString,
           );
+          authBoundRewriteMs = Date.now() - rewriteStartedAt;
         }
+
+        const logReadTiming = (fields: Record<string, unknown>) =>
+          logBiometricReadTiming({
+            purpose,
+            storage: keychainObject.storage,
+            totalMs: Date.now() - startedAt,
+            readMs,
+            native: nativeReadTimings,
+            ...readTiming,
+            payloadDecryptMs,
+            rewrite: storedCredentialsRewrite
+              ? {
+                  reason: storedCredentialsRewrite.reason,
+                  migratesToAuthBoundKey:
+                    storedCredentialsRewrite.migratesToAuthBoundKey,
+                  authBoundMs: authBoundRewriteMs,
+                  deferred:
+                    !rewriteNeedsRecentAuth && deferPostDecryptKeychainRewrite,
+                }
+              : null,
+            ...fields,
+          });
 
         const runPostDecryptKeychainRewrite = async () => {
           if (!storedCredentialsRewrite || rewriteNeedsRecentAuth) {
@@ -2085,13 +2164,16 @@ export function createBusinessKeychainApi({
 
         switch (purpose) {
           case RequestGenericPurpose.VERIFY: {
+            const verifyStartedAt = Date.now();
             const verifyResult =
               await apisLock.safeVerifyPasswordAndUpdateUnlockTime(
                 decrypted.password,
               );
+            const verifyMs = Date.now() - verifyStartedAt;
             if (verifyResult.success) {
               await runPostDecryptKeychainRewrite();
             }
+            logReadTiming({ verifyMs, actionSuccess: verifyResult.success });
 
             onRequestReturn(instance);
             return { ...keychainObject, actionSuccess: verifyResult.success };
@@ -2119,10 +2201,12 @@ export function createBusinessKeychainApi({
               'plain_password_callback',
               { keychainSource: sourceLabel, purpose },
             );
+            const callbackStartedAt = Date.now();
             await onPlainPassword?.(
               credentialsWithVaultKey.password,
               credentialsWithVaultKey,
             );
+            const callbackMs = Date.now() - callbackStartedAt;
             traceAndroidKeychainPerf('plain_password_callback_end', {
               elapsedMs: Date.now() - startedAt,
               hasTrustedVaultKeyString:
@@ -2134,7 +2218,12 @@ export function createBusinessKeychainApi({
               'post_decrypt_keychain_rewrite',
               { keychainSource: sourceLabel, purpose },
             );
+            const postRewriteStartedAt = Date.now();
             await runPostDecryptKeychainRewrite();
+            logReadTiming({
+              callbackMs,
+              postRewriteMs: Date.now() - postRewriteStartedAt,
+            });
             onRequestReturn(instance);
             traceAndroidKeychainPerf('request_generic_password_end', {
               elapsedMs: Date.now() - startedAt,

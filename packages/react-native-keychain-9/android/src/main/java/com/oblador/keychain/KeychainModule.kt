@@ -2,6 +2,7 @@ package com.rabbywallet.keychain9
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.Log
 import androidx.annotation.StringDef
@@ -22,6 +23,7 @@ import com.rabbywallet.keychain9.cipherStorage.CipherStorageKeystoreAesCbc
 import com.rabbywallet.keychain9.cipherStorage.CipherStorageKeystoreAesGcm
 import com.rabbywallet.keychain9.cipherStorage.CipherStorageKeystoreRsaEcb
 import com.rabbywallet.keychain9.resultHandler.ResultHandler
+import com.rabbywallet.keychain9.resultHandler.ResultHandlerInteractiveBiometric
 import com.rabbywallet.keychain9.resultHandler.ResultHandlerProvider
 import com.rabbywallet.keychain9.exceptions.CryptoFailedException
 import com.rabbywallet.keychain9.exceptions.EmptyParameterException
@@ -149,6 +151,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
 
   /** Mutex to prevent concurrent calls to Cipher, which doesn't support multi-threading */
   private val mutex = Mutex()
+
+  /** Handler of the latest decryption, read under [mutex] to report its timings. */
+  private var lastDecryptHandler: ResultHandler? = null
 
   // endregion
   // region Initialization
@@ -280,10 +285,14 @@ class KeychainModule(reactContext: ReactApplicationContext) :
   }
 
   private fun getGenericPassword(alias: String, options: ReadableMap?, promise: Promise) {
+    val calledAtMs = SystemClock.elapsedRealtime()
     coroutineScope.launch {
       mutex.withLock {
+        val lockedAtMs = SystemClock.elapsedRealtime()
+        lastDecryptHandler = null
         try {
           val resultSet = prefsStorage.getEncryptedEntry(alias)
+          val entryReadAtMs = SystemClock.elapsedRealtime()
           if (resultSet == null) {
             Log.e(KEYCHAIN_MODULE, "No entry found for service: $alias")
             promise.resolve(false)
@@ -312,6 +321,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           credentials.putString(Maps.USERNAME, decryptionResult.username)
           credentials.putString(Maps.PASSWORD, decryptionResult.password)
           credentials.putString(Maps.STORAGE, cipher?.getCipherStorageName())
+          credentials.putMap(
+            "timings", buildReadTimings(calledAtMs, lockedAtMs, entryReadAtMs)
+          )
           promise.resolve(credentials)
         } catch (e: KeyStoreAccessException) {
           Log.e(KEYCHAIN_MODULE, e.message!!)
@@ -871,6 +883,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
     options: ReadableMap?
   ): DecryptionResult {
     val handler = getInteractiveHandler(storage, promptInfo)
+    lastDecryptHandler = handler
     storage.decryptWithPromptPolicy(
       handler,
       alias,
@@ -885,6 +898,51 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       throw CryptoFailedException("No decryption results and no error. Something deeply wrong!")
     }
     return handler.decryptionResult!!
+  }
+
+  /**
+   * Where a read spent its time: waiting for the module lock, reading the
+   * entry, bringing up the biometric prompt, the user's authentication, and
+   * the keystore work after it. Prompt fields are absent when none was shown.
+   */
+  private fun buildReadTimings(
+    calledAtMs: Long,
+    lockedAtMs: Long,
+    entryReadAtMs: Long
+  ): WritableMap {
+    val now = SystemClock.elapsedRealtime()
+    val timings = Arguments.createMap()
+    timings.putDouble("lockWaitMs", (lockedAtMs - calledAtMs).toDouble())
+    timings.putDouble("entryReadMs", (entryReadAtMs - lockedAtMs).toDouble())
+    timings.putDouble("totalMs", (now - calledAtMs).toDouble())
+
+    val handler = lastDecryptHandler as? ResultHandlerInteractiveBiometric
+    lastDecryptHandler = null
+    if (handler == null || handler.promptRequestedAtMs == 0L) {
+      return timings
+    }
+    timings.putDouble(
+      "beforePromptMs", (handler.promptRequestedAtMs - entryReadAtMs).toDouble()
+    )
+    if (handler.promptShownAtMs > 0L) {
+      timings.putDouble(
+        "promptShowMs", (handler.promptShownAtMs - handler.promptRequestedAtMs).toDouble()
+      )
+      if (handler.authSucceededAtMs > 0L) {
+        timings.putDouble(
+          "userAuthMs", (handler.authSucceededAtMs - handler.promptShownAtMs).toDouble()
+        )
+      }
+    }
+    if (handler.authSucceededAtMs > 0L && handler.completedAtMs > 0L) {
+      timings.putDouble(
+        "decryptMs", (handler.completedAtMs - handler.authSucceededAtMs).toDouble()
+      )
+    }
+    if (handler.completedAtMs > 0L) {
+      timings.putDouble("afterResultMs", (now - handler.completedAtMs).toDouble())
+    }
+    return timings
   }
 
   /** Try to encrypt with provided storage. */

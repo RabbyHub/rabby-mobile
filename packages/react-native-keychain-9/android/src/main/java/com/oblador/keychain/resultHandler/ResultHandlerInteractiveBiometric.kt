@@ -1,6 +1,7 @@
 package com.rabbywallet.keychain9.resultHandler
 
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
@@ -59,11 +60,30 @@ open class ResultHandlerInteractiveBiometric(
   @Volatile
   private var activePrompt: BiometricPrompt? = null
 
+  /**
+   * [SystemClock.elapsedRealtime] marks of this operation, 0 until reached, so
+   * the caller can tell how long the prompt took to appear, how long the user
+   * took, and how long the keystore work after it took.
+   */
+  @Volatile
+  var promptRequestedAtMs = 0L
+    private set
+  @Volatile
+  var promptShownAtMs = 0L
+    private set
+  @Volatile
+  var authSucceededAtMs = 0L
+    private set
+  @Volatile
+  var completedAtMs = 0L
+    private set
+
   /** Logging tag. */
   protected val LOG_TAG = ResultHandlerInteractiveBiometric::class.java.simpleName
 
   override fun askAccessPermissions(context: CryptoContext) {
     this.context = context
+    promptRequestedAtMs = SystemClock.elapsedRealtime()
 
     if (!DeviceAvailability.isPermissionsGranted(reactContext)) {
       failOperation(
@@ -98,6 +118,7 @@ open class ResultHandlerInteractiveBiometric(
       }
       record()
       completed = true
+      completedAtMs = SystemClock.elapsedRealtime()
       condition.signalAll() // Notify waiting thread
     }
   }
@@ -123,6 +144,7 @@ open class ResultHandlerInteractiveBiometric(
   /** Called when a biometric is recognized. */
   override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
     activePrompt = null
+    authSucceededAtMs = SystemClock.elapsedRealtime()
     try {
       context ?: throw NullPointerException("Crypto context is not assigned yet.")
 
@@ -198,6 +220,9 @@ open class ResultHandlerInteractiveBiometric(
       val prompt = BiometricPrompt(activity, executor, this)
       activePrompt = prompt
       prompt.authenticate(this.promptInfo)
+      if (promptShownAtMs == 0L) {
+        promptShownAtMs = SystemClock.elapsedRealtime()
+      }
       prompt
     } catch (fail: Throwable) {
       activePrompt = null

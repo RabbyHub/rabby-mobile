@@ -505,6 +505,8 @@ export default function UnlockScreen({
   const biometricLockRef = React.useRef<{
     actionId: number;
     startedAt: number;
+    /** The readiness check before the keychain read. */
+    readinessMs?: number;
   } | null>(null);
   const unlockScreenActiveRef = React.useRef(false);
   const autoUnlockAttemptedRef = React.useRef(false);
@@ -662,6 +664,12 @@ export default function UnlockScreen({
       }
 
       const startedAt = Date.now();
+      const stageAt: {
+        credentialRead?: number;
+        plainPassword?: number;
+        unlockApp?: number;
+        checkUnlocked?: number;
+      } = {};
 
       try {
         traceAndroidUnlockPerf('request_biometrics_start', {
@@ -684,6 +692,7 @@ export default function UnlockScreen({
           shouldAttachTrustedVaultKeyString: !isAndroid,
           deferPostDecryptKeychainRewrite: isAndroid,
           onCredentialRead: () => {
+            stageAt.credentialRead = Date.now();
             if (!isAndroid || !isBiometricActionActive(actionId)) {
               return;
             }
@@ -698,6 +707,7 @@ export default function UnlockScreen({
               return;
             }
 
+            stageAt.plainPassword = Date.now();
             traceAndroidUnlockPerf('on_plain_password', {
               elapsedMs: Date.now() - startedAt,
               hasTrustedVaultKeyString: !!credentials?.vaultKeyString,
@@ -735,6 +745,7 @@ export default function UnlockScreen({
                   : undefined,
               });
               const timeResult = measureTime.end('UnlockWithBiometrics');
+              stageAt.unlockApp = Date.now();
 
               traceAndroidUnlockPerf('unlock_app_end', {
                 elapsedMs: Date.now() - startedAt,
@@ -747,6 +758,7 @@ export default function UnlockScreen({
               }
 
               await checkUnlocked();
+              stageAt.checkUnlocked = Date.now();
               traceAndroidUnlockPerf('check_unlocked_end', {
                 elapsedMs: Date.now() - startedAt,
               });
@@ -764,6 +776,27 @@ export default function UnlockScreen({
         traceAndroidUnlockPerf('request_biometrics_end', {
           elapsedMs: Date.now() - startedAt,
         });
+        if (isAndroid && isNonProductionDiagnosticsEnabled) {
+          const heldLock =
+            biometricLockRef.current?.actionId === actionId
+              ? biometricLockRef.current
+              : null;
+          const span = (from?: number, to?: number) =>
+            from && to ? to - from : undefined;
+          // One line per biometric unlock in test builds; the keychain logs its own split of
+          // the read under '[keychain] biometric read timing'.
+          logger.info('[Unlock] biometric unlock timing', {
+            actionId,
+            sinceTapMs: heldLock ? Date.now() - heldLock.startedAt : undefined,
+            readinessMs: heldLock?.readinessMs,
+            totalMs: Date.now() - startedAt,
+            keychainReadMs: span(startedAt, stageAt.credentialRead),
+            payloadMs: span(stageAt.credentialRead, stageAt.plainPassword),
+            unlockAppMs: span(stageAt.plainPassword, stageAt.unlockApp),
+            checkUnlockedMs: span(stageAt.unlockApp, stageAt.checkUnlocked),
+            afterUnlockMs: span(stageAt.checkUnlocked, Date.now()),
+          });
+        }
         updateUnlockTime();
       } catch (error: any) {
         if (!isBiometricActionActive(actionId)) {
@@ -921,6 +954,9 @@ export default function UnlockScreen({
       });
       return false;
     });
+    if (biometricLockRef.current?.actionId === actionId) {
+      biometricLockRef.current.readinessMs = Date.now() - actionStartedAt;
+    }
     traceAndroidUnlockPerf('biometrics_readiness_action_end', {
       elapsedMs: Date.now() - actionStartedAt,
       ready: biometricsReady,

@@ -43,6 +43,7 @@ describe('core/apis/keychainV9_0_0', () => {
         ? { vaultKeyString: embeddedVaultKeyString }
         : null),
     }));
+    const mockLoggerInfo = jest.fn();
     const mockGetGenericPassword = jest.fn(
       async (keychainOptions?: { service?: string }) => {
         if (keychainOptions?.service === 'com.debank.trusted-vault-key') {
@@ -267,7 +268,7 @@ describe('core/apis/keychainV9_0_0', () => {
     }));
     jest.doMock('@/utils/logger', () => ({
       logger: {
-        info: jest.fn(),
+        info: mockLoggerInfo,
         warn: jest.fn(),
       },
     }));
@@ -301,8 +302,36 @@ describe('core/apis/keychainV9_0_0', () => {
       mockGetSupportedBiometryType,
       mockIsPasscodeAuthAvailable,
       mockGetAndroidBiometricPromptOptimization,
+      mockLoggerInfo,
     };
   };
+
+  it('logs where a biometric read spent its time and drops the native timings from the entry', async () => {
+    const { module, mockGetGenericPassword, mockLoggerInfo } = await setup();
+    const readEntry = mockGetGenericPassword.getMockImplementation()!;
+    mockGetGenericPassword.mockImplementationOnce(async keychainOptions => ({
+      ...(await readEntry(keychainOptions)),
+      timings: { lockWaitMs: 3, entryReadMs: 5, totalMs: 20 },
+    }));
+
+    const result = await module.requestGenericPassword({
+      purpose: module.RequestGenericPurpose.DECRYPT_PWD,
+      shouldAttachTrustedVaultKeyString: false,
+      onPlainPassword: jest.fn(),
+    });
+
+    expect(result).not.toHaveProperty('timings');
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      '[keychain] biometric read timing',
+      expect.objectContaining({
+        purpose: module.RequestGenericPurpose.DECRYPT_PWD,
+        native: { lockWaitMs: 3, entryReadMs: 5, totalMs: 20 },
+        readMs: expect.any(Number),
+        payloadDecryptMs: expect.any(Number),
+        callbackMs: expect.any(Number),
+      }),
+    );
+  });
 
   it('falls back to the default rabbit code and silently rewrites stored credentials', async () => {
     const currentRabbitCode = 'CURRENT_RABBIT_CODE';
