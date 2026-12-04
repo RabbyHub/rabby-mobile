@@ -27,11 +27,19 @@ import {
   useAmountSliderPreview,
   type AmountSlider,
 } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
-import { Text } from '@/components/Typography';
+import {
+  KeyboardAccessoryHost,
+  useKeyboardAccessoryInput,
+} from '@/components/KeyboardAccessory';
+import usePrevious from 'react-use/lib/usePrevious';
+import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
+
+/** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
+export const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
 
 type SwapTokenItemProps = (
   | { type: 'from'; slider: AmountSlider }
@@ -76,7 +84,12 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   const isFrom = type === 'from';
 
   const openTokenModalRef = useRef<TokenSelectInst>(null);
-
+  const amountInputRef = useRef<TextInput>(null);
+  const { inputAccessoryViewID: amountAccessoryID, blurInput } =
+    useKeyboardAccessoryInput({
+      baseID: SWAP_AMOUNT_ACCESSORY_ID,
+      inputRef: amountInputRef,
+    });
   const handleTokenModalOpen = useCallback(() => {
     if (!valueLoading && !currentQuote && !isFrom) {
       openTokenModalRef?.current?.openTokenModal?.({ account });
@@ -215,25 +228,33 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
             style={styles.skeleton}
           />
         ) : isFrom ? (
-          <AutoShrinkAmountTextInput
-            editable={!disabled}
-            contextMenuHidden={disabled}
-            numberOfLines={1}
-            multiline={false}
-            spellCheck={false}
-            textAlign="right"
-            keyboardType="numeric"
-            inputMode="decimal"
-            placeholder="0"
-            value={value}
-            scrollEnabled={false}
-            placeholderTextColor={colors2024['neutral-info']}
-            onChangeText={onInputChange}
-            style={[
-              styles.input,
-              isFrom && inSufficient && styles.inSufficient,
-            ]}
-          />
+          <>
+            <AutoShrinkAmountTextInput
+              ref={amountInputRef}
+              inputAccessoryViewID={amountAccessoryID}
+              editable={!disabled}
+              contextMenuHidden={disabled}
+              numberOfLines={1}
+              multiline={false}
+              spellCheck={false}
+              textAlign="right"
+              keyboardType="numeric"
+              inputMode="decimal"
+              placeholder="0"
+              value={value}
+              scrollEnabled={false}
+              placeholderTextColor={colors2024['neutral-info']}
+              onChangeText={onInputChange}
+              style={[
+                styles.input,
+                isFrom && inSufficient && styles.inSufficient,
+              ]}
+            />
+            <KeyboardAccessoryHost
+              nativeID={amountAccessoryID}
+              onDone={blurInput}
+            />
+          </>
         ) : (
           <AutoShrinkAmountText
             numberOfLines={1}

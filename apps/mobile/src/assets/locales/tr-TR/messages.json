@@ -3810,7 +3810,8 @@
     "from": "Kimden",
     "to": "Kime",
     "copiedSuccessfully": "Başarıyla kopyalandı",
-    "failed": "Başarısız"
+    "failed": "Başarısız",
+    "Select": "Seçin"
   },
   "background": {
     "error": {
