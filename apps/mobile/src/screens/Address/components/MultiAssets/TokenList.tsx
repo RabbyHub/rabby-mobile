@@ -81,7 +81,7 @@ import { TokenRowContextMenu } from '@/screens/Home/components/TokenRowContextMe
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import { IS_ANDROID } from '@/core/native/utils';
 import { beginAssetDataLoadDiagnostic } from '@/core/utils/assetDataLoadDiagnostics';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
   TokenProjectionSectionList,
@@ -417,7 +417,7 @@ export const TokenList = () => {
     selectedAdditionalTokenCount +
     selectedLowValueTokenCount;
   const additionalTokenUsdValue = useMemo(
-    () => formatNetworth(additionalCoreUsdValue),
+    () => formatAssetNetworth(additionalCoreUsdValue),
     [additionalCoreUsdValue],
   );
 
