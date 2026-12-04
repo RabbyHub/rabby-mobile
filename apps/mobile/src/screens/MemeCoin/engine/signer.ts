@@ -7,10 +7,18 @@ import type {
 } from '@/components2024/MiniSignV2/domain/types';
 import { SignatureManager } from '@/components2024/MiniSignV2/state/SignatureManager';
 import type { Account } from '@/core/startupServices/preference';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import { assertMemeTradeAccount } from './accountGuard';
 
 const USER_CANCELLED = 'User cancelled';
+
+/**
+ * Marks every leg's txs, swap or bridge, as MemeCoin's own: a leg's nonce and
+ * pre-exec follow the run's earlier legs still pending on the chain, and
+ * nothing else.
+ */
+export const MEME_COIN_TX_GA = { preExecScope: PRE_EXEC_SCOPE.MemeCoin };
 
 export type HeadlessDirectSigner = {
   prefetch(txs: Tx[]): Promise<void>;
@@ -35,6 +43,7 @@ export const createHeadlessDirectSigner = ({
     account,
     autoUseGasFree: true,
     checkGasFeeTooHigh: true,
+    ga: MEME_COIN_TX_GA,
   };
 
   const gasSelectionOf = (tx: Tx): GasSelectionOptions => {

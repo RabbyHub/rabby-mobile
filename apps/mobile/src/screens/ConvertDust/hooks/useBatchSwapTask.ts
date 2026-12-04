@@ -27,10 +27,16 @@ import { twoStepChains } from '../../Swap/hooks/twoStepSwap';
 import { buildDexSwap } from '../../Swap/hooks/swap';
 import { DEFAULT_MAX_GAS_COST, DEFAULT_PRICE_IMPACT } from '../constant';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 export { FailedCode } from '@/utils/sendTransaction';
 
 const TASK_CANCELLED_ERROR_NAME = 'BatchSwapTaskCancelled';
 const TX_RECEIPT_TIMEOUT = 60 * 1000;
+
+// Marks the sent txs as ConvertDust's own, so its nonce and pre-exec follow
+// only its own pending txs. Prefetch must carry it too: openDirect reuses the
+// prefetched pre-exec.
+const CONVERT_DUST_TX_GA = { preExecScope: PRE_EXEC_SCOPE.ConvertDust };
 
 const getTokenRawAmount = (token: TokenItem) =>
   new BigNumber(token.raw_amount_hex_str || 0, 16);
@@ -256,7 +262,13 @@ export const useBatchSwapTask = (options: {
   // Each group waits for the one before it to be mined, but the RPC may
   // still report the old nonce right after the receipt.
   const nonceFloor = useMemo(
-    () => (account ? createSentTxNonceFloor({ account }) : undefined),
+    () =>
+      account
+        ? createSentTxNonceFloor({
+            account,
+            scope: CONVERT_DUST_TX_GA.preExecScope,
+          })
+        : undefined,
     [account],
   );
   const [list, setList] = React.useState<TokenItem[]>([]);
@@ -470,6 +482,7 @@ export const useBatchSwapTask = (options: {
                 : rawTxsGroup;
               await prefetch({
                 txs: txsGroup,
+                ga: CONVERT_DUST_TX_GA,
                 onPreExecChange(p) {
                   result.preExecResult = p;
                 },
@@ -479,6 +492,7 @@ export const useBatchSwapTask = (options: {
               });
               const res = await openDirect({
                 txs: txsGroup,
+                ga: CONVERT_DUST_TX_GA,
                 onPreExecError() {
                   result.isSimulationFailed = true;
                 },

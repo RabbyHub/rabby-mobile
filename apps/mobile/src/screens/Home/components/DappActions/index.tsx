@@ -1,4 +1,5 @@
 import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
 import {
@@ -141,6 +142,14 @@ export const DappActions = ({
         return;
       }
 
+      // Marks the txs as DappActions' own, on both signing paths, so its nonce
+      // and pre-exec follow only its own pending txs.
+      const ga = {
+        category: 'DappActions',
+        action: title,
+        preExecScope: PRE_EXEC_SCOPE.DappActions,
+      };
+
       if (canDirectSign) {
         try {
           closeMiniSigner();
@@ -159,10 +168,7 @@ export const DappActions = ({
             showSimulateChange: true,
             onPreExecChange: r => onPreExecChange(r, isQueueWithdraw),
             disableSignBtn: false,
-            ga: {
-              category: 'DappActions',
-              action: title,
-            },
+            ga,
             showCheck: true,
             session,
           });
@@ -180,11 +186,13 @@ export const DappActions = ({
           await sendTxsWithPresetNonce({
             txs,
             account: currentAccount!,
+            scope: ga.preExecScope,
             send: tx =>
               sendRequest({
                 data: {
                   method: 'eth_sendTransaction',
                   params: [tx],
+                  $ctx: { ga },
                 },
                 session: INTERNAL_REQUEST_SESSION,
                 account: currentAccount!,

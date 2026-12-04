@@ -21,6 +21,7 @@ import { classifySignError } from './signErrors';
 import { assertMemeTradeAccount } from './accountGuard';
 import {
   createHeadlessDirectSigner,
+  MEME_COIN_TX_GA,
   type HeadlessDirectSigner,
 } from './signer';
 
@@ -38,7 +39,10 @@ export const createProductionLegRunnerDeps = ({
   assertMemeTradeAccount(account);
   const signers = new Map<string, HeadlessDirectSigner>();
   const bridge = createBridgeRoute({ account });
-  const nonceFloor = createSentTxNonceFloor({ account });
+  const nonceFloor = createSentTxNonceFloor({
+    account,
+    scope: MEME_COIN_TX_GA.preExecScope,
+  });
 
   const deps: LegRunnerDeps = {
     getMaxPriceImpactPct,
