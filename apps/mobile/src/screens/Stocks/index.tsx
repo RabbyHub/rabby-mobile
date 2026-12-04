@@ -35,20 +35,22 @@ import {
 } from './useStockFreshness';
 import type { Company, Session } from './types';
 
+type QuoteFeedStatus = 'loading' | Session | undefined;
+
 function QuoteFeed({
   book,
   active,
   session,
   onTransition,
   since,
-  onSession,
+  onStatus,
 }: {
   book: QuoteStore;
   active: boolean;
   session?: Session;
   onTransition: () => void;
   since: number;
-  onSession: (value: Session | undefined) => void;
+  onStatus: (status: QuoteFeedStatus) => void;
 }) {
   const quotes = useStockResource('quotes', active, stockApi.quotes, 5000);
   const fresh = useFreshStockResponse(
@@ -57,10 +59,15 @@ function QuoteFeed({
     active,
     since,
   );
-  const confirmedSession = fresh ? quotes.data?.session : undefined;
+  const status =
+    !quotes.data && !quotes.error
+      ? 'loading'
+      : fresh
+      ? quotes.data?.session
+      : undefined;
   useEffect(() => {
-    onSession(confirmedSession);
-  }, [confirmedSession, onSession]);
+    onStatus(status);
+  }, [status, onStatus]);
   const mismatch = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!fresh) {
@@ -91,7 +98,7 @@ function StocksScreen({
   const [book] = useState(createQuoteBook);
   const network = useStockNetwork(active);
   const online = active && !network.offline;
-  const [feedSession, setFeedSession] = useState<Session>();
+  const [feedStatus, setFeedStatus] = useState<QuoteFeedStatus>('loading');
   const market = useStockResource('market', online, stockApi.market, v =>
     Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
   );
@@ -180,7 +187,7 @@ function StocksScreen({
   const modal = useRef<AppBottomSheetModal>(null);
   const session = online
     ? marketData?.session ??
-      feedSession ??
+      (feedStatus === 'loading' ? undefined : feedStatus) ??
       (listFresh ? list.data?.session : undefined)
     : undefined;
   const sessionKey = `${
@@ -251,7 +258,7 @@ function StocksScreen({
         book={book}
         active={online && !!displayList}
         since={network.since}
-        onSession={setFeedSession}
+        onStatus={setFeedStatus}
         session={session}
         onTransition={market.retry}
       />
@@ -260,6 +267,9 @@ function StocksScreen({
           data={displayList}
           directory={list.directory}
           listFresh={listFresh && asOf >= (marketData?.session_start_at ?? 0)}
+          initialQuotesPending={
+            online && !list.data && !list.error && feedStatus === 'loading'
+          }
           sessionStart={marketData?.session_start_at}
           online={online}
           session={session}

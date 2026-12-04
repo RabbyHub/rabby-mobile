@@ -18,6 +18,7 @@ export const StockRow = memo(function StockRow({
   session,
   listSession,
   listFresh = true,
+  initialQuotesPending = false,
   online = true,
   cachedCap,
   book,
@@ -30,6 +31,7 @@ export const StockRow = memo(function StockRow({
   session?: Session;
   listSession?: Session;
   listFresh?: boolean;
+  initialQuotesPending?: boolean;
   online?: boolean;
   cachedCap?: number;
   book: QuoteStore;
@@ -70,9 +72,16 @@ export const StockRow = memo(function StockRow({
         : [],
     [sparkline, price, updatedAt, visible, hasSpark],
   );
-  const showExtended = session !== 'regular' && quoteSession !== 'regular';
+  const ext = quote?.ext;
   const extendedChange =
-    quote?.ext?.session === quoteSession ? quote?.ext?.change_pct : null;
+    session &&
+    session !== 'closed' &&
+    ext &&
+    ext.session === session &&
+    quoteSession === session &&
+    Number.isFinite(ext.change_pct)
+      ? ext.change_pct
+      : null;
   const cap = quote?.market_cap ?? cachedCap;
   return (
     <Pressable
@@ -194,28 +203,28 @@ export const StockRow = memo(function StockRow({
                 height={session === 'regular' ? 32 : 24}
               />
             )}
-            {showExtended && (
+            {session !== 'regular' && (
               <View style={layout.extended}>
-                {quoteSession && (
-                  <SessionIcon session={quoteSession} size={14} />
-                )}
-                {quote &&
-                extendedChange != null &&
-                Number.isFinite(extendedChange) ? (
+                {session && <SessionIcon session={session} size={14} />}
+                {initialQuotesPending &&
+                quote === undefined &&
+                session !== 'closed' ? (
+                  <StockPlaceholder
+                    width={40}
+                    height={12}
+                    testID="stock-extended-placeholder"
+                  />
+                ) : (
                   <StockText
                     numberOfLines={1}
                     size={13}
                     height={16}
                     weight="medium"
                     color={changeColor(c, extendedChange)}>
-                    {formatPercent(extendedChange)}
+                    {extendedChange == null
+                      ? '--%'
+                      : formatPercent(extendedChange)}
                   </StockText>
-                ) : (
-                  <StockPlaceholder
-                    width={40}
-                    height={12}
-                    testID="stock-extended-placeholder"
-                  />
                 )}
               </View>
             )}

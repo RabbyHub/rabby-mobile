@@ -2,12 +2,13 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Animated, AppState, StyleSheet, View } from 'react-native';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
-import type { StockListData } from './types';
+import type { StockDirectory, StockListData } from './types';
 
 const mockBack = jest.fn();
 let mockFocused = true;
 const mockList: {
   data?: StockListData;
+  directory?: StockDirectory;
   received?: number;
   error: boolean;
   retry: jest.Mock;
@@ -91,6 +92,7 @@ const appStateDescriptor = Object.getOwnPropertyDescriptor(
 beforeEach(() => {
   mockFocused = true;
   mockList.data = undefined;
+  mockList.directory = undefined;
   mockList.received = undefined;
   mockList.error = false;
   jest.clearAllMocks();
@@ -171,6 +173,19 @@ it('retains the skeleton on failure and lets an empty server list replace it', (
   expect(
     screen.UNSAFE_getAllByType(View).some(v => v.props.data === mockList.data),
   ).toBe(true);
+});
+
+it('ends initial quote loading for a cached directory when the first quote request fails', async () => {
+  mockList.directory = { server_time: Date.now() / 1000, items: [], tags: [] };
+  jest.mocked(stockApi.quotes).mockRejectedValueOnce(new Error('unavailable'));
+  render(<StocksScreen />);
+  const cachedList = () =>
+    screen
+      .UNSAFE_getAllByType(View)
+      .find(v => v.props.data === mockList.directory)!;
+  expect(cachedList().props.initialQuotesPending).toBe(true);
+  await act(async () => {});
+  expect(cachedList().props.initialQuotesPending).toBe(false);
 });
 
 it('keeps the list when connectivity drops and requires fresh prices after reconnection', () => {

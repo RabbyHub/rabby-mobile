@@ -23,6 +23,7 @@ type StockPageProps = {
   session?: Session;
   listSession?: Session;
   listFresh: boolean;
+  initialQuotesPending: boolean;
   online: boolean;
   caps: ReadonlyMap<string, number>;
   active: boolean;
@@ -38,6 +39,7 @@ const StockPage = memo(function StockPage({
   session,
   listSession,
   listFresh,
+  initialQuotesPending,
   online,
   caps,
   active,
@@ -88,6 +90,7 @@ const StockPage = memo(function StockPage({
             listSession={listSession}
             online={online}
             listFresh={listFresh}
+            initialQuotesPending={initialQuotesPending}
             cachedCap={caps.get(item.symbol)}
             active={active && visible.has(item.symbol)}
             visible={visible.has(item.symbol)}
@@ -103,6 +106,7 @@ export function StockList({
   data,
   directory,
   listFresh = true,
+  initialQuotesPending = false,
   sessionStart = 0,
   online = true,
   session,
@@ -114,6 +118,7 @@ export function StockList({
   data: StockListData | StockDirectory;
   directory?: StockDirectory;
   listFresh?: boolean;
+  initialQuotesPending?: boolean;
   sessionStart?: number;
   online?: boolean;
   session?: Session;
@@ -203,6 +208,7 @@ export function StockList({
               rows={tab.rows}
               listSession={'session' in data ? data.session : undefined}
               listFresh={listFresh}
+              initialQuotesPending={initialQuotesPending}
               online={online}
               caps={caps}
               asOf={Math.max(data.server_time, sessionStart)}
