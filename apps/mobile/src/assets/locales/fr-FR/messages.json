@@ -815,6 +815,10 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Définir le mot de passe",
+        "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
+      },
       "services": {
         "receive": "Recevoir",
         "swap": "Échanger",
@@ -1186,6 +1190,7 @@
       "biometrics": {
         "failedAndTipTitle": "Échec du déverrouillage",
         "usePassword": "Passé à l'utilisation d'un mot de passe pour déverrouiller.",
+        "keyInvalidated": "Les données biométriques de cet appareil ont changé. Déverrouillez avec votre mot de passe pour les réactiver.",
         "enableBiometricAlert": {
           "yes": "Oui",
           "no": "Annuler",

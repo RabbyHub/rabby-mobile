@@ -22,14 +22,16 @@ import DescItem from './Actions/components/DescItem';
 import { getStyles } from './TxComponents/GasSelector/styles';
 import { Text } from '@/components/Typography';
 
-export interface GasSelectorResponse {
+export interface AdvancedSettingsChange {
   gasLimit: number;
   nonce: number;
+  gasLimitEdited: boolean;
+  nonceEdited: boolean;
 }
 
 interface GasSelectorProps {
   gasLimit: string | undefined;
-  onChange(gas: GasSelectorResponse): void;
+  onChange(gas: AdvancedSettingsChange): void;
   isReady: boolean;
   recommendGasLimit: number | string | BigNumber;
   recommendNonce: number | string | BigNumber;
@@ -52,12 +54,12 @@ export const SignAdvancedSettings = ({
 }: GasSelectorProps) => {
   const [visible, setVisible] = React.useState(false);
   const { t } = useTranslation();
-  const [afterGasLimit, setGasLimit] = React.useState<string | number>(
-    Number(gasLimit),
-  );
+  const [gasLimitDraft, setGasLimitDraft] = React.useState<string>();
+  const afterGasLimit = gasLimitDraft ?? Number(gasLimit);
   const colors = useThemeColors();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
-  const [customNonce, setCustomNonce] = React.useState(Number(nonce));
+  const [nonceDraft, setNonceDraft] = React.useState<number>();
+  const customNonce = nonceDraft ?? Number(nonce);
   const [isFirstTimeLoad, setIsFirstTimeLoad] = React.useState(true);
   const [validateStatus, setValidateStatus] = React.useState<
     Record<string, { status: any; message: string | null }>
@@ -84,7 +86,7 @@ export const SignAdvancedSettings = ({
   const handleSetRecommendTimes = () => {
     if (disabled) return;
     const value = new BigNumber(recommendGasLimit).times(1.5).toFixed(0);
-    setGasLimit(value);
+    setGasLimitDraft(value);
   };
 
   const formValidator = () => {
@@ -128,6 +130,8 @@ export const SignAdvancedSettings = ({
     onChange({
       gasLimit: Number(afterGasLimit),
       nonce: Number(customNonce),
+      gasLimitEdited: gasLimitDraft !== undefined,
+      nonceEdited: nonceDraft !== undefined,
     });
   };
 
@@ -135,7 +139,7 @@ export const SignAdvancedSettings = ({
     e: NativeSyntheticEvent<TextInputChangeEventData>,
   ) => {
     if (/^\d*$/.test(e.nativeEvent.text)) {
-      setGasLimit(e.nativeEvent.text);
+      setGasLimitDraft(e.nativeEvent.text);
     }
   };
 
@@ -143,7 +147,7 @@ export const SignAdvancedSettings = ({
     e: NativeSyntheticEvent<TextInputChangeEventData>,
   ) => {
     if (/^\d*$/.test(e.nativeEvent.text)) {
-      setCustomNonce(Number(e.nativeEvent.text));
+      setNonceDraft(Number(e.nativeEvent.text));
     }
   };
 
@@ -153,17 +157,9 @@ export const SignAdvancedSettings = ({
   };
 
   React.useEffect(() => {
-    setGasLimit(Number(gasLimit));
-  }, [gasLimit]);
-
-  React.useEffect(() => {
     formValidator();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [afterGasLimit, customNonce]);
-
-  React.useEffect(() => {
-    setCustomNonce(Number(nonce));
-  }, [nonce]);
 
   React.useEffect(() => {
     if (isReady && isFirstTimeLoad) {
@@ -176,7 +172,11 @@ export const SignAdvancedSettings = ({
     <>
       <Card
         headline={t('page.signTx.advancedSettings')}
-        onAction={() => setVisible(true)}
+        onAction={() => {
+          setGasLimitDraft(undefined);
+          setNonceDraft(undefined);
+          setVisible(true);
+        }}
         hasDivider={manuallyChangeGasLimit}>
         {manuallyChangeGasLimit && (
           <View style={styles.cardBody}>

@@ -852,6 +852,10 @@
       "delete-title": "刪除錢包"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "設定密碼",
+        "desc": "設定密碼，為錢包多加一層保護"
+      },
       "services": {
         "send": "發送",
         "queue": "佇列",
@@ -1159,6 +1163,7 @@
       },
       "biometrics": {
         "usePassword": "已切換為使用密碼解鎖。",
+        "keyInvalidated": "裝置的生物辨識資訊有變更，請用密碼解鎖後重新開啟",
         "failedAndTipTitle": "解鎖失敗",
         "enableBiometricAlert": {
           "no": "取消",

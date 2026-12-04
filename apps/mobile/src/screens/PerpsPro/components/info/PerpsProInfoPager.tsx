@@ -50,6 +50,7 @@ import {
   scrollPerpsProInfoBridgeTarget,
   type PerpsProInfoScrollBridgeController,
 } from './usePerpsProInfoScrollBridge';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
 export { PERPS_PRO_INFO_TABS } from './perpsProInfoTabOrder';
 
@@ -1361,7 +1362,12 @@ const PerpsProInfoPagerInner = <Row,>(
                   renderItem={renderItem}
                   scrollEnabled={active && nativeVerticalScrollEnabled}
                   scrollEventThrottle={16}
-                  scrollsToTop={active}
+                  // The tab lists share one screen; the policy keeps the iOS
+                  // status-bar gesture off here (QA 1487) instead of letting
+                  // only the active list opt in.
+                  scrollsToTop={
+                    SCROLL_TO_TOP_POLICY['perps.pro.info'].statusBar
+                  }
                   showsVerticalScrollIndicator={false}
                   style={styles.list}
                   testID={

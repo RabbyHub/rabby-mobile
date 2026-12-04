@@ -23,6 +23,7 @@ import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { getTokenIcon } from '@/utils/tokenIcon';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 import { thresholds, type DustFilter } from '../constant';
 import type { TaskItemStatus } from '../hooks/useBatchSwapTask';
 
@@ -302,6 +303,7 @@ export function LowValueTokenSelector({
           <FlatList
             ref={listRef}
             style={styles.tokenListScroll}
+            scrollsToTop={SCROLL_TO_TOP_POLICY['convertDust.home'].statusBar}
             data={tokens}
             keyExtractor={getTokenKey}
             renderItem={renderTokenItem}

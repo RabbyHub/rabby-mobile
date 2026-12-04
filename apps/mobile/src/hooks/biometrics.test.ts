@@ -23,6 +23,7 @@ describe('hooks/biometrics', () => {
       | undefined,
     isIOS = false,
     shouldRequireBiometricProofForSetup = false,
+    defaultBiometricsAuthenticationType = KEYCHAIN_AUTH_TYPES.BIOMETRICS_OR_PASSCODE,
   } = {}) => {
     jest.resetModules();
 
@@ -125,8 +126,15 @@ describe('hooks/biometrics', () => {
       getKeychainDebugState: mockGetKeychainDebugState,
       getKeychainEntryState: mockGetKeychainEntryState,
       getDefaultBiometricsAuthenticationType: jest.fn(
-        () => KEYCHAIN_AUTH_TYPES.BIOMETRICS_OR_PASSCODE,
+        () => defaultBiometricsAuthenticationType,
       ),
+      usesAndroidAuthBoundKey: jest.fn(
+        (type: number) => !isIOS && type === KEYCHAIN_AUTH_TYPES.BIOMETRICS,
+      ),
+      ANDROID_AUTH_PROMPT_POLICIES: {
+        INTERACTIVE_FIRST: 'interactive-first',
+        ALLOW_AUTHENTICATED_SESSION_REUSE: 'allow-authenticated-session-reuse',
+      },
       shouldRequireBiometricProofForSetup: jest.fn(
         () => shouldRequireBiometricProofForSetup,
       ),
@@ -253,6 +261,7 @@ describe('hooks/biometrics', () => {
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: false,
+      skipPostDecryptKeychainRewrite: true,
     });
     expect(mockGetSupportedBiometryType).toHaveBeenCalled();
     expect(mockIsPasscodeAuthAvailable).toHaveBeenCalled();
@@ -339,6 +348,31 @@ describe('hooks/biometrics', () => {
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: false,
+      skipPostDecryptKeychainRewrite: true,
+    });
+  });
+
+  it('reuses the write prompt when enabling biometrics behind an auth-bound key', async () => {
+    const { module, mockSetGenericPassword, mockRequestGenericPassword } =
+      await setup({
+        supportedBiometryType: 'Fingerprint',
+        defaultBiometricsAuthenticationType: KEYCHAIN_AUTH_TYPES.BIOMETRICS,
+      });
+
+    const changed = await module.storeApisBiometrics.toggleBiometrics(true, {
+      validatedPassword: 'plain-password',
+    });
+
+    expect(changed).toBe(true);
+    expect(mockSetGenericPassword).toHaveBeenCalledWith(
+      'plain-password',
+      KEYCHAIN_AUTH_TYPES.BIOMETRICS,
+    );
+    expect(mockRequestGenericPassword).toHaveBeenCalledWith({
+      purpose: RequestGenericPurpose.VERIFY,
+      androidRequireBiometricProof: false,
+      skipPostDecryptKeychainRewrite: true,
+      androidAuthPromptPolicy: 'allow-authenticated-session-reuse',
     });
   });
 
@@ -355,6 +389,7 @@ describe('hooks/biometrics', () => {
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: true,
+      skipPostDecryptKeychainRewrite: true,
     });
   });
 

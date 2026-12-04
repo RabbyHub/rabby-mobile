@@ -1154,6 +1154,7 @@
       "biometrics": {
         "failedAndTipTitle": "Mở khóa không thành công",
         "usePassword": "Đã chuyển sang sử dụng mật khẩu để mở khóa.",
+        "keyInvalidated": "Dữ liệu sinh trắc học trên thiết bị đã thay đổi. Hãy mở khóa bằng mật khẩu để bật lại.",
         "enableBiometricAlert": {
           "yes": "Có",
           "title": "Bật {{ bioType }}",
@@ -1183,6 +1184,10 @@
       "tokenCustomized": "Token này đã được thêm vào danh sách tùy chỉnh"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Đặt mật khẩu",
+        "desc": "Thêm mật khẩu để tăng cường bảo vệ."
+      },
       "services": {
         "swap": "Hoán đổi",
         "send": "Gửi",
