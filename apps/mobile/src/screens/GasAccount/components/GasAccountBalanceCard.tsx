@@ -2,7 +2,7 @@ import { RcIconGasBalanceBadgeBg } from '@/assets2024/icons/gas-account';
 import { Text } from '@/components/Typography';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +28,7 @@ export const GasAccountBalanceCard: React.FC<GasAccountBalanceCardProps> = ({
   const { t } = useTranslation();
   const defaultLabel = t('page.gasAccount.gasBalance');
   const { styles } = useTheme2024({ getStyle });
-  const amount = formatUsdValue(Number(balance || 0));
+  const amount = formatAssetUsdValue(Number(balance || 0));
 
   React.useEffect(() => {
     renderSeqRef.current += 1;
