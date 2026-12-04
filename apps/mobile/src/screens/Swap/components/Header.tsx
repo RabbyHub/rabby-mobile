@@ -11,27 +11,22 @@ import { SwapTxHistory } from './SwapTxHistory';
 
 export const SwapHeader = ({
   isForMultipleAddress,
-  clearSwapHistoryRedDot,
 }: {
   isForMultipleAddress: boolean;
-  clearSwapHistoryRedDot?: () => number | Promise<number>;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const [recentShowTime, setRecentShowTime] = React.useState<number>(0);
-  const clearSwapHistoryRedDotFromScene = useClearSwapHistoryRedDot();
+  const clearSwapHistoryRedDot = useClearSwapHistoryRedDot();
 
   const { setVisible } = useSwapTxHistoryVisible();
 
   const openSwapHistory = React.useCallback(async () => {
     setVisible(true);
-    const currentTs = (
-      clearSwapHistoryRedDot || clearSwapHistoryRedDotFromScene
-    )();
-    const resolvedCurrentTs = await currentTs;
+    const resolvedCurrentTs = await clearSwapHistoryRedDot();
     if (resolvedCurrentTs) {
       setRecentShowTime(resolvedCurrentTs);
     }
-  }, [setVisible, clearSwapHistoryRedDot, clearSwapHistoryRedDotFromScene]);
+  }, [setVisible, clearSwapHistoryRedDot]);
 
   return (
     <View style={styles.container}>

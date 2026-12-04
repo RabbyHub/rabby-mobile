@@ -58,19 +58,37 @@ const AuthButton: React.FC<IAuthButtonProps> = ({
 
     onBeforeAuth?.();
 
+    let settled = false;
+
     const finish = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
       isProcessingRef.current = false;
       onFinished?.();
     };
 
     const cancel = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
       isProcessingRef.current = false;
       onCancel?.();
     };
 
     const onDismiss = () => {
       isProcessingRef.current = false;
-      onAuthModalDismiss?.();
+      const shouldCancel = !settled;
+      settled = true;
+      try {
+        if (shouldCancel) {
+          onCancel?.();
+        }
+      } finally {
+        onAuthModalDismiss?.();
+      }
     };
 
     try {
