@@ -76,6 +76,7 @@ import { makeMutable, runOnJS } from 'react-native-reanimated';
 import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
 import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
+import { logger } from '@/utils/logger';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -630,10 +631,17 @@ const unlockUIState = {
   finishedUnlockResetNav: false,
   resetNaviOnTopOfHomeWhenUnlockRef: null as null | ResetNaviOnUIUnlockFn,
 };
+const isAppInForeground = () => AppState.currentState !== 'background';
 const autoUnlockGate = createAutoUnlockGate({
   isAtUnlock: () =>
     navigationRouteStore.getState().currentRouteName === RootNames.Unlock,
+  isAppActive: isAppInForeground,
   dispatch: () => perfEvents.emit('AUTO_TRIGGER_UNLOCK'),
+});
+AppState.addEventListener('change', nextAppState => {
+  if (nextAppState === 'active') {
+    autoUnlockGate.dispatchIfReady();
+  }
 });
 perfEvents.addListener('EVENT_ROUTE_CHANGE', ({ currentRouteName }) => {
   if (currentRouteName === RootNames.Unlock) {
@@ -646,6 +654,11 @@ bindKeyringEventAfterRegistration('lock', () => {
 });
 export class UnlockUIManager {
   static triggerAutoUnlock(options?: { bypassPresentationReady?: boolean }) {
+    if (!isAppInForeground()) {
+      logger.info('[Unlock] auto unlock waits for the app to be active', {
+        appState: AppState.currentState,
+      });
+    }
     autoUnlockGate.request(options);
   }
 
