@@ -91,8 +91,6 @@ module.exports = api => {
             shouldDeferStartupProfilerWorker ? 'true' : 'false',
           'process.env.WITH_ROZENITE': shouldEnableRozenite ? 'true' : 'false',
           'process.env.buildchannel': resolvedBuildChannel,
-          'process.env.RABBY_MOBILE_FE_SERVICE_URL':
-            process.env.RABBY_MOBILE_FE_SERVICE_URL || '',
         },
       ],
       [

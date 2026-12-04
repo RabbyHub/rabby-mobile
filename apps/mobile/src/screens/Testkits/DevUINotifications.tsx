@@ -33,10 +33,6 @@ import i18next from 'i18next';
 import Clipboard from '@react-native-clipboard/clipboard';
 import dayjs from 'dayjs';
 import { useAppNotificationEnabled } from '@/hooks/appNotification';
-import {
-  connectFeService,
-  getFeServiceURL,
-} from '@/core/notifications/test-server';
 import { Text } from '@/components/Typography';
 
 function DevToast() {
@@ -448,42 +444,6 @@ function DevNotifications() {
               onPress={() => {
                 pushToken &&
                   requestBindDevice(pushToken).then(res => {
-                    toast[res.success ? 'success' : 'info'](
-                      JSON.stringify(res, null, ' '.repeat(4)),
-                    );
-                  });
-              }}
-            />
-          </View>
-        </View>
-
-        <View style={{ width: '100%', marginBottom: 24 }}>
-          <View style={[styles.propertyDesc, { marginTop: 12 }]}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center' }]}>
-              <Text
-                style={[
-                  styles.propertyType,
-                  { flexDirection: 'row', alignItems: 'center' },
-                ]}>
-                TEST PUSH SERVER
-              </Text>
-              {/* <RcIconCopyCC style={[{ marginLeft: 2 }]} /> */}
-            </View>
-            <View style={{ width: '100%' }}>
-              <Text style={{ marginBottom: 12 }}>{getFeServiceURL()}</Text>
-            </View>
-          </View>
-
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
-            <Button
-              height={48}
-              titleStyle={{ color: colors2024['neutral-title-2'] }}
-              type={'primary'}
-              title={'Connect Test Server'}
-              containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
-              onPress={() => {
-                pushToken &&
-                  connectFeService({ pushToken }).then(res => {
                     toast[res.success ? 'success' : 'info'](
                       JSON.stringify(res, null, ' '.repeat(4)),
                     );
