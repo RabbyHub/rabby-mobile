@@ -27,15 +27,18 @@ import {
   useAmountSliderPreview,
   type AmountSlider,
 } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
-import { KeyboardAccessoryHost } from '@/components/KeyboardAccessory';
+import {
+  KeyboardAccessoryHost,
+  useKeyboardAccessoryInput,
+} from '@/components/KeyboardAccessory';
 import usePrevious from 'react-use/lib/usePrevious';
-import { Text } from '@/components/Typography';
+import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
 
-/** iOS accessory id; unique per page so concurrently mounted screens never bind the same host. */
+/** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
 export const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
 
 type SwapTokenItemProps = (
@@ -81,7 +84,12 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   const isFrom = type === 'from';
 
   const openTokenModalRef = useRef<TokenSelectInst>(null);
-
+  const amountInputRef = useRef<TextInput>(null);
+  const { inputAccessoryViewID: amountAccessoryID, blurInput } =
+    useKeyboardAccessoryInput({
+      baseID: SWAP_AMOUNT_ACCESSORY_ID,
+      inputRef: amountInputRef,
+    });
   const handleTokenModalOpen = useCallback(() => {
     if (!valueLoading && !currentQuote && !isFrom) {
       openTokenModalRef?.current?.openTokenModal?.({ account });
@@ -222,7 +230,8 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
         ) : isFrom ? (
           <>
             <AutoShrinkAmountTextInput
-              inputAccessoryViewID={SWAP_AMOUNT_ACCESSORY_ID}
+              ref={amountInputRef}
+              inputAccessoryViewID={amountAccessoryID}
               editable={!disabled}
               contextMenuHidden={disabled}
               numberOfLines={1}
@@ -241,7 +250,10 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
                 isFrom && inSufficient && styles.inSufficient,
               ]}
             />
-            <KeyboardAccessoryHost nativeID={SWAP_AMOUNT_ACCESSORY_ID} />
+            <KeyboardAccessoryHost
+              nativeID={amountAccessoryID}
+              onDone={blurInput}
+            />
           </>
         ) : (
           <AutoShrinkAmountText

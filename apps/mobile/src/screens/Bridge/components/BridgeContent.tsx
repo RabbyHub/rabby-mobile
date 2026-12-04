@@ -32,6 +32,7 @@ import { useRoute } from '@react-navigation/native';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
   useKeyboardAccessoryInset,
 } from '@/components/KeyboardAccessory';
 import BridgeToken, { BRIDGE_AMOUNT_ACCESSORY_ID } from './BridgeToken';
@@ -1454,6 +1455,7 @@ export const BridgeContent = ({
     (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
   const footerReserveHeight = footerHeight || footerReserveFallback;
   const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
 
   return (
     <SignatureInstanceProvider instance={instance}>
