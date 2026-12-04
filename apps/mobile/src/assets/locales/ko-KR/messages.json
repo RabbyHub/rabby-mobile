@@ -735,7 +735,19 @@
         "convertDust": "소액 전환"
       },
       "swipeUp": {
-        "desc": "위로 스와이프하여 웹사이트 탐색 및 검색하기"
+        "more": "위로 스와이프하여 더 많은 기능 탐색하기",
+        "editMore": "위로 스와이프하여 더 많은 기능 편집하기",
+        "viewMore": "위로 스와이프하여 더 많은 기능 보기"
+      },
+      "moreFeatures": {
+        "title": "더 많은 기능",
+        "empty": "추가 기능이 없습니다"
+      },
+      "featureEdit": {
+        "removeHint": "{{card}} 탭하여 홈에서 기능 제거",
+        "addHint": "{{card}} 탭하여 홈에 기능 추가",
+        "card": "카드",
+        "homeEmpty": "홈에 아직 기능이 없습니다"
       },
       "DappDrawer": {
         "search": "검색",
@@ -3443,10 +3455,6 @@
         "desc": "지금 중단하면 남은 스왑이 완료되지 않습니다. 완료된 스왑은 취소할 수 없으므로 주의하시기 바랍니다.",
         "continue": "계속",
         "stop": "스왑 중단"
-      },
-      "homeBanner": {
-        "title": "소액 전환",
-        "description": "소액 잔액을 네이티브 토큰으로 전환하는 것을 지원합니다"
       },
       "colValueAmount": "값/금액",
       "colToken": "토큰",
