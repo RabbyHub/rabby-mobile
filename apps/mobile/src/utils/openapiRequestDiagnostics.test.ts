@@ -82,7 +82,7 @@ describe('openapi request diagnostics', () => {
       source: 'openapi',
       config: {
         method: 'post',
-        baseURL: 'https://app-api.rabby.io',
+        baseURL: 'https://api.rabby.io',
         url: '/v1/demo',
         headers: {
           Authorization: 'Bearer secret',
@@ -108,7 +108,7 @@ describe('openapi request diagnostics', () => {
       } as never,
     });
 
-    expect(payload.request?.url).toBe('https://app-api.rabby.io/v1/demo');
+    expect(payload.request?.url).toBe('https://api.rabby.io/v1/demo');
     expect(payload.request?.headers.Authorization).toBeInstanceOf(
       MaskedLogValue,
     );

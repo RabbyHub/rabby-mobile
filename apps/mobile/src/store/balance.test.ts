@@ -268,27 +268,67 @@ describe('store/balance', () => {
     });
   });
 
-  it.each(['Home', 'ImportSuccess'])(
-    'refreshes EVM and AppChain for %s',
-    async scene => {
-      mockKeyringServiceGetAllAddresses.mockResolvedValue([]);
-      mockOpenapiGetTotalBalanceV2.mockResolvedValue({
-        total_usd_value: 75,
-        chain_list: [],
-      });
-      mockBatchGetAppChains.mockImplementationOnce(async () => {
-        await flushResourceFlowPersist();
-        expect(mockOpenapiGetTotalBalanceV2).toHaveBeenCalledTimes(
-          scene === 'Home' ? 1 : 0,
-        );
-        expect(mockSyncBalance).not.toHaveBeenCalled();
-        mockGetAppChainTotalUsdValue.mockReturnValue(25);
-      });
-      const store = balanceModule.default;
-      await store.batchGetTotalBalance(['0xABCD'], true, { scene });
+  it('refreshes EVM after AppChain for ImportSuccess', async () => {
+    mockKeyringServiceGetAllAddresses.mockResolvedValue([]);
+    mockOpenapiGetTotalBalanceV2.mockResolvedValue({
+      total_usd_value: 75,
+      chain_list: [],
+    });
+    mockBatchGetAppChains.mockImplementationOnce(async () => {
+      await flushResourceFlowPersist();
+      expect(mockOpenapiGetTotalBalanceV2).not.toHaveBeenCalled();
+      expect(mockSyncBalance).not.toHaveBeenCalled();
+      mockGetAppChainTotalUsdValue.mockReturnValue(25);
+    });
+    const store = balanceModule.default;
+    await store.batchGetTotalBalance(['0xABCD'], true, {
+      scene: 'ImportSuccess',
+    });
+    expect(store.getAddressValue('0xabcd')?.totalBalance).toBe(100);
+  });
+
+  it('does not wait for AppChain to finish the Home EVM refresh', async () => {
+    balanceModule.startProcessAddressBalanceEvents();
+    mockKeyringServiceGetAllAddresses.mockResolvedValue([]);
+    mockOpenapiGetTotalBalanceV2.mockResolvedValue({
+      total_usd_value: 75,
+      chain_list: [],
+    });
+    mockGetAppChainTotalUsdValue.mockReturnValue(0);
+    let finishAppChains!: () => void;
+    mockBatchGetAppChains.mockReturnValueOnce(
+      new Promise<void>(resolve => {
+        finishAppChains = resolve;
+      }),
+    );
+    const store = balanceModule.default;
+
+    try {
+      await store.batchGetTotalBalance(['0xABCD'], true, { scene: 'Home' });
+      expect(store.getAddressValue('0xabcd')?.totalBalance).toBe(75);
+      expect(store.getAddressesFlowState(['0xabcd']).isAnyLoading).toBe(false);
+      await flushResourceFlowPersist();
+      // Persistence waits for AppChain so the stored total is complete.
+      expect(mockSyncBalance).not.toHaveBeenCalled();
+
+      mockGetAppChainTotalUsdValue.mockReturnValue(25);
+      mockAppChainMap = { '0xabcd': [{ id: 'hl', netWorth: 25 }] };
+      mockAppChainSubscribers.forEach(listener =>
+        listener({ appChainMap: mockAppChainMap }),
+      );
+      finishAppChains();
+      await flushResourceFlowPersist();
+
       expect(store.getAddressValue('0xabcd')?.totalBalance).toBe(100);
-    },
-  );
+      expect(mockSyncBalance).toHaveBeenCalledWith('0xabcd', false, {
+        chain_list: [],
+        evm_usd_value: 75,
+        total_usd_value: 100,
+      });
+    } finally {
+      finishAppChains?.();
+    }
+  });
 
   it('shares the current selection with 24h while the real-time refresh is still pending', async () => {
     const {
@@ -302,16 +342,17 @@ describe('store/balance', () => {
     });
     balanceModule.setAccountBalanceSelectionSnapshotGetter(select);
     mockKeyringServiceGetAllAddresses.mockResolvedValue([]);
-    let finishAppChains!: () => void;
-    mockBatchGetAppChains.mockReturnValueOnce(
-      new Promise<void>(resolve => {
-        finishAppChains = resolve;
+    mockBatchGetAppChains.mockResolvedValueOnce(undefined);
+    let finishEvmBalance!: () => void;
+    mockOpenapiGetTotalBalanceV2.mockReturnValueOnce(
+      new Promise(resolve => {
+        finishEvmBalance = () =>
+          resolve({
+            total_usd_value: 75,
+            chain_list: [],
+          });
       }),
     );
-    mockOpenapiGetTotalBalanceV2.mockResolvedValueOnce({
-      total_usd_value: 75,
-      chain_list: [],
-    });
     mockGetAppChainTotalUsdValue.mockReturnValue(25);
     const { result, unmount } = renderHook(() =>
       store.useAccountsBalanceTrigger(),
@@ -332,11 +373,11 @@ describe('store/balance', () => {
       expect(start24h).toHaveBeenCalledWith(['0xa']);
       expect(mockOpenapiGetTotalBalanceV2).toHaveBeenCalledTimes(1);
       expect(mockSyncBalance).not.toHaveBeenCalled();
-      finishAppChains();
+      finishEvmBalance();
       await Promise.all([balance, home]);
       expect(store.getAddressValue('0xa')?.totalBalance).toBe(100);
     } finally {
-      finishAppChains?.();
+      finishEvmBalance?.();
       finish24h?.();
       unmount();
     }

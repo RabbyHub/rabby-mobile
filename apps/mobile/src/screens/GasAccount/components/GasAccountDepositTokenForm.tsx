@@ -69,7 +69,7 @@ import type {
   GasAccountBridgeQuote,
   Tx,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { GasAccountDepositTokenPicker } from './GasAccountDepositTokenPicker';
 import {
   getBridgeFromTokenAmount,

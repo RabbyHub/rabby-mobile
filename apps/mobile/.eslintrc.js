@@ -23,6 +23,7 @@ module.exports = {
     'no-runtime-service-imports': 'error',
     'no-floating-deferred-service-api-calls': 'error',
     'no-persist-store-direct-mutation': 'error',
+    'no-module-scope-registration-bindings': 'error',
     'no-module-scope-dimensions': 'error',
     'import/no-cycle': [
       'warn',

@@ -1,8 +1,24 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 
 const mockGetListSnapshot = jest.fn();
 const mockNaviPush = jest.fn();
+const mockFindOwnerTx = jest.fn();
+
+jest.mock('@/databases/entities/historyItem', () => ({
+  HistoryItemEntity: {
+    findOwnerTx: (...args: unknown[]) => mockFindOwnerTx(...args),
+  },
+}));
+
+jest.mock('@/utils/historyDisplay', () => ({
+  ensureHistoryListItemFromDb: (item: object) => ({ ...item, fromDb: true }),
+}));
 
 jest.mock('@/components', () => ({
   AssetAvatar: () => null,
@@ -21,6 +37,7 @@ jest.mock('@/components2024/Toast', () => ({
 jest.mock('@/constant/layout', () => ({
   RootNames: {
     StackTransaction: 'StackTransaction',
+    HistoryDetail: 'HistoryDetail',
     HistoryLocalDetail: 'HistoryLocalDetail',
   },
 }));
@@ -137,6 +154,87 @@ describe('PendingTxItem', () => {
         title: 'page.transactions.itemTitle.Approve',
         account: undefined,
       },
+    });
+  });
+
+  describe('a completed swap', () => {
+    const swapData = {
+      address: '0xswap-account',
+      chainId: 999,
+      fromToken: { symbol: 'XUE', chain: 'hyper' },
+      toToken: { symbol: 'USDT', chain: 'hyper' },
+      status: 'success',
+      hash: '0xswap-hash',
+      createdAt: 1,
+    } as any;
+    const groupData = {
+      chainId: swapData.chainId,
+      txs: [{ hash: swapData.hash }],
+      maxGasTx: { hash: swapData.hash },
+    } as any;
+
+    const pressCard = () => {
+      const clearLocalPendingTxData = jest.fn();
+      render(
+        <PendingTxItem
+          type="swap"
+          data={swapData}
+          clearLocalPendingTxData={clearLocalPendingTxData}
+          isForMultipleAddress={false}
+        />,
+      );
+      fireEvent.press(screen.getByText('XUE'));
+      return { clearLocalPendingTxData };
+    };
+
+    beforeEach(() => {
+      mockGetListSnapshot.mockReturnValue({
+        pendings: [],
+        completeds: [groupData],
+      });
+    });
+
+    it('opens the synced history detail once the history sync wrote the tx', async () => {
+      const syncedItem = { txHash: swapData.hash, receives: [] };
+      mockFindOwnerTx.mockResolvedValue(syncedItem);
+
+      const { clearLocalPendingTxData } = pressCard();
+
+      await waitFor(() => expect(mockNaviPush).toHaveBeenCalledTimes(1));
+      expect(clearLocalPendingTxData).toHaveBeenCalled();
+      expect(mockFindOwnerTx).toHaveBeenCalledWith(
+        swapData.address,
+        'hyper',
+        swapData.hash,
+      );
+      expect(mockNaviPush).toHaveBeenCalledWith('StackTransaction', {
+        screen: 'HistoryDetail',
+        params: {
+          isForMultipleAddress: false,
+          data: { ...syncedItem, fromDb: true },
+          title: 'page.transactions.itemTitle.Swap',
+          treatSmallAssetsAsScam: true,
+          account: undefined,
+        },
+      });
+    });
+
+    it('opens the local detail before the tx is synced', async () => {
+      mockFindOwnerTx.mockResolvedValue(null);
+
+      pressCard();
+
+      await waitFor(() => expect(mockNaviPush).toHaveBeenCalledTimes(1));
+      expect(mockNaviPush).toHaveBeenCalledWith('StackTransaction', {
+        screen: 'HistoryLocalDetail',
+        params: {
+          isForMultipleAddress: false,
+          data: groupData,
+          type: 'swap',
+          title: 'page.transactions.itemTitle.Swap',
+          account: undefined,
+        },
+      });
     });
   });
 

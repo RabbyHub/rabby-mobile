@@ -1,10 +1,10 @@
 import type { TestnetChain } from '@/types/customTestnet';
 import { EVENT_UPDATE_CHAIN_LIST, eventBus } from '@/utils/events';
-import { Chain, CHAINS_ENUM } from '@debank/common';
+import type { Chain } from '@/types/chain';
 import { DEFAULT_CHAIN_LIST } from './default-chain-data';
 
-export type { Chain } from '@debank/common';
-export { CHAINS_ENUM };
+export type { Chain, KnownChainEnum } from '@/types/chain';
+export { CHAINS_ENUM } from '@/types/chain';
 
 interface PortfolioChain extends Chain {
   isSupportHistory: boolean;

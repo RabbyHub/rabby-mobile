@@ -227,6 +227,35 @@ describe('HistoryItemEntity queries', () => {
     ).resolves.toBe(3);
   });
 
+  it('finds the synced row of one owner tx on one chain', async () => {
+    const recent = nowSec() - 60;
+    const source = await saveItems([
+      makeHistoryItem({
+        owner: OWNER_A,
+        txHash: '0xswap',
+        time_at: recent,
+        receiveTokenId: OTHER,
+      }),
+      makeHistoryItem({ owner: OWNER_B, txHash: '0xswap', time_at: recent }),
+    ]);
+
+    const found = await HistoryItemEntity.findOwnerTx(
+      `0x${OWNER_A.slice(2).toUpperCase()}`,
+      'eth',
+      '0xswap',
+      source,
+    );
+    expect(found?.owner_addr).toBe(OWNER_A);
+    expect(found?.receives.map(item => item.token_id)).toEqual([OTHER]);
+
+    await expect(
+      HistoryItemEntity.findOwnerTx(OWNER_A, 'bsc', '0xswap', source),
+    ).resolves.toBeNull();
+    await expect(
+      HistoryItemEntity.findOwnerTx(OWNER_A, 'eth', '0xmissing', source),
+    ).resolves.toBeNull();
+  });
+
   it('returns the newest time per owner, merging owner address case', async () => {
     const now = nowSec();
     const source = await saveItems([

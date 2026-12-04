@@ -1,11 +1,9 @@
 // this script is injected into webpage's context
-import { CHAINS } from '@debank/common';
 import { EventEmitter } from 'events';
 
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
-import { CHAINS_ENUM } from '@/constant/chains';
 import type { Account } from '@/types/account';
-import { findChain } from '@/utils/chain';
+import { findChain, getEthChain } from '@/utils/chain';
 import providerController from '@/core/controllers/provider';
 import { bindNotificationEvent } from '@/core/serviceApi/notification';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
@@ -89,7 +87,7 @@ export class EthereumProvider extends EventEmitter {
       session: INTERNAL_REQUEST_SESSION,
     };
     const mapMethod = underline2Camelcase(method);
-    const networkId = this.chainId || CHAINS[CHAINS_ENUM.ETH].id.toString();
+    const networkId = this.chainId || getEthChain().id.toString();
 
     const chain = findChain({
       networkId: networkId,

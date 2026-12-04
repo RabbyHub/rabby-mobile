@@ -1,11 +1,7 @@
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { GasLevel, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { fetchDexQuotesIsolated, type DexQuoteDeps } from './dexQuotes';
-
-jest.mock('@debank/common', () => ({
-  CHAINS_ENUM: { ETH: 'ETH', BSC: 'BSC', LINEA: 'LINEA' },
-}));
 
 const account = { address: '0xabc' } as unknown as Account;
 const baseArgs = {

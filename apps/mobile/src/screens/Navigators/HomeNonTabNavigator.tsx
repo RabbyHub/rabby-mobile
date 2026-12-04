@@ -1,25 +1,55 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import 'react-native-gesture-handler';
+import { StyleSheet } from 'react-native';
+import RcNextSearchCC from '@/assets/icons/common/next-search-cc.svg';
+import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { makeHeadersPresets, RootNames } from '@/constant/layout';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import { HomeNonTabNavigatorParamsList } from '@/navigation-type';
-import { useStackScreenConfig } from '@/hooks/navigation';
 import {
-  MarketScreen,
-  MemeScreen,
+  useRabbyAppNavigation,
+  useStackScreenConfig,
+} from '@/hooks/navigation';
+import {
   SearchScreen,
   WatchlistScreen,
 } from '@/perfs/loadables/homeNonTabNavigatorScreens';
 import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 
 const HomeNonTabStack =
   createNativeStackNavigator<HomeNonTabNavigatorParamsList>();
 
+function WatchlistSearchButton() {
+  const { colors2024 } = useTheme2024();
+  const navigation = useRabbyAppNavigation();
+
+  return (
+    <CustomTouchableOpacity
+      as="RNGHTouchableOpacity"
+      hitSlop={10}
+      style={styles.searchButton}
+      onPress={() => {
+        // Push a separate stack so Watchlist and its native header slide together.
+        navigation.push(RootNames.StackHomeNonTab, {
+          screen: RootNames.Search,
+          params: {},
+        });
+      }}>
+      <RcNextSearchCC
+        width={20}
+        height={20}
+        color={colors2024['neutral-title-1']}
+      />
+    </CustomTouchableOpacity>
+  );
+}
+
+const renderWatchlistHeaderRight = () => <WatchlistSearchButton />;
+
 export default function HomeNonTabNavigator() {
-  const { colors, colors2024, isLight } = useTheme2024({ getStyle });
+  const { colors, colors2024 } = useTheme2024();
   const headerPresets = makeHeadersPresets({ colors, colors2024 });
   const { t } = useTranslation();
   const { mergeScreenOptions } = useStackScreenConfig();
@@ -49,53 +79,12 @@ export default function HomeNonTabNavigator() {
         }}
       />
       <HomeNonTabStack.Screen
-        name={RootNames.Market}
-        component={withScreenPropsInjection(MarketScreen)}
-        options={mergeScreenOptions({
-          title: t('page.home.services.market'),
-          ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
-          },
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-        })}
-      />
-      <HomeNonTabStack.Screen
         name={RootNames.Watchlist}
         component={withScreenPropsInjection(WatchlistScreen)}
         options={mergeScreenOptions({
-          title: t('page.home.services.watchlist'),
+          title: t('page.market.tabs.watchlist'),
           ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerStyle: {
-            backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
-          },
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-        })}
-      />
-      <HomeNonTabStack.Screen
-        name={RootNames.Meme}
-        component={withScreenPropsInjection(MemeScreen)}
-        options={mergeScreenOptions({
-          title: t('page.home.services.meme'),
-          ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerStyle: {
-            backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
-          },
+          headerRight: renderWatchlistHeaderRight,
           headerTitleStyle: {
             fontSize: 20,
             ...RoundedFontStyles.heavy,
@@ -107,11 +96,9 @@ export default function HomeNonTabNavigator() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  headerTitleText: {
-    color: colors2024['neutral-title-1'],
-    fontWeight: '800',
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
+const styles = StyleSheet.create({
+  searchButton: {
+    paddingRight: 4,
+    paddingVertical: 4,
   },
-}));
+});

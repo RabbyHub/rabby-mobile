@@ -1,7 +1,24 @@
 import {
   getTokenSelectorActivityState,
+  isTokenSelectorSheetClosingCommand,
   isTokenSelectorSheetOpeningCommand,
 } from './tokenSelectorActivity';
+
+describe('isTokenSelectorSheetClosingCommand', () => {
+  it.each([false, 'destroy', -1] as const)(
+    'blurs the search input for %p because the closed sheet stays mounted',
+    command => {
+      expect(isTokenSelectorSheetClosingCommand(command)).toBe(true);
+    },
+  );
+
+  it.each([true, 'collapse', 0, 1] as const)(
+    'keeps the search input focused for %p',
+    command => {
+      expect(isTokenSelectorSheetClosingCommand(command)).toBe(false);
+    },
+  );
+});
 
 describe('isTokenSelectorSheetOpeningCommand', () => {
   it.each([true, 'collapse', 0, 1] as const)(
