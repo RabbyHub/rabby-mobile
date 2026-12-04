@@ -940,18 +940,19 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       addr: address,
     });
 
+    // Dapps usually wait for the previous tx to land, so replaying local
+    // pending txs only skews their simulation.
+    const pendingTxScope =
+      origin !== INTERNAL_REQUEST_ORIGIN
+        ? null
+        : isSpeedUp || isCancel
+        ? 'all'
+        : resolvePreExecScope(params?.$ctx?.ga);
     const pendingTxListPromise = apisTransactionHistory.getPendingTxs({
       recommendNonce,
       address,
       chainId: tx.chainId,
-      // Dapps usually wait for the previous tx to land, so replaying local
-      // pending txs only skews their simulation.
-      scope:
-        origin !== INTERNAL_REQUEST_ORIGIN
-          ? null
-          : isSpeedUp || isCancel
-          ? 'all'
-          : resolvePreExecScope(params?.$ctx?.ga),
+      scope: pendingTxScope,
     });
 
     const blockPromise: Promise<BlockInfo | null> =
@@ -1053,6 +1054,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                   recommendNonce: nonce,
                   address,
                   chainId: retryParams.tx.chainId,
+                  // Replay the same pending txs as the first pre-exec.
+                  scope: pendingTxScope,
                 }),
         };
       },
