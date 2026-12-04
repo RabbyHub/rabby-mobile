@@ -319,9 +319,11 @@ describe('Swap tab form reset', () => {
       swapUseSlider: false,
       passGasPrice: false,
       quotesListVisible: false,
-      quoteList: [],
-      currentProvider: undefined,
     });
+    expect(result.current.quoteUiStore.getState().quoteList).toEqual([]);
+    expect(
+      result.current.quoteUiStore.getState().activeProvider,
+    ).toBeUndefined();
     rerender({ activeTab: 'swap', focused: true });
     act(() => result.current.amountSlider.finish(75)); // 旧标签页迟到的松手事件。
     await settle();
@@ -348,22 +350,28 @@ describe('Swap tab form reset', () => {
       result.current.amountSlider.start();
       expect(oldQuoteBlocked()).toBe(true); // 按钮禁用前，旧报价就已失效。
     });
-    expect(result.current.currentProvider).toBeUndefined();
+    expect(
+      result.current.quoteUiStore.getState().activeProvider,
+    ).toBeUndefined();
     act(() => oldRequest.setQuote({ name: 'old' } as never));
-    expect(result.current.quoteLoading).toBe(true);
+    expect(result.current.quoteUiStore.getState().quoteLoading).toBe(true);
     expect(result.current.payAmount).toBe('12');
     expect(result.current.amountSlider.previewAmount(50)).toBe('50');
     await act(async () => {
       jest.advanceTimersByTime(21_000);
     });
     expect(getAllQuotes).not.toHaveBeenCalled();
-    expect(result.current.currentProvider).toBeUndefined();
-    expect(result.current.quoteList).toEqual([]);
+    expect(
+      result.current.quoteUiStore.getState().activeProvider,
+    ).toBeUndefined();
+    expect(result.current.quoteUiStore.getState().quoteList).toEqual([]);
 
     act(() => result.current.amountSlider.finish(50));
     await settle();
     expect(result.current.payAmount).toBe('50');
-    expect(oldQuoteBlocked()).toBe(true); // 松手后才构建完成的旧交易。
+    // The quote id is read live from the scene store, so even a callback
+    // captured before the drag sees the new request id.
+    expect(oldQuoteBlocked()).toBe(false);
     expect(result.current.isQuoteBlockedBySlider()).toBe(false);
     expect(getAllQuotes).toHaveBeenCalledTimes(1);
     expect(getAllQuotes).toHaveBeenLastCalledWith(

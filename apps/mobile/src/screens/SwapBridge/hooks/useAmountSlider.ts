@@ -83,7 +83,8 @@ type Options = {
   gasReserve: SliderGasReserve;
   setAmount: (amount: string) => void;
   quoteIdRef: RefObject<number>;
-  quoteRequestId: number;
+  quoteRequestId?: number;
+  getQuoteRequestId?: () => number;
 };
 
 /** 拖动时拦住旧报价，松手后将最终金额交给表单询价。 */
@@ -96,6 +97,7 @@ export function useAmountSlider({
   setAmount,
   quoteIdRef,
   quoteRequestId,
+  getQuoteRequestId,
 }: Options) {
   const {
     decimals: gasTokenDecimals,
@@ -135,8 +137,11 @@ export function useAmountSlider({
   const lastQuoteIdBeforeDrag = useRef(-1);
   // 松手后，签名回调里的旧报价仍然无效。
   const isQuoteBlockedBySlider = useCallback(
-    () => sliderPending || quoteRequestId <= lastQuoteIdBeforeDrag.current,
-    [quoteRequestId, sliderPending],
+    () =>
+      sliderPending ||
+      (getQuoteRequestId ? getQuoteRequestId() : quoteRequestId ?? 0) <=
+        lastQuoteIdBeforeDrag.current,
+    [getQuoteRequestId, quoteRequestId, sliderPending],
   );
 
   const resolveSliderAmount = useCallback(
