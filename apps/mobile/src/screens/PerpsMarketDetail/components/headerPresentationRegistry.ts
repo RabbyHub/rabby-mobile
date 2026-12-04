@@ -1,3 +1,4 @@
+import { create } from 'zustand';
 import type {
   AccountHeaderHandle,
   AccountHeaderSnapshot,
@@ -13,6 +14,17 @@ import type {
  */
 const latestSnapshots = new Map<string, AccountHeaderSnapshot>();
 const headerHandles = new Map<string, AccountHeaderHandle>();
+
+type AccountControls = {
+  expanded: boolean;
+  switchPending: boolean;
+  openAccounts: () => void;
+};
+
+// The screen owns wallet switching. Its route header only needs these controls.
+export const usePerpsHeaderAccounts = create<
+  Partial<Record<string, AccountControls>>
+>(() => ({}));
 
 export function reportPerpsHeaderSnapshot(
   routeKey: string,
@@ -40,4 +52,9 @@ export function registerPerpsHeaderHandle(
 export function resetPerpsHeaderSnapshot(routeKey: string) {
   latestSnapshots.delete(routeKey);
   headerHandles.delete(routeKey);
+  usePerpsHeaderAccounts.setState(state => {
+    const remaining = { ...state };
+    delete remaining[routeKey];
+    return remaining;
+  }, true);
 }

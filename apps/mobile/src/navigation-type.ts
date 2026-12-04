@@ -151,6 +151,7 @@ export type HomeNavigatorParamsList = {
 
 export type HomeNonTabNavigatorParamsList = {
   [RootNames.Search]?: {};
+  [RootNames.Stocks]: undefined;
   [RootNames.Watchlist]?: {};
 };
 
@@ -444,6 +445,8 @@ export type TransactionNavigatorParamList = {
     dappId?: string;
     market?: string;
     marketCandidates?: string[];
+    initialViewMode?: 'pro';
+    requireExactMarket?: boolean;
   };
   [RootNames.PerpsMarketList]?: {};
   [RootNames.PerpsHistory]?: {

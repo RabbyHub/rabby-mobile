@@ -9,7 +9,10 @@ import {
   type PerpsMarketSelectorSheetHandle,
 } from './PerpsMarketSelectorSheet';
 import type { AccountHeaderHandle } from './account/model';
-import { registerPerpsHeaderHandle } from './headerPresentationRegistry';
+import {
+  registerPerpsHeaderHandle,
+  usePerpsHeaderAccounts,
+} from './headerPresentationRegistry';
 
 // The navigator owns this header from the first descriptor. Its identity is
 // available from the route even before market metadata or positions load.
@@ -22,14 +25,16 @@ export function PerpsMarketDetailHeader({
   market: string;
   routeKey?: string;
 }) {
-  const { displayName, logoUrl, quoteCoin } = perpsStore(
+  const { account, displayName, logoUrl, quoteCoin } = perpsStore(
     useShallow(state => ({
+      account: state.currentPerpsAccount,
       displayName: state.marketDataMap[market]?.displayName || market,
       logoUrl: state.marketDataMap[market]?.logoUrl,
       quoteCoin: state.marketDataMap[market]?.quoteAsset,
     })),
   );
 
+  const accounts = usePerpsHeaderAccounts(state => state[routeKey]);
   const marketSelectorRef = useRef<PerpsMarketSelectorSheetHandle>(null);
 
   const registerHeaderHandle = useCallback(
@@ -55,12 +60,21 @@ export function PerpsMarketDetailHeader({
     <>
       <PerpsHeaderTitle
         ref={registerHeaderHandle}
+        account={account}
+        accountExpanded={accounts?.expanded}
+        onSelectAccount={
+          accounts?.switchPending ? undefined : accounts?.openAccounts
+        }
         popupIsOpen={false}
         coin={market}
         displayName={displayName}
         logoUrl={logoUrl}
         quoteCoin={quoteCoin}
-        onSelectCoin={() => marketSelectorRef.current?.present()}
+        onSelectCoin={
+          accounts?.switchPending
+            ? undefined
+            : () => marketSelectorRef.current?.present()
+        }
       />
       <PerpsMarketSelectorSheet
         currentMarket={market}

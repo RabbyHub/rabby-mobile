@@ -897,7 +897,7 @@ export const PerpsProScene: React.FC<{
     !scene.currentMarket &&
     (scene.marketDataStatus === 'idle' ||
       scene.marketDataStatus === 'loading' ||
-      scene.isResolvingMarket);
+      (scene.isResolvingMarket && !scene.navigationMarketUnavailable));
   const tradeLeadInSpacerStyle = useMemo<ViewStyle>(
     () => ({ height: tradeRowHeight }),
     [tradeRowHeight],
@@ -1129,7 +1129,8 @@ export const PerpsProScene: React.FC<{
         <Text style={styles.emptyText}>
           {t('page.perps.pro.common.unavailable')}
         </Text>
-        {scene.marketDataStatus === 'error' ? (
+        {scene.marketDataStatus === 'error' ||
+        scene.navigationMarketUnavailable ? (
           <Pressable
             accessibilityLabel={t('page.perps.pro.common.retry')}
             accessibilityRole="button"

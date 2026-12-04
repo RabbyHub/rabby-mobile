@@ -24,6 +24,7 @@ const {
   Points,
   ConvertDust,
   MemeCoin,
+  Stocks,
   Swap,
   Bridge,
   Send,
@@ -42,6 +43,7 @@ const DEFAULT_HOME = [
   Approvals,
   ConvertDust,
   MemeCoin,
+  Stocks,
 ];
 const DEFAULT_MORE = [Lending, Watchlist, GasAccount, Points];
 
@@ -58,6 +60,7 @@ describe('getHomeFeatureLayout', () => {
         Approvals,
         ConvertDust,
         MemeCoin,
+        Stocks,
       ],
       more: [Lending, Watchlist, GasAccount, Points],
     });
@@ -79,6 +82,7 @@ describe('getHomeFeatureLayout', () => {
       Approvals,
       ConvertDust,
       MemeCoin,
+      Stocks,
     ]);
     expect(layout.more).toEqual([History, ...DEFAULT_MORE]);
   });
@@ -103,6 +107,7 @@ describe('getHomeFeatureLayout', () => {
       Perps,
       Approvals,
       ConvertDust,
+      Stocks,
       Lending,
       Points,
     ]);
@@ -126,6 +131,7 @@ describe('getHomeFeatureLayout', () => {
       Approvals,
       ConvertDust,
       MemeCoin,
+      Stocks,
     ]);
     expect(layout.more).toEqual([Swap, Perps, ...DEFAULT_MORE]);
   });
@@ -179,12 +185,13 @@ describe('moveHomeFeature', () => {
   });
 
   it('keeps a card that is moved back as a choice for that floor', () => {
-    const away = moveHomeFeature(getEmptyHomeFeatureChoices(), History, 'more');
-    const back = moveHomeFeature(away, History, 'home');
+    const away = moveHomeFeature(getEmptyHomeFeatureChoices(), Stocks, 'more');
+    expect(getHomeFeatureLayout(away).more).toEqual([Stocks, ...DEFAULT_MORE]);
+    const back = moveHomeFeature(away, Stocks, 'home');
 
     // Not forgotten: the card stays on Home even if a later release starts
     // it on More Features.
-    expect(back).toEqual({ home: [History], more: [] });
+    expect(back).toEqual({ home: [Stocks], more: [] });
     expect(getHomeFeatureLayout(back)).toEqual(
       getHomeFeatureLayout(getEmptyHomeFeatureChoices()),
     );
@@ -291,6 +298,7 @@ describe('normalizeHomeFeatureChoices', () => {
       Approvals,
       ConvertDust,
       MemeCoin,
+      Stocks,
       GasAccount,
     ]);
     expect(layout.more).toEqual([History, Lending, Watchlist, Points]);

@@ -14,6 +14,7 @@ import RcIconPerps from '@/assets2024/icons/home/IconPerps.svg';
 import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
+import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
 import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import {
@@ -80,6 +81,11 @@ export function useHomeFeatureItems() {
         key: MultiHomeFeatTitle.MemeCoin,
         title: t('page.home.services.meme'),
         icon: RcIconMemeCoinCC,
+      },
+      {
+        key: MultiHomeFeatTitle.Stocks,
+        title: t('page.stocks.title'),
+        icon: RcIconStocks,
       },
       {
         key: MultiHomeFeatTitle.GasAccount,
@@ -340,6 +346,14 @@ export function useHomeFeaturePress() {
         case MultiHomeFeatTitle.MemeCoin:
           navigation.push(RootNames.StackTransaction, {
             screen: RootNames.MemeCoin,
+          });
+          break;
+        case MultiHomeFeatTitle.Stocks:
+          void import('@/screens/Stocks/stockListResource')
+            .then(({ prefetchStockList }) => prefetchStockList())
+            .catch(() => undefined);
+          navigation.push(RootNames.StackHomeNonTab, {
+            screen: RootNames.Stocks,
           });
           break;
         default:

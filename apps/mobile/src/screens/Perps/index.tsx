@@ -4,7 +4,7 @@ import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { useHideTipsPopup, useIsTipsPopupVisible } from '@/hooks/useTipsPopup';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
 import { RootNames } from '@/constant/layout';
@@ -30,6 +30,8 @@ export const PerpsOriginScreen = () => {
   const navigation = useRabbyAppNavigation();
   const { hasVisitedPro, hydrated, savingMode, setViewMode, viewMode } =
     usePerpsViewMode();
+  const [initialMode, setInitialMode] = useState(route.params?.initialViewMode);
+  const effectiveMode = initialMode ?? viewMode;
   const marketDataStatus = perpsStore(state => state.marketDataStatus);
   const proIntentCancelRef = useRef<(() => void) | null>(null);
   const proIntentCommittedRef = useRef(false);
@@ -82,10 +84,15 @@ export const PerpsOriginScreen = () => {
     return resolveInitialPerpsProMarket({
       markets,
       navigationMarket: route.params?.market,
+      requireExactMarket: route.params?.requireExactMarket,
       navigationMarketCandidates: route.params?.marketCandidates,
       sessionMarketKey: getPerpsProMarketSession().marketKey,
     });
-  }, [route.params?.market, route.params?.marketCandidates]);
+  }, [
+    route.params?.market,
+    route.params?.marketCandidates,
+    route.params?.requireExactMarket,
+  ]);
 
   const startProIntent = useCallback(() => {
     cancelProIntent();
@@ -117,14 +124,18 @@ export const PerpsOriginScreen = () => {
   }, [cancelProIntent]);
 
   useEffect(() => {
-    if (!hydrated || viewMode !== 'simple' || marketDataStatus !== 'success') {
+    if (
+      !hydrated ||
+      effectiveMode !== 'simple' ||
+      marketDataStatus !== 'success'
+    ) {
       return;
     }
     const target = resolveProTarget();
     if (target) {
       prefetchPerpsProZeroAddressLeverageBaseline(target.canonicalCoin);
     }
-  }, [hydrated, marketDataStatus, resolveProTarget, viewMode]);
+  }, [hydrated, marketDataStatus, resolveProTarget, effectiveMode]);
 
   useEffect(() => cancelProIntent, [cancelProIntent]);
 
@@ -138,6 +149,8 @@ export const PerpsOriginScreen = () => {
     setViewMode('pro').then(success => {
       if (!success) {
         cancelProIntent();
+      } else {
+        setInitialMode(undefined);
       }
     });
   }, [cancelProIntent, hidePortfolioBreakdown, setViewMode, startProIntent]);
@@ -145,7 +158,9 @@ export const PerpsOriginScreen = () => {
   const switchToSimple = useCallback(() => {
     hidePortfolioBreakdown();
     cancelProIntent();
-    setViewMode('simple');
+    void setViewMode('simple').then(success => {
+      if (success) setInitialMode(undefined);
+    });
   }, [cancelProIntent, hidePortfolioBreakdown, setViewMode]);
 
   const captureRegionAlertLayout = useCallback((event: LayoutChangeEvent) => {
@@ -157,11 +172,11 @@ export const PerpsOriginScreen = () => {
     regionAlertLayoutRef.current = { height, width };
   }, []);
 
-  if (!hydrated) {
+  if (!hydrated && !initialMode) {
     return null;
   }
 
-  if (viewMode === 'pro') {
+  if (effectiveMode === 'pro') {
     return (
       <PerpsProScreen
         initialRegionAlertLayout={regionAlertLayoutRef.current}

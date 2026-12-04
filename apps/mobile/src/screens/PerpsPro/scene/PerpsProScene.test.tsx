@@ -810,6 +810,7 @@ const createSceneState = (overrides: Record<string, unknown> = {}) => ({
   routeFocused: true,
   fundingHistoryEnabled: false,
   isResolvingMarket: false,
+  navigationMarketUnavailable: false,
   klineEnabled: false,
   marketDataStatus: 'success',
   precision: null,
@@ -964,6 +965,23 @@ describe('PerpsProScene market loading states', () => {
       configurable: true,
       value: initialPlatform,
     });
+  });
+
+  it('offers retry when the exact stock market is absent from a completed catalogue', () => {
+    const retryMarketData = jest.fn();
+    mockUsePerpsProScene.mockReturnValue(
+      createSceneState({
+        isResolvingMarket: true,
+        navigationMarketUnavailable: true,
+        retryMarketData,
+      }),
+    );
+    render(
+      <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('scene-skeleton')).toBeNull();
+    fireEvent.press(screen.getByLabelText('page.perps.pro.common.retry'));
+    expect(retryMarketData).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the full skeleton while a ready catalogue resolves its market', () => {
