@@ -10,13 +10,11 @@ export const useTwoStepSwap = ({
   txs: _txs,
   enable,
   type,
-  onApprovePending,
 }: {
   chain: CHAINS_ENUM;
   txs?: Tx[];
   enable: boolean;
   type: 'approveSwap' | 'approveBridge' | 'approveDeposit';
-  onApprovePending?: () => void;
 }) => {
   const shouldTwoStep = enable
     ? twoStepChains.includes(chain) && !!_txs?.length && _txs?.length > 1
@@ -44,11 +42,10 @@ export const useTwoStepSwap = ({
     (hash: string) => {
       if (hash && shouldTwoStep && currentTxs?.[0]) {
         setApproveHash(hash);
-        onApprovePending?.();
         setApprovePending(true);
       }
     },
-    [shouldTwoStep, currentTxs, onApprovePending],
+    [shouldTwoStep, currentTxs],
   );
 
   const [approvePending, setApprovePending] = useState(false);
@@ -71,7 +68,7 @@ export const useTwoStepSwap = ({
         eventBus.removeListener(EVENTS.INNER_HISTORY_ITEM_COMPLETE, complete);
       };
     }
-  }, [_txs, type, shouldTwoStep, chain, onApprovePending, approveHash]);
+  }, [_txs, type, shouldTwoStep, chain, approveHash]);
 
   return {
     shouldTwoStep,

@@ -43,8 +43,6 @@ interface QuotesProps
     | 'quoteProviderInfo'
   > {
   list?: TDexQuoteData[];
-  activeName?: string;
-  visible: boolean;
   onClose: () => void;
   onSelect?: () => void;
   noPadding?: boolean;
@@ -53,7 +51,6 @@ interface QuotesProps
 export const Quotes = ({
   list,
   inSufficient,
-  visible: _visible,
   onClose,
   onSelect,
   noPadding,
@@ -104,14 +101,14 @@ export const Quotes = ({
             )
             .toString(10)
         : receiveTokenAmount,
-      bestQuote?.isDex ? bestQuote.preExecResult?.gasUsdValue || '0' : '0',
+      bestQuote?.preExecResult?.gasUsdValue || '0',
     ];
   }, [inSufficient, other?.receiveToken, sortedList]);
 
   const fetchedList = useMemo(() => list?.map(e => e.name) || [], [list]);
 
   if (isSwapWrapToken(other.payToken.id, other.receiveToken.id, other.chain)) {
-    const dex = sortedList.find(e => e.isDex) as TDexQuoteData | undefined;
+    const dex = sortedList[0];
 
     return (
       <View style={{ paddingHorizontal: noPadding ? 0 : 12 }}>
@@ -166,10 +163,7 @@ export const Quotes = ({
     <View style={{ paddingHorizontal: noPadding ? 0 : 12 }}>
       <View style={{ gap: 12 }}>
         {sortedList.map((params, idx) => {
-          const { name, data, isDex } = params;
-          if (!isDex) {
-            return null;
-          }
+          const { name, data } = params;
           return (
             <DexQuoteItemOld
               onErrQuote={setErrorQuoteDEXs}
@@ -254,10 +248,7 @@ export const Quotes = ({
           errorQuoteDEXs.length === 0 ? { display: 'none' } : {},
         ]}>
         {sortedList.map((params, idx) => {
-          const { name, data, isDex } = params;
-          if (!isDex) {
-            return null;
-          }
+          const { name, data } = params;
           return (
             <DexQuoteItemOld
               key={name}
@@ -285,8 +276,11 @@ export const Quotes = ({
   );
 };
 
-export const QuoteList = (props: QuotesProps) => {
-  const { visible, onClose } = props;
+export const QuoteList = ({
+  visible,
+  ...props
+}: QuotesProps & { visible: boolean }) => {
+  const { onClose } = props;
   const bottomRef = useRef<BottomSheetModalMethods>(null);
   const presentedRef = useRef(false);
 
