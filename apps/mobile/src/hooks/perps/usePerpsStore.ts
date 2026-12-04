@@ -24,7 +24,6 @@ import type {
 import {
   DEFAULT_TOP_ASSET,
   DEFAULT_TOKEN_CATEGORY,
-  HYPE_EVM_BRIDGE_ADDRESS_MAP,
   HYPE_CORE_DEPOSIT_WALLET,
 } from '@/constant/perps';
 import type { PerpsMarketMarginMode } from '@/constant/perps';
@@ -64,6 +63,11 @@ import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import type { PerpsMaintenanceMarginTier } from '@/utils/perpsMargin';
 import { confirmPerpsFundingJournalEntry } from './funding/fundingJournal';
 import { getPerpsFundingLedgerSettlementNonce } from './funding/fundingHistoryIdentity';
+import {
+  getSimpleWithdrawalBridgeAsset,
+  getSimpleWithdrawalKey,
+  mergeSimpleWithdrawalHistory,
+} from './funding/simpleWithdrawalHistory';
 import { createPerpsFundingLedgerQuery } from './funding/fundingHistoryLedgerQuery';
 import {
   reconcilePerpsFundingHistory,
@@ -1684,12 +1688,18 @@ const mapLedgerUpdatesToHistory = (
         user = '',
         destinationDex,
       } = item.delta;
-      const isWithdrawSend = Object.values(
-        HYPE_EVM_BRIDGE_ADDRESS_MAP,
-      ).includes(destination);
-      if (item.delta.type === 'send' && isWithdrawSend) {
+      const bridgeAsset =
+        item.delta.type === 'send'
+          ? getSimpleWithdrawalBridgeAsset(destination)
+          : undefined;
+      if (bridgeAsset) {
         const rawAmount = item.delta.amount ?? usdcValue;
         return {
+          withdrawalKey: getSimpleWithdrawalKey(
+            item,
+            currentAddress,
+            bridgeAsset,
+          ),
           time: item.time,
           hash: item.hash,
           amount: new BigNumber(rawAmount || 0).abs().toString(),
@@ -1760,6 +1770,10 @@ const mapLedgerUpdatesToHistory = (
             ? ('explicit' as const)
             : ('legacyUsdc' as const),
         settlementNonce: getPerpsFundingLedgerSettlementNonce(item.delta),
+        withdrawalKey:
+          item.delta.type === 'withdraw'
+            ? getSimpleWithdrawalKey(item, currentAddress)
+            : undefined,
         type: type as 'deposit' | 'withdraw',
         status: 'success' as const,
         usdValue: item.delta.usdc || (item.delta as any).usdcValue || '0',
@@ -1821,11 +1835,13 @@ export const reconcilePerpsFundingHistoryObservation = ({
     });
     confirmations = reconciled.confirmations;
     const userAccountHistory =
-      remoteWrite === 'replace'
-        ? reconciled.history
-        : remoteWrite === 'prepend'
-        ? [...reconciled.history, ...prev.userAccountHistory]
-        : prev.userAccountHistory;
+      remoteWrite === 'preserve'
+        ? prev.userAccountHistory
+        : mergeSimpleWithdrawalHistory(
+            reconciled.history,
+            prev.userAccountHistory,
+            remoteWrite,
+          );
     return {
       ...prev,
       hiddenLocalFundingHistory: reconciled.hiddenLocal,
