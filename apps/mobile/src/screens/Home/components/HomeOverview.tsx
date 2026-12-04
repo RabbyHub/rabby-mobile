@@ -98,16 +98,11 @@ import { scheduleStartupTask } from '@/core/utils/startupScheduler';
 import { syncTop10History } from '@/databases/hooks/history';
 import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import { useFetchCexInfo } from '@/hooks/useAddrDesc';
-import {
-  checkGasAccountAddressesEligibility,
-  useGasAccountGiftEligibility,
-} from '@/hooks/useGasAccountEligibility';
+import { useGasAccountGiftEligibility } from '@/hooks/useGasAccountEligibility';
 import { refreshDayCurve } from '@/store/curve24h';
 import { scene24hBalanceStore } from '@/store/balance24h';
 import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
-import useTokenList from '@/store/tokens';
-import useProtocol from '@/store/protocols';
 import { isTabsSwiping } from '../../Address/components/MultiAssets/hooks';
 import { GasAccountBadge } from '../../GasAccount/components/GasAccountBadge';
 import { apisLending } from '../../Lending/hooks';
@@ -766,15 +761,6 @@ function HomeOverviewPostStartupEffects({
 
   useFetchCexInfo();
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!couldDoRefresh()) {
-        return;
-      }
-      checkGasAccountAddressesEligibility();
-    }, []),
-  );
-
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       deleteLongTimeCurveCache();
@@ -1103,10 +1089,8 @@ export const HomeOverview = React.memo(() => {
       return;
     }
     syncTop10History(top10Addresses, forceRefresh);
-
-    // refresh token/protocol list
-    useTokenList.getState().batchGetTokenList(top10Addresses, forceRefresh);
-    useProtocol.getState().batchGetProtocols(top10Addresses, forceRefresh);
+    // Token/DeFi lists are refreshed by their own tabs' pull-to-refresh, so
+    // the overview refresh does not pay for them.
   }, []);
 
   const onRefresh = useCallback(async () => {
@@ -1115,10 +1099,7 @@ export const HomeOverview = React.memo(() => {
     }
 
     perfEvents.emit('HOME_WILL_BE_REFRESHED_MANUALLY');
-    return Promise.all([
-      refreshManualBalance(),
-      checkGasAccountAddressesEligibility(true),
-    ]).finally(refreshManualHomeBackgroundData);
+    return refreshManualBalance().finally(refreshManualHomeBackgroundData);
   }, [refreshManualBalance, refreshManualHomeBackgroundData]);
 
   // 只有手动刷新需要检查跳跃数字是否和刷新前是否一致
@@ -1133,20 +1114,12 @@ export const HomeOverview = React.memo(() => {
       'home',
     );
     const balanceRefresh = refreshManualBalance();
-    const gasAccountRefresh = checkGasAccountAddressesEligibility(true);
     refreshTrace.mark('foreground-requests-dispatched');
     void balanceRefresh.then(
       () => refreshTrace.mark('balance-refresh-settled'),
       () => refreshTrace.mark('balance-refresh-failed'),
     );
-    void gasAccountRefresh.then(
-      () => refreshTrace.mark('gas-account-refresh-settled'),
-      () => refreshTrace.mark('gas-account-refresh-failed'),
-    );
-    const fullRefresh = Promise.all([
-      balanceRefresh,
-      gasAccountRefresh,
-    ]).finally(() => {
+    const fullRefresh = balanceRefresh.finally(() => {
       refreshTrace.mark('foreground-requests-settled');
       refreshTrace.mark('asset-refresh-dispatch-started');
       return refreshManualHomeBackgroundData();
