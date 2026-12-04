@@ -347,7 +347,7 @@ export const SyncExtensionPasswordScreen = ({
             <NextInput.Password
               // initialPasswordVisible
               as={'TextInput'}
-              fieldName="Enter the Password to Confirm"
+              fieldName={t('page.whitelist.confirmPassword')}
               containerStyle={Object.assign(
                 {},
                 error
