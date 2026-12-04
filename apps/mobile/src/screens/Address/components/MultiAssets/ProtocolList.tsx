@@ -577,7 +577,9 @@ export const ProtocolList = () => {
   }, [myTop10Addresses, chain, registerMultiAssets]);
 
   useEffect(() => {
-    batchGetProtocols(myTop10Addresses);
+    batchGetProtocols(myTop10Addresses).catch(error => {
+      console.error('Batch get protocols failed:', error);
+    });
   }, [myTop10Addresses]);
 
   const handleForeground = useCallback(() => {
@@ -585,7 +587,9 @@ export const ProtocolList = () => {
       return;
     }
     triggerUpdate(false);
-    batchGetProtocols(myTop10Addresses);
+    batchGetProtocols(myTop10Addresses).catch(error => {
+      console.error('Foreground batch get protocols failed:', error);
+    });
   }, [isFocusing, isLoading, myTop10Addresses, triggerUpdate]);
 
   useAppForeground({

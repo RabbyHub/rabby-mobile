@@ -10,10 +10,11 @@ import {
   syncRemoteProtocols,
   syncRemoteProtocolsForAddresses,
 } from '@/databases/sync/assets';
-import { formatAppChain } from '@/utils/appchain';
+import { formatAppChain, isAppChain } from '@/utils/appchain';
 import { complexProtocol2ProtocolItem } from '@/utils/protocol';
 import type { ICacheProtocolItem, IProtocolItem } from '@/types/assets';
 import { markStartupPerf } from '@/core/utils/startupPerfMarks';
+import { ensureAppChainStoreInitialized, useAppChainStore } from './appchain';
 import { getSelectedBalanceAddressesSnapshot } from './balance';
 import { ResourceBaseStore } from './_resourceBase';
 import type { ObservableResourceValueSource } from './_resourceFlow';
@@ -138,6 +139,8 @@ const getChangedProtocolKeys = (
 };
 
 class ProtocolEntityResourceStore extends ResourceBaseStore<IProtocolItem> {
+  private lastSyncedProtocolMap: ProtocolListMap | null = null;
+
   constructor() {
     super(PROTOCOL_ENTITY_RESOURCE_FAMILY, { mutative: true });
   }
@@ -147,6 +150,7 @@ class ProtocolEntityResourceStore extends ResourceBaseStore<IProtocolItem> {
     source: ObservableResourceValueSource = 'remote',
     options?: { pruneMissing?: boolean },
   ) => {
+    this.lastSyncedProtocolMap = null;
     const entries = new Map<ProtocolEntityId, IProtocolItem>();
     protocols.forEach(protocol => {
       entries.set(buildProtocolEntityId(protocol), protocol);
@@ -236,9 +240,13 @@ class ProtocolEntityResourceStore extends ResourceBaseStore<IProtocolItem> {
     protocolMap: ProtocolListMap,
     source: ObservableResourceValueSource = 'remote',
   ) => {
+    if (this.lastSyncedProtocolMap === protocolMap) {
+      return;
+    }
     this.upsertProtocols(getProtocolListFromProtocolMap(protocolMap), source, {
       pruneMissing: true,
     });
+    this.lastSyncedProtocolMap = protocolMap;
   };
 }
 
@@ -713,14 +721,18 @@ const isDataExpired = async (address: string) => {
   return isExpired;
 };
 
-const getDataExpirationByAddress = async (addresses: string[]) =>
-  Object.fromEntries(
+const getDataExpirationByAddress = async (addresses: string[]) => {
+  if (typeof ProtocolItemEntity.getExpirationByAddresses === 'function') {
+    return ProtocolItemEntity.getExpirationByAddresses(addresses);
+  }
+  return Object.fromEntries(
     await Promise.all(
       addresses.map(
         async address => [address, await isDataExpired(address)] as const,
       ),
     ),
   ) as Record<string, boolean>;
+};
 
 const buildAppChainProtocolMap = async (
   addresses: string[],
@@ -728,17 +740,39 @@ const buildAppChainProtocolMap = async (
   if (!addresses.length) {
     return {};
   }
-  const normalizedAddresses = normalizeAddresses(addresses);
-  const appChainMap = await AppChainEntity.queryByOwners(normalizedAddresses);
+  const normalizedAddresses = Array.from(
+    new Set(normalizeAddresses(addresses)),
+  );
+  const memoryAppChainMap = useAppChainStore.getState().appChainMap;
   const result: ProtocolListMap = {};
-  Object.entries(appChainMap).forEach(([owner, appChains]) => {
-    if (!appChains?.length) {
-      return;
+  const missingAddresses: string[] = [];
+
+  normalizedAddresses.forEach(address => {
+    if (Object.prototype.hasOwnProperty.call(memoryAppChainMap, address)) {
+      const appChains = memoryAppChainMap[address] || [];
+      if (appChains.length) {
+        result[address] = appChains.map(appChain =>
+          complexProtocol2ProtocolItem(formatAppChain(appChain), address),
+        );
+      }
+    } else {
+      missingAddresses.push(address);
     }
-    result[owner.toLowerCase()] = appChains.map(appChain =>
-      complexProtocol2ProtocolItem(formatAppChain(appChain), owner),
-    );
   });
+
+  if (missingAddresses.length) {
+    const appChainMap = await AppChainEntity.queryByOwners(missingAddresses);
+    Object.entries(appChainMap).forEach(([owner, appChains]) => {
+      if (!appChains?.length) {
+        return;
+      }
+      const lowerOwner = owner.toLowerCase();
+      result[lowerOwner] = appChains.map(appChain =>
+        complexProtocol2ProtocolItem(formatAppChain(appChain), lowerOwner),
+      );
+    });
+  }
+
   return result;
 };
 
@@ -775,13 +809,64 @@ const loadProtocolSnapshots = async (
   );
 };
 
+const reconcileAddressProtocolsWithMemoryAppChains = (
+  address: string,
+  protocols: IProtocolItem[],
+): IProtocolItem[] => {
+  const normalizedAddress = address.toLowerCase();
+  const memoryAppChainMap = useAppChainStore.getState().appChainMap;
+  if (
+    !Object.prototype.hasOwnProperty.call(memoryAppChainMap, normalizedAddress)
+  ) {
+    return protocols;
+  }
+  const nonAppChains = protocols.filter(item => !isAppChain(item.chain || ''));
+  const latestAppChains = (memoryAppChainMap[normalizedAddress] || []).map(
+    appChain =>
+      complexProtocol2ProtocolItem(formatAppChain(appChain), normalizedAddress),
+  );
+  return [...nonAppChains, ...latestAppChains];
+};
+
+const refreshAppChainsIfExpired = async (
+  addresses: string[],
+  isSingle: boolean,
+) => {
+  try {
+    if (typeof ensureAppChainStoreInitialized === 'function') {
+      await ensureAppChainStoreInitialized();
+    }
+    const appChainStore = useAppChainStore.getState();
+    if (isSingle && addresses[0]) {
+      if (typeof appChainStore.getAppChains === 'function') {
+        await appChainStore.getAppChains(addresses[0], false);
+      }
+      return;
+    }
+    if (typeof appChainStore.batchGetAppChains === 'function') {
+      await appChainStore.batchGetAppChains(addresses, false);
+    }
+  } catch (error) {
+    console.error('Failed to refresh app chains on local protocol hit:', error);
+  }
+};
+
 const protocolCacheHydrator = createAddressListSnapshotHydrator<IProtocolItem>({
   load: loadProtocolSnapshots,
   apply: (snapshots, addresses) => {
+    const reconciledSnapshots: ProtocolListMap = {};
+    addresses.forEach(address => {
+      const normalizedAddress = address.toLowerCase();
+      reconciledSnapshots[normalizedAddress] =
+        reconcileAddressProtocolsWithMemoryAppChains(
+          normalizedAddress,
+          snapshots[normalizedAddress] || [],
+        );
+    });
     const nextProtocolMap = mergeAddressListSnapshots(
       useProtocolListStore.getState().protocolMap,
       addresses,
-      snapshots,
+      reconciledSnapshots,
     );
     protocolEntityResourceStore.syncFromProtocolMap(nextProtocolMap, 'hydrate');
     useProtocolListStore.setState({ protocolMap: nextProtocolMap });
@@ -856,13 +941,15 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
 
         try {
           let confirmedLocalAddresses: string[] = [];
+          let expirationByAddress: Record<string, boolean> | undefined;
           if (!isForceRequested()) {
-            const expirationByAddress = await getDataExpirationByAddress(
+            const resolvedExpiration = await getDataExpirationByAddress(
               lowerAddresses,
             );
-            const isExpired = Object.values(expirationByAddress).some(Boolean);
+            expirationByAddress = resolvedExpiration;
+            const isExpired = Object.values(resolvedExpiration).some(Boolean);
             confirmedLocalAddresses = lowerAddresses.filter(
-              address => !expirationByAddress[address],
+              address => !resolvedExpiration[address],
             );
             trace.mark('expiry-resolved', { isExpired });
             if (!isExpired && !isForceRequested()) {
@@ -881,6 +968,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
                   confirmedLocalAddresses,
                 ),
               }));
+              await refreshAppChainsIfExpired(lowerAddresses, false);
               const protocolMap = get().protocolMap;
               trace.mark('local-db-loaded', {
                 itemCount: lowerAddresses.reduce(
@@ -914,6 +1002,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
           const remoteProtocolsPromise = loadProtocolsForAddresses(
             lowerAddresses,
             isForceRequested(),
+            isForceRequested() ? undefined : expirationByAddress,
           ).then(
             result => ({ status: 'fulfilled' as const, result }),
             error => ({ status: 'rejected' as const, error }),
@@ -967,43 +1056,49 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
             trace.finish({ path: 'stale-after-remote' });
             return;
           }
+          const applicableAddresses = currentAddresses.filter(address =>
+            Object.prototype.hasOwnProperty.call(resultMap, address),
+          );
           const applicableProtocolMap = Object.fromEntries(
-            currentAddresses.map(address => [
+            applicableAddresses.map(address => [
               address,
-              resultMap[address] || [],
+              reconcileAddressProtocolsWithMemoryAppChains(
+                address,
+                resultMap[address] || [],
+              ),
             ]),
           );
-          const applicableRemoteProtocolMap = Object.fromEntries(
-            currentAddresses
-              .filter(address =>
-                Object.prototype.hasOwnProperty.call(
-                  remoteProtocolMap,
-                  address,
-                ),
-              )
-              .map(address => [address, remoteProtocolMap[address]]),
-          );
+          const applicableRemoteProtocolMap: Record<
+            string,
+            NonNullable<(typeof remoteProtocolMap)[string]>
+          > = {};
+          currentAddresses.forEach(address => {
+            const addressRemoteProtocols = remoteProtocolMap[address];
+            if (addressRemoteProtocols !== undefined) {
+              applicableRemoteProtocolMap[address] = addressRemoteProtocols;
+            }
+          });
           const nextProtocolMap = mergeAddressListSnapshots(
             get().protocolMap,
-            currentAddresses,
+            applicableAddresses,
             applicableProtocolMap,
           );
           protocolEntityResourceStore.syncFromProtocolMap(
             nextProtocolMap,
             'remote',
           );
-          protocolCacheHydrator.invalidate(currentAddresses);
+          protocolCacheHydrator.invalidate(applicableAddresses);
           set(state => ({
             protocolMap: nextProtocolMap,
             sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
               state.sourceSnapshotReadyByAddress,
-              currentAddresses,
+              applicableAddresses,
             ),
           }));
           trace.mark('remote-store-published', {
             addressCount: currentAddresses.length,
           });
-          void syncRemoteProtocolsForAddresses(applicableRemoteProtocolMap);
+          syncRemoteProtocolsForAddresses(applicableRemoteProtocolMap);
           trace.finish({ path: 'local-then-remote' });
         } catch (error) {
           trace.fail({ phase: 'load' });
@@ -1047,6 +1142,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
               [normalizedAddress]: true,
             },
           }));
+          await refreshAppChainsIfExpired([normalizedAddress], true);
           return;
         }
       }
@@ -1068,7 +1164,10 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
       }
       const nextProtocolMap = {
         ...get().protocolMap,
-        [normalizedAddress]: result.protocols,
+        [normalizedAddress]: reconcileAddressProtocolsWithMemoryAppChains(
+          normalizedAddress,
+          result.protocols,
+        ),
       };
       protocolEntityResourceStore.syncFromProtocolMap(
         nextProtocolMap,
@@ -1082,7 +1181,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
         ),
       }));
       if (result.remoteProtocols) {
-        void syncRemoteProtocols(normalizedAddress, result.remoteProtocols);
+        syncRemoteProtocols(normalizedAddress, result.remoteProtocols);
       }
     } finally {
       if (isCurrentRequest()) {
@@ -1106,6 +1205,15 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
       return;
     }
 
+    const isSameProtocolTarget = (
+      item: IProtocolItem,
+      targetProtocolId: string,
+      targetChain: string,
+    ) =>
+      isAppChain(targetChain)
+        ? item.id === targetProtocolId
+        : item.id === targetProtocolId && item.chain === targetChain;
+
     try {
       const targetProtocol = await syncSpecificProtocol(
         normalizedAddress,
@@ -1119,7 +1227,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
             ...state.protocolMap,
             [normalizedAddress]:
               state.protocolMap?.[normalizedAddress]?.filter(
-                item => item.id !== protocolId,
+                item => !isSameProtocolTarget(item, protocolId, chain),
               ) || [],
           },
         }));
@@ -1129,8 +1237,8 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
       // 仓位还在，要更新、或者插入
       set(state => {
         const preData = [...(state.protocolMap?.[normalizedAddress] || [])];
-        const currentProtocolIndex = preData.findIndex(
-          item => item.id === protocolId,
+        const currentProtocolIndex = preData.findIndex(item =>
+          isSameProtocolTarget(item, protocolId, chain),
         );
         if (currentProtocolIndex > -1) {
           preData[currentProtocolIndex] = targetProtocol;
@@ -1390,6 +1498,166 @@ useProtocolListStore.subscribe(state => {
     return;
   }
   refreshProtocolProjectionAvailability();
+});
+
+const isJsonDeepEqual = (a: unknown, b: unknown): boolean => {
+  if (Object.is(a, b)) {
+    return true;
+  }
+  if (
+    a === null ||
+    b === null ||
+    typeof a !== 'object' ||
+    typeof b !== 'object'
+  ) {
+    return false;
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      return false;
+    }
+    for (let i = 0; i < a.length; i += 1) {
+      if (!isJsonDeepEqual(a[i], b[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  const objA = a as Record<string, unknown>;
+  const objB = b as Record<string, unknown>;
+  const keysA = Object.keys(objA);
+  const keysB = Object.keys(objB);
+  if (keysA.length !== keysB.length) {
+    return false;
+  }
+  for (let i = 0; i < keysA.length; i += 1) {
+    const key = keysA[i];
+    if (
+      key === undefined ||
+      !Object.prototype.hasOwnProperty.call(objB, key) ||
+      !isJsonDeepEqual(objA[key], objB[key])
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const areProtocolSlicesEquivalent = (
+  previous: IProtocolItem[],
+  next: IProtocolItem[],
+) => {
+  if (previous.length !== next.length) {
+    return false;
+  }
+  const sortProtocols = (items: IProtocolItem[]) =>
+    [...items].sort(
+      (a, b) =>
+        a.id.localeCompare(b.id) ||
+        (a.chain || '').localeCompare(b.chain || ''),
+    );
+  const sortedPrev = sortProtocols(previous);
+  const sortedNext = sortProtocols(next);
+  for (let i = 0; i < sortedPrev.length; i += 1) {
+    const prevItem = sortedPrev[i];
+    const nextItem = sortedNext[i];
+    if (
+      !prevItem ||
+      !nextItem ||
+      prevItem.id !== nextItem.id ||
+      prevItem.chain !== nextItem.chain ||
+      prevItem.name !== nextItem.name ||
+      prevItem.logo !== nextItem.logo ||
+      prevItem.site_url !== nextItem.site_url ||
+      prevItem.netWorth !== nextItem.netWorth
+    ) {
+      return false;
+    }
+    const prevPortfolios = prevItem._portfolios || [];
+    const nextPortfolios = nextItem._portfolios || [];
+    if (prevPortfolios.length !== nextPortfolios.length) {
+      return false;
+    }
+    const sortPortfolios = (portfolios: typeof prevPortfolios) =>
+      [...portfolios].sort(
+        (a, b) =>
+          (a.id || '').localeCompare(b.id || '') ||
+          (a.name || '').localeCompare(b.name || '') ||
+          (a.netWorth || 0) - (b.netWorth || 0),
+      );
+    const sortedPrevPortfolios = sortPortfolios(prevPortfolios);
+    const sortedNextPortfolios = sortPortfolios(nextPortfolios);
+    for (let j = 0; j < sortedPrevPortfolios.length; j += 1) {
+      const prevPortfolio = sortedPrevPortfolios[j];
+      const nextPortfolio = sortedNextPortfolios[j];
+      if (
+        !prevPortfolio ||
+        !nextPortfolio ||
+        prevPortfolio.id !== nextPortfolio.id ||
+        prevPortfolio.name !== nextPortfolio.name ||
+        prevPortfolio.netWorth !== nextPortfolio.netWorth ||
+        prevPortfolio._sumTokenRealUsdValue !==
+          nextPortfolio._sumTokenRealUsdValue ||
+        !isJsonDeepEqual(
+          prevPortfolio._originPortfolio,
+          nextPortfolio._originPortfolio,
+        )
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
+let previousAppChainMap = useAppChainStore.getState().appChainMap;
+useAppChainStore.subscribe(state => {
+  if (state.appChainMap === previousAppChainMap) {
+    return;
+  }
+  const prevMap = previousAppChainMap;
+  previousAppChainMap = state.appChainMap;
+
+  const currentProtocolMap = useProtocolListStore.getState().protocolMap;
+  let nextProtocolMap: ProtocolListMap | null = null;
+
+  Object.keys(state.appChainMap).forEach(address => {
+    const normalizedAddress = address.toLowerCase();
+    if (
+      state.appChainMap[address] === prevMap[address] ||
+      !Object.prototype.hasOwnProperty.call(
+        currentProtocolMap,
+        normalizedAddress,
+      )
+    ) {
+      return;
+    }
+    const currentList = currentProtocolMap[normalizedAddress] || [];
+    const nonAppChains: IProtocolItem[] = [];
+    const prevAppChains: IProtocolItem[] = [];
+    currentList.forEach(item => {
+      if (isAppChain(item.chain || '')) {
+        prevAppChains.push(item);
+      } else {
+        nonAppChains.push(item);
+      }
+    });
+    const nextAppChains = (state.appChainMap[address] || []).map(appChain =>
+      complexProtocol2ProtocolItem(formatAppChain(appChain), normalizedAddress),
+    );
+    if (areProtocolSlicesEquivalent(prevAppChains, nextAppChains)) {
+      return;
+    }
+    if (!nextProtocolMap) {
+      nextProtocolMap = { ...currentProtocolMap };
+    }
+    nextProtocolMap[normalizedAddress] = [...nonAppChains, ...nextAppChains];
+  });
+
+  if (nextProtocolMap) {
+    protocolEntityResourceStore.syncFromProtocolMap(nextProtocolMap, 'remote');
+    useProtocolListStore.setState({ protocolMap: nextProtocolMap });
+  }
 });
 
 export default useProtocolListStore;

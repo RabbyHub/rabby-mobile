@@ -53,7 +53,7 @@ export function useAssetsBasicInfo({ enableAutoFetch = false }) {
 export const loadAppChainComplexProtocols = async (
   userAddr: string,
   force = false,
-) => {
+): Promise<ComplexProtocol[]> => {
   try {
     // 从 appchain store 读取数据
     const lowerAddr = userAddr.toLowerCase();
@@ -67,28 +67,54 @@ export const loadAppChainComplexProtocols = async (
       lowerAddr,
     )
       ? appChainMap[lowerAddr] || []
-      : fetched === undefined
-      ? await AppChainEntity.queryByOwner(lowerAddr)
-      : [];
+      : fetched ?? (await AppChainEntity.queryByOwner(lowerAddr));
 
-    const protocols: ComplexProtocol[] = appChains.map(app =>
-      formatAppChain(app),
-    );
-
-    // store 中只存储成功的数据，没有 error_apps
-    const errorAppIds: string[] = [];
-    return { protocols, errorAppIds };
+    return appChains.map(app => formatAppChain(app));
   } catch (error) {
     //  just ignore the data
     console.error('app chain list load failed', error);
-    return { protocols: [], errorAppIds: [] };
+    return [];
   }
 };
 
-async function loadAddressProtocols(
+async function loadNormalProtocolsWithFallback(
+  normalizedAddress: string,
+  shouldFetchRemote: boolean,
+): Promise<{
+  protocols: IProtocolItem[];
+  remoteProtocols?: ComplexProtocol[];
+}> {
+  if (!shouldFetchRemote) {
+    const protocols = await ProtocolItemEntity.batchQueryProtocols(
+      normalizedAddress,
+    );
+    return { protocols };
+  }
+
+  try {
+    const snapshotRes = (await loadPortfolioSnapshot(normalizedAddress)) || [];
+    return {
+      protocols: snapshotRes.map(p =>
+        complexProtocol2ProtocolItem(p, normalizedAddress),
+      ),
+      remoteProtocols: snapshotRes,
+    };
+  } catch (error) {
+    console.error(
+      `Failed to load remote protocols for ${normalizedAddress}, falling back to local cache:`,
+      error,
+    );
+    const cachedProtocols = await ProtocolItemEntity.batchQueryProtocols(
+      normalizedAddress,
+    );
+    return { protocols: cachedProtocols };
+  }
+}
+
+export const loadProtocols = async (
   address: string,
   force?: boolean,
-): Promise<LoadedProtocolResult> {
+): Promise<LoadedProtocolResult> => {
   if (!address) {
     return {
       address,
@@ -97,57 +123,33 @@ async function loadAddressProtocols(
   }
 
   const normalizedAddress = address.toLowerCase();
-  const isExpired = await ProtocolItemEntity.isExpired(normalizedAddress);
+  const shouldFetchRemote = force
+    ? true
+    : await ProtocolItemEntity.isExpired(normalizedAddress);
 
-  if (!isExpired && !force) {
-    const [protocols, { protocols: appChainProtocols }] = await Promise.all([
-      ProtocolItemEntity.batchQueryProtocols(normalizedAddress),
-      loadAppChainComplexProtocols(normalizedAddress, false),
-    ]);
-    return {
-      address: normalizedAddress,
-      protocols: [
-        ...protocols,
-        ...appChainProtocols.map(p =>
-          complexProtocol2ProtocolItem(p, normalizedAddress),
-        ),
-      ],
-    };
-  }
+  const [normalResult, appChainProtocols] = await Promise.all([
+    loadNormalProtocolsWithFallback(normalizedAddress, shouldFetchRemote),
+    loadAppChainComplexProtocols(normalizedAddress, !!force),
+  ]);
 
-  const snapshotRes = (await loadPortfolioSnapshot(normalizedAddress)) || [];
-  const { protocols: appChainProtocols } = await loadAppChainComplexProtocols(
-    normalizedAddress,
-    force,
+  const formattedAppChains = appChainProtocols.map(p =>
+    complexProtocol2ProtocolItem(p, normalizedAddress),
   );
-  const protocols = [...snapshotRes, ...appChainProtocols];
 
   return {
     address: normalizedAddress,
-    protocols: protocols.map(p =>
-      complexProtocol2ProtocolItem(p, normalizedAddress),
-    ),
-    remoteProtocols: snapshotRes,
+    protocols: [...normalResult.protocols, ...formattedAppChains],
+    ...(normalResult.remoteProtocols !== undefined
+      ? { remoteProtocols: normalResult.remoteProtocols }
+      : {}),
   };
-}
-
-export const loadProtocols = async (
-  address: string,
-  force?: boolean,
-): Promise<LoadedProtocolResult> => loadAddressProtocols(address, force);
+};
 
 export type LoadedProtocolResult = {
   address: string;
   protocols: IProtocolItem[];
   remoteProtocols?: ComplexProtocol[];
 };
-
-async function loadProtocolsForSync(
-  address: string,
-  force?: boolean,
-): Promise<LoadedProtocolResult> {
-  return loadAddressProtocols(address, force);
-}
 
 export type LoadedProtocolMapResult = {
   protocolMap: Record<string, IProtocolItem[]>;
@@ -157,6 +159,7 @@ export type LoadedProtocolMapResult = {
 export const loadProtocolsForAddresses = async (
   addresses: string[],
   force?: boolean,
+  expirationByAddress?: Record<string, boolean>,
 ): Promise<LoadedProtocolMapResult> => {
   const lowerAddresses = Array.from(
     new Set(addresses.map(address => address.toLowerCase()).filter(Boolean)),
@@ -168,16 +171,101 @@ export const loadProtocolsForAddresses = async (
     };
   }
 
-  const results = await Promise.all(
-    lowerAddresses.map(address => loadProtocolsForSync(address, force)),
+  let resolvedExpiration = expirationByAddress;
+  if (!force && !resolvedExpiration) {
+    resolvedExpiration =
+      typeof ProtocolItemEntity.getExpirationByAddresses === 'function'
+        ? await ProtocolItemEntity.getExpirationByAddresses(lowerAddresses)
+        : Object.fromEntries(
+            await Promise.all(
+              lowerAddresses.map(
+                async address =>
+                  [
+                    address,
+                    await ProtocolItemEntity.isExpired(address),
+                  ] as const,
+              ),
+            ),
+          );
+  }
+
+  const [settledNormalResults] = await Promise.all([
+    Promise.allSettled(
+      lowerAddresses.map(address =>
+        loadNormalProtocolsWithFallback(
+          address,
+          force ? true : resolvedExpiration?.[address] ?? true,
+        ),
+      ),
+    ),
+    ensureAppChainStoreInitialized()
+      .then(() =>
+        useAppChainStore.getState().batchGetAppChains(lowerAddresses, !!force),
+      )
+      .catch(error => {
+        console.error('batch app chain list load failed', error);
+      }),
+  ]);
+
+  const appChainMap = useAppChainStore.getState().appChainMap;
+  const missingAppChainAddresses = lowerAddresses.filter(
+    addr => !Object.prototype.hasOwnProperty.call(appChainMap, addr),
   );
+  let fallbackAppChainByOwner: Record<string, ComplexProtocol[]> = {};
+  if (missingAppChainAddresses.length) {
+    try {
+      const rawFallback =
+        typeof AppChainEntity.queryByOwners === 'function'
+          ? await AppChainEntity.queryByOwners(missingAppChainAddresses)
+          : Object.fromEntries(
+              await Promise.all(
+                missingAppChainAddresses.map(
+                  async addr =>
+                    [addr, await AppChainEntity.queryByOwner(addr)] as const,
+                ),
+              ),
+            );
+      fallbackAppChainByOwner = Object.fromEntries(
+        Object.entries(rawFallback).map(([owner, items]) => [
+          owner.toLowerCase(),
+          (items || []).map(item => formatAppChain(item)),
+        ]),
+      );
+    } catch (error) {
+      console.error('batch app chain fallback query failed', error);
+    }
+  }
+
   const protocolMap: Record<string, IProtocolItem[]> = {};
   const remoteProtocolMap: Record<string, ComplexProtocol[]> = {};
 
-  results.forEach(result => {
-    protocolMap[result.address] = result.protocols;
-    if (result.remoteProtocols) {
-      remoteProtocolMap[result.address] = result.remoteProtocols;
+  settledNormalResults.forEach((settled, index) => {
+    const address = lowerAddresses[index];
+    if (!address) {
+      return;
+    }
+    if (settled.status !== 'fulfilled') {
+      console.error(
+        `Failed to load protocols for ${address}, retaining existing snapshot:`,
+        settled.reason,
+      );
+      return;
+    }
+
+    const normalResult = settled.value;
+    const appChainProtocols = Object.prototype.hasOwnProperty.call(
+      appChainMap,
+      address,
+    )
+      ? (appChainMap[address] || []).map(item => formatAppChain(item))
+      : fallbackAppChainByOwner[address] || [];
+
+    protocolMap[address] = [
+      ...normalResult.protocols,
+      ...appChainProtocols.map(p => complexProtocol2ProtocolItem(p, address)),
+    ];
+    if (normalResult.remoteProtocols) {
+      remoteProtocolMap[address] = normalResult.remoteProtocols;
     }
   });
 
@@ -199,11 +287,7 @@ export const syncSpecificProtocol = async (
   const isAppChainProtocol = isAppChain(chain);
   let projects: ComplexProtocol[] = [];
   if (isAppChainProtocol) {
-    const { protocols: appChainProtocols, errorAppIds } =
-      await loadAppChainComplexProtocols(address);
-    if (errorAppIds.includes(protocolId)) {
-      throw new Error('App chain protocol error');
-    }
+    const appChainProtocols = await loadAppChainComplexProtocols(address, true);
     projects = appChainProtocols.filter(i => i.id === protocolId);
   } else {
     projects = (
@@ -215,7 +299,9 @@ export const syncSpecificProtocol = async (
     !projects[0] ||
     !projects[0].portfolio_item_list?.length
   ) {
-    syncRemoteProtocol(address, null, { deleteId: protocolId });
+    if (!isAppChainProtocol) {
+      syncRemoteProtocol(address, null, { deleteId: protocolId });
+    }
     return undefined;
   }
   if (!isAppChainProtocol) {
