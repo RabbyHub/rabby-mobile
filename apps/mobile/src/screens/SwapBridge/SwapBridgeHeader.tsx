@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { Pressable, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import { useNavigationState } from '@react-navigation/native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -113,9 +113,19 @@ export function SwapBridgeHeader({
 }: NativeStackHeaderProps) {
   const activeTab = getSwapBridgeActiveTab(route.params);
   // Native-stack renders the header inside this route's navigation context.
-  // Swap-again may leave another route mounted, but only the focused route
+  // Swap-again may leave another route mounted, but only the top-most route
   // should host shared account/history actions.
-  const isScreenFocused = useIsFocused();
+  //
+  // `useIsFocused()` only flips after the native transition finishes, so
+  // returning to this screen used to paint the header without the account chip
+  // and the history action for the whole pop animation - they showed up only
+  // after it settled (QA 1483). The navigator state already points at this
+  // route on the first frame of the pop, so read that instead.
+  const routeKey = route.key;
+  const isTopRoute = useNavigationState(state => {
+    const routes = state.routes;
+    return routes[routes.length - 1]?.key === routeKey;
+  });
   const { styles } = useTheme2024({ getStyle });
   const { top, right } = useSafeAreaInsets();
   const columnInset = useSystemColumnInset();
@@ -150,7 +160,7 @@ export function SwapBridgeHeader({
             onTabPress={onTabPress}
           />
         </View>
-        {isScreenFocused && (
+        {isTopRoute && (
           <SwapBridgeHeaderRight
             activeTab={activeTab}
             isForMultipleAddress={route.name === RootNames.MultiSwapBridge}

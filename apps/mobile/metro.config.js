@@ -81,7 +81,6 @@ const babelTransformEnvironmentKeys = [
   'RABBY_MOBILE_BUILD_ENV',
   'RABBY_MOBILE_CODE',
   'RABBY_MOBILE_E2E_SILENT_LOGS',
-  'RABBY_MOBILE_FE_SERVICE_URL',
   'RABBY_MOBILE_KR_PWD',
   'RABBY_MOBILE_SAFE_API_KEY',
   'RABBY_MOBILE_MODULE_LOADING_MODE',
@@ -392,7 +391,11 @@ const withReproducibleTransforms = config => {
       getTransformOptions: async () => ({
         transform: {
           experimentalImportSupport: false,
-          inlineRequires: false,
+          // Keep RN's normal inline-require transform: disabling it makes every
+          // module eager, which massively slows startup and changes when
+          // module-scope side effects run. Reproducibility is covered by the
+          // cold/warm bundle check instead.
+          inlineRequires: true,
         },
       }),
     },

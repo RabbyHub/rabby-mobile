@@ -13,6 +13,7 @@ const defaultParams = {
   hasOfflineChainData: false,
   viewedScreenShotReportTip: true,
   shouldShowRateGuideOnHome: false,
+  shouldShowSetPasswordGuide: false,
 };
 
 describe('resolveHomeCenterAreaVisibility', () => {
@@ -24,6 +25,7 @@ describe('resolveHomeCenterAreaVisibility', () => {
 
     expect(result).toEqual({
       blocksVisibility: {
+        setPasswordGuide: false,
         soloAccountToShowReceiveTip: false,
         rateGuideOnHome: false,
         offlineChainData: false,
@@ -84,6 +86,7 @@ describe('resolveHomeCenterAreaVisibility', () => {
     });
 
     expect(result.blocksVisibility).toEqual({
+      setPasswordGuide: false,
       soloAccountToShowReceiveTip: false,
       rateGuideOnHome: false,
       offlineChainData: true,
@@ -92,5 +95,69 @@ describe('resolveHomeCenterAreaVisibility', () => {
     });
     expect(result.noBetweenContent).toBe(false);
     expect(result.onlyOneContent).toBe(false);
+  });
+
+  it('gives the set-password tip the whole slot over every other card', () => {
+    const result = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      shouldShowSetPasswordGuide: true,
+      hasAccountToShowReceiveTip: true,
+      forceShowDepositAssetsCard: true,
+      shouldShowConvertDustBanner: true,
+      hasCompletedTransaction: true,
+      hasOfflineChainData: true,
+      viewedScreenShotReportTip: false,
+      shouldShowRateGuideOnHome: true,
+    });
+
+    expect(result).toEqual({
+      blocksVisibility: {
+        setPasswordGuide: true,
+        soloAccountToShowReceiveTip: false,
+        rateGuideOnHome: false,
+        offlineChainData: false,
+        tipScreenshot: false,
+        convertDustBanner: false,
+      },
+      noBetweenContent: false,
+      onlyOneContent: true,
+    });
+  });
+
+  it('shows the set-password tip without waiting for the account-tip check', () => {
+    const result = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      isLoadingAccountToShowReceiveTip: true,
+      shouldShowSetPasswordGuide: true,
+    });
+
+    expect(result.blocksVisibility.setPasswordGuide).toBe(true);
+    expect(result.onlyOneContent).toBe(true);
+  });
+
+  it('drops the set-password tip during a refresh once the password is set', () => {
+    const withTip = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      shouldShowSetPasswordGuide: true,
+    });
+
+    const refreshing = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      previousResolvedVisibility: withTip,
+      isLoadingAccountToShowReceiveTip: true,
+    });
+
+    expect(refreshing.blocksVisibility.setPasswordGuide).toBe(false);
+    expect(refreshing.noBetweenContent).toBe(true);
+  });
+
+  it('brings the other cards back after the password is set', () => {
+    const result = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      hasAccountToShowReceiveTip: true,
+    });
+
+    expect(result.blocksVisibility.setPasswordGuide).toBe(false);
+    expect(result.blocksVisibility.soloAccountToShowReceiveTip).toBe(true);
   });
 });

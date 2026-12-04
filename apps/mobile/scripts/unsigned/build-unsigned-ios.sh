@@ -129,7 +129,6 @@ export RUSTFLAGS="$rabby_rustflags"
 # silently override the bundle environment, so always write a canonical one.
 cat > "$project_dir/ios/.xcode.env.local" <<XCODE_ENV
 export APP_ENV=$unsigned_app_env
-export RABBY_MOBILE_FE_SERVICE_URL=""
 XCODE_ENV
 
 unsigned_prepare_ios_artifacts || exit $?

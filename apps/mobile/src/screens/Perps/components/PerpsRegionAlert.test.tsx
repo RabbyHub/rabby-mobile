@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
+import { PerpsWarningAlert } from '@/screens/PerpsShared/components/PerpsWarningAlert';
 
 import {
   PERPS_REGION_ALERT_DEFAULT_BOTTOM_SPACING,
@@ -8,13 +9,11 @@ import {
   PerpsRegionAlert,
 } from './PerpsRegionAlert';
 
-jest.mock('@/assets2024/icons/common', () => {
+jest.mock('@/assets2024/icons/perps/PerpsRegionWarning.svg', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
-  return {
-    RcIconWarningCC: (props: object) =>
-      ReactModule.createElement(View, { ...props, testID: 'warning-icon' }),
-  };
+  return (props: object) =>
+    ReactModule.createElement(View, { ...props, testID: 'warning-icon' });
 });
 
 jest.mock('@/components/Typography', () => ({
@@ -37,6 +36,19 @@ jest.mock('react-i18next', () => ({
 }));
 
 describe('PerpsRegionAlert', () => {
+  it('uses the same warning style for the low-volume message without truncation', () => {
+    const view = render(<PerpsWarningAlert warning="region" />);
+    const regionStyle = screen.getByTestId('perps-region-alert').props.style;
+    view.rerender(<PerpsWarningAlert warning="lowVolume" />);
+    expect(screen.queryByTestId('perps-region-alert')).toBeNull();
+    expect(screen.getByTestId('perps-low-volume-alert').props.style).toEqual(
+      regionStyle,
+    );
+    expect(
+      screen.getByText('page.perps.lowTradingVolume').props.numberOfLines,
+    ).toBeUndefined();
+  });
+
   it('keeps the existing bottom spacing by default', () => {
     render(<PerpsRegionAlert />);
 
@@ -75,17 +87,19 @@ describe('PerpsRegionAlert', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('perps-region-alert').props.style),
     ).toMatchObject({
-      alignItems: 'center',
+      alignItems: 'flex-start',
       flexDirection: 'row',
-      gap: 4,
-      justifyContent: 'center',
+      gap: 2,
       marginHorizontal: 16,
-      padding: 8,
+      padding: 12,
+      borderRadius: 6,
     });
     expect(
-      StyleSheet.flatten(screen.getByTestId('warning-icon').props.style),
-    ).toMatchObject({ flexShrink: 0 });
-    expect(screen.getByTestId('warning-icon').props).toMatchObject({
+      StyleSheet.flatten(
+        screen.getByTestId('perps-region-alert-icon').props.style,
+      ),
+    ).toMatchObject({
+      flexShrink: 0,
       height: 18,
       width: 18,
     });
@@ -93,6 +107,8 @@ describe('PerpsRegionAlert', () => {
     const message = screen.getByText('page.perps.regionNotSupport');
     expect(StyleSheet.flatten(message.props.style)).toMatchObject({
       flexShrink: 1,
+      fontSize: 14,
+      fontWeight: '400',
       lineHeight: 18,
       minWidth: 0,
     });

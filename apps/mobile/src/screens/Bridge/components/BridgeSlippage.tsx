@@ -23,9 +23,9 @@ import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { WarningText } from './WarningText';
 import { Text } from '@/components/Typography';
 
-export const BRIDGE_SLIPPAGE = ['0.5', '1'];
+const BRIDGE_SLIPPAGE = ['0.5', '1'];
 
-export const SWAP_SLIPPAGE = ['1', '5'];
+const SWAP_SLIPPAGE = ['1', '5'];
 
 const BRIDGE_MAX_SLIPPAGE = 10;
 

@@ -935,6 +935,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Definir palavra-passe",
+        "desc": "Adicione uma palavra-passe para proteção extra."
+      },
       "services": {
         "send": "Enviar",
         "approvals": "Aprovações",
@@ -1595,6 +1599,7 @@
       "biometrics": {
         "failedAndTipTitle": "Falha no desbloqueio",
         "usePassword": "Alterado para desbloqueio com palavra-passe.",
+        "keyInvalidated": "A biometria deste dispositivo foi alterada. Desbloqueie com a sua palavra-passe para a voltar a ativar.",
         "enableBiometricAlert": {
           "yes": "Sim",
           "no": "Cancelar",
@@ -3108,6 +3113,7 @@
       "deleteAgentSuccess": "Agente eliminado com sucesso",
       "leverageRangeMaxError": "A alavancagem máxima é {{max}}x",
       "regionNotSupport": "Abrir posições não é suportado na sua região.",
+      "lowTradingVolume": "Um volume de negociação baixo nas últimas 24 h pode aumentar o slippage.",
       "deleteAgentModal": "Atingiu o número máximo de agentes. Pretende eliminar um agente existente para criar um novo?",
       "PerpsRiskPopup": {
         "currentPrice": "Preço atual",

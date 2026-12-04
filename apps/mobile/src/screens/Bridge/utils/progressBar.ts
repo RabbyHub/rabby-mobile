@@ -20,7 +20,7 @@ export type BridgeProgressStep =
   | 'sourceFailed'
   | 'undo';
 
-export type BridgeProgressFooter =
+type BridgeProgressFooter =
   | { kind: 'none' }
   | { kind: 'countdown'; time: string }
   | { kind: 'stillBridging' }

@@ -346,6 +346,203 @@ describe('rpcFlow SignTx chain guard', () => {
   });
 });
 
+describe('rpcFlow SignTx parameter normalization', () => {
+  let originalGetMetadata: unknown;
+
+  const createRequest = (
+    txOverrides: Record<string, unknown> = {},
+    origin = 'https://dapp.example',
+  ) =>
+    ({
+      data: {
+        method: 'eth_sendTransaction',
+        params: [
+          {
+            from: account.address,
+            to: '0x2222222222222222222222222222222222222222',
+            gas: '0x5208',
+            gasPrice: '0x1',
+            chainId: 8453,
+            ...txOverrides,
+          },
+        ],
+      },
+      session: {
+        origin,
+        name: 'Dapp',
+        icon: '',
+      },
+      account,
+    } as ProviderRequest);
+
+  beforeAll(() => {
+    originalGetMetadata = (Reflect as any).getMetadata;
+    (Reflect as any).getMetadata = jest.fn((key, _target, propertyKey) => {
+      if (key === 'APPROVAL' && propertyKey === 'ethSendTransaction') {
+        return ['SignTx'];
+      }
+      return undefined;
+    });
+  });
+
+  afterAll(() => {
+    if (originalGetMetadata) {
+      (Reflect as any).getMetadata = originalGetMetadata;
+    } else {
+      delete (Reflect as any).getMetadata;
+    }
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockHasDappPermission.mockReturnValue(true);
+    mockGetCustomTestnetList.mockReturnValue([]);
+    mockGetTestnetChainList.mockReturnValue([]);
+    mockGetDapp.mockReturnValue(undefined);
+    mockGetConnectedDapp.mockReturnValue({ chainId: 'base' });
+    mockFindChain.mockImplementation(({ id }: any) =>
+      id === 8453 ? { id: 8453, enum: 'base', serverId: 'base' } : null,
+    );
+    mockRequestApproval.mockResolvedValue({});
+    mockEthSendTransaction.mockResolvedValue('0xhash');
+  });
+
+  it.each<[unknown, string]>([
+    ['0x00Ab', '0x00ab'],
+    ['0xDe0b6b3a7640000', '0xde0b6b3a7640000'],
+    ['Ab', '0xab'],
+    ['10', '0x10'],
+    [1e18, '0xde0b6b3a7640000'],
+    ['0x', '0x0'],
+    ['', '0x0'],
+    [null, '0x0'],
+  ])(
+    'uses the same normalized value for approval and the transaction controller for %p',
+    async (value, expected) => {
+      await expect(
+        rpcFlow(createRequest({ value, nonce: '0x0', gasPrice: '0xAB' })),
+      ).resolves.toBe('0xhash');
+
+      const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+      const controllerTx =
+        mockEthSendTransaction.mock.calls[0][0].data.params[0];
+      for (const tx of [approvalTx, controllerTx]) {
+        expect(tx).toMatchObject({ value: expected, gasPrice: '0xAB' });
+      }
+    },
+  );
+
+  it('normalizes WalletConnect transaction values', async () => {
+    const request = createRequest({ value: '0x00Ab' });
+    request.requestContext = {
+      source: 'walletconnect',
+      origin: request.session.origin,
+      chainId: 8453,
+    };
+
+    await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+    expect(mockRequestApproval.mock.calls[0][0].params.data[0]).toMatchObject({
+      value: '0x00ab',
+    });
+    expect(
+      mockEthSendTransaction.mock.calls[0][0].data.params[0],
+    ).toMatchObject({ value: '0x00ab' });
+  });
+
+  it('keeps an omitted value omitted', async () => {
+    await expect(rpcFlow(createRequest())).resolves.toBe('0xhash');
+
+    const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+    const controllerTx = mockEthSendTransaction.mock.calls[0][0].data.params[0];
+    expect(approvalTx).not.toHaveProperty('value');
+    expect(controllerTx).not.toHaveProperty('value');
+  });
+
+  it.each([
+    {
+      source: 'dapp',
+      txOverrides: { data: null },
+      expected: { data: '0x' },
+    },
+    {
+      source: 'walletconnect',
+      txOverrides: { authorizationList: null },
+      expected: {},
+    },
+    {
+      source: 'walletconnect',
+      txOverrides: { data: null, authorizationList: null, value: '0x00Ab' },
+      expected: { data: '0x', value: '0x00ab' },
+    },
+  ] as const)(
+    'normalizes optional null fields for $source with $txOverrides',
+    async ({ source, txOverrides, expected }) => {
+      const request = createRequest(txOverrides);
+      request.requestContext = {
+        source,
+        origin: request.session.origin,
+        chainId: 8453,
+      };
+
+      await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+      const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+      const controllerTx =
+        mockEthSendTransaction.mock.calls[0][0].data.params[0];
+      for (const tx of [approvalTx, controllerTx]) {
+        expect(tx).toMatchObject(expected);
+        expect(tx).not.toHaveProperty('authorizationList');
+        if (!('value' in txOverrides)) {
+          expect(tx).not.toHaveProperty('value');
+        }
+      }
+    },
+  );
+
+  it.each([
+    { value: 'not-a-quantity' },
+    { value: -1 },
+    { value: true },
+    { gasPrice: NaN },
+    { data: 42 },
+    { authorizationList: {} },
+    { type: '0x04', authorizationList: null },
+    { data: null, authorizationList: [{}] },
+  ])(
+    'rejects invalid external transaction fields before connecting or approval: %p',
+    async txOverrides => {
+      await expect(rpcFlow(createRequest(txOverrides))).rejects.toMatchObject({
+        code: -32602,
+      });
+
+      expect(mockHasDappPermission).not.toHaveBeenCalled();
+      expect(mockRequestApproval).not.toHaveBeenCalled();
+      expect(mockEthSendTransaction).not.toHaveBeenCalled();
+      expect(mockUnLock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['isSpeedUp', 'isCancel'])(
+    'does not rewrite internal %s transaction values',
+    async flag => {
+      const request = createRequest(
+        { value: '0x00Ab', [flag]: true },
+        INTERNAL_REQUEST_ORIGIN,
+      );
+
+      await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+      const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+      const controllerTx =
+        mockEthSendTransaction.mock.calls[0][0].data.params[0];
+      for (const tx of [approvalTx, controllerTx]) {
+        expect(tx).toMatchObject({ value: '0x00Ab', [flag]: true });
+      }
+    },
+  );
+});
+
 describe('rpcFlow typed-data chain pinning', () => {
   let originalGetMetadata: unknown;
   const makeRequest = (

@@ -25,7 +25,7 @@ import getRpcMethodMiddleware, {
 import WebView from 'react-native-webview';
 import { BroadcastEvent } from '@/constant/event';
 import { findChain } from '@/utils/chain';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 
 type BackgroundBridgeOptions = {
   webview: RefLikeObject<WebView | null>;

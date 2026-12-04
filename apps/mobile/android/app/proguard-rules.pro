@@ -34,10 +34,10 @@
 # -keep class android.content.ScreenCaptureCallback { *; }
 
 # With the direct dependencies pinned (package.json exact versions), the
-# com.facebook.crypto (react-native-keychain <10) and io.liteglue
-# (react-native-sqlite-storage) keeps no longer match any class: R8's seed list
-# contains zero entries for them. They were removed so a future dependency that
-# reintroduces those packages is a visible change rather than a silent keep.
+# com.facebook.crypto (react-native-keychain <10) keeps no longer match any class:
+# R8's seed list contains zero entries for them. They were removed so a future
+# dependency that reintroduces that package is a visible change rather than a
+# silent keep.
 
 # # react-native-svg https://github.com/react-native-svg/react-native-svg#problems-with-proguard
 # # https://github.com/software-mansion/react-native-svg/blob/main/android/proguard-rules.pro

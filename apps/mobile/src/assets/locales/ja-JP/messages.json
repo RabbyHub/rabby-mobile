@@ -837,6 +837,10 @@
       "safeCantSignTypedData": "これはSafeアドレスであり、EIP-712型データまたは文字列の署名のみをサポートしています。"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "パスワードを設定",
+        "desc": "パスワードを追加して保護を強化しましょう"
+      },
       "services": {
         "history": "トランザクション",
         "receive": "受取る",
@@ -1114,6 +1118,7 @@
       "biometrics": {
         "failedAndTipTitle": "ロック解除に失敗しました",
         "usePassword": "パスワードでのロック解除に切り替えました。",
+        "keyInvalidated": "この端末の生体認証情報が変更されました。パスワードでロックを解除してから、もう一度オンにしてください。",
         "enableBiometricAlert": {
           "title": "{{ bioType }} を有効にする",
           "no": "キャンセル",
@@ -2891,6 +2896,7 @@
       "positions": "ポジション",
       "leverageRangeMinError": "最小レバレッジは{{min}}xです。",
       "regionNotSupport": "お住まいの地域ではポジションを建てる機能を利用できません",
+      "lowTradingVolume": "24時間の取引量が少ないと、スリッページが大きくなる可能性があります。",
       "leverageRangeMaxError": "最大レバレッジは {{max}}x です",
       "deleteAgentSuccess": "エージェントが正常に削除されました。",
       "deleteAgentModal": "最大エージェント数に達しました。新しいエージェントを作成するために、既存のエージェントを削除しますか？",

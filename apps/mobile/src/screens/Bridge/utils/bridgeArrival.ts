@@ -3,7 +3,7 @@ import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import { findBridgeHistory, isStaleUnmatchedLocal } from './record';
 import { getBridgeStatus } from './status';
 
-export type BridgeArrivalResolution =
+type BridgeArrivalResolution =
   | { type: 'pending' }
   | { type: 'notFoundTimeout' }
   | {

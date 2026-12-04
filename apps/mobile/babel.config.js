@@ -28,13 +28,21 @@ module.exports = api => {
   const shouldStripConsole =
     inputBuildEnv === 'production' ||
     (!inputBuildEnv && ['appstore', 'selfhost'].includes(resolvedBuildChannel));
-  const moduleLoadingMode =
+  const requestedModuleLoadingMode =
     process.env.RABBY_MOBILE_MODULE_LOADING_MODE || 'lazy';
-  if (!['eager', 'lazy'].includes(moduleLoadingMode)) {
+  if (!['eager', 'lazy'].includes(requestedModuleLoadingMode)) {
     throw new Error(
-      `Unsupported RABBY_MOBILE_MODULE_LOADING_MODE: ${moduleLoadingMode}`,
+      `Unsupported RABBY_MOBILE_MODULE_LOADING_MODE: ${requestedModuleLoadingMode}`,
     );
   }
+  // Release bundles must stay lazy: eager evaluation of the whole module graph
+  // costs seconds of cold start (measured 4.3s vs 0.45s until
+  // `Running "RabbyMobile"`). The eager profile is a dev-only debugging aid,
+  // so ignore it when the caller is not a dev transform.
+  const moduleLoadingMode =
+    requestedModuleLoadingMode === 'eager' && !isDevTransform
+      ? 'lazy'
+      : requestedModuleLoadingMode;
   const shouldInlineDevDynamicImports =
     isDevTransform && moduleLoadingMode === 'lazy';
   const shouldDeferStartupProfilerWorker =
@@ -83,8 +91,6 @@ module.exports = api => {
             shouldDeferStartupProfilerWorker ? 'true' : 'false',
           'process.env.WITH_ROZENITE': shouldEnableRozenite ? 'true' : 'false',
           'process.env.buildchannel': resolvedBuildChannel,
-          'process.env.RABBY_MOBILE_FE_SERVICE_URL':
-            process.env.RABBY_MOBILE_FE_SERVICE_URL || '',
         },
       ],
       [

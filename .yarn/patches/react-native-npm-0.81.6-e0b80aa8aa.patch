@@ -199,3 +199,18 @@ index 1494fd225aff1fa0429e917404d6b4ca5fc961c5..40d6e0c9ca275f8d71dffb21b1166f46
      [self addSubview:_scrollView];
  
      _containerView = [[UIView alloc] initWithFrame:CGRectZero];
+diff --git a/React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputComponentView.mm b/React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputComponentView.mm
+--- a/React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputComponentView.mm
++++ b/React/Fabric/Mounting/ComponentViews/TextInput/RCTTextInputComponentView.mm
+@@ -378,6 +378,11 @@ - (void)prepareForRecycle
+   _lastStringStateWasUpdatedWith = nil;
+   _ignoreNextTextInputCall = NO;
+   _didMoveToWindow = NO;
++  // Rabby backport of facebook/react-native#52825 (eb08f54594, in 0.82): a
++  // recycled input must not keep a previous screen's keyboard accessory.
++  _backedTextInputView.inputAccessoryViewID = nil;
++  _backedTextInputView.inputAccessoryView = nil;
++  _hasInputAccessoryView = false;
+   [_backedTextInputView resignFirstResponder];
+ }
+ 

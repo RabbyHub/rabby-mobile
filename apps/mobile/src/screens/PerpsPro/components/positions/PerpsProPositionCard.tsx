@@ -1,4 +1,3 @@
-import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcIconEdit from '@/assets2024/icons/perps/PerpsProEdit.svg';
 import RcManageMargin from '@/assets2024/icons/perps/PerpsProAvailableAdd.svg';
 import RcIconSwitchUnit from '@/assets2024/icons/perps/PerpsProPositionUnitSwitch.svg';
@@ -568,7 +567,7 @@ export const PerpsProPositionCard: React.FC<{
               <PerpsProDottedUnderlineText
                 accessibilityLabel={t('page.perps.pro.positions.pnl')}
                 onPress={() => openFieldExplanation('pnl')}
-                style={styles.label}>
+                style={styles.pnlLabel}>
                 {withOptionalUnit(
                   t('page.perps.pro.positions.pnl'),
                   market.quoteAsset,
@@ -581,7 +580,7 @@ export const PerpsProPositionCard: React.FC<{
                 accessibilityLabel={t('page.perps.pro.positions.roi')}
                 containerStyle={styles.rightDottedLabel}
                 onPress={() => openFieldExplanation('roi')}
-                style={styles.label}>
+                style={styles.pnlLabel}>
                 {t('page.perps.pro.positions.roi')}
               </PerpsProDottedUnderlineText>
               <Text style={roiStyle}>
@@ -659,7 +658,7 @@ export const PerpsProPositionCard: React.FC<{
                     style={styles.marginButton}
                     testID={`perps-pro-position-manage-margin-${position.key}`}>
                     <RcManageMargin
-                      color={colors2024['neutral-body']}
+                      color={colors2024['neutral-title-1']}
                       height={16}
                       width={16}
                     />
@@ -911,8 +910,8 @@ export const PerpsProPositionCard: React.FC<{
 
 PerpsProPositionCard.displayName = 'PerpsProPositionCard';
 
-// Figma 86609:329983 / 87900:107683: 12pt-inset cards, 12pt apart;
-// metric labels 12/500, values 14/700.
+// Figma 87900:100243: 12pt-inset cards, 12pt apart, with equal metric columns.
+// Labels use 12/16; values keep their existing sizes and natural digits.
 const METRIC_VALUE_GAP = 6;
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
@@ -987,8 +986,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
     lineHeight: 16,
   },
+  pnlLabel: {
+    color: colors2024['neutral-secondary'],
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 12,
+    fontWeight: '400',
+    lineHeight: 16,
+  },
   emphasizedValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -997,7 +1002,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 4,
   },
   positiveValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -1006,7 +1010,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 4,
   },
   negativeValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -1021,18 +1024,18 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   firstColumn: {
     flexBasis: 0,
-    flexGrow: 128,
+    flexGrow: 1,
     minWidth: 0,
   },
   secondColumn: {
     flexBasis: 0,
-    flexGrow: 116,
+    flexGrow: 1,
     minWidth: 0,
   },
   thirdColumn: {
     alignItems: 'flex-end',
     flexBasis: 0,
-    flexGrow: 103,
+    flexGrow: 1,
     minWidth: 0,
   },
   expandedMetricColumn: {
@@ -1078,7 +1081,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   fittedValueContainer: { alignSelf: 'stretch' },
   rightFittedValue: { alignItems: 'flex-end' },
   value: {
-    ...PERPS_PRO_NUMBER_STYLE,
     color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: METRIC_VALUE_FONT_SIZE,
@@ -1093,7 +1095,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: METRIC_VALUE_GAP,
   },
   marginValue: {
-    ...PERPS_PRO_NUMBER_STYLE,
     flexShrink: 1,
     minWidth: 0,
     color: colors2024['neutral-title-1'],
@@ -1120,7 +1121,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 0,
   },
   tpslRow: {
-    paddingTop: 4,
     alignItems: 'center',
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1130,6 +1130,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
+    fontWeight: '500',
     lineHeight: 16,
   },
   tpslValues: {
@@ -1163,7 +1164,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginLeft: 8,
   },
   separator: {
-    color: colors2024['neutral-secondary'],
+    color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
@@ -1172,6 +1173,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     height: 16,
     justifyContent: 'center',
+    marginLeft: 2,
     width: 16,
   },
   // 8pt card gap + 8pt = 16pt above the buttons, with or without TP/SL.

@@ -22,6 +22,9 @@ import { useMockDataForHomeCenterArea } from '../hooks/homeCenterArea';
 import { DepositAssetsCard } from './DepositAssetsCard';
 import { ConvertDustBanner } from './ConvertDustBanner';
 import { useConvertDustBanner } from '../hooks/useConvertDustBanner';
+import { SetPasswordHomeTip } from './SetPasswordHomeTip';
+import { useSetPasswordGuide } from '../hooks/useSetPasswordGuide';
+import SetPasswordBottomSheet from '@/screens/ManagePassword/components/SetPasswordBottomSheet';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { RootNames } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
@@ -45,6 +48,15 @@ export function HomeCenterArea() {
   const forceShowDepositAssetsCard = mockData?.forceShowDepositAssetsCard;
   const { shouldShowConvertDustBanner, dismissConvertDustBanner } =
     useConvertDustBanner();
+  const {
+    shouldShowSetPasswordGuide,
+    onPressSetPasswordGuide,
+    sheetMounted: setPasswordSheetMounted,
+    sheetVisible: setPasswordSheetVisible,
+    sheetLoading: setPasswordSheetLoading,
+    onConfirmSetPassword,
+    onCloseSetPasswordSheet,
+  } = useSetPasswordGuide();
   const homeCenterEntering =
     IS_ANDROID &&
     (global as typeof global & { RN$Bridgeless?: boolean }).RN$Bridgeless
@@ -91,6 +103,7 @@ export function HomeCenterArea() {
       hasOfflineChainData,
       viewedScreenShotReportTip,
       shouldShowRateGuideOnHome,
+      shouldShowSetPasswordGuide,
     });
 
     if (!isLoadingAccountToShowReceiveTip) {
@@ -107,6 +120,7 @@ export function HomeCenterArea() {
     isLoadingAccountToShowReceiveTip,
     txCount,
     forceShowDepositAssetsCard,
+    shouldShowSetPasswordGuide,
   ]);
 
   return (
@@ -117,6 +131,12 @@ export function HomeCenterArea() {
           : styles.contentBetweenHeaderAndMatrix,
         onlyOneContent ? styles.contentBetweenHeaderAndMatrixOnlyOne : null,
       ]}>
+      {blocksVisibility.setPasswordGuide && (
+        <Animated.View entering={homeCenterEntering}>
+          <SetPasswordHomeTip onPress={onPressSetPasswordGuide} />
+        </Animated.View>
+      )}
+
       {blocksVisibility.offlineChainData && (
         <Animated.View entering={homeCenterEntering}>
           <OfflineChainNotify data={offlineChainData} />
@@ -154,6 +174,16 @@ export function HomeCenterArea() {
             onClose={dismissConvertDustBanner}
           />
         </Animated.View>
+      )}
+
+      {setPasswordSheetMounted && (
+        <SetPasswordBottomSheet
+          visible={setPasswordSheetVisible}
+          loading={setPasswordSheetLoading}
+          showBiometricIcon
+          onConfirm={onConfirmSetPassword}
+          onClose={onCloseSetPasswordSheet}
+        />
       )}
     </View>
   );

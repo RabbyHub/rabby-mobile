@@ -1008,6 +1008,10 @@
       "title": "Genehmigungen"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Passwort festlegen",
+        "desc": "Füge ein Passwort für zusätzlichen Schutz hinzu."
+      },
       "services": {
         "bridge": "Bridge",
         "history": "Transaktionen",
@@ -1373,6 +1377,7 @@
     "unlock": {
       "biometrics": {
         "usePassword": "Auf die Verwendung eines Passworts zum Entsperren umgestellt.",
+        "keyInvalidated": "Die Biometrie auf diesem Gerät hat sich geändert. Entsperre mit deinem Passwort, um sie wieder einzuschalten.",
         "failedAndTipTitle": "Entsperren fehlgeschlagen",
         "enableBiometricAlert": {
           "title": "Aktivieren Sie {{ bioType }}",
@@ -3126,6 +3131,7 @@
       },
       "positions": "Positionen",
       "regionNotSupport": "Das Eröffnen von Positionen wird in Ihrer Region nicht unterstützt.",
+      "lowTradingVolume": "Ein geringes Handelsvolumen in den letzten 24 Stunden kann die Slippage erhöhen.",
       "deleteAgentSuccess": "Agent erfolgreich gelöscht",
       "deleteAgentModal": "Sie haben die maximale Anzahl von Agenten erreicht. Möchten Sie einen vorhandenen Agenten löschen, um einen neuen zu erstellen?",
       "leverageRangeMinError": "Der minimale Hebel beträgt {{min}}x",

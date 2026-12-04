@@ -42,13 +42,11 @@ import {
   HF_RISK_CHECKBOX_THRESHOLD,
   RESERVE_USAGE_BLOCK_THRESHOLD,
   RESERVE_USAGE_WARNING_THRESHOLD,
+  LENDING_TX_GA,
 } from '../../utils/constant';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { useTranslation } from 'react-i18next';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useRefreshHistoryId } from '../../hooks';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
@@ -57,7 +55,7 @@ import { Button } from '@/components2024/Button';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import BorrowToCapTip from '../Tips/BorrowToCapTip';
 import { formatTokenAmount } from '@/utils/number';
 import { isZeroAmount } from '../../utils/number';
@@ -236,7 +234,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
             results = await openDirect({
               txs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
               },
             });
@@ -258,7 +256,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
                 params: [tx],
                 $ctx: {
                   ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                    ...LENDING_TX_GA,
                     customActionTitleType:
                       CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
                   },
@@ -352,6 +350,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: txs?.length ? txs : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }

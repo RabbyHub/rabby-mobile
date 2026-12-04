@@ -1,4 +1,4 @@
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import cloneDeep from 'lodash/cloneDeep';
 import {
   StorageAdapaterOptions,
