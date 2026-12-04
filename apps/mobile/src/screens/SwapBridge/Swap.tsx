@@ -41,6 +41,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
 import { LowCreditModal } from '../Swap/components/LowCreditModal';
 import { QuoteList, Quotes } from '../Swap/components/Quotes';
+import { useSwapQuoteUiState } from '../Swap/hooks/quoteUiStore';
 import { TwpStepApproveModal } from '../Swap/components/TwoStepApproveModal';
 import {
   useDetectLoss,
@@ -188,7 +189,6 @@ const Swap = ({
 
   // ===== 表单与报价 =====
   const {
-    bestQuoteDex,
     chain,
     markExplicitSwapSelection,
     switchChain,
@@ -218,12 +218,7 @@ const Swap = ({
     openQuotesList,
     closeQuotesList,
     quotesListVisible,
-    quoteLoading,
-    allQuotesLoaded,
-    quoteRequestId,
-    quoteList,
-
-    currentProvider: activeProvider,
+    quoteUiStore,
     setActiveProvider,
     slippageValidInfo,
 
@@ -241,15 +236,22 @@ const Swap = ({
     clearExpiredTimer,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
-    quoteRefreshCountdown,
     quoteBlockedByClosedMarket,
-
-    autoSuggestSlippage,
   } = useTokenPair({
     account: currentAccount!,
     active: sceneActive,
     tabSelected,
   });
+  // TEMP: full snapshot bridge; the quote-driven UI moves to leaf selectors.
+  const quoteUi = useSwapQuoteUiState(quoteUiStore);
+  const quoteList = quoteUi.quoteList;
+  const quoteLoading = quoteUi.quoteLoading;
+  const activeProvider = quoteUi.activeProvider;
+  const bestQuoteDex = quoteUi.bestQuoteDex;
+  const quoteRequestId = quoteUi.quoteRequestId;
+  const quoteRefreshCountdown = quoteUi.countdown;
+  const autoSuggestSlippage = quoteUi.autoSuggestSlippage;
+  const allQuotesLoaded = quoteUi.quoteRequestFinished;
   const quotePollingPauseReasonsRef = useRef<QuotePollingPauseReasonState>({});
   const setQuotePollingPauseReason = useCallback(
     (reason: string, paused: boolean) => {
