@@ -270,9 +270,11 @@ export const SwapTxHistory = ({
   const goToDetail = useCallback(
     async (txId: string, chain: string) => {
       if (!debugSwapHistorySkipLocalLookup) {
-        const historyItem = await HistoryItemEntity.findOne({
-          where: { txHash: txId },
-        });
+        const historyItem = await HistoryItemEntity.findOwnerTx(
+          currentAccount?.address ?? '',
+          chain,
+          txId,
+        );
         if (historyItem) {
           onDismiss();
           naviPush(RootNames.StackTransaction, {

@@ -499,6 +499,22 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
       .getCount();
   }
 
+  /** The synced row of one tx of `owner_addr`, or null until the history sync writes it. */
+  static async findOwnerTx(
+    owner_addr: string,
+    chain: string,
+    txHash: string,
+    dataSource?: DataSource,
+  ): Promise<HistoryItemEntity | null> {
+    const repo = await getHistoryRepository(dataSource);
+
+    return repo.findOneBy({
+      owner_addr: owner_addr.toLowerCase(),
+      chain,
+      txHash,
+    });
+  }
+
   static async batchQueryHistory(owner_addr: string) {
     await prepareAppDataSource();
 

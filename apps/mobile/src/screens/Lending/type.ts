@@ -4,7 +4,7 @@ import {
   FormatReserveUSDResponse,
   FormatUserSummaryAndIncentivesResponse,
 } from '@aave/math-utils';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 
 export type DisplayPoolReserveInfo = ComputedUserReserve<
   ReserveDataHumanized & FormatReserveUSDResponse

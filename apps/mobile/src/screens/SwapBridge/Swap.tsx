@@ -14,7 +14,7 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import { useTheme2024 } from '@/hooks/theme';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { DEX_ENUM, DEX_SPENDER_WHITELIST } from '@rabby-wallet/rabby-swap';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -331,7 +331,7 @@ const Swap = ({
   }, [sceneActive, setQuotePollingPauseReason]);
 
   const chainServerId = useMemo(() => {
-    return findChainByEnum(chain)?.serverId || CHAINS[chain].serverId;
+    return findChainByEnum(chain)!.serverId;
   }, [chain]);
   const {
     autoSlippage,

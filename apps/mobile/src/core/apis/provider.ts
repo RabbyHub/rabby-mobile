@@ -201,7 +201,7 @@ export const fetchEstimatedL1Fee = async (
     txParams: any;
     account: Account;
   },
-  chain = CHAINS_ENUM.OP,
+  chain: CHAINS_ENUM = CHAINS_ENUM.OP,
 ): Promise<string> => {
   if (String(chain).toLowerCase() === 'citrea') {
     return citreaL1FeeEstimate(txParams);

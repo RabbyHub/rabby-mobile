@@ -15,7 +15,7 @@ import {
   setGasAccountSigSync,
 } from '@/core/serviceApi/gasAccount';
 import {
-  bindKeyringEventSync,
+  bindKeyringEventAfterRegistration,
   keyringServiceApi,
 } from '@/core/serviceApi/keyring';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
@@ -390,7 +390,7 @@ const syncDeleteGasAccount = async ({
     }
   }
 };
-bindKeyringEventSync('removedAccount', syncDeleteGasAccount);
+bindKeyringEventAfterRegistration('removedAccount', syncDeleteGasAccount);
 
 export const useGasAccountSign = () => {
   return gasAccountStore(

@@ -61,7 +61,7 @@ React Native, which points `CC`/`CXX` at RN's `ccache-clang*.sh` wrappers.
 Two things had to be fixed for that to actually cache:
 
 1. the wrappers `exec "$CCACHE_BINARY" clang`, and `CCACHE_BINARY` is only a
-   build setting on the Pod targets, so `build-ios-simulator.sh` now exports it
+   build setting on the Pod targets, so the private simulator build recipe (RabbyHub/rabby-ci, overlaid by CI) now exports it
    for the whole build (before that the wrapper silently ran plain clang: 2285
    compiles, 0 ccache calls);
 2. `scripts/ci/ensure-ccache.sh` guarantees a ccache binary exists — local one

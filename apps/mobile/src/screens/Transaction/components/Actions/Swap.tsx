@@ -28,10 +28,7 @@ import { naviPush } from '@/utils/navigation';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { openTxExternalUrl } from '@/utils/transaction';
 import { formatTokenAmount } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
-import type {
-  ReceiveTokenItem,
-  SwapRequireData,
-} from '@rabby-wallet/rabby-action';
+import type { SwapRequireData } from '@rabby-wallet/rabby-action';
 import { ParsedTransactionActionData } from '@rabby-wallet/rabby-action';
 import { useMemoizedFn } from 'ahooks';
 import { unionBy } from 'lodash';
@@ -57,6 +54,8 @@ import {
 } from './components/ActionDetailSection';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
+import { useSyncedHistoryReceives } from '../../hooks/useSyncedHistoryReceives';
+import { pickLocalSwapReceiveToken } from '../../utils/localSwapReceive';
 
 interface Props {
   data: TransactionGroup;
@@ -138,19 +137,20 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
     );
   }, [accounts, data]);
 
-  const receiveToken: ReceiveTokenItem | TokenItem | undefined = useMemo(() => {
-    if (actionData && 'minReceive' in actionData) {
-      return (
-        (actionData?.minReceive as ReceiveTokenItem) ||
+  const syncedReceives = useSyncedHistoryReceives(data, chain?.serverId);
+  const receiveToken = useMemo(
+    () =>
+      pickLocalSwapReceiveToken(
         actionData?.receiveToken ||
-        data.maxGasTx?.explain?.balance_change?.receive_token_list[0]
-      );
-    }
-    return (
-      actionData?.receiveToken ||
-      data.maxGasTx?.explain?.balance_change?.receive_token_list[0]
-    );
-  }, [actionData, data.maxGasTx?.explain?.balance_change?.receive_token_list]);
+          data.maxGasTx?.explain?.balance_change?.receive_token_list[0],
+        syncedReceives,
+      ),
+    [
+      actionData,
+      data.maxGasTx?.explain?.balance_change?.receive_token_list,
+      syncedReceives,
+    ],
+  );
 
   const payToken: TokenItem | undefined =
     actionData?.payToken ||

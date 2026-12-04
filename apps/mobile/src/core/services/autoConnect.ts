@@ -2,7 +2,7 @@ import { StorageAdapaterOptions } from '@rabby-wallet/persist-store';
 import { LRUCache } from 'lru-cache';
 import { openapi } from '../request';
 import { findChain } from '@/utils/chain';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { Account, KeyringAccountWithAlias } from '@/types/account';
 import { resolveDappAccount } from '@/utils/dappAccount';
 

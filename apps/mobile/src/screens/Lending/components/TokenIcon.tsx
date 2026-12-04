@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 
 import { getTokenIcon } from '@/utils/tokenIcon';
 import { AssetAvatar } from '@/components/AssetAvatar';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { useFindChain } from '@/hooks/useFindChain';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';

@@ -1,7 +1,7 @@
 import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import BigNumber from 'bignumber.js';
 import type { OpenApiService } from '@rabby-wallet/rabby-api';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import type { QuoteResult } from '@rabby-wallet/rabby-swap/dist/quote';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { findChain, findChainByEnum } from '@/utils/chain';
