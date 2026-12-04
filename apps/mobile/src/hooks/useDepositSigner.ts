@@ -114,10 +114,9 @@ export function useDepositSigner({
       throw MINI_SIGN_ERROR.CANT_PROCESS;
     }
     inFlight.current = true;
+    const hardware = isHardWareAccountAccountSupportMiniApproval(account?.type);
     try {
-      const sign = isHardWareAccountAccountSupportMiniApproval(account?.type)
-        ? openUI
-        : openDirect;
+      const sign = hardware ? openUI : openDirect;
       const ctx = instance.getState().ctx;
       return await sign(request, () => {
         const state = instance.getState();
@@ -129,7 +128,8 @@ export function useDepositSigner({
       inFlight.current = false;
       if (
         current.current &&
-        (current.current !== request || instance.getState().status === 'idle')
+        (current.current !== request ||
+          (!hardware && instance.getState().status === 'idle'))
       ) {
         retry();
       }
