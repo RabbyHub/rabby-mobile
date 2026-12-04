@@ -914,6 +914,7 @@ export const PerpsDepositPopup: React.FC<{
     currentPerpsAccount: account,
     txs: txsToSign,
     active: hasBatch,
+    onHardwareSignFailure: onClose,
   });
   useEffect(() => {
     if (

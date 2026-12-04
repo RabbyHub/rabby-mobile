@@ -523,6 +523,7 @@ export class SignatureManager {
         throw MINI_SIGN_ERROR.CANT_PROCESS;
       }
     }
+    const closeOnFailure = config.inlineDeposit && ctx.mode === 'ui';
     const opId = this.markRun(fingerprint);
     this.dispatch({ type: 'SEND_START', fingerprint });
     try {
@@ -562,8 +563,9 @@ export class SignatureManager {
         return hashes;
       }
       if (res.error) {
-        if (isHideErrorUI) {
+        if (isHideErrorUI || closeOnFailure) {
           this.rejectPending(res.error.description);
+          if (closeOnFailure) this.close();
           return res;
         }
 
@@ -584,6 +586,7 @@ export class SignatureManager {
       const message = createErrorMessage(error);
       this.dispatch({ type: 'SEND_FAILURE', fingerprint, error: defaultError });
       this.rejectPending(message);
+      if (closeOnFailure) this.close();
       throw error instanceof Error ? error : new Error(message);
     }
   }

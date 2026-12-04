@@ -156,6 +156,34 @@ describe('SignatureManager Perps deposit gas payment', () => {
     gasAccount,
   } as unknown as SignerCtx;
 
+  it('settles the pending hardware deposit and dismisses signing on device rejection', async () => {
+    const manager = new SignatureManager();
+    const hardwareDeposit = {
+      ...deposit,
+      config: {
+        ...deposit.config,
+        account: {
+          ...deposit.config.account,
+          type: KEYRING_CLASS.HARDWARE.LEDGER,
+        },
+      },
+    };
+    prepare.mockResolvedValue(eligibleCtx);
+    (signatureService.openUI as jest.Mock).mockResolvedValue(eligibleCtx);
+    send.mockResolvedValue({
+      error: { description: 'User rejected on device' },
+    });
+    await manager.prefetch(hardwareDeposit);
+    const result = manager.startUI(hardwareDeposit);
+    const rejected = expect(result).rejects.toBe('User rejected on device');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(manager.getState().status).toBe('ui-open');
+    await manager.send();
+    await rejected;
+    expect(manager.getState().status).toBe('idle');
+  });
+
   it('pays natively when gas is sufficient even if eligible for Free Gas', async () => {
     const manager = new SignatureManager();
     prepare.mockResolvedValue(eligibleCtx);

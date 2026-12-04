@@ -128,3 +128,14 @@ it('dismisses a pending hardware confirmation when the form changes', async () =
   expect(mockInstance.close).toHaveBeenCalledTimes(1);
   expect(mockSigner.prefetch.mock.lastCall?.[0].txs).toBe(nextBatch);
 });
+
+it('does not re-estimate the dismissed hardware deposit after cancellation', async () => {
+  const { result } = mount(hardware);
+  await waitFor(() => expect(result.current.disabled).toBe(false));
+  mockSigner.openUI.mockImplementationOnce(async () => {
+    mockReady.status = 'idle';
+    throw new Error('cancelled');
+  });
+  await expect(result.current.submit()).rejects.toThrow('cancelled');
+  expect(mockSigner.prefetch).toHaveBeenCalledTimes(1);
+});

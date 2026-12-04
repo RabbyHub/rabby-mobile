@@ -2,6 +2,7 @@ import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { sendRequest } from '@/core/apis/sendRequest';
 import type { Account } from '@/core/startupServices/preference';
 import { perpsStore, usePerpsStore } from '@/hooks/perps/usePerpsStore';
+import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { useDepositSigner } from '@/hooks/useDepositSigner';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { useMemoizedFn, useUnmountedRef } from 'ahooks';
@@ -28,10 +29,12 @@ export const usePerpsDeposit = ({
   currentPerpsAccount,
   txs,
   active,
+  onHardwareSignFailure,
 }: {
   currentPerpsAccount?: Account | null;
   txs: Tx[];
   active: boolean;
+  onHardwareSignFailure: () => void;
 }) => {
   const { setLocalLoadingHistory } = usePerpsStore();
   const unmounted = useUnmountedRef();
@@ -156,7 +159,14 @@ export const usePerpsDeposit = ({
       } catch (error) {
         hash = progress.depositHash;
         if (!hash) {
-          if (progress.sentCount && isCurrentBatch(txs, currentPerpsAccount)) {
+          if (!isCurrentBatch(txs, currentPerpsAccount)) throw error;
+          if (
+            Object.values(KEYRING_CLASS.HARDWARE).some(
+              type => type === currentPerpsAccount.type,
+            )
+          ) {
+            onHardwareSignFailure();
+          } else if (progress.sentCount) {
             setPartialBatch({
               batch: txs,
               offset: offset + progress.sentCount,

@@ -1,3 +1,4 @@
+import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { act, renderHook } from '@testing-library/react-native';
 import type { Account } from '@/core/startupServices/preference';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
@@ -35,9 +36,15 @@ jest.mock('@/core/serviceApi/perps', () => ({
   },
 }));
 
-const setup = () =>
+const mockClose = jest.fn();
+const setup = (owner = account) =>
   renderHook(() =>
-    usePerpsDeposit({ currentPerpsAccount: account, txs: batch, active: true }),
+    usePerpsDeposit({
+      currentPerpsAccount: owner,
+      txs: batch,
+      active: true,
+      onHardwareSignFailure: mockClose,
+    }),
   );
 
 beforeEach(() => {
@@ -126,4 +133,43 @@ it('only resubmits the remaining deposit when the next provider approval is canc
     mockSendRequest.mock.calls.map(([request]) => request.data.params[0]),
   ).toEqual([batch[0], batch[1], batch[1]]);
   expect(mockPersist).toHaveBeenCalledTimes(1);
+});
+
+it.each([KEYRING_CLASS.HARDWARE.LEDGER, KEYRING_CLASS.HARDWARE.ONEKEY])(
+  'closes the current deposit after %s signing is cancelled',
+  async type => {
+    const hardware = { ...account, type };
+    mockAccount = hardware;
+    mockSubmit.mockRejectedValue('User cancelled');
+    const { result } = setup(hardware);
+    await expect(result.current.handleDeposit('5')).rejects.toBe(
+      'User cancelled',
+    );
+    expect(mockClose).toHaveBeenCalledTimes(1);
+    expect(mockPersist).not.toHaveBeenCalled();
+  },
+);
+
+it('closes the deposit when a hardware wallet rejects the full signing page', async () => {
+  const hardware = { ...account, type: KEYRING_CLASS.HARDWARE.TREZOR };
+  mockAccount = hardware;
+  mockSupported = false;
+  mockSendRequest.mockRejectedValue({ code: 4001 });
+  const { result } = setup(hardware);
+  await expect(result.current.handleDeposit('5')).rejects.toMatchObject({
+    code: 4001,
+  });
+  expect(mockClose).toHaveBeenCalledTimes(1);
+});
+
+it('ignores a hardware rejection from the previous account', async () => {
+  const hardware = { ...account, type: KEYRING_CLASS.HARDWARE.LEDGER };
+  mockAccount = hardware;
+  mockSubmit.mockImplementationOnce(async () => {
+    mockAccount = account;
+    throw new Error('cancelled');
+  });
+  const { result } = setup(hardware);
+  await expect(result.current.handleDeposit('5')).rejects.toThrow('cancelled');
+  expect(mockClose).not.toHaveBeenCalled();
 });
