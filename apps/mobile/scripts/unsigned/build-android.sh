@@ -26,6 +26,13 @@ done
 case "$channel" in production|regression) ;; *) echo "[unsigned] invalid channel: $channel" >&2; exit 2 ;; esac
 case "$kind" in aab|apk|both) ;; *) echo "[unsigned] --kind must be aab, apk or both" >&2; exit 2 ;; esac
 [ -n "$out_dir" ] || out_dir="$project_dir/dist/unsigned/$channel"
+# The script cds into $project_dir before copying the artifact, so a
+# caller-supplied relative --out-dir must be resolved against the invocation
+# cwd first.
+case "$out_dir" in
+  /*) ;;
+  *) out_dir="$PWD/$out_dir" ;;
+esac
 artifact="$out_dir/app-release-unsigned.aab"
 apk_artifact="$out_dir/app-release-unsigned.apk"
 
