@@ -23,10 +23,13 @@ export const AddressAssetsItem: React.FC<AddressInfoProps> = props => {
   const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
 
-  const useValue = useMemo(
-    () => `$${splitNumberByStep(account.balance?.toFixed(2) || 0)}`,
-    [account.balance],
-  );
+  const useValue = useMemo(() => {
+    const balance = account.balance || 0;
+    if (Math.abs(balance) < 0.01) {
+      return '$0.00';
+    }
+    return `$${splitNumberByStep(balance.toFixed(2))}`;
+  }, [account.balance]);
 
   const accountInfo = useAccountsInfo(
     account.type,

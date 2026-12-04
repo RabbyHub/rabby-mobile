@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js';
 
-import { formatAssetNetworth, formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { formatPercent, formatUsdValueKMB } from '@/screens/TokenDetail/util';
 
 export const ellipsisSymbol = (symbol: string) => {
@@ -15,7 +15,7 @@ export const estDaily = (netWorth: string, netApy: number) => {
   if (!netWorth || !netApy) {
     return '--';
   }
-  return `${netApy > 0 ? '+' : ''}${formatNetworth(
+  return `${netApy > 0 ? '+' : ''}${formatAssetNetworth(
     BigNumber(netWorth)
       .multipliedBy(BigNumber(netApy))
       .dividedBy(365)
