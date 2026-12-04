@@ -59,7 +59,8 @@ const getFormInputStyles = createGetStyles2024(ctx => {
       marginBottom: 8,
       position: 'absolute',
       left: INPUT_SIZES.PADDING_HORIZONTAL,
-      top: INPUT_SIZES.PADDING_TOP,
+      right: INPUT_SIZES.PADDING_HORIZONTAL,
+      top: INPUT_SIZES.PADDING_TOP - 2,
     },
     inputContainerFocusing: {
       borderColor: ctx.colors['blue-default'],
@@ -86,6 +87,12 @@ const getFormInputStyles = createGetStyles2024(ctx => {
     inputWithFieldName: {
       position: 'relative',
       top: INPUT_SIZES.PADDING_TOP,
+      // Keep the caret on the text line across fonts/IMEs and out of the
+      // floating label row above it.
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+      lineHeight: 18,
+      paddingTop: 8,
     },
     rightIconWrapper: {
       flexShrink: 0,
@@ -347,7 +354,10 @@ const NextInputComponent = ({
           viewProps?.style,
         ])}>
         {fieldName && (
-          <Text style={StyleSheet.flatten([styles.fieldName, fieldNameStyle])}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={StyleSheet.flatten([styles.fieldName, fieldNameStyle])}>
             {fieldName}
           </Text>
         )}
