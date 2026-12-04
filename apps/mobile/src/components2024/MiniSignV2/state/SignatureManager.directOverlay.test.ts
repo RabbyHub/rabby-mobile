@@ -107,6 +107,64 @@ describe('SignatureManager direct overlay', () => {
     expect(getDirectOverlayPhase(manager.getState())).toBeNull();
   });
 
+  it('retries a failed direct signing in place, without opening the signing sheet', async () => {
+    prepare.mockResolvedValue(preparedCtx);
+    send.mockResolvedValueOnce({
+      error: { status: 'FAILED', description: 'Transaction is rejected' },
+    });
+    const manager = new SignatureManager();
+
+    await manager.prefetch(request);
+    const result = manager.openDirect(request);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    // The error sheet is up: no blocker, but the flow is still direct.
+    expect(manager.getState().status).toBe('error');
+    expect(manager.getState().ctx?.mode).toBe('direct');
+    expect(getDirectOverlayPhase(manager.getState())).toBeNull();
+
+    let finishRetry: (value: unknown) => void = () => undefined;
+    send.mockReturnValueOnce(
+      new Promise(resolve => {
+        finishRetry = resolve;
+      }),
+    );
+    const retried = manager.retry();
+
+    // Retrying signs again under the direct blocker; the signing sheet only
+    // opens for mode 'ui'.
+    expect(manager.getState().status).toBe('signing');
+    expect(manager.getState().ctx?.mode).toBe('direct');
+    expect(getDirectOverlayPhase(manager.getState())).toBe('signing');
+    expect(send).toHaveBeenLastCalledWith(
+      expect.objectContaining({ retry: true }),
+    );
+
+    finishRetry([{ txHash: '0xabc' }]);
+    await retried;
+    await expect(result).resolves.toEqual(['0xabc']);
+    expect(manager.getState().status).toBe('idle');
+  });
+
+  it('leaves direct mode when a failed direct signing is cancelled', async () => {
+    prepare.mockResolvedValue(preparedCtx);
+    send.mockResolvedValueOnce({
+      error: { status: 'FAILED', description: 'Transaction is rejected' },
+    });
+    const manager = new SignatureManager();
+
+    await manager.prefetch(request);
+    const result = manager.openDirect(request);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(manager.getState().status).toBe('error');
+
+    manager.close();
+
+    await expect(result).rejects.toBe(MINI_SIGN_ERROR.USER_CANCELLED);
+    expect(manager.getState().status).toBe('idle');
+    expect(getDirectOverlayPhase(manager.getState())).toBeNull();
+  });
+
   it('keeps the overlay for the whole of a successful direct signing', async () => {
     prepare.mockResolvedValue(preparedCtx);
     let finishSend: (value: unknown) => void = () => undefined;

@@ -9,6 +9,7 @@ import type { Account } from '@/core/startupServices/preference';
 import { twoStepChains } from '@/screens/Swap/hooks/twoStepSwap';
 import { getSwapGasReserveGasLimit } from '@/screens/Swap/utils';
 import { findChainByServerID } from '@/utils/chain';
+import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
 import { waitForTxCompleted } from '@/utils/waitForTxCompleted';
 import { gasReserveInNativeUnits } from './gas';
 import type { LegRunnerDeps } from './legRunner';
@@ -20,6 +21,7 @@ import { classifySignError } from './signErrors';
 import { assertMemeTradeAccount } from './accountGuard';
 import {
   createHeadlessDirectSigner,
+  MEME_COIN_TX_GA,
   type HeadlessDirectSigner,
 } from './signer';
 
@@ -37,6 +39,10 @@ export const createProductionLegRunnerDeps = ({
   assertMemeTradeAccount(account);
   const signers = new Map<string, HeadlessDirectSigner>();
   const bridge = createBridgeRoute({ account });
+  const nonceFloor = createSentTxNonceFloor({
+    account,
+    scope: MEME_COIN_TX_GA.preExecScope,
+  });
 
   const deps: LegRunnerDeps = {
     getMaxPriceImpactPct,
@@ -96,6 +102,12 @@ export const createProductionLegRunnerDeps = ({
     },
     waitForBridgeArrival: bridge.waitForArrival,
     refreshAutoLock: uiRefreshTimeout,
+    presetGroupNonce: txs => nonceFloor.assignGroup(txs),
+    recordSentTx: async (txs, txHash) => {
+      if (txs[0]) {
+        await nonceFloor.commit(txs[0].chainId, txHash);
+      }
+    },
   };
 
   return {

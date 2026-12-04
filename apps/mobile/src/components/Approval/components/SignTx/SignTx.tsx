@@ -398,8 +398,22 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     type: swapPreferMEVGuarded ? 'mev' : 'default',
   });
 
+  // Built-in flows that send several txs in a row preset each nonce, so the
+  // signing page must keep it instead of recomputing one per page. A Safe tx
+  // carries its Safe nonce, which keeps its own handling below.
+  const hasPresetNonce =
+    origin === INTERNAL_REQUEST_ORIGIN &&
+    !!nonce &&
+    currentAccountType !== KEYRING_TYPE.GnosisKeyring;
+
   let updateNonce = true;
-  if (isCancel || isSpeedUp || (nonce && from === to) || nonceChanged) {
+  if (
+    isCancel ||
+    isSpeedUp ||
+    (nonce && from === to) ||
+    nonceChanged ||
+    hasPresetNonce
+  ) {
     updateNonce = false;
   }
 
@@ -445,7 +459,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   });
   // Preserve the gas bound supplied with the original signing request.
   const dappGasLimitRef = useRef(tx.gas);
-  const [realNonce, setRealNonce] = useState('');
+  const [realNonce, setRealNonce] = useState<string>(
+    hasPresetNonce ? String(nonce) : '',
+  );
   const [estimatedGasLimit, setEstimatedGasLimit] = useState<string>();
   const [manualGasLimit, setManualGasLimit] = useState<string>();
   const gasLimit = manualGasLimit ?? estimatedGasLimit;
@@ -884,6 +900,12 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
 
   const explainTx = async (address: string, sequence: number) => {
     const isCurrent = () => sequence === explainSequence.current;
+    // The nonce follows the local txs of the same feature only; a dapp tx
+    // reads the chain alone.
+    const nonceScope =
+      origin === INTERNAL_REQUEST_ORIGIN
+        ? resolvePreExecScope(params?.$ctx?.ga)
+        : null;
     let recommendNonce = updateNonce ? '0x0' : tx.nonce || '0x0';
     if (!isGnosisAccount) {
       try {
@@ -896,11 +918,22 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               tx,
               chainId,
               account: currentAccount,
+              scope: nonceScope,
             });
           }
         }
+        // A preset nonce is signed as is; still compare it with the chain so
+        // a stale one shows the nonce-too-low warning.
+        const validateNonce = hasPresetNonce
+          ? await getRecommendNonce({
+              tx,
+              chainId,
+              account: currentAccount,
+              scope: nonceScope,
+            })
+          : recommendNonce;
         if (sequence !== explainSequence.current) return;
-        setRecommendNonce(recommendNonce);
+        setRecommendNonce(validateNonce);
       } catch (e) {
         if (await apiCustomRPC.hasCustomRPC(chain.enum)) {
           setIsShowCustomRPCErrorModal(true);
@@ -940,18 +973,19 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       addr: address,
     });
 
+    // Dapps usually wait for the previous tx to land, so replaying local
+    // pending txs only skews their simulation.
+    const pendingTxScope =
+      origin !== INTERNAL_REQUEST_ORIGIN
+        ? null
+        : isSpeedUp || isCancel
+        ? 'all'
+        : nonceScope;
     const pendingTxListPromise = apisTransactionHistory.getPendingTxs({
       recommendNonce,
       address,
       chainId: tx.chainId,
-      // Dapps usually wait for the previous tx to land, so replaying local
-      // pending txs only skews their simulation.
-      scope:
-        origin !== INTERNAL_REQUEST_ORIGIN
-          ? null
-          : isSpeedUp || isCancel
-          ? 'all'
-          : resolvePreExecScope(params?.$ctx?.ga),
+      scope: pendingTxScope,
     });
 
     const blockPromise: Promise<BlockInfo | null> =
@@ -1053,6 +1087,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                   recommendNonce: nonce,
                   address,
                   chainId: retryParams.tx.chainId,
+                  // Replay the same pending txs as the first pre-exec.
+                  scope: pendingTxScope,
                 }),
         };
       },

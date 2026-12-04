@@ -964,7 +964,19 @@
         "convertDust": "Konversi Dust"
       },
       "swipeUp": {
-        "desc": "Geser ke atas untuk menjelajahi dan mencari situs web"
+        "more": "Geser ke atas untuk menjelajahi fitur lainnya",
+        "editMore": "Geser ke atas untuk mengedit fitur lainnya",
+        "viewMore": "Geser ke atas untuk melihat fitur lainnya"
+      },
+      "moreFeatures": {
+        "title": "Fitur Lainnya",
+        "empty": "Tidak ada fitur lainnya"
+      },
+      "featureEdit": {
+        "removeHint": "Ketuk {{card}} untuk menghapus fitur dari Beranda",
+        "addHint": "Ketuk {{card}} untuk menambahkan fitur ke Beranda",
+        "card": "Kartu",
+        "homeEmpty": "Belum ada fitur di Beranda"
       },
       "DappDrawer": {
         "empty": "Tidak ada situs web yang ditambahkan ke favorit",
@@ -3443,10 +3455,6 @@
         "desc": "Jika Anda berhenti sekarang, swap yang tersisa tidak akan diselesaikan. Perlu diketahui bahwa swap yang telah selesai tidak dapat dibatalkan.",
         "continue": "Lanjutkan",
         "stop": "Hentikan swap"
-      },
-      "homeBanner": {
-        "title": "Konversi Dust",
-        "description": "Mendukung konversi saldo kecil menjadi token asli"
       },
       "colValueAmount": "Nilai/Jumlah",
       "colToken": "Token",

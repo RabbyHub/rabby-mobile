@@ -283,6 +283,34 @@ describe('createLegRunner.prepareAndBroadcast', () => {
     expect(t.deps.waitForTxCompleted).toHaveBeenCalledTimes(1);
   });
 
+  it('signs each group with its preset nonces and records the sent tx', async () => {
+    let nextNonce = 5;
+    const presetGroupNonce = jest.fn(async (txs: Tx[]) =>
+      txs.map(tx => ({ ...tx, nonce: `0x${(nextNonce++).toString(16)}` })),
+    );
+    const recordSentTx = jest.fn(async () => undefined);
+    const t = setup({
+      isTwoStepChain: () => true,
+      presetGroupNonce,
+      recordSentTx,
+    });
+    t.signer.openDirect
+      .mockResolvedValueOnce(['0xa'])
+      .mockResolvedValueOnce(['0xmain']);
+
+    await expect(
+      t.runner.prepareAndBroadcast(leg(), createPauseGate()),
+    ).resolves.toEqual({ ok: true, txHash: '0xmain' });
+
+    const first = [{ ...TXS[0], nonce: '0x5' }];
+    const second = [{ ...TXS[1], nonce: '0x6' }];
+    expect(t.signer.prefetch).toHaveBeenNthCalledWith(1, first);
+    expect(t.signer.openDirect).toHaveBeenNthCalledWith(1, first);
+    expect(t.signer.openDirect).toHaveBeenNthCalledWith(2, second);
+    expect(recordSentTx).toHaveBeenNthCalledWith(1, first, '0xa');
+    expect(recordSentTx).toHaveBeenNthCalledWith(2, second, '0xmain');
+  });
+
   it('refreshes the auto-lock right before each signing step', async () => {
     const events: string[] = [];
     const t = setup({
