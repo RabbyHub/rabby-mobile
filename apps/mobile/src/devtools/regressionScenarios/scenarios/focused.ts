@@ -802,11 +802,11 @@ async function openSendTokenSelector(
   });
 }
 
-async function openMarket(context: RegressionScenarioExecutionContext) {
-  pushNestedScreen(RootNames.StackHomeNonTab, RootNames.Market, {});
-  await context.waitForRoute(RootNames.Market);
+async function openWatchlist(context: RegressionScenarioExecutionContext) {
+  pushNestedScreen(RootNames.StackHomeNonTab, RootNames.Watchlist, {});
+  await context.waitForRoute(RootNames.Watchlist);
   context.report('assertion', {
-    assertion: 'market-opened',
+    assertion: 'watchlist-opened',
     passed: true,
   });
 }
@@ -883,7 +883,7 @@ export async function executeRegressionScenario(
       await openSendTokenSelector(context);
       return;
     case 'market-entry':
-      await openMarket(context);
+      await openWatchlist(context);
       return;
     case 'approvals-entry':
       await openApprovalsEntry(context);

@@ -21,10 +21,7 @@ import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/Sig
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 
 import { useMode } from '../hooks/useMode';
@@ -44,6 +41,7 @@ import dayjs from 'dayjs';
 import {
   HF_BLOCK_THRESHOLD,
   HF_RISK_CHECKBOX_THRESHOLD,
+  LENDING_TX_GA,
 } from '../utils/constant';
 import { isEModeCategoryAvailable } from '../utils/emode';
 import { getEmodeAdjustedReserves } from '../utils/hfUtils';
@@ -267,6 +265,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
     ) {
       prefetchMiniSigner({
         txs: manageEmodeTx?.length ? manageEmodeTx : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
@@ -297,7 +296,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
             results = await openDirect({
               txs: manageEmodeTx,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: wantDisableEmode
                   ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
                   : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,
@@ -323,7 +322,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
                 params: [tx],
                 $ctx: {
                   ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                    ...LENDING_TX_GA,
                     customActionTitleType: wantDisableEmode
                       ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
                       : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,

@@ -46,6 +46,32 @@ if (cacheEnabled) {
   console.log('[RabbyMobileBuild] Metro transform cache is enabled.');
 }
 
+// Diagnostics: record the exact Metro argv so two lanes can be compared.
+const tracePath = process.env.RABBY_MOBILE_METRO_CLI_TRACE;
+if (tracePath) {
+  try {
+    fs.appendFileSync(
+      tracePath,
+      `${JSON.stringify({
+        cwd: process.cwd(),
+        argv: process.argv.slice(2),
+        env: {
+          CONFIGURATION: process.env.CONFIGURATION,
+          PLATFORM_NAME: process.env.PLATFORM_NAME,
+          USE_HERMES: process.env.USE_HERMES,
+          APP_ENV: process.env.APP_ENV,
+          RABBY_MOBILE_BUILD_ENV: process.env.RABBY_MOBILE_BUILD_ENV,
+          buildchannel: process.env.buildchannel,
+          NODE_ENV: process.env.NODE_ENV,
+        },
+      })}\n`,
+    );
+  } catch (error) {
+    console.error('[RabbyMobileBuild] trace write failed', error);
+  }
+}
+
+console.log(`[timing] metro start ${Math.floor(Date.now() / 1000)}`);
 const child = spawn(
   process.execPath,
   [...process.execArgv, delegate, ...bundleArgs],
@@ -65,6 +91,7 @@ child.on('error', error => {
 });
 
 child.on('exit', (code, signal) => {
+  console.log(`[timing] metro end ${Math.floor(Date.now() / 1000)}`);
   if (signal) {
     console.error(
       `[RabbyMobileBuild] Metro bundle CLI exited from signal ${signal}.`,

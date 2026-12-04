@@ -8,7 +8,7 @@ import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
-import RcIconMarketCC from '@/assets2024/icons/home/IconMarketCC.svg';
+import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import RcIconConvertDustCC from '@/assets2024/icons/home/IconDustCC.svg';
 import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
 import RcIconMemeCoinCC from '@/assets2024/icons/home/IconMemeCoinCC.svg';
@@ -99,16 +99,11 @@ import { scheduleStartupTask } from '@/core/utils/startupScheduler';
 import { syncTop10History } from '@/databases/hooks/history';
 import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import { useFetchCexInfo } from '@/hooks/useAddrDesc';
-import {
-  checkGasAccountAddressesEligibility,
-  useGasAccountGiftEligibility,
-} from '@/hooks/useGasAccountEligibility';
+import { useGasAccountGiftEligibility } from '@/hooks/useGasAccountEligibility';
 import { refreshDayCurve } from '@/store/curve24h';
 import { scene24hBalanceStore } from '@/store/balance24h';
 import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
-import useTokenList from '@/store/tokens';
-import useProtocol from '@/store/protocols';
 import { isTabsSwiping } from '../../Address/components/MultiAssets/hooks';
 import { GasAccountBadge } from '../../GasAccount/components/GasAccountBadge';
 import { apisLending } from '../../Lending/hooks';
@@ -767,15 +762,6 @@ function HomeOverviewPostStartupEffects({
 
   useFetchCexInfo();
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!couldDoRefresh()) {
-        return;
-      }
-      checkGasAccountAddressesEligibility();
-    }, []),
-  );
-
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       deleteLongTimeCurveCache();
@@ -1023,9 +1009,9 @@ export const HomeOverview = React.memo(() => {
           icon: RcIconHistoryCC,
         },
         {
-          key: MultiHomeFeatTitle.Market,
-          title: t('page.home.services.market'),
-          icon: RcIconMarketCC,
+          key: MultiHomeFeatTitle.Watchlist,
+          title: t('page.market.tabs.watchlist'),
+          icon: RcIconWatchlistCC,
         },
         {
           key: MultiHomeFeatTitle.Approvals,
@@ -1109,10 +1095,8 @@ export const HomeOverview = React.memo(() => {
       return;
     }
     syncTop10History(top10Addresses, forceRefresh);
-
-    // refresh token/protocol list
-    useTokenList.getState().batchGetTokenList(top10Addresses, forceRefresh);
-    useProtocol.getState().batchGetProtocols(top10Addresses, forceRefresh);
+    // Token/DeFi lists are refreshed by their own tabs' pull-to-refresh, so
+    // the overview refresh does not pay for them.
   }, []);
 
   const onRefresh = useCallback(async () => {
@@ -1121,10 +1105,7 @@ export const HomeOverview = React.memo(() => {
     }
 
     perfEvents.emit('HOME_WILL_BE_REFRESHED_MANUALLY');
-    return Promise.all([
-      refreshManualBalance(),
-      checkGasAccountAddressesEligibility(true),
-    ]).finally(refreshManualHomeBackgroundData);
+    return refreshManualBalance().finally(refreshManualHomeBackgroundData);
   }, [refreshManualBalance, refreshManualHomeBackgroundData]);
 
   // 只有手动刷新需要检查跳跃数字是否和刷新前是否一致
@@ -1139,20 +1120,12 @@ export const HomeOverview = React.memo(() => {
       'home',
     );
     const balanceRefresh = refreshManualBalance();
-    const gasAccountRefresh = checkGasAccountAddressesEligibility(true);
     refreshTrace.mark('foreground-requests-dispatched');
     void balanceRefresh.then(
       () => refreshTrace.mark('balance-refresh-settled'),
       () => refreshTrace.mark('balance-refresh-failed'),
     );
-    void gasAccountRefresh.then(
-      () => refreshTrace.mark('gas-account-refresh-settled'),
-      () => refreshTrace.mark('gas-account-refresh-failed'),
-    );
-    const fullRefresh = Promise.all([
-      balanceRefresh,
-      gasAccountRefresh,
-    ]).finally(() => {
+    const fullRefresh = balanceRefresh.finally(() => {
       refreshTrace.mark('foreground-requests-settled');
       refreshTrace.mark('asset-refresh-dispatch-started');
       return refreshManualHomeBackgroundData();
@@ -1184,9 +1157,9 @@ export const HomeOverview = React.memo(() => {
   );
 
   // const { toggleUseAllAccountsOnScene } = useSwitchSceneCurrentAccount();
-  const handlePressMarket = useCallback(() => {
+  const handlePressWatchlist = useCallback(() => {
     navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
-      screen: RootNames.Market,
+      screen: RootNames.Watchlist,
       params: {},
     });
   }, [navigation]);
@@ -1348,8 +1321,8 @@ export const HomeOverview = React.memo(() => {
             }),
           );
           break;
-        case MultiHomeFeatTitle.Market: {
-          handlePressMarket();
+        case MultiHomeFeatTitle.Watchlist: {
+          handlePressWatchlist();
           break;
         }
         case MultiHomeFeatTitle.Ecosystem:
@@ -1399,7 +1372,7 @@ export const HomeOverview = React.memo(() => {
     },
     [
       dismissConvertDustBanner,
-      handlePressMarket,
+      handlePressWatchlist,
       handlePressReceive,
       navigation,
     ],

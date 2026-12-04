@@ -3,6 +3,10 @@ import { act, render } from '@testing-library/react-native';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { PerpsMarketDetailHeader } from './PerpsMarketDetailHeader';
+import {
+  resetPerpsHeaderSnapshot,
+  usePerpsHeaderAccounts,
+} from './headerPresentationRegistry';
 
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   perpsStore: require('zustand').create(() => ({ marketDataMap: {} })),
@@ -17,6 +21,12 @@ jest.mock('./PerpsHeaderTitle', () => ({
       testID: 'market-header',
     });
   },
+}));
+jest.mock('./PerpsMarketSelectorSheet', () => ({
+  PerpsMarketSelectorSheet: () => null,
+}));
+jest.mock('@/utils/navigation', () => ({
+  naviReplace: jest.fn(),
 }));
 
 type HeaderMetadata = {
@@ -111,9 +121,36 @@ describe('PerpsMarketDetailHeader', () => {
     }
   });
 
-  it('leaves market selection to the screen header', () => {
+  it('owns the market selector so the route header never needs a screen swap', () => {
     render(<PerpsMarketDetailHeader market="HYPE" />);
 
-    expect(mockHeaderRender.mock.lastCall?.[0].onSelectCoin).toBeUndefined();
+    expect(mockHeaderRender.mock.lastCall?.[0].onSelectCoin).toEqual(
+      expect.any(Function),
+    );
+  });
+
+  it('uses only its own route wallet controls and locks both pickers during a switch', () => {
+    const openAccounts = jest.fn();
+    const controls = { expanded: true, switchPending: false, openAccounts };
+    const screen = render(
+      <PerpsMarketDetailHeader market="ETH" routeKey="first" />,
+    );
+    act(() => usePerpsHeaderAccounts.setState({ first: controls }));
+    const header = () => screen.getByTestId('market-header').props;
+    expect(header().accountExpanded).toBe(true);
+    header().onSelectAccount();
+    expect(openAccounts).toHaveBeenCalledTimes(1);
+    act(() =>
+      usePerpsHeaderAccounts.setState({
+        first: { ...controls, switchPending: true },
+      }),
+    );
+    expect(header().onSelectAccount).toBeUndefined();
+    expect(header().onSelectCoin).toBeUndefined();
+    screen.rerender(<PerpsMarketDetailHeader market="ETH" routeKey="second" />);
+    expect(header().onSelectCoin).toEqual(expect.any(Function));
+    expect(header().onSelectAccount).toBeUndefined();
+    act(() => resetPerpsHeaderSnapshot('first'));
+    expect(usePerpsHeaderAccounts.getState().first).toBeUndefined();
   });
 });

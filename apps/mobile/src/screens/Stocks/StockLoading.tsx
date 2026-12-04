@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useTranslation } from 'react-i18next';
 import Back from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { useTheme2024 } from '@/hooks/theme';
@@ -30,13 +31,19 @@ export function StockScreenLayout({
 }>) {
   const { styles, colors2024: c } = useTheme2024({ getStyle });
   const insets = useSafeAreaInsets();
+  const columnInset = useSystemColumnInset();
   const navigation = useNavigation();
   const { t } = useTranslation();
   return (
     <View
       style={[
         styles.screen,
-        { paddingTop: insets.top, paddingBottom: insets.bottom },
+        {
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: columnInset.left,
+          paddingRight: columnInset.right,
+        },
       ]}>
       <View style={styles.header}>
         <Pressable

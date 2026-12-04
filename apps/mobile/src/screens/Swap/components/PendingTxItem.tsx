@@ -10,6 +10,8 @@ import {
   transactionHistoryServiceApi,
 } from '@/core/serviceApi/transactionHistory';
 import { swapServiceApi } from '@/core/serviceApi/swap';
+import { HistoryItemEntity } from '@/databases/entities/historyItem';
+import { ensureHistoryListItemFromDb } from '@/utils/historyDisplay';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
 import { TxStatusItem } from '@/screens/Transaction/components/TxStatusItem';
@@ -81,7 +83,7 @@ export const PendingTxItem = ({
     forScene: 'MakeTransactionAbout',
   });
 
-  const handlePress = useMemoizedFn(() => {
+  const handlePress = useMemoizedFn(async () => {
     if (!isPending) {
       clearLocalPendingTxData();
       type === 'send' &&
@@ -104,6 +106,32 @@ export const PendingTxItem = ({
         item.chainId === data.chainId &&
         item.txs.find(tx => tx.hash === data.hash),
     );
+
+    // the synced row has the amount that arrived; the local record only knows the quote
+    if (!isPending && type === 'swap' && chainItem?.serverId) {
+      const syncedItem = await HistoryItemEntity.findOwnerTx(
+        data.address,
+        chainItem.serverId,
+        groupData?.maxGasTx.hash || data.hash,
+      ).catch(error => {
+        console.error('[PendingTxItem] synced history lookup failed', error);
+        return null;
+      });
+      if (syncedItem) {
+        naviPush(RootNames.StackTransaction, {
+          screen: RootNames.HistoryDetail,
+          params: {
+            isForMultipleAddress,
+            data: ensureHistoryListItemFromDb(syncedItem),
+            title: t('page.transactions.itemTitle.Swap'),
+            treatSmallAssetsAsScam: true,
+            account,
+          },
+        });
+        return;
+      }
+    }
+
     if (!groupData) {
       return;
     }

@@ -16,6 +16,7 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import { GasAccountBridgeQuote, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { ITokenItem } from '@/types/assets';
 import { validateGasAccountDepositBridgeQuote } from '@/core/depositBridgeValidation';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 
 type GasAccountBridgeToken = Pick<
   ITokenItem,
@@ -174,6 +175,7 @@ export const topUpGasAccount = async ({
     rawAmount,
     $ctx: {
       gasAccountTopUp: true,
+      ga: { preExecScope: PRE_EXEC_SCOPE.GasAccount },
     },
     account,
   });

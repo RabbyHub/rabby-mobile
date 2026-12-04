@@ -19,7 +19,7 @@ import { getActionsStyle } from '../Actions/styles';
 import type { ParsedTextActionData } from '@rabby-wallet/rabby-action';
 import type { Account } from '@/core/startupServices/preference';
 import { Text } from '@/components/Typography';
-import type { Chain } from '@debank/common';
+import type { Chain } from '@/types/chain';
 import type { SignMessageHighlightToken } from '../signMessageTokenizer';
 import type { SignMessageAddressDataMap } from '../signMessageAddressData';
 import { SignMessageCard } from './SignMessageCard';

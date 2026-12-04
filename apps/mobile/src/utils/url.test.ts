@@ -10,6 +10,17 @@ describe('url utils', () => {
     expect(isPossibleDomain('rabby.io')).toBe(true);
     expect(isPossibleDomain('app.rabby.io')).toBe(true);
     expect(isPossibleDomain('localhost')).toBe(false);
+    expect(isPossibleDomain('uniswap.org/swap?amount=1.5')).toBe(true);
+    expect(isPossibleDomain('not a domain')).toBe(false);
+    expect(isPossibleDomain('..com')).toBe(false);
+  });
+
+  it('checks crafted non-domain input without catastrophic backtracking', () => {
+    const input = `!${'!.!'.repeat(2000)} `;
+    const startedAt = Date.now();
+
+    expect(isPossibleDomain(input)).toBe(false);
+    expect(Date.now() - startedAt).toBeLessThan(1000);
   });
 
   it('only strips the https prefix in formatDappOriginToShow', () => {

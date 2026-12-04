@@ -983,6 +983,10 @@
       "delete-title": "Cüzdanı Sil"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Şifre Belirle",
+        "desc": "Ekstra koruma için bir şifre ekleyin."
+      },
       "services": {
         "history": "İşlemler",
         "send": "Gönder",
@@ -1404,7 +1408,8 @@
           "no": "İptal et"
         },
         "failedAndTipTitle": "Kilid açma başarısız oldu",
-        "usePassword": "Şifre ile açma işlemi için geçiş yapıldı."
+        "usePassword": "Şifre ile açma işlemi için geçiş yapıldı.",
+        "keyInvalidated": "Bu cihazdaki biyometrik veriler değişti. Yeniden açmak için şifrenizle kilidi açın."
       },
       "unlocking": "Açma"
     },
@@ -2884,6 +2889,7 @@
       "deleteAgentSuccess": "Ajan başarıyla silindi",
       "leverageRangeMinError": "Minimum kaldıraç {{min}}x'dir.",
       "regionNotSupport": "Bölgenizde pozisyon açma desteklenmiyor.",
+      "lowTradingVolume": "Düşük 24 saatlik işlem hacmi kaymayı artırabilir.",
       "PerpsRiskPopup": {
         "currentPrice": "Mevcut Fiyat",
         "liquidationPrice": "Tasfiye Fiyatı",

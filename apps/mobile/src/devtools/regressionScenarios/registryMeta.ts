@@ -243,9 +243,9 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'market-entry': {
     id: 'market-entry',
     kind: 'focused',
-    screens: ['Market'],
+    screens: ['Watchlist'],
     requiresFixture: false,
-    description: 'Open the Market screen from the home non-tab stack.',
+    description: 'Open the Watchlist screen from the home non-tab stack.',
   },
   'approvals-entry': {
     id: 'approvals-entry',

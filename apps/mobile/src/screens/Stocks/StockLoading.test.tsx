@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Animated, AppState, StyleSheet, View } from 'react-native';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import type { StockDirectory, StockListData } from './types';
+import { SystemColumnInsetContext } from '@/components/SafeWindowFrame/backdrop';
 
 const mockBack = jest.fn();
 let mockFocused = true;
@@ -138,6 +139,26 @@ it('keeps the lazy fallback navigable and stops pulses when hidden or background
   page.unmount();
   expect(stops[2]).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['lazy fallback', fallback],
+  ['loaded screen', <StocksScreen />],
+] as const)(
+  'keeps the %s content clear of the Duo system column',
+  (_, page) => {
+    const frame = (left: number, right: number) => (
+      <SystemColumnInsetContext.Provider value={{ left, right }}>
+        {page}
+      </SystemColumnInsetContext.Provider>
+    );
+    const ui = render(frame(0, 84));
+    expect(ui.root).toHaveStyle({ paddingLeft: 0, paddingRight: 84 });
+    ui.rerender(frame(84, 0));
+    expect(ui.root).toHaveStyle({ paddingLeft: 84, paddingRight: 0 });
+    ui.rerender(frame(0, 0));
+    expect(ui.root).toHaveStyle({ paddingLeft: 0, paddingRight: 0 });
+  },
+);
 
 it('limits placeholders to the measured viewport and adapts after resizing', () => {
   render(<StockListSkeleton active={false} />);

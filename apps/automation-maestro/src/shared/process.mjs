@@ -15,8 +15,24 @@ function normalizeOutput(value) {
   return String(value).trim();
 }
 
+const SENSITIVE_ARG_NAME_PATTERN =
+  /(PASSWORD|PRIVATE_KEY|MNEMONIC|SEED|SECRET|TOKEN)/i;
+
+// Maestro receives passwords and test private keys as `-e NAME=value`; keep
+// those values out of error messages so a failed run never prints them.
+export function redactCommandArg(arg) {
+  const text = String(arg);
+  const separatorIndex = text.indexOf('=');
+  if (separatorIndex <= 0) {
+    return text;
+  }
+
+  const name = text.slice(0, separatorIndex);
+  return SENSITIVE_ARG_NAME_PATTERN.test(name) ? `${name}=<redacted>` : text;
+}
+
 function buildError(command, args, result) {
-  const rendered = [command, ...args].join(' ');
+  const rendered = [command, ...args.map(redactCommandArg)].join(' ');
   const stdout = normalizeOutput(result.stdout);
   const stderr = normalizeOutput(result.stderr);
   const details = [stdout, stderr].filter(Boolean).join('\n');

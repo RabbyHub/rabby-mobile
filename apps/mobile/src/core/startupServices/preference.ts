@@ -168,8 +168,6 @@ export interface PreferenceStore {
    * For temporary account switch
    */
   tempCurrentAccount?: Account;
-  /** 用户是否跳过了watchlist引导 */
-  watchlistSkipV2?: boolean;
 
   balanceHideType?: BALANCE_HIDE_TYPE;
 
@@ -286,7 +284,6 @@ export class PreferenceService extends StoreServiceBase<
         safeSelfHostConfirm: {},
         addressAvatarMap: {},
         hasOpenCopyTrading: false,
-        watchlistSkipV2: false,
         balanceHideType: BALANCE_HIDE_TYPE.SHOW,
         currency: 'USD',
         tokenDisplayMode: 'byAddress',
@@ -869,16 +866,6 @@ export class PreferenceService extends StoreServiceBase<
     this.mutateStore(draft => {
       draft.isShowTestnet = value;
     });
-  };
-
-  setWatchlistSkip = (value: boolean) => {
-    this.mutateStore(draft => {
-      draft.watchlistSkipV2 = value;
-    });
-  };
-
-  getWatchlistSkip = () => {
-    return !!this.store.watchlistSkipV2;
   };
 
   resetAddressSortStoreExpiredValue = () => {

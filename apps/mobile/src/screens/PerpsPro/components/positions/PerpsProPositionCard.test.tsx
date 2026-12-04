@@ -535,9 +535,22 @@ describe('PerpsProPositionCard', () => {
       screen.getByTestId('perps-pro-position-liquidation-label-BTC').props
         .style,
     ).toMatchObject({ left: 0, position: 'absolute', right: 0, top: 0 });
-    expect(
-      StyleSheet.flatten(screen.getByText('Isolated').props.style),
-    ).not.toHaveProperty('fontVariant');
+    // Preserve natural digits across PNL, ROI and every metric value.
+    for (const text of [
+      'Isolated',
+      '+10.00',
+      '+20.00%',
+      '200.00',
+      '5.00',
+      '100.00',
+      '105.00',
+      '80.00',
+      '-23.81%(-25.00)',
+    ]) {
+      expect(
+        StyleSheet.flatten(screen.getByText(text).props.style),
+      ).not.toHaveProperty('fontVariant');
+    }
     expect(screen.getByText('TP/SL(3)')).toBeTruthy();
     expect(screen.getByText('120.00')).toBeTruthy();
     expect(screen.queryByText('130.00')).toBeNull();
@@ -596,8 +609,11 @@ describe('PerpsProPositionCard', () => {
       fontSize: 14,
       fontWeight: '700',
       lineHeight: 18,
-      fontVariant: ['tabular-nums'],
     });
+    expect(StyleSheet.flatten(value.props.style).fontVariant).toBeUndefined();
+    expect(
+      StyleSheet.flatten(screen.getByText('Liq. Distance').props.style),
+    ).toMatchObject({ fontSize: 12, lineHeight: 16 });
     expect(
       screen.getByTestId('perps-pro-position-liquidation-distance-BTC').props
         .style,
@@ -882,7 +898,7 @@ describe('PerpsProPositionCard', () => {
     expect(
       StyleSheet.flatten(screen.getByText('-23.81%(-25.00)').props.style)
         .fontVariant,
-    ).toEqual(['tabular-nums']);
+    ).toBeUndefined();
   });
 
   it('re-evaluates stored natural widths when the card width changes', () => {

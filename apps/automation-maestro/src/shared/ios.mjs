@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { capture, resolveBinary, run } from './process.mjs';
+import { capture, redactCommandArg, resolveBinary, run } from './process.mjs';
 
 function formatCommandError(command, args, result) {
-  const rendered = [command, ...args].join(' ');
+  const rendered = [command, ...args.map(redactCommandArg)].join(' ');
   const stdout = result.stdout?.trim?.() || '';
   const stderr = result.stderr?.trim?.() || '';
   const details = [stdout, stderr].filter(Boolean).join('\n');

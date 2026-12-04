@@ -892,6 +892,10 @@
       "delete-title": "刪除錢包"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "設定密碼",
+        "desc": "設定密碼，為錢包多加一層保護"
+      },
       "services": {
         "send": "發送",
         "queue": "佇列",
@@ -1199,6 +1203,7 @@
       },
       "biometrics": {
         "usePassword": "已切換為使用密碼解鎖。",
+        "keyInvalidated": "裝置的生物辨識資訊有變更，請用密碼解鎖後重新開啟",
         "failedAndTipTitle": "解鎖失敗",
         "enableBiometricAlert": {
           "no": "取消",
@@ -3054,6 +3059,7 @@
       "leverageRangeMaxError": "最大槓桿為 {{max}}x",
       "leverageRangeMinError": "最低槓桿是 {{min}} 倍",
       "regionNotSupport": "您所在地區不支援開倉",
+      "lowTradingVolume": "24 小時交易量較低，可能增加滑點。",
       "deleteAgentSuccess": "代理已刪除",
       "deleteAgentModal": "您已達到代理數量上限。是否刪除一個現有代理以建立新代理？",
       "PerpsRiskPopup": {

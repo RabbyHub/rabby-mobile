@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useRef,
-  useCallback,
-} from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { uniqBy } from 'lodash';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -71,13 +65,7 @@ const BridgeToTokenSelect = ({
     visible: tokenSelectorVisible,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
-  } = useTokenSelectorModalVisible({
-    onVisibleChanged: useMemoizedFn(visible => {
-      if (!visible) {
-        return;
-      }
-    }),
-  });
+  } = useTokenSelectorModalVisible();
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -225,13 +213,6 @@ const BridgeToTokenSelect = ({
     'token-selector.bridgeTo.close',
     handleTokenSelectorClose,
   );
-
-  useEffect(() => {
-    setQueryConds(prev => ({
-      ...prev,
-      chainServerId: chainId,
-    }));
-  }, [chainId]);
 
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });

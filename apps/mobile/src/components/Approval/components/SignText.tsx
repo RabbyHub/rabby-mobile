@@ -8,7 +8,7 @@ import { FooterBar } from './FooterBar/FooterBar';
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant';
 import { useSecurityEngine } from '@/hooks/securityEngine';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
-import { findChain, isTestnetChainId } from '@/utils/chain';
+import { findChain, getEthChain, isTestnetChainId } from '@/utils/chain';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import type { ParseTextResponse } from '@rabby-wallet/rabby-api/dist/types';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
@@ -32,7 +32,6 @@ import Actions from './TextActions';
 import { useTheme2024 } from '@/hooks/theme';
 import { getStyles } from './SignTx/style';
 import { useEnterPassphraseModal } from '@/hooks/useEnterPassphraseModal';
-import { CHAINS } from '@debank/common';
 import { getTimeSpan } from '@/utils/time';
 import { useGetCurrentSafeInfo } from '@/hooks/gnosis/useGetCurrentSafeInfo';
 import { useGetMessageHash } from '@/hooks/gnosis/useGetCurrentMessageHash';
@@ -232,7 +231,7 @@ export const SignText = ({
       actionData: parsedActionData || ({} as any),
       origin: session.origin,
       isTestnet: false,
-      chainId: findChain({ id: chainId })?.serverId || CHAINS.ETH.serverId,
+      chainId: findChain({ id: chainId })?.serverId || getEthChain().serverId,
       requireData: null,
       provider: {
         getTimeSpan,
@@ -413,7 +412,7 @@ export const SignText = ({
       type: 'text',
       actionData: parsed,
       origin: params.session.origin,
-      chainId: findChain({ id: chainId })?.serverId || CHAINS.ETH.serverId,
+      chainId: findChain({ id: chainId })?.serverId || getEthChain().serverId,
       isTestnet: false,
       requireData: null,
       provider: {
