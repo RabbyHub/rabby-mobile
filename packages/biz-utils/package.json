@@ -39,9 +39,8 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@debank/common": "0.3.60",
     "@rabby-wallet/base-utils": "workspace:^",
-    "@rabby-wallet/rabby-api": "0.9.69",
+    "@rabby-wallet/rabby-api": "0.9.70",
     "bignumber.js": "npm:bignumber.js@9.1.2"
   },
   "devDependencies": {

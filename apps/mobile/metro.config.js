@@ -392,7 +392,11 @@ const withReproducibleTransforms = config => {
       getTransformOptions: async () => ({
         transform: {
           experimentalImportSupport: false,
-          inlineRequires: false,
+          // Keep RN's normal inline-require transform: disabling it makes every
+          // module eager, which massively slows startup and changes when
+          // module-scope side effects run. Reproducibility is covered by the
+          // cold/warm bundle check instead.
+          inlineRequires: true,
         },
       }),
     },

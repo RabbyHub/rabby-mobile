@@ -1,4 +1,4 @@
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 
 export type PersistedSwapSelectionStatus = 'pending' | 'ready';
 

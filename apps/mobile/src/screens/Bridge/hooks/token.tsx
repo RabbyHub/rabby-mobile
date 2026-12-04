@@ -1,4 +1,4 @@
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { formatTokenAmountInput, formatUsdValue } from '@/utils/number';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { findChain, findChainByEnum, findChainByServerID } from '@/utils/chain';
@@ -544,7 +544,7 @@ export const useBridge = (
   }, [fromToken, toToken, amount, selectedBridgeQuote]);
 
   const chainInfo = useMemo(
-    () => findChainByEnum(fromChain) || CHAINS[fromChain || 'ETH'],
+    () => findChainByEnum(fromChain, { fallback: true })!,
     [fromChain],
   );
 
@@ -1184,7 +1184,7 @@ export const useBridge = (
         });
         effectiveFromChain = routeFromChain;
       } else if (!isFromChainInitializedRef.current) {
-        let firstChainEnum = CHAINS_ENUM.ETH;
+        let firstChainEnum: CHAINS_ENUM = CHAINS_ENUM.ETH;
         try {
           const { firstChain } = await fetchOrderedChainList({
             address: currentAccount?.address,
