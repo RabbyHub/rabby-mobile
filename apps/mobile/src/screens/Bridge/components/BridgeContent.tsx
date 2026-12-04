@@ -107,13 +107,16 @@ export interface BridgeFormSnapshot {
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
 const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
 const BUILD_BRIDGE_TXS_DEBOUNCE_MS = 500;
+// Keep `contentContainerStyle` as a plain object so Android `KeyboardAwareHOC`
+// can read `contentContainerStyle.paddingBottom` directly instead of resetting it to 0.
+const SCROLL_CONTENT_TOP_PADDING = 16;
+const SCROLL_CONTENT_BOTTOM_GAP = 24;
 const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   screen: {
     backgroundColor: colors2024['neutral-bg-1'],
   },
   container: {
     flex: 1,
-    paddingTop: 16,
   },
   noRecoomedTokenText: {
     fontSize: 14,
@@ -1460,9 +1463,15 @@ export const BridgeContent = ({
           />
         ) : null}
         <KeyboardAwareScrollView
-          style={styles.container}
+          style={[
+            styles.container,
+            {
+              marginBottom: footerReserveHeight,
+            },
+          ]}
           contentContainerStyle={{
-            paddingBottom: footerReserveHeight,
+            paddingTop: SCROLL_CONTENT_TOP_PADDING,
+            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP,
           }}
           enableOnAndroid
           scrollEnabled={!dragging}
