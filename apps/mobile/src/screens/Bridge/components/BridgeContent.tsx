@@ -28,7 +28,13 @@ import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import BridgeToken from './BridgeToken';
+import { useRoute } from '@react-navigation/native';
+import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
+import {
+  KeyboardAccessoryOverlay,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
+import BridgeToken, { BRIDGE_AMOUNT_ACCESSORY_ID } from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
@@ -1447,6 +1453,7 @@ export const BridgeContent = ({
     footerBottomOffset +
     (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
   const footerReserveHeight = footerHeight || footerReserveFallback;
+  const accessoryInset = useKeyboardAccessoryInset();
 
   return (
     <SignatureInstanceProvider instance={instance}>
@@ -1471,7 +1478,7 @@ export const BridgeContent = ({
           ]}
           contentContainerStyle={{
             paddingTop: SCROLL_CONTENT_TOP_PADDING,
-            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP,
+            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP + accessoryInset,
           }}
           enableOnAndroid
           scrollEnabled={!dragging}
@@ -1583,6 +1590,7 @@ export const BridgeContent = ({
             )}
           </BridgePendingTxItem>
         </KeyboardAwareScrollView>
+        <KeyboardAccessoryOverlay />
 
         <View
           style={[
