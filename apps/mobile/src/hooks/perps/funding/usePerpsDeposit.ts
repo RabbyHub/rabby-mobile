@@ -1,3 +1,5 @@
+import { createTxNonceSequencer } from '@/utils/txNonceSequencer';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { sendRequest } from '@/core/apis/sendRequest';
 import type { Account } from '@/core/startupServices/preference';
@@ -41,12 +43,17 @@ export const usePerpsDeposit = ({
   const [partialBatch, setPartialBatch] = useState<{
     batch: Tx[];
     offset: number;
+    nextProviderTx?: Tx;
   }>();
   const offset = partialBatch?.batch === txs ? partialBatch.offset : 0;
-  const remaining = useMemo(
-    () => (offset ? txs.slice(offset) : txs),
-    [txs, offset],
-  );
+  const nextProviderTx =
+    partialBatch?.batch === txs ? partialBatch.nextProviderTx : undefined;
+  const remaining = useMemo(() => {
+    if (!offset) return txs;
+    const pending = txs.slice(offset);
+    if (nextProviderTx) pending[0] = nextProviderTx;
+    return pending;
+  }, [txs, offset, nextProviderTx]);
   const signer = useDepositSigner({
     account: currentPerpsAccount,
     txs: remaining,
@@ -137,22 +144,34 @@ export const usePerpsDeposit = ({
         signer.supported ? signer.instance : undefined,
       );
       let hash: string | undefined;
+      let pendingProviderTx: Tx | undefined;
       try {
         if (signer.supported) {
           hash = last(await signer.submit());
         } else {
+          const sequencer =
+            remaining.length > 1
+              ? createTxNonceSequencer({
+                  account: currentPerpsAccount,
+                  chainId: remaining[0].chainId,
+                  scope: PRE_EXEC_SCOPE.Perps,
+                })
+              : undefined;
           for (const [index, tx] of remaining.entries()) {
+            pendingProviderTx = sequencer ? await sequencer.assign(tx) : tx;
             if (!isCurrentBatch(txs, currentPerpsAccount)) return;
             const sent = await sendRequest<string>({
               data: {
                 method: 'eth_sendTransaction',
-                params: [tx],
+                params: [pendingProviderTx],
                 $ctx: { ga: PERPS_DEPOSIT_GA },
               },
               session: INTERNAL_REQUEST_SESSION,
               account: currentPerpsAccount,
             });
             progress.record(index, sent);
+            pendingProviderTx = undefined;
+            await sequencer?.commit(sent);
           }
           hash = progress.depositHash;
         }
@@ -170,6 +189,7 @@ export const usePerpsDeposit = ({
             setPartialBatch({
               batch: txs,
               offset: offset + progress.sentCount,
+              nextProviderTx: pendingProviderTx,
             });
           }
           throw error;

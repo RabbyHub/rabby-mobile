@@ -964,7 +964,19 @@
         "convertDust": "Küçük Bakiyeleri Dönüştür"
       },
       "swipeUp": {
-        "desc": "Web sitelerini keşfetmek ve aramak için yukarı kaydırın"
+        "more": "Daha fazla özelliği keşfetmek için yukarı kaydırın",
+        "editMore": "Daha fazla özelliği düzenlemek için yukarı kaydırın",
+        "viewMore": "Daha fazla özelliği görmek için yukarı kaydırın"
+      },
+      "moreFeatures": {
+        "title": "Daha Fazla Özellik",
+        "empty": "Başka özellik yok"
+      },
+      "featureEdit": {
+        "removeHint": "{{card}} dokunarak bir özelliği ana sayfadan kaldırın",
+        "addHint": "{{card}} dokunarak bir özelliği ana sayfaya ekleyin",
+        "card": "Karta",
+        "homeEmpty": "Ana sayfada henüz özellik yok"
       },
       "DappDrawer": {
         "search": "Arama",
@@ -3443,10 +3455,6 @@
         "desc": "Şimdi durdurursanız, kalan takaslar tamamlanmayacaktır. Lütfen tamamlanan takasların geri alınamayacağını unutmayın.",
         "continue": "Devam et",
         "stop": "Takası durdur"
-      },
-      "homeBanner": {
-        "title": "Küçük Bakiyeleri Dönüştür",
-        "description": "Küçük bakiyeleri yerel token'a dönüştürür"
       },
       "colValueAmount": "Değer/Miktar",
       "colToken": "Token",

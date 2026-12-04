@@ -18,6 +18,16 @@ let mockAccount: Account | null;
 let mockSupported: boolean;
 
 jest.mock('@/constant', () => ({ INTERNAL_REQUEST_SESSION: {} }));
+jest.mock('@/core/apis/recommendNonce', () => ({
+  getRecommendNonce: async () => 7,
+}));
+jest.mock('@/core/serviceApi/transactionHistory', () => ({
+  transactionHistoryServiceApi: {
+    getTransactionGroups: async () => [
+      { nonce: 9, txs: [{ hash: '0xapprove' }] },
+    ],
+  },
+}));
 jest.mock('@/core/request', () => ({ openapi: {} }));
 jest.mock('@/core/apis/sendRequest', () => ({
   sendRequest: (...args: unknown[]) => mockSendRequest(...args),
@@ -90,7 +100,10 @@ it('uses a provider approval per transaction for an unsupported account', async 
   expect(mockSubmit).not.toHaveBeenCalled();
   expect(
     mockSendRequest.mock.calls.map(([request]) => request.data.params[0]),
-  ).toEqual(batch);
+  ).toEqual([
+    { ...batch[0], nonce: '0x7' },
+    { ...batch[1], nonce: '0xa' },
+  ]);
   expect(mockPersist).toHaveBeenCalledTimes(1);
 });
 
@@ -131,7 +144,11 @@ it('only resubmits the remaining deposit when the next provider approval is canc
   await expect(result.current.handleDeposit('5')).resolves.toBe('0xdeposit');
   expect(
     mockSendRequest.mock.calls.map(([request]) => request.data.params[0]),
-  ).toEqual([batch[0], batch[1], batch[1]]);
+  ).toEqual([
+    { ...batch[0], nonce: '0x7' },
+    { ...batch[1], nonce: '0xa' },
+    { ...batch[1], nonce: '0xa' },
+  ]);
   expect(mockPersist).toHaveBeenCalledTimes(1);
 });
 

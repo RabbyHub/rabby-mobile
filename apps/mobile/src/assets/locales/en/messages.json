@@ -981,7 +981,19 @@
         "convertDust": "Convert Dust"
       },
       "swipeUp": {
-        "desc": "Swipe up to explore & search websites"
+        "more": "Swipe up to explore More",
+        "editMore": "Swipe up to edit More",
+        "viewMore": "Swipe up to view more features"
+      },
+      "moreFeatures": {
+        "title": "More Features",
+        "empty": "No More Features"
+      },
+      "featureEdit": {
+        "removeHint": "Tap {{card}} to remove a feature from Home",
+        "addHint": "Tap {{card}} to add a feature to Home",
+        "card": "Card",
+        "homeEmpty": "No features on Home yet"
       },
       "DappDrawer": {
         "emptyAndroid": "No DApp added to favorites",
@@ -3436,10 +3448,6 @@
         "desc": "If you stop now, any remaining swaps will not be completed. Please note completed swaps cannot be reversed.",
         "continue": "Continue",
         "stop": "Stop swap"
-      },
-      "homeBanner": {
-        "title": "Convert Dust",
-        "description": "Supports converting small balances into the native token"
       },
       "unsupportedAccountType": "Not support this account type.",
       "unsupportedAccount": "Currently only private key and seed phrase addresses are supported.",
