@@ -1,5 +1,9 @@
 import type { Account } from '@/core/startupServices/preference';
 import {
+  HYPE_EVM_BRIDGE_ADDRESS_MAP,
+  HYPE_SEND_ASSET_TOKEN_MAP,
+} from '@/constant/perps';
+import {
   UserAbstractionResp,
   type ClearinghouseState,
   type UserNonFundingLedgerUpdates,
@@ -341,5 +345,162 @@ describe('simple account history ledger deliveries', () => {
     expect(
       perpsStore.getState().userAccountHistory.map(row => row.settlementNonce),
     ).toEqual([nonce + 1]);
+  });
+
+  it('accepts equivalent decimal amounts, hash case and nonce units across transports', async () => {
+    mockGetLedger.mockResolvedValue([withdrawal]);
+    await fetchUserNonFundingLedgerUpdates();
+    push([
+      {
+        ...withdrawal,
+        hash: withdrawal.hash.toUpperCase(),
+        delta: { ...withdrawal.delta, nonce, usdc: '4.00', fee: '1' },
+      },
+    ]);
+    expect(perpsStore.getState().userAccountHistory).toEqual([
+      expect.objectContaining({
+        operationId: 'withdrawal-1',
+        status: 'success',
+      }),
+    ]);
+  });
+
+  it.each([
+    ['another hash', { ...withdrawal, hash: '0x' + 'a'.repeat(64) }],
+    [
+      'conflicting amount',
+      {
+        ...withdrawal,
+        delta: { ...withdrawal.delta, usdc: '4.000000000000000001' },
+      },
+    ],
+    [
+      'conflicting fee',
+      { ...withdrawal, delta: { ...withdrawal.delta, fee: '2' } },
+    ],
+    [
+      'conflicting asset',
+      { ...withdrawal, delta: { ...withdrawal.delta, token: 'USDT' } },
+    ],
+  ] as const)('retains both withdrawals with %s', (_name, other) => {
+    push([withdrawal, other]);
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(2);
+  });
+
+  it.each([
+    { ...withdrawal, hash: '' },
+    { ...withdrawal, hash: '0x1234' },
+    { ...withdrawal, hash: '0x' + '0'.repeat(64) },
+    { ...withdrawal, delta: { type: 'withdraw', usdc: '4' } },
+    { ...withdrawal, delta: { ...withdrawal.delta, nonce: 0 } },
+    {
+      ...withdrawal,
+      delta: { ...withdrawal.delta, nonce: Number.MAX_SAFE_INTEGER + 1 },
+    },
+  ])(
+    'leaves a replay visible when its hash or nonce is unusable (case %#)',
+    fact => {
+      push([fact, fact]);
+      expect(perpsStore.getState().userAccountHistory).toHaveLength(2);
+    },
+  );
+
+  const bridge = {
+    type: 'send',
+    user: ACCOUNT_A.address,
+    destination: HYPE_EVM_BRIDGE_ADDRESS_MAP.USDE,
+    token: 'USDE',
+    amount: '4.0',
+    usdcValue: '4.0',
+    sourceDex: '',
+    destinationDex: 'spot',
+    nonce,
+  };
+  it('deduplicates the matching outgoing bridge transfer, but keeps other ledger facts', () => {
+    const send = { ...withdrawal, delta: bridge };
+    const repeated = {
+      ...send,
+      delta: {
+        ...bridge,
+        destination: bridge.destination.toUpperCase(),
+        amount: '4.00',
+      },
+    };
+    const otherRoute = { ...send, delta: { ...bridge, sourceDex: 'spot' } };
+    push([send, repeated, otherRoute, withdrawal]);
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(3);
+    expect(
+      perpsStore.getState().userAccountHistory.map(row => row.type),
+    ).toEqual(['withdraw', 'withdraw', 'withdraw']);
+  });
+
+  it('recognizes the ledger symbol and the full bridge token ID on a replay', () => {
+    const usdt = {
+      ...bridge,
+      destination: HYPE_EVM_BRIDGE_ADDRESS_MAP.USDT,
+      token: 'USDT0',
+    };
+    push([{ ...withdrawal, delta: usdt }]);
+    push([
+      {
+        ...withdrawal,
+        delta: { ...usdt, token: HYPE_SEND_ASSET_TOKEN_MAP.USDT },
+      },
+    ]);
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(1);
+  });
+
+  it.each([
+    { ...bridge, user: ACCOUNT_B.address },
+    { ...bridge, source: ACCOUNT_A.address, user: ACCOUNT_B.address },
+    { ...bridge, token: undefined },
+    { ...bridge, amount: 'invalid' },
+    { ...bridge, token: 'USDC' },
+    { ...bridge, destination: ACCOUNT_B.address },
+    { ...bridge, user: undefined },
+    { type: 'deposit', usdc: '4' },
+    {
+      type: 'internalTransfer',
+      usdc: '4',
+      user: ACCOUNT_B.address,
+      destination: ACCOUNT_A.address,
+    },
+    { type: 'accountClassTransfer', usdc: '4', toPerp: false },
+  ])(
+    'preserves existing handling outside confirmed withdrawal routes (case %#)',
+    delta => {
+      const other = { ...withdrawal, delta };
+      push([other, other]);
+      expect(perpsStore.getState().userAccountHistory).toHaveLength(2);
+    },
+  );
+
+  it('preserves opposite-direction spot/Perps transfers', () => {
+    const transfer = { ...bridge, destination: ACCOUNT_A.address };
+    push([
+      { ...withdrawal, delta: transfer },
+      {
+        ...withdrawal,
+        delta: { ...transfer, sourceDex: 'spot', destinationDex: '' },
+      },
+    ]);
+    expect(
+      perpsStore.getState().userAccountHistory.map(row => row.destinationDex),
+    ).toEqual(['spot', '']);
+  });
+
+  it('drops late HTTP and WS withdrawals after an account switch', async () => {
+    let resolve!: (items: UserNonFundingLedgerUpdates[]) => void;
+    mockGetLedger.mockReturnValueOnce(
+      new Promise(done => {
+        resolve = done;
+      }),
+    );
+    const oldRequest = fetchUserNonFundingLedgerUpdates();
+    switchPerpsAccountBeforeNavigate(ACCOUNT_B);
+    resolve([withdrawal]);
+    await expect(oldRequest).resolves.toBe(false);
+    push([withdrawal]);
+    expect(perpsStore.getState().userAccountHistory).toEqual([]);
   });
 });

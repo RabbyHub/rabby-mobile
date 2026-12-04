@@ -1,20 +1,3 @@
-import type { UserNonFundingLedgerUpdates } from '@rabby-wallet/hyperliquid-sdk';
-
-export const getPerpsFundingLedgerKey = (fact: UserNonFundingLedgerUpdates) => {
-  const { delta } = fact;
-  return [
-    fact.time,
-    fact.hash.toLowerCase(),
-    delta.type,
-    (delta.source ?? delta.user)?.toLowerCase() ?? '',
-    delta.destination?.toLowerCase() ?? '',
-    delta.token ?? 'USDC',
-    delta.amount ?? delta.usdc ?? delta.usdcValue ?? '',
-    delta.nonce == null ? '' : String(delta.nonce),
-    delta.toPerp == null ? '' : String(delta.toPerp),
-  ].join(':');
-};
-
 export type PerpsFundingDirection = 'deposit' | 'withdraw';
 
 export type PerpsFundingSettlementIdentity = {

@@ -32,8 +32,8 @@ export type PerpsFundingConfirmation = Readonly<{
 }>;
 
 export interface AccountHistoryItem {
-  /** Identity of the raw ledger fact, before local funding metadata is applied. */
-  ledgerKey?: string;
+  /** Simple history only. Set for strongly identified withdrawal settlements. */
+  withdrawalKey?: string;
   time: number;
   hash: string;
   accountAddress?: string;

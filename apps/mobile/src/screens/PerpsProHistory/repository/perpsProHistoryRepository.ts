@@ -8,7 +8,6 @@ import type {
 } from '@rabby-wallet/hyperliquid-sdk';
 
 import { apisPerps } from '@/core/apis/perps';
-import { getPerpsFundingLedgerKey } from '@/hooks/perps/funding/fundingHistoryIdentity';
 import { getFillKey } from '@/hooks/perps/userFills';
 
 import {
@@ -21,7 +20,10 @@ import {
   PERPS_PRO_HISTORY_TRADE_PAGE_HINT,
 } from '../constants';
 import { getPerpsProFundingHistoryKey } from '../model/fundingHistory';
-import { summarizePerpsProTransactionHistoryFacts } from '../model/transactionHistory';
+import {
+  getPerpsProTransactionHistoryKey,
+  summarizePerpsProTransactionHistoryFacts,
+} from '../model/transactionHistory';
 import type {
   PerpsProFundingFact,
   PerpsProHistoryOrderFact,
@@ -309,7 +311,7 @@ export const createPerpsProHistoryRepository = (
             startTime,
             endTime,
           )) as PerpsProLedgerFact[],
-      getKey: getPerpsFundingLedgerKey,
+      getKey: getPerpsProTransactionHistoryKey,
       getTime: item => item.time,
       limit,
       pageSizeHint: PERPS_PRO_HISTORY_LEDGER_PAGE_HINT,

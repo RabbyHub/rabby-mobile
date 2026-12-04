@@ -83,19 +83,6 @@ describe('funding history reconciliation', () => {
     });
   });
 
-  it('keeps a second operation pending when the replayed credit already belongs to the first', () => {
-    const pending = providerPending({ operationId: 'operation-2' });
-    const settled = providerSuccess({ operationId: 'operation-1' });
-    const result = reconcilePerpsFundingHistory({
-      localHistory: [pending],
-      observation: 'incremental',
-      remoteHistory: [settled],
-    });
-    expect(result.confirmations).toEqual([]);
-    expect(result.local).toEqual([pending]);
-    expect(result.history).toEqual([settled]);
-  });
-
   it('persists and enriches one provider pending with one newer success', () => {
     const result = reconcilePerpsFundingHistory({
       localHistory: [providerPending()],

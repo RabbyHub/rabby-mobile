@@ -222,7 +222,6 @@ export const matchPerpsFundingHistory = ({
     const eligibleRemote = successfulRemote.filter(({ index, item }) => {
       return (
         !exactLocalIndexByRemoteIndex.has(index) &&
-        (!item.operationId || item.operationId === operationId) &&
         item.type === local.type &&
         item.time >= local.time &&
         normalizeProviderLedgerHash(item.hash) !== null
@@ -265,37 +264,6 @@ export const matchPerpsFundingHistory = ({
   };
 };
 
-export const applyPerpsFundingHistoryMetadata = (
-  remote: AccountHistoryItem,
-  local: AccountHistoryItem,
-): AccountHistoryItem => {
-  const canUseLocalAssetAmount = shouldUsePerpsFundingSourceAssetAmount({
-    local,
-    remote,
-  });
-  return {
-    ...remote,
-    accountAddress: local.accountAddress,
-    accountType: local.accountType,
-    amount: canUseLocalAssetAmount
-      ? local.amount ?? remote.amount
-      : remote.amount,
-    asset: canUseLocalAssetAmount ? local.asset ?? remote.asset : remote.asset,
-    assetAmountSource: canUseLocalAssetAmount
-      ? local.assetAmountSource ?? 'local'
-      : remote.assetAmountSource,
-    fundingRoute: local.fundingRoute,
-    operationId: local.operationId,
-    settlementAmount: canUseLocalAssetAmount
-      ? local.settlementAmount ?? remote.settlementAmount
-      : remote.settlementAmount,
-    settlementNonce: local.settlementNonce ?? remote.settlementNonce,
-    sourceChainId: local.sourceChainId,
-    sourceHash: local.sourceHash,
-    sourceTokenId: local.sourceTokenId,
-  };
-};
-
 export const reconcilePerpsFundingHistory = ({
   localHistory,
   now,
@@ -329,7 +297,33 @@ export const reconcilePerpsFundingHistory = ({
     if (!local) {
       return remote;
     }
-    return applyPerpsFundingHistoryMetadata(remote, local);
+    const canUseLocalAssetAmount = shouldUsePerpsFundingSourceAssetAmount({
+      local,
+      remote,
+    });
+    return {
+      ...remote,
+      accountAddress: local.accountAddress,
+      accountType: local.accountType,
+      amount: canUseLocalAssetAmount
+        ? local.amount ?? remote.amount
+        : remote.amount,
+      asset: canUseLocalAssetAmount
+        ? local.asset ?? remote.asset
+        : remote.asset,
+      assetAmountSource: canUseLocalAssetAmount
+        ? local.assetAmountSource ?? 'local'
+        : remote.assetAmountSource,
+      fundingRoute: local.fundingRoute,
+      operationId: local.operationId,
+      settlementAmount: canUseLocalAssetAmount
+        ? local.settlementAmount ?? remote.settlementAmount
+        : remote.settlementAmount,
+      settlementNonce: local.settlementNonce ?? remote.settlementNonce,
+      sourceChainId: local.sourceChainId,
+      sourceHash: local.sourceHash,
+      sourceTokenId: local.sourceTokenId,
+    };
   });
 
   const local: AccountHistoryItem[] = [];
