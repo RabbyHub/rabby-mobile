@@ -10,6 +10,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { useWindowDimensions } from '@/core/dimensions';
@@ -81,9 +82,18 @@ export function useIsHomeEmptyAtRest() {
  * It is only measured with the Home at rest. Pulling the second floor moves
  * the whole Home, and resizes its header on the way: a measure taken then
  * would put the drawing back in the middle of the screen while everything
- * around it travels.
+ * around it travels. A pull to refresh on iOS pushes the list's content down
+ * (`pullDistance`, with the list itself at its start) and holds it there
+ * while the Home refreshes: a measure taken then lifted the drawing by the
+ * pull. The box's reported height wobbles by a fraction of a point as its
+ * content moves, so `onLayout` comes on every frame of such a pull.
  */
-export const HomeFeaturesEmpty = React.memo(function HomeFeaturesEmpty() {
+export const HomeFeaturesEmpty = React.memo(function HomeFeaturesEmpty({
+  pullDistance,
+}: {
+  /** How far a pull to refresh pushes the list's content down, iOS only. */
+  pullDistance: SharedValue<number>;
+}) {
   const { t } = useTranslation();
   const isShown = useIsHomeEmptyAtRest();
   const isEditing = useIsHomeFeatureEditing();
@@ -108,7 +118,7 @@ export const HomeFeaturesEmpty = React.memo(function HomeFeaturesEmpty() {
       : CENTER_BELOW_SCREEN_CENTER);
   const placeOnUI = useCallback(() => {
     'worklet';
-    if (translateY.value !== 0) {
+    if (translateY.value !== 0 || pullDistance.value !== 0) {
       needsPlacing.value = true;
       return;
     }
@@ -121,7 +131,7 @@ export const HomeFeaturesEmpty = React.memo(function HomeFeaturesEmpty() {
     // Where the box is with the list at its start.
     const boxTop = frame.pageY + scrollY.value;
     centerY.value = Math.max(centerOnScreen - boxTop, MIN_CENTER_Y);
-  }, [boxRef, centerOnScreen, centerY, needsPlacing, scrollY]);
+  }, [boxRef, centerOnScreen, centerY, needsPlacing, pullDistance, scrollY]);
   const place = useCallback(() => {
     if (isShown) {
       runOnUI(placeOnUI)();
@@ -132,7 +142,7 @@ export const HomeFeaturesEmpty = React.memo(function HomeFeaturesEmpty() {
   useEffect(place, [place]);
   // Back at rest: the header takes a frame or two to be laid out again.
   useAnimatedReaction(
-    () => translateY.value === 0,
+    () => translateY.value === 0 && pullDistance.value === 0,
     (atRest, wasAtRest) => {
       if (!atRest || wasAtRest !== false || !needsPlacing.value) {
         return;
@@ -143,7 +153,7 @@ export const HomeFeaturesEmpty = React.memo(function HomeFeaturesEmpty() {
         });
       });
     },
-    [placeOnUI],
+    [placeOnUI, pullDistance],
   );
 
   const groupStyle = useAnimatedStyle(() => ({

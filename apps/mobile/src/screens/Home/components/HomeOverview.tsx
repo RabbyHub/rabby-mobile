@@ -1696,7 +1696,7 @@ export const HomeOverview = React.memo(() => {
               <HomeFeatureLongPressArea place="home" style={styles.featureArea}>
                 {/* Before the grid, which has no height without a card: its
                     place in this view then follows the header alone. */}
-                <HomeFeaturesEmpty />
+                <HomeFeaturesEmpty pullDistance={pullDistance} />
                 <View style={styles.grid}>
                   <HomeFeatureGrid place="home" />
                   <HomeSwipeUpHint />
