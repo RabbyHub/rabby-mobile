@@ -1,8 +1,13 @@
 export * from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 
+import BigNumber from 'bignumber.js';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { formatSpeicalAmount as normalizeSpeicalAmount } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
+import {
+  formatNumber,
+  formatSpeicalAmount as normalizeSpeicalAmount,
+  formatUsdValue,
+} from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import { coerceNumber } from './coerce';
 
 export const truncateAmountToDecimals = (
@@ -67,3 +72,15 @@ export function calcAspectRatio(
 export function isMeaningfulNumber(input: any): input is number {
   return typeof input === 'number' && !Number.isNaN(input);
 }
+
+export const formatAssetUsdValue = (
+  value: string | number,
+  decimal?: number,
+  formatMillion?: boolean,
+) => {
+  const bnValue = new BigNumber(value);
+  if (bnValue.isFinite() && bnValue.abs().lt(0.01)) {
+    return `$${formatNumber(0, decimal, {}, formatMillion)}`;
+  }
+  return formatUsdValue(value, decimal, formatMillion);
+};

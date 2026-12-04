@@ -38,6 +38,9 @@ export const SeedPhraseGroup: React.FC<Props> = ({
   }, new BigNumber(0));
 
   const totalValue = useMemo(() => {
+    if (allAddrBalance.isFinite() && allAddrBalance.abs().lt(0.01)) {
+      return '$0.00';
+    }
     return `$${splitNumberByStep(
       allAddrBalance.isGreaterThan(10)
         ? allAddrBalance.decimalPlaces(0, BigNumber.ROUND_FLOOR).toString()

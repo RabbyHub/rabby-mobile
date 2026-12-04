@@ -76,6 +76,9 @@ export const AddressItem = (props: AddressItemProps) => {
 
   const usdValue = useMemo(() => {
     const b = new BigNumber(account.balance || 0);
+    if (b.isFinite() && b.abs().lt(0.01)) {
+      return '$0.00';
+    }
     return `$${splitNumberByStep(
       b.isGreaterThan(10)
         ? b.decimalPlaces(0, BigNumber.ROUND_FLOOR).toString()
