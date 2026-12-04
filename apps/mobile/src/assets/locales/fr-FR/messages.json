@@ -815,6 +815,10 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Définir le mot de passe",
+        "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
+      },
       "services": {
         "receive": "Recevoir",
         "swap": "Échanger",
