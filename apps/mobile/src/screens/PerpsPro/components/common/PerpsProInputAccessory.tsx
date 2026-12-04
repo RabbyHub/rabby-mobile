@@ -1,10 +1,12 @@
 import { KeyboardAccessoryBar } from '@/components/KeyboardAccessory';
-import { isFabricInputAccessorySupported } from '@/components/KeyboardAccessory/iosInputAccessorySupport';
 import React, { useCallback, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { PerpsProKeyboardMinimum } from './PerpsProKeyboardMinimum';
 import { dismissPerpsProKeyboard } from './dismissPerpsProKeyboard';
-import { getPerpsProKeyboardAccessoryID } from './perpsProKeyboardAccessoryBinding';
+import {
+  getPerpsProKeyboardAccessoryID,
+  isFabricInputAccessorySupported,
+} from './perpsProKeyboardAccessoryBinding';
 import { perpsProKeyboardSession } from './perpsProKeyboardSession';
 
 const FabricInputAccessory = ({ nativeID }: { nativeID: string }) => {

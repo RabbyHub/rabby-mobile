@@ -21,7 +21,20 @@ import Svg, {
 } from 'react-native-svg';
 
 import { KEYBOARD_ACCESSORY_BAR_HEIGHT } from './constants';
-import type { KeyboardAccessoryBarProps } from './types';
+
+/**
+ * `nativeID` is iOS only: it must equal the addressed
+ * `TextInput.inputAccessoryViewID` and be unique per input.
+ */
+type KeyboardAccessoryBarProps = {
+  nativeID?: string;
+  /** Scene-specific content on the left; the Done button stays on the right. */
+  leftSlot?: React.ReactNode;
+  /** Called after the keyboard is dismissed. */
+  onDone?: () => void;
+  width: number;
+  testIDPrefix?: string;
+};
 
 const consumeTouch = () => true;
 // Approved Figma 83992:157364 colors, scoped to this accessory.
@@ -119,17 +132,10 @@ const AndroidAccessoryShadow = React.memo(
 );
 
 /**
- * The bar displayed directly above the keyboard.
+ * Bar above the keyboard: `leftSlot` on the left, Done on the right.
  *
- * `leftSlot` is a free slot for scene-specific content; the Done button is fixed
- * on the right.
- *
- * iOS owns positioning: the bar is hosted by `InputAccessoryView`, and Fabric
- * matches that host to its text input by a unique `nativeID` — the ID must stay
- * stable for the input's lifetime and must not be shared between inputs.
- *
- * Android has no such host: the bar is returned bare and the caller has to place
- * it above the keyboard itself (absolute overlay driven by keyboard metrics).
+ * iOS wraps it in `InputAccessoryView` (unique `nativeID` per input); Android
+ * returns it bare and the caller positions it.
  */
 export const KeyboardAccessoryBar = ({
   nativeID,

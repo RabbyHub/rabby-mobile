@@ -1,5 +1,5 @@
 import { KeyboardAccessoryBar } from '@/components/KeyboardAccessory';
-import { isFabricInputAccessorySupported } from '@/components/KeyboardAccessory/iosInputAccessorySupport';
+import { isFabricInputAccessorySupported } from './perpsProKeyboardAccessoryBinding';
 import { PerpsProKeyboardMinimum } from './PerpsProKeyboardMinimum';
 import { dismissPerpsProKeyboard } from './dismissPerpsProKeyboard';
 import { useBottomSheetModalInternal } from '@gorhom/bottom-sheet';
