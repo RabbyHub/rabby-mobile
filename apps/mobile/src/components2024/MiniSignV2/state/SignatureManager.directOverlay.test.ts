@@ -156,7 +156,7 @@ describe('SignatureManager Perps deposit gas payment', () => {
     gasAccount,
   } as unknown as SignerCtx;
 
-  it('settles the pending hardware deposit and dismisses signing on device rejection', async () => {
+  async function startHardwareDeposit() {
     const manager = new SignatureManager();
     const hardwareDeposit = {
       ...deposit,
@@ -170,17 +170,45 @@ describe('SignatureManager Perps deposit gas payment', () => {
     };
     prepare.mockResolvedValue(eligibleCtx);
     (signatureService.openUI as jest.Mock).mockResolvedValue(eligibleCtx);
-    send.mockResolvedValue({
-      error: { description: 'User rejected on device' },
-    });
     await manager.prefetch(hardwareDeposit);
     const result = manager.startUI(hardwareDeposit);
-    const rejected = expect(result).rejects.toBe('User rejected on device');
     await Promise.resolve();
     await Promise.resolve();
     expect(manager.getState().status).toBe('ui-open');
+    return { manager, result };
+  }
+
+  it('continues the same hardware deposit when Retry succeeds', async () => {
+    const { manager, result } = await startHardwareDeposit();
+    send
+      .mockResolvedValueOnce({
+        error: { status: 'REJECTED', description: 'Rejected on device' },
+      })
+      .mockResolvedValueOnce([{ txHash: '0xdeposit' }]);
     await manager.send();
-    await rejected;
+    expect(manager.getState()).toMatchObject({
+      status: 'error',
+      error: { description: 'Rejected on device' },
+      ctx: { signInfo: { status: 'signing' } },
+    });
+    await manager.retry();
+    expect(send.mock.lastCall?.[0].retry).toBe(true);
+    await expect(result).resolves.toEqual(['0xdeposit']);
+    expect(manager.getState().status).toBe('idle');
+  });
+
+  it('keeps a repeated failure available until the user chooses Cancel', async () => {
+    const { manager, result } = await startHardwareDeposit();
+    send.mockRejectedValue(new Error('Device refused'));
+    await manager.send();
+    await manager.retry();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(manager.getState()).toMatchObject({
+      status: 'error',
+      error: { description: 'Device refused' },
+    });
+    manager.close();
+    await expect(result).rejects.toBe(MINI_SIGN_ERROR.USER_CANCELLED);
     expect(manager.getState().status).toBe('idle');
   });
 
