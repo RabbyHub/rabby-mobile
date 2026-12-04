@@ -78,6 +78,15 @@ import {
 import { useExternalSwapBridgeDapps } from '@/components/ExternalSwapBridgeDappPopup/hook';
 import { Tip } from '@/components';
 import { useMiniSigner } from '@/hooks/useSigner';
+import { useBizMockAction } from '@/devtools/bizMock/useBizMockAction';
+import {
+  clearBizMockTokenBalances,
+  setBizMockTokenBalance,
+} from '@/devtools/bizMock/tokenBalanceOverrides';
+import {
+  clearBizMockScreenSnapshot,
+  setBizMockScreenSnapshot,
+} from '@/devtools/bizMock/screenSnapshots';
 import { isAccountSupportMiniApproval } from '@/utils/account';
 import { ApprovePendingTxItem } from '../Swap/components/PendingTxItem';
 import { toast } from '@/components2024/Toast';
@@ -1053,161 +1062,165 @@ const Swap = ({
     (payload: SwapFundedBroadcastSuccessPayload) => void
   >(() => undefined);
 
-  const handleSwap = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
-    if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
-      const snapshot = formValuesRef.current.getSnapshot();
+  const handleSwap = useMemoizedFn(
+    async (p?: { ignoreGasFee?: boolean; forceConfirmation?: boolean }) => {
+      if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
+        const snapshot = formValuesRef.current.getSnapshot();
 
-      if (!snapshot) {
-        toast.info(t('page.bridge.formChangedAmount'));
-        return;
-      }
-
-      // Check if amount changed during authentication
-      const comparison = formValuesRef.current.compare({
-        amount: payAmount || '',
-      });
-
-      // If amount changed during authentication, close modal and alert user
-      if (comparison.isChanged) {
-        formValuesRef.current.clear();
-        closeMiniSigner();
-        Alert.alert(
-          t('page.bridge.formChangedTitle') || 'Form Changed',
-          t('page.bridge.formChangedAmount'),
-          [{ text: t('global.ok') || 'OK' }],
-        );
-        refresh(e => e + 1);
-        builtSwapTxsKeyRef.current = '';
-        prefetchedSwapTxsKeyRef.current = '';
-        runBuildSwapTxsRef.current = undefined;
-        runBuildSwapTxsKeyRef.current = '';
-        mutateTxs([]);
-        return;
-      }
-    }
-
-    // Clear snapshot after validation
-    formValuesRef.current.clear();
-
-    if (isSubmitting) {
-      return;
-    }
-    if (receiveToken) {
-      setRecentSwapToToken(receiveToken);
-    }
-    if (canShowDirectSubmit) {
-      try {
-        setIsSubmitting(true);
-        setReloadTxRefreshPaused(true);
-
-        if (buildSwapTxsTimerRef.current) {
-          clearTimeout(buildSwapTxsTimerRef.current);
-          buildSwapTxsTimerRef.current = null;
+        if (!snapshot) {
+          toast.info(t('page.bridge.formChangedAmount'));
+          return;
         }
 
-        const currentBuildKey = activeProviderBuildKeyRef.current;
-        const canReuseCurrentTxs =
-          !!currentBuildKey &&
-          builtSwapTxsKeyRef.current === currentBuildKey &&
-          !!currentTxs?.length;
-        let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
-
-        if (!txsForSigning?.length && currentBuildKey) {
-          const reusableBuildPromise =
-            runBuildSwapTxsKeyRef.current === currentBuildKey
-              ? runBuildSwapTxsRef.current
-              : undefined;
-          const buildPromise =
-            reusableBuildPromise || runBuildSwapTxsForKey(currentBuildKey);
-          const rebuiltTxs = await buildPromise;
-          if (rebuiltTxs?.length) {
-            txsForSigning = rebuiltTxs;
-          }
-        }
-
-        if (!txsForSigning?.length) {
-          toast.info('please retry');
-          throw new Error('no txs');
-        }
-
-        let txHash = '';
-
-        clearExpiredTimer();
-        setMiniSignLoading(true);
-
-        const res = await openDirect({
-          txs: txsForSigning,
-          ga: miniSignGa,
-          checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
-          ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
+        // Check if amount changed during authentication
+        const comparison = formValuesRef.current.compare({
+          amount: payAmount || '',
         });
-        txHash = last(res) || '';
 
-        await miniSignNextStep(txHash);
-
-        if (!isApprove) {
-          builtSwapTxsKeyRef.current = '';
-          prefetchedSwapTxsKeyRef.current = '';
-          mutateTxs([]);
-          const createdAt = Date.now();
-          await transactionHistoryServiceApi.addSwapTxHistory({
-            hash: txHash,
-            chainId: findChainByEnum(chain)?.id || 0,
-            address: currentAccount?.address!,
-            fromToken: payToken!,
-            toToken: receiveToken!,
-            slippage: new BigNumber(slippage).div(100).toNumber(),
-            fromAmount: Number(payAmount),
-            toAmount: new BigNumber(activeProvider?.quote?.toTokenAmount!)
-              .div(
-                10 **
-                  (activeProvider?.quote?.toTokenDecimals ||
-                    receiveToken!.decimals),
-              )
-              .toNumber(),
-            dexId: activeProvider?.name || 'WrapToken',
-            createdAt,
-            status: 'pending',
-          });
-          reportBroadcastSuccessRef.current({
-            txHash,
-            chainServerId,
-            payToken,
-            receiveToken,
-            payAmount,
-            provider: activeProvider?.name,
-          });
-          handleAmountChange('');
-          setTimeout(() => {
-            pendingTransactionsRef.current?.refreshRemote();
-          }, 1000);
-          pendingTransactionsRef.current?.refreshLocal();
-        }
-      } catch (error: any) {
-        console.log('swap mini sign error', error);
-        if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
+        // If amount changed during authentication, close modal and alert user
+        if (comparison.isChanged) {
+          formValuesRef.current.clear();
+          closeMiniSigner();
+          Alert.alert(
+            t('page.bridge.formChangedTitle') || 'Form Changed',
+            t('page.bridge.formChangedAmount'),
+            [{ text: t('global.ok') || 'OK' }],
+          );
           refresh(e => e + 1);
           builtSwapTxsKeyRef.current = '';
           prefetchedSwapTxsKeyRef.current = '';
+          runBuildSwapTxsRef.current = undefined;
+          runBuildSwapTxsKeyRef.current = '';
           mutateTxs([]);
-        } else if (
-          [
-            MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
-            MINI_SIGN_ERROR.CANT_PROCESS,
-          ].includes(error)
-        ) {
-        } else {
-          await gotoSwap();
+          return;
         }
-      } finally {
-        setReloadTxRefreshPaused(false);
-        setIsSubmitting(false);
-        setMiniSignLoading(false);
       }
-    } else {
-      gotoSwap();
-    }
-  });
+
+      // Clear snapshot after validation
+      formValuesRef.current.clear();
+
+      if (isSubmitting) {
+        return;
+      }
+      if (receiveToken) {
+        setRecentSwapToToken(receiveToken);
+      }
+      // Biz-mock/regression harnesses must stop at the normal confirmation
+      // surface. Never let an automated submit enter the direct-sign path.
+      if (canShowDirectSubmit && !p?.forceConfirmation) {
+        try {
+          setIsSubmitting(true);
+          setReloadTxRefreshPaused(true);
+
+          if (buildSwapTxsTimerRef.current) {
+            clearTimeout(buildSwapTxsTimerRef.current);
+            buildSwapTxsTimerRef.current = null;
+          }
+
+          const currentBuildKey = activeProviderBuildKeyRef.current;
+          const canReuseCurrentTxs =
+            !!currentBuildKey &&
+            builtSwapTxsKeyRef.current === currentBuildKey &&
+            !!currentTxs?.length;
+          let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
+
+          if (!txsForSigning?.length && currentBuildKey) {
+            const reusableBuildPromise =
+              runBuildSwapTxsKeyRef.current === currentBuildKey
+                ? runBuildSwapTxsRef.current
+                : undefined;
+            const buildPromise =
+              reusableBuildPromise || runBuildSwapTxsForKey(currentBuildKey);
+            const rebuiltTxs = await buildPromise;
+            if (rebuiltTxs?.length) {
+              txsForSigning = rebuiltTxs;
+            }
+          }
+
+          if (!txsForSigning?.length) {
+            toast.info('please retry');
+            throw new Error('no txs');
+          }
+
+          let txHash = '';
+
+          clearExpiredTimer();
+          setMiniSignLoading(true);
+
+          const res = await openDirect({
+            txs: txsForSigning,
+            ga: miniSignGa,
+            checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
+            ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
+          });
+          txHash = last(res) || '';
+
+          await miniSignNextStep(txHash);
+
+          if (!isApprove) {
+            builtSwapTxsKeyRef.current = '';
+            prefetchedSwapTxsKeyRef.current = '';
+            mutateTxs([]);
+            const createdAt = Date.now();
+            await transactionHistoryServiceApi.addSwapTxHistory({
+              hash: txHash,
+              chainId: findChainByEnum(chain)?.id || 0,
+              address: currentAccount?.address!,
+              fromToken: payToken!,
+              toToken: receiveToken!,
+              slippage: new BigNumber(slippage).div(100).toNumber(),
+              fromAmount: Number(payAmount),
+              toAmount: new BigNumber(activeProvider?.quote?.toTokenAmount!)
+                .div(
+                  10 **
+                    (activeProvider?.quote?.toTokenDecimals ||
+                      receiveToken!.decimals),
+                )
+                .toNumber(),
+              dexId: activeProvider?.name || 'WrapToken',
+              createdAt,
+              status: 'pending',
+            });
+            reportBroadcastSuccessRef.current({
+              txHash,
+              chainServerId,
+              payToken,
+              receiveToken,
+              payAmount,
+              provider: activeProvider?.name,
+            });
+            handleAmountChange('');
+            setTimeout(() => {
+              pendingTransactionsRef.current?.refreshRemote();
+            }, 1000);
+            pendingTransactionsRef.current?.refreshLocal();
+          }
+        } catch (error: any) {
+          console.log('swap mini sign error', error);
+          if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
+            refresh(e => e + 1);
+            builtSwapTxsKeyRef.current = '';
+            prefetchedSwapTxsKeyRef.current = '';
+            mutateTxs([]);
+          } else if (
+            [
+              MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
+              MINI_SIGN_ERROR.CANT_PROCESS,
+            ].includes(error)
+          ) {
+          } else {
+            await gotoSwap();
+          }
+        } finally {
+          setReloadTxRefreshPaused(false);
+          setIsSubmitting(false);
+          setMiniSignLoading(false);
+        }
+      } else {
+        gotoSwap();
+      }
+    },
+  );
   const saveSwapFormSnapshot = useMemoizedFn(() => {
     formValuesRef.current.save(buildFormSnapshot());
   });
@@ -1239,6 +1252,162 @@ const Swap = ({
     saveFormSnapshot: saveSwapFormSnapshot,
   });
   reportBroadcastSuccessRef.current = reportBroadcastSuccess;
+
+  // Biz-mock: expose the real amount/submit handlers, never a test-only
+  // re-implementation. Both are no-ops outside non-production builds.
+  useBizMockAction({
+    id: 'swap.amount.set',
+    testID: 'swap-amount-input',
+    handler: (payload?: Record<string, unknown>) => {
+      const nextAmount =
+        payload && typeof payload.amount === 'string' ? payload.amount : '';
+      // Product handler (includes the auth-in-progress guard).
+      handlePayAmountChange(nextAmount);
+    },
+  });
+  useBizMockAction({
+    id: 'swap.submit',
+    testID: 'swap-submit-button',
+    handler: () => handleSwap({ forceConfirmation: true }),
+  });
+  useBizMockAction({
+    id: 'swap.openQuotesList',
+    handler: () => openQuotesList(),
+  });
+  useBizMockAction({
+    id: 'swap.mockPayBalance',
+    handler: (payload?: Record<string, unknown>) => {
+      const requested =
+        payload && typeof payload.amount === 'string' ? payload.amount : '1';
+      setBizMockTokenBalance(payToken?.id, requested, payToken?.decimals || 18);
+    },
+  });
+  useBizMockAction({
+    id: 'swap.clearMockBalance',
+    handler: () => clearBizMockTokenBalances(),
+  });
+  useBizMockAction({
+    id: 'swap.selectChain',
+    handler: (payload?: Record<string, unknown>) => {
+      const requested =
+        payload && typeof payload.chain === 'string' ? payload.chain : 'ETH';
+      switchChain(String(requested).toUpperCase() as any, {
+        changeTo: false,
+        markExplicitSelection: true,
+      });
+    },
+  });
+  const buildBizMockToken = (payload: Record<string, unknown>) => {
+    const tokenId = typeof payload.tokenId === 'string' ? payload.tokenId : '';
+    if (!tokenId) {
+      return null;
+    }
+    return {
+      id: tokenId,
+      chain:
+        (typeof payload.chain === 'string' && payload.chain) ||
+        findChainByEnum(chain)?.serverId ||
+        'eth',
+      symbol:
+        (typeof payload.symbol === 'string' && payload.symbol) ||
+        tokenId.slice(0, 8),
+      decimals: Number(payload.decimals ?? 18),
+      price: Number(payload.price ?? 0),
+      logo_url: '',
+    } as any;
+  };
+  // Product actions: the same handlers passed to the token selectors.
+  useBizMockAction({
+    id: 'swap.fromToken.select',
+    handler: (payload?: Record<string, unknown>) => {
+      const token = payload ? buildBizMockToken(payload) : null;
+      if (token) {
+        handlePayTokenChange(token);
+      }
+    },
+  });
+  useBizMockAction({
+    id: 'swap.toToken.select',
+    handler: (payload?: Record<string, unknown>) => {
+      const token = payload ? buildBizMockToken(payload) : null;
+      if (token) {
+        handleReceiveTokenChange(token);
+      }
+    },
+  });
+  // Data/context injection only: writes the swap store directly. Never use
+  // this to claim product token-selection behavior.
+  useBizMockAction({
+    id: 'swap.setContextToken',
+    handler: (payload?: Record<string, unknown>) => {
+      if (!payload) {
+        return;
+      }
+      const tokenId =
+        typeof payload.tokenId === 'string' ? payload.tokenId : '';
+      if (!tokenId) {
+        return;
+      }
+      const token = {
+        id: tokenId,
+        chain:
+          (typeof payload.chain === 'string' && payload.chain) ||
+          findChainByEnum(chain)?.serverId ||
+          'eth',
+        symbol:
+          (typeof payload.symbol === 'string' && payload.symbol) ||
+          tokenId.slice(0, 8),
+        decimals: Number(payload.decimals ?? 18),
+        price: Number(payload.price ?? 0),
+        logo_url: '',
+      } as any;
+      markExplicitSwapSelection();
+      if (payload.type === 'to') {
+        setReceiveToken(token);
+      } else {
+        setPayToken(token);
+      }
+    },
+  });
+  React.useEffect(() => {
+    setBizMockScreenSnapshot('swap', {
+      chain: chain ? findChainByEnum(chain)?.serverId || chain : null,
+      payTokenId: payToken?.id || null,
+      receiveTokenId: receiveToken?.id || null,
+      payAmount,
+      quoteLoading,
+      quoteReady: Boolean(activeProvider?.quote) && !quoteLoading,
+      provider: activeProvider?.name || null,
+      toTokenAmount: activeProvider?.quote?.toTokenAmount || null,
+      feeRate: feeRate || null,
+      inSufficient,
+      allQuotesLoaded,
+      quoteCount: (quoteList || []).length,
+      quotes: (quoteList || []).map(item => ({
+        name: item.name,
+        loading: Boolean(item.loading),
+        hasData: Boolean(item.data),
+        hasError: Boolean((item as any).error),
+      })),
+      payTokenPrice: payToken?.price ?? null,
+      receiveTokenPrice: receiveToken?.price ?? null,
+    });
+  }, [
+    activeProvider?.name,
+    activeProvider?.quote,
+    chain,
+    feeRate,
+    payAmount,
+    payToken?.id,
+    payToken?.price,
+    quoteLoading,
+    receiveToken?.id,
+    receiveToken?.price,
+    inSufficient,
+    allQuotesLoaded,
+    quoteList,
+  ]);
+  React.useEffect(() => () => clearBizMockScreenSnapshot('swap'), []);
 
   const swapPreviewInfo = isPreviewVisible ? (
     <BridgeShowMore
