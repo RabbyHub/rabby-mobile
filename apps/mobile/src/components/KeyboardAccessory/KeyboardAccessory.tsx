@@ -17,6 +17,7 @@ import {
 
 import { KeyboardAccessoryBar } from './KeyboardAccessoryBar';
 import { KEYBOARD_ACCESSORY_BAR_HEIGHT } from './constants';
+import { blurKeyboardAccessoryInputs } from './useKeyboardAccessoryInput';
 
 /** Android-only keyboard frame; iOS gets it from the keyboard itself. */
 const useAndroidKeyboardFrame = (): KeyboardMetrics | null => {
@@ -46,14 +47,22 @@ const useAndroidKeyboardFrame = (): KeyboardMetrics | null => {
 
 /** iOS host: must render right after its input, because Fabric resolves the
  * pairing once, when the host enters the window. */
-export const KeyboardAccessoryHost = ({ nativeID }: { nativeID: string }) => {
+export const KeyboardAccessoryHost = ({
+  nativeID,
+  onDone,
+}: {
+  nativeID?: string;
+  onDone?: () => void;
+}) => {
   const { width } = useWindowDimensions();
   if (Platform.OS !== 'ios' || !nativeID) {
     return null;
   }
   // `KeyboardAccessoryBar` owns the `InputAccessoryView` wrapper; nesting another
   // one here would leave it without children and hide the bar.
-  return <KeyboardAccessoryBar nativeID={nativeID} width={width} />;
+  return (
+    <KeyboardAccessoryBar nativeID={nativeID} onDone={onDone} width={width} />
+  );
 };
 
 /** Android host: render below the scroll view so it paints on top, and reserve
@@ -105,7 +114,10 @@ export const KeyboardAccessoryOverlay = () => {
           stylesOverlay.position,
           top == null ? stylesOverlay.hidden : { top },
         ]}>
-        <KeyboardAccessoryBar width={dimensions.width} />
+        <KeyboardAccessoryBar
+          onDone={blurKeyboardAccessoryInputs}
+          width={dimensions.width}
+        />
       </View>
     </View>
   );

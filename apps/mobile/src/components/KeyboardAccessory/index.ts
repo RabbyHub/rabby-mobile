@@ -4,3 +4,8 @@ export {
   KeyboardAccessoryOverlay,
   useKeyboardAccessoryInset,
 } from './KeyboardAccessory';
+export {
+  blurKeyboardAccessoryInputs,
+  useBlurKeyboardAccessoryOnRouteBlur,
+  useKeyboardAccessoryInput,
+} from './useKeyboardAccessoryInput';

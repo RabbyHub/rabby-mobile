@@ -59,6 +59,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { toastLoading } from '@/components2024/Toast';
 import {
   KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
   useKeyboardAccessoryInset,
 } from '@/components/KeyboardAccessory';
 import { SEND_AMOUNT_ACCESSORY_ID } from './components/SendAmountInput';
@@ -411,6 +412,7 @@ const SendScreenBody = React.memo(function SendScreenBody({
   );
 
   const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
   const mainContentStyle = useMemo(
     () => [
       styles.mainContent,
