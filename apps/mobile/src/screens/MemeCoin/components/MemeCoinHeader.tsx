@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import RcMemeCoinTitle from '@/assets2024/memecoin/memecoin-title.svg';
 import RcIconWarning from '@/assets2024/memecoin/warning.svg';
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
+import { HeaderScrollToTopTarget } from '@/components/HeaderScrollToTopTarget';
 import { toastWithIcon } from '@/components2024/Toast';
 import { ScreenLayouts } from '@/constant/layout';
 import { HeaderBackPressable } from '@/hooks/navigation';
@@ -40,7 +41,11 @@ export const MemeCoinHeader = ({
         <View style={styles.side}>
           <HeaderBackPressable style={styles.back} />
         </View>
-        <RcMemeCoinTitle width={115} height={24} />
+        {/* The page draws its header in JS and keeps `scrollsToTop` off
+            (QA 1487), so the middle column carries the deliberate gesture. */}
+        <HeaderScrollToTopTarget scene="memecoin.home">
+          <RcMemeCoinTitle width={115} height={24} />
+        </HeaderScrollToTopTarget>
         <View style={[styles.side, styles.right]}>
           <HeaderAccountSwitcher
             forScene="MakeTransactionAbout"
