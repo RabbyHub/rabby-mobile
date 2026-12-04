@@ -254,6 +254,82 @@ Good APIs naturally steer callers toward:
 - less repeated computation
 - less repeated rendering
 
+## Page-Level Data-Cycle Render Audit
+
+A page can look fast in a static screenshot and still re-render its whole tree on
+every background data cycle (quote refresh, price tick, allowance check, history
+poll). Use the render audit to make that visible and to prove a fix.
+
+### Target
+
+For one background data cycle (for example one 20s swap quote refresh):
+
+- **page component renders: <= 2** (start and end of the cycle);
+- quote/price leaves may render as often as their data changes;
+- a page that does not display the data must render **0** times.
+
+Attribute tooling (render counts, mount counts) is how we find the wrong
+owner. Frame timing (`App Deadline Missed`, dropped frames) remains the
+user-facing acceptance signal.
+
+### Measure without gestures
+
+Never reproduce a data cycle by hand-dragging the UI. Trigger it
+programmatically and count renders over a fixed window:
+
+1. Wrap the page with `RenderActivityAuditBoundary` (or
+   `withScreenRenderActivityAudit` for a navigator screen). The audit is
+   dev/non-production only and is a no-op elsewhere.
+2. Start a measurement window, let the data cycle run, then close it:
+
+```
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-start&label=swap.page
+# ... wait for 2-3 data cycles ...
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-end
+```
+
+`action=dump` prints the current counters, `action=reset` clears them. Logs use
+the `[render-audit]` prefix, so `adb logcat -s ReactNativeJS` or the Metro
+console both work.
+
+3. Drive the data change with an existing non-production entry point. Examples:
+   - Swap: seed the amount, then let the 20s quote poll run;
+   - Bridge: toggle the amount between two fixed values to force consecutive
+     quote cycles;
+   - other screens: the scene's own `debug-*` action or a lifecycle-E2E
+     scenario parameter.
+
+The lifecycle-E2E status already returns `renderActivityAudit`; use it when the
+cycle belongs to a regression scenario.
+
+### Migration recipe
+
+1. Move each high-frequency field out of page state into a scene-scoped store
+   (`createStore` from `zustand/vanilla`), including transient flags
+   (`loading`, `requestId`, countdown, auto-suggested values).
+2. Leave the page with layout/selection fields only. Every render-only consumer
+   (to-amount card, quote list, source/best label, action bar, countdown)
+   subscribes to the exact selector it displays.
+3. Convert quote/build side work into controllers that use
+   `store.subscribe(...)` plus refs, instead of re-running through page renders.
+4. Delete the temporary "one big snapshot" subscription from the page.
+5. Re-run the audit window and compare with the baseline; keep the change only
+   when the numbers move and the business flows still pass.
+
+Anti-patterns seen in real migrations:
+
+- one selector returning the whole store object, so every field update
+  re-renders the page;
+- returning `active ? data : EMPTY` from a selector (two renders, and long
+  lists lose their previous rows);
+- multiple independent `setState` calls spread across timer/promise callbacks,
+  producing one page render per quote batch;
+- passing quote state through every ancestor "because a leaf needs it".
+
+Reference implementation: the Swap/Bridge quote store and leaves in PR #2455
+(`perf(swap-bridge): keep the Swap/Bridge page out of the quote-refresh render
+path`).
+
 ## Recommended Decision Order
 
 When adding a hook or changing store exposure, reason in this order:
