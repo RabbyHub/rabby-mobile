@@ -39,6 +39,9 @@ jest.mock('@/components/Typography', () => ({
 jest.mock('@/components/Perf/FastTouchable', () => ({
   FastTouchable: require('react-native').Pressable,
 }));
+jest.mock('./HomeFeatureLongPressArea', () => ({
+  useHomeFeatureLongPressArea: () => null,
+}));
 jest.mock('@/assets2024/icons/home/IconWatchlistCC.svg', () => () => null);
 jest.mock('./HomeFeatureBadge', () => ({ HomeFeatureBadge: () => null }));
 jest.mock('../../hooks/useHomeFeatureNewTag', () => ({

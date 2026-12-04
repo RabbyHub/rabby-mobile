@@ -12,6 +12,7 @@ import { useHomeFeatureNewTag } from '../../hooks/useHomeFeatureNewTag';
 import { NewTag } from '../NewTag';
 import { HOME_FEATURE_LIFT_SCALE } from './constants';
 import { HomeFeatureBadge } from './HomeFeatureBadge';
+import { useHomeFeatureLongPressArea } from './HomeFeatureLongPressArea';
 import type { HomeFeatureItem } from './useHomeFeatureMenu';
 
 type HomeFeatureCardProps = {
@@ -49,6 +50,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
   const { currentLanguage } = useAppLanguage();
   const isZhLang = currentLanguage === 'zh-CN' || currentLanguage === 'zh-Hant';
   const { shouldShowNewTag, markVisited } = useHomeFeatureNewTag(item.key);
+  const longPressArea = useHomeFeatureLongPressArea();
 
   const handlePress = useCallback(() => {
     console.debug('[perf] touched menu', item.key);
@@ -62,6 +64,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
       testID={`home-feature-card-${item.key}`}
       longPressDisabled={editing}
       longPressScale={HOME_FEATURE_LIFT_SCALE}
+      longPressBlocks={longPressArea?.longPress}
       onPress={editing ? onMove : handlePress}
       onLongPress={onLongPress}
       onLongPressEnd={onLongPressEnd}>
