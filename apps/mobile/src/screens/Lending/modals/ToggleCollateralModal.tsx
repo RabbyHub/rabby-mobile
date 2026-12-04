@@ -1,3 +1,5 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
@@ -336,26 +338,32 @@ function ToggleCollateralContent({}: {}) {
           }
         } else {
           setIsShowToggleCollateralModal(false);
-          for (const tx of txs) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    ...LENDING_TX_GA,
-                    customActionTitleType:
-                      currentToggleReserve?.usageAsCollateralEnabledOnUser
-                        ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
-                        : CUSTOM_HISTORY_TITLE_TYPE.LENDING_ON_COLLATERAL,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: txs,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType:
+                        currentToggleReserve?.usageAsCollateralEnabledOnUser
+                          ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
+                          : CUSTOM_HISTORY_TITLE_TYPE.LENDING_ON_COLLATERAL,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
 
         const txId = last(results);

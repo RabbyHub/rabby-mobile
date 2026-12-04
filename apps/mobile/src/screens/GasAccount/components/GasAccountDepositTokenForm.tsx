@@ -1,3 +1,4 @@
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import {
   RcIconSwapBottomArrow,
   RcIconSwapReceiveInfo,
@@ -645,24 +646,28 @@ const GasAccountDepositTokenFormInner: React.FC<{
 
   const sendBridgeTxsDirectly = useCallback(
     async (txs: Tx[], account: DepositAccount) => {
-      let lastHash = '';
-
-      for (const tx of txs) {
-        lastHash = await sendRequest<string>({
-          data: {
-            method: 'eth_sendTransaction',
-            params: [tx],
-            $ctx: {
-              gasAccountTopUp: true,
-              ga: GAS_ACCOUNT_TOP_UP_GA,
+      // Each tx opens its own signing page before the previous one is
+      // mined, so their nonces are preset in order.
+      const hashes = await sendTxsWithPresetNonce({
+        txs,
+        account,
+        scope: PRE_EXEC_SCOPE.GasAccount,
+        send: tx =>
+          sendRequest<string>({
+            data: {
+              method: 'eth_sendTransaction',
+              params: [tx],
+              $ctx: {
+                gasAccountTopUp: true,
+                ga: GAS_ACCOUNT_TOP_UP_GA,
+              },
             },
-          },
-          session: INTERNAL_REQUEST_SESSION,
-          account,
-        });
-      }
+            session: INTERNAL_REQUEST_SESSION,
+            account,
+          }),
+      });
 
-      return lastHash;
+      return hashes[hashes.length - 1] || '';
     },
     [],
   );
@@ -814,6 +819,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
               type: 'token',
               ownerAddress: selectedOwnerAccount.address,
               chainServerId: selectedToken.chain,
+              txHash: depositTxHash,
             });
             await onDeposit?.();
           } else {
