@@ -2856,6 +2856,7 @@
       "positions": "Positions",
       "deleteAgentSuccess": "Agent supprimé avec succès",
       "regionNotSupport": "L'ouverture de positions n'est pas prise en charge dans votre région.",
+      "lowTradingVolume": "Un faible volume de trading sur 24 h peut augmenter le slippage.",
       "leverageRangeMaxError": "Le levier maximum est de {{max}}x",
       "deleteAgentModal": "Vous avez atteint le nombre maximum d'agents. Souhaitez-vous supprimer un agent existant pour en créer un nouveau ?",
       "leverageRangeMinError": "Le levier minimum est de {{min}}x.",

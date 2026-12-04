@@ -1,4 +1,3 @@
-import type { PerpsProInfoTab } from '@/core/services/perpsService';
 import React, {
   createContext,
   forwardRef,
@@ -11,16 +10,10 @@ import React, {
 import { Animated, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import Reanimated, {
   useAnimatedStyle,
-  useSharedValue,
   type SharedValue,
 } from 'react-native-reanimated';
 
-import {
-  getPerpsProInfoStickyHeaderOffset,
-  PERPS_PRO_INFO_TABS_HEIGHT,
-} from './perpsProInfoTabsSticky';
-import { PERPS_PRO_INFO_TABS } from './perpsProInfoTabOrder';
-import type { PerpsProInfoScrollBridgeController } from './usePerpsProInfoScrollBridge';
+import { PERPS_PRO_INFO_TABS_HEIGHT } from './perpsProInfoTabsSticky';
 
 /**
  * Where the tabs overlay is drawn. iOS moves it with native-driven Animated
@@ -30,17 +23,11 @@ export type PerpsProInfoStickyHeaderContextValue =
   | { platform: 'ios'; tabsTop: Animated.Animated }
   | {
       platform: 'android';
-      scrollBridge: PerpsProInfoScrollBridgeController;
       tabsTop: SharedValue<number>;
     };
 
 export const PerpsProInfoStickyHeaderContext =
   createContext<PerpsProInfoStickyHeaderContextValue | null>(null);
-
-/** Set by the pager around each page's list. */
-export const PerpsProInfoPageTabContext = createContext<PerpsProInfoTab | null>(
-  null,
-);
 
 const UNMEASURED_ROW_Y = 1_000_000;
 
@@ -77,38 +64,46 @@ const IosStickyHeader: React.FC<
   );
 };
 
-const AndroidStickyHeader: React.FC<
-  StickyHeaderProps & {
-    rowY: SharedValue<number>;
-    scrollOffset: SharedValue<number>;
+const AndroidControlsOverlay: React.FC<
+  PropsWithChildren<{
+    backgroundColor: string;
     tabsTop: SharedValue<number>;
-  }
-> = ({ children, onLayout, rowY, scrollOffset, tabsTop }) => {
-  const stickyStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY: getPerpsProInfoStickyHeaderOffset(
-          tabsTop.value,
-          rowY.value,
-          scrollOffset.value,
-        ),
-      },
-    ],
+  }>
+> = ({ backgroundColor, children, tabsTop }) => {
+  const overlayStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: tabsTop.value }],
   }));
   return (
     <Reanimated.View
       collapsable={false}
-      onLayout={onLayout}
-      style={[styles.sticky, stickyStyle]}>
+      pointerEvents="box-none"
+      testID="perps-pro-info-controls-overlay"
+      style={[styles.controlsOverlay, { backgroundColor }, overlayStyle]}>
       {children}
     </Reanimated.View>
   );
 };
 
 /**
- * `StickyHeaderComponent` for the info lists. The controls stay inside their
- * pager page, so horizontal swipes on them page natively and they travel with
- * the page, while still stopping under the tabs overlay.
+ * A sibling of the Android list, inside its pager page. Sharing the tabs'
+ * translation keeps their edges together without counter-scrolling a native
+ * list child through a separate Fabric animation commit.
+ */
+export const PerpsProInfoControlsOverlay: React.FC<
+  PropsWithChildren<{ backgroundColor: string }>
+> = ({ backgroundColor, children }) => {
+  const context = useContext(PerpsProInfoStickyHeaderContext);
+  return context?.platform === 'android' ? (
+    <AndroidControlsOverlay
+      backgroundColor={backgroundColor}
+      tabsTop={context.tabsTop}>
+      {children}
+    </AndroidControlsOverlay>
+  ) : null;
+};
+
+/**
+ * iOS `StickyHeaderComponent`. Its controls remain a row inside each list.
  */
 export const PerpsProInfoStickyHeader = forwardRef<
   { setNextHeaderY: (y: number) => void },
@@ -117,14 +112,11 @@ export const PerpsProInfoStickyHeader = forwardRef<
   // Only one sticky row per list, so the next-header push-off never applies.
   useImperativeHandle(ref, () => ({ setNextHeaderY: () => {} }), []);
   const context = useContext(PerpsProInfoStickyHeaderContext);
-  const tab = useContext(PerpsProInfoPageTabContext);
   // Until measured, the row is treated as far below the tabs (no offset).
   const [rowY, setRowY] = useState(UNMEASURED_ROW_Y);
-  const androidRowY = useSharedValue(UNMEASURED_ROW_Y);
   const handleLayout = (event: LayoutChangeEvent) => {
     const { y } = event.nativeEvent.layout;
     setRowY(y);
-    androidRowY.value = y;
     onLayout(event);
   };
 
@@ -137,22 +129,6 @@ export const PerpsProInfoStickyHeader = forwardRef<
         tabsTop={context.tabsTop}>
         {children}
       </IosStickyHeader>
-    );
-  }
-  const scrollOffset =
-    context?.platform === 'android' && tab
-      ? context.scrollBridge.targets[PERPS_PRO_INFO_TABS.indexOf(tab)]?.offset
-      : undefined;
-  if (context?.platform === 'android' && scrollOffset) {
-    return (
-      <AndroidStickyHeader
-        onLayout={handleLayout}
-        rowY={androidRowY}
-        scrollAnimatedValue={scrollAnimatedValue}
-        scrollOffset={scrollOffset}
-        tabsTop={context.tabsTop}>
-        {children}
-      </AndroidStickyHeader>
     );
   }
   return (
@@ -170,4 +146,14 @@ PerpsProInfoStickyHeader.displayName = 'PerpsProInfoStickyHeader';
 const styles = StyleSheet.create({
   // Above the following cells, as RN's own sticky header.
   sticky: { zIndex: 10 },
+  controlsOverlay: {
+    left: 0,
+    // Paint continuously behind the tabs and controls. Their independent
+    // native layers must not rely on an exactly matching rasterized edge.
+    paddingTop: PERPS_PRO_INFO_TABS_HEIGHT,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 10,
+  },
 });

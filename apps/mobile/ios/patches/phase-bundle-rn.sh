@@ -195,7 +195,6 @@ log_bundle_env_diagnostics() {
   echo "[RabbyMobileBuild] env diagnostics: CONFIGURATION=${CONFIGURATION:-unset} RABBY_MOBILE_BUILD_ENV=${RABBY_MOBILE_BUILD_ENV:-unset} APP_ENV=${APP_ENV:-unset} BABEL_ENV=${BABEL_ENV:-unset} NODE_ENV=${NODE_ENV:-unset} dotenv_mode=$dotenv_mode buildchannel=${buildchannel:-unset}"
   echo "[RabbyMobileBuild] env diagnostics: expected_dotenv_file=$env_file exists=$([ -f "$env_file" ] && echo yes || echo no)"
   log_bundle_env_value "$env_file" RABBY_MOBILE_BUILD_CHANNEL public
-  log_bundle_env_value "$env_file" RABBY_MOBILE_FE_SERVICE_URL public
   log_bundle_env_value "$env_file" RABBY_MOBILE_KR_PWD secret
   log_bundle_env_value "$env_file" RABBY_MOBILE_CODE secret
   echo "[RabbyMobileBuild] env diagnostics end"

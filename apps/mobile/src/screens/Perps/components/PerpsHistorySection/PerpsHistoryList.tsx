@@ -3,10 +3,12 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn } from 'ahooks';
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useEffect, useImperativeHandle, useState } from 'react';
+import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
+import { useTipsPopup } from '@/hooks/useTipsPopup';
 import {
   FlatList,
+  type FlatListProps,
   ListRenderItem,
   StyleProp,
   View,
@@ -17,22 +19,29 @@ import { PerpsHistoryDetailPopup } from './PerpsHistoryDetailPopup';
 import { PerpsHistoryEmpty } from './PerpsHistoryEmpty';
 import { PerpsHistoryItem } from './PerpsHistoryItem';
 import { PerpsHistoryTransferPopup } from './PerpsHistoryTransferPopup';
-import { Text } from '@/components/Typography';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 
+export type PerpsHistoryListRef = {
+  dismissOverlay: () => boolean;
+};
+
 export const PerpsHistoryList: React.FC<{
+  ref?: React.Ref<PerpsHistoryListRef>;
   ListHeaderComponent?: React.ReactElement<any>;
   ListFooterComponent?: React.ReactElement<any>;
   historyList?: (AccountHistoryItem | WsFill)[];
   style?: StyleProp<ViewStyle>;
+  scrollHost?: 'screen' | 'bottomSheet';
 }> = ({
+  ref,
   ListHeaderComponent,
   ListFooterComponent,
   historyList: list,
   style,
+  scrollHost = 'screen',
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
+  const { styles } = useTheme2024({ getStyle });
+  const { state: tips, hideTipsPopupIfCurrent } = useTipsPopup();
 
   const marketDataMap = perpsStore(s => s.marketDataMap);
   const fillsOrderTpOrSl = perpsStore(s => s.fillsOrderTpOrSl);
@@ -70,6 +79,30 @@ export const PerpsHistoryList: React.FC<{
     setSelectedTransfer(null);
   };
 
+  const dismissOverlay = useMemoizedFn(() => {
+    if ((detailVisible || transferVisible) && tips.visible) {
+      hideTipsPopupIfCurrent(tips);
+      return true;
+    }
+    if (detailVisible) {
+      handleCloseDetail();
+      return true;
+    }
+    if (transferVisible) {
+      handleCloseTransfer();
+      return true;
+    }
+    return false;
+  });
+  useImperativeHandle(ref, () => ({ dismissOverlay }), [dismissOverlay]);
+
+  const clearDetailTips = useMemoizedFn(() => {
+    if ((detailVisible || transferVisible) && tips.visible) {
+      hideTipsPopupIfCurrent(tips);
+    }
+  });
+  useEffect(() => () => clearDetailTips(), [clearDetailTips]);
+
   const renderItem = useMemoizedFn<ListRenderItem<AccountHistoryItem | WsFill>>(
     ({ item }) => {
       return 'usdValue' in item ? (
@@ -86,24 +119,25 @@ export const PerpsHistoryList: React.FC<{
     },
   );
 
+  const listProps: FlatListProps<AccountHistoryItem | WsFill> = {
+    data: list,
+    style: [styles.list, style],
+    showsVerticalScrollIndicator: false,
+    ListHeaderComponent,
+    ListEmptyComponent: <PerpsHistoryEmpty />,
+    ListFooterComponent,
+    contentContainerStyle: styles.contentContainer,
+    renderItem,
+    ItemSeparatorComponent: () => <View style={styles.divider} />,
+  };
+
   return (
     <>
-      <FlatList
-        data={list}
-        style={[styles.list, style]}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={<>{ListHeaderComponent}</>}
-        ListEmptyComponent={<PerpsHistoryEmpty />}
-        ListFooterComponent={ListFooterComponent}
-        contentContainerStyle={styles.contentContainer}
-        // onScrollBeginDrag={onScrollBeginDrag}
-        // style={[styles.chainListContainer, style]}
-        // keyExtractor={(item, idx) => `${item.enum}-${idx}`}
-        // renderItem={renderItem}
-        renderItem={renderItem}
-        ItemSeparatorComponent={() => <View style={styles.divider} />}
-      />
-
+      {scrollHost === 'bottomSheet' ? (
+        <BottomSheetFlatList {...listProps} nestedScrollEnabled />
+      ) : (
+        <FlatList {...listProps} />
+      )}
       <PerpsHistoryDetailPopup
         visible={detailVisible}
         orderTpOrSl={
