@@ -1054,6 +1054,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                   recommendNonce: nonce,
                   address,
                   chainId: retryParams.tx.chainId,
+                  // Replay the same pending txs as the first pre-exec.
                   scope: pendingTxScope,
                 }),
         };
