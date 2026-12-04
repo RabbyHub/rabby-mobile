@@ -32,7 +32,6 @@ import { PerpsDepositPopup } from '../Perps/components/PerpsDepositPopup';
 import { EnableUnifiedAccountPopup } from '../Perps/components/EnableUnifiedAccountPopup';
 import { PerpsSpotSwapPopup } from '../Perps/components/PerpsSpotSwapPopup';
 import { PerpsHistorySection } from '../Perps/components/PerpsHistorySection';
-import { usePerpsDeposit } from '../Perps/hooks/usePerpsDeposit';
 import { PerpsChart } from './components/PerpsChart';
 import { PerpsSimpleChartSource } from './components/chart/PerpsSimpleChartSource';
 import { PerpsClosePositionPopup } from './components/PerpsClosePositionPopup';
@@ -229,10 +228,6 @@ export const PerpsMarketDetailScreen = () => {
     orders: currentPosition?.openOrders,
     setOrder: setTpSlOrder,
     cancelOrder: handleCancelOrder,
-  });
-
-  const { handleDeposit } = usePerpsDeposit({
-    currentPerpsAccount,
   });
 
   const lineTagInfo = useMemo(() => {
@@ -647,18 +642,6 @@ export const PerpsMarketDetailScreen = () => {
         visible={isShowDepositPopup}
         onClose={() => {
           setIsShowDepositPopup(false);
-        }}
-        onDeposit={async (txs, amount, cacheBridgeHistory, options) => {
-          try {
-            return await handleDeposit(
-              txs,
-              amount,
-              cacheBridgeHistory,
-              options,
-            );
-          } catch (e) {
-            console.error(e);
-          }
         }}
       />
       {focused && accountDialog === 'select' && (

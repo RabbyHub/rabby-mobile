@@ -22,7 +22,6 @@ import RcIconBackTopCC from '@/assets2024/icons/perps/IconBackTopCC.svg';
 import { usePerpsPopupState } from './hooks/usePerpsPopupState';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
-import { usePerpsDeposit } from './hooks/usePerpsDeposit';
 import { PerpsMarketHomeList } from './components/PerpsMarketSection/PerpsMarketHomeList';
 import { PerpsPositionSection } from './components/PerpsPositionSection';
 import { PerpsLimitOrdersSection } from './components/PerpsLimitOrdersSection';
@@ -161,10 +160,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     } catch (e) {
       console.error(e);
     }
-  });
-
-  const { handleDeposit } = usePerpsDeposit({
-    currentPerpsAccount,
   });
 
   const onRefresh = useMemoizedFn(() => {
@@ -379,7 +374,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
         onLogin={handleLogin}
         onLogout={handleLogout}
         onDeleteAgent={handleDeleteAgent}
-        onDeposit={handleDeposit}
         onWithdraw={handleWithdraw}
         onSpotOrder={handleStableCoinOrder}
         onApproveStatus={handleActionApproveStatus}

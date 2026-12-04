@@ -14,7 +14,6 @@ import { executePerpsStableCoinOrder } from './perpsStableCoinOrder';
 import { executePerpsWithdraw } from './perpsWithdraw';
 import { createPerpsWithdrawLiveAbstractionQuery } from './perpsWithdrawLiveGuard';
 import type { PerpsStableCoinOrderParams, PerpsWithdrawTarget } from './types';
-import { usePerpsDeposit } from './usePerpsDeposit';
 
 export type PerpsWithdrawModeValidation = 'cached' | 'live';
 
@@ -30,7 +29,6 @@ export const usePerpsFundingActions = ({
     })),
   );
   const { setLocalLoadingHistory } = usePerpsStore();
-  const { handleDeposit } = usePerpsDeposit({ currentPerpsAccount });
   const isSpotCollateralMode =
     userAbstraction === UserAbstractionResp.unifiedAccount ||
     userAbstraction === UserAbstractionResp.portfolioMargin;
@@ -87,7 +85,6 @@ export const usePerpsFundingActions = ({
 
   return {
     currentPerpsAccount,
-    handleDeposit,
     handleWithdraw,
     handleStableCoinOrder,
   };

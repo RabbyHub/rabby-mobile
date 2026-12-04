@@ -9,6 +9,11 @@ import type {
 } from './types';
 
 import { signatureReducer } from './machine';
+import {
+  canPayWithMiniSignGasAccount,
+  canSubmitDepositWithGas,
+  getMiniSignGaslessDisplay,
+} from './gasPaymentState';
 import { findChain } from '@/utils/chain';
 import type { SignerCtx } from '../domain/ctx';
 import { signatureService } from '../services/SignatureService';
@@ -290,34 +295,14 @@ export class SignatureManager {
     const { ctx, config } = state;
     const gasMethod = ctx?.gasMethod;
     const gasAccountCanPay =
-      ctx?.gasMethod === 'gasAccount' &&
-      // isSupportedAddr &&
-      ctx?.noCustomRPC &&
-      !!ctx?.gasAccount?.balance_is_enough &&
-      !ctx?.gasAccount.chain_not_support &&
-      !!ctx?.gasAccount.is_gas_account &&
-      !(ctx?.gasAccount as any).err_msg;
+      ctx?.gasMethod === 'gasAccount' && canPayWithMiniSignGasAccount(ctx);
 
-    const canUseGasLess = !!ctx?.gasless?.is_gasless;
-    let gasLessConfig =
-      canUseGasLess && ctx?.gasless?.promotion
-        ? ctx?.gasless?.promotion?.config
-        : undefined;
-    if (
-      gasLessConfig &&
-      ctx?.gasless?.promotion?.id === '0ca5aaa5f0c9217e6f45fe1d109c24fb'
-    ) {
-      gasLessConfig = { ...gasLessConfig, dark_color: '', theme_color: '' };
-    }
-
-    const useGasLess =
-      (ctx?.isGasNotEnough || !!gasLessConfig) &&
-      !!canUseGasLess &&
-      !!ctx?.useGasless;
+    const { canUseGasLess, gasLessConfig, useGasLess } =
+      getMiniSignGaslessDisplay(ctx, config);
     const loading = !ctx?.txsCalc?.length;
     // status === 'prefetching' || status === 'signing' || !ctx?.txsCalc?.length;
 
-    const disabledProcess = ctx?.txsCalc?.length
+    let disabledProcess = ctx?.txsCalc?.length
       ? gasMethod === 'gasAccount'
         ? !gasAccountCanPay
         : useGasLess
@@ -331,6 +316,7 @@ export class SignatureManager {
       !loading &&
       disabledProcess &&
       config?.autoUseGasFree &&
+      !(config.inlineDeposit && ctx?.manualGasMethod) &&
       (ctx?.isGasNotEnough || !!gasLessConfig) &&
       !!canUseGasLess;
 
@@ -339,9 +325,12 @@ export class SignatureManager {
         state.ctx.gasMethod = 'native';
       }
       state.ctx.useGasless = true;
-      return true;
+      disabledProcess = false;
     }
 
+    if (config?.inlineDeposit) {
+      return !!ctx && canSubmitDepositWithGas(ctx, !!gasAccountCanPay);
+    }
     return !disabledProcess;
   }
 
@@ -421,9 +410,11 @@ export class SignatureManager {
         })
         .catch(error => {
           if (this.isActive(opId, fingerprint)) {
-            const message = createErrorMessage(error);
             this.dispatch({
-              type: 'OPEN_UI_FAILURE',
+              type:
+                config.inlineDeposit && this.state.status === 'ready'
+                  ? 'PREFETCH_FAILURE'
+                  : 'OPEN_UI_FAILURE',
               fingerprint,
               error: defaultError,
             });
@@ -436,6 +427,10 @@ export class SignatureManager {
         fingerprint,
         ctx: {
           ...ctx,
+          ...(config.inlineDeposit && {
+            gasPaymentPending: true,
+            gasless: undefined,
+          }),
           selectedGas: gas,
         } as SignerCtx,
       });
@@ -453,11 +448,16 @@ export class SignatureManager {
       const latestCtx =
         this.state.fingerprint === fingerprint ? this.state.ctx : undefined;
       const manualGasMethod = this.getManualGasMethod(fingerprint);
+      const recoveringSheet =
+        config.inlineDeposit &&
+        this.state.status === 'error' &&
+        ctx.gasPaymentPending;
       this.dispatch({
-        type: 'UPDATE_CTX',
+        type: recoveringSheet ? 'OPEN_UI_SUCCESS' : 'UPDATE_CTX',
         fingerprint,
         ctx: {
           ...nextCtx,
+          ...(config.inlineDeposit && { gasPaymentPending: false }),
           gasMethod:
             manualGasMethod ?? latestCtx?.gasMethod ?? nextCtx.gasMethod,
           manualGasMethod: manualGasMethod ?? latestCtx?.manualGasMethod,
@@ -582,6 +582,19 @@ export class SignatureManager {
     } catch (error) {
       if (!this.isActive(opId, fingerprint)) return [];
       const message = createErrorMessage(error);
+      if (config.inlineDeposit && ctx.mode === 'ui') {
+        // Keep the deposit pending while the hardware error sheet offers retry or cancel.
+        this.dispatch({
+          type: 'SEND_FAILURE',
+          fingerprint,
+          error: {
+            status: 'FAILED',
+            content: t('page.signFooterBar.qrcode.txFailed'),
+            description: message,
+          },
+        });
+        return;
+      }
       this.dispatch({ type: 'SEND_FAILURE', fingerprint, error: defaultError });
       this.rejectPending(message);
       throw error instanceof Error ? error : new Error(message);
@@ -766,10 +779,21 @@ export class SignatureManager {
     const { ctx, fingerprint } = this.state;
     if (!ctx || !fingerprint) return;
     const useGasless = typeof value === 'boolean' ? value : !ctx.useGasless;
+    if (this.state.config?.inlineDeposit) {
+      if (!useGasless) {
+        this.setGasMethod('native', { manual: true });
+        return;
+      }
+      this.clearManualGasMethod();
+    }
     this.dispatch({
       type: 'UPDATE_CTX',
       fingerprint,
-      ctx: { ...ctx, useGasless } as SignerCtx,
+      ctx: {
+        ...ctx,
+        ...(this.state.config?.inlineDeposit && { manualGasMethod: undefined }),
+        useGasless,
+      },
     });
   }
 
@@ -858,6 +882,13 @@ export class SignatureManager {
   }
 
   public async retry() {
+    const { config, ctx, status } = this.state;
+    if (config?.inlineDeposit && !ctx?.signInfo) {
+      if (status === 'error' && ctx?.gasPaymentPending && ctx.selectedGas) {
+        await this.updateGas(ctx.selectedGas);
+      }
+      return;
+    }
     return this.send(true);
   }
 
