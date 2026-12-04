@@ -11,10 +11,14 @@ import {
 } from '@/core/apis/portfolio';
 
 import { TokenItemEntity } from '../entities/tokenitem';
+import { AppChainEntity } from '../entities/appchain';
 import { formatAppChain, isAppChain } from '@/utils/appchain';
 import type { IProtocolItem } from '@/types/assets';
 import { complexProtocol2ProtocolItem } from '@/utils/protocol';
-import { useAppChainStore } from '@/store/appchain';
+import {
+  ensureAppChainStoreInitialized,
+  useAppChainStore,
+} from '@/store/appchain';
 
 export function useAssetsBasicInfo({ enableAutoFetch = false }) {
   const [assetsInfo, setInfo] = useState<{
@@ -53,9 +57,19 @@ export const loadAppChainComplexProtocols = async (
   try {
     // 从 appchain store 读取数据
     const lowerAddr = userAddr.toLowerCase();
-    await useAppChainStore.getState().getAppChains(lowerAddr, force);
+    await ensureAppChainStoreInitialized();
+    const fetched = await useAppChainStore
+      .getState()
+      .getAppChains(lowerAddr, force);
     const appChainMap = useAppChainStore.getState().appChainMap;
-    const appChains = appChainMap[lowerAddr] || [];
+    const appChains = Object.prototype.hasOwnProperty.call(
+      appChainMap,
+      lowerAddr,
+    )
+      ? appChainMap[lowerAddr] || []
+      : fetched === undefined
+      ? await AppChainEntity.queryByOwner(lowerAddr)
+      : [];
 
     const protocols: ComplexProtocol[] = appChains.map(app =>
       formatAppChain(app),
@@ -71,50 +85,7 @@ export const loadAppChainComplexProtocols = async (
   }
 };
 
-export const loadProtocols = async (
-  address: string,
-  force?: boolean,
-): Promise<LoadedProtocolResult> => {
-  if (!address) {
-    return {
-      address,
-      protocols: [],
-    };
-  }
-  const normalizedAddress = address.toLowerCase();
-  const isExpired = await ProtocolItemEntity.isExpired(normalizedAddress);
-
-  if (!isExpired && !force) {
-    const protocols = await ProtocolItemEntity.batchQueryProtocols(
-      normalizedAddress,
-    );
-    return {
-      address: normalizedAddress,
-      protocols,
-    };
-  }
-  const snapshotRes = (await loadPortfolioSnapshot(normalizedAddress)) || [];
-  const { protocols: appChainProtocols } = await loadAppChainComplexProtocols(
-    normalizedAddress,
-    force,
-  );
-  const protocols = [...snapshotRes, ...appChainProtocols];
-  return {
-    address: normalizedAddress,
-    protocols: protocols.map(p =>
-      complexProtocol2ProtocolItem(p, normalizedAddress),
-    ),
-    remoteProtocols: snapshotRes,
-  };
-};
-
-export type LoadedProtocolResult = {
-  address: string;
-  protocols: IProtocolItem[];
-  remoteProtocols?: ComplexProtocol[];
-};
-
-async function loadProtocolsForSync(
+async function loadAddressProtocols(
   address: string,
   force?: boolean,
 ): Promise<LoadedProtocolResult> {
@@ -129,12 +100,18 @@ async function loadProtocolsForSync(
   const isExpired = await ProtocolItemEntity.isExpired(normalizedAddress);
 
   if (!isExpired && !force) {
-    const protocols = await ProtocolItemEntity.batchQueryProtocols(
-      normalizedAddress,
-    );
+    const [protocols, { protocols: appChainProtocols }] = await Promise.all([
+      ProtocolItemEntity.batchQueryProtocols(normalizedAddress),
+      loadAppChainComplexProtocols(normalizedAddress, false),
+    ]);
     return {
       address: normalizedAddress,
-      protocols,
+      protocols: [
+        ...protocols,
+        ...appChainProtocols.map(p =>
+          complexProtocol2ProtocolItem(p, normalizedAddress),
+        ),
+      ],
     };
   }
 
@@ -152,6 +129,24 @@ async function loadProtocolsForSync(
     ),
     remoteProtocols: snapshotRes,
   };
+}
+
+export const loadProtocols = async (
+  address: string,
+  force?: boolean,
+): Promise<LoadedProtocolResult> => loadAddressProtocols(address, force);
+
+export type LoadedProtocolResult = {
+  address: string;
+  protocols: IProtocolItem[];
+  remoteProtocols?: ComplexProtocol[];
+};
+
+async function loadProtocolsForSync(
+  address: string,
+  force?: boolean,
+): Promise<LoadedProtocolResult> {
+  return loadAddressProtocols(address, force);
 }
 
 export type LoadedProtocolMapResult = {
