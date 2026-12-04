@@ -19,11 +19,15 @@ import {
 } from '@/hooks/perps/actions/enableUnifiedAccount';
 import { showToast } from '@/hooks/perps/showToast';
 import {
-  PERPS_REGION_ALERT_HEADER_SPACING,
-  PERPS_REGION_ALERT_HORIZONTAL_MARGIN,
-  PerpsRegionAlert,
-  type PerpsRegionAlertLayout,
-} from '@/screens/Perps/components/PerpsRegionAlert';
+  PERPS_WARNING_ALERT_HEADER_SPACING as PERPS_REGION_ALERT_HEADER_SPACING,
+  PERPS_WARNING_ALERT_HORIZONTAL_MARGIN as PERPS_REGION_ALERT_HORIZONTAL_MARGIN,
+  PerpsWarningAlert,
+  type PerpsWarningAlertLayout as PerpsRegionAlertLayout,
+} from '@/screens/PerpsShared/components/PerpsWarningAlert';
+import {
+  PERPS_MARKET_WARNING_MESSAGES,
+  resolvePerpsMarketWarning,
+} from '@/screens/PerpsShared/utils/perpsMarketWarning';
 import { EnableUnifiedAccountPopup } from '@/screens/Perps/components/EnableUnifiedAccountPopup';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, {
@@ -79,6 +83,7 @@ import { PerpsProAccountSelectorLayer } from '../components/header/PerpsProAccou
 import { usePerpsProHeaderCollapse } from '../components/header/usePerpsProHeaderCollapse';
 import { PERPS_PRO_HEADER_HEIGHT } from '../components/header/constants';
 import {
+  PerpsProInfoControlsOverlay,
   PerpsProInfoStickyHeaderContext,
   type PerpsProInfoStickyHeaderContextValue,
 } from '../components/info/PerpsProInfoStickyHeader';
@@ -258,7 +263,7 @@ export const PerpsProScene: React.FC<{
   const scene = usePerpsProScene();
   const activeAsset = useActiveAssetSubscription(
     scene.currentMarket?.canonicalCoin ?? '',
-    { enabled: scene.klineEnabled },
+    { enabled: scene.klineEnabled, trackContextFreshness: true },
   );
   const leverageUpdate = usePerpsProLeverageUpdate({
     refreshActiveAssetData: activeAsset.refreshActiveAssetData,
@@ -412,8 +417,9 @@ export const PerpsProScene: React.FC<{
   const [tradeRowHeight, setTradeRowHeight] = useState(
     PERPS_PRO_MAIN_COLUMN_HEIGHT + 8,
   );
-  const [measuredRegionAlertLayout, setMeasuredRegionAlertLayout] =
-    useState<PerpsRegionAlertLayout | null>(null);
+  const [measuredRegionAlertLayout, setMeasuredRegionAlertLayout] = useState<
+    (PerpsRegionAlertLayout & { key: string }) | null
+  >(null);
   const [scrollViewportHeight, setScrollViewportHeight] = useState(0);
   const fundingOverlayAccountIdentityRef = useRef(info.accountIdentity);
   const fundingActionContextRef = useRef({
@@ -706,23 +712,46 @@ export const PerpsProScene: React.FC<{
       Math.abs(current - measured) > 1 ? measured : current,
     );
   }, []);
-  const updateRegionAlertLayout = useCallback((event: LayoutChangeEvent) => {
-    const height = Math.ceil(event.nativeEvent.layout.height);
-    const measuredWidth = Math.ceil(event.nativeEvent.layout.width);
-    if (height <= 0 || measuredWidth <= 0) {
-      return;
-    }
-    setMeasuredRegionAlertLayout(current => {
+  const marketWarning = resolvePerpsMarketWarning({
+    hasPermission: trade.hasPermission,
+    dayNtlVlm: activeAsset.displayAssetCtx?.dayNtlVlm,
+  });
+  const warningLayoutKey = marketWarning
+    ? `${marketWarning}:${t(
+        PERPS_MARKET_WARNING_MESSAGES[marketWarning],
+      )}:${width}`
+    : '';
+  const warningLayoutKeyRef = useRef(warningLayoutKey);
+  warningLayoutKeyRef.current = warningLayoutKey;
+  // The Simple screen only supplies a region warning measurement. Never use
+  // it for a different message, locale, or content width.
+  const initialRegionAlertKeyRef = useRef(
+    marketWarning === 'region' ? warningLayoutKey : null,
+  );
+  const updateRegionAlertLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const height = Math.ceil(event.nativeEvent.layout.height);
+      const measuredWidth = Math.ceil(event.nativeEvent.layout.width);
       if (
-        current &&
-        Math.abs(current.height - height) <= 1 &&
-        Math.abs(current.width - measuredWidth) <= 1
+        warningLayoutKeyRef.current !== warningLayoutKey ||
+        height <= 0 ||
+        measuredWidth <= 0
       ) {
-        return current;
+        return;
       }
-      return { height, width: measuredWidth };
-    });
-  }, []);
+      setMeasuredRegionAlertLayout(current => {
+        if (
+          current?.key === warningLayoutKey &&
+          Math.abs(current.height - height) <= 1 &&
+          Math.abs(current.width - measuredWidth) <= 1
+        ) {
+          return current;
+        }
+        return { height, width: measuredWidth, key: warningLayoutKey };
+      });
+    },
+    [warningLayoutKey],
+  );
   const updateScrollViewportHeight = useCallback((event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.height);
     if (measured <= 0) {
@@ -732,27 +761,32 @@ export const PerpsProScene: React.FC<{
       Math.abs(current - measured) > 1 ? measured : current,
     );
   }, []);
-  const showRegionAlert = !trade.hasPermission;
-  const reusableMeasuredRegionAlertLayout = isReusableRegionAlertLayout({
-    containerWidth: width,
-    layout: measuredRegionAlertLayout,
-  })
-    ? measuredRegionAlertLayout
-    : null;
-  const reusableInitialRegionAlertLayout = isReusableRegionAlertLayout({
-    containerWidth: width,
-    layout: initialRegionAlertLayout,
-  })
-    ? initialRegionAlertLayout
-    : null;
+  const showWarningAlert = marketWarning !== null;
+  const reusableMeasuredRegionAlertLayout =
+    measuredRegionAlertLayout?.key === warningLayoutKey &&
+    isReusableRegionAlertLayout({
+      containerWidth: width,
+      layout: measuredRegionAlertLayout,
+    })
+      ? measuredRegionAlertLayout
+      : null;
+  const reusableInitialRegionAlertLayout =
+    marketWarning === 'region' &&
+    initialRegionAlertKeyRef.current === warningLayoutKey &&
+    isReusableRegionAlertLayout({
+      containerWidth: width,
+      layout: initialRegionAlertLayout,
+    })
+      ? initialRegionAlertLayout
+      : null;
   const regionAlertLayout =
     reusableMeasuredRegionAlertLayout ?? reusableInitialRegionAlertLayout;
-  const regionAlertExtent = showRegionAlert
+  const regionAlertExtent = showWarningAlert
     ? PERPS_REGION_ALERT_HEADER_SPACING +
       (regionAlertLayout?.height ?? 0) +
       PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
     : 0;
-  const positionedOverlaysReady = !showRegionAlert || !!regionAlertLayout;
+  const positionedOverlaysReady = !showWarningAlert || !!regionAlertLayout;
   const sceneLeadInHeight =
     PERPS_PRO_SCENE_BASE_LEAD_IN_HEIGHT + regionAlertExtent;
   const marketNaturalAnchorY = getPerpsProMarketNaturalAnchor({
@@ -769,7 +803,7 @@ export const PerpsProScene: React.FC<{
     marketBarHeight: PERPS_PRO_MARKET_BAR_HEIGHT,
     marketNaturalAnchorY,
     regionAlertExtent,
-    restricted: showRegionAlert,
+    restricted: showWarningAlert,
     sceneLeadInHeight,
     scrollOffset: androidScrollCoordinator.visualOffset,
   });
@@ -808,7 +842,7 @@ export const PerpsProScene: React.FC<{
   }, [klinePanelInset, scrollContentMinimumHeightStyle, styles.scrollContent]);
   const marketTranslateY = useMemo(
     () =>
-      showRegionAlert
+      showWarningAlert
         ? createPerpsProRestrictedMarketTranslateY({
             headerMarketTranslateY: headerCollapse.marketTranslateY,
             regionAlertExtent,
@@ -823,23 +857,23 @@ export const PerpsProScene: React.FC<{
       headerCollapse.scrollY,
       marketNaturalAnchorY,
       regionAlertExtent,
-      showRegionAlert,
+      showWarningAlert,
     ],
   );
   const regionAlertLeadInStyle = useMemo<ViewStyle | null>(
-    () => (showRegionAlert ? { height: regionAlertExtent } : null),
-    [regionAlertExtent, showRegionAlert],
+    () => (showWarningAlert ? { height: regionAlertExtent } : null),
+    [regionAlertExtent, showWarningAlert],
   );
   const restrictedSurfaceCoverageStyle = useMemo<ViewStyle | null>(
     () =>
-      showRegionAlert
+      showWarningAlert
         ? {
             minHeight:
               regionAlertExtent +
               (positionedOverlaysReady ? PERPS_PRO_MARKET_BAR_HEIGHT : 0),
           }
         : null,
-    [positionedOverlaysReady, regionAlertExtent, showRegionAlert],
+    [positionedOverlaysReady, regionAlertExtent, showWarningAlert],
   );
   const restrictedMarketPositionStyle = useMemo<ViewStyle>(
     () => ({ top: regionAlertExtent }),
@@ -885,7 +919,7 @@ export const PerpsProScene: React.FC<{
               : `perps-pro-header-lead-in-spacer-${tab}`
           }
         />
-        {showRegionAlert ? (
+        {showWarningAlert ? (
           <View
             style={regionAlertLeadInStyle}
             testID={
@@ -925,7 +959,7 @@ export const PerpsProScene: React.FC<{
     [
       infoTabsLeadGradient,
       regionAlertLeadInStyle,
-      showRegionAlert,
+      showWarningAlert,
       styles.headerLeadInSpacer,
       styles.infoTabsSpacer,
       styles.marketLeadInSpacer,
@@ -1224,16 +1258,17 @@ export const PerpsProScene: React.FC<{
             />
           );
         case 'controls':
-          // A sticky row of its own page: it swipes with the page and stops
-          // under the tabs (see PerpsProInfoStickyHeader).
+          // Android draws controls outside the vertical list. Keep their
+          // original row height so content and page offsets stay unchanged.
           return (
             <View
+              testID={`perps-pro-${item.tab}-controls-row`}
               style={
                 item.tab === 'positions'
                   ? styles.positionsControlsRow
                   : styles.openOrdersControlsRow
               }>
-              {infoControlsPanels[item.tab]}
+              {Platform.OS === 'android' ? null : infoControlsPanels[item.tab]}
             </View>
           );
         case 'positions-empty':
@@ -1526,12 +1561,46 @@ export const PerpsProScene: React.FC<{
       ? androidScenePresentation.infoTabsAnimatedStyle
       : { transform: [{ translateY: infoTabsTranslateY }] };
 
+  const renderInfoControlsOverlay = useCallback(
+    (tab: PerpsProInfoTab) => {
+      if (
+        !positionedOverlaysReady ||
+        tab === 'account' ||
+        !infoControlsPanels[tab]
+      ) {
+        return null;
+      }
+      return (
+        <PerpsProInfoControlsOverlay
+          backgroundColor={colors2024['neutral-bg-0']}>
+          <View
+            style={
+              tab === 'positions'
+                ? styles.positionsControlsRow
+                : styles.openOrdersControlsRow
+            }>
+            {infoControlsPanels[tab]}
+          </View>
+        </PerpsProInfoControlsOverlay>
+      );
+    },
+    [
+      colors2024,
+      infoControlsPanels,
+      positionedOverlaysReady,
+      styles.openOrdersControlsRow,
+      styles.positionsControlsRow,
+    ],
+  );
   const infoStickyHeaderIndices = useMemo(
-    () => ({
-      // 0 is each list's lead-in header; the controls are the first row.
-      openOrders: rowsByTab.openOrders[0]?.type === 'controls' ? [1] : [],
-      positions: rowsByTab.positions[0]?.type === 'controls' ? [1] : [],
-    }),
+    () =>
+      Platform.OS === 'android'
+        ? undefined
+        : {
+            // 0 is each list's lead-in header; the controls are the first row.
+            openOrders: rowsByTab.openOrders[0]?.type === 'controls' ? [1] : [],
+            positions: rowsByTab.positions[0]?.type === 'controls' ? [1] : [],
+          },
     [rowsByTab],
   );
   const androidInfoTabsTranslateY = androidScenePresentation.infoTabsTranslateY;
@@ -1540,11 +1609,10 @@ export const PerpsProScene: React.FC<{
       Platform.OS === 'android'
         ? {
             platform: 'android',
-            scrollBridge: infoScrollBridge,
             tabsTop: androidInfoTabsTranslateY,
           }
         : { platform: 'ios', tabsTop: infoTabsTranslateY },
-    [androidInfoTabsTranslateY, infoScrollBridge, infoTabsTranslateY],
+    [androidInfoTabsTranslateY, infoTabsTranslateY],
   );
 
   return (
@@ -1579,6 +1647,11 @@ export const PerpsProScene: React.FC<{
                 ref={infoPagerRef}
                 renderItem={renderItem}
                 renderListHeader={renderScrollLeadIn}
+                renderPageOverlay={
+                  Platform.OS === 'android'
+                    ? renderInfoControlsOverlay
+                    : undefined
+                }
                 requestedTab={requestedInfoTab}
                 scrollBridge={infoScrollBridge}
                 stickyHeaderIndices={infoStickyHeaderIndices}
@@ -1600,7 +1673,7 @@ export const PerpsProScene: React.FC<{
               onSwitchToSimple={onSwitchToSimple}
             />
           </SceneOverlayView>
-          {showRegionAlert ? (
+          {marketWarning ? (
             <SceneOverlayView
               style={[
                 styles.regionAlertOverlay,
@@ -1608,7 +1681,9 @@ export const PerpsProScene: React.FC<{
                 regionAlertMotionStyle,
               ]}
               testID="perps-pro-region-alert-overlay">
-              <PerpsRegionAlert
+              <PerpsWarningAlert
+                key={warningLayoutKey}
+                warning={marketWarning}
                 bottomSpacing={PERPS_PRO_REGION_ALERT_BOTTOM_SPACING}
                 onLayout={updateRegionAlertLayout}
                 topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
@@ -1624,7 +1699,7 @@ export const PerpsProScene: React.FC<{
           ) : null}
           {positionedOverlaysReady ? (
             <>
-              {!showRegionAlert ? (
+              {!showWarningAlert ? (
                 <SceneOverlayView
                   style={[styles.marketOverlay, marketOverlayMotionStyle]}
                   testID="perps-pro-market-overlay">

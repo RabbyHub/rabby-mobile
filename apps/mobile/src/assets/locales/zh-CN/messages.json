@@ -775,6 +775,10 @@
       "Balance": "余额"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "设置密码",
+        "desc": "设置密码，为钱包多加一层保护"
+      },
       "services": {
         "receive": "接收",
         "history": "交易记录",
@@ -792,7 +796,19 @@
         "convertDust": "兑换零散资产"
       },
       "swipeUp": {
-        "desc": "向上滑动以探索和搜索网站"
+        "more": "上滑探索更多功能",
+        "editMore": "上滑编辑更多功能",
+        "viewMore": "上滑查看更多功能"
+      },
+      "moreFeatures": {
+        "title": "更多功能",
+        "empty": "暂无更多功能"
+      },
+      "featureEdit": {
+        "removeHint": "点击 {{card}} 将功能从首页移出",
+        "addHint": "点击 {{card}} 将功能移动至首页",
+        "card": "卡片",
+        "homeEmpty": "首页暂无功能"
       },
       "DappDrawer": {
         "favorite": "收藏",
@@ -1215,6 +1231,7 @@
       },
       "biometrics": {
         "usePassword": "已切换为使用密码解锁。",
+        "keyInvalidated": "设备的生物识别信息有变化，请用密码解锁后重新开启",
         "failedAndTipTitle": "解锁失败",
         "enableBiometricAlert": {
           "yes": "是",
@@ -2992,6 +3009,7 @@
       "deleteAgentSuccess": "代理已删除",
       "leverageRangeMinError": "最低杠杆为 {{min}}x",
       "regionNotSupport": "您所在地区不支持开仓",
+      "lowTradingVolume": "24 小时交易量较低，可能增加滑点。",
       "leverageRangeMaxError": "最大杠杆为 {{max}}x",
       "deleteAgentModal": "您已达到代理数量上限。是否删除一个现有代理以创建新代理？",
       "PerpsRiskPopup": {
@@ -3584,10 +3602,6 @@
         "desc": "如果现在停止，剩余兑换将不会完成。请注意，已完成的兑换无法撤销。",
         "continue": "继续",
         "stop": "停止兑换"
-      },
-      "homeBanner": {
-        "title": "兑换零散资产",
-        "description": "支持将小额余额转换为原生代币"
       },
       "colValueAmount": "价值/金额",
       "colToken": "代币",

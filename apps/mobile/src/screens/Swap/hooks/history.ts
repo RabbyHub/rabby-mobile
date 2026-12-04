@@ -1,7 +1,7 @@
 import { openapi } from '@/core/request';
 import type { SwapItem } from '@rabby-wallet/rabby-api/dist/types';
 import useInfiniteScroll from 'ahooks/lib/useInfiniteScroll';
-import { atom, useAtom, useAtomValue } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { uniqBy } from 'lodash';
 import { useCallback, useEffect, useState } from 'react';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
@@ -18,16 +18,6 @@ import type {
   SendTxHistoryItem,
 } from '@/core/services/transactionHistory';
 import { useTransactionHistoryServiceReady } from '@/core/serviceApi/transactionHistoryHooks';
-const swapTxHistoryVisibleAtom = atom(false);
-
-export const useSwapTxHistoryVisible = () => {
-  const [visible, setVisible] = useAtom(swapTxHistoryVisibleAtom);
-  return {
-    visible,
-    setVisible,
-  };
-};
-
 const SWAP_HISTORY_PAGE_SIZE = 20;
 
 const swapHistoryKey = (item: SwapItem) =>

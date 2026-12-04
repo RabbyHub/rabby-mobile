@@ -714,6 +714,10 @@
       }
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "비밀번호 설정",
+        "desc": "비밀번호를 추가해 보안을 한층 강화하세요."
+      },
       "services": {
         "send": "보내기",
         "bridge": "브리지",
@@ -731,7 +735,19 @@
         "convertDust": "소액 전환"
       },
       "swipeUp": {
-        "desc": "위로 스와이프하여 웹사이트 탐색 및 검색하기"
+        "more": "위로 스와이프하여 더 많은 기능 탐색하기",
+        "editMore": "위로 스와이프하여 더 많은 기능 편집하기",
+        "viewMore": "위로 스와이프하여 더 많은 기능 보기"
+      },
+      "moreFeatures": {
+        "title": "더 많은 기능",
+        "empty": "추가 기능이 없습니다"
+      },
+      "featureEdit": {
+        "removeHint": "{{card}} 탭하여 홈에서 기능 제거",
+        "addHint": "{{card}} 탭하여 홈에 기능 추가",
+        "card": "카드",
+        "homeEmpty": "홈에 아직 기능이 없습니다"
       },
       "DappDrawer": {
         "search": "검색",
@@ -1071,6 +1087,7 @@
       "biometrics": {
         "failedAndTipTitle": "잠금 해제 실패",
         "usePassword": "비밀번호로 잠금 해제하도록 전환되었습니다.",
+        "keyInvalidated": "기기의 생체 인식 정보가 변경되었습니다. 비밀번호로 잠금을 해제한 후 다시 켜 주세요.",
         "enableBiometricAlert": {
           "yes": "예",
           "no": "취소",
@@ -2841,6 +2858,7 @@
       "positions": "포지션",
       "deleteAgentSuccess": "에이전트가 성공적으로 삭제되었습니다.",
       "regionNotSupport": "귀하의 지역에서는 포지션을 열 수 없습니다.",
+      "lowTradingVolume": "24시간 거래량이 적으면 슬리피지가 커질 수 있습니다.",
       "leverageRangeMaxError": "최대 레버리지는 {{max}}배입니다",
       "leverageRangeMinError": "최소 레버리지는 {{min}}x입니다.",
       "deleteAgentModal": "최대 에이전트 수에 도달했습니다. 새 에이전트를 생성하기 위해 기존 에이전트를 삭제하시겠습니까?",
@@ -3437,10 +3455,6 @@
         "desc": "지금 중단하면 남은 스왑이 완료되지 않습니다. 완료된 스왑은 취소할 수 없으므로 주의하시기 바랍니다.",
         "continue": "계속",
         "stop": "스왑 중단"
-      },
-      "homeBanner": {
-        "title": "소액 전환",
-        "description": "소액 잔액을 네이티브 토큰으로 전환하는 것을 지원합니다"
       },
       "colValueAmount": "값/금액",
       "colToken": "토큰",

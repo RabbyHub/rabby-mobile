@@ -5,7 +5,6 @@ import {
   startSubscribePushNotifications,
 } from './register';
 
-import { startConnectFeServiceInterval } from './test-server';
 import { APP_FEATURE_SWITCH } from '@/constant';
 
 export async function connectPushServerOnBootstrap() {
@@ -23,8 +22,5 @@ export async function connectPushServerOnBootstrap() {
   } catch (error) {
     console.error('Failed to register for push notifications:', error);
   }
-  console.debug('[connectFeService] pushToken', pushToken);
-
   startBindPushServerOnDemand(pushToken);
-  startConnectFeServiceInterval(pushToken);
 }

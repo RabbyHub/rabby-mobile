@@ -906,6 +906,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Establecer Contraseña",
+        "desc": "Añade una contraseña para mayor protección."
+      },
       "services": {
         "bridge": "Bridge",
         "swap": "Intercambiar",
@@ -923,7 +927,19 @@
         "convertDust": "Convertir saldos residuales"
       },
       "swipeUp": {
-        "desc": "Desliza hacia arriba para explorar y buscar sitios web"
+        "more": "Desliza hacia arriba para explorar más funciones",
+        "editMore": "Desliza hacia arriba para editar más funciones",
+        "viewMore": "Desliza hacia arriba para ver más funciones"
+      },
+      "moreFeatures": {
+        "title": "Más funciones",
+        "empty": "No hay más funciones"
+      },
+      "featureEdit": {
+        "removeHint": "Toca {{card}} para quitar una función de Inicio",
+        "addHint": "Toca {{card}} para añadir una función a Inicio",
+        "card": "Tarjeta",
+        "homeEmpty": "Aún no hay funciones en Inicio"
       },
       "DappDrawer": {
         "favorite": "Favorito",
@@ -1514,6 +1530,7 @@
       "biometrics": {
         "failedAndTipTitle": "Desbloqueo fallido",
         "usePassword": "Cambiado a usar contraseña para desbloquear.",
+        "keyInvalidated": "La biometría de este dispositivo ha cambiado. Desbloquea con tu contraseña para volver a activarla.",
         "enableBiometricAlert": {
           "yes": "Sí",
           "content": "¿Deseas habilitar {{ bioType }} para desbloquear Rabby Wallet?",
@@ -3025,6 +3042,7 @@
       "more": "Más",
       "deleteAgentSuccess": "Agente eliminado con éxito",
       "regionNotSupport": "La apertura de posiciones no está disponible en tu región",
+      "lowTradingVolume": "Un volumen de negociación bajo en las últimas 24 h puede aumentar el deslizamiento.",
       "leverageRangeMinError": "El apalancamiento mínimo es de {{min}}x",
       "deleteAgentModal": "Ha alcanzado el número máximo de agentes. ¿Desea eliminar un agente existente para crear uno nuevo?",
       "leverageRangeMaxError": "El apalancamiento máximo es {{max}}x",
@@ -3622,10 +3640,6 @@
         "desc": "Si detienes ahora, los swaps restantes no se completarán. Ten en cuenta que los swaps completados no se pueden revertir.",
         "continue": "Continuar",
         "stop": "Detener swap"
-      },
-      "homeBanner": {
-        "title": "Convertir saldos residuales",
-        "description": "Soporta la conversión de pequeños saldos al token nativo"
       },
       "colValueAmount": "Valor/Cantidad",
       "colToken": "Token",

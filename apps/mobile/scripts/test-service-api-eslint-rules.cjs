@@ -214,7 +214,6 @@ invalidPersistStoreCases.forEach((source, index) => {
 
 console.log('service API ESLint rule tests passed');
 
-
 const moduleScopeBindingConfig = {
   parser: '@typescript-eslint/parser',
   parserOptions: {

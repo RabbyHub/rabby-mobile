@@ -935,6 +935,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Definir palavra-passe",
+        "desc": "Adicione uma palavra-passe para proteção extra."
+      },
       "services": {
         "send": "Enviar",
         "approvals": "Aprovações",
@@ -952,7 +956,19 @@
         "convertDust": "Converter saldos residuais"
       },
       "swipeUp": {
-        "desc": "Deslize para cima para explorar e pesquisar websites"
+        "more": "Deslize para cima para explorar mais funcionalidades",
+        "editMore": "Deslize para cima para editar mais funcionalidades",
+        "viewMore": "Deslize para cima para ver mais funcionalidades"
+      },
+      "moreFeatures": {
+        "title": "Mais funcionalidades",
+        "empty": "Sem mais funcionalidades"
+      },
+      "featureEdit": {
+        "removeHint": "Toque em {{card}} para remover uma funcionalidade do Início",
+        "addHint": "Toque em {{card}} para adicionar uma funcionalidade ao Início",
+        "card": "Cartão",
+        "homeEmpty": "Ainda não há funcionalidades no Início"
       },
       "DappDrawer": {
         "favorite": "Favorito",
@@ -1595,6 +1611,7 @@
       "biometrics": {
         "failedAndTipTitle": "Falha no desbloqueio",
         "usePassword": "Alterado para desbloqueio com palavra-passe.",
+        "keyInvalidated": "A biometria deste dispositivo foi alterada. Desbloqueie com a sua palavra-passe para a voltar a ativar.",
         "enableBiometricAlert": {
           "yes": "Sim",
           "no": "Cancelar",
@@ -3108,6 +3125,7 @@
       "deleteAgentSuccess": "Agente eliminado com sucesso",
       "leverageRangeMaxError": "A alavancagem máxima é {{max}}x",
       "regionNotSupport": "Abrir posições não é suportado na sua região.",
+      "lowTradingVolume": "Um volume de negociação baixo nas últimas 24 h pode aumentar o slippage.",
       "deleteAgentModal": "Atingiu o número máximo de agentes. Pretende eliminar um agente existente para criar um novo?",
       "PerpsRiskPopup": {
         "currentPrice": "Preço atual",
@@ -3724,10 +3742,6 @@
         "desc": "Se parar agora, as trocas restantes não serão concluídas. Note que as trocas concluídas não podem ser revertidas.",
         "continue": "Continuar",
         "stop": "Parar troca"
-      },
-      "homeBanner": {
-        "title": "Converter saldos residuais",
-        "description": "Suporta a conversão de saldos pequenos no token nativo"
       },
       "colValueAmount": "Valor/Quantidade",
       "colToken": "Token",

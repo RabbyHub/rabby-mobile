@@ -1008,6 +1008,10 @@
       "title": "Genehmigungen"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Passwort festlegen",
+        "desc": "Füge ein Passwort für zusätzlichen Schutz hinzu."
+      },
       "services": {
         "bridge": "Bridge",
         "history": "Transaktionen",
@@ -1025,7 +1029,19 @@
         "convertDust": "Kleinstbeträge umwandeln"
       },
       "swipeUp": {
-        "desc": "Wischen Sie nach oben, um Websites zu erkunden und zu durchsuchen"
+        "more": "Wischen Sie nach oben, um weitere Funktionen zu entdecken",
+        "editMore": "Wischen Sie nach oben, um weitere Funktionen zu bearbeiten",
+        "viewMore": "Wischen Sie nach oben, um weitere Funktionen anzuzeigen"
+      },
+      "moreFeatures": {
+        "title": "Weitere Funktionen",
+        "empty": "Keine weiteren Funktionen"
+      },
+      "featureEdit": {
+        "removeHint": "Tippen Sie auf {{card}}, um eine Funktion von der Startseite zu entfernen",
+        "addHint": "Tippen Sie auf {{card}}, um eine Funktion zur Startseite hinzuzufügen",
+        "card": "Karte",
+        "homeEmpty": "Noch keine Funktionen auf der Startseite"
       },
       "DappDrawer": {
         "favorite": "Favorit",
@@ -1373,6 +1389,7 @@
     "unlock": {
       "biometrics": {
         "usePassword": "Auf die Verwendung eines Passworts zum Entsperren umgestellt.",
+        "keyInvalidated": "Die Biometrie auf diesem Gerät hat sich geändert. Entsperre mit deinem Passwort, um sie wieder einzuschalten.",
         "failedAndTipTitle": "Entsperren fehlgeschlagen",
         "enableBiometricAlert": {
           "title": "Aktivieren Sie {{ bioType }}",
@@ -3126,6 +3143,7 @@
       },
       "positions": "Positionen",
       "regionNotSupport": "Das Eröffnen von Positionen wird in Ihrer Region nicht unterstützt.",
+      "lowTradingVolume": "Ein geringes Handelsvolumen in den letzten 24 Stunden kann die Slippage erhöhen.",
       "deleteAgentSuccess": "Agent erfolgreich gelöscht",
       "deleteAgentModal": "Sie haben die maximale Anzahl von Agenten erreicht. Möchten Sie einen vorhandenen Agenten löschen, um einen neuen zu erstellen?",
       "leverageRangeMinError": "Der minimale Hebel beträgt {{min}}x",
@@ -3723,10 +3741,6 @@
         "desc": "Wenn Sie jetzt stoppen, werden keine verbleibenden Swaps abgeschlossen. Bitte beachten Sie, dass abgeschlossene Swaps nicht rückgängig gemacht werden können.",
         "continue": "Fortfahren",
         "stop": "Swap stoppen"
-      },
-      "homeBanner": {
-        "title": "Kleinstbeträge umwandeln",
-        "description": "Unterstützt die Konvertierung kleiner Guthaben in das native Token"
       },
       "colValueAmount": "Wert/Betrag",
       "colToken": "Token",

@@ -960,6 +960,10 @@
       "moreWallets": "More wallets"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Set Password",
+        "desc": "Add a password for extra protection."
+      },
       "services": {
         "swap": "Swap",
         "bridge": "Bridge",
@@ -977,7 +981,19 @@
         "convertDust": "Convert Dust"
       },
       "swipeUp": {
-        "desc": "Swipe up to explore & search websites"
+        "more": "Swipe up to explore More",
+        "editMore": "Swipe up to edit More",
+        "viewMore": "Swipe up to view more features"
+      },
+      "moreFeatures": {
+        "title": "More Features",
+        "empty": "No More Features"
+      },
+      "featureEdit": {
+        "removeHint": "Tap {{card}} to remove a feature from Home",
+        "addHint": "Tap {{card}} to add a feature to Home",
+        "card": "Card",
+        "homeEmpty": "No features on Home yet"
       },
       "DappDrawer": {
         "emptyAndroid": "No DApp added to favorites",
@@ -1384,6 +1400,7 @@
       "biometrics": {
         "failedAndTipTitle": "Unlock failed",
         "usePassword": "Switched to use password to unlock.",
+        "keyInvalidated": "Biometrics on this device changed. Unlock with your password to turn it on again.",
         "enableBiometricAlert": {
           "title": "Enable {{ bioType }}",
           "content": "Do you want to enable {{ bioType }} to Unlock Rabby Wallet？",
@@ -2949,6 +2966,7 @@
         "minimumAmount": "The minimum swap amount is {{amount}}"
       },
       "regionNotSupport": "Opening positions is not supported in your region",
+      "lowTradingVolume": "Low 24h trading volume may increase slippage.",
       "deleteAgentModal": "You’ve reached the maximum number of agents. Would you delete an existing agent to create a new one?",
       "deleteAgentSuccess": "Agent deleted successfully",
       "leverageRangeMinError": "The minimum leverage is {{min}}x",
@@ -3430,10 +3448,6 @@
         "desc": "If you stop now, any remaining swaps will not be completed. Please note completed swaps cannot be reversed.",
         "continue": "Continue",
         "stop": "Stop swap"
-      },
-      "homeBanner": {
-        "title": "Convert Dust",
-        "description": "Supports converting small balances into the native token"
       },
       "unsupportedAccountType": "Not support this account type.",
       "unsupportedAccount": "Currently only private key and seed phrase addresses are supported.",

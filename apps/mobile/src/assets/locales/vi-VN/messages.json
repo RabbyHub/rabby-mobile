@@ -1154,6 +1154,7 @@
       "biometrics": {
         "failedAndTipTitle": "Mở khóa không thành công",
         "usePassword": "Đã chuyển sang sử dụng mật khẩu để mở khóa.",
+        "keyInvalidated": "Dữ liệu sinh trắc học trên thiết bị đã thay đổi. Hãy mở khóa bằng mật khẩu để bật lại.",
         "enableBiometricAlert": {
           "yes": "Có",
           "title": "Bật {{ bioType }}",
@@ -1183,6 +1184,10 @@
       "tokenCustomized": "Token này đã được thêm vào danh sách tùy chỉnh"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Đặt mật khẩu",
+        "desc": "Thêm mật khẩu để tăng cường bảo vệ."
+      },
       "services": {
         "swap": "Hoán đổi",
         "send": "Gửi",
@@ -1200,7 +1205,19 @@
         "convertDust": "Chuyển đổi Dust"
       },
       "swipeUp": {
-        "desc": "Kéo lên để khám phá và tìm kiếm trang web"
+        "more": "Kéo lên để khám phá thêm tính năng",
+        "editMore": "Kéo lên để chỉnh sửa thêm tính năng",
+        "viewMore": "Kéo lên để xem thêm tính năng"
+      },
+      "moreFeatures": {
+        "title": "Thêm tính năng",
+        "empty": "Không còn tính năng nào khác"
+      },
+      "featureEdit": {
+        "removeHint": "Nhấn {{card}} để gỡ tính năng khỏi Trang chủ",
+        "addHint": "Nhấn {{card}} để thêm tính năng vào Trang chủ",
+        "card": "Thẻ",
+        "homeEmpty": "Chưa có tính năng nào trên Trang chủ"
       },
       "DappDrawer": {
         "search": "Tìm kiếm",
@@ -2958,6 +2975,7 @@
       "positions": "Vị thế",
       "deleteAgentSuccess": "Đã xóa agent",
       "regionNotSupport": "Khu vực của bạn không hỗ trợ mở vị thế.",
+      "lowTradingVolume": "Khối lượng giao dịch 24 giờ thấp có thể làm tăng trượt giá.",
       "leverageRangeMinError": "Tỉ lệ đòn bẩy tối thiểu là {{min}}x",
       "deleteAgentModal": "Bạn đã đạt số lượng agent tối đa. Bạn có muốn xóa một agent hiện có để tạo agent mới không?",
       "leverageRangeMaxError": "Tỷ lệ đòn bẩy tối đa là {{max}}x",
@@ -3554,10 +3572,6 @@
         "desc": "Nếu bạn dừng ngay bây giờ, mọi giao dịch hoán đổi còn lại sẽ không được hoàn thành. Xin lưu ý rằng các giao dịch hoán đổi đã hoàn thành không thể bị hoàn tác.",
         "continue": "Tiếp tục",
         "stop": "Dừng hoán đổi"
-      },
-      "homeBanner": {
-        "title": "Chuyển đổi số dư nhỏ",
-        "description": "Hỗ trợ chuyển đổi số dư nhỏ thành token gốc"
       },
       "colValueAmount": "Giá trị/Số tiền",
       "colToken": "Token",

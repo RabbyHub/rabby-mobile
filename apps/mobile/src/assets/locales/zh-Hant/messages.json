@@ -852,6 +852,10 @@
       "delete-title": "刪除錢包"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "設定密碼",
+        "desc": "設定密碼，為錢包多加一層保護"
+      },
       "services": {
         "send": "發送",
         "queue": "佇列",
@@ -869,7 +873,19 @@
         "convertDust": "兌換零散資產"
       },
       "swipeUp": {
-        "desc": "向上滑動以探索和搜尋網站"
+        "more": "上滑探索更多功能",
+        "editMore": "上滑編輯更多功能",
+        "viewMore": "上滑查看更多功能"
+      },
+      "moreFeatures": {
+        "title": "更多功能",
+        "empty": "暫無更多功能"
+      },
+      "featureEdit": {
+        "removeHint": "點擊 {{card}} 將功能從首頁移出",
+        "addHint": "點擊 {{card}} 將功能移動至首頁",
+        "card": "卡片",
+        "homeEmpty": "首頁暫無功能"
       },
       "DappDrawer": {
         "emptyAndroid": "尚未將 DApp 加入收藏",
@@ -1159,6 +1175,7 @@
       },
       "biometrics": {
         "usePassword": "已切換為使用密碼解鎖。",
+        "keyInvalidated": "裝置的生物辨識資訊有變更，請用密碼解鎖後重新開啟",
         "failedAndTipTitle": "解鎖失敗",
         "enableBiometricAlert": {
           "no": "取消",
@@ -3014,6 +3031,7 @@
       "leverageRangeMaxError": "最大槓桿為 {{max}}x",
       "leverageRangeMinError": "最低槓桿是 {{min}} 倍",
       "regionNotSupport": "您所在地區不支援開倉",
+      "lowTradingVolume": "24 小時交易量較低，可能增加滑點。",
       "deleteAgentSuccess": "代理已刪除",
       "deleteAgentModal": "您已達到代理數量上限。是否刪除一個現有代理以建立新代理？",
       "PerpsRiskPopup": {
@@ -3609,10 +3627,6 @@
         "desc": "如果現在停止，剩餘兌換將不會完成。請注意，已完成的兌換無法撤銷。",
         "continue": "繼續",
         "stop": "停止兌換"
-      },
-      "homeBanner": {
-        "title": "兌換零散資產",
-        "description": "支援將小額餘額兌換為原生代幣"
       },
       "colValueAmount": "價值/金額",
       "colToken": "代幣",
