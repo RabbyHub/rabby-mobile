@@ -7,6 +7,7 @@ import {
   formatNumber,
   formatSpeicalAmount as normalizeSpeicalAmount,
   formatUsdValue,
+  splitNumberByStep,
 } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import { coerceNumber } from './coerce';
 
@@ -83,4 +84,16 @@ export const formatAssetUsdValue = (
     return `$${formatNumber(0, decimal, {}, formatMillion)}`;
   }
   return formatUsdValue(value, decimal, formatMillion);
+};
+
+export const formatCompactAddressUsd = (value: string | number | BigNumber) => {
+  const bnValue = BigNumber.isBigNumber(value) ? value : new BigNumber(value);
+  if (bnValue.isFinite() && bnValue.abs().lt(0.01)) {
+    return '$0.00';
+  }
+  return `$${splitNumberByStep(
+    bnValue.isGreaterThan(10)
+      ? bnValue.decimalPlaces(0, BigNumber.ROUND_FLOOR).toString()
+      : bnValue.toFixed(2),
+  )}`;
 };

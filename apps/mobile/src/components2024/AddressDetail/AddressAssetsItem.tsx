@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTheme2024 } from '@/hooks/theme';
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { splitNumberByStep } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { useTranslation } from 'react-i18next';
 import { LedgerHDPathTypeLabel, useAccountsInfo } from '@/hooks/useAccountInfo';
@@ -24,11 +24,7 @@ export const AddressAssetsItem: React.FC<AddressInfoProps> = props => {
   const { t } = useTranslation();
 
   const useValue = useMemo(() => {
-    const balance = account.balance || 0;
-    if (Math.abs(balance) < 0.01) {
-      return '$0.00';
-    }
-    return `$${splitNumberByStep(balance.toFixed(2))}`;
+    return formatAssetUsdValue(account.balance || 0);
   }, [account.balance]);
 
   const accountInfo = useAccountsInfo(

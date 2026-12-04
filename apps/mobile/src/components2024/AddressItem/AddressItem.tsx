@@ -10,12 +10,11 @@ import { Text } from '@/components';
 import { useTheme2024 } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
 import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
-import { splitNumberByStep } from '@/utils/number';
+import { formatCompactAddressUsd } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { WalletIcon, WalletIconProps } from '../WalletIcon/WalletIcon';
 import RcIconPin from '@/assets2024/icons/address/pin-cc.svg';
-import BigNumber from 'bignumber.js';
 
 const { isSameAddress } = addressUtils;
 
@@ -75,15 +74,7 @@ export const AddressItem = (props: AddressItemProps) => {
   );
 
   const usdValue = useMemo(() => {
-    const b = new BigNumber(account.balance || 0);
-    if (b.isFinite() && b.abs().lt(0.01)) {
-      return '$0.00';
-    }
-    return `$${splitNumberByStep(
-      b.isGreaterThan(10)
-        ? b.decimalPlaces(0, BigNumber.ROUND_FLOOR).toString()
-        : b.toFixed(2),
-    )}`;
+    return formatCompactAddressUsd(account.balance || 0);
   }, [account.balance]);
 
   const WalletIconWrapper = useCallback(
