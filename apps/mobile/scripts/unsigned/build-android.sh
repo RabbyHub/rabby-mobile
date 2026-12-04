@@ -118,6 +118,7 @@ if [ "$kind" != "apk" ]; then
     --contract "build-time-from-commit" \
     --contract "fixed-build-root" \
     --normalization "aab:container-order" \
+    --normalization "aab:resources-source-pool" \
     --out "$out_dir"
 fi
 
