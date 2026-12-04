@@ -347,6 +347,57 @@ export class AppChainEntity extends EntityAddressAssetBase {
     return Date.now() - minUpdateTime > APPCHAIN_EXPIRED_TIME;
   }
 
+  static async getExpirationByAddresses(
+    owner_addrs: string[],
+  ): Promise<Record<string, boolean>> {
+    const normalizedAddresses = Array.from(
+      new Set(owner_addrs.map(addr => addr.toLowerCase()).filter(Boolean)),
+    );
+    if (!normalizedAddresses.length) {
+      return {};
+    }
+
+    await prepareAppDataSource();
+
+    const rows = await this.getRepository()
+      .createQueryBuilder('appchain')
+      .select('LOWER(appchain.owner_addr)', 'ownerAddr')
+      .addSelect('MIN(appchain._local_updated_at)', 'minUpdatedAt')
+      .where('LOWER(appchain.owner_addr) IN (:...owner_addrs)', {
+        owner_addrs: normalizedAddresses,
+      })
+      .groupBy('LOWER(appchain.owner_addr)')
+      .getRawMany<{ ownerAddr?: string; minUpdatedAt?: string | number }>();
+
+    const minUpdatedAtByAddr = new Map<string, number>();
+    rows.forEach(row => {
+      const addr = row.ownerAddr?.toLowerCase();
+      if (
+        !addr ||
+        row.minUpdatedAt === undefined ||
+        row.minUpdatedAt === null
+      ) {
+        return;
+      }
+      const parsed = Number(row.minUpdatedAt);
+      if (Number.isFinite(parsed)) {
+        minUpdatedAtByAddr.set(addr, parsed);
+      }
+    });
+
+    const now = Date.now();
+    return Object.fromEntries(
+      normalizedAddresses.map(addr => {
+        const minUpdatedAt = minUpdatedAtByAddr.get(addr);
+        return [
+          addr,
+          minUpdatedAt === undefined ||
+            now - minUpdatedAt > APPCHAIN_EXPIRED_TIME,
+        ];
+      }),
+    );
+  }
+
   /**
    * 清理过期的 AppChain 数据
    */

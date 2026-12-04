@@ -198,6 +198,56 @@ export class ProtocolItemEntity extends EntityAddressAssetBase {
     const firstUpdateTime = parseInt(result.minUpdatedAt, 10);
     return Date.now() - firstUpdateTime > ASSET_EXPIRED_TIME;
   }
+
+  static async getExpirationByAddresses(
+    owner_addrs: string[],
+  ): Promise<Record<string, boolean>> {
+    const normalizedAddresses = Array.from(
+      new Set(owner_addrs.map(addr => addr.toLowerCase()).filter(Boolean)),
+    );
+    if (!normalizedAddresses.length) {
+      return {};
+    }
+
+    await prepareAppDataSource();
+
+    const rows = await this.getRepository()
+      .createQueryBuilder('portocolitem')
+      .select('LOWER(portocolitem.owner_addr)', 'ownerAddr')
+      .addSelect('MIN(portocolitem._local_updated_at)', 'minUpdatedAt')
+      .where('LOWER(portocolitem.owner_addr) IN (:...owner_addrs)', {
+        owner_addrs: normalizedAddresses,
+      })
+      .groupBy('LOWER(portocolitem.owner_addr)')
+      .getRawMany<{ ownerAddr?: string; minUpdatedAt?: string | number }>();
+
+    const minUpdatedAtByAddr = new Map<string, number>();
+    rows.forEach(row => {
+      const addr = row.ownerAddr?.toLowerCase();
+      if (
+        !addr ||
+        row.minUpdatedAt === undefined ||
+        row.minUpdatedAt === null
+      ) {
+        return;
+      }
+      const parsed = Number(row.minUpdatedAt);
+      if (Number.isFinite(parsed)) {
+        minUpdatedAtByAddr.set(addr, parsed);
+      }
+    });
+
+    const now = Date.now();
+    return Object.fromEntries(
+      normalizedAddresses.map(addr => {
+        const minUpdatedAt = minUpdatedAtByAddr.get(addr);
+        return [
+          addr,
+          minUpdatedAt === undefined || now - minUpdatedAt > ASSET_EXPIRED_TIME,
+        ];
+      }),
+    );
+  }
   static async willExpired(owner_addr: string, offest?: number) {
     if (await this.isExpired(owner_addr)) {
       return;
