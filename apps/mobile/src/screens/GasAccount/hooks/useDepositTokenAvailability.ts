@@ -9,7 +9,7 @@ import {
   useGasAccountBridgeSupportTokenList,
 } from './atom';
 import { useSelectTokens } from '@/screens/Swap/hooks/useSelectTokens';
-import {
+import useTokenList, {
   ITokenItem,
   TokenEntityId,
   tokenEntityResourceStore,
@@ -251,11 +251,14 @@ export const useGasAccountDepositAvailableTokens = (
     ),
   );
   const hasAvailableTokens = availableTokenRows.length > 0;
-  const hasTokenSnapshot = tokenRows.length > 0;
+  // A loaded snapshot writes a key per address, even when it has no tokens.
+  const hasTokenListSnapshot = useTokenList(
+    state => Object.keys(state.tokenListMap).length > 0,
+  );
   const isCheckingAvailability = isLoading && !hasAvailableTokens;
   const tokenDisabled =
     bridgeSupportUpdatedAt > 0 &&
-    hasTokenSnapshot &&
+    hasTokenListSnapshot &&
     !isLoading &&
     !hasAvailableTokens;
 

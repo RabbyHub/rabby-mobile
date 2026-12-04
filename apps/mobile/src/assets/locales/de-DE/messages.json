@@ -144,7 +144,8 @@
     "from": "Von",
     "to": "An",
     "copiedSuccessfully": "Erfolgreich kopiert",
-    "failed": "Fehlgeschlagen"
+    "failed": "Fehlgeschlagen",
+    "Select": "Auswählen"
   },
   "component": {
     "accountSwitcher": {

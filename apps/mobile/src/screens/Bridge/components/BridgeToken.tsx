@@ -26,6 +26,10 @@ import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import type { Account } from '@/core/startupServices/preference';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
+import {
+  KeyboardAccessoryHost,
+  useKeyboardAccessoryInput,
+} from '@/components/KeyboardAccessory';
 import useAutoFocusInput from '@/hooks/useAutoFocusInput';
 import { SliderBubblePortal } from '@/screens/Swap/components/Slider';
 import { Text } from '@/components/Typography';
@@ -33,6 +37,9 @@ import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
+
+/** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
+export const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
 
 const BridgeTokenInner = ({
   type = 'from',
@@ -91,7 +98,13 @@ const BridgeTokenInner = ({
 
   const name = isFromToken ? t('page.bridge.From') : t('page.bridge.To');
   const chainObj = findChainByEnum(chain);
-  const { inputCallbackRef } = useAutoFocusInput(true);
+  const { inputCallbackRef, inputRef: bridgeInputRef } =
+    useAutoFocusInput(true);
+  const { inputAccessoryViewID: amountAccessoryID, blurInput } =
+    useKeyboardAccessoryInput({
+      baseID: BRIDGE_AMOUNT_ACCESSORY_ID,
+      inputRef: bridgeInputRef,
+    });
 
   const showNoQuote = useMemo(
     () => isToToken && !!noQuote,
@@ -216,6 +229,7 @@ const BridgeTokenInner = ({
           ) : (
             <View style={[styles.inputBox]}>
               <AutoShrinkAmountTextInput
+                inputAccessoryViewID={amountAccessoryID}
                 contextMenuHidden={disabled}
                 editable={!disabled}
                 numberOfLines={1}
@@ -234,6 +248,10 @@ const BridgeTokenInner = ({
                 value={value?.toString()}
                 onChangeText={inputChange}
                 ref={inputCallbackRef}
+              />
+              <KeyboardAccessoryHost
+                nativeID={amountAccessoryID}
+                onDone={blurInput}
               />
             </View>
           )}

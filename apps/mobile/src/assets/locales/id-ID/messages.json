@@ -3810,7 +3810,8 @@
     "from": "Dari",
     "to": "Ke",
     "copiedSuccessfully": "Berhasil disalin",
-    "failed": "Gagal"
+    "failed": "Gagal",
+    "Select": "Pilih"
   },
   "background": {
     "error": {
