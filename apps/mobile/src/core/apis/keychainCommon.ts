@@ -2465,6 +2465,17 @@ export function createBusinessKeychainApi({
       return;
     }
 
+    // Writing the entry behind the auth-bound key already removed the vault
+    // key copy, and none is kept beside it. Removing it again on every unlock
+    // blocks the native module thread for seconds on some devices.
+    if (usesAndroidAuthBoundKey(nextAuthType)) {
+      traceAndroidKeychainPerf('trusted_vault_key_cache_skipped', {
+        authType,
+        reason: 'auth_bound_entry',
+      });
+      return;
+    }
+
     const startedAt = Date.now();
     traceAndroidKeychainPerf('trusted_vault_key_cache_start', {
       authType,
