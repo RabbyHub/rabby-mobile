@@ -3,7 +3,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn } from 'ahooks';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, ListRenderItem, TouchableOpacity, View } from 'react-native';
 import { PerpsHistoryAccountItem } from './PerpsHistoryAccountItem';
@@ -11,8 +11,7 @@ import { PerpsHistoryDetailPopup } from './PerpsHistoryDetailPopup';
 import { PerpsHistoryEmpty } from './PerpsHistoryEmpty';
 import { PerpsHistoryItem } from './PerpsHistoryItem';
 import { PerpsHistoryTransferPopup } from './PerpsHistoryTransferPopup';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { RootNames } from '@/constant/layout';
+import { PerpsHistorySheet } from '../../../PerpsHistory/PerpsHistorySheet';
 import RcArrowRight2CC from '@/assets2024/icons/copyTrading/IconRrightArrowCC.svg';
 import { Text } from '@/components/Typography';
 
@@ -37,7 +36,8 @@ export const PerpsHistorySection: React.FC<{
   const [selectedTransfer, setSelectedTransfer] =
     useState<AccountHistoryItem | null>(null);
   const [transferVisible, setTransferVisible] = useState(false);
-  const navigation = useRabbyAppNavigation();
+  const [historyVisible, setHistoryVisible] = useState(false);
+  const closeHistory = useCallback(() => setHistoryVisible(false), []);
 
   const handleItemClick = useMemoizedFn((fill: WsFill) => {
     const obj = {
@@ -72,15 +72,7 @@ export const PerpsHistorySection: React.FC<{
             {t('page.perps.history.title')}
           </Text>
           {(list?.length || 0) > 3 ? (
-            <TouchableOpacity
-              onPress={() => {
-                navigation.push(RootNames.StackTransaction, {
-                  screen: RootNames.PerpsHistory,
-                  params: {
-                    coin,
-                  },
-                });
-              }}>
+            <TouchableOpacity onPress={() => setHistoryVisible(true)}>
               <View style={styles.sectionAction}>
                 <Text style={styles.sectionActionText}>
                   {t('page.perps.more')}
@@ -117,6 +109,9 @@ export const PerpsHistorySection: React.FC<{
         </View>
       </View>
 
+      {historyVisible && (
+        <PerpsHistorySheet coin={coin} onClose={closeHistory} />
+      )}
       <PerpsHistoryDetailPopup
         visible={detailVisible}
         orderTpOrSl={

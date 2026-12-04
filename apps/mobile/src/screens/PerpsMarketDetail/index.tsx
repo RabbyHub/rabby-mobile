@@ -46,7 +46,8 @@ import { usePerpsPosition } from './hooks/usePerpsPosition';
 import { useSimplePositionTpSl } from './hooks/useSimplePositionTpSl';
 import { useActiveAssetSubscription } from './hooks/useActiveAssetSubscription';
 import { PERPS_MAX_NTL_VALUE } from '@/constant/perps';
-import { PerpsRegionAlert } from '../Perps/components/PerpsRegionAlert';
+import { PerpsWarningAlert } from '../PerpsShared/components/PerpsWarningAlert';
+import { resolvePerpsMarketWarning } from '../PerpsShared/utils/perpsMarketWarning';
 
 import { usePerpsPopupState } from '../Perps/hooks/usePerpsPopupState';
 
@@ -140,6 +141,11 @@ export const PerpsMarketDetailScreen = () => {
     activeAssetData,
     refreshActiveAssetData,
   } = useActiveAssetSubscription(coin, { trackContextFreshness: true });
+
+  const marketWarning = resolvePerpsMarketWarning({
+    hasPermission,
+    dayNtlVlm: displayAssetCtx?.dayNtlVlm,
+  });
 
   const [positionDirection, setPositionDirection] = React.useState<
     'Long' | 'Short'
@@ -463,7 +469,7 @@ export const PerpsMarketDetailScreen = () => {
       <NormalScreenContainer2024 type={isLight ? 'bg0' : 'bg1'}>
         {/* Owns the Done bar of the funding popups' amount inputs. */}
         <PerpsProKeyboardAccessory />
-        {!hasPermission ? <PerpsRegionAlert /> : null}
+        {marketWarning ? <PerpsWarningAlert warning={marketWarning} /> : null}
         {/* Overscroll would expose the page's bg-0 between the bg-1 header
             and chart, so the content stops at the top like Perps Pro. */}
         <PerpsSimpleChartScrollView

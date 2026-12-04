@@ -3019,6 +3019,7 @@
       "leverageRangeMaxError": "最大槓桿為 {{max}}x",
       "leverageRangeMinError": "最低槓桿是 {{min}} 倍",
       "regionNotSupport": "您所在地區不支援開倉",
+      "lowTradingVolume": "24 小時交易量較低，可能增加滑點。",
       "deleteAgentSuccess": "代理已刪除",
       "deleteAgentModal": "您已達到代理數量上限。是否刪除一個現有代理以建立新代理？",
       "PerpsRiskPopup": {

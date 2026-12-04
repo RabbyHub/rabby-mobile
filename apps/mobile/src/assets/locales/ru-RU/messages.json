@@ -2964,6 +2964,7 @@
       },
       "deleteAgentSuccess": "Агент успешно удален",
       "regionNotSupport": "Открытие позиций не поддерживается в вашем регионе.",
+      "lowTradingVolume": "Низкий объём торгов за 24 часа может увеличить проскальзывание.",
       "leverageRangeMaxError": "Максимальное кредитное плечо — {{max}}x",
       "leverageRangeMinError": "Минимальное кредитное плечо — {{min}}x",
       "positions": "Позиции",
