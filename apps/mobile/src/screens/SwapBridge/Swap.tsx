@@ -2,6 +2,7 @@ import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSlider
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
   useKeyboardAccessoryInset,
 } from '@/components/KeyboardAccessory';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
@@ -170,6 +171,7 @@ const Swap = ({
   const { safeOffBottom } = useSafeSizes();
   const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
   const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
   const pendingTransactionsRef =
     useRef<SwapPendingTransactionsControllerRef>(null);
   const directSignBtnRef = useRef<DirectSignBtnMethods>(null);

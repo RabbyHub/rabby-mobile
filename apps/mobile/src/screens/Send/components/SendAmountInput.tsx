@@ -25,7 +25,10 @@ import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import { DEFAULT_MAX_FONT_SIZE } from '@/components/AutoShrinkAmountTextSizing';
 import { SilentTouchableView } from '@/components/Touchable/TouchableView';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { KeyboardAccessoryHost } from '@/components/KeyboardAccessory';
+import {
+  KeyboardAccessoryHost,
+  useKeyboardAccessoryInput,
+} from '@/components/KeyboardAccessory';
 import { Text, TextInput } from '@/components/Typography';
 import { IS_ANDROID } from '@/core/native/utils';
 import { KeyringAccountWithAlias } from '@/hooks/account';
@@ -233,7 +236,7 @@ function getAmountVerticalLayout(
   };
 }
 
-/** iOS accessory id; unique per page so concurrently mounted screens never bind the same host. */
+/** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
 export const SEND_AMOUNT_ACCESSORY_ID = 'send-amount-accessory';
 
 export const SendAmountInput = ({
@@ -278,6 +281,11 @@ export const SendAmountInput = ({
     onTokenChange,
     ref,
   });
+  const { inputAccessoryViewID: amountAccessoryID, blurInput } =
+    useKeyboardAccessoryInput({
+      baseID: SEND_AMOUNT_ACCESSORY_ID,
+      inputRef: tokenInputRef,
+    });
   const unitTextRef = useRef<{
     setNativeProps?: (nativeProps: object) => void;
   } | null>(null);
@@ -829,9 +837,12 @@ export const SendAmountInput = ({
                         styles.staticHiddenInput,
                     ]}
                     {...amountInputProps}
-                    inputAccessoryViewID={SEND_AMOUNT_ACCESSORY_ID}
+                    inputAccessoryViewID={amountAccessoryID}
                   />
-                  <KeyboardAccessoryHost nativeID={SEND_AMOUNT_ACCESSORY_ID} />
+                  <KeyboardAccessoryHost
+                    nativeID={amountAccessoryID}
+                    onDone={blurInput}
+                  />
                   {hasDisplayValueOverride ? (
                     <Text
                       pointerEvents="none"
