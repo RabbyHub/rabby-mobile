@@ -16,7 +16,7 @@ import {
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { getTokenIcon } from '@/utils/tokenIcon';
-import type { Chain } from '@debank/common';
+import type { Chain } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import Lottie from 'lottie-react-native';

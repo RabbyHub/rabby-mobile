@@ -3,7 +3,7 @@ import { DEX, ETH_USDT_CONTRACT, SWAP_FEE_ADDRESS } from '@/constant/swap';
 import { getERC20Allowance, getRecommendNonce } from '@/core/apis/provider';
 import { openapi } from '@/core/request';
 import { formatUsdValue } from '@/utils/number';
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import type {
   ExplainTxResponse,
@@ -53,7 +53,7 @@ export const useQuoteMethods = () => {
     }: validSlippageParams) => {
       const p = {
         slippage: new BigNumber(slippage).div(100).toString(),
-        chain_id: findChainByEnum(chain)?.serverId || CHAINS[chain].serverId,
+        chain_id: findChainByEnum(chain)!.serverId,
         from_token_id: payTokenId,
         to_token_id: receiveTokenId,
       };
@@ -116,8 +116,8 @@ export const useQuoteMethods = () => {
     async ({ addr, chain, tokenId }: getTokenParams) => {
       return walletOpenapi.getToken(
         addr,
-        findChainByEnum(chain)?.serverId || CHAINS[chain].serverId,
-        tokenId, // CHAINS[chain].nativeTokenAddress
+        findChainByEnum(chain)!.serverId,
+        tokenId,
       );
     },
     [walletOpenapi],
@@ -142,7 +142,7 @@ export const useQuoteMethods = () => {
       | 'userAddress'
       | 'account'
     >): Promise<[boolean, boolean]> => {
-      const chainInfo = findChainByEnum(chain) || CHAINS[chain];
+      const chainInfo = findChainByEnum(chain)!;
       if (
         payToken?.id === chainInfo.nativeTokenAddress ||
         isSwapWrapToken(payToken.id, receiveToken.id, chain)
@@ -419,7 +419,7 @@ export const useQuoteMethods = () => {
         recommendNonceTask?: Promise<string>;
       };
     }): Promise<TDexQuoteData> => {
-      const chainInfo = findChainByEnum(chain) || CHAINS[chain];
+      const chainInfo = findChainByEnum(chain)!;
       const recommendNonceTask = !inSufficient
         ? sharedTasks?.recommendNonceTask ??
           getRecommendNonceOnce({

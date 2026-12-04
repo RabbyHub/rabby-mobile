@@ -1,4 +1,4 @@
-import { CHAINS_ENUM, type Chain } from '@debank/common';
+import { CHAINS_ENUM, type Chain } from '@/types/chain';
 
 export const EIP7702_REVOKE_CHAIN_CANDIDATES = [
   CHAINS_ENUM.ETH,

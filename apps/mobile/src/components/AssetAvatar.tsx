@@ -2,7 +2,7 @@ import { AppColorsVariants } from '@/constant/theme';
 import { useThemeStyles } from '@/hooks/theme';
 import { useFindChain } from '@/hooks/useFindChain';
 import { useSwitch } from '@/hooks/useSwitch';
-import { Chain } from '@debank/common';
+import { Chain } from '@/types/chain';
 import { memo, ReactNode, useEffect, useMemo } from 'react';
 import { Image, ImageStyle, StyleSheet, View, ViewStyle } from 'react-native';
 import FastImage, { FastImageProps } from 'react-native-fast-image';

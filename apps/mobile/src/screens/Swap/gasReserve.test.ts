@@ -1,10 +1,6 @@
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { getSwapGasReserveGasLimit } from './utils';
 
-jest.mock('@debank/common', () => ({
-  CHAINS_ENUM: { ETH: 'ETH', BSC: 'BSC' },
-  CHAINS: {},
-}));
 jest.mock('@rabby-wallet/rabby-swap', () => ({ isSwapWrapToken: jest.fn() }));
 jest.mock('@/utils/chain', () => ({ findChainByEnum: jest.fn() }));
 
