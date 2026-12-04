@@ -1,6 +1,6 @@
 import { NFTItem, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { StyleProp, StyleSheet, TextStyle, View } from 'react-native';
-import { formatTokenAmount, formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { getTokenSymbol } from '@/utils/token';
@@ -83,7 +83,7 @@ export const TxChange = ({
     const price = _price ?? (item.token as TokenItem)?.price;
 
     if (price) {
-      return formatUsdValue(amount * price);
+      return formatAssetUsdValue(amount * price);
     }
     return '';
   }, []);
