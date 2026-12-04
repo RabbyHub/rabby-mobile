@@ -1,7 +1,10 @@
 import { openapi } from '@/core/request';
 import type { AssetDataLoadDiagnosticTrace } from '@/core/utils/assetDataLoadDiagnostics';
 import { zCreate } from '@/core/utils/reexports';
-import { AppChainEntity } from '@/databases/entities/appchain';
+import {
+  APPCHAIN_EXPIRED_TIME,
+  AppChainEntity,
+} from '@/databases/entities/appchain';
 import { batchSaveWithPQueueAndTransaction } from '@/databases/sync/_task';
 import {
   AppChainItem,
@@ -62,6 +65,7 @@ const getAppChainQueue = new PQueue({
 const APPCHAIN_PERSIST_FLUSH_DELAY_MS = 80;
 const APPCHAIN_PERSIST_FALLBACK_MS = 4000;
 const APPCHAIN_BATCH_OWNER = '__appchain_batch__';
+const APPCHAIN_MEMORY_FRESH_MS = APPCHAIN_EXPIRED_TIME || 10 * 60 * 1000;
 
 type AppChainPersistDetail = Parameters<
   typeof appChainResourceStore.persistInBackgroundFor
@@ -84,6 +88,23 @@ let appChainPersistInFlight: Promise<void> | null = null;
 const appChainInitStoreStateRef = {
   promise: null as Promise<void> | null,
   hasCompleted: false,
+};
+const inFlightAppChainFetches = new Map<
+  string,
+  Promise<IAppChainItem[] | undefined>
+>();
+const lastRemoteFetchedAtByAddress = new Map<string, number>();
+
+const hasFreshInMemoryAppChains = (
+  state: Pick<AppChainState, 'appChainMap'>,
+  lowerAddress: string,
+) => {
+  const fetchedAt = lastRemoteFetchedAtByAddress.get(lowerAddress);
+  return (
+    typeof fetchedAt === 'number' &&
+    Date.now() - fetchedAt <= APPCHAIN_MEMORY_FRESH_MS &&
+    Object.prototype.hasOwnProperty.call(state.appChainMap, lowerAddress)
+  );
 };
 
 const fetchAppChainListOrThrow = async (address: string) => {
@@ -191,6 +212,7 @@ function abortPendingAppChainPersists(reason: string) {
 
   const pending = Array.from(pendingAppChainPersists.values());
   pendingAppChainPersists.clear();
+  lastRemoteFetchedAtByAddress.clear();
   settleAppChainPersistRequests(pending, error);
 
   if (pendingOwnerCount) {
@@ -435,6 +457,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       new Set(addresses.map(item => item.toLowerCase())),
     );
     if (!lowerAddresses.length) {
+      lastRemoteFetchedAtByAddress.clear();
       set({ appChainMap: {}, isLoadingByAddress: {} });
       return;
     }
@@ -445,6 +468,11 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
     // 检查缓存
     for (const address of lowerAddresses) {
       if (!force) {
+        if (hasFreshInMemoryAppChains(get(), address)) {
+          cacheMap[address] = get().appChainMap[address] ?? [];
+          nextLoadingMap[address] = false;
+          continue;
+        }
         appChainResourceStore.markHydrateStartedFor(address, {
           trigger: 'batchGetAppChains',
           force,
@@ -508,10 +536,11 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
     });
 
     const results = await Promise.allSettled(
-      fetchList.map(address =>
-        getAppChainQueue.add<{
+      fetchList.map(address => {
+        const requestPromise = getAppChainQueue.add<{
           address: string;
           appChains: AppChainItem[];
+          value: IAppChainItem[];
         }>(async () => {
           queueWaits.push(Date.now() - queuedAt);
           const requestStartedAt = Date.now();
@@ -523,6 +552,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
           try {
             const appChains = await fetchAppChainListOrThrow(address);
             const value = appChains.map(toAppChainItem);
+            lastRemoteFetchedAtByAddress.set(address, Date.now());
             appChainResourceStore.applyRemoteValueFor(
               address,
               requestId,
@@ -536,7 +566,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
               trigger: 'batchGetAppChains',
               force,
             });
-            return { address, appChains };
+            return { address, appChains, value };
           } catch (error) {
             appChainResourceStore.markRemoteErrorFor(
               address,
@@ -551,8 +581,20 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
           } finally {
             requestDurations.push(Date.now() - requestStartedAt);
           }
-        }),
-      ),
+        });
+
+        const trackedPromise = requestPromise
+          .then(res => res?.value)
+          .catch(() => undefined)
+          .finally(() => {
+            if (inFlightAppChainFetches.get(address) === trackedPromise) {
+              inFlightAppChainFetches.delete(address);
+            }
+          });
+        inFlightAppChainFetches.set(address, trackedPromise);
+
+        return requestPromise;
+      }),
     );
 
     const getAverage = (values: number[]) =>
@@ -583,8 +625,8 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       if (result.status !== 'fulfilled' || !result.value) {
         return;
       }
-      const { address, appChains } = result.value;
-      latestMap[address] = appChains.map(toAppChainItem);
+      const { address, value } = result.value;
+      latestMap[address] = value;
     });
 
     fetchList.forEach(address => {
@@ -612,6 +654,29 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
     }
 
     const lowerAddress = address.toLowerCase();
+    if (!force) {
+      const inFlight = inFlightAppChainFetches.get(lowerAddress);
+      if (inFlight) {
+        const value = await inFlight;
+        if (value !== undefined) {
+          if (get().appChainMap[lowerAddress] !== value) {
+            set(state => ({
+              appChainMap: {
+                ...state.appChainMap,
+                [lowerAddress]: value,
+              },
+            }));
+          }
+          return value;
+        }
+        return undefined;
+      }
+
+      if (hasFreshInMemoryAppChains(get(), lowerAddress)) {
+        return get().appChainMap[lowerAddress];
+      }
+    }
+
     let requestId: string | undefined;
 
     set(state => ({
@@ -621,6 +686,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       },
     }));
 
+    let trackedFetch: Promise<IAppChainItem[] | undefined> | undefined;
     try {
       // 检查缓存是否过期
       if (!force) {
@@ -658,13 +724,24 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       }
 
       // 请求数据
-      requestId = appChainResourceStore.startRemoteFetchFor(lowerAddress, {
-        trigger: 'getAppChains',
-        force,
+      const remotePromise = getAppChainQueue.add<AppChainItem[]>(async () => {
+        requestId = appChainResourceStore.startRemoteFetchFor(lowerAddress, {
+          trigger: 'getAppChains',
+          force,
+        });
+        return fetchAppChainListOrThrow(lowerAddress);
       });
-      const appChains = await fetchAppChainListOrThrow(lowerAddress);
+      trackedFetch = remotePromise
+        .then(appChains => (appChains ?? []).map(toAppChainItem))
+        .catch(() => undefined);
+      inFlightAppChainFetches.set(lowerAddress, trackedFetch);
 
-      const value = appChains.map(toAppChainItem);
+      const appChains = (await remotePromise) ?? [];
+      const value = await trackedFetch;
+      if (value === undefined) {
+        return undefined;
+      }
+      lastRemoteFetchedAtByAddress.set(lowerAddress, Date.now());
       appChainResourceStore.applyRemoteValueFor(
         lowerAddress,
         requestId,
@@ -693,6 +770,12 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       });
       console.error(`Failed to get appchains for ${address}:`, error);
     } finally {
+      if (
+        trackedFetch &&
+        inFlightAppChainFetches.get(lowerAddress) === trackedFetch
+      ) {
+        inFlightAppChainFetches.delete(lowerAddress);
+      }
       set(state => ({
         isLoadingByAddress: {
           ...state.isLoadingByAddress,

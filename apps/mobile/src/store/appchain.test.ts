@@ -186,4 +186,57 @@ describe('store/appchain batch refresh', () => {
       warnError.mockRestore();
     }
   });
+
+  it('reuses in-flight batchGetAppChains request when getAppChains(addr, false) is called concurrently', async () => {
+    let resolveA!: (value: { apps: AppChainItem[]; error_apps: [] }) => void;
+    let resolveB!: (value: { apps: AppChainItem[]; error_apps: [] }) => void;
+    mockGetAppChainList
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveA = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveB = resolve;
+          }),
+      );
+
+    const batchPromise = store
+      .getState()
+      .batchGetAppChains(['0xA', '0xB'], true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const singlePromise = store.getState().getAppChains('0xA', false);
+
+    resolveA({ apps: [app], error_apps: [] });
+    const singleResult = await singlePromise;
+
+    expect(singleResult).toEqual([{ ...app, netWorth: 0 }]);
+    expect(store.getState().appChainMap['0xa']).toEqual([
+      { ...app, netWorth: 0 },
+    ]);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(2);
+
+    resolveB({ apps: [], error_apps: [] });
+    await batchPromise;
+  });
+
+  it('reuses fresh in-memory data after remote fetch even before DB persistence completes', async () => {
+    mockIsExpired.mockResolvedValue(true);
+    mockGetAppChainList.mockResolvedValue({ apps: [app], error_apps: [] });
+
+    await store.getState().batchGetAppChains(['0xA'], true);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(1);
+
+    const cachedResult = await store.getState().getAppChains('0xA', false);
+    expect(cachedResult).toEqual([{ ...app, netWorth: 0 }]);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(1);
+
+    await store.getState().getAppChains('0xA', true);
+    expect(mockGetAppChainList).toHaveBeenCalledTimes(2);
+  });
 });
