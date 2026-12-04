@@ -3,7 +3,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { apisLending, useLendingHF } from '@/screens/Lending/hooks';
 import { getHealthStatusColor } from '@/screens/Lending/utils';
 import { formatNum } from '@/utils/math';
-import { formatAssetUsdValue } from '@/utils/number';
+import { formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useEffect } from 'react';
 import { Text } from '@/components/Typography';
@@ -27,12 +27,13 @@ const NetWorthBadge: React.FC<{ netWorth: string; isHidden: boolean }> = ({
   isHidden,
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  if (Number(netWorth) <= 0) {
+  const netWorthNumber = Number(netWorth);
+  if (!Number.isFinite(netWorthNumber) || netWorthNumber < 0.01) {
     return null;
   }
   return (
     <Text style={styles.netWorthText}>
-      {isHidden ? '****' : formatAssetUsdValue(netWorth)}
+      {isHidden ? '****' : formatUsdValue(netWorth)}
     </Text>
   );
 };

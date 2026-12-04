@@ -10,11 +10,6 @@ jest.mock('@/utils/number', () => ({
   formatUsdValue: jest.fn(
     (usd: number) => `${usd < 0 ? '-' : ''}$${Math.abs(usd).toFixed(2)}`,
   ),
-  formatAssetUsdValue: jest.fn((usd: number) =>
-    Math.abs(usd) < 0.01
-      ? '$0.00'
-      : `${usd < 0 ? '-' : ''}$${Math.abs(usd).toFixed(2)}`,
-  ),
 }));
 
 describe('formatMemeBalanceUsd', () => {
@@ -34,12 +29,9 @@ describe('formatMemeBalanceUsd', () => {
     expect(formatMemeBalanceUsd(usd)).toBe(expected);
   });
 
-  it.each([0, 0.001, 0.009])(
-    'shows no cents when it would read $0.00: %p',
-    usd => {
-      expect(formatMemeBalanceUsd(usd)).toBe('$0');
-    },
-  );
+  it.each([0, 0.001])('shows no cents when it would read $0.00: %p', usd => {
+    expect(formatMemeBalanceUsd(usd)).toBe('$0');
+  });
 });
 
 describe('formatMemePnlUsd', () => {

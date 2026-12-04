@@ -47,7 +47,7 @@ export const formatSmallUsdValue = (value: number) => {
     return '$0';
   }
   if (value < 0.01) {
-    return '$0.00';
+    return '<$0.01';
   }
   if (value <= 10) {
     return `$${splitNumberByStep(value.toFixed(2))}`;

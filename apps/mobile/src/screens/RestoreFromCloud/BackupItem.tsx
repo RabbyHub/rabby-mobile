@@ -12,7 +12,7 @@ import dayjs from 'dayjs';
 import React from 'react';
 import { AddressAndCopy } from '@/components/Address/AddressAndCopy';
 import { isNumber, noop } from 'lodash';
-import { formatAssetUsdValue } from '@/utils/number';
+import { formatUsdValue } from '@/utils/number';
 import { getAccountBalance } from '@/components/HDSetting/util';
 import { isAddress } from 'web3-utils';
 import { useTranslation } from 'react-i18next';
@@ -143,7 +143,7 @@ export const BackupItem: React.FC<BackupItemProps> = ({
       <View style={styles.footer}>
         <AddressAndCopy address={item.address} style={styles.itemAddress} />
         {isNumber(balance) && (
-          <Text style={styles.itemBalance}>{formatAssetUsdValue(balance)}</Text>
+          <Text style={styles.itemBalance}>{formatUsdValue(balance)}</Text>
         )}
       </View>
     </TouchableOpacity>

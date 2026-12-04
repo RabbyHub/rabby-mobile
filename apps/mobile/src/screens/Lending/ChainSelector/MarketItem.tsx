@@ -8,7 +8,7 @@ import { RPCStatusBadge } from '@/components/Chain/RPCStatusBadge';
 import { useFindChain } from '@/hooks/useFindChain';
 import { CustomMarket, getMarketLogo, MarketDataType } from '../config/market';
 import { Text } from '@/components/Typography';
-import { formatAssetNetworth } from '@/utils/math';
+import { formatNetworth } from '@/utils/math';
 
 interface MarketItem {
   chain: string;
@@ -66,7 +66,7 @@ export default function MarketItem({
           </Text>
           {!!usdValue && (
             <Text style={styles.usdValueText}>
-              {formatAssetNetworth(usdValue || 0)}
+              {formatNetworth(usdValue || 0)}
             </Text>
           )}
         </View>

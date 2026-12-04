@@ -30,7 +30,7 @@ import {
   isWhitelistSpender,
 } from '../DappActions/hook';
 import type { IProtocolItem, IProtocolPortfolio } from '@/store/protocols';
-import { formatAssetUsdValue } from '@/utils/number';
+import { formatUsdValue } from '@/utils/number';
 import useProtocols from '@/store/protocols';
 import { Text } from '@/components/Typography';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
@@ -137,7 +137,7 @@ export const FullDefiRenderItem = ({
     }, new BigNumber(0));
     return res
       ? formatAssetNetworth(res.toNumber())
-      : formatAssetUsdValue(data?.netWorth) || 0;
+      : formatUsdValue(data?.netWorth) || 0;
   }, [data?.netWorth, sectionsMultiProject]);
 
   const { config } = useProtocolConfig();
