@@ -523,7 +523,6 @@ export class SignatureManager {
         throw MINI_SIGN_ERROR.CANT_PROCESS;
       }
     }
-    const closeOnFailure = config.inlineDeposit && ctx.mode === 'ui';
     const opId = this.markRun(fingerprint);
     this.dispatch({ type: 'SEND_START', fingerprint });
     try {
@@ -563,9 +562,8 @@ export class SignatureManager {
         return hashes;
       }
       if (res.error) {
-        if (isHideErrorUI || closeOnFailure) {
+        if (isHideErrorUI) {
           this.rejectPending(res.error.description);
-          if (closeOnFailure) this.close();
           return res;
         }
 
@@ -584,9 +582,21 @@ export class SignatureManager {
     } catch (error) {
       if (!this.isActive(opId, fingerprint)) return [];
       const message = createErrorMessage(error);
+      if (config.inlineDeposit && ctx.mode === 'ui') {
+        // Keep the deposit pending while the hardware error sheet offers retry or cancel.
+        this.dispatch({
+          type: 'SEND_FAILURE',
+          fingerprint,
+          error: {
+            status: 'FAILED',
+            content: t('page.signFooterBar.qrcode.txFailed'),
+            description: message,
+          },
+        });
+        return;
+      }
       this.dispatch({ type: 'SEND_FAILURE', fingerprint, error: defaultError });
       this.rejectPending(message);
-      if (closeOnFailure) this.close();
       throw error instanceof Error ? error : new Error(message);
     }
   }
