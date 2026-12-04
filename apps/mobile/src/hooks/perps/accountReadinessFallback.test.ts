@@ -2,11 +2,13 @@ import type { Account } from '@/core/startupServices/preference';
 import {
   UserAbstractionResp,
   type ClearinghouseState,
+  type UserNonFundingLedgerUpdates,
 } from '@rabby-wallet/hyperliquid-sdk';
 
 const mockGetClearingHouseState = jest.fn();
 const mockGetSpotClearingHouseState = jest.fn();
 const mockGetUserAbstraction = jest.fn();
+const mockGetLedger = jest.fn();
 const mockWsSubscribe = jest.fn();
 
 const wsSubscription = (name: string) =>
@@ -25,6 +27,7 @@ jest.mock('@/core/apis/perps', () => ({
   apisPerps: {
     getPerpsSDK: () => ({
       info: {
+        getUserNonFundingLedgerUpdates: mockGetLedger,
         getClearingHouseState: (...args: unknown[]) =>
           mockGetClearingHouseState(...args),
         getSpotClearingHouseState: (...args: unknown[]) =>
@@ -56,6 +59,7 @@ jest.mock('@/core/apis/perps', () => ({
 }));
 jest.mock('@/core/serviceApi/perps', () => ({
   perpsServiceApi: {
+    getPerpsFundingJournal: jest.fn(async () => []),
     getUserAbstractionForAddress: jest.fn(async () => null),
     setUserAbstractionForAddress: jest.fn(async () => undefined),
     clearUserAbstractionForAddress: jest.fn(async () => undefined),
@@ -73,6 +77,7 @@ jest.mock('@/utils/events', () => ({
 }));
 
 import {
+  fetchUserNonFundingLedgerUpdates,
   initialState,
   perpsStore,
   subscribeToUserData,
@@ -243,5 +248,98 @@ describe('account readiness fallback', () => {
 
     await jest.advanceTimersByTimeAsync(300_000);
     expect(httpCalls()).toEqual({ mode: 3, user: 3, spot: 3 });
+  });
+});
+
+describe('simple account history ledger deliveries', () => {
+  const nonce = 1796293779280;
+  const withdrawal: UserNonFundingLedgerUpdates = {
+    time: 1796294010907,
+    hash: '0x25604774c89b5da54c8a6e6db2616c722b0695b168ce8f70091e5f575fefed88',
+    delta: { type: 'withdraw', usdc: '4.0', fee: '1.0', nonce: nonce * 1000 },
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: withdrawal.time });
+    jest.clearAllMocks();
+    perpsStore.setState({
+      ...initialState,
+      currentPerpsAccount: ACCOUNT_A,
+      localLoadingHistory: [
+        {
+          time: nonce,
+          hash: `hl-nonce:${nonce}`,
+          settlementNonce: nonce,
+          operationId: 'withdrawal-1',
+          type: 'withdraw',
+          status: 'pending',
+          amount: '4',
+          asset: 'USDC',
+          usdValue: '4',
+        },
+      ],
+    });
+    subscribeToUserData(ACCOUNT_A);
+  });
+
+  afterEach(() => {
+    switchPerpsAccountBeforeNavigate(ACCOUNT_B);
+    jest.useRealTimers();
+  });
+
+  function push(items: UserNonFundingLedgerUpdates[]) {
+    const callback = mockWsSubscribe.mock.calls.find(
+      ([name]) => name === 'userNonFundingLedgerUpdates',
+    )![1];
+    callback({
+      user: ACCOUNT_A.address,
+      isSnapshot: false,
+      nonFundingLedgerUpdates: items,
+    });
+  }
+
+  it.each(['HTTP then WS', 'WS then HTTP', 'WS replay'])(
+    'shows one settled withdrawal with its local metadata after %s',
+    async sequence => {
+      mockGetLedger.mockResolvedValue([withdrawal]);
+      if (sequence === 'HTTP then WS') {
+        await fetchUserNonFundingLedgerUpdates();
+      } else {
+        push([withdrawal]);
+      }
+      if (sequence === 'WS then HTTP') {
+        await fetchUserNonFundingLedgerUpdates();
+      } else {
+        push([withdrawal]);
+      }
+      const { userAccountHistory, localLoadingHistory } = perpsStore.getState();
+      expect(localLoadingHistory).toHaveLength(0);
+      expect(userAccountHistory).toEqual([
+        expect.objectContaining({
+          hash: withdrawal.hash,
+          status: 'success',
+          operationId: 'withdrawal-1',
+        }),
+      ]);
+    },
+  );
+
+  it('deduplicates a batch and keeps distinct ledger facts with the same amount, time and hash', async () => {
+    const other = {
+      ...withdrawal,
+      delta: { ...withdrawal.delta, nonce: (nonce + 1) * 1000 },
+    };
+    mockGetLedger.mockResolvedValue([withdrawal, withdrawal]);
+    await fetchUserNonFundingLedgerUpdates();
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(1);
+    push([other, other, withdrawal]);
+    expect(
+      perpsStore.getState().userAccountHistory.map(row => row.settlementNonce),
+    ).toEqual([nonce + 1, nonce]);
+    mockGetLedger.mockResolvedValue([other]);
+    await fetchUserNonFundingLedgerUpdates();
+    expect(
+      perpsStore.getState().userAccountHistory.map(row => row.settlementNonce),
+    ).toEqual([nonce + 1]);
   });
 });

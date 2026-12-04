@@ -2,7 +2,10 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import BigNumber from 'bignumber.js';
 
 import { HYPE_EVM_BRIDGE_ADDRESS_MAP } from '@/constant/perps';
-import { getPerpsFundingLedgerSettlementNonce } from '@/hooks/perps/funding/fundingHistoryIdentity';
+import {
+  getPerpsFundingLedgerKey,
+  getPerpsFundingLedgerSettlementNonce,
+} from '@/hooks/perps/funding/fundingHistoryIdentity';
 
 import type {
   PerpsProLedgerFact,
@@ -104,21 +107,6 @@ const resolveEndpointDirection = ({
   return isDestination ? 'deposit' : 'withdraw';
 };
 
-export const getPerpsProTransactionHistoryKey = (fact: PerpsProLedgerFact) => {
-  const { delta } = fact;
-  return [
-    fact.time,
-    fact.hash,
-    delta.type,
-    delta.source ?? delta.user ?? '',
-    delta.destination ?? '',
-    delta.token ?? 'USDC',
-    delta.amount ?? delta.usdc ?? delta.usdcValue ?? '',
-    delta.nonce == null ? '' : String(delta.nonce),
-    delta.toPerp == null ? '' : String(delta.toPerp),
-  ].join(':');
-};
-
 export const mapPerpsProTransactionHistoryFact = (
   fact: PerpsProLedgerFact,
   currentAddress: string,
@@ -196,7 +184,7 @@ export const mapPerpsProTransactionHistoryFact = (
       ...value,
       direction,
       hash: fact.hash,
-      key: getPerpsProTransactionHistoryKey(fact),
+      key: getPerpsFundingLedgerKey(fact),
       kind: 'transaction',
       rawType: delta.type,
       settlementNonce: getPerpsFundingLedgerSettlementNonce(delta),

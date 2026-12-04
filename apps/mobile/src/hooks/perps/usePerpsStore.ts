@@ -63,9 +63,13 @@ import { publishPerpsProHistoryEvent } from './history/perpsHistoryEvents';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import type { PerpsMaintenanceMarginTier } from '@/utils/perpsMargin';
 import { confirmPerpsFundingJournalEntry } from './funding/fundingJournal';
-import { getPerpsFundingLedgerSettlementNonce } from './funding/fundingHistoryIdentity';
+import {
+  getPerpsFundingLedgerKey,
+  getPerpsFundingLedgerSettlementNonce,
+} from './funding/fundingHistoryIdentity';
 import { createPerpsFundingLedgerQuery } from './funding/fundingHistoryLedgerQuery';
 import {
+  applyPerpsFundingHistoryMetadata,
   reconcilePerpsFundingHistory,
   type PerpsFundingHistoryObservation,
 } from './funding/fundingHistoryReconciliation';
@@ -1663,12 +1667,16 @@ const mapLedgerUpdatesToHistory = (
       );
     })
     .map(item => {
+      const identity = {
+        time: item.time,
+        hash: item.hash,
+        ledgerKey: getPerpsFundingLedgerKey(item),
+      };
       if (item.delta.type === 'internalTransfer') {
         const fee = (item.delta as any).fee as string;
         const realUsdValue = Number(item.delta.usdc) - Number(fee || '0');
         return {
-          time: item.time,
-          hash: item.hash,
+          ...identity,
           amount: Math.abs(realUsdValue).toString(),
           asset: 'USDC',
           assetAmountSource: 'legacyUsdc' as const,
@@ -1690,8 +1698,7 @@ const mapLedgerUpdatesToHistory = (
       if (item.delta.type === 'send' && isWithdrawSend) {
         const rawAmount = item.delta.amount ?? usdcValue;
         return {
-          time: item.time,
-          hash: item.hash,
+          ...identity,
           amount: new BigNumber(rawAmount || 0).abs().toString(),
           asset:
             item.delta.amount != null && item.delta.token
@@ -1714,8 +1721,7 @@ const mapLedgerUpdatesToHistory = (
       ) {
         if (user && destination && isSameAddress(user, destination)) {
           return {
-            time: item.time,
-            hash: item.hash,
+            ...identity,
             amount: new BigNumber(usdcValue || 0).abs().toString(),
             asset: 'USDC',
             assetAmountSource: 'legacyUsdc' as const,
@@ -1726,8 +1732,7 @@ const mapLedgerUpdatesToHistory = (
           };
         } else {
           return {
-            time: item.time,
-            hash: item.hash,
+            ...identity,
             amount: new BigNumber(usdcValue || 0).abs().toString(),
             asset: 'USDC',
             assetAmountSource: 'legacyUsdc' as const,
@@ -1748,8 +1753,7 @@ const mapLedgerUpdatesToHistory = (
       const rawAmount =
         item.delta.amount || item.delta.usdc || (item.delta as any).usdcValue;
       return {
-        time: item.time,
-        hash: item.hash,
+        ...identity,
         amount: new BigNumber(rawAmount || 0).abs().toString(),
         asset:
           item.delta.amount != null && item.delta.token
@@ -1768,6 +1772,40 @@ const mapLedgerUpdatesToHistory = (
 };
 
 type PerpsFundingRemoteWrite = 'prepend' | 'preserve' | 'replace';
+
+// Reconcile each observed fact once. Previously seen facts outside this batch
+// are retained for an increment, but must not become new confirmation candidates.
+const preparePerpsLedgerObservation = (
+  incoming: readonly AccountHistoryItem[],
+  previous: readonly AccountHistoryItem[],
+  write: PerpsFundingRemoteWrite,
+) => {
+  if (write === 'preserve') {
+    return { observed: incoming, retained: [] };
+  }
+  const remaining = new Map(previous.map(row => [row.ledgerKey ?? row, row]));
+  const observed = new Map<string | AccountHistoryItem, AccountHistoryItem>();
+  for (const row of incoming) {
+    const key = row.ledgerKey ?? row;
+    if (observed.has(key)) {
+      continue;
+    }
+    const cached = remaining.get(key);
+    // A replay carries raw ledger fields, while the first confirmation may
+    // already hold the linked operation and its source asset/amount.
+    observed.set(
+      key,
+      cached?.operationId && !row.operationId
+        ? applyPerpsFundingHistoryMetadata(row, cached)
+        : row,
+    );
+    remaining.delete(key);
+  }
+  return {
+    observed: [...observed.values()],
+    retained: write === 'prepend' ? [...remaining.values()] : [],
+  };
+};
 
 export const confirmPerpsFundingOperations = (
   confirmations: readonly PerpsFundingConfirmation[],
@@ -1810,6 +1848,11 @@ export const reconcilePerpsFundingHistoryObservation = ({
   // drifting `now` would make the TTL cut non-deterministic within one write.
   const now = Date.now();
   setPerpsState(prev => {
+    const { observed, retained } = preparePerpsLedgerObservation(
+      confirmedHistory,
+      prev.userAccountHistory,
+      remoteWrite,
+    );
     const reconciled = reconcilePerpsFundingHistory({
       localHistory: localHistory ?? [
         ...prev.localLoadingHistory,
@@ -1817,14 +1860,14 @@ export const reconcilePerpsFundingHistoryObservation = ({
       ],
       now,
       observation,
-      remoteHistory: confirmedHistory,
+      remoteHistory: observed,
     });
     confirmations = reconciled.confirmations;
     const userAccountHistory =
       remoteWrite === 'replace'
         ? reconciled.history
         : remoteWrite === 'prepend'
-        ? [...reconciled.history, ...prev.userAccountHistory]
+        ? [...reconciled.history, ...retained]
         : prev.userAccountHistory;
     return {
       ...prev,
