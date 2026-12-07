@@ -64,7 +64,11 @@ const useExplainGas = ({
   const [result, setResult] = useState<GasCalcResult>(value);
 
   useEffect(() => {
-    method(price).then(setResult);
+    // Keep the last result on failure: an l1 fee failure is already reported
+    // once per chain in fetchEstimatedL1Fee, and must not read as a zero fee.
+    method(price)
+      .then(setResult)
+      .catch(e => console.warn('[SignMainnetCustomGasSheet] explainGas', e));
   }, [method, price]);
 
   return result;
