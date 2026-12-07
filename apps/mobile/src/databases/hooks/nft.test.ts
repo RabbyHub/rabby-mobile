@@ -198,4 +198,45 @@ describe('NFT snapshot loading', () => {
       expect.objectContaining({ id: 'nft-2' }),
     ]);
   });
+
+  it('skips NFTItemEntity.isExpired when force is true', async () => {
+    mockedOpenapi.collectionList.mockResolvedValue([]);
+
+    await expect(
+      batchQueryNFTSnapshotWithLocalCache(
+        { id: '0xabc', isAll: true, sortByCredit: true },
+        true,
+        true,
+      ),
+    ).resolves.toEqual({ status: 'snapshot', nfts: [] });
+
+    expect(mockedNftEntity.isExpired).not.toHaveBeenCalled();
+    expect(mockedOpenapi.collectionList).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses options.isExpiredOverride without calling NFTItemEntity.isExpired', async () => {
+    mockedOpenapi.collectionList.mockResolvedValue([]);
+
+    await expect(
+      batchQueryNFTSnapshotWithLocalCache(
+        { id: '0xabc', isAll: true, sortByCredit: true },
+        false,
+        true,
+        { isExpiredOverride: false },
+      ),
+    ).resolves.toEqual({ status: 'unchanged' });
+    expect(mockedNftEntity.isExpired).not.toHaveBeenCalled();
+    expect(mockedOpenapi.collectionList).not.toHaveBeenCalled();
+
+    await expect(
+      batchQueryNFTSnapshotWithLocalCache(
+        { id: '0xabc', isAll: true, sortByCredit: true },
+        false,
+        true,
+        { isExpiredOverride: true },
+      ),
+    ).resolves.toEqual({ status: 'snapshot', nfts: [] });
+    expect(mockedNftEntity.isExpired).not.toHaveBeenCalled();
+    expect(mockedOpenapi.collectionList).toHaveBeenCalledTimes(1);
+  });
 });

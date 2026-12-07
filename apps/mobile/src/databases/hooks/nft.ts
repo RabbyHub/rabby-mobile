@@ -12,6 +12,7 @@ export type NftSnapshotLoadResult =
 export type NftSnapshotLoadOptions = {
   beforeRemote?: () => boolean;
   deferPersistence?: boolean;
+  isExpiredOverride?: boolean;
 };
 
 export const batchQueryNFTSnapshotWithLocalCache = async (
@@ -22,8 +23,10 @@ export const batchQueryNFTSnapshotWithLocalCache = async (
 ): Promise<NftSnapshotLoadResult> => {
   const { id, isAll, sortByCredit } = params;
   if (isAll && sortByCredit) {
-    const isExpired = await NFTItemEntity.isExpired(id);
-    if (force || isExpired) {
+    const isExpired = force
+      ? true
+      : options?.isExpiredOverride ?? (await NFTItemEntity.isExpired(id));
+    if (isExpired) {
       if (options?.beforeRemote && !options.beforeRemote()) {
         return { status: 'superseded' };
       }
