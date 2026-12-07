@@ -1,16 +1,8 @@
-import { openapi } from '@/core/request';
 import type { AssetDataLoadDiagnosticTrace } from '@/core/utils/assetDataLoadDiagnostics';
 import { zCreate } from '@/core/utils/reexports';
-import {
-  APPCHAIN_EXPIRED_TIME,
-  AppChainEntity,
-} from '@/databases/entities/appchain';
+import { AppChainEntity } from '@/databases/entities/appchain';
 import { batchSaveWithPQueueAndTransaction } from '@/databases/sync/_task';
-import {
-  AppChainItem,
-  PortfolioItem,
-} from '@rabby-wallet/rabby-api/dist/types';
-import PQueue from 'p-queue';
+import type { AppChainItem } from '@rabby-wallet/rabby-api/dist/types';
 import { appChainResourceStore } from './appchainResource';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { runAfterHomePostStartupReady } from '@/core/utils/homeStartupReady';
@@ -20,23 +12,26 @@ import {
   makeSyncAbortError,
   registerSyncAbortHandler,
 } from '@/databases/sync/abort';
+import {
+  type AppChainListMap,
+  canReuseInFlight,
+  fetchAppChainListOrThrow,
+  getAppChainQueue,
+  hasFreshInMemoryAppChains,
+  hasRecentForcedAppChains,
+  type IAppChainItem,
+  type InFlightAppChainFetch,
+  inFlightAppChainFetches,
+  invalidateInMemoryAppChains,
+  isLatestRemoteRequestSeq,
+  lastForceFetchedAtByAddress,
+  lastRemoteFetchedAtByAddress,
+  nextRemoteRequestSeq,
+  remoteRequestSeqByAddress,
+  toAppChainItem,
+} from './appchainRequestCoordinator';
 
-/**
- * 用于展示的 AppChain 数据结构
- */
-export interface IAppChainItem {
-  id: string;
-  name: string;
-  site_url: string;
-  logo_url: string;
-  is_support_portfolio: boolean;
-  is_visible: boolean;
-  portfolio_item_list: PortfolioItem[];
-  // 计算的总价值
-  netWorth: number;
-}
-
-type AppChainListMap = Record<string, IAppChainItem[]>;
+export type { IAppChainItem } from './appchainRequestCoordinator';
 
 interface AppChainState {
   appChainMap: AppChainListMap;
@@ -57,15 +52,9 @@ interface AppChainState {
   getMultiAddressAppChainTotalUsdValue(addresses: string[]): number;
 }
 
-const getAppChainQueue = new PQueue({
-  interval: 1000,
-  intervalCap: 10,
-});
-
 const APPCHAIN_PERSIST_FLUSH_DELAY_MS = 80;
 const APPCHAIN_PERSIST_FALLBACK_MS = 4000;
 const APPCHAIN_BATCH_OWNER = '__appchain_batch__';
-const APPCHAIN_BATCH_FORCE_COALESCE_MS = 2 * 1000;
 
 type AppChainPersistDetail = Parameters<
   typeof appChainResourceStore.persistInBackgroundFor
@@ -88,99 +77,6 @@ let appChainPersistInFlight: Promise<void> | null = null;
 const appChainInitStoreStateRef = {
   promise: null as Promise<void> | null,
   hasCompleted: false,
-};
-type InFlightAppChainFetch = {
-  seq: number;
-  force: boolean;
-  promise: Promise<IAppChainItem[] | undefined>;
-};
-
-const canReuseInFlight = (
-  inFlight: InFlightAppChainFetch | undefined,
-  force: boolean,
-): inFlight is InFlightAppChainFetch =>
-  Boolean(inFlight && (!force || inFlight.force));
-
-const inFlightAppChainFetches = new Map<string, InFlightAppChainFetch>();
-const lastRemoteFetchedAtByAddress = new Map<string, number>();
-const lastForceFetchedAtByAddress = new Map<string, number>();
-const remoteRequestSeqByAddress = new Map<string, number>();
-
-const nextRemoteRequestSeq = (lowerAddress: string) => {
-  const next = (remoteRequestSeqByAddress.get(lowerAddress) || 0) + 1;
-  remoteRequestSeqByAddress.set(lowerAddress, next);
-  return next;
-};
-
-const isLatestRemoteRequestSeq = (lowerAddress: string, seq: number) =>
-  (remoteRequestSeqByAddress.get(lowerAddress) || 0) === seq;
-
-const invalidateInMemoryAppChains = () => {
-  lastRemoteFetchedAtByAddress.clear();
-  lastForceFetchedAtByAddress.clear();
-  inFlightAppChainFetches.clear();
-  remoteRequestSeqByAddress.forEach((seq, address) => {
-    remoteRequestSeqByAddress.set(address, seq + 1);
-  });
-};
-
-const hasRecentForcedAppChains = (
-  state: Pick<AppChainState, 'appChainMap'>,
-  lowerAddress: string,
-) => {
-  const forcedAt = lastForceFetchedAtByAddress.get(lowerAddress);
-  return (
-    typeof forcedAt === 'number' &&
-    Date.now() - forcedAt <= APPCHAIN_BATCH_FORCE_COALESCE_MS &&
-    Object.prototype.hasOwnProperty.call(state.appChainMap, lowerAddress)
-  );
-};
-
-const hasFreshInMemoryAppChains = (
-  state: Pick<AppChainState, 'appChainMap'>,
-  lowerAddress: string,
-) => {
-  const fetchedAt = lastRemoteFetchedAtByAddress.get(lowerAddress);
-  return (
-    typeof fetchedAt === 'number' &&
-    Date.now() - fetchedAt <= APPCHAIN_EXPIRED_TIME &&
-    Object.prototype.hasOwnProperty.call(state.appChainMap, lowerAddress)
-  );
-};
-
-const fetchAppChainListOrThrow = async (address: string) => {
-  const { apps, error_apps } = await openapi.getAppChainList(address);
-  if (error_apps?.length) {
-    throw new Error(
-      `getAppChainList returned error_apps for ${address}: ${
-        error_apps
-          .map(item => item.id)
-          .filter(Boolean)
-          .join(',') || error_apps.length
-      }`,
-    );
-  }
-  return apps ?? [];
-};
-
-/**
- * 将 AppChainItem 转换为 IAppChainItem
- */
-const toAppChainItem = (item: AppChainItem): IAppChainItem => {
-  const netWorth = (item.portfolio_item_list ?? []).reduce((acc, portfolio) => {
-    return acc + (portfolio.stats?.net_usd_value ?? 0);
-  }, 0);
-
-  return {
-    id: item.id,
-    name: item.name,
-    site_url: item.site_url,
-    logo_url: item.logo_url,
-    is_support_portfolio: item.is_support_portfolio,
-    is_visible: item.is_visible,
-    portfolio_item_list: item.portfolio_item_list ?? [],
-    netWorth,
-  };
 };
 
 /**
@@ -522,7 +418,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       }
 
       if (!force) {
-        if (hasFreshInMemoryAppChains(get(), address)) {
+        if (hasFreshInMemoryAppChains(get().appChainMap, address)) {
           nextLoadingMap[address] = false;
           continue;
         }
@@ -538,7 +434,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
         continue;
       }
 
-      if (hasRecentForcedAppChains(get(), address)) {
+      if (hasRecentForcedAppChains(get().appChainMap, address)) {
         nextLoadingMap[address] = false;
         continue;
       }
@@ -648,7 +544,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
           reusedInFlightList.push({ address, inFlight: existingInFlight });
           continue;
         }
-        if (!force && hasFreshInMemoryAppChains(get(), address)) {
+        if (!force && hasFreshInMemoryAppChains(get().appChainMap, address)) {
           set(state => ({
             isLoadingByAddress: {
               ...state.isLoadingByAddress,
@@ -858,7 +754,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       }
       if (
         !isLatestRemoteRequestSeq(lowerAddress, inFlight.seq) &&
-        hasFreshInMemoryAppChains(get(), lowerAddress)
+        hasFreshInMemoryAppChains(get().appChainMap, lowerAddress)
       ) {
         return get().appChainMap[lowerAddress];
       }
@@ -870,7 +766,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       return joinInFlight(initialInFlight);
     }
 
-    if (!force && hasFreshInMemoryAppChains(get(), lowerAddress)) {
+    if (!force && hasFreshInMemoryAppChains(get().appChainMap, lowerAddress)) {
       return get().appChainMap[lowerAddress];
     }
 
@@ -918,7 +814,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
         if (canReuseInFlight(lateInFlight, force)) {
           return joinInFlight(lateInFlight);
         }
-        if (hasFreshInMemoryAppChains(get(), lowerAddress)) {
+        if (hasFreshInMemoryAppChains(get().appChainMap, lowerAddress)) {
           return get().appChainMap[lowerAddress];
         }
         appChainResourceStore.markHydrateSkippedFor(lowerAddress, {
