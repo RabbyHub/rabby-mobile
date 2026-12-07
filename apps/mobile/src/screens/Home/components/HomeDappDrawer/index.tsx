@@ -4,7 +4,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
+import { useAppHeight } from '@/core/dimensions';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolate,
@@ -104,7 +104,8 @@ export const HomeDappDrawer: React.FC<{
     getStyle,
   });
   const { t } = useTranslation();
-  const height = getDimensionsSnapshot('screen').height;
+  // The drag offsets are absolute pixels, so they follow the reactive height.
+  const height = useAppHeight();
 
   const { setPartialBrowserState } = useBrowser();
   const [shouldMountContent, setShouldMountContent] = React.useState(false);
@@ -512,10 +513,13 @@ export const HomeDappDrawer: React.FC<{
     <GestureDetector gesture={drawerGesture}>
       <Animated.View
         pointerEvents="auto"
-        style={[styles.pullUpPanel, drawerTranslateYStyle]}>
+        style={[styles.pullUpPanel, drawerTranslateYStyle]}
+        testID="home-dapp-drawer-panel">
         <Animated.View style={[styles.pullOverlay, overlayOpacityStyle]} />
         <Animated.View style={[styles.panel, panelScaleStyle]}>
-          <View style={styles.page}>
+          <View
+            style={[styles.page, { maxHeight: height - safeAreaInsets.top }]}
+            testID="home-dapp-drawer-page">
             <View style={styles.favoritesList}>
               <View style={styles.container}>
                 {/* <View style={styles.header}>
@@ -693,7 +697,6 @@ const getStyle = createGetStyles2024(
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
-      maxHeight: getDimensionsSnapshot('screen').height - safeAreaInsets.top,
     },
     favoritesList: {
       flex: 1,

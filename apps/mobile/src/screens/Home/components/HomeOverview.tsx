@@ -8,7 +8,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef } from 'react';
 import type { ScrollView, ViewProps } from 'react-native';
 import { View } from 'react-native';
-import { svsLayout, useSafeSizes } from '@/hooks/useAppLayout';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -103,6 +103,7 @@ import {
   FIRST_FLOOR_REVEAL_END,
   getAutoFloorUpStep,
   getAutoScrollOffset,
+  getDrawerTranslateYForHeight,
   getFirstFloorClearOffset,
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
@@ -115,6 +116,7 @@ import {
   THRESHOLD_PERCENT,
   shouldHoldFirstFloorAtEnd,
 } from '../hooks/useHomeDrawerAnimate';
+import { getAppHeight } from '@/core/dimensions';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
@@ -291,7 +293,7 @@ function getIsAtBottom(scrollY: number) {
 
 function hasOverThreshold() {
   'worklet';
-  const screenHeight = svsLayout.screenLayout.value.height;
+  const screenHeight = getAppHeight();
   return (
     translateY.value *
       getFloorTravelRatio(screenHeight, editingFloorTravel.value) <
@@ -325,9 +327,7 @@ function getHomeGestureConfs() {
   return {
     activeY: Math.min(
       8,
-      Math.round(
-        Math.floor(getPullThreshold(svsLayout.screenLayout.value.height) * 0.1),
-      ),
+      Math.round(Math.floor(getPullThreshold(getAppHeight()) * 0.1)),
     ),
   };
 }
@@ -394,10 +394,10 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
   useAnimatedReaction(
     () => translateY.value,
     (translateYValue, prevTranslateYValue) => {
-      pullPercent.value =
-        (translateYValue / svsLayout.screenLayout.value.height) * 100;
+      pullPercent.value = (translateYValue / getAppHeight()) * 100;
       const percentValue = pullPercent.value;
-      if (percentValue === -100) {
+      // `<=` so an over-drag or a stale offset still counts as fully open.
+      if (percentValue <= -100) {
         isExpanded.value = true;
         // Pin the list to its end when the second floor arrives, not when
         // it leaves: an animation away from it reports its start value once
@@ -418,6 +418,23 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         [0, 1],
         Extrapolate.CLAMP,
       );
+    },
+  );
+
+  // `translateY` is absolute pixels: re-park the drawer on every height change.
+  useAnimatedReaction(
+    () => getAppHeight(),
+    (height, previousHeight) => {
+      if (!height || height === previousHeight) {
+        return;
+      }
+      const alignedTranslateY = getDrawerTranslateYForHeight({
+        height,
+        isExpanded: isExpanded.value,
+      });
+      if (translateY.value !== alignedTranslateY) {
+        translateY.value = alignedTranslateY;
+      }
     },
   );
 
@@ -497,7 +514,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         autoScrollToFloor.value ||
         shouldHoldFirstFloorAtEnd(
           translateY.value,
-          svsLayout.screenLayout.value.height,
+          getAppHeight(),
           editingFloorTravel.value,
         )
       ) {
@@ -525,18 +542,19 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         return;
       }
       firstFloorClearY.value = -1;
+      const appHeight = getAppHeight();
       if (
         autoScrollToFloor.value ||
         shouldHoldFirstFloorAtEnd(
           translateY.value,
-          svsLayout.screenLayout.value.height,
+          appHeight,
           editingFloorTravel.value,
         )
       ) {
         return;
       }
       const lineY =
-        svsLayout.screenLayout.value.height -
+        appHeight -
         getHomeFeatureEditFooterHeight(safeOffBottom) -
         HOME_FEATURE_EDIT_CARD_GAP;
       const request = getFirstFloorClearOffset(scrollY.value, pointY, lineY);
@@ -553,7 +571,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       if (progress <= prevProgress) {
         return;
       }
-      const screenHeight = svsLayout.screenLayout.value.height;
+      const screenHeight = getAppHeight();
       const toFloor = autoScrollToFloor.value;
       // The floors started to move: from here the list is held at its end.
       // Unless this scroll is what moves them.
@@ -660,12 +678,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       }
       secondFloorAutoOpen.value = false;
       // Asked from the second floor (Edit was tapped there): it is up.
-      if (
-        isSecondFloorFullyOpen(
-          translateY.value,
-          svsLayout.screenLayout.value.height,
-        )
-      ) {
+      if (isSecondFloorFullyOpen(translateY.value, getAppHeight())) {
         return;
       }
       startAutoScroll(FIRST_FLOOR_REVEAL_END, true);
@@ -702,7 +715,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     () =>
       shouldHoldFirstFloorAtEnd(
         translateY.value,
-        svsLayout.screenLayout.value.height,
+        getAppHeight(),
         editingFloorTravel.value,
       ),
     (isHeld, wasHeld) => {
@@ -734,7 +747,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       if (
         shouldHoldFirstFloorAtEnd(
           translateY.value,
-          svsLayout.screenLayout.value.height,
+          getAppHeight(),
           editingFloorTravel.value,
         )
       ) {
@@ -772,7 +785,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
           autoScrollToFloor.value ||
           !shouldHoldFirstFloorAtEnd(
             translateY.value,
-            svsLayout.screenLayout.value.height,
+            getAppHeight(),
             editingFloorTravel.value,
           ) ||
           getIsAtBottom(scrollY.value)
@@ -917,10 +930,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
             // they travel.
             translateY.value =
               pullY /
-              getFloorTravelRatio(
-                svsLayout.screenLayout.value.height,
-                editingFloorTravel.value,
-              );
+              getFloorTravelRatio(getAppHeight(), editingFloorTravel.value);
             scrollableStatus.value = SCROLLABLE_STATUS.LOCKED;
             // Keep the first floor frozen at its end while the drawer owns the
             // drag. If the native scroll view manages to move the offset (an
@@ -973,13 +983,9 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
           const hasImpactOnPandown = startValues.value.hasImpactOnPandown;
 
           if (startValues.value.isPullingDrawer && hasOverThreshold()) {
-            translateY.value = withTiming(
-              -svsLayout.screenLayout.value.height,
-              undefined,
-              () => {
-                scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
-              },
-            );
+            translateY.value = withTiming(-getAppHeight(), undefined, () => {
+              scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
+            });
             !hasImpactOnPandown && impactOnFloorSwitch();
           } else {
             translateY.value = withTiming(0, undefined, () => {
@@ -1423,7 +1429,7 @@ function HomeSwipeUpHint() {
       if (!isEditing) {
         return 0;
       }
-      const screenHeight = svsLayout.screenLayout.value.height;
+      const screenHeight = getAppHeight();
       const contentHeight = scrollViewContentHeight.value;
       const contentEnd = firstFloorContentEnd.value;
       if (screenHeight <= 0 || contentHeight <= 0 || contentEnd <= 0) {
@@ -1625,7 +1631,7 @@ export const HomeOverview = React.memo(() => {
   });
 
   const mainStyle = useAnimatedStyle(() => {
-    const screenHeight = svsLayout.screenLayout.value.height;
+    const screenHeight = getAppHeight();
     return {
       // overflow: 'hidden',
       // The first floor has nothing to show while the second floor rests

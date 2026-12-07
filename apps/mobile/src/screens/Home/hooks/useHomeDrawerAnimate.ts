@@ -1,4 +1,5 @@
 import { IS_ANDROID } from '@/core/native/utils';
+import { getAppHeight } from '@/core/dimensions';
 
 import { Platform } from 'react-native';
 import { svsLayout } from '@/hooks/useAppLayout';
@@ -31,9 +32,7 @@ const PULL_THRESHOLD = 100;
 // export const THRESHOLD_PERCENT = (PULL_THRESHOLD / scrWinHeight) * 100;
 export const THRESHOLD_PERCENT = 8;
 
-export function getPullThreshold(
-  height: number = svsLayout.screenLayout.value.height,
-) {
+export function getPullThreshold(height: number = getAppHeight()) {
   'worklet';
   // return Math.min(height * 0.3, PULL_THRESHOLD);
   return Math.min(height * THRESHOLD_PERCENT * 0.01 + 16, PULL_THRESHOLD);
@@ -322,6 +321,21 @@ export function getScrollContainerPb(bottomInset: number) {
   return IS_ANDROID
     ? Math.max(bottomInset, SWIPE_UP_HINT_BOTTOM_GAP)
     : SWIPE_UP_HINT_BOTTOM_GAP;
+}
+
+/** Re-park the drawer after a height change: open one screen up, closed at 0. */
+export function getDrawerTranslateYForHeight({
+  height,
+  isExpanded,
+}: {
+  height: number;
+  isExpanded: boolean;
+}) {
+  'worklet';
+  if (!height || height < 0) {
+    return 0;
+  }
+  return isExpanded ? -height : 0;
 }
 
 export function useHomeDrawerOpacityStyle() {

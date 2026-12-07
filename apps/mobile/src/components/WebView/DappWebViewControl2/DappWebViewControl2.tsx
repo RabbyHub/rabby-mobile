@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import type { Ref } from 'react';
 import { StyleSheet, View, StyleProp, ViewStyle, Platform } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
+import { getDimensionsSnapshot, useAppHeight } from '@/core/dimensions';
 import WebView from 'react-native-webview';
 
 import { stringUtils, urlUtils } from '@rabby-wallet/base-utils';
@@ -156,13 +156,15 @@ const DappWebViewControl2 = ({
   headerNode,
   navControlContent,
   webviewProps,
-  webviewContainerMaxHeight = getDimensionsSnapshot('screen').height,
+  webviewContainerMaxHeight,
   webviewNode,
   style,
 }: DappWebViewControlProps & { ref?: Ref<DappWebViewControl2Type> }) => {
   const { styles, colors, colors2024 } = useTheme2024({
     getStyle: getStyles,
   });
+  const appHeight = useAppHeight();
+  const maxWebViewHeight = webviewContainerMaxHeight ?? appHeight;
 
   const {
     webviewRef,
@@ -412,14 +414,7 @@ const DappWebViewControl2 = ({
       {/* webvbiew */}
       <View
         // renderToHardwareTextureAndroid
-        style={[
-          styles.dappWebViewContainer,
-          !webviewContainerMaxHeight
-            ? {}
-            : {
-                maxHeight: webviewContainerMaxHeight,
-              },
-        ]}>
+        style={[styles.dappWebViewContainer, { maxHeight: maxWebViewHeight }]}>
         {renderedWebviewNode}
       </View>
 
