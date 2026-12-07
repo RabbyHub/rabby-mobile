@@ -1571,6 +1571,77 @@ describe('single-address token assets projection', () => {
     );
   });
 
+  it('only fetches expired addresses remotely during non-force batchGetTokenList', async () => {
+    const freshToken = createToken('fresh-local', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+    });
+    const remoteToken = createToken('expired-remote', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 30,
+    });
+    mockedTokenItemEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [NORMALIZED_ADDRESS]: false,
+      [NORMALIZED_SECOND_ADDRESS]: true,
+    });
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      freshToken,
+    ] as never);
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId.mockResolvedValueOnce([remoteToken]);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false);
+
+    expect(mockedQueryTokensCache).toHaveBeenCalledTimes(1);
+    expect(mockedQueryTokensCache).toHaveBeenCalledWith(
+      NORMALIZED_SECOND_ADDRESS,
+    );
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
+    expect(mockedUsedChainList).toHaveBeenCalledWith(NORMALIZED_SECOND_ADDRESS);
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      freshToken,
+    ]);
+    expect(
+      tokenListStore.getState().tokenListMap[NORMALIZED_SECOND_ADDRESS],
+    ).toEqual([remoteToken]);
+    expect(tokenListStore.getState().sourceSnapshotReadyByAddress).toEqual({
+      [NORMALIZED_ADDRESS]: true,
+      [NORMALIZED_SECOND_ADDRESS]: true,
+    });
+    expect(mockedSyncRemoteTokensForAddresses).toHaveBeenCalledWith({
+      [NORMALIZED_SECOND_ADDRESS]: [remoteToken],
+    });
+  });
+
+  it('fetches all addresses remotely on forced batchGetTokenList even if some are fresh', async () => {
+    const tokenA = createToken('token-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 10,
+    });
+    const tokenB = createToken('token-b', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 20,
+    });
+    mockedQueryTokensCache.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId
+      .mockResolvedValueOnce([tokenA])
+      .mockResolvedValueOnce([tokenB]);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], true);
+
+    expect(
+      mockedTokenItemEntity.getExpirationByAddresses,
+    ).not.toHaveBeenCalled();
+    expect(mockedUsedChainList.mock.calls).toEqual([
+      [NORMALIZED_ADDRESS],
+      [NORMALIZED_SECOND_ADDRESS],
+    ]);
+  });
+
   it('restores every member of an eager staged token group', async () => {
     const first = createToken('shared', {
       owner_addr: NORMALIZED_ADDRESS,
