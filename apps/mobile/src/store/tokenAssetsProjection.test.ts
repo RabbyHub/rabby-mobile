@@ -3039,4 +3039,54 @@ describe('single-address token assets projection', () => {
       added,
     ]);
   });
+
+  it('patches an existing tokenEntityResourceStore entry in place when tokenListMap is unhydrated', () => {
+    const projectedA = createToken('projected-a', { amount: 2, usd_value: 20 });
+    const projectedB = createToken('projected-b', { amount: 5, usd_value: 50 });
+    tokenListStore.setState({
+      tokenListMap: {},
+    });
+    tokenEntityResourceStore.upsertTokens([projectedA, projectedB], 'hydrate');
+
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), {
+      ...projectedA,
+      amount: 8,
+      usd_value: 80,
+    });
+
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        tokenListStore.getState().tokenListMap,
+        NORMALIZED_ADDRESS,
+      ),
+    ).toBe(false);
+    expect(
+      tokenEntityResourceStore.getValue(buildTokenEntityId(projectedA)),
+    ).toEqual(
+      expect.objectContaining({
+        id: 'projected-a',
+        amount: 8,
+        usd_value: 80,
+      }),
+    );
+    expect(
+      tokenEntityResourceStore.getValue(buildTokenEntityId(projectedB)),
+    ).toEqual(projectedB);
+
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), {
+      ...projectedA,
+      amount: 0,
+      usd_value: 0,
+    });
+
+    expect(
+      tokenEntityResourceStore.getValue(buildTokenEntityId(projectedA)),
+    ).toEqual(
+      expect.objectContaining({
+        id: 'projected-a',
+        amount: 8,
+        usd_value: 80,
+      }),
+    );
+  });
 });

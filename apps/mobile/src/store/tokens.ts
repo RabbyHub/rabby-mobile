@@ -4409,23 +4409,32 @@ export const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
     return;
   }
 
+  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
+  const hasPositiveAmount = (nextToken.amount || 0) > 0;
   const currentState = tokenListStore.getState();
   const hasAddressSnapshot = Object.prototype.hasOwnProperty.call(
     currentState.tokenListMap,
     normalizedAddress,
   );
   if (!hasAddressSnapshot) {
+    const tokenId = buildTokenEntityId(nextToken);
+    const hasExistingEntityResource = Boolean(
+      tokenEntityResourceStore.getValue(tokenId),
+    );
+    const shouldPatchEntityResourceInPlace =
+      hasExistingEntityResource && hasPositiveAmount;
+    if (shouldPatchEntityResourceInPlace) {
+      tokenEntityResourceStore.upsertTokens([nextToken], 'remote');
+    }
     return;
   }
 
-  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
   const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
   const matchedIndex = currentTokens.findIndex(
     item =>
       item.chain.toLowerCase() === nextToken.chain.toLowerCase() &&
       isSameAddress(item.id, nextToken.id),
   );
-  const hasPositiveAmount = (nextToken.amount || 0) > 0;
   let nextTokens = currentTokens;
 
   if (matchedIndex > -1) {
