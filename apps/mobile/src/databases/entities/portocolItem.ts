@@ -223,7 +223,7 @@ export class ProtocolItemEntity extends EntityAddressAssetBase {
 
     const minUpdatedAtByAddr = new Map<string, number>();
     rows.forEach(row => {
-      const addr = row.ownerAddr?.toLowerCase();
+      const addr = row.ownerAddr;
       if (
         !addr ||
         row.minUpdatedAt === undefined ||

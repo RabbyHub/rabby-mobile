@@ -5,12 +5,24 @@ import type {
 import type { IAppChainItem } from '@/store/appchain';
 import type { IProtocolItem } from '@/types/assets';
 
-jest.mock('@/databases/entities/portocolItem', () => ({
-  ProtocolItemEntity: {
-    batchQueryProtocols: jest.fn(),
-    isExpired: jest.fn(),
-  },
-}));
+jest.mock('@/databases/entities/portocolItem', () => {
+  const isExpired = jest.fn();
+  return {
+    ProtocolItemEntity: {
+      batchQueryProtocols: jest.fn(),
+      getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+        Object.fromEntries(
+          await Promise.all(
+            addresses.map(
+              async address => [address, await isExpired(address)] as const,
+            ),
+          ),
+        ),
+      ),
+      isExpired,
+    },
+  };
+});
 
 jest.mock('../entities/appchain', () => ({
   AppChainEntity: {
@@ -159,14 +171,14 @@ describe('databases/hooks/assets protocol and appchain loading', () => {
 
     const result = await loadProtocolsForAddresses([addrA, addrB], false);
 
-    expect(result.protocolMap[lowerA].map(p => p.id)).toEqual([
+    expect(result.protocolMap[lowerA]?.map(p => p.id)).toEqual([
       'aave3',
       'hyperliquid',
     ]);
-    expect(result.protocolMap[lowerA][1].chain).toBe(
+    expect(result.protocolMap[lowerA]?.[1]?.chain).toBe(
       'RABBY_APP_CHAIN_hyperliquid',
     );
-    expect(result.protocolMap[lowerB].map(p => p.id)).toEqual(['uniswap3']);
+    expect(result.protocolMap[lowerB]?.map(p => p.id)).toEqual(['uniswap3']);
     expect(result.remoteProtocolMap[lowerA]).toBeUndefined();
     expect(result.remoteProtocolMap[lowerB]?.map(p => p.id)).toEqual([
       'uniswap3',
@@ -202,11 +214,12 @@ describe('databases/hooks/assets protocol and appchain loading', () => {
     });
 
     expect(mockedIsProtocolExpired).not.toHaveBeenCalled();
-    expect(result.protocolMap[lowerA].map(p => p.id)).toEqual([
+    expect(ProtocolItemEntity.getExpirationByAddresses).not.toHaveBeenCalled();
+    expect(result.protocolMap[lowerA]?.map(p => p.id)).toEqual([
       'aave3',
       'hyperliquid',
     ]);
-    expect(result.protocolMap[lowerB].map(p => p.id)).toEqual(['uniswap3']);
+    expect(result.protocolMap[lowerB]?.map(p => p.id)).toEqual(['uniswap3']);
   });
 
   it('includes AppChain protocols in loadProtocols when local protocols are not expired', async () => {
@@ -238,8 +251,8 @@ describe('databases/hooks/assets protocol and appchain loading', () => {
     expect(mockedEnsureAppChainStoreInitialized).toHaveBeenCalledTimes(1);
     expect(mockedQueryAppChainByOwner).toHaveBeenCalledWith(lowerAddr);
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('hyperliquid');
-    expect(result[0].chain).toBe('RABBY_APP_CHAIN_hyperliquid');
+    expect(result[0]?.id).toBe('hyperliquid');
+    expect(result[0]?.chain).toBe('RABBY_APP_CHAIN_hyperliquid');
   });
 
   it('falls back to local protocols per address without failing other addresses when remote snapshot throws', async () => {
@@ -267,12 +280,12 @@ describe('databases/hooks/assets protocol and appchain loading', () => {
 
       const result = await loadProtocolsForAddresses([addrA, addrB], true);
 
-      expect(result.protocolMap[lowerA].map(p => p.id)).toEqual([
+      expect(result.protocolMap[lowerA]?.map(p => p.id)).toEqual([
         'cached-aave',
         'hyperliquid',
       ]);
       expect(result.remoteProtocolMap[lowerA]).toBeUndefined();
-      expect(result.protocolMap[lowerB].map(p => p.id)).toEqual(['uniswap3']);
+      expect(result.protocolMap[lowerB]?.map(p => p.id)).toEqual(['uniswap3']);
       expect(result.remoteProtocolMap[lowerB]?.map(p => p.id)).toEqual([
         'uniswap3',
       ]);

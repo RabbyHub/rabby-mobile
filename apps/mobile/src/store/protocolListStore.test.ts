@@ -1,14 +1,26 @@
 import type { ComplexProtocol } from '@rabby-wallet/rabby-api/dist/types';
 import type { IProtocolItem } from '@/types/assets';
 
-jest.mock('@/databases/entities/portocolItem', () => ({
-  ProtocolItemEntity: {
-    batchMultiAddressProtocolsByResourceIds: jest.fn(async () => []),
-    batchQueryProtocols: jest.fn(async () => []),
-    getDefaultProtocolsByAddresses: jest.fn(async () => ({})),
-    isExpired: jest.fn(async () => true),
-  },
-}));
+jest.mock('@/databases/entities/portocolItem', () => {
+  const isExpired = jest.fn(async (_address: string) => true);
+  return {
+    ProtocolItemEntity: {
+      batchMultiAddressProtocolsByResourceIds: jest.fn(async () => []),
+      batchQueryProtocols: jest.fn(async () => []),
+      getDefaultProtocolsByAddresses: jest.fn(async () => ({})),
+      getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+        Object.fromEntries(
+          await Promise.all(
+            addresses.map(
+              async address => [address, await isExpired(address)] as const,
+            ),
+          ),
+        ),
+      ),
+      isExpired,
+    },
+  };
+});
 jest.mock('@/databases/entities/appchain', () => ({
   AppChainEntity: {
     queryByProtocolResourceIds: jest.fn(async () => ({})),
@@ -60,6 +72,7 @@ jest.mock('./appchain', () => {
 jest.mock('@/utils/protocol', () => ({
   complexProtocol2ProtocolItem: jest.fn((value, address) => ({
     ...value,
+    _portfolios: value._portfolios || [],
     owner_addr: address.toLowerCase(),
   })),
 }));
@@ -141,7 +154,7 @@ const createRemoteProtocol = (id: string): ComplexProtocol =>
     id,
     name: id,
     portfolio_item_list: [],
-  } as ComplexProtocol);
+  } as unknown as ComplexProtocol);
 
 const deferred = <T>() => {
   let resolve!: (value: T) => void;
@@ -536,7 +549,7 @@ describe('protocol list request freshness', () => {
     expect(
       useProtocolListStore
         .getState()
-        .protocolMap[NORMALIZED_ADDRESS].map(p => p.id),
+        .protocolMap[NORMALIZED_ADDRESS]?.map(p => p.id),
     ).toEqual(['aave', 'hyperliquid']);
     expect(
       Object.prototype.hasOwnProperty.call(
@@ -554,7 +567,7 @@ describe('protocol list request freshness', () => {
     expect(
       useProtocolListStore
         .getState()
-        .protocolMap[NORMALIZED_ADDRESS].map(p => p.id),
+        .protocolMap[NORMALIZED_ADDRESS]?.map(p => p.id),
     ).toEqual(['aave']);
   });
 
@@ -588,7 +601,7 @@ describe('protocol list request freshness', () => {
     expect(
       useProtocolListStore
         .getState()
-        .protocolMap[NORMALIZED_ADDRESS].map(p => p.id),
+        .protocolMap[NORMALIZED_ADDRESS]?.map(p => p.id),
     ).toEqual(['aave', 'hyperliquid']);
   });
 

@@ -32,9 +32,30 @@ describe('store/appchain batch refresh', () => {
       zCreate: require('zustand').create,
     }));
     jest.doMock('@/databases/entities/appchain', () => ({
+      APPCHAIN_EXPIRED_TIME: 10 * 60 * 1000,
       AppChainEntity: {
         isExpired: mockIsExpired,
         queryByOwner: mockQueryByOwner,
+        getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+          Object.fromEntries(
+            await Promise.all(
+              addresses.map(
+                async address =>
+                  [address, await mockIsExpired(address)] as const,
+              ),
+            ),
+          ),
+        ),
+        queryByOwners: jest.fn(async (addresses: string[]) =>
+          Object.fromEntries(
+            await Promise.all(
+              addresses.map(
+                async address =>
+                  [address, await mockQueryByOwner(address)] as const,
+              ),
+            ),
+          ),
+        ),
       },
     }));
     jest.doMock('@/databases/sync/_task', () => ({
@@ -417,6 +438,7 @@ describe('store/appchain batch refresh', () => {
 
     jest.resetModules();
     jest.doMock('@/databases/entities/appchain', () => ({
+      APPCHAIN_EXPIRED_TIME: 10 * 60 * 1000,
       AppChainEntity: {
         isExpired: mockIsExpired,
         queryByOwner: mockQueryByOwner,
