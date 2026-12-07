@@ -330,14 +330,8 @@ const isDataExpired = async (address: string) => {
   return isExpired;
 };
 
-const getDataExpirationByAddress = async (addresses: string[]) =>
-  Object.fromEntries(
-    await Promise.all(
-      addresses.map(
-        async address => [address, await isDataExpired(address)] as const,
-      ),
-    ),
-  ) as Record<string, boolean>;
+const getDataExpirationByAddress = (addresses: string[]) =>
+  TokenItemEntity.getExpirationByAddresses(addresses);
 
 const normalizeAddress = (address: string) => address.toLowerCase();
 
@@ -3535,7 +3529,7 @@ const settleTokenProjectionPersistence = (
   persistence: Promise<boolean>,
   addresses?: string[],
 ) => {
-  void persistence
+  persistence
     .then(success => {
       tokenProjectionPersistenceGate.settle(ticket, {
         addresses,
@@ -3586,7 +3580,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
   isLoadingByAddress: {},
   setTokenDisplayMode(mode) {
     set(() => ({ tokenDisplayMode: mode }));
-    void setPreferenceTokenDisplayMode(mode).catch(console.error);
+    setPreferenceTokenDisplayMode(mode).catch(console.error);
   },
   async initStore() {
     const startedAt = Date.now();
@@ -3703,16 +3697,19 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
         try {
           let confirmedLocalAddresses: string[] = [];
+          let expirationByAddress: Record<string, boolean> | undefined;
           if (!isForceRequested()) {
-            const [expirationByAddress, projectionRestored] = await Promise.all(
-              [
+            const [resolvedExpirationByAddress, projectionRestored] =
+              await Promise.all([
                 getDataExpirationByAddress(lowerAddresses),
                 projectionRestorePromise,
-              ],
+              ]);
+            expirationByAddress = resolvedExpirationByAddress;
+            const isExpired = Object.values(resolvedExpirationByAddress).some(
+              Boolean,
             );
-            const isExpired = Object.values(expirationByAddress).some(Boolean);
             confirmedLocalAddresses = lowerAddresses.filter(
-              address => !expirationByAddress[address],
+              address => !resolvedExpirationByAddress[address],
             );
             trace.mark('expiry-resolved', {
               isExpired,
@@ -3766,6 +3763,17 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             }
           }
 
+          const forceRequestedBeforeRemote = isForceRequested();
+          if (forceRequestedBeforeRemote) {
+            confirmedLocalAddresses = [];
+          }
+          const remoteTargetAddresses =
+            forceRequestedBeforeRemote || !expirationByAddress
+              ? lowerAddresses
+              : lowerAddresses.filter(
+                  address => expirationByAddress?.[address],
+                );
+
           if (
             !isCurrentRequest() ||
             !tokenAddressRequests.activate(addressRequest).length
@@ -3773,7 +3781,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             trace.finish({ path: 'stale-before-remote' });
             return;
           }
-          tokenCacheHydrator.invalidate(lowerAddresses);
+          tokenCacheHydrator.invalidate(remoteTargetAddresses);
 
           if (isCurrentRequest()) {
             set(() => ({ isLoading: true }));
@@ -3785,11 +3793,11 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           const cacheTokenMap: Record<string, ITokenItem[]> = {};
           const cacheSucceededAddresses = new Set<string>();
           trace.mark('cache-requests-dispatched', {
-            addressCount: lowerAddresses.length,
+            addressCount: remoteTargetAddresses.length,
             concurrency: 5,
           });
           const cacheTokensPromise = Promise.allSettled(
-            lowerAddresses.map(address =>
+            remoteTargetAddresses.map(address =>
               cacheTokenQueue.add(async () => {
                 const list = await queryTokensCache(address);
                 cacheTokenMap[address] = filterInterfaceTokenList(
@@ -3844,10 +3852,10 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
           await cacheTokensPromise;
           trace.mark('cache-responses-completed', {
-            addressCount: lowerAddresses.length,
+            addressCount: remoteTargetAddresses.length,
             succeededAddressCount: cacheSucceededAddresses.size,
             failedAddressCount:
-              lowerAddresses.length - cacheSucceededAddresses.size,
+              remoteTargetAddresses.length - cacheSucceededAddresses.size,
             itemCount: Object.values(cacheTokenMap).reduce(
               (count, tokens) => count + tokens.length,
               0,
@@ -3908,12 +3916,15 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           });
           let usedChainListSucceededAddressCount = 0;
           let requestedChainCount = 0;
+          const remoteFetchAddresses = isForceRequested()
+            ? lowerAddresses
+            : remoteTargetAddresses;
           trace.mark('remote-address-requests-dispatched', {
-            addressCount: lowerAddresses.length,
+            addressCount: remoteFetchAddresses.length,
             chainConcurrency: 15,
           });
           const remoteAddressResults = await Promise.allSettled(
-            lowerAddresses.map(async address => {
+            remoteFetchAddresses.map(async address => {
               const chains = await openapi.usedChainList(address);
               const chainIdList = chains.map(item => item.id);
               usedChainListSucceededAddressCount += 1;
@@ -3983,7 +3994,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             }),
           );
           trace.mark('remote-addresses-settled', {
-            addressCount: lowerAddresses.length,
+            addressCount: remoteFetchAddresses.length,
             succeededAddressCount: remoteAddressResults.filter(
               result => result.status === 'fulfilled',
             ).length,
@@ -4392,11 +4403,22 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
   },
 }));
 
-const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
+export const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
   const normalizedAddress = normalizeAddress(address);
-  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
+  if (!normalizedAddress) {
+    return;
+  }
 
   const currentState = tokenListStore.getState();
+  const hasAddressSnapshot = Object.prototype.hasOwnProperty.call(
+    currentState.tokenListMap,
+    normalizedAddress,
+  );
+  if (!hasAddressSnapshot) {
+    return;
+  }
+
+  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
   const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
   const matchedIndex = currentTokens.findIndex(
     item =>

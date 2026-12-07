@@ -16,14 +16,26 @@ jest.mock('@/core/request', () => ({
 jest.mock('@/store/balance', () => ({
   getSelectedBalanceAddressesSnapshot: jest.fn(() => []),
 }));
-jest.mock('@/databases/entities/tokenitem', () => ({
-  TokenItemEntity: {
-    batchMultiAddressTokens: jest.fn(async () => []),
-    batchMultiAddressTokensByResourceIds: jest.fn(async () => []),
-    batchQueryNoCoreTokens: jest.fn(async () => []),
-    isExpired: jest.fn(async () => true),
-  },
-}));
+jest.mock('@/databases/entities/tokenitem', () => {
+  const isExpired = jest.fn(async () => true);
+  return {
+    TokenItemEntity: {
+      batchMultiAddressTokens: jest.fn(async () => []),
+      batchMultiAddressTokensByResourceIds: jest.fn(async () => []),
+      batchQueryNoCoreTokens: jest.fn(async () => []),
+      isExpired,
+      getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+        Object.fromEntries(
+          await Promise.all(
+            addresses.map(
+              async address => [address, await isExpired(address)] as const,
+            ),
+          ),
+        ),
+      ),
+    },
+  };
+});
 jest.mock('@/databases/sync/assets', () => ({
   syncRemoteTokens: jest.fn(async () => true),
   syncRemoteTokensForAddresses: jest.fn(async () => true),
@@ -59,6 +71,7 @@ import {
   buildTokenEntityId,
   getMultiAssetsCacheKey,
   getSingleAssetsCacheKey,
+  patchSingleTokenInStore,
   prepareMultiAddressTokenAssetsProjection,
   prepareSingleAddressTokenAssetsProjection,
   tokenEntityResourceStore,
@@ -1544,6 +1557,92 @@ describe('single-address token assets projection', () => {
     expect(mockedUsedChainList).not.toHaveBeenCalled();
   });
 
+  it('checks multi-address expiration in one TokenItemEntity.getExpirationByAddresses call', async () => {
+    mockedTokenItemEntity.isExpired.mockResolvedValue(false);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false);
+
+    expect(
+      mockedTokenItemEntity.getExpirationByAddresses,
+    ).toHaveBeenCalledTimes(1);
+    expect(mockedTokenItemEntity.getExpirationByAddresses).toHaveBeenCalledWith(
+      [NORMALIZED_ADDRESS, NORMALIZED_SECOND_ADDRESS],
+    );
+  });
+
+  it('only fetches expired addresses remotely during non-force batchGetTokenList', async () => {
+    const freshToken = createToken('fresh-local', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+    });
+    const remoteToken = createToken('expired-remote', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 30,
+    });
+    mockedTokenItemEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [NORMALIZED_ADDRESS]: false,
+      [NORMALIZED_SECOND_ADDRESS]: true,
+    });
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      freshToken,
+    ] as never);
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId.mockResolvedValueOnce([remoteToken]);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false);
+
+    expect(mockedQueryTokensCache).toHaveBeenCalledTimes(1);
+    expect(mockedQueryTokensCache).toHaveBeenCalledWith(
+      NORMALIZED_SECOND_ADDRESS,
+    );
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
+    expect(mockedUsedChainList).toHaveBeenCalledWith(NORMALIZED_SECOND_ADDRESS);
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      freshToken,
+    ]);
+    expect(
+      tokenListStore.getState().tokenListMap[NORMALIZED_SECOND_ADDRESS],
+    ).toEqual([remoteToken]);
+    expect(tokenListStore.getState().sourceSnapshotReadyByAddress).toEqual({
+      [NORMALIZED_ADDRESS]: true,
+      [NORMALIZED_SECOND_ADDRESS]: true,
+    });
+    expect(mockedSyncRemoteTokensForAddresses).toHaveBeenCalledWith({
+      [NORMALIZED_SECOND_ADDRESS]: [remoteToken],
+    });
+  });
+
+  it('fetches all addresses remotely on forced batchGetTokenList even if some are fresh', async () => {
+    const tokenA = createToken('token-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 10,
+    });
+    const tokenB = createToken('token-b', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 20,
+    });
+    mockedQueryTokensCache.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId
+      .mockResolvedValueOnce([tokenA])
+      .mockResolvedValueOnce([tokenB]);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], true);
+
+    expect(
+      mockedTokenItemEntity.getExpirationByAddresses,
+    ).not.toHaveBeenCalled();
+    expect(mockedUsedChainList.mock.calls).toEqual([
+      [NORMALIZED_ADDRESS],
+      [NORMALIZED_SECOND_ADDRESS],
+    ]);
+  });
+
   it('restores every member of an eager staged token group', async () => {
     const first = createToken('shared', {
       owner_addr: NORMALIZED_ADDRESS,
@@ -2893,5 +2992,51 @@ describe('single-address token assets projection', () => {
       [],
     );
     expect(mockedSyncRemoteTokens).toHaveBeenCalledWith(NORMALIZED_ADDRESS, []);
+  });
+
+  it('ignores patchSingleTokenInStore when address snapshot is not hydrated', () => {
+    tokenListStore.setState({
+      tokenListMap: {},
+    });
+
+    patchSingleTokenInStore(
+      '0xAbCdEf',
+      createToken('new-token', { amount: 2 }),
+    );
+
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        tokenListStore.getState().tokenListMap,
+        '0xabcdef',
+      ),
+    ).toBe(false);
+  });
+
+  it('patches an existing snapshot via patchSingleTokenInStore with mixed-case address', () => {
+    const existing = createToken('existing', { amount: 1, usd_value: 10 });
+    const zeroed = createToken('zeroed', { amount: 5, usd_value: 50 });
+    const added = createToken('added', { amount: 3, usd_value: 30 });
+    tokenListStore.setState({
+      tokenListMap: {
+        [NORMALIZED_ADDRESS]: [existing, zeroed],
+      },
+    });
+
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), {
+      ...existing,
+      amount: 4,
+      usd_value: 40,
+    });
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), {
+      ...zeroed,
+      amount: 0,
+      usd_value: 0,
+    });
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), added);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      { ...existing, amount: 4, usd_value: 40 },
+      added,
+    ]);
   });
 });
