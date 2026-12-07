@@ -274,13 +274,29 @@ user-facing acceptance signal.
 
 ### Measure without gestures
 
-Never reproduce a data cycle by hand-dragging the UI. Trigger it
-programmatically and count renders over a fixed window:
+Never reproduce a data cycle by hand-dragging the UI. The default is the
+**idle audit**: open the page, let it sit, and count the commits it produces on
+its own.
 
 1. Wrap the page with `RenderActivityAuditBoundary` (or
    `withScreenRenderActivityAudit` for a navigator screen). The audit is
    dev/non-production only and is a no-op elsewhere.
-2. Start a measurement window, let the data cycle run, then close it:
+2. Run one idle window. `settleMs` skips the first load; `durationMs` is how
+   long the page stays untouched:
+
+```
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=idle&label=swap.page&settleMs=8000&durationMs=60000
+```
+
+The result is one log line:
+
+```
+[render-audit] idle result: {"label":"swap.page","settleMs":8000,"durationMs":60000,
+  "scopes":[{"label":"swap.page","updateCommits":6,"activeUpdateCommits":6,
+  "updateCommitsPerMinute":6.0,"activeUpdateCommitsPerMinute":6.0,...}]}
+```
+
+If a scenario needs precise manual boundaries instead, use an explicit window:
 
 ```
 rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-start&label=swap.page
@@ -292,7 +308,8 @@ rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-
 the `[render-audit]` prefix, so `adb logcat -s ReactNativeJS` or the Metro
 console both work.
 
-3. Drive the data change with an existing non-production entry point. Examples:
+3. For active interaction checks, drive the change with an existing
+   non-production entry point instead of idle time. Examples:
    - Swap: seed the amount, then let the 20s quote poll run;
    - Bridge: toggle the amount between two fixed values to force consecutive
      quote cycles;
@@ -301,6 +318,32 @@ console both work.
 
 The lifecycle-E2E status already returns `renderActivityAudit`; use it when the
 cycle belongs to a regression scenario.
+
+### Idle baseline
+
+Keep the device awake (`adb shell svc power stayon true`), use the same
+debug/newArch build and locale, and never count `settleMs` or the mount commit.
+Swap/Bridge are mounted in a pager, so their label must come from the scene
+activity (`sceneActive && tabSelected`), not from screen focus.
+
+| Page (visible, no input)        | Reference                                                      |
+| ------------------------------- | -------------------------------------------------------------- |
+| `swap.page`, 60s                | <= 2 page commits per 20s quote cycle (~6 per minute)          |
+| `bridge.page`, 60s              | <= 2 per quote cycle when a cycle is running; 0 when it is not |
+| Either page hidden on Home, 60s | `inactiveSubtreeCommitCount` must stay 0                       |
+
+First measured baseline (Pixel 10 Pro debug, develop `c1d1b5914c`, 2026-12-07):
+
+| Window                                           | Result                         |
+| ------------------------------------------------ | ------------------------------ |
+| `bridge.page` idle 60s, no amount                | 0 page commits                 |
+| `bridge.page` idle 60s, amount set (quote shows) | **60 page commits/min (~1/s)** |
+| `swap.page` while Bridge is visible              | 0 commits                      |
+| `home-screen` behind the SwapBridge screen       | 12 inactive commits/min        |
+
+The 1 commit/second case is the canonical symptom: a per-second countdown or
+refresh tick kept in page state. Move that tick into the leaf that renders it
+before touching the quote data path.
 
 ### Migration recipe
 

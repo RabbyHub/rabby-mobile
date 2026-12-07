@@ -52,6 +52,29 @@ export type RenderActivityAuditWindowResult = {
   scopes: RenderActivityAuditScopeDelta[];
 };
 
+export type RenderActivityAuditIdleOptions = {
+  label: string;
+  /** Wait for the page to settle before the window opens. */
+  settleMs?: number;
+  /** How long the idle window stays open. */
+  durationMs?: number;
+};
+
+export type RenderActivityAuditIdleScopeDelta =
+  RenderActivityAuditScopeDelta & {
+    updateCommitsPerMinute: number;
+    activeUpdateCommitsPerMinute: number;
+  };
+
+export type RenderActivityAuditIdleResult = {
+  label: string;
+  settleMs: number;
+  durationMs: number;
+  startedAt: number;
+  endedAt: number;
+  scopes: RenderActivityAuditIdleScopeDelta[];
+};
+
 export type RenderActivityAuditScope = {
   setActive: (active: boolean) => void;
   recordParentUpdate: () => void;
@@ -272,6 +295,59 @@ export function resetRenderActivityAuditDiagnostics() {
   }
   currentWindow = null;
   return true;
+}
+
+const IDLE_SETTLE_MAX_MS = 60_000;
+const IDLE_DURATION_MIN_MS = 1_000;
+const IDLE_DURATION_MAX_MS = 10 * 60_000;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(Math.round(value), min), max);
+}
+
+/** One-shot idle audit: settle, open a window, wait, then report deltas. */
+export function runRenderActivityAuditIdle(
+  options: RenderActivityAuditIdleOptions,
+): Promise<RenderActivityAuditIdleResult | null> {
+  const settleMs = clamp(options.settleMs ?? 5_000, 0, IDLE_SETTLE_MAX_MS);
+  const durationMs = clamp(
+    options.durationMs ?? 60_000,
+    IDLE_DURATION_MIN_MS,
+    IDLE_DURATION_MAX_MS,
+  );
+
+  return new Promise(resolve => {
+    setTimeout(() => {
+      if (!beginRenderActivityAuditWindow(options.label)) {
+        resolve(null);
+        return;
+      }
+      setTimeout(() => {
+        const result = endRenderActivityAuditWindow();
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        const actualDuration = Math.max(1, result.endedAt - result.startedAt);
+        resolve({
+          ...result,
+          settleMs,
+          durationMs: actualDuration,
+          scopes: result.scopes.map(scope => ({
+            ...scope,
+            updateCommitsPerMinute: Number(
+              ((scope.updateCommits / actualDuration) * 60_000).toFixed(2),
+            ),
+            activeUpdateCommitsPerMinute: Number(
+              ((scope.activeUpdateCommits / actualDuration) * 60_000).toFixed(
+                2,
+              ),
+            ),
+          })),
+        });
+      }, durationMs);
+    }, settleMs);
+  });
 }
 
 export function getRenderActivityAuditDiagnosticsSnapshot(

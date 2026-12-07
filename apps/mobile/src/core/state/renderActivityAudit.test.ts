@@ -9,6 +9,7 @@ import {
   getRenderActivityAuditDiagnosticsSnapshot,
   registerRenderActivityAuditScope,
   resetRenderActivityAuditDiagnostics,
+  runRenderActivityAuditIdle,
 } from './renderActivityAudit';
 
 type Phase = 'mount' | 'update' | 'nested-update';
@@ -113,6 +114,47 @@ describe('renderActivityAudit', () => {
       });
     } finally {
       unregister();
+    }
+  });
+
+  it('runs an idle window after settle and reports per-minute rates', async () => {
+    jest.useFakeTimers();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'idle',
+        settleMs: 1_000,
+        durationMs: 60_000,
+      });
+
+      // Before the settle period the window is not open yet.
+      commit(scope, 'update');
+      jest.advanceTimersByTime(1_000);
+      commit(scope, 'update');
+      commit(scope, 'update');
+      jest.advanceTimersByTime(60_000);
+
+      const result = await pending;
+      expect(result).toMatchObject({
+        label: 'idle',
+        settleMs: 1_000,
+        durationMs: 60_000,
+      });
+      expect(
+        result?.scopes.find(item => item.label === 'bridge.page'),
+      ).toMatchObject({
+        updateCommits: 2,
+        activeUpdateCommits: 2,
+        updateCommitsPerMinute: 2,
+        activeUpdateCommitsPerMinute: 2,
+      });
+    } finally {
+      unregister();
+      jest.useRealTimers();
     }
   });
 });
