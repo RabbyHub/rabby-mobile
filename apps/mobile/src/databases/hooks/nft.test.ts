@@ -20,20 +20,22 @@ jest.mock('@/utils/collections', () => ({
 import { openapi } from '@/core/request';
 import { NFTItemEntity } from '@/databases/entities/nftItem';
 import { syncRemoteNFTs } from '@/databases/sync/assets';
+import { isValidCollection } from '@/utils/collections';
 import { batchQueryNFTSnapshotWithLocalCache } from './nft';
 
 const mockedOpenapi = jest.mocked(openapi);
 const mockedNftEntity = jest.mocked(NFTItemEntity);
 const mockedSyncRemoteNFTs = jest.mocked(syncRemoteNFTs);
+const mockedIsValidCollection = jest.mocked(isValidCollection);
 
 describe('NFT snapshot loading', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockedIsValidCollection.mockReturnValue(true);
   });
 
   it('publishes a successful empty remote result as an empty snapshot', async () => {
     mockedNftEntity.isExpired.mockResolvedValue(true);
-    mockedOpenapi.listNFT.mockResolvedValue([]);
     mockedOpenapi.collectionList.mockResolvedValue([]);
 
     await expect(
@@ -43,6 +45,7 @@ describe('NFT snapshot loading', () => {
         true,
       ),
     ).resolves.toEqual({ status: 'snapshot', nfts: [] });
+    expect(mockedOpenapi.listNFT).not.toHaveBeenCalled();
     expect(mockedSyncRemoteNFTs).toHaveBeenCalledWith('0xabc', []);
   });
 
@@ -58,6 +61,7 @@ describe('NFT snapshot loading', () => {
     ).resolves.toEqual({ status: 'unchanged' });
     expect(mockedNftEntity.batchQueryNFTs).not.toHaveBeenCalled();
     expect(mockedOpenapi.listNFT).not.toHaveBeenCalled();
+    expect(mockedOpenapi.collectionList).not.toHaveBeenCalled();
   });
 
   it('returns a fresh cached snapshot when the caller needs a value', async () => {
@@ -76,7 +80,7 @@ describe('NFT snapshot loading', () => {
 
   it('does not disguise a failed remote request as an empty snapshot', async () => {
     mockedNftEntity.isExpired.mockResolvedValue(true);
-    mockedOpenapi.listNFT.mockRejectedValue(new Error('network failed'));
+    mockedOpenapi.collectionList.mockRejectedValue(new Error('network failed'));
 
     await expect(
       batchQueryNFTSnapshotWithLocalCache(
@@ -108,8 +112,13 @@ describe('NFT snapshot loading', () => {
   it('returns remote data without persisting when commit is deferred', async () => {
     const remoteNft = { id: 'remote' };
     mockedNftEntity.isExpired.mockResolvedValue(true);
-    mockedOpenapi.listNFT.mockResolvedValue([remoteNft] as never);
-    mockedOpenapi.collectionList.mockResolvedValue([]);
+    mockedOpenapi.collectionList.mockResolvedValue([
+      {
+        id: 'col-1',
+        chain: 'eth',
+        nft_list: [remoteNft],
+      },
+    ] as never);
 
     const result = await batchQueryNFTSnapshotWithLocalCache(
       { id: '0xabc', isAll: true, sortByCredit: true },
@@ -118,14 +127,75 @@ describe('NFT snapshot loading', () => {
       { deferPersistence: true },
     );
 
+    expect(mockedOpenapi.listNFT).not.toHaveBeenCalled();
     expect(result.status).toBe('snapshot');
     if (result.status !== 'snapshot') {
       throw new Error('Expected an NFT snapshot');
     }
     expect(result.remoteNfts).toEqual(result.nfts);
     expect(result.nfts).toEqual([
-      expect.objectContaining({ id: remoteNft.id }),
+      expect.objectContaining({
+        id: remoteNft.id,
+        collection: expect.objectContaining({
+          id: 'col-1',
+          chain: 'eth',
+          nft_list: [],
+        }),
+      }),
     ]);
     expect(mockedSyncRemoteNFTs).not.toHaveBeenCalled();
+  });
+
+  it('flattens valid collections and filters out invalid collections without calling listNFT', async () => {
+    mockedNftEntity.isExpired.mockResolvedValue(true);
+    mockedIsValidCollection.mockImplementation(
+      (collection?: { is_verified?: boolean | null }) =>
+        collection?.is_verified !== false,
+    );
+    mockedOpenapi.collectionList.mockResolvedValue([
+      {
+        id: 'valid-col',
+        chain: 'eth',
+        is_verified: true,
+        nft_list: [{ id: 'nft-1' }, { id: 'nft-2' }],
+      },
+      {
+        id: 'scam-col',
+        chain: 'eth',
+        is_verified: false,
+        nft_list: [{ id: 'nft-scam' }],
+      },
+    ] as never);
+
+    const result = await batchQueryNFTSnapshotWithLocalCache(
+      { id: '0xabc', isAll: true, sortByCredit: true },
+      false,
+      true,
+    );
+
+    expect(mockedOpenapi.listNFT).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      status: 'snapshot',
+      nfts: [
+        {
+          id: 'nft-1',
+          collection: expect.objectContaining({
+            id: 'valid-col',
+            nft_list: [],
+          }),
+        },
+        {
+          id: 'nft-2',
+          collection: expect.objectContaining({
+            id: 'valid-col',
+            nft_list: [],
+          }),
+        },
+      ],
+    });
+    expect(mockedSyncRemoteNFTs).toHaveBeenCalledWith('0xabc', [
+      expect.objectContaining({ id: 'nft-1' }),
+      expect.objectContaining({ id: 'nft-2' }),
+    ]);
   });
 });
