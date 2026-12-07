@@ -6,7 +6,10 @@ import {
   KeyringService,
   type KeyringServiceOptions,
 } from '../../../../../packages/service-keyring/src/keyringService';
-import RNEncryptor, { DERIVATION_OPTIONS_OWASP2023 } from './encryptor';
+import RNEncryptor, {
+  DERIVATION_OPTIONS_OWASP2023,
+  LEGACY_DERIVATION_OPTIONS,
+} from './encryptor';
 import { createStartupKeyringVaultOptions } from './startupKeyringVaultOptions';
 import { createKeyringStatePersistence } from '../storage/keyringStatePersistence';
 import {
@@ -76,7 +79,10 @@ const nativeDecrypt = jest.mocked(Aes.decrypt).getMockImplementation()!;
 const password = 'integration-only password 🔐';
 const privateKey = '11'.repeat(32);
 const strongerMetadata = DERIVATION_OPTIONS_OWASP2023;
-const legacyEncryptor = new RNEncryptor();
+// 5k fixtures: the default writes 600k.
+const legacyEncryptor = new RNEncryptor({
+  keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
+});
 const upgradedEncryptor = new RNEncryptor({
   keyDerivationOptions: strongerMetadata,
 });

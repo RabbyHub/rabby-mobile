@@ -1,8 +1,10 @@
 # 钱包 PBKDF2 升级与只读救援
 
-本地 keyring 使用 PBKDF2-SHA256、32 字节 Hex 密钥和 AES-256-CBC。新钱包使用
-600,000 次迭代。已有钱包的普通保存沿用每份密文的参数。普通 `RNEncryptor.encrypt`
-默认使用 5,000 次，云备份和预生成助记词继续使用各自现有的加密策略。
+本地 keyring 使用 PBKDF2-SHA256、32 字节 Hex 密钥和 AES-256-CBC。`DEFAULT_KDF_VERSION`
+为 600,000 次：新钱包、`appEncryptorApi`（keychain 包装、预生成助记词）和新建的云备份
+都按默认值写入，代码中不需要手动指定 600k。已有钱包的普通保存沿用每份密文的参数。
+覆盖已有云备份文件时沿用原文件的版本（`encryptCloudBackup` → `encryptInheriting`），
+原文件无法读取时按 5,000 次写入，恢复备份不会回写。
 
 ## 密文格式
 
@@ -78,3 +80,6 @@ ObservableStore 和持久化协调器，在 Node 中替代原生密码学和 MMK
 覆盖安装、强制停止、Keychain 和耗时应使用实际 Hermes/native 包验证。
 
 升级属于解锁敏感路径。诊断仅记录 KDF 版本、派生实现、阶段、耗时和结果类别。
+
+0.7.2 之前的版本不认识 `kdf` 元数据：回滚后 600k 云备份无法恢复，600k 的 keychain
+包装会让生物识别解锁失败，需要改用密码解锁。

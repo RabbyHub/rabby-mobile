@@ -305,6 +305,32 @@ export default class RNEncryptor implements EncryptorAdapter {
   }
 
   /**
+   * Rewrites data that may already exist without changing its KDF version:
+   * with a current ciphertext, its own version is reused; without one, the
+   * instance's configured version (the default for `appEncryptorApi`) is used.
+   */
+  async encryptInheriting(
+    password: string,
+    object: unknown,
+    currentEncryptedString?: string,
+  ) {
+    const options: KeyDerivationOptions = currentEncryptedString
+      ? resolvePayloadKdfOptions(
+          JSON.parse(currentEncryptedString) as EncryptedData,
+        )
+      : this.keyDerivationOptions;
+
+    const { encryptedData } = await encryptWithPassword(
+      password,
+      object,
+      options,
+      this.onDerivationDiagnostic,
+    );
+
+    return JSON.stringify(encryptedData);
+  }
+
+  /**
    * Encrypts keyring state with the new-wallet policy: a fresh wallet uses the
    * strongest registered version, while rewrites inherit the version of the
    * ciphertext they replace so a password change never downgrades it.

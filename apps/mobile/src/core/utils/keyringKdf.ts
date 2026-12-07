@@ -36,7 +36,12 @@ export const KDF_REGISTRY: Record<KdfVersion, KeyDerivationOptions> =
 export const LEGACY_DERIVATION_OPTIONS = KDF_REGISTRY[KDF_VERSION_ORIGINAL];
 export const DERIVATION_OPTIONS_OWASP2023 =
   KDF_REGISTRY[KDF_VERSION_PBKDF2_600000];
-export const DEFAULT_KDF_VERSION: KdfVersion = KDF_VERSION_ORIGINAL;
+/**
+ * Version used by every new write that does not inherit an existing
+ * ciphertext's version. Do not pass 600k explicitly; pin
+ * `LEGACY_DERIVATION_OPTIONS` (with a comment) only where 5k is required.
+ */
+export const DEFAULT_KDF_VERSION: KdfVersion = KDF_VERSION_PBKDF2_600000;
 
 type LegacyKeyMetadata = {
   algorithm: 'PBKDF2';

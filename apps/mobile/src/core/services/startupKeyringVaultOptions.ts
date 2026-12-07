@@ -1,5 +1,5 @@
 import type { normalizePersistedKeyringState } from '../storage/keyringStateMigration';
-import RNEncryptor, { DERIVATION_OPTIONS_OWASP2023 } from './encryptor';
+import RNEncryptor from './encryptor';
 
 type StartupRecovery = Pick<
   ReturnType<typeof normalizePersistedKeyringState>,
@@ -16,9 +16,7 @@ export function createStartupKeyringVaultOptions(
     allowVaultMaintenance:
       recovery.recoverySource === 'keyring-primary' &&
       recovery.persistenceBlocked !== true,
-    encryptor: new RNEncryptor({
-      keyDerivationOptions: DERIVATION_OPTIONS_OWASP2023,
-      onDerivationDiagnostic,
-    }),
+    // Default KDF (600k) is the vault upgrade target.
+    encryptor: new RNEncryptor({ onDerivationDiagnostic }),
   };
 }

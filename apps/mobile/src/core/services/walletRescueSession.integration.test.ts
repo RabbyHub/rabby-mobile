@@ -1,5 +1,8 @@
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
-import RNEncryptor, { DERIVATION_OPTIONS_OWASP2023 } from './encryptor';
+import RNEncryptor, {
+  DERIVATION_OPTIONS_OWASP2023,
+  LEGACY_DERIVATION_OPTIONS,
+} from './encryptor';
 import {
   createWalletRescueSession,
   selectWalletRescueSnapshots,
@@ -66,7 +69,10 @@ jest.mock('react-native-aes-crypto', () => {
   };
 });
 
-const legacyEncryptor = new RNEncryptor();
+// 5k fixtures: the default writes 600k.
+const legacyEncryptor = new RNEncryptor({
+  keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
+});
 const strongEncryptor = new RNEncryptor({
   keyDerivationOptions: DERIVATION_OPTIONS_OWASP2023,
 });
