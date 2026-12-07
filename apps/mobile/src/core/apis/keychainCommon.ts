@@ -824,6 +824,102 @@ function reportAndroidBiometricPromptError(
     .catch(() => undefined);
 }
 
+type AndroidKeychainFailureReportContext = {
+  operation: 'read' | 'write';
+  sourceLabel: string;
+  authenticationType: string;
+  usesAuthBoundKey: boolean;
+  purpose?: unknown;
+  storage?: string;
+};
+
+const JAVA_EXCEPTION_NAME_PATTERN = /^[A-Z][\w$]*(?:Exception|Error)$/;
+
+/**
+ * Exception classes of a native keychain error, outermost first, such as
+ * "IllegalBlockSizeException<-KeyStoreException". Groups reports by what failed
+ * instead of by the device-specific message text.
+ */
+export function getNativeKeychainErrorSignature(message: string) {
+  const classNames = message
+    .replace(NATIVE_WRAPPED_ERROR_PREFIX, '')
+    .split(NATIVE_CAUSE_SEPARATOR)
+    .map(part => part.split(':')[0].trim())
+    .filter(name => JAVA_EXCEPTION_NAME_PATTERN.test(name));
+
+  return classNames.length ? classNames.join('<-') : 'message-only';
+}
+
+/**
+ * Whether a native keychain error is a keystore or storage failure worth
+ * reporting. A biometric prompt that the user dismissed, that locked out, or
+ * that never showed is an expected outcome, and a key invalidated by a new
+ * enrollment is handled by resetting the entry.
+ */
+export function isReportableAndroidKeychainFailure(error: unknown) {
+  if (!isAndroid || !error) {
+    return false;
+  }
+
+  const message = getErrorMessage(error);
+  const ownMessage = getOwnNativeErrorMessage(message);
+
+  return !(
+    /^(code: -?\d+[,;] )?msg:/.test(ownMessage) ||
+    isBiometricPromptNotCompletedError(message) ||
+    isKeyPermanentlyInvalidatedMessage(error)
+  );
+}
+
+/**
+ * Reports a failed native keychain read or write to Sentry. Before this the
+ * app only toasted the message, so failures such as an auth-bound key that
+ * cannot decrypt after a successful prompt left no trace.
+ */
+function reportAndroidKeychainFailure(
+  error: unknown,
+  context: AndroidKeychainFailureReportContext,
+) {
+  if (!isReportableAndroidKeychainFailure(error)) {
+    return;
+  }
+
+  const message = getErrorMessage(error);
+  const normalizedError =
+    error instanceof Error ? error : new Error(message || String(error));
+  const errorCode = (error as { code?: unknown } | null)?.code;
+  const nativeErrorCode = typeof errorCode === 'string' ? errorCode : 'unknown';
+  const signature = getNativeKeychainErrorSignature(message);
+
+  void import('@sentry/react-native')
+    .then(Sentry =>
+      Sentry.captureException(normalizedError, {
+        fingerprint: [
+          'android-keychain-failure',
+          context.operation,
+          nativeErrorCode,
+          signature,
+        ],
+        tags: {
+          scene: 'android-keychain-failure',
+          keychain_operation: context.operation,
+          keychain_error_code: nativeErrorCode,
+          keychain_error_signature: signature,
+          keychain_auth_type: context.authenticationType,
+          keychain_auth_bound: String(context.usesAuthBoundKey),
+          keychain_source: context.sourceLabel,
+        },
+        extra: {
+          message,
+          purpose: context.purpose ?? null,
+          storage: context.storage ?? null,
+          platformVersion: Platform.Version,
+        },
+      }),
+    )
+    .catch(() => undefined);
+}
+
 const canceledByUserMessages = ['code: 10', 'code: 13', `msg: ${CANCELSTR}`];
 
 /**
@@ -847,18 +943,39 @@ function isBiometricPromptNotCompletedError(error: unknown) {
   );
 }
 
+/**
+ * Native keychain errors append their causes after this separator, and wrap a
+ * non-crypto failure with this prefix. Keep in sync with
+ * CryptoFailedException.kt.
+ */
+const NATIVE_WRAPPED_ERROR_PREFIX = 'Wrapped error: ';
+const NATIVE_CAUSE_SEPARATOR = ' <- ';
+
+/**
+ * The part of a native error message that the prompt itself produced. A
+ * keystore cause such as "public error code: 10" must not read as a cancel.
+ */
+function getOwnNativeErrorMessage(message: string) {
+  if (message.startsWith(NATIVE_WRAPPED_ERROR_PREFIX)) {
+    return '';
+  }
+
+  return message.split(NATIVE_CAUSE_SEPARATOR)[0];
+}
+
 export function parseKeychainError(error: any | Error) {
   const message = getErrorMessage(error);
+  const ownMessage = getOwnNativeErrorMessage(message);
   // A prompt that was never shown or never answered ends like a cancel: the
   // user can simply try again, so it gets no error toast.
   const isCancelledByUser =
     !!message &&
-    (canceledByUserMessages.some(slug => message.includes(slug)) ||
+    (canceledByUserMessages.some(slug => ownMessage.includes(slug)) ||
       isBiometricPromptNotCompletedError(message));
 
   return {
     isCancelledByUser,
-    sysMessage: message.split('msg:')?.[1]?.trim() || '',
+    sysMessage: ownMessage.split('msg:')?.[1]?.trim() || '',
   };
 }
 
@@ -2157,6 +2274,15 @@ export function createBusinessKeychainApi({
         error: getErrorMessage(error),
       });
       instance.isAuthenticating = false;
+      // Report before normalizing: an invalidated key is reset and replaced
+      // by a translated message there, which says nothing about the device.
+      reportAndroidKeychainFailure(error, {
+        operation: 'read',
+        sourceLabel,
+        authenticationType: getAuthenticationTypeLabel(),
+        usesAuthBoundKey: usesAndroidAuthBoundKey(getAuthenticationType()),
+        purpose,
+      });
       const normalizedError = await normalizeRequestGenericPasswordError(error);
       const parsedInfo = parseKeychainError(normalizedError);
       const logContext = {
@@ -2375,10 +2501,20 @@ export function createBusinessKeychainApi({
         },
       );
 
+    const reportWriteFailure = (error: unknown) =>
+      reportAndroidKeychainFailure(error, {
+        operation: 'write',
+        sourceLabel,
+        authenticationType: getAuthenticationTypeLabel(type),
+        usesAuthBoundKey,
+        storage,
+      });
+
     try {
       await writeEntry();
     } catch (error) {
       if (!usesAuthBoundKey || !isKeyPermanentlyInvalidatedMessage(error)) {
+        reportWriteFailure(error);
         throw error;
       }
 
@@ -2387,7 +2523,10 @@ export function createBusinessKeychainApi({
       await keychainModule.resetGenericPassword({
         service: DEFAULT_BASE_OPTIONS.service,
       });
-      await writeEntry();
+      await writeEntry().catch(retryError => {
+        reportWriteFailure(retryError);
+        throw retryError;
+      });
     }
 
     setAuthenticationType(type);

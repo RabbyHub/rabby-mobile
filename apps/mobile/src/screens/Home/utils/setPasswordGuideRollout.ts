@@ -24,13 +24,16 @@ export function getRolloutBucket(seed: string) {
 export function isInSetPasswordGuideRollout({
   seed,
   isNonProductionEnv,
+  joinedManually = false,
   percent = SET_PASSWORD_GUIDE_ROLLOUT_PERCENT,
 }: {
   seed: string;
   isNonProductionEnv: boolean;
+  /** This install was added by hand from the Settings build-info dialog. */
+  joinedManually?: boolean;
   percent?: number;
 }) {
-  if (isNonProductionEnv) {
+  if (isNonProductionEnv || joinedManually) {
     return true;
   }
   if (!seed) {
