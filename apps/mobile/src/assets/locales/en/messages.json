@@ -1044,7 +1044,6 @@
         "convertDust": "Convert Dust"
       },
       "swipeUp": {
-        "more": "Swipe up to explore More",
         "editMore": "Swipe up to edit More",
         "viewMore": "Swipe up to view more features"
       },
@@ -2807,6 +2806,9 @@
           "skipConfirmation": "Don't display double confirmation for TWAP Order again.",
           "averageFilledPrice": "Avg. Filled Price"
         }
+      },
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid Position"
       },
       "PerpsRiskPopup": {
         "liqDistanceTipsShort": "Going up <1>{{distance}}</1> will trigger liquidation.",

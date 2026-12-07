@@ -921,7 +921,6 @@
         "convertDust": "ダスト変換"
       },
       "swipeUp": {
-        "more": "上にスワイプしてその他の機能を表示",
         "editMore": "上にスワイプしてその他の機能を編集",
         "viewMore": "上にスワイプしてその他の機能を見る"
       },
@@ -2985,6 +2984,9 @@
       "closeAllConfirmTitle": "全ポジションの決済を確認",
       "closeAll": "すべてのポジションを閉じる",
       "closeAllConfirmMessage": "すべての未決済ポジションが市場価格で決済されます。",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquidポジション"
+      },
       "invitePopup": {
         "activateNow": "今すぐ有効にする",
         "title": "Hyperliquidの手数料を節約",

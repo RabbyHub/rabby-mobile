@@ -923,7 +923,6 @@
         "convertDust": "แปลง Dust"
       },
       "swipeUp": {
-        "more": "เลื่อนขึ้นเพื่อสำรวจฟีเจอร์เพิ่มเติม",
         "editMore": "เลื่อนขึ้นเพื่อแก้ไขฟีเจอร์เพิ่มเติม",
         "viewMore": "เลื่อนขึ้นเพื่อดูฟีเจอร์เพิ่มเติม"
       },
@@ -3104,6 +3103,9 @@
       "closeAllConfirmTitle": "ยืนยันการปิดโพซิชันทั้งหมด",
       "closeAll": "ปิดโพซิชันทั้งหมด",
       "closeAllConfirmMessage": "โพซิชันที่เปิดอยู่ทั้งหมดของคุณจะถูกปิดที่ราคาตลาด",
+      "assetPage": {
+        "hyperliquidPosition": "โพซิชัน Hyperliquid"
+      },
       "invitePopup": {
         "description": "ใช้รหัสของ Rabby เพื่อเปิดใช้งาน",
         "title": "ประหยัดค่าธรรมเนียม Hyperliquid",

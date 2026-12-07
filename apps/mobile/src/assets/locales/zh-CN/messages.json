@@ -860,7 +860,6 @@
         "convertDust": "兑换零散资产"
       },
       "swipeUp": {
-        "more": "上滑探索更多功能",
         "editMore": "上滑编辑更多功能",
         "viewMore": "上滑查看更多功能"
       },
@@ -3086,6 +3085,9 @@
       "closeAll": "全部平仓",
       "closeAllConfirmMessage": "所有未平仓仓位都将按市价平仓。",
       "closeAllConfirmTitle": "确认全部平仓",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid 仓位"
+      },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易手续费。",
         "title": "在 Hyperliquid 上节省手续费",
