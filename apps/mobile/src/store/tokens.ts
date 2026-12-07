@@ -516,7 +516,8 @@ export const buildTokenEntityId = (
     token.id.toLowerCase(),
   ].join(':') as TokenEntityId;
 
-const getTokenEntityIdAddress = (tokenId: string) => tokenId.split(':', 1)[0];
+const getTokenEntityIdAddress = (tokenId: string) =>
+  tokenId.split(':', 1)[0] || '';
 
 const getChangedTokenKeys = (
   previousToken: ITokenItem | undefined,
@@ -2117,7 +2118,7 @@ const getMultiAssetsDisplayTokenIds = (
     new Set(
       addresses.flatMap(address =>
         Object.prototype.hasOwnProperty.call(indexes, address)
-          ? indexes[address]
+          ? indexes[address] || []
           : fallback?.[address] || [],
       ),
     ),
@@ -3952,8 +3953,8 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
                   const tokens =
                     (await realTimeTokenQueue.add(async () => {
                       const chainTokensRes = await requestOpenApiWithChainId(
-                        ({ openapi }) =>
-                          openapi.listToken(address, serverId, true),
+                        ({ openapi: _openapi }) =>
+                          _openapi.listToken(address, serverId, true),
                         {
                           isTestnet: false,
                         },
@@ -4312,7 +4313,8 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           async serverId =>
             await realTimeTokenQueue.add(async () => {
               const chainTokensRes = await requestOpenApiWithChainId(
-                ({ openapi }) => openapi.listToken(address, serverId, true),
+                ({ openapi: _openapi }) =>
+                  _openapi.listToken(address, serverId, true),
                 {
                   isTestnet: false,
                 },
@@ -4345,13 +4347,14 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
         const currentState = get();
         const previousTokens =
           currentState.tokenListMap[normalizedAddress] || [];
+        const nextAddressTokens = replaceTokensByChain(
+          previousTokens,
+          results,
+          targetChainServerId,
+        );
         const nextTokenListMap = {
           ...currentState.tokenListMap,
-          [normalizedAddress]: replaceTokensByChain(
-            previousTokens,
-            results,
-            targetChainServerId,
-          ),
+          [normalizedAddress]: nextAddressTokens,
         };
         const persistenceTicket = syncTokenRuntimeStoresFromTokenListMap(
           nextTokenListMap,
@@ -4368,13 +4371,9 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
         }));
         settleTokenProjectionPersistence(
           persistenceTicket,
-          syncRemoteTokens(
-            normalizedAddress,
-            nextTokenListMap[normalizedAddress],
-            {
-              cleanupStale: false,
-            },
-          ),
+          syncRemoteTokens(normalizedAddress, nextAddressTokens, {
+            cleanupStale: false,
+          }),
         );
       } else {
         const nextTokenListMap = {
@@ -4439,9 +4438,8 @@ export const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
     const hasExistingEntityResource = Boolean(
       tokenEntityResourceStore.getValue(tokenId),
     );
-    const shouldPatchEntityResourceInPlace =
-      hasExistingEntityResource && hasPositiveAmount;
-    if (shouldPatchEntityResourceInPlace) {
+    // 余额归零时也同步原地更新，避免首页冷启动投影继续显示旧的正余额
+    if (hasExistingEntityResource) {
       tokenEntityResourceStore.upsertTokens([nextToken], 'remote');
     }
     return;

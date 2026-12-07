@@ -3067,14 +3067,23 @@ describe('single-address token assets projection', () => {
     });
 
     expect(
+      Object.prototype.hasOwnProperty.call(
+        tokenListStore.getState().tokenListMap,
+        NORMALIZED_ADDRESS,
+      ),
+    ).toBe(false);
+    expect(
       tokenEntityResourceStore.getValue(buildTokenEntityId(projectedA)),
     ).toEqual(
       expect.objectContaining({
         id: 'projected-a',
-        amount: 8,
-        usd_value: 80,
+        amount: 0,
+        usd_value: 0,
       }),
     );
+    expect(
+      tokenEntityResourceStore.getValue(buildTokenEntityId(projectedB)),
+    ).toEqual(projectedB);
   });
 
   it('skips queryTokensCache during forced batchGetTokenList when all addresses already have memory snapshots', async () => {
