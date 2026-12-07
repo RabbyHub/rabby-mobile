@@ -334,16 +334,17 @@ activity (`sceneActive && tabSelected`), not from screen focus.
 
 First measured baseline (Pixel 10 Pro debug, develop `c1d1b5914c`, 2026-12-07):
 
-| Window                                           | Result                         |
-| ------------------------------------------------ | ------------------------------ |
-| `bridge.page` idle 60s, no amount                | 0 page commits                 |
-| `bridge.page` idle 60s, amount set (quote shows) | **60 page commits/min (~1/s)** |
-| `swap.page` while Bridge is visible              | 0 commits                      |
-| `home-screen` behind the SwapBridge screen       | 12 inactive commits/min        |
+| Window                                           | Result                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| `bridge.page` idle 60s, no amount                | 0 page commits                                                |
+| `bridge.page` idle 60s, amount set (quote shows) | **60 page commits/min (2 x 30s quote cycles, ~30 per cycle)** |
+| `swap.page` while Bridge is visible              | 0 commits                                                     |
+| `home-screen` behind the SwapBridge screen       | 12 inactive commits/min                                       |
 
-The 1 commit/second case is the canonical symptom: a per-second countdown or
-refresh tick kept in page state. Move that tick into the leaf that renders it
-before touching the quote data path.
+The ~30 commits per 30s cycle case is the canonical symptom: quote batches,
+allowance results and gas refreshes still publish through page-level state, so
+every partial update reconciles the page. Split the quote-driven regions into
+leaves before touching the data path itself.
 
 ### Migration recipe
 
