@@ -237,6 +237,46 @@
       "wrongPassword": "La credencial no ha desbloqueado esta copia.",
       "rateLimited": "Demasiados intentos. Vuelve a intentarlo más tarde."
     },
+    "stocks": {
+      "cachedAt": "Datos de mercado del {{time}}",
+      "connectionIssue": "Datos de mercado no disponibles",
+      "title": "Acciones",
+      "all": "Todas",
+      "noData": "Sin datos de mercado",
+      "retry": "Toca para reintentar",
+      "availablePerps": "Disponible en Rabby Perps",
+      "perpsUnavailable": "Los perpetuos de {{symbol}} aún no están disponibles",
+      "perpsLaunchHint": "Podrás operar aquí cuando se abra el mercado.",
+      "trade": "Operar",
+      "pre": "Preapertura",
+      "regular": "Regular",
+      "post": "Posmercado",
+      "overnight": "Nocturna",
+      "closed": "Cerrado",
+      "medium": "Liquidez media",
+      "high": "Liquidez alta",
+      "low": "Liquidez baja",
+      "none": "Sin negociación",
+      "opensAt": "El mercado abre {{time}}",
+      "closedText": "Mercado cerrado",
+      "closesIn": "Cierra en {{hours}} h {{minutes}} min",
+      "closesInMinutes": "Cierra en {{minutes}} min",
+      "postEnds": "La sesión posterior termina en {{hours}} h {{minutes}} min",
+      "postEndsMinutes": "La sesión posterior termina en {{minutes}} min",
+      "opensIn": "Abre en {{hours}} h {{minutes}} min",
+      "opensInMinutes": "Abre en {{minutes}} min",
+      "today": "Hoy",
+      "holiday": "Festivo",
+      "early_close": "Cierre anticipado",
+      "circuit_breaker": "Negociación suspendida",
+      "other": "Aviso del mercado",
+      "dst": "Cambio de hora",
+      "dstEarlier": "Comienza el horario de verano de EE. UU. · abre 1 h antes",
+      "dstLater": "Termina el horario de verano de EE. UU. · abre 1 h después",
+      "reopens": "reabre {{time}}",
+      "allDay": "Cerrado todo el día",
+      "pendingHours": "Horario pendiente"
+    },
     "getStart": {
       "goToHome": "Ir al inicio",
       "alreadyHaveAddress": "Ya tengo una cartera",
@@ -929,6 +969,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Establecer Contraseña",
+        "desc": "Añade una contraseña para mayor protección."
+      },
       "services": {
         "bridge": "Bridge",
         "swap": "Intercambiar",
@@ -946,7 +990,19 @@
         "convertDust": "Convertir saldos residuales"
       },
       "swipeUp": {
-        "desc": "Desliza hacia arriba para explorar y buscar sitios web"
+        "more": "Desliza hacia arriba para explorar más funciones",
+        "editMore": "Desliza hacia arriba para editar más funciones",
+        "viewMore": "Desliza hacia arriba para ver más funciones"
+      },
+      "moreFeatures": {
+        "title": "Más funciones",
+        "empty": "No hay más funciones"
+      },
+      "featureEdit": {
+        "removeHint": "Toca {{card}} para quitar una función de Inicio",
+        "addHint": "Toca {{card}} para añadir una función a Inicio",
+        "card": "Tarjeta",
+        "homeEmpty": "Aún no hay funciones en Inicio"
       },
       "DappDrawer": {
         "favorite": "Favorito",
@@ -1537,6 +1593,7 @@
       "biometrics": {
         "failedAndTipTitle": "Desbloqueo fallido",
         "usePassword": "Cambiado a usar contraseña para desbloquear.",
+        "keyInvalidated": "La biometría de este dispositivo ha cambiado. Desbloquea con tu contraseña para volver a activarla.",
         "enableBiometricAlert": {
           "yes": "Sí",
           "content": "¿Deseas habilitar {{ bioType }} para desbloquear Rabby Wallet?",
@@ -3048,6 +3105,7 @@
       "more": "Más",
       "deleteAgentSuccess": "Agente eliminado con éxito",
       "regionNotSupport": "La apertura de posiciones no está disponible en tu región",
+      "lowTradingVolume": "Un volumen de negociación bajo en las últimas 24 h puede aumentar el deslizamiento.",
       "leverageRangeMinError": "El apalancamiento mínimo es de {{min}}x",
       "deleteAgentModal": "Ha alcanzado el número máximo de agentes. ¿Desea eliminar un agente existente para crear uno nuevo?",
       "leverageRangeMaxError": "El apalancamiento máximo es {{max}}x",
@@ -3646,10 +3704,6 @@
         "continue": "Continuar",
         "stop": "Detener swap"
       },
-      "homeBanner": {
-        "title": "Convertir saldos residuales",
-        "description": "Soporta la conversión de pequeños saldos al token nativo"
-      },
       "colValueAmount": "Valor/Cantidad",
       "colToken": "Token",
       "colStatusToken": "Estado/Token",
@@ -3780,7 +3834,8 @@
     "from": "Desde",
     "to": "Hacia",
     "copiedSuccessfully": "Copiado con éxito",
-    "failed": "Fallido"
+    "failed": "Fallido",
+    "Select": "Seleccionar"
   },
   "bluetooth": {
     "powered_off_alert": {

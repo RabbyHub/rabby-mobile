@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 import { DEX_ENUM } from '@rabby-wallet/rabby-swap';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import cloneDeep from 'lodash/cloneDeep';
 import type { Draft } from 'mutative';
 import type { GasCache, ChainGas } from '../startupServices/preference';

@@ -1,6 +1,6 @@
 import { formatTokenAmount } from '@/utils/number';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 
 import type { DisplayPoolReserveInfo } from '../type';
 import wrapperToken from '../config/wrapperToken';

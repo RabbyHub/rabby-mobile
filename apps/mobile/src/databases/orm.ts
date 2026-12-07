@@ -18,10 +18,7 @@ import { ALL_ORM_ENTITIES } from './entities';
 const dbOptions: DataSourceOptions = {
   type: 'react-native',
   database: getRabbyAppDbName(),
-  /**
-   * @notice set to 'default' to use the default database path on iOS
-   * @see https://github.com/boltcode-js/react-native-sqlite-storage?tab=readme-ov-file#opening-a-database
-   */
+  // The op-sqlite adapter resolves the existing app database directory.
   location: 'default',
   // "query" | "schema" | "error" | "warn" | "info" | "log" | "migration"
   logging: __DEV__

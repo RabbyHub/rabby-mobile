@@ -3,7 +3,7 @@ import { Image, Pressable, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useTranslation } from 'react-i18next';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { sortBy } from 'lodash';
 import type { Account } from '@/types/account';
 import type { Chain } from '@/constant/chains';

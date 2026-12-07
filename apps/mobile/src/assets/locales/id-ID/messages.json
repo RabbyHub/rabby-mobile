@@ -53,6 +53,46 @@
       "wrongPassword": "Kredensial tidak dapat membuka cadangan ini.",
       "rateLimited": "Terlalu banyak percobaan. Coba lagi nanti."
     },
+    "stocks": {
+      "cachedAt": "Data pasar per {{time}}",
+      "connectionIssue": "Data pasar tidak tersedia",
+      "title": "Saham",
+      "all": "Semua",
+      "noData": "Tidak ada data pasar",
+      "retry": "Ketuk untuk mencoba lagi",
+      "availablePerps": "Tersedia di Rabby Perps",
+      "perpsUnavailable": "Perpetual {{symbol}} belum tersedia",
+      "perpsLaunchHint": "Anda dapat berdagang di sini setelah pasar diluncurkan.",
+      "trade": "Trading",
+      "pre": "Prapasar",
+      "regular": "Reguler",
+      "post": "Pascapasar",
+      "overnight": "Malam",
+      "closed": "Tutup",
+      "medium": "Likuiditas sedang",
+      "high": "Likuiditas tinggi",
+      "low": "Likuiditas rendah",
+      "none": "Tidak ada perdagangan",
+      "opensAt": "Pasar buka {{time}}",
+      "closedText": "Pasar tutup",
+      "closesIn": "Pasar tutup dalam {{hours}} jam {{minutes}} menit",
+      "closesInMinutes": "Pasar tutup dalam {{minutes}} menit",
+      "postEnds": "Pascapasar berakhir dalam {{hours}} jam {{minutes}} menit",
+      "postEndsMinutes": "Pascapasar berakhir dalam {{minutes}} menit",
+      "opensIn": "Pasar buka dalam {{hours}} jam {{minutes}} menit",
+      "opensInMinutes": "Pasar buka dalam {{minutes}} menit",
+      "today": "Hari ini",
+      "holiday": "Hari libur",
+      "early_close": "Tutup lebih awal",
+      "circuit_breaker": "Perdagangan dihentikan sementara",
+      "other": "Pengumuman pasar",
+      "dst": "Perubahan waktu musim panas",
+      "dstEarlier": "Waktu musim panas AS dimulai · buka 1 jam lebih awal",
+      "dstLater": "Waktu musim panas AS berakhir · buka 1 jam lebih lambat",
+      "reopens": "buka kembali {{time}}",
+      "allDay": "Tutup sepanjang hari",
+      "pendingHours": "Jadwal perdagangan belum tersedia"
+    },
     "getStart": {
       "goToHome": "Pergi ke Beranda",
       "createNewAddress": "Buat Dompet Baru",
@@ -966,6 +1006,10 @@
       "moreWallets": "Lebih Banyak Dompet"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Atur Kata Sandi",
+        "desc": "Tambahkan kata sandi untuk perlindungan ekstra."
+      },
       "services": {
         "swap": "Tukar",
         "send": "Kirim",
@@ -983,7 +1027,19 @@
         "convertDust": "Konversi Dust"
       },
       "swipeUp": {
-        "desc": "Geser ke atas untuk menjelajahi dan mencari situs web"
+        "more": "Geser ke atas untuk menjelajahi fitur lainnya",
+        "editMore": "Geser ke atas untuk mengedit fitur lainnya",
+        "viewMore": "Geser ke atas untuk melihat fitur lainnya"
+      },
+      "moreFeatures": {
+        "title": "Fitur Lainnya",
+        "empty": "Tidak ada fitur lainnya"
+      },
+      "featureEdit": {
+        "removeHint": "Ketuk {{card}} untuk menghapus fitur dari Beranda",
+        "addHint": "Ketuk {{card}} untuk menambahkan fitur ke Beranda",
+        "card": "Kartu",
+        "homeEmpty": "Belum ada fitur di Beranda"
       },
       "DappDrawer": {
         "empty": "Tidak ada situs web yang ditambahkan ke favorit",
@@ -1387,7 +1443,8 @@
           "no": "Batalkan"
         },
         "failedAndTipTitle": "Pembukaan gagal",
-        "usePassword": "Beralih ke penggunaan kata sandi untuk membuka kunci."
+        "usePassword": "Beralih ke penggunaan kata sandi untuk membuka kunci.",
+        "keyInvalidated": "Biometrik di perangkat ini berubah. Buka kunci dengan kata sandi untuk mengaktifkannya kembali."
       },
       "unlocking": "Membuka Kunci"
     },
@@ -2863,6 +2920,7 @@
       "leverageRangeMaxError": "Leverage maksimum adalah {{max}}x",
       "deleteAgentSuccess": "Agen berhasil dihapus",
       "regionNotSupport": "Membuka posisi tidak didukung di wilayah Anda",
+      "lowTradingVolume": "Volume perdagangan 24 jam yang rendah dapat meningkatkan slippage.",
       "leverageRangeMinError": "Leverage minimum adalah {{min}}x",
       "positions": "Posisi",
       "deleteAgentModal": "Anda telah mencapai jumlah maksimum agen. Apakah Anda ingin menghapus agen yang ada untuk membuat yang baru?",
@@ -3461,10 +3519,6 @@
         "continue": "Lanjutkan",
         "stop": "Hentikan swap"
       },
-      "homeBanner": {
-        "title": "Konversi Dust",
-        "description": "Mendukung konversi saldo kecil menjadi token asli"
-      },
       "colValueAmount": "Nilai/Jumlah",
       "colToken": "Token",
       "colStatusToken": "Status/Token",
@@ -3779,7 +3833,8 @@
     "from": "Dari",
     "to": "Ke",
     "copiedSuccessfully": "Berhasil disalin",
-    "failed": "Gagal"
+    "failed": "Gagal",
+    "Select": "Pilih"
   },
   "background": {
     "error": {

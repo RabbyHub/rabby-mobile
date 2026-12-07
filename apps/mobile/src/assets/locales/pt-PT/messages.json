@@ -313,7 +313,8 @@
     "from": "De",
     "to": "Para",
     "copiedSuccessfully": "Copiado com sucesso",
-    "failed": "Falhou"
+    "failed": "Falhou",
+    "Select": "Selecionar"
   },
   "page": {
     "walletRescue": {
@@ -338,6 +339,46 @@
       "invalid": "Não foi possível verificar a cópia.",
       "wrongPassword": "A credencial não desbloqueou esta cópia.",
       "rateLimited": "Demasiadas tentativas. Tente novamente mais tarde."
+    },
+    "stocks": {
+      "cachedAt": "Dados de mercado de {{time}}",
+      "connectionIssue": "Dados de mercado indisponíveis",
+      "title": "Ações",
+      "all": "Todas",
+      "noData": "Sem dados de mercado",
+      "retry": "Toque para tentar novamente",
+      "availablePerps": "Disponível no Rabby Perps",
+      "perpsUnavailable": "Os perpétuos de {{symbol}} ainda não estão disponíveis",
+      "perpsLaunchHint": "Poderá negociar aqui quando o mercado abrir.",
+      "trade": "Negociar",
+      "pre": "Pré-mercado",
+      "regular": "Regular",
+      "post": "Pós-mercado",
+      "overnight": "Noturna",
+      "closed": "Fechado",
+      "medium": "Liquidez média",
+      "high": "Liquidez elevada",
+      "low": "Liquidez baixa",
+      "none": "Sem negociação",
+      "opensAt": "O mercado abre {{time}}",
+      "closedText": "Mercado fechado",
+      "closesIn": "Fecha em {{hours}} h {{minutes}} min",
+      "closesInMinutes": "Fecha em {{minutes}} min",
+      "postEnds": "O pós-mercado termina em {{hours}} h {{minutes}} min",
+      "postEndsMinutes": "O pós-mercado termina em {{minutes}} min",
+      "opensIn": "Abre em {{hours}} h {{minutes}} min",
+      "opensInMinutes": "Abre em {{minutes}} min",
+      "today": "Hoje",
+      "holiday": "Feriado",
+      "early_close": "Fecho antecipado",
+      "circuit_breaker": "Negociação suspensa",
+      "other": "Aviso de mercado",
+      "dst": "Mudança da hora",
+      "dstEarlier": "Início da hora de verão nos EUA · abre 1 h mais cedo",
+      "dstLater": "Fim da hora de verão nos EUA · abre 1 h mais tarde",
+      "reopens": "reabre {{time}}",
+      "allDay": "Fechado todo o dia",
+      "pendingHours": "Horário por confirmar"
     },
     "getStart": {
       "goToHome": "Ir para o início",
@@ -958,6 +999,10 @@
       "Balance": "Saldo"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Definir palavra-passe",
+        "desc": "Adicione uma palavra-passe para proteção extra."
+      },
       "services": {
         "send": "Enviar",
         "approvals": "Aprovações",
@@ -975,7 +1020,19 @@
         "convertDust": "Converter saldos residuais"
       },
       "swipeUp": {
-        "desc": "Deslize para cima para explorar e pesquisar websites"
+        "more": "Deslize para cima para explorar mais funcionalidades",
+        "editMore": "Deslize para cima para editar mais funcionalidades",
+        "viewMore": "Deslize para cima para ver mais funcionalidades"
+      },
+      "moreFeatures": {
+        "title": "Mais funcionalidades",
+        "empty": "Sem mais funcionalidades"
+      },
+      "featureEdit": {
+        "removeHint": "Toque em {{card}} para remover uma funcionalidade do Início",
+        "addHint": "Toque em {{card}} para adicionar uma funcionalidade ao Início",
+        "card": "Cartão",
+        "homeEmpty": "Ainda não há funcionalidades no Início"
       },
       "DappDrawer": {
         "favorite": "Favorito",
@@ -1618,6 +1675,7 @@
       "biometrics": {
         "failedAndTipTitle": "Falha no desbloqueio",
         "usePassword": "Alterado para desbloqueio com palavra-passe.",
+        "keyInvalidated": "A biometria deste dispositivo foi alterada. Desbloqueie com a sua palavra-passe para a voltar a ativar.",
         "enableBiometricAlert": {
           "yes": "Sim",
           "no": "Cancelar",
@@ -3131,6 +3189,7 @@
       "deleteAgentSuccess": "Agente eliminado com sucesso",
       "leverageRangeMaxError": "A alavancagem máxima é {{max}}x",
       "regionNotSupport": "Abrir posições não é suportado na sua região.",
+      "lowTradingVolume": "Um volume de negociação baixo nas últimas 24 h pode aumentar o slippage.",
       "deleteAgentModal": "Atingiu o número máximo de agentes. Pretende eliminar um agente existente para criar um novo?",
       "PerpsRiskPopup": {
         "currentPrice": "Preço atual",
@@ -3747,10 +3806,6 @@
         "desc": "Se parar agora, as trocas restantes não serão concluídas. Note que as trocas concluídas não podem ser revertidas.",
         "continue": "Continuar",
         "stop": "Parar troca"
-      },
-      "homeBanner": {
-        "title": "Converter saldos residuais",
-        "description": "Suporta a conversão de saldos pequenos no token nativo"
       },
       "colValueAmount": "Valor/Quantidade",
       "colToken": "Token",

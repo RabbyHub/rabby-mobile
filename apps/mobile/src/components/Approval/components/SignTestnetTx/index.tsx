@@ -32,7 +32,10 @@ import type { GasSelectorResponse } from '../TxComponents/GasSelector/GasSelecto
 import { GasSelectorHeader } from '../TxComponents/GasSelector/GasSelectorHeader';
 import { FooterBar } from '../FooterBar/FooterBar';
 import { FooterTip } from '../FooterBar/FooterTip';
-import { SignAdvancedSettings } from '../SignAdvancedSettings';
+import {
+  SignAdvancedSettings,
+  type AdvancedSettingsChange,
+} from '../SignAdvancedSettings';
 import { TestnetActions } from '../TestnetActions';
 import { Card } from '@/components/Card';
 import { TestnetTag } from '../TestnetTag';
@@ -520,7 +523,7 @@ export const SignTestnetTx = ({
     }
   };
 
-  const handleAdvancedSettingsChange = (gas: GasSelectorResponse) => {
+  const handleAdvancedSettingsChange = (gas: AdvancedSettingsChange) => {
     const beforeNonce = realNonce || tx.nonce;
     const afterNonce = intToHex(gas.nonce);
     setTx({

@@ -65,8 +65,7 @@ import { useShowPerpsPortfolioBreakdown } from '@/screens/PerpsShared/components
 import { PerpsProDottedUnderlineText } from '@/screens/PerpsPro/components/common/PerpsProDottedUnderlineText';
 import PendingTx from '@/screens/Bridge/components/PendingTx';
 import { getPerpsPendingFundingCount } from '@/hooks/perps/funding/fundingJournal';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { RootNames } from '@/constant/layout';
+import { PerpsHistorySheet } from '../../PerpsHistory/PerpsHistorySheet';
 
 const PERPS_TEAL = '#23C0B0';
 const PERPS_BTN_BG = 'rgba(80, 210, 193, 0.10)';
@@ -79,7 +78,7 @@ export const PerpsAccountCard: React.FC = () => {
   const { t } = useTranslation();
   const portfolioValueLabel = t('page.perps.PerpsCard.portfolioValue');
   const [popupState, setPopupState] = usePerpsPopupState();
-  const navigation = useRabbyAppNavigation();
+  const [historyVisible, setHistoryVisible] = useState(false);
 
   const {
     availableBalance,
@@ -275,10 +274,9 @@ export const PerpsAccountCard: React.FC = () => {
     setPopupState(prev => ({ ...prev, isShowWithdrawPopup: true }));
   }, [setPopupState]);
   const openHistory = useCallback(() => {
-    navigation.push(RootNames.StackTransaction, {
-      screen: RootNames.PerpsHistory,
-    });
-  }, [navigation]);
+    setHistoryVisible(true);
+  }, []);
+  const closeHistory = useCallback(() => setHistoryVisible(false), []);
 
   return (
     <>
@@ -508,6 +506,7 @@ export const PerpsAccountCard: React.FC = () => {
           </View>
         </View>
       </View>
+      {historyVisible && <PerpsHistorySheet onClose={closeHistory} />}
       {showLearnMore && (
         <LinearGradient
           colors={[colors2024['neutral-bg-5'], colors2024['neutral-bg-5']]}

@@ -44,6 +44,14 @@ export type LegRunnerDeps = {
     isCancelled: () => boolean;
   }): Promise<boolean>;
   refreshAutoLock(): void;
+  /**
+   * Presets the group's nonces above the last tx this run sent on the chain:
+   * the RPC may still report the old nonce right after a receipt, or before
+   * the previous leg is mined.
+   */
+  presetGroupNonce?(txs: Tx[]): Promise<Tx[]>;
+  /** Records the nonce the group's last tx was sent with. */
+  recordSentTx?(txs: Tx[], txHash: string): Promise<void>;
 };
 
 const fail = (reason: FailReason): BroadcastResult => ({ ok: false, reason });
@@ -92,16 +100,20 @@ export const createLegRunner = (deps: LegRunnerDeps): LegRunner => {
     try {
       for (let i = 0; i < groups.length; i++) {
         await gate.wait();
-        await signer.prefetch(groups[i]);
+        const group = deps.presetGroupNonce
+          ? await deps.presetGroupNonce(groups[i])
+          : groups[i];
+        await signer.prefetch(group);
         await gate.wait();
         // Only signing keeps the wallet unlocked, so waits on a slow tx cannot
         // hold off the auto-lock forever.
         deps.refreshAutoLock();
-        const hashes = await signer.openDirect(groups[i]);
+        const hashes = await signer.openDirect(group);
         txHash = hashes[hashes.length - 1] || '';
         if (!txHash) {
           return fail('failed');
         }
+        await deps.recordSentTx?.(group, txHash);
         if (i < groups.length - 1) {
           const mined = await deps.waitForTxCompleted({
             hash: txHash,

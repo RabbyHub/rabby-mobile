@@ -1,18 +1,6 @@
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 
 import { getEIP7702RevokeSupportedChains } from './eip7702';
-
-jest.mock('@debank/common', () => ({
-  CHAINS_ENUM: {
-    ETH: 'ETH',
-    BSC: 'BSC',
-    OP: 'OP',
-    BASE: 'BASE',
-    ARBITRUM: 'ARBITRUM',
-    SCRL: 'SCRL',
-    POLYGON: 'POLYGON',
-  },
-}));
 
 describe('getEIP7702RevokeSupportedChains', () => {
   it('filters candidates from the current chain list on every call', () => {

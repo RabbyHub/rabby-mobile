@@ -1,3 +1,5 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { last, noop } from 'lodash';
@@ -21,10 +23,7 @@ import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/Sig
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 
 import { useMode } from '../hooks/useMode';
@@ -44,6 +43,7 @@ import dayjs from 'dayjs';
 import {
   HF_BLOCK_THRESHOLD,
   HF_RISK_CHECKBOX_THRESHOLD,
+  LENDING_TX_GA,
 } from '../utils/constant';
 import { isEModeCategoryAvailable } from '../utils/emode';
 import { getEmodeAdjustedReserves } from '../utils/hfUtils';
@@ -267,6 +267,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
     ) {
       prefetchMiniSigner({
         txs: manageEmodeTx?.length ? manageEmodeTx : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
@@ -297,7 +298,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
             results = await openDirect({
               txs: manageEmodeTx,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: wantDisableEmode
                   ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
                   : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,
@@ -316,25 +317,31 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
             return;
           }
         } else {
-          for (const tx of manageEmodeTx) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType: wantDisableEmode
-                      ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
-                      : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: manageEmodeTx,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType: wantDisableEmode
+                        ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE_DISABLE
+                        : CUSTOM_HISTORY_TITLE_TYPE.LENDING_MANAGE_EMODE,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
 
         const txId = last(results);

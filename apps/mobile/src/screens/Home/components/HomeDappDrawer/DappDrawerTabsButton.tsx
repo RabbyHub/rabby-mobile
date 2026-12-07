@@ -10,6 +10,9 @@ import { createGetStyles2024 } from '@/utils/styles';
 
 const MAX_SHOWN_COUNT = 99;
 
+/** The button's box in the search bar: the 24pt icon and its right padding. */
+export const DAPP_DRAWER_TABS_BUTTON_WIDTH = 24 + 12;
+
 // The icon has no left padding, so widen the touch area toward the search text.
 const HIT_SLOP = { top: 0, bottom: 0, left: 8, right: 0 };
 

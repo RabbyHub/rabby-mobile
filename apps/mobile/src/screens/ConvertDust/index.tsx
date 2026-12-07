@@ -97,7 +97,7 @@ function ConvertDustContent({
   >(null);
   const { safeOffBottom } = useSafeSizes();
 
-  const [chainEnum, setChainEnum] = useState(ETH_CHAIN);
+  const [chainEnum, setChainEnum] = useState<CHAINS_ENUM>(ETH_CHAIN);
   const chain = useFindChain({ enum: chainEnum });
   const [selectedFilter, setSelectedFilter] = useAtom(activeFilterAtom);
   const [activeSettingSheet, setActiveSettingSheet] = useState<

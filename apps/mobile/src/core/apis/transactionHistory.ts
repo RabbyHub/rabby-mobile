@@ -5,12 +5,13 @@ import {
   transactionHistoryServiceApi,
 } from '@/core/serviceApi/transactionHistory';
 import { transactionWatcherServiceApi } from '@/core/serviceApi/transactionWatcher';
-import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { groupBy } from 'lodash';
 import { findChain } from '@/utils/chain';
 import { requestETHRpc } from './provider';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { Account } from '@/types/account';
+import type { PreExecScope } from '@/utils/preExecScope';
+import { isInternalTxGroupOfScope } from './scopedNonce';
 
 class ApisTransactionHistory {
   removeLocalPendingTx = async ({
@@ -49,29 +50,44 @@ class ApisTransactionHistory {
     ]);
   };
 
+  /**
+   * Local pending txs a pre-exec replays before the tx being signed.
+   *
+   * - `null`: replay nothing (dapp txs, internal txs without a feature).
+   * - `'all'`: every local pending tx (speed up / cancel).
+   * - a feature: only internal pending txs of that same feature.
+   *
+   * Each nonce contributes only the tx expected to land (the max-gas one),
+   * not every speed-up / cancel attempt sharing that nonce.
+   */
   getPendingTxs = async ({
     recommendNonce,
     address,
     chainId,
+    scope,
   }: {
     recommendNonce: string;
     address: string;
     chainId: number;
+    scope: PreExecScope | 'all' | null;
   }) => {
+    if (!scope) {
+      return [];
+    }
+
     const { pendings } = await transactionHistoryServiceApi.getList(address);
 
     return pendings
       .filter(
         item =>
           item.chainId === chainId &&
-          new BigNumber(item.nonce).lt(recommendNonce),
+          new BigNumber(item.nonce).lt(recommendNonce) &&
+          (scope === 'all' || isInternalTxGroupOfScope(item, scope)),
       )
       .sort((a, b) =>
         new BigNumber(a.nonce).minus(new BigNumber(b.nonce)).toNumber(),
       )
-      .reduce((result, item) => {
-        return result.concat(item.txs.map(tx => tx.rawTx));
-      }, [] as Tx[])
+      .map(item => item.maxGasTx.rawTx)
       .map(item => ({
         from: item.from,
         to: item.to,

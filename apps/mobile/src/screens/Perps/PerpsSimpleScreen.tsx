@@ -22,7 +22,6 @@ import RcIconBackTopCC from '@/assets2024/icons/perps/IconBackTopCC.svg';
 import { usePerpsPopupState } from './hooks/usePerpsPopupState';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
-import { usePerpsDeposit } from './hooks/usePerpsDeposit';
 import { PerpsMarketHomeList } from './components/PerpsMarketSection/PerpsMarketHomeList';
 import { PerpsPositionSection } from './components/PerpsPositionSection';
 import { PerpsLimitOrdersSection } from './components/PerpsLimitOrdersSection';
@@ -50,6 +49,7 @@ import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFundingHistoryJournal';
 import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStatus';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
 export type PerpsSimpleScreenProps = {
   isModeSwitching: boolean;
@@ -160,10 +160,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     } catch (e) {
       console.error(e);
     }
-  });
-
-  const { handleDeposit } = usePerpsDeposit({
-    currentPerpsAccount,
   });
 
   const onRefresh = useMemoizedFn(() => {
@@ -293,6 +289,7 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               style={styles.container}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
+              scrollsToTop={SCROLL_TO_TOP_POLICY['perps.simple'].statusBar}
               onScroll={handleScroll}
               scrollEventThrottle={16}
               refreshControl={
@@ -377,7 +374,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
         onLogin={handleLogin}
         onLogout={handleLogout}
         onDeleteAgent={handleDeleteAgent}
-        onDeposit={handleDeposit}
         onWithdraw={handleWithdraw}
         onSpotOrder={handleStableCoinOrder}
         onApproveStatus={handleActionApproveStatus}

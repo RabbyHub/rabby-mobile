@@ -222,6 +222,46 @@
       "wrongPassword": "ข้อมูลยืนยันนี้ปลดล็อกข้อมูลสำรองไม่ได้",
       "rateLimited": "ลองหลายครั้งเกินไป โปรดลองใหม่ในภายหลัง"
     },
+    "stocks": {
+      "cachedAt": "ข้อมูลตลาด ณ {{time}}",
+      "connectionIssue": "ไม่สามารถโหลดข้อมูลตลาดได้",
+      "title": "หุ้น",
+      "all": "ทั้งหมด",
+      "noData": "ไม่มีข้อมูลตลาด",
+      "retry": "แตะเพื่อลองอีกครั้ง",
+      "availablePerps": "ซื้อขายได้ใน Rabby Perps",
+      "perpsUnavailable": "ยังไม่มีสัญญา Perps สำหรับ {{symbol}}",
+      "perpsLaunchHint": "คุณจะซื้อขายได้ที่นี่เมื่อตลาดเปิดตัว",
+      "trade": "ซื้อขาย",
+      "pre": "ก่อนเปิดตลาด",
+      "regular": "ปกติ",
+      "post": "หลังปิดตลาด",
+      "overnight": "ข้ามคืน",
+      "closed": "ปิด",
+      "medium": "สภาพคล่องปานกลาง",
+      "high": "สภาพคล่องสูง",
+      "low": "สภาพคล่องต่ำ",
+      "none": "ไม่มีการซื้อขาย",
+      "opensAt": "ตลาดเปิด {{time}}",
+      "closedText": "ตลาดปิด",
+      "closesIn": "ตลาดปิดใน {{hours}} ชม. {{minutes}} นาที",
+      "closesInMinutes": "ตลาดปิดใน {{minutes}} นาที",
+      "postEnds": "ช่วงหลังปิดตลาดสิ้นสุดใน {{hours}} ชม. {{minutes}} นาที",
+      "postEndsMinutes": "ช่วงหลังปิดตลาดสิ้นสุดใน {{minutes}} นาที",
+      "opensIn": "ตลาดเปิดใน {{hours}} ชม. {{minutes}} นาที",
+      "opensInMinutes": "ตลาดเปิดใน {{minutes}} นาที",
+      "today": "วันนี้",
+      "holiday": "วันหยุด",
+      "early_close": "ปิดก่อนเวลา",
+      "circuit_breaker": "พักการซื้อขายชั่วคราว",
+      "other": "ประกาศตลาด",
+      "dst": "การปรับเวลาออมแสง",
+      "dstEarlier": "สหรัฐฯ เริ่มเวลาออมแสง · เปิดเร็วขึ้น 1 ชั่วโมง",
+      "dstLater": "สหรัฐฯ สิ้นสุดเวลาออมแสง · เปิดช้าลง 1 ชั่วโมง",
+      "reopens": "เปิดอีกครั้ง {{time}}",
+      "allDay": "ปิดตลอดวัน",
+      "pendingHours": "รออัปเดตเวลาซื้อขาย"
+    },
     "getStart": {
       "goToHome": "ไปที่หน้าแรก",
       "alreadyHaveAddress": "ฉันมีกระเป๋าเงินแล้ว",
@@ -862,6 +902,10 @@
       "got": "ฉันเข้าใจแล้ว"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "ตั้งรหัสผ่าน",
+        "desc": "เพิ่มรหัสผ่านเพื่อการป้องกันเพิ่มเติม"
+      },
       "services": {
         "history": "ธุรกรรม",
         "swap": "Swap",
@@ -879,7 +923,19 @@
         "convertDust": "แปลง Dust"
       },
       "swipeUp": {
-        "desc": "เลื่อนขึ้นเพื่อสำรวจและค้นหาเว็บไซต์"
+        "more": "เลื่อนขึ้นเพื่อสำรวจฟีเจอร์เพิ่มเติม",
+        "editMore": "เลื่อนขึ้นเพื่อแก้ไขฟีเจอร์เพิ่มเติม",
+        "viewMore": "เลื่อนขึ้นเพื่อดูฟีเจอร์เพิ่มเติม"
+      },
+      "moreFeatures": {
+        "title": "ฟีเจอร์เพิ่มเติม",
+        "empty": "ไม่มีฟีเจอร์เพิ่มเติม"
+      },
+      "featureEdit": {
+        "removeHint": "แตะ {{card}} เพื่อนำฟีเจอร์ออกจากหน้าหลัก",
+        "addHint": "แตะ {{card}} เพื่อเพิ่มฟีเจอร์ไปยังหน้าหลัก",
+        "card": "การ์ด",
+        "homeEmpty": "ยังไม่มีฟีเจอร์ในหน้าหลัก"
       },
       "DappDrawer": {
         "favorite": "รายการโปรด",
@@ -1393,6 +1449,7 @@
       },
       "biometrics": {
         "usePassword": "เปลี่ยนมาใช้รหัสผ่านเพื่อปลดล็อก",
+        "keyInvalidated": "ข้อมูลไบโอเมตริกซ์ในอุปกรณ์นี้มีการเปลี่ยนแปลง โปรดปลดล็อกด้วยรหัสผ่านเพื่อเปิดใช้อีกครั้ง",
         "failedAndTipTitle": "ปลดล็อกไม่สำเร็จ",
         "enableBiometricAlert": {
           "yes": "ใช่",
@@ -3033,6 +3090,7 @@
       "leverageRangeMinError": "เลเวอเรจขั้นต่ำคือ {{min}}x",
       "positions": "โพซิชัน",
       "regionNotSupport": "ไม่รองรับการเปิดโพซิชันในภูมิภาคของคุณ",
+      "lowTradingVolume": "ปริมาณการซื้อขายใน 24 ชั่วโมงที่ต่ำอาจเพิ่ม Slippage",
       "deleteAgentSuccess": "ลบ Agent สำเร็จ",
       "leverageRangeMaxError": "เลเวอเรจสูงสุดคือ {{max}}x",
       "deleteAgentModal": "คุณมี Agent ถึงจำนวนสูงสุดแล้ว ต้องการลบ Agent เดิมเพื่อสร้างรายการใหม่หรือไม่?",
@@ -3630,10 +3688,6 @@
         "continue": "ดำเนินต่อ",
         "stop": "หยุดการแลกเปลี่ยน"
       },
-      "homeBanner": {
-        "title": "แปลงยอดคงเหลือเล็กน้อย",
-        "description": "รองรับการแปลงยอดคงเหลือที่น้อยเป็นโทเค็นเนทีฟ"
-      },
       "colValueAmount": "มูลค่า/จำนวน",
       "colToken": "โทเค็น",
       "colStatusToken": "สถานะ/โทเค็น",
@@ -3779,7 +3833,8 @@
     "from": "จาก",
     "to": "ถึง",
     "copiedSuccessfully": "คัดลอกสำเร็จ",
-    "failed": "ล้มเหลว"
+    "failed": "ล้มเหลว",
+    "Select": "เลือก"
   },
   "background": {
     "transactionWatcher": {

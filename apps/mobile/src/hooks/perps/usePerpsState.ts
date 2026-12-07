@@ -57,9 +57,12 @@ interface SignAction {
 }
 
 export const usePerpsState = (
-  options: { legacyRuntimeContinuationEnabled?: boolean } = {},
+  options: {
+    legacyRuntimeContinuationEnabled?: boolean;
+    onAgentLimit?: () => void;
+  } = {},
 ) => {
-  const [popupSate, setPopupState] = usePerpsPopupState();
+  const [, setPopupState] = usePerpsPopupState();
   const { t } = useTranslation();
   const isFocused = useIsFocused();
   const deleteAgentCbRef = useRef<(() => Promise<void>) | null>(null);
@@ -224,11 +227,12 @@ export const usePerpsState = (
                 });
               }
             };
-            // setDeleteAgentModalVisible?.(true);
-            setPopupState(prev => ({
-              ...prev,
-              isShowDeleteAgentPopup: true,
-            }));
+            if (options.onAgentLimit) options.onAgentLimit();
+            else
+              setPopupState(prev => ({
+                ...prev,
+                isShowDeleteAgentPopup: true,
+              }));
           }
           return {
             needDelete: true,

@@ -9,12 +9,18 @@ export const signatureReducer = (
   // Direct mode exists only to block input while work is in flight. Any
   // terminal state must leave it, otherwise the (now hidden) overlay state and
   // the flow state disagree and the next render can bring the blocker back.
+  //
+  // A send failure ('error') is not terminal for a direct signing: the error
+  // sheet offers Retry, which must sign again in place instead of opening the
+  // signing sheet with the gas selector. The overlay stays hidden while in
+  // 'error' because getDirectOverlayPhase only shows it for prefetching and
+  // signing; Cancel resets the flow, and a rejected caller goes through
+  // END_DIRECT.
   if (
     next.ctx?.mode === 'direct' &&
     (next.status === 'idle' ||
       next.status === 'prefetch_failure' ||
-      next.status === 'completed' ||
-      next.status === 'error')
+      next.status === 'completed')
   ) {
     return { ...next, ctx: { ...next.ctx, mode: 'ui' } };
   }
@@ -29,17 +35,25 @@ const reduceSignatureState = (
     case 'RESET':
       return { status: 'idle' };
 
-    case 'SET_CONFIG':
+    case 'SET_CONFIG': {
+      const config = { ...state.config, ...action.payload } as NonNullable<
+        SignatureFlowState['config']
+      >;
       return {
         ...state,
-        config: { ...(state.config ?? {}), ...action.payload } as any,
+        config,
+        ctx:
+          state.ctx && config.inlineDeposit
+            ? normalizeMiniSignGasState(state.ctx, config)
+            : state.ctx,
       };
+    }
     case 'PREFETCH_START':
       return {
         status: 'prefetching',
         fingerprint: action.fingerprint,
         config: action.config,
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, action.config),
       };
 
     case 'PREFETCH_SUCCESS':
@@ -47,11 +61,14 @@ const reduceSignatureState = (
       return {
         ...state,
         status: state.status === 'ui-open' ? state.status : 'ready',
-        ctx: normalizeMiniSignGasState({
-          ...state.ctx,
-          ...action.ctx,
-          open: !!state?.ctx?.open,
-        }),
+        ctx: normalizeMiniSignGasState(
+          {
+            ...state.ctx,
+            ...action.ctx,
+            open: !!state?.ctx?.open,
+          },
+          state.config,
+        ),
         error: undefined,
       };
 
@@ -68,7 +85,7 @@ const reduceSignatureState = (
       return {
         ...state,
         status: 'ui-open',
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
         error: undefined,
       };
 
@@ -77,7 +94,7 @@ const reduceSignatureState = (
       return {
         ...state,
         status: 'ui-open',
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
         error: undefined,
       };
 
@@ -93,7 +110,7 @@ const reduceSignatureState = (
       if (state.fingerprint !== action.fingerprint) return state;
       return {
         ...state,
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
       };
 
     case 'END_DIRECT':
@@ -132,7 +149,7 @@ const reduceSignatureState = (
       return {
         ...state,
         status: 'signing',
-        ctx: normalizeMiniSignGasState(action.ctx),
+        ctx: normalizeMiniSignGasState(action.ctx, state.config),
       };
 
     case 'SEND_SUCCESS':

@@ -62,6 +62,46 @@
       "wrongPassword": "Cet identifiant n’a pas permis de déverrouiller la sauvegarde.",
       "rateLimited": "Trop de tentatives. Réessayez plus tard."
     },
+    "stocks": {
+      "cachedAt": "Données de marché du {{time}}",
+      "connectionIssue": "Données de marché indisponibles",
+      "title": "Actions",
+      "all": "Toutes",
+      "noData": "Aucune donnée de marché",
+      "retry": "Appuyez pour réessayer",
+      "availablePerps": "Disponible sur Rabby Perps",
+      "perpsUnavailable": "Les contrats perpétuels {{symbol}} ne sont pas encore disponibles",
+      "perpsLaunchHint": "Vous pourrez les négocier ici dès leur lancement.",
+      "trade": "Trader",
+      "pre": "Préouverture",
+      "regular": "Séance",
+      "post": "Après-bourse",
+      "overnight": "Nuit",
+      "closed": "Fermé",
+      "medium": "Liquidité moyenne",
+      "high": "Liquidité élevée",
+      "low": "Faible liquidité",
+      "none": "Aucun échange",
+      "opensAt": "Ouverture {{time}}",
+      "closedText": "Marché fermé",
+      "closesIn": "Fermeture dans {{hours}} h {{minutes}} min",
+      "closesInMinutes": "Fermeture dans {{minutes}} min",
+      "postEnds": "Fin de l’après-bourse dans {{hours}} h {{minutes}} min",
+      "postEndsMinutes": "Fin de l’après-bourse dans {{minutes}} min",
+      "opensIn": "Ouverture dans {{hours}} h {{minutes}} min",
+      "opensInMinutes": "Ouverture dans {{minutes}} min",
+      "today": "Aujourd’hui",
+      "holiday": "Jour férié",
+      "early_close": "Clôture anticipée",
+      "circuit_breaker": "Échanges suspendus",
+      "other": "Avis de marché",
+      "dst": "Changement d’heure",
+      "dstEarlier": "Heure d’été aux États-Unis · ouverture 1 h plus tôt",
+      "dstLater": "Fin de l’heure d’été aux États-Unis · ouverture 1 h plus tard",
+      "reopens": "réouverture {{time}}",
+      "allDay": "Fermé toute la journée",
+      "pendingHours": "Horaires à confirmer"
+    },
     "getStart": {
       "goToHome": "Accéder à l'accueil",
       "alreadyHaveAddress": "J’ai déjà un portefeuille",
@@ -838,6 +878,10 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Définir le mot de passe",
+        "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
+      },
       "services": {
         "receive": "Recevoir",
         "swap": "Échanger",
@@ -855,7 +899,19 @@
         "convertDust": "Convertir les petits soldes"
       },
       "swipeUp": {
-        "desc": "Faites glisser vers le haut pour explorer et rechercher des sites web"
+        "more": "Faites glisser vers le haut pour explorer plus de fonctionnalités",
+        "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
+        "viewMore": "Faites glisser vers le haut pour voir plus de fonctionnalités"
+      },
+      "moreFeatures": {
+        "title": "Plus de fonctionnalités",
+        "empty": "Aucune autre fonctionnalité"
+      },
+      "featureEdit": {
+        "removeHint": "Touchez {{card}} pour retirer une fonctionnalité de l'accueil",
+        "addHint": "Touchez {{card}} pour ajouter une fonctionnalité à l'accueil",
+        "card": "Carte",
+        "homeEmpty": "Aucune fonctionnalité sur l'accueil pour le moment"
       },
       "DappDrawer": {
         "favorite": "Favori",
@@ -1209,6 +1265,7 @@
       "biometrics": {
         "failedAndTipTitle": "Échec du déverrouillage",
         "usePassword": "Passé à l'utilisation d'un mot de passe pour déverrouiller.",
+        "keyInvalidated": "Les données biométriques de cet appareil ont changé. Déverrouillez avec votre mot de passe pour les réactiver.",
         "enableBiometricAlert": {
           "yes": "Oui",
           "no": "Annuler",
@@ -2119,7 +2176,7 @@
     },
     "watchlist": {
       "empty": {
-        "title": "Pas de tokens dans votre liste de surveillance pour l’instant"
+        "title": "Aucun token suivi pour l’instant"
       },
       "tokenHeader": {
         "token": "Token/FDV",
@@ -2874,6 +2931,7 @@
       "positions": "Positions",
       "deleteAgentSuccess": "Agent supprimé avec succès",
       "regionNotSupport": "L'ouverture de positions n'est pas prise en charge dans votre région.",
+      "lowTradingVolume": "Un faible volume de trading sur 24 h peut augmenter le slippage.",
       "leverageRangeMaxError": "Le levier maximum est de {{max}}x",
       "deleteAgentModal": "Vous avez atteint le nombre maximum d'agents. Souhaitez-vous supprimer un agent existant pour en créer un nouveau ?",
       "leverageRangeMinError": "Le levier minimum est de {{min}}x.",
@@ -3466,10 +3524,6 @@
         "continue": "Continuer",
         "stop": "Arrêter le swap"
       },
-      "homeBanner": {
-        "title": "Convertir les petits soldes",
-        "description": "Prend en charge la conversion des petits soldes en token natif"
-      },
       "colValueAmount": "Valeur/Montant",
       "colToken": "Jeton",
       "colStatusToken": "Statut/Jeton",
@@ -3809,7 +3863,8 @@
     "from": "De",
     "to": "À",
     "copiedSuccessfully": "Copié avec succès",
-    "failed": "Échoué"
+    "failed": "Échoué",
+    "Select": "Sélectionner"
   },
   "background": {
     "transactionWatcher": {

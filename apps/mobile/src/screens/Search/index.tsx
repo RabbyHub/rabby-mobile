@@ -6,7 +6,10 @@ import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { RcNextLeftCC } from '@/assets/icons/common';
-import { NextSearchBar } from '@/components2024/SearchBar';
+import {
+  NextSearchBar,
+  type NextSearchBarMethods,
+} from '@/components2024/SearchBar';
 
 import { SearchAssets } from './components/SearchAssets';
 import { useSearch, useSearchTokens } from './useSearch';
@@ -24,8 +27,7 @@ function SearchScreen(): JSX.Element {
   const debouncedSearchValue = useDebounce(searchState, { wait: 600 });
 
   const { t } = useTranslation();
-
-  const inputRef = useRef<any>(null);
+  const inputRef = useRef<NextSearchBarMethods>(null);
 
   const insets = useSafeAreaInsets();
 
@@ -49,6 +51,11 @@ function SearchScreen(): JSX.Element {
 
   const { resultTokens, searched, loading, handleSearch } =
     useSearchTokens(searchState);
+
+  useEffect(() => {
+    const timer = setTimeout(() => inputRef.current?.focus(), 80);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (debouncedSearchValue) {
@@ -85,11 +92,11 @@ function SearchScreen(): JSX.Element {
           <RcNextLeftCC color={colors2024['neutral-title-1']} />
         </TouchableOpacity>
         <NextSearchBar
+          ref={inputRef}
           alwaysShowCancel
           style={styles.searchBar}
           placeholder={t('page.search.header.searchPlaceHolder')}
           value={searchState}
-          autoFocus
           onCancel={handleCancel}
           onChangeText={v => {
             setSearchState(v);
@@ -98,7 +105,6 @@ function SearchScreen(): JSX.Element {
           onSubmitEditing={() => {
             handleSearch(searchState);
           }}
-          ref={inputRef}
         />
       </View>
       <View style={styles.safeView}>

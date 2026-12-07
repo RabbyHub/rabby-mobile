@@ -6,8 +6,8 @@ export const sdkCheckKeys = [
   'callDataPass',
   'receiverPass',
 ] as const;
-export type SwapFailedCheck = (typeof sdkCheckKeys)[number];
-export type SwapFailureCategory =
+type SwapFailedCheck = (typeof sdkCheckKeys)[number];
+type SwapFailureCategory =
   | 'router'
   | 'spender'
   | 'decode'
@@ -25,6 +25,7 @@ export type SwapVerificationResult = Pick<
   | 'decodeFailure'
   | 'calldataMismatch'
   | 'decoded'
+  | 'minReceiveDiagnostic'
 >;
 
 // Ordered like production reporting. Retain other failures for local analysis.

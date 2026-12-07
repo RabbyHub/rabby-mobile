@@ -566,7 +566,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   changePercent: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: '700',
+    fontWeight: '500',
     color: colors2024['green-default'],
     fontFamily: 'SF Pro Rounded',
   },

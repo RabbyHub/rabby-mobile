@@ -68,12 +68,6 @@ const SCENE_CONFIGS: SceneConfig[] = [
     placeholder: 'e.g. 192.168.0.1',
     portSuffix: ':9090',
   },
-  {
-    key: DevServerScene.FE_PUSH_SERVICE,
-    label: 'FE Push Service',
-    placeholder: 'e.g. 192.168.0.1',
-    portSuffix: ':3000',
-  },
 ];
 
 const VISIBLE_SCENE_CONFIGS = ENABLE_REACTOTRON
@@ -93,16 +87,13 @@ export function DevModalDevServer() {
   const [unifiedEditEnabled, setUnifiedEditEnabled] = useState(false);
   const [unifiedHost, setUnifiedHost] = useState('');
 
-  // State for all 3 scenes
+  // State for all dev server scenes
   const [hosts, setHosts] = useState<Record<DevServerScene, string>>({
     [DevServerScene.LOCAL_WEBVIEW]:
       devServerSettings.devServerHosts[DevServerScene.LOCAL_WEBVIEW]
         .devServerHost,
     [DevServerScene.REACTOTRON]:
       devServerSettings.devServerHosts[DevServerScene.REACTOTRON].devServerHost,
-    [DevServerScene.FE_PUSH_SERVICE]:
-      devServerSettings.devServerHosts[DevServerScene.FE_PUSH_SERVICE]
-        .devServerHost,
   });
 
   useEffect(() => {
@@ -113,9 +104,6 @@ export function DevModalDevServer() {
             .devServerHost,
         [DevServerScene.REACTOTRON]:
           devServerSettings.devServerHosts[DevServerScene.REACTOTRON]
-            .devServerHost,
-        [DevServerScene.FE_PUSH_SERVICE]:
-          devServerSettings.devServerHosts[DevServerScene.FE_PUSH_SERVICE]
             .devServerHost,
       });
       // Reset unified edit when modal opens

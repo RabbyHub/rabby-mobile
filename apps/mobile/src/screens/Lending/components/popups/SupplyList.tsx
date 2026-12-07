@@ -15,7 +15,7 @@ import { Skeleton } from '@rneui/themed';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { useTranslation } from 'react-i18next';
 import { formatApy } from '../../utils/format';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 import { DisplayPoolReserveInfo } from '../../type';
 import { openLendingActionPopup } from '../../utils/actionPopup';
