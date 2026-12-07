@@ -7,6 +7,8 @@ describe('store/appchain batch refresh', () => {
   const mockPersist = jest.fn();
   const mockRemoteError = jest.fn();
   let store: typeof import('./appchain').useAppChainStore;
+  let loadAppChainsWithFallback: typeof import('./appchain').loadAppChainsWithFallback;
+  let loadAppChainsForAddressesWithFallback: typeof import('./appchain').loadAppChainsForAddressesWithFallback;
   const app: AppChainItem = {
     id: 'test-app',
     name: 'Test',
@@ -32,9 +34,31 @@ describe('store/appchain batch refresh', () => {
       zCreate: require('zustand').create,
     }));
     jest.doMock('@/databases/entities/appchain', () => ({
+      APPCHAIN_EXPIRED_TIME: 10 * 60 * 1000,
       AppChainEntity: {
+        queryAllForStartup: jest.fn(async () => []),
         isExpired: mockIsExpired,
         queryByOwner: mockQueryByOwner,
+        getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+          Object.fromEntries(
+            await Promise.all(
+              addresses.map(
+                async address =>
+                  [address, await mockIsExpired(address)] as const,
+              ),
+            ),
+          ),
+        ),
+        queryByOwners: jest.fn(async (addresses: string[]) =>
+          Object.fromEntries(
+            await Promise.all(
+              addresses.map(
+                async address =>
+                  [address, await mockQueryByOwner(address)] as const,
+              ),
+            ),
+          ),
+        ),
       },
     }));
     jest.doMock('@/databases/sync/_task', () => ({
@@ -60,7 +84,11 @@ describe('store/appchain batch refresh', () => {
         persistInBackgroundFor: mockPersist,
       },
     }));
-    store = require('./appchain').useAppChainStore;
+    const appchainModule = require('./appchain');
+    store = appchainModule.useAppChainStore;
+    loadAppChainsWithFallback = appchainModule.loadAppChainsWithFallback;
+    loadAppChainsForAddressesWithFallback =
+      appchainModule.loadAppChainsForAddressesWithFallback;
   });
 
   it('requests and persists each distinct address separately', async () => {
@@ -417,7 +445,9 @@ describe('store/appchain batch refresh', () => {
 
     jest.resetModules();
     jest.doMock('@/databases/entities/appchain', () => ({
+      APPCHAIN_EXPIRED_TIME: 10 * 60 * 1000,
       AppChainEntity: {
+        queryAllForStartup: jest.fn(async () => []),
         isExpired: mockIsExpired,
         queryByOwner: mockQueryByOwner,
         getExpirationByAddresses: mockBatchExpiration,
@@ -469,6 +499,49 @@ describe('store/appchain batch refresh', () => {
       expect(mockGetAppChainList).toHaveBeenCalledTimes(5);
     } finally {
       nowSpy.mockRestore();
+    }
+  });
+
+  it('falls back to AppChainEntity.queryByOwner in loadAppChainsWithFallback when remote fails and memory is empty', async () => {
+    const warnError = jest.spyOn(console, 'error').mockImplementation();
+    try {
+      mockGetAppChainList.mockRejectedValueOnce(new Error('offline'));
+      mockQueryByOwner.mockResolvedValueOnce([app]);
+
+      const fallbackResult = await loadAppChainsWithFallback('0xCcDd', false);
+      expect(mockQueryByOwner).toHaveBeenCalledWith('0xccdd');
+      expect(fallbackResult).toEqual([{ ...app, netWorth: 0 }]);
+
+      store.setState({
+        appChainMap: { '0xccdd': [{ ...app, netWorth: 99 }] },
+      });
+      mockGetAppChainList.mockRejectedValueOnce(new Error('offline'));
+      const memoryResult = await loadAppChainsWithFallback('0xCcDd', false);
+      expect(mockQueryByOwner).toHaveBeenCalledTimes(1);
+      expect(memoryResult).toEqual([{ ...app, netWorth: 99 }]);
+    } finally {
+      warnError.mockRestore();
+    }
+  });
+
+  it('combines in-memory hits with AppChainEntity.queryByOwners fallback in loadAppChainsForAddressesWithFallback', async () => {
+    const warnError = jest.spyOn(console, 'error').mockImplementation();
+    try {
+      store.setState({
+        appChainMap: { '0xaaaa': [{ ...app, netWorth: 120 }] },
+      });
+      mockGetAppChainList.mockRejectedValue(new Error('offline'));
+      mockQueryByOwner.mockResolvedValueOnce([app]);
+
+      const result = await loadAppChainsForAddressesWithFallback(
+        ['0xAaaa', '0xBbbb'],
+        true,
+      );
+
+      expect(result['0xaaaa']).toEqual([{ ...app, netWorth: 120 }]);
+      expect(result['0xbbbb']).toEqual([{ ...app, netWorth: 0 }]);
+    } finally {
+      warnError.mockRestore();
     }
   });
 });

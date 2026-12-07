@@ -15,6 +15,7 @@ import { complexProtocol2ProtocolItem } from '@/utils/protocol';
 import type { ICacheProtocolItem, IProtocolItem } from '@/types/assets';
 import { markStartupPerf } from '@/core/utils/startupPerfMarks';
 import { ensureAppChainStoreInitialized, useAppChainStore } from './appchain';
+import { areProtocolSlicesEquivalent } from './protocolSliceCompare';
 import { getSelectedBalanceAddressesSnapshot } from './balance';
 import { ResourceBaseStore } from './_resourceBase';
 import type { ObservableResourceValueSource } from './_resourceFlow';
@@ -721,18 +722,8 @@ const isDataExpired = async (address: string) => {
   return isExpired;
 };
 
-const getDataExpirationByAddress = async (addresses: string[]) => {
-  if (typeof ProtocolItemEntity.getExpirationByAddresses === 'function') {
-    return ProtocolItemEntity.getExpirationByAddresses(addresses);
-  }
-  return Object.fromEntries(
-    await Promise.all(
-      addresses.map(
-        async address => [address, await isDataExpired(address)] as const,
-      ),
-    ),
-  ) as Record<string, boolean>;
-};
+const getDataExpirationByAddress = (addresses: string[]) =>
+  ProtocolItemEntity.getExpirationByAddresses(addresses);
 
 const buildAppChainProtocolMap = async (
   addresses: string[],
@@ -828,24 +819,15 @@ const reconcileAddressProtocolsWithMemoryAppChains = (
   return [...nonAppChains, ...latestAppChains];
 };
 
-const refreshAppChainsIfExpired = async (
-  addresses: string[],
-  isSingle: boolean,
-) => {
+const refreshAppChainsIfExpired = async (target: string | string[]) => {
   try {
-    if (typeof ensureAppChainStoreInitialized === 'function') {
-      await ensureAppChainStoreInitialized();
-    }
+    await ensureAppChainStoreInitialized();
     const appChainStore = useAppChainStore.getState();
-    if (isSingle && addresses[0]) {
-      if (typeof appChainStore.getAppChains === 'function') {
-        await appChainStore.getAppChains(addresses[0], false);
-      }
+    if (typeof target === 'string') {
+      await appChainStore.getAppChains(target, false);
       return;
     }
-    if (typeof appChainStore.batchGetAppChains === 'function') {
-      await appChainStore.batchGetAppChains(addresses, false);
-    }
+    await appChainStore.batchGetAppChains(target, false);
   } catch (error) {
     console.error('Failed to refresh app chains on local protocol hit:', error);
   }
@@ -968,7 +950,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
                   confirmedLocalAddresses,
                 ),
               }));
-              await refreshAppChainsIfExpired(lowerAddresses, false);
+              await refreshAppChainsIfExpired(lowerAddresses);
               const protocolMap = get().protocolMap;
               trace.mark('local-db-loaded', {
                 itemCount: lowerAddresses.reduce(
@@ -1142,7 +1124,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
               [normalizedAddress]: true,
             },
           }));
-          await refreshAppChainsIfExpired([normalizedAddress], true);
+          await refreshAppChainsIfExpired(normalizedAddress);
           return;
         }
       }
@@ -1205,14 +1187,11 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
       return;
     }
 
-    const isSameProtocolTarget = (
-      item: IProtocolItem,
-      targetProtocolId: string,
-      targetChain: string,
-    ) =>
-      isAppChain(targetChain)
-        ? item.id === targetProtocolId
-        : item.id === targetProtocolId && item.chain === targetChain;
+    const isAppChainTarget = isAppChain(chain);
+    const isSameProtocolTarget = (item: IProtocolItem) =>
+      isAppChainTarget
+        ? item.id === protocolId
+        : item.id === protocolId && item.chain === chain;
 
     try {
       const targetProtocol = await syncSpecificProtocol(
@@ -1227,7 +1206,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
             ...state.protocolMap,
             [normalizedAddress]:
               state.protocolMap?.[normalizedAddress]?.filter(
-                item => !isSameProtocolTarget(item, protocolId, chain),
+                item => !isSameProtocolTarget(item),
               ) || [],
           },
         }));
@@ -1237,9 +1216,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
       // 仓位还在，要更新、或者插入
       set(state => {
         const preData = [...(state.protocolMap?.[normalizedAddress] || [])];
-        const currentProtocolIndex = preData.findIndex(item =>
-          isSameProtocolTarget(item, protocolId, chain),
-        );
+        const currentProtocolIndex = preData.findIndex(isSameProtocolTarget);
         if (currentProtocolIndex > -1) {
           preData[currentProtocolIndex] = targetProtocol;
         } else {
@@ -1499,116 +1476,6 @@ useProtocolListStore.subscribe(state => {
   }
   refreshProtocolProjectionAvailability();
 });
-
-const isJsonDeepEqual = (a: unknown, b: unknown): boolean => {
-  if (Object.is(a, b)) {
-    return true;
-  }
-  if (
-    a === null ||
-    b === null ||
-    typeof a !== 'object' ||
-    typeof b !== 'object'
-  ) {
-    return false;
-  }
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
-      return false;
-    }
-    for (let i = 0; i < a.length; i += 1) {
-      if (!isJsonDeepEqual(a[i], b[i])) {
-        return false;
-      }
-    }
-    return true;
-  }
-  const objA = a as Record<string, unknown>;
-  const objB = b as Record<string, unknown>;
-  const keysA = Object.keys(objA);
-  const keysB = Object.keys(objB);
-  if (keysA.length !== keysB.length) {
-    return false;
-  }
-  for (let i = 0; i < keysA.length; i += 1) {
-    const key = keysA[i];
-    if (
-      key === undefined ||
-      !Object.prototype.hasOwnProperty.call(objB, key) ||
-      !isJsonDeepEqual(objA[key], objB[key])
-    ) {
-      return false;
-    }
-  }
-  return true;
-};
-
-const areProtocolSlicesEquivalent = (
-  previous: IProtocolItem[],
-  next: IProtocolItem[],
-) => {
-  if (previous.length !== next.length) {
-    return false;
-  }
-  const sortProtocols = (items: IProtocolItem[]) =>
-    [...items].sort(
-      (a, b) =>
-        a.id.localeCompare(b.id) ||
-        (a.chain || '').localeCompare(b.chain || ''),
-    );
-  const sortedPrev = sortProtocols(previous);
-  const sortedNext = sortProtocols(next);
-  for (let i = 0; i < sortedPrev.length; i += 1) {
-    const prevItem = sortedPrev[i];
-    const nextItem = sortedNext[i];
-    if (
-      !prevItem ||
-      !nextItem ||
-      prevItem.id !== nextItem.id ||
-      prevItem.chain !== nextItem.chain ||
-      prevItem.name !== nextItem.name ||
-      prevItem.logo !== nextItem.logo ||
-      prevItem.site_url !== nextItem.site_url ||
-      prevItem.netWorth !== nextItem.netWorth
-    ) {
-      return false;
-    }
-    const prevPortfolios = prevItem._portfolios || [];
-    const nextPortfolios = nextItem._portfolios || [];
-    if (prevPortfolios.length !== nextPortfolios.length) {
-      return false;
-    }
-    const sortPortfolios = (portfolios: typeof prevPortfolios) =>
-      [...portfolios].sort(
-        (a, b) =>
-          (a.id || '').localeCompare(b.id || '') ||
-          (a.name || '').localeCompare(b.name || '') ||
-          (a.netWorth || 0) - (b.netWorth || 0),
-      );
-    const sortedPrevPortfolios = sortPortfolios(prevPortfolios);
-    const sortedNextPortfolios = sortPortfolios(nextPortfolios);
-    for (let j = 0; j < sortedPrevPortfolios.length; j += 1) {
-      const prevPortfolio = sortedPrevPortfolios[j];
-      const nextPortfolio = sortedNextPortfolios[j];
-      if (
-        !prevPortfolio ||
-        !nextPortfolio ||
-        prevPortfolio.id !== nextPortfolio.id ||
-        prevPortfolio.name !== nextPortfolio.name ||
-        prevPortfolio.netWorth !== nextPortfolio.netWorth ||
-        prevPortfolio._sumTokenRealUsdValue !==
-          nextPortfolio._sumTokenRealUsdValue ||
-        !isJsonDeepEqual(
-          prevPortfolio._originPortfolio,
-          nextPortfolio._originPortfolio,
-        )
-      ) {
-        return false;
-      }
-    }
-  }
-  return true;
-};
 
 let previousAppChainMap = useAppChainStore.getState().appChainMap;
 useAppChainStore.subscribe(state => {

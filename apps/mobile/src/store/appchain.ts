@@ -1,16 +1,8 @@
-import { openapi } from '@/core/request';
 import type { AssetDataLoadDiagnosticTrace } from '@/core/utils/assetDataLoadDiagnostics';
 import { zCreate } from '@/core/utils/reexports';
-import {
-  APPCHAIN_EXPIRED_TIME,
-  AppChainEntity,
-} from '@/databases/entities/appchain';
+import { AppChainEntity } from '@/databases/entities/appchain';
 import { batchSaveWithPQueueAndTransaction } from '@/databases/sync/_task';
-import {
-  AppChainItem,
-  PortfolioItem,
-} from '@rabby-wallet/rabby-api/dist/types';
-import PQueue from 'p-queue';
+import type { AppChainItem } from '@rabby-wallet/rabby-api/dist/types';
 import { appChainResourceStore } from './appchainResource';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { runAfterHomePostStartupReady } from '@/core/utils/homeStartupReady';
@@ -20,23 +12,26 @@ import {
   makeSyncAbortError,
   registerSyncAbortHandler,
 } from '@/databases/sync/abort';
+import {
+  type AppChainListMap,
+  canReuseInFlight,
+  fetchAppChainListOrThrow,
+  getAppChainQueue,
+  hasFreshInMemoryAppChains,
+  hasRecentForcedAppChains,
+  type IAppChainItem,
+  type InFlightAppChainFetch,
+  inFlightAppChainFetches,
+  invalidateInMemoryAppChains,
+  isLatestRemoteRequestSeq,
+  lastForceFetchedAtByAddress,
+  lastRemoteFetchedAtByAddress,
+  nextRemoteRequestSeq,
+  remoteRequestSeqByAddress,
+  toAppChainItem,
+} from './appchainRequestCoordinator';
 
-/**
- * 用于展示的 AppChain 数据结构
- */
-export interface IAppChainItem {
-  id: string;
-  name: string;
-  site_url: string;
-  logo_url: string;
-  is_support_portfolio: boolean;
-  is_visible: boolean;
-  portfolio_item_list: PortfolioItem[];
-  // 计算的总价值
-  netWorth: number;
-}
-
-type AppChainListMap = Record<string, IAppChainItem[]>;
+export type { IAppChainItem } from './appchainRequestCoordinator';
 
 interface AppChainState {
   appChainMap: AppChainListMap;
@@ -57,16 +52,9 @@ interface AppChainState {
   getMultiAddressAppChainTotalUsdValue(addresses: string[]): number;
 }
 
-const getAppChainQueue = new PQueue({
-  interval: 1000,
-  intervalCap: 10,
-});
-
 const APPCHAIN_PERSIST_FLUSH_DELAY_MS = 80;
 const APPCHAIN_PERSIST_FALLBACK_MS = 4000;
 const APPCHAIN_BATCH_OWNER = '__appchain_batch__';
-const APPCHAIN_MEMORY_FRESH_MS = APPCHAIN_EXPIRED_TIME || 10 * 60 * 1000;
-const APPCHAIN_BATCH_FORCE_COALESCE_MS = 2 * 1000;
 
 type AppChainPersistDetail = Parameters<
   typeof appChainResourceStore.persistInBackgroundFor
@@ -89,99 +77,6 @@ let appChainPersistInFlight: Promise<void> | null = null;
 const appChainInitStoreStateRef = {
   promise: null as Promise<void> | null,
   hasCompleted: false,
-};
-type InFlightAppChainFetch = {
-  seq: number;
-  force: boolean;
-  promise: Promise<IAppChainItem[] | undefined>;
-};
-
-const canReuseInFlight = (
-  inFlight: InFlightAppChainFetch | undefined,
-  force: boolean,
-): inFlight is InFlightAppChainFetch =>
-  Boolean(inFlight && (!force || inFlight.force));
-
-const inFlightAppChainFetches = new Map<string, InFlightAppChainFetch>();
-const lastRemoteFetchedAtByAddress = new Map<string, number>();
-const lastForceFetchedAtByAddress = new Map<string, number>();
-const remoteRequestSeqByAddress = new Map<string, number>();
-
-const nextRemoteRequestSeq = (lowerAddress: string) => {
-  const next = (remoteRequestSeqByAddress.get(lowerAddress) || 0) + 1;
-  remoteRequestSeqByAddress.set(lowerAddress, next);
-  return next;
-};
-
-const isLatestRemoteRequestSeq = (lowerAddress: string, seq: number) =>
-  (remoteRequestSeqByAddress.get(lowerAddress) || 0) === seq;
-
-const invalidateInMemoryAppChains = () => {
-  lastRemoteFetchedAtByAddress.clear();
-  lastForceFetchedAtByAddress.clear();
-  inFlightAppChainFetches.clear();
-  remoteRequestSeqByAddress.forEach((seq, address) => {
-    remoteRequestSeqByAddress.set(address, seq + 1);
-  });
-};
-
-const hasRecentForcedAppChains = (
-  state: Pick<AppChainState, 'appChainMap'>,
-  lowerAddress: string,
-) => {
-  const forcedAt = lastForceFetchedAtByAddress.get(lowerAddress);
-  return (
-    typeof forcedAt === 'number' &&
-    Date.now() - forcedAt <= APPCHAIN_BATCH_FORCE_COALESCE_MS &&
-    Object.prototype.hasOwnProperty.call(state.appChainMap, lowerAddress)
-  );
-};
-
-const hasFreshInMemoryAppChains = (
-  state: Pick<AppChainState, 'appChainMap'>,
-  lowerAddress: string,
-) => {
-  const fetchedAt = lastRemoteFetchedAtByAddress.get(lowerAddress);
-  return (
-    typeof fetchedAt === 'number' &&
-    Date.now() - fetchedAt <= APPCHAIN_MEMORY_FRESH_MS &&
-    Object.prototype.hasOwnProperty.call(state.appChainMap, lowerAddress)
-  );
-};
-
-const fetchAppChainListOrThrow = async (address: string) => {
-  const { apps, error_apps } = await openapi.getAppChainList(address);
-  if (error_apps?.length) {
-    throw new Error(
-      `getAppChainList returned error_apps for ${address}: ${
-        error_apps
-          .map(item => item.id)
-          .filter(Boolean)
-          .join(',') || error_apps.length
-      }`,
-    );
-  }
-  return apps ?? [];
-};
-
-/**
- * 将 AppChainItem 转换为 IAppChainItem
- */
-const toAppChainItem = (item: AppChainItem): IAppChainItem => {
-  const netWorth = (item.portfolio_item_list ?? []).reduce((acc, portfolio) => {
-    return acc + (portfolio.stats?.net_usd_value ?? 0);
-  }, 0);
-
-  return {
-    id: item.id,
-    name: item.name,
-    site_url: item.site_url,
-    logo_url: item.logo_url,
-    is_support_portfolio: item.is_support_portfolio,
-    is_visible: item.is_visible,
-    portfolio_item_list: item.portfolio_item_list ?? [],
-    netWorth,
-  };
 };
 
 /**
@@ -359,7 +254,7 @@ function scheduleAppChainPersistFlush() {
       pendingAppChainFlushTimer = setTimeout(() => {
         pendingAppChainFlushTimer = null;
         pendingAppChainFlushCancel = null;
-        void flushPendingAppChainPersists();
+        flushPendingAppChainPersists();
       }, APPCHAIN_PERSIST_FLUSH_DELAY_MS);
     },
     {
@@ -523,8 +418,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       }
 
       if (!force) {
-        if (hasFreshInMemoryAppChains(get(), address)) {
-          cacheMap[address] = get().appChainMap[address] ?? [];
+        if (hasFreshInMemoryAppChains(get().appChainMap, address)) {
           nextLoadingMap[address] = false;
           continue;
         }
@@ -540,7 +434,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
         continue;
       }
 
-      if (hasRecentForcedAppChains(get(), address)) {
+      if (hasRecentForcedAppChains(get().appChainMap, address)) {
         nextLoadingMap[address] = false;
         continue;
       }
@@ -556,17 +450,9 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
 
     // 第二阶段：批量检查 DB 过期并批量水合未过期地址
     if (dbCheckAddresses.length) {
-      const expirationByAddress =
-        typeof AppChainEntity.getExpirationByAddresses === 'function'
-          ? await AppChainEntity.getExpirationByAddresses(dbCheckAddresses)
-          : Object.fromEntries(
-              await Promise.all(
-                dbCheckAddresses.map(
-                  async address =>
-                    [address, await AppChainEntity.isExpired(address)] as const,
-                ),
-              ),
-            );
+      const expirationByAddress = await AppChainEntity.getExpirationByAddresses(
+        dbCheckAddresses,
+      );
 
       const freshDbAddresses: string[] = [];
       dbCheckAddresses.forEach(address => {
@@ -585,20 +471,9 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       });
 
       if (freshDbAddresses.length) {
-        const cachedByOwner =
-          typeof AppChainEntity.queryByOwners === 'function'
-            ? await AppChainEntity.queryByOwners(freshDbAddresses)
-            : Object.fromEntries(
-                await Promise.all(
-                  freshDbAddresses.map(
-                    async address =>
-                      [
-                        address,
-                        await AppChainEntity.queryByOwner(address),
-                      ] as const,
-                  ),
-                ),
-              );
+        const cachedByOwner = await AppChainEntity.queryByOwners(
+          freshDbAddresses,
+        );
 
         freshDbAddresses.forEach(address => {
           const cached = cachedByOwner[address] || [];
@@ -660,7 +535,6 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
           address: string;
           value: IAppChainItem[];
           seq: number;
-          stale: boolean;
         } | void>
       > = [];
 
@@ -670,7 +544,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
           reusedInFlightList.push({ address, inFlight: existingInFlight });
           continue;
         }
-        if (!force && hasFreshInMemoryAppChains(get(), address)) {
+        if (!force && hasFreshInMemoryAppChains(get().appChainMap, address)) {
           set(state => ({
             isLoadingByAddress: {
               ...state.isLoadingByAddress,
@@ -686,7 +560,6 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
           address: string;
           value: IAppChainItem[];
           seq: number;
-          stale: boolean;
         }>(async () => {
           queueWaits.push(Date.now() - queuedAt);
           const requestStartedAt = Date.now();
@@ -699,7 +572,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
             const appChains = await fetchAppChainListOrThrow(address);
             const value = appChains.map(toAppChainItem);
             if (!isLatestRemoteRequestSeq(address, seq)) {
-              return { address, value, seq, stale: true };
+              return { address, value, seq };
             }
             appChainResourceStore.applyRemoteValueFor(
               address,
@@ -714,7 +587,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
               trigger: 'batchGetAppChains',
               force,
             });
-            return { address, value, seq, stale: false };
+            return { address, value, seq };
           } catch (error) {
             appChainResourceStore.markRemoteErrorFor(
               address,
@@ -736,7 +609,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
           force,
           promise: requestPromise
             .then(res =>
-              res && !res.stale && isLatestRemoteRequestSeq(address, seq)
+              res && isLatestRemoteRequestSeq(address, seq)
                 ? res.value
                 : undefined,
             )
@@ -789,8 +662,8 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
         if (result.status !== 'fulfilled' || !result.value) {
           return;
         }
-        const { address, value, seq, stale } = result.value;
-        if (!stale && isLatestRemoteRequestSeq(address, seq)) {
+        const { address, value, seq } = result.value;
+        if (isLatestRemoteRequestSeq(address, seq)) {
           latestMap[address] = value;
           if (force) {
             forcedAppliedAddresses.add(address);
@@ -881,7 +754,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       }
       if (
         !isLatestRemoteRequestSeq(lowerAddress, inFlight.seq) &&
-        hasFreshInMemoryAppChains(get(), lowerAddress)
+        hasFreshInMemoryAppChains(get().appChainMap, lowerAddress)
       ) {
         return get().appChainMap[lowerAddress];
       }
@@ -893,7 +766,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       return joinInFlight(initialInFlight);
     }
 
-    if (!force && hasFreshInMemoryAppChains(get(), lowerAddress)) {
+    if (!force && hasFreshInMemoryAppChains(get().appChainMap, lowerAddress)) {
       return get().appChainMap[lowerAddress];
     }
 
@@ -941,7 +814,7 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
         if (canReuseInFlight(lateInFlight, force)) {
           return joinInFlight(lateInFlight);
         }
-        if (hasFreshInMemoryAppChains(get(), lowerAddress)) {
+        if (hasFreshInMemoryAppChains(get().appChainMap, lowerAddress)) {
           return get().appChainMap[lowerAddress];
         }
         appChainResourceStore.markHydrateSkippedFor(lowerAddress, {
@@ -960,44 +833,51 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
       // 请求数据
       const currentSeq = nextRemoteRequestSeq(lowerAddress);
       seq = currentSeq;
-      const remotePromise = getAppChainQueue.add<AppChainItem[]>(async () => {
+      const remotePromise = getAppChainQueue.add<IAppChainItem[]>(async () => {
         requestId = appChainResourceStore.startRemoteFetchFor(lowerAddress, {
           trigger: 'getAppChains',
           force,
         });
-        return fetchAppChainListOrThrow(lowerAddress);
+        const appChains = await fetchAppChainListOrThrow(lowerAddress);
+        const value = appChains.map(toAppChainItem);
+        if (isLatestRemoteRequestSeq(lowerAddress, currentSeq)) {
+          appChainResourceStore.applyRemoteValueFor(
+            lowerAddress,
+            requestId,
+            value,
+            {
+              trigger: 'getAppChains',
+              force,
+            },
+          );
+          persistAppChainsInBackground(lowerAddress, appChains, {
+            trigger: 'getAppChains',
+            force,
+          });
+        }
+        return value;
       });
       trackedFetch = {
         seq: currentSeq,
         force,
         promise: remotePromise
-          .then(appChains =>
+          .then(value =>
+            value !== undefined &&
             isLatestRemoteRequestSeq(lowerAddress, currentSeq)
-              ? (appChains ?? []).map(toAppChainItem)
+              ? value
               : undefined,
           )
           .catch(() => undefined),
       };
       inFlightAppChainFetches.set(lowerAddress, trackedFetch);
 
-      const appChains = (await remotePromise) ?? [];
-      if (!isLatestRemoteRequestSeq(lowerAddress, currentSeq)) {
+      const value = await remotePromise;
+      if (
+        value === undefined ||
+        !isLatestRemoteRequestSeq(lowerAddress, currentSeq)
+      ) {
         return get().appChainMap[lowerAddress];
       }
-      const value = appChains.map(toAppChainItem);
-      appChainResourceStore.applyRemoteValueFor(
-        lowerAddress,
-        requestId,
-        value,
-        {
-          trigger: 'getAppChains',
-          force,
-        },
-      );
-      persistAppChainsInBackground(lowerAddress, appChains, {
-        trigger: 'getAppChains',
-        force,
-      });
       // 更新 store 与内存新鲜时间戳
       const fetchedAt = Date.now();
       lastRemoteFetchedAtByAddress.set(lowerAddress, fetchedAt);
@@ -1064,5 +944,78 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
 
 export const ensureAppChainStoreInitialized = () =>
   useAppChainStore.getState().initStore();
+
+export async function loadAppChainsWithFallback(
+  address: string,
+  force = false,
+): Promise<IAppChainItem[]> {
+  if (!address) {
+    return [];
+  }
+  const lowerAddress = address.toLowerCase();
+  try {
+    await ensureAppChainStoreInitialized();
+    await useAppChainStore.getState().getAppChains(lowerAddress, force);
+  } catch (error) {
+    console.error('app chain list load failed', error);
+  }
+
+  const appChainMap = useAppChainStore.getState().appChainMap;
+  if (Object.prototype.hasOwnProperty.call(appChainMap, lowerAddress)) {
+    return appChainMap[lowerAddress] || [];
+  }
+
+  try {
+    const cached = await AppChainEntity.queryByOwner(lowerAddress);
+    return cached.map(toAppChainItem);
+  } catch (error) {
+    console.error('app chain fallback query failed', error);
+    return [];
+  }
+}
+
+export async function loadAppChainsForAddressesWithFallback(
+  addresses: string[],
+  force = false,
+): Promise<Record<string, IAppChainItem[]>> {
+  const lowerAddresses = Array.from(
+    new Set(addresses.map(address => address.toLowerCase()).filter(Boolean)),
+  );
+  if (!lowerAddresses.length) {
+    return {};
+  }
+
+  try {
+    await ensureAppChainStoreInitialized();
+    await useAppChainStore.getState().batchGetAppChains(lowerAddresses, force);
+  } catch (error) {
+    console.error('batch app chain list load failed', error);
+  }
+
+  const appChainMap = useAppChainStore.getState().appChainMap;
+  const result: Record<string, IAppChainItem[]> = {};
+  const missingAddresses: string[] = [];
+
+  lowerAddresses.forEach(address => {
+    if (Object.prototype.hasOwnProperty.call(appChainMap, address)) {
+      result[address] = appChainMap[address] || [];
+    } else {
+      missingAddresses.push(address);
+    }
+  });
+
+  if (missingAddresses.length) {
+    try {
+      const rawFallback = await AppChainEntity.queryByOwners(missingAddresses);
+      Object.entries(rawFallback).forEach(([owner, items]) => {
+        result[owner.toLowerCase()] = (items || []).map(toAppChainItem);
+      });
+    } catch (error) {
+      console.error('batch app chain fallback query failed', error);
+    }
+  }
+
+  return result;
+}
 
 export default useAppChainStore;

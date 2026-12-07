@@ -1,14 +1,26 @@
 import type { ComplexProtocol } from '@rabby-wallet/rabby-api/dist/types';
 import type { IProtocolItem } from '@/types/assets';
 
-jest.mock('@/databases/entities/portocolItem', () => ({
-  ProtocolItemEntity: {
-    batchMultiAddressProtocolsByResourceIds: jest.fn(async () => []),
-    batchQueryProtocols: jest.fn(async () => []),
-    getDefaultProtocolsByAddresses: jest.fn(async () => ({})),
-    isExpired: jest.fn(async () => true),
-  },
-}));
+jest.mock('@/databases/entities/portocolItem', () => {
+  const isExpired = jest.fn(async (_address: string) => true);
+  return {
+    ProtocolItemEntity: {
+      batchMultiAddressProtocolsByResourceIds: jest.fn(async () => []),
+      batchQueryProtocols: jest.fn(async () => []),
+      getDefaultProtocolsByAddresses: jest.fn(async () => ({})),
+      getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+        Object.fromEntries(
+          await Promise.all(
+            addresses.map(
+              async address => [address, await isExpired(address)] as const,
+            ),
+          ),
+        ),
+      ),
+      isExpired,
+    },
+  };
+});
 jest.mock('@/databases/entities/appchain', () => ({
   AppChainEntity: {
     queryByProtocolResourceIds: jest.fn(async () => ({})),
@@ -60,6 +72,7 @@ jest.mock('./appchain', () => {
 jest.mock('@/utils/protocol', () => ({
   complexProtocol2ProtocolItem: jest.fn((value, address) => ({
     ...value,
+    _portfolios: value._portfolios || [],
     owner_addr: address.toLowerCase(),
   })),
 }));
@@ -141,7 +154,7 @@ const createRemoteProtocol = (id: string): ComplexProtocol =>
     id,
     name: id,
     portfolio_item_list: [],
-  } as ComplexProtocol);
+  } as unknown as ComplexProtocol);
 
 const deferred = <T>() => {
   let resolve!: (value: T) => void;
@@ -536,7 +549,7 @@ describe('protocol list request freshness', () => {
     expect(
       useProtocolListStore
         .getState()
-        .protocolMap[NORMALIZED_ADDRESS].map(p => p.id),
+        .protocolMap[NORMALIZED_ADDRESS]?.map(p => p.id),
     ).toEqual(['aave', 'hyperliquid']);
     expect(
       Object.prototype.hasOwnProperty.call(
@@ -554,7 +567,7 @@ describe('protocol list request freshness', () => {
     expect(
       useProtocolListStore
         .getState()
-        .protocolMap[NORMALIZED_ADDRESS].map(p => p.id),
+        .protocolMap[NORMALIZED_ADDRESS]?.map(p => p.id),
     ).toEqual(['aave']);
   });
 
@@ -588,7 +601,7 @@ describe('protocol list request freshness', () => {
     expect(
       useProtocolListStore
         .getState()
-        .protocolMap[NORMALIZED_ADDRESS].map(p => p.id),
+        .protocolMap[NORMALIZED_ADDRESS]?.map(p => p.id),
     ).toEqual(['aave', 'hyperliquid']);
   });
 
@@ -799,5 +812,127 @@ describe('protocol list request freshness', () => {
       false,
     );
     expect(mockedLoadProtocolsForAddresses).not.toHaveBeenCalled();
+  });
+
+  it('ignores unrendered backend update_at / token metadata changes but propagates visible token swaps', () => {
+    const baseToken = {
+      id: 'usdc',
+      chain: 'hyperliquid',
+      amount: 100,
+      price: 1,
+      symbol: 'USDC',
+      display_symbol: 'USDC',
+      optimized_symbol: 'USDC',
+      logo_url: 'https://example.com/usdc.png',
+      time_at: 1000,
+      raw_amount: '100000000',
+    };
+    const spotPortfolio = {
+      id: 'spot-1',
+      name: 'Deposit',
+      netWorth: 100,
+      _sumTokenRealUsdValue: 100,
+      _originPortfolio: {
+        update_at: 1000,
+        detail_types: ['common'],
+        detail: {
+          supply_token_list: [baseToken],
+        },
+      },
+    };
+    const initialHl = {
+      ...createProtocol('hyperliquid', 100),
+      chain: 'RABBY_APP_CHAIN_hyperliquid',
+      site_url: '',
+      _portfolios: [spotPortfolio] as any,
+    };
+
+    useProtocolListStore.setState({
+      protocolMap: { [NORMALIZED_ADDRESS]: [initialHl] },
+    });
+
+    const mapBeforeNoiseUpdate = useProtocolListStore.getState().protocolMap;
+    (useAppChainStore as unknown as { setState: (s: any) => void }).setState({
+      appChainMap: {
+        [NORMALIZED_ADDRESS]: [
+          {
+            id: 'hyperliquid',
+            name: 'hyperliquid',
+            site_url: '',
+            logo_url: '',
+            is_support_portfolio: true,
+            is_visible: true,
+            portfolio_item_list: [],
+            netWorth: 100,
+            _portfolios: [
+              {
+                ...spotPortfolio,
+                _originPortfolio: {
+                  update_at: 9999,
+                  detail_types: ['common'],
+                  detail: {
+                    supply_token_list: [
+                      {
+                        ...baseToken,
+                        time_at: 9999,
+                        raw_amount: '100000001',
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(useProtocolListStore.getState().protocolMap).toBe(
+      mapBeforeNoiseUpdate,
+    );
+
+    (useAppChainStore as unknown as { setState: (s: any) => void }).setState({
+      appChainMap: {
+        [NORMALIZED_ADDRESS]: [
+          {
+            id: 'hyperliquid',
+            name: 'hyperliquid',
+            site_url: '',
+            logo_url: '',
+            is_support_portfolio: true,
+            is_visible: true,
+            portfolio_item_list: [],
+            netWorth: 100,
+            _portfolios: [
+              {
+                ...spotPortfolio,
+                _originPortfolio: {
+                  update_at: 10000,
+                  detail_types: ['common'],
+                  detail: {
+                    supply_token_list: [
+                      {
+                        ...baseToken,
+                        id: 'usdt',
+                        symbol: 'USDT',
+                        display_symbol: 'USDT',
+                        optimized_symbol: 'USDT',
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const nextHl = (
+      useProtocolListStore.getState().protocolMap[NORMALIZED_ADDRESS] || []
+    ).find(item => item.id === 'hyperliquid');
+    expect(
+      nextHl?._portfolios[0]?._originPortfolio?.detail?.supply_token_list?.[0]
+        ?.symbol,
+    ).toBe('USDT');
   });
 });
