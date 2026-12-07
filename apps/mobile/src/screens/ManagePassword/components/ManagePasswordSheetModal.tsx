@@ -287,16 +287,14 @@ function useResetPasswordAndKeyringsForm() {
       });
 
       try {
-        const [clearResult, _resetSuccess] = await Promise.all([
-          apisLock.dangerouslyResetPasswordAndKeyrings(
-            values.currentPassword,
-            RABBY_MOBILE_KR_PWD,
-          ),
-          apisKeychain.resetGenericPassword(),
-        ]);
+        const clearResult = await apisLock.dangerouslyResetPasswordAndKeyrings(
+          values.currentPassword,
+          RABBY_MOBILE_KR_PWD,
+        );
         if (clearResult.error) {
           toast.show(clearResult.error);
         } else {
+          await apisKeychain.resetGenericPassword();
           toast.success('Reset Successfully');
           resetHasTipedUserEnableBiometrics();
           toggleShowSheetModal('resetPasswordAndKeyringModalRef', false);

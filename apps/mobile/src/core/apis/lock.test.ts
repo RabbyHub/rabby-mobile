@@ -157,6 +157,8 @@ const loadLockModule = () => {
     getKeyringMemStoreStateSnapshot: () => keyringService.memStore.getState(),
     hasKeyringPublicAccountSnapshot: () => mockHasPublicAccountSnapshot(),
     isKeyringBootedSnapshot: () => mockIsBooted(),
+    isKeyringPersistenceError: (error: unknown) =>
+      error instanceof Error && error.name === 'KeyringPersistenceError',
     isKeyringRuntimeReadySnapshot: () => mockIsKeyringRuntimeReady(),
     isKeyringUnlockedSnapshot: () => mockIsUnlocked(),
     keyringServiceApi: {

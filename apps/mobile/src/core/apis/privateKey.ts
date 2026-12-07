@@ -58,5 +58,6 @@ const importCleanPrivateKey = withWalletUnlock(
 
 export const importPrivateKey = async (data: string) => {
   const cleanedPrivateKey = validateAndCleanPrivateKey(data);
+  await keyringServiceApi.assertPersistenceWritable();
   return importCleanPrivateKey(cleanedPrivateKey);
 };

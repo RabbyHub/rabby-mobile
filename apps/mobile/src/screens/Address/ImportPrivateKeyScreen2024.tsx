@@ -38,6 +38,11 @@ import { Text } from '@/components/Typography';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
+import {
+  isKeyringPersistenceError,
+  keyringServiceApi,
+} from '@/core/serviceApi/keyring';
+import { toast } from '@/components2024/Toast';
 
 export const ImportPrivateKeyScreen2024 = () => {
   const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
@@ -72,11 +77,13 @@ export const ImportPrivateKeyScreen2024 = () => {
             brandName: KEYRING_CLASS.PRIVATE_KEY,
             type: KEYRING_TYPE.SimpleKeyring,
           });
+        } else if (isKeyringPersistenceError(err)) {
+          toast.show(t('global.failed'));
         } else {
           setError(err.message);
         }
       });
-  }, [duplicateAddressModal, privateKey]);
+  }, [duplicateAddressModal, privateKey, t]);
 
   const verfiyPrivateKey = React.useCallback(() => {
     const privateKeyPrefix = ethUtil.stripHexPrefix(privateKey);
@@ -99,6 +106,16 @@ export const ImportPrivateKeyScreen2024 = () => {
       return;
     }
 
+    try {
+      await keyringServiceApi.assertPersistenceWritable();
+    } catch (error) {
+      if (isKeyringPersistenceError(error)) {
+        toast.show(t('global.failed'));
+        return;
+      }
+      throw error;
+    }
+
     if (
       await shouldRedirectToSetPasswordBefore2024({
         backScreen: RootNames.ImportSuccess2024,
@@ -118,6 +135,7 @@ export const ImportPrivateKeyScreen2024 = () => {
     importPrivateKey,
     setConfirmCB,
     shouldRedirectToSetPasswordBefore2024,
+    t,
     verfiyPrivateKey,
   ]);
 

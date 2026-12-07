@@ -13,6 +13,11 @@ import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { useScanner } from '../Scanner/ScannerScreen';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
+import {
+  isKeyringPersistenceError,
+  keyringServiceApi,
+} from '@/core/serviceApi/keyring';
+import { toast } from '@/components2024/Toast';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -39,6 +44,15 @@ export const ImportPrivateKeyScreen = () => {
   const scanner = useScanner();
 
   const handleConfirm = React.useCallback(async () => {
+    try {
+      await keyringServiceApi.assertPersistenceWritable();
+    } catch (error) {
+      if (isKeyringPersistenceError(error)) {
+        toast.show(t('global.failed'));
+        return;
+      }
+      throw error;
+    }
     if (!(await ensureWalletUnlockedForAction())) {
       return;
     }
@@ -63,11 +77,13 @@ export const ImportPrivateKeyScreen = () => {
             brandName: KEYRING_CLASS.PRIVATE_KEY,
             type: KEYRING_TYPE.SimpleKeyring,
           });
+        } else if (isKeyringPersistenceError(err)) {
+          toast.show(t('global.failed'));
         } else {
           setError(err.message);
         }
       });
-  }, [duplicateAddressModal, privateKey]);
+  }, [duplicateAddressModal, privateKey, t]);
 
   React.useEffect(() => {
     setError(undefined);

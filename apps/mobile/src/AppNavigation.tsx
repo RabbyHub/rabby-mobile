@@ -121,6 +121,18 @@ import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
 const AccountStack = createNativeStackNavigator<AccountNavigatorParamList>();
+const LazyWalletRescueScreen = React.lazy(
+  () => import('@/screens/WalletRescue/WalletRescue'),
+);
+
+function WalletRescueRoute() {
+  return (
+    <React.Suspense fallback={null}>
+      <LazyWalletRescueScreen />
+    </React.Suspense>
+  );
+}
+
 const autoUnlockPresentationPolicy = createAutoUnlockPresentationPolicy({
   isIOS: IS_IOS,
   bootSplashExited: hasBootSplashExited(),
@@ -619,6 +631,16 @@ export default function AppNavigation() {
                         // backgroundColor: colors['neutral-bg1'],
                       },
                     })}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.WalletRescue}
+                    component={WalletRescueRoute}
+                    options={mergeScreenOptions2024([
+                      {
+                        headerShown: true,
+                        headerTitle: t('page.walletRescue.title'),
+                      },
+                    ])}
                   />
                   <RootStack.Screen
                     name={RootNames.NotFound}

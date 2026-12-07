@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { t } from 'i18next';
 import { RABBY_MOBILE_KR_PWD } from '@/constant/encryptor';
 import { BroadcastEvent } from '@/constant/event';
 import {
@@ -8,6 +9,7 @@ import {
   getKeyringMemStoreStateSnapshot,
   hasKeyringPublicAccountSnapshot,
   isKeyringBootedSnapshot,
+  isKeyringPersistenceError,
   isKeyringRuntimeReadySnapshot,
   isKeyringUnlockedSnapshot,
   keyringServiceApi,
@@ -69,6 +71,7 @@ export const enum PasswordStatus {
 export type UIAuthType = 'none' | 'password' | 'biometrics';
 export type UnlockWalletOptions = {
   trustedPassword?: boolean;
+  passwordFromSystemAuth?: boolean;
   trustedVaultKeyString?: string;
   onTrustedVaultKeyString?: (vaultKeyString: string) => void | Promise<void>;
   deferMemStoreKeyringsUpdate?: boolean;
@@ -153,7 +156,7 @@ function getKeyringRuntimeDiagnosticState() {
   return {
     runtimeReady: state?.keyringRuntimeReady,
     runtimeRestoring: state?.keyringRuntimeRestoring,
-    runtimeError: state?.keyringRuntimeRestoreError,
+    runtimeRestoreFailed: !!state?.keyringRuntimeRestoreError,
     keyringCount: state?.keyrings.length || 0,
   };
 }
@@ -218,7 +221,9 @@ export async function setupWalletPassword(
     );
     await perpsServiceApi.resetStore();
   } catch (error: any) {
-    result.error = error?.message || 'Failed to set password';
+    result.error = isKeyringPersistenceError(error)
+      ? t('global.failed')
+      : error?.message || 'Failed to set password';
   }
 
   return result;
@@ -251,7 +256,9 @@ export async function updateWalletPassword(
     );
     await perpsServiceApi.resetStore();
   } catch (error) {
-    result.error = 'Failed to set password';
+    result.error = isKeyringPersistenceError(error)
+      ? t('global.failed')
+      : 'Failed to set password';
   }
 
   return result;
@@ -279,7 +286,7 @@ export async function resetPasswordOnUI(
     if (hasAccountsInKeyring) {
       const lockInfo = await getRabbyLockInfo();
       if (!lockInfo.isUseCustomPwd) {
-        await setupWalletPassword(newPassword, options);
+        return setupWalletPassword(newPassword, options);
       } else {
         throw new Error(
           'Cannot reset password when using custom password and have rest accounts',
@@ -294,8 +301,9 @@ export async function resetPasswordOnUI(
       await perpsServiceApi.resetStore();
     }
   } catch (error) {
-    console.error(error);
-    result.error = 'Failed to reset password';
+    result.error = isKeyringPersistenceError(error)
+      ? t('global.failed')
+      : 'Failed to reset password';
   }
 
   return result;
@@ -309,14 +317,23 @@ export async function dangerouslyResetPasswordAndKeyrings(
   if (result.error) return result;
 
   try {
-    await keyringServiceApi.dangerouslyResetPasswordAndKeyrings(
-      oldPassword,
-      newPassword,
-    );
+    if (newPassword && newPassword === RABBY_MOBILE_KR_PWD) {
+      await keyringServiceApi.dangerouslyResetPasswordAndKeyrings(
+        oldPassword,
+        newPassword,
+        getKeyringPasswordUpdateOptions({ passwordOrigin: 'built-in' }),
+      );
+    } else {
+      await keyringServiceApi.dangerouslyResetPasswordAndKeyrings(
+        oldPassword,
+        newPassword,
+      );
+    }
     await perpsServiceApi.resetStore();
   } catch (error) {
-    console.error(error);
-    result.error = 'Failed to reset password an clear keyrings';
+    result.error = isKeyringPersistenceError(error)
+      ? t('global.failed')
+      : 'Failed to reset password an clear keyrings';
   }
 
   return result;
@@ -344,7 +361,9 @@ export async function clearCustomPassword(currentPassword: string) {
     );
     await perpsServiceApi.resetStore();
   } catch (error) {
-    result.error = 'Failed to cancel password';
+    result.error = isKeyringPersistenceError(error)
+      ? t('global.failed')
+      : 'Failed to cancel password';
   }
 
   return result;
@@ -386,13 +405,16 @@ async function tryAutoUnlockRabbyMobile() {
 
   try {
     if (lockInfo.isUseBuiltInPwd && !isKeyringUnlockedSnapshot()) {
-      await keyringServiceApi.submitPassword(RABBY_MOBILE_KR_PWD);
+      await keyringServiceApi.submitPassword(RABBY_MOBILE_KR_PWD, {
+        skipVaultMaintenance: isUnlockSessionValid(),
+      });
     } else if (!isKeyringUnlockedSnapshot()) {
       await keyringServiceApi.restoreUnencryptedKeyrings();
     }
-  } catch (e) {
-    console.error('[tryAutoUnlockRabbyMobile]');
-    console.error(e);
+  } catch {
+    traceAndroidUnlockPerf('built_in_unlock_failed', {
+      category: 'authentication-or-runtime-restore',
+    });
   }
 
   return {
@@ -502,12 +524,12 @@ export function scheduleKeyringRuntimeConvergence(reason = 'unknown') {
             runtimeReady: isKeyringRuntimeReadySnapshot(),
           });
         })
-        .catch(error => {
+        .catch(() => {
           traceKeyringRuntimeConvergence('keyring_runtime_convergence_error', {
             reason,
             generation,
             elapsedMs: Date.now() - startedAt,
-            error: error instanceof Error ? error.message : String(error),
+            category: 'keyring-restore-failed',
           });
         })
         .finally(() => {
@@ -578,6 +600,9 @@ async function unlockWallet(
     });
     await submitKeyringPasswordForUnlock(password, {
       trustedPassword: options.trustedPassword,
+      ...(options.passwordFromSystemAuth
+        ? { passwordFromSystemAuth: true }
+        : null),
       trustedVaultKeyString: options.trustedVaultKeyString,
       onTrustedVaultKeyString: options.onTrustedVaultKeyString,
       deferMemStoreKeyringsUpdate: options.deferMemStoreKeyringsUpdate,
@@ -587,10 +612,10 @@ async function unlockWallet(
       elapsedMs: Date.now() - startedAt,
     });
     resetMultipleFailed();
-  } catch (err) {
+  } catch {
     traceAndroidUnlockPerf('submit_password_error', {
       elapsedMs: Date.now() - startedAt,
-      error: err instanceof Error ? err.message : String(err),
+      category: 'authentication-or-runtime-restore',
     });
     unlockResult.error = ERRORS.INCORRECT_PASSWORD;
     checkMultipleFailed();

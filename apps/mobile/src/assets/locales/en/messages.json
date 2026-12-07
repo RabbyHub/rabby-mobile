@@ -30,6 +30,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "Wallet Rescue",
+      "intro": "Verify a local backup to view the seed phrases and private keys it contains.",
+      "noBackup": "No wallet backup is available.",
+      "currentBackup": "Current wallet backup",
+      "historicalBackup": "Historical wallet backup",
+      "stagedBackup": "Unconfirmed wallet backup",
+      "password": "Password at the time of backup",
+      "verifyPassword": "Verify backup password",
+      "verifyDevice": "Verify with your device",
+      "verified": "Select an item to view it. Keep these credentials private.",
+      "noCredentials": "This backup contains no seed phrases or imported private keys.",
+      "seedPhrases": "Seed phrases",
+      "privateKeys": "Private keys",
+      "seedPhrase": "Seed phrase {{index}}",
+      "privateKey": "Private key {{index}}",
+      "clickToShow": "Click to show",
+      "cancelled": "Device verification was cancelled.",
+      "unavailable": "The device credential is unavailable or the wallet is busy.",
+      "invalid": "The backup could not be verified.",
+      "wrongPassword": "The credential did not unlock this backup.",
+      "rateLimited": "Too many attempts. Try again later."
+    },
     "stocks": {
       "cachedAt": "Market data as of {{time}}",
       "connectionIssue": "Market data unavailable",

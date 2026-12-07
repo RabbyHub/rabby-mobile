@@ -117,6 +117,31 @@ export function shouldRejectUnlockDueToMultipleFailed() {
   return result;
 }
 
+// Rescue uses the wallet's limit and also respects an existing wallet
+// countdown. Its own attempts stay in memory for the lifetime of the app.
+export function createReadOnlyUnlockRateLimit() {
+  let count = 0;
+  let blockedUntil = 0;
+
+  return {
+    isBlocked() {
+      const now = Date.now();
+      return now < Math.max(blockedUntil, getMultipleFailed().expireTimeUTC0);
+    },
+    recordFailure() {
+      count += 1;
+      if (count >= MULTIPLE_FAILED_CONF.limit) {
+        blockedUntil = Date.now() + MULTIPLE_FAILED_CONF.duration;
+        count = 0;
+      }
+    },
+    reset() {
+      count = 0;
+      blockedUntil = 0;
+    },
+  };
+}
+
 (function onBootstrap() {
   const record = getMultipleFailed();
 

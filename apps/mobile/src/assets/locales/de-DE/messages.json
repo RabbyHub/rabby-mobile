@@ -317,6 +317,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "Wallet-Rettung",
+      "intro": "Verifizieren Sie ein lokales Backup, um dessen Seed-Phrasen und private Schlüssel anzuzeigen.",
+      "noBackup": "Es ist kein Wallet-Backup verfügbar.",
+      "currentBackup": "Backup der aktuellen Wallet",
+      "historicalBackup": "Früheres Wallet-Backup",
+      "stagedBackup": "Unbestätigtes Wallet-Backup",
+      "password": "Passwort zum Zeitpunkt des Backups",
+      "verifyPassword": "Backup-Passwort prüfen",
+      "verifyDevice": "Mit dem Gerät verifizieren",
+      "verified": "Wählen Sie einen Eintrag aus. Halten Sie diese Zugangsdaten geheim.",
+      "noCredentials": "Dieses Backup enthält keine Seed-Phrasen oder importierten privaten Schlüssel.",
+      "seedPhrases": "Seed-Phrasen",
+      "privateKeys": "Private Schlüssel",
+      "seedPhrase": "Seed-Phrase {{index}}",
+      "privateKey": "Privater Schlüssel {{index}}",
+      "clickToShow": "Zum Anzeigen klicken",
+      "cancelled": "Die Geräteverifizierung wurde abgebrochen.",
+      "unavailable": "Die Geräteanmeldedaten sind nicht verfügbar oder die Wallet ist beschäftigt.",
+      "invalid": "Das Backup konnte nicht verifiziert werden.",
+      "wrongPassword": "Mit diesen Zugangsdaten konnte das Backup nicht entsperrt werden.",
+      "rateLimited": "Zu viele Versuche. Versuchen Sie es später erneut."
+    },
     "stocks": {
       "cachedAt": "Marktdaten vom {{time}}",
       "connectionIssue": "Marktdaten nicht verfügbar",

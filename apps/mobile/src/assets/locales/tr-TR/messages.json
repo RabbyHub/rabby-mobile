@@ -30,6 +30,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "Cüzdan Kurtarma",
+      "intro": "Yerel yedekteki kurtarma ifadelerini ve özel anahtarları görmek için yedeği doğrulayın.",
+      "noBackup": "Kullanılabilir cüzdan yedeği yok.",
+      "currentBackup": "Mevcut cüzdanın yedeği",
+      "historicalBackup": "Önceki cüzdanın yedeği",
+      "stagedBackup": "Onaylanmamış cüzdan yedeği",
+      "password": "Yedek oluşturulurken kullanılan parola",
+      "verifyPassword": "Yedek parolasını doğrula",
+      "verifyDevice": "Cihazınızla doğrulayın",
+      "verified": "Görüntülemek için bir öğe seçin. Bu bilgileri gizli tutun.",
+      "noCredentials": "Bu yedekte kurtarma ifadesi veya içe aktarılmış özel anahtar yok.",
+      "seedPhrases": "Kurtarma ifadeleri",
+      "privateKeys": "Özel anahtarlar",
+      "seedPhrase": "Kurtarma ifadesi {{index}}",
+      "privateKey": "Özel anahtar {{index}}",
+      "clickToShow": "Göstermek için tıklayın",
+      "cancelled": "Cihaz doğrulaması iptal edildi.",
+      "unavailable": "Cihaz kimlik bilgisi kullanılamıyor veya cüzdan başka bir işlem yürütüyor.",
+      "invalid": "Yedek doğrulanamadı.",
+      "wrongPassword": "Bu kimlik bilgisi yedeğin kilidini açamadı.",
+      "rateLimited": "Çok fazla deneme yapıldı. Daha sonra tekrar deneyin."
+    },
     "stocks": {
       "cachedAt": "{{time}} itibarıyla piyasa verileri",
       "connectionIssue": "Piyasa verileri kullanılamıyor",

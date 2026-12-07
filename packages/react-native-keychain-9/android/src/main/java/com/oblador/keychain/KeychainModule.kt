@@ -80,6 +80,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       const val ACCESSIBLE = "accessible"
       const val ANDROID_ALLOW_AUTHENTICATED_SESSION_REUSE =
         "androidAllowAuthenticatedSessionReuse"
+      const val ANDROID_READ_ONLY_CREDENTIALS = "androidReadOnlyCredentials"
       const val ANDROID_ALLOW_KEY_STORE_RECOVERY = "androidAllowKeyStoreRecovery"
       const val AUTH_PROMPT = "authenticationPrompt"
       const val AUTH_TYPE = "authenticationType"
@@ -290,7 +291,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
             return@launch
           }
           val storageName = resultSet.cipherStorageName
-          val rules = getSecurityRulesOrDefault(options)
+          val rules = if (isReadOnlyCredentialRead(options)) Rules.NONE else getSecurityRulesOrDefault(options)
           val promptInfo = getPromptInfo(options, reactApplicationContext)
           var cipher: CipherStorage? = null
 
@@ -871,6 +872,11 @@ class KeychainModule(reactContext: ReactApplicationContext) :
     options: ReadableMap?
   ): DecryptionResult {
     val handler = getInteractiveHandler(storage, promptInfo)
+    val readOnly = isReadOnlyCredentialRead(options)
+    val allowKeyStoreRecovery = !readOnly && (
+      storage.getCipherStorageName() == KnownCiphers.AES_CBC ||
+        getAndroidAllowKeyStoreRecoveryOrDefault(options)
+      )
     storage.decryptWithPromptPolicy(
       handler,
       alias,
@@ -878,7 +884,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       resultSet.password!!,
       SecurityLevel.ANY,
       getAndroidAllowAuthenticatedSessionReuseOrDefault(options),
-      getAndroidAllowKeyStoreRecoveryOrDefault(options)
+      allowKeyStoreRecovery
     )
     CryptoFailedException.reThrowOnError(handler.error)
     if (null == handler.decryptionResult) {
@@ -1101,6 +1107,10 @@ class KeychainModule(reactContext: ReactApplicationContext) :
 
       return false
     }
+
+    private fun isReadOnlyCredentialRead(options: ReadableMap?): Boolean =
+      options?.hasKey(Maps.ANDROID_READ_ONLY_CREDENTIALS) == true &&
+        options.getBoolean(Maps.ANDROID_READ_ONLY_CREDENTIALS)
 
     private fun getAndroidAllowKeyStoreRecoveryOrDefault(options: ReadableMap?): Boolean {
       if (null != options && options.hasKey(Maps.ANDROID_ALLOW_KEY_STORE_RECOVERY)) {

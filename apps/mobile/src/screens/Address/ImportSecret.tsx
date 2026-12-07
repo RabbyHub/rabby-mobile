@@ -34,6 +34,11 @@ import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { HeaderBackButton } from '@/hooks/navigation';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
+import {
+  isKeyringPersistenceError,
+  keyringServiceApi,
+} from '@/core/serviceApi/keyring';
+import { toast } from '@/components2024/Toast';
 
 /** Toast position at the top of screen */
 const TOAST_POSITION_TOP = 30;
@@ -226,12 +231,12 @@ export const ImportSecret = ({ route }: ScreenProps) => {
       }
 
       if (isInAppFlow) {
-        if (!(await ensureWalletUnlockedForAction())) {
-          return;
-        }
-
         // Import directly and navigate to success screen
         try {
+          await keyringServiceApi.assertPersistenceWritable();
+          if (!(await ensureWalletUnlockedForAction())) {
+            return;
+          }
           const { keyringId, isExistedKR } =
             await apiMnemonic.generateKeyringWithMnemonic(
               cleanedMnemonic,
@@ -279,6 +284,9 @@ export const ImportSecret = ({ route }: ScreenProps) => {
               });
             }
           } catch (error) {
+            if (isKeyringPersistenceError(error)) {
+              throw error;
+            }
             console.log('error', error);
           }
           // If account already exists, show import more popup
@@ -298,6 +306,8 @@ export const ImportSecret = ({ route }: ScreenProps) => {
               brandName: KEYRING_CLASS.MNEMONIC,
               type: KEYRING_TYPE.HdKeyring,
             });
+          } else if (isKeyringPersistenceError(error)) {
+            toast.show(t('global.failed'));
           } else {
             console.error(error);
           }
@@ -320,12 +330,12 @@ export const ImportSecret = ({ route }: ScreenProps) => {
       }
 
       if (isInAppFlow) {
-        if (!(await ensureWalletUnlockedForAction())) {
-          return;
-        }
-
         // Import directly and navigate to success screen
         try {
+          await keyringServiceApi.assertPersistenceWritable();
+          if (!(await ensureWalletUnlockedForAction())) {
+            return;
+          }
           const [account] = await apiPrivateKey.importPrivateKey(
             cleanedPrivateKey,
           );
@@ -344,6 +354,8 @@ export const ImportSecret = ({ route }: ScreenProps) => {
               brandName: KEYRING_CLASS.PRIVATE_KEY,
               type: KEYRING_TYPE.SimpleKeyring,
             });
+          } else if (isKeyringPersistenceError(error)) {
+            toast.show(t('global.failed'));
           } else {
             console.error(error);
           }

@@ -166,6 +166,7 @@ export const addKeyring = async (
       await ensureWalletUnlocked();
     }
     await ensureKeyringRuntimeReadyForApi('api.add_keyring');
+    await keyringServiceApi.prepareKeyringMutation();
     keyring.byImport = byImport;
     // If keyring exits, just save
     if (hasKeyringInstanceSnapshot(keyring)) {

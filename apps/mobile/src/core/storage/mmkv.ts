@@ -432,6 +432,7 @@ export function removeLegacyMMKVStorageByKey(key: `@${string}`) {
         case MMKV_FILE_NAMES.DEFAULT:
         case MMKV_FILE_NAMES.KEYRING:
         case MMKV_FILE_NAMES.KEYRING_CHECKPOINT:
+        case MMKV_FILE_NAMES.KEYRING_KDF_BACKUP:
         case MMKV_FILE_NAMES.KEYCHAIN: {
           if (fileExist) {
             RNHelpers.iosExcludeFileFromBackup(filePath).then(success => {
