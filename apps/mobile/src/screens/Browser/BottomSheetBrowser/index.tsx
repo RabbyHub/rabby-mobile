@@ -43,6 +43,10 @@ export const BottomSheetBrowser = () => {
   });
 
   const [isLoad, setIsLoad] = useState(Platform.OS === 'ios');
+  // Sheet's own open state; the modal stays mounted while closed (warm tabs).
+  const [isSheetOnScreen, setIsSheetOnScreen] = useState(
+    browserState.isShowBrowser,
+  );
 
   const modalRef = useRef<AppBottomSheetModal>(null);
   const { width } = useWindowDimensions();
@@ -133,6 +137,7 @@ export const BottomSheetBrowser = () => {
       containerStyle={styles.customContentStyle}
       backgroundComponent={null}
       onChange={index => {
+        setIsSheetOnScreen(index > -1);
         if (index === -1) {
           // 手动下拉关闭？
           setPartialBrowserState({
@@ -146,7 +151,14 @@ export const BottomSheetBrowser = () => {
           terminateTabs();
         }
       }}>
-      <AutoLockView as="View" style={styles.customContentStyle}>
+      <AutoLockView
+        as="View"
+        style={[
+          styles.customContentStyle,
+          !isSheetOnScreen &&
+            !browserState.isShowBrowser &&
+            styles.offscreenContent,
+        ]}>
         {!isTransparent ? (
           <BottomSheetHandlableView
             style={[
@@ -333,6 +345,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
   return {
     hidden: {
       display: 'none',
+    },
+    offscreenContent: {
+      opacity: 0,
     },
     customContentStyle: {
       position: 'relative',

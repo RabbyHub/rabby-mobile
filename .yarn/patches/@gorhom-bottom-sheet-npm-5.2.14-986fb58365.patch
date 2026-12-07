@@ -1,0 +1,430 @@
+diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomSheet/BottomSheet.tsx
+--- a/src/components/bottomSheet/BottomSheet.tsx
++++ b/src/components/bottomSheet/BottomSheet.tsx
+@@ -1544,7 +1544,7 @@
+ 
+         animatedContainerHeightDidChange.value = result !== previous;
+ 
+-        const { closedDetentPosition } = animatedDetentsState.get();
++        const { detents, closedDetentPosition } = animatedDetentsState.get();
+         if (closedDetentPosition === undefined) {
+           return;
+         }
+@@ -1568,12 +1568,37 @@
+           nextIndex === -1
+         ) {
+           animateToPosition(closedDetentPosition, ANIMATION_SOURCE.GESTURE);
++          return;
++        }
++
++        /**
++         * An idle sheet holds an absolute position, so a container height change
++         * (rotation, fold, split view) leaves it where the previous height put
++         * it: a closed sheet ends up inside the container and peeks above the
++         * bottom edge, an open one floats above its detent. Re-evaluate it for
++         * the new container instead of waiting for the next gesture.
++         */
++        if (
++          animationStatus !== ANIMATION_STATUS.RUNNING &&
++          !isInTemporaryPosition.value &&
++          animatedKeyboardState.get().status !== KEYBOARD_STATUS.SHOWN
++        ) {
++          const currentIndex = animatedCurrentIndex.value;
++          const proposedPosition =
++            currentIndex === -1 ? closedDetentPosition : detents?.[currentIndex];
++          if (proposedPosition !== undefined) {
++            setToPosition(proposedPosition);
++          }
+         }
+       },
+       [
+         animatedContainerHeightDidChange,
+         animatedAnimationState,
++        animatedCurrentIndex,
+         animatedDetentsState,
++        animatedKeyboardState,
++        isInTemporaryPosition,
++        setToPosition,
+       ]
+     );
+ 
+diff --git a/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx b/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
+--- a/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
++++ b/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
+@@ -33,17 +33,21 @@
+     const refs = [];
+ 
+     if (nativeGestureRef) {
++      // @ts-expect-error: Type compatibility issue with GestureType
+       refs.push(nativeGestureRef);
+     }
+ 
+     if (refreshControlGestureRef) {
++      // @ts-expect-error: Type compatibility issue with GestureType
+       refs.push(refreshControlGestureRef);
+     }
+ 
+     if (_providedSimultaneousHandlers) {
+       if (Array.isArray(_providedSimultaneousHandlers)) {
++        // @ts-expect-error: Type compatibility issue with GestureType array
+         refs.push(..._providedSimultaneousHandlers);
+       } else {
++        // @ts-expect-error: Type compatibility issue with GestureType
+         refs.push(_providedSimultaneousHandlers);
+       }
+     }
+diff --git a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx b/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
+--- a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
++++ b/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
+@@ -43,13 +43,16 @@
+     const refs = [];
+ 
+     if (_internalSimultaneousHandlers) {
++      // @ts-expect-error: Type compatibility issue with handler ref
+       refs.push(_internalSimultaneousHandlers);
+     }
+ 
+     if (_providedSimultaneousHandlers) {
+       if (Array.isArray(_providedSimultaneousHandlers)) {
++        // @ts-expect-error: Type compatibility issue with handler refs array
+         refs.push(..._providedSimultaneousHandlers);
+       } else {
++        // @ts-expect-error: Type compatibility issue with handler ref
+         refs.push(_providedSimultaneousHandlers);
+       }
+     }
+diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/components/bottomSheetModal/BottomSheetModal.tsx
+--- a/src/components/bottomSheetModal/BottomSheetModal.tsx
++++ b/src/components/bottomSheetModal/BottomSheetModal.tsx
+@@ -32,9 +32,9 @@
+   data: undefined,
+ };
+ 
+-type BottomSheetModal<T = never> = BottomSheetModalMethods<T>;
++type BottomSheetModal<T = any> = BottomSheetModalMethods<T>;
+ 
+-function BottomSheetModalComponent<T = never>(
++function BottomSheetModalComponent<T = any>(
+   props: BottomSheetModalProps<T>,
+   ref: React.ForwardedRef<BottomSheetModal<T>>
+ ) {
+@@ -523,6 +523,7 @@
+     close: handleClose,
+     forceClose: handleForceClose,
+     // modal methods
++    destroy: unmount,
+     dismiss: handleDismiss,
+     present: handlePresent,
+     // internal
+@@ -557,7 +558,11 @@
+           onAnimate={handleBottomSheetOnAnimate}
+           $modal={true}
+         >
+-          {typeof Content === 'function' ? Content({ data }) : Content}
++          {
++            (typeof Content === 'function'
++              ? Content({ data })
++              : Content) as React.ReactNode
++          }
+         </BottomSheet>
+       </ContainerComponent>
+     </Portal>
+@@ -565,16 +570,14 @@
+ }
+ 
+ const BottomSheetModal = memo(forwardRef(BottomSheetModalComponent)) as <
+-  T = never,
++  T = any,
+ >(
+   props: BottomSheetModalProps<T> & {
+     ref?: React.ForwardedRef<BottomSheetModal<T>>;
+   }
+ ) => ReturnType<typeof BottomSheetModalComponent>;
+ (
+-  BottomSheetModal as React.MemoExoticComponent<
+-    typeof BottomSheetModalComponent
+-  >
++  BottomSheetModal as unknown as React.MemoExoticComponent<any>
+ ).displayName = 'BottomSheetModal';
+ 
+ export default BottomSheetModal;
+diff --git a/src/hooks/useAnimatedLayout.ts b/src/hooks/useAnimatedLayout.ts
+--- a/src/hooks/useAnimatedLayout.ts
++++ b/src/hooks/useAnimatedLayout.ts
+@@ -106,10 +106,13 @@
+     [state, verticalInset, modal]
+   );
+   useEffect(() => {
+-    Dimensions.addEventListener('change', ({ window }) => {
++    Dimensions.addEventListener('change', ({ window: nextWindow }) => {
+       state.modify(_state => {
+         'worklet';
+-        _state.window = window;
++        // `window` is a worklet global and would not be captured from this
++        // closure (Hermes: "Property 'window' doesn't exist"); the renamed
++        // local is captured normally.
++        _state.window = nextWindow;
+         return _state;
+       });
+     });
+diff --git a/src/hooks/useReactiveSharedValue.ts b/src/hooks/useReactiveSharedValue.ts
+--- a/src/hooks/useReactiveSharedValue.ts
++++ b/src/hooks/useReactiveSharedValue.ts
+@@ -15,7 +15,7 @@
+      * then we do not initialize another one.
+      */
+   } else if (valueRef.current === null) {
+-    // @ts-expect-error
++    // @ts-ignore
+     initialValueRef.current = value;
+     /**
+      * if value is an object, then we need to
+@@ -25,7 +25,7 @@
+       // @ts-expect-error
+       valueRef.current = makeMutable({ ...value });
+     } else {
+-      // @ts-expect-error
++      // @ts-ignore
+       valueRef.current = makeMutable(value);
+     }
+   } else if (initialValueRef.current !== value) {
+diff --git a/src/hooks/useScrollable.ts b/src/hooks/useScrollable.ts
+--- a/src/hooks/useScrollable.ts
++++ b/src/hooks/useScrollable.ts
+@@ -90,10 +90,10 @@
+ 
+     if (currentRefId !== ref.id) {
+       if (scrollableRef.current) {
+-        // @ts-expect-error
++        // @ts-ignore
+         previousScrollableRef.current = scrollableRef.current;
+       }
+-      // @ts-expect-error
++      // @ts-ignore
+       scrollableRef.current = ref;
+     }
+   }, []);
+@@ -116,7 +116,7 @@
+      * the current scrollable ref to the previous one.
+      */
+     if (id === currentRefId) {
+-      // @ts-expect-error
++      // @ts-ignore
+       scrollableRef.current = previousScrollableRef.current;
+     }
+   }, []);
+diff --git a/src/hooks/useScrollHandler.ts b/src/hooks/useScrollHandler.ts
+--- a/src/hooks/useScrollHandler.ts
++++ b/src/hooks/useScrollHandler.ts
+@@ -27,6 +27,7 @@
+     handleOnEndDrag = noop,
+     handleOnMomentumEnd = noop,
+     handleOnMomentumBegin = noop,
++    // @ts-expect-error: Type compatibility issue with AnimatedRef vs RefObject
+   } = useScrollEventsHandlers(scrollableRef, scrollableContentOffsetY);
+ 
+   // callbacks
+diff --git a/src/hooks/useStableCallback.ts b/src/hooks/useStableCallback.ts
+--- a/src/hooks/useStableCallback.ts
++++ b/src/hooks/useStableCallback.ts
+@@ -8,6 +8,7 @@
+ export function useStableCallback<T extends unknown[], R>(
+   callback: Callback<T, R>
+ ) {
++  // @ts-expect-error: Type compatibility issue with useRef undefined initial value
+   const callbackRef = useRef<Callback<T, R>>();
+ 
+   useLayoutEffect(() => {
+@@ -16,6 +17,7 @@
+ 
+   useEffect(() => {
+     return () => {
++      // @ts-expect-error: Type compatibility issue with undefined assignment
+       callbackRef.current = undefined;
+     };
+   }, []);
+diff --git a/src/utilities/isFabricInstalled.ts b/src/utilities/isFabricInstalled.ts
+--- a/src/utilities/isFabricInstalled.ts
++++ b/src/utilities/isFabricInstalled.ts
+@@ -4,6 +4,6 @@
+  * @returns {boolean} `true` if Fabric is installed, otherwise `false`.
+  */
+ export function isFabricInstalled() {
+-  // @ts-expect-error
++  // @ts-ignore
+   return global?.nativeFabricUIManager != null;
+ }
+diff --git a/src/types.d.ts b/src/types.d.ts
+--- a/src/types.d.ts
++++ b/src/types.d.ts
+@@ -101,6 +101,10 @@
+    */
+   present: (data?: T) => void;
+   /**
++   * Immediately unmount the bottom sheet modal without a close animation.
++   */
++  destroy: () => void;
++  /**
+    * Close and unmount the bottom sheet modal.
+    * @param animationConfigs snap animation configs.
+    *
+diff --git a/lib/typescript/types.d.ts b/lib/typescript/types.d.ts
+--- a/lib/typescript/types.d.ts
++++ b/lib/typescript/types.d.ts
+@@ -101,6 +101,10 @@
+    */
+   present: (data?: T) => void;
+   /**
++   * Immediately unmount the bottom sheet modal without a close animation.
++   */
++  destroy: () => void;
++  /**
+    * Close and unmount the bottom sheet modal.
+    * @param animationConfigs snap animation configs.
+    *
+diff --git a/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts b/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts
+--- a/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts
++++ b/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts
+@@ -1,9 +1,9 @@
+ import React from 'react';
+ import type { BottomSheetModalMethods } from '../../types';
+ import type { BottomSheetModalProps } from './types';
+-type BottomSheetModal<T = never> = BottomSheetModalMethods<T>;
+-declare function BottomSheetModalComponent<T = never>(props: BottomSheetModalProps<T>, ref: React.ForwardedRef<BottomSheetModal<T>>): React.JSX.Element | null;
+-declare const BottomSheetModal: <T = never>(props: BottomSheetModalProps<T> & {
++type BottomSheetModal<T = any> = BottomSheetModalMethods<T>;
++declare function BottomSheetModalComponent<T = any>(props: BottomSheetModalProps<T>, ref: React.ForwardedRef<BottomSheetModal<T>>): React.JSX.Element | null;
++declare const BottomSheetModal: <T = any>(props: BottomSheetModalProps<T> & {
+     ref?: React.ForwardedRef<BottomSheetModal<T>>;
+ }) => ReturnType<typeof BottomSheetModalComponent>;
+ export default BottomSheetModal;
+diff --git a/lib/module/components/bottomSheetModal/BottomSheetModal.js b/lib/module/components/bottomSheetModal/BottomSheetModal.js
+--- a/lib/module/components/bottomSheetModal/BottomSheetModal.js
++++ b/lib/module/components/bottomSheetModal/BottomSheetModal.js
+@@ -373,6 +373,7 @@
+     close: handleClose,
+     forceClose: handleForceClose,
+     // modal methods
++    destroy: unmount,
+     dismiss: handleDismiss,
+     present: handlePresent,
+     // internal
+diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
+--- a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
++++ b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
+@@ -380,6 +380,7 @@
+     close: handleClose,
+     forceClose: handleForceClose,
+     // modal methods
++    destroy: unmount,
+     dismiss: handleDismiss,
+     present: handlePresent,
+     // internal
+diff --git a/lib/module/components/bottomSheet/BottomSheet.js b/lib/module/components/bottomSheet/BottomSheet.js
+--- a/lib/module/components/bottomSheet/BottomSheet.js
++++ b/lib/module/components/bottomSheet/BottomSheet.js
+@@ -1058,6 +1058,7 @@
+     }
+     animatedContainerHeightDidChange.value = result !== previous;
+     const {
++      detents,
+       closedDetentPosition
+     } = animatedDetentsState.get();
+     if (closedDetentPosition === undefined) {
+@@ -1079,8 +1080,23 @@
+     } = animatedAnimationState.get();
+     if (animationStatus === ANIMATION_STATUS.RUNNING && animationSource === ANIMATION_SOURCE.GESTURE && nextIndex === -1) {
+       animateToPosition(closedDetentPosition, ANIMATION_SOURCE.GESTURE);
++      return;
++    }
++    /**
++     * An idle sheet holds an absolute position, so a container height change
++     * (rotation, fold, split view) leaves it where the previous height put it: a
++     * closed sheet ends up inside the container and peeks above the bottom edge,
++     * an open one floats above its detent. Re-evaluate it for the new container
++     * instead of waiting for the next gesture.
++     */
++    if (animationStatus !== ANIMATION_STATUS.RUNNING && !isInTemporaryPosition.value && animatedKeyboardState.get().status !== KEYBOARD_STATUS.SHOWN) {
++      const currentIndex = animatedCurrentIndex.value;
++      const proposedPosition = currentIndex === -1 ? closedDetentPosition : detents === null || detents === void 0 ? void 0 : detents[currentIndex];
++      if (proposedPosition !== undefined) {
++        setToPosition(proposedPosition);
++      }
+     }
+-  }, [animatedContainerHeightDidChange, animatedAnimationState, animatedDetentsState]);
++  }, [animatedContainerHeightDidChange, animatedAnimationState, animatedCurrentIndex, animatedDetentsState, animatedKeyboardState, isInTemporaryPosition, setToPosition]);
+ 
+   /**
+    * Reaction to the `snapPoints` change, to insure that the sheet position reflect
+diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/components/bottomSheet/BottomSheet.js
+--- a/lib/commonjs/components/bottomSheet/BottomSheet.js
++++ b/lib/commonjs/components/bottomSheet/BottomSheet.js
+@@ -1065,6 +1065,7 @@
+     }
+     animatedContainerHeightDidChange.value = result !== previous;
+     const {
++      detents,
+       closedDetentPosition
+     } = animatedDetentsState.get();
+     if (closedDetentPosition === undefined) {
+@@ -1086,8 +1087,23 @@
+     } = animatedAnimationState.get();
+     if (animationStatus === _constants.ANIMATION_STATUS.RUNNING && animationSource === _constants.ANIMATION_SOURCE.GESTURE && nextIndex === -1) {
+       animateToPosition(closedDetentPosition, _constants.ANIMATION_SOURCE.GESTURE);
++      return;
++    }
++    /**
++     * An idle sheet holds an absolute position, so a container height change
++     * (rotation, fold, split view) leaves it where the previous height put it: a
++     * closed sheet ends up inside the container and peeks above the bottom edge,
++     * an open one floats above its detent. Re-evaluate it for the new container
++     * instead of waiting for the next gesture.
++     */
++    if (animationStatus !== _constants.ANIMATION_STATUS.RUNNING && !isInTemporaryPosition.value && animatedKeyboardState.get().status !== _constants.KEYBOARD_STATUS.SHOWN) {
++      const currentIndex = animatedCurrentIndex.value;
++      const proposedPosition = currentIndex === -1 ? closedDetentPosition : detents === null || detents === void 0 ? void 0 : detents[currentIndex];
++      if (proposedPosition !== undefined) {
++        setToPosition(proposedPosition);
++      }
+     }
+-  }, [animatedContainerHeightDidChange, animatedAnimationState, animatedDetentsState]);
++  }, [animatedContainerHeightDidChange, animatedAnimationState, animatedCurrentIndex, animatedDetentsState, animatedKeyboardState, isInTemporaryPosition, setToPosition]);
+ 
+   /**
+    * Reaction to the `snapPoints` change, to insure that the sheet position reflect
+diff --git a/lib/module/hooks/useAnimatedLayout.js b/lib/module/hooks/useAnimatedLayout.js
+--- a/lib/module/hooks/useAnimatedLayout.js
++++ b/lib/module/hooks/useAnimatedLayout.js
+@@ -83,12 +83,12 @@
+   }, [state, verticalInset, modal]);
+   useEffect(() => {
+     Dimensions.addEventListener('change', ({
+-      window
++      window: nextWindow
+     }) => {
+       state.modify(_state => {
+         'worklet';
+ 
+-        _state.window = window;
++        _state.window = nextWindow;
+         return _state;
+       });
+     });
+diff --git a/lib/commonjs/hooks/useAnimatedLayout.js b/lib/commonjs/hooks/useAnimatedLayout.js
+--- a/lib/commonjs/hooks/useAnimatedLayout.js
++++ b/lib/commonjs/hooks/useAnimatedLayout.js
+@@ -87,12 +87,12 @@
+   }, [state, verticalInset, modal]);
+   (0, _react.useEffect)(() => {
+     _reactNative.Dimensions.addEventListener('change', ({
+-      window
++      window: nextWindow
+     }) => {
+       state.modify(_state => {
+         'worklet';
+ 
+-        _state.window = window;
++        _state.window = nextWindow;
+         return _state;
+       });
+     });

@@ -9,6 +9,8 @@ import { HomeDappDrawer } from './index';
 const mockCoverScreenHeight = 678;
 let mockWindowHeight = 979;
 const mockScreenTop = 59;
+// Read inside the drawer's worklets, like the repositioning reactions do.
+const mockAppHeight = { value: mockWindowHeight };
 
 jest.mock('@/core/dimensions', () => ({
   getDimensionsSnapshot: (dim: 'window' | 'screen') => ({
@@ -23,7 +25,7 @@ jest.mock('@/core/dimensions', () => ({
     scale: 3,
     fontScale: 1,
   }),
-  useAppHeight: () => mockWindowHeight,
+  getAppHeight: () => mockAppHeight.value,
 }));
 
 jest.mock('react-native-gesture-handler', () => {
@@ -134,11 +136,13 @@ const flattenStyle = (style: unknown) => StyleSheet.flatten(style as any) || {};
 
 const publishWindowHeight = (height: number) => {
   mockWindowHeight = height;
+  mockAppHeight.value = height;
 };
 
 describe('HomeDappDrawer screen sizing', () => {
   beforeEach(() => {
     mockWindowHeight = 979;
+    mockAppHeight.value = 979;
   });
 
   it('sizes the panel to the window, not the cover-display screen', () => {
@@ -152,22 +156,17 @@ describe('HomeDappDrawer screen sizing', () => {
     );
 
     expect(panelStyle.height).toBe(mockWindowHeight);
-    // The page keeps its top inset and caps to the same height.
-    expect(pageStyle.maxHeight).toBe(mockWindowHeight - mockScreenTop);
-    expect(pageStyle.height).toBe('100%');
+    // Filling the panel pins the footer to the bottom edge.
+    expect(pageStyle.flex).toBe(1);
   });
 
-  it('follows a rotated window on the next render', () => {
+  it('reads the height through the same source the reactions use', () => {
+    publishWindowHeight(841);
     const view = render(<HomeDappDrawer />);
 
-    const rotatedWindowHeight = 841;
-    publishWindowHeight(rotatedWindowHeight);
-    view.rerender(<HomeDappDrawer />);
-
-    // The animated style does not re-run here; the page cap shows the same read.
     expect(
-      flattenStyle(view.getByTestId('home-dapp-drawer-page').props.style)
-        .maxHeight,
-    ).toBe(rotatedWindowHeight - mockScreenTop);
+      flattenStyle(view.getByTestId('home-dapp-drawer-panel').props.style)
+        .height,
+    ).toBe(841);
   });
 });

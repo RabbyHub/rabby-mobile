@@ -117,6 +117,7 @@ import {
   shouldHoldFirstFloorAtEnd,
 } from '../hooks/useHomeDrawerAnimate';
 import { getAppHeight } from '@/core/dimensions';
+import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
@@ -408,7 +409,8 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         if (prevTranslateYValue !== translateYValue) {
           scrollToEnd(true, false);
         }
-      } else if (percentValue === 0) {
+      } else if (percentValue > -1) {
+        // Tolerance, not `=== 0`: a float residue would keep it "expanded".
         isExpanded.value = false;
       }
 
@@ -421,15 +423,25 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     },
   );
 
-  // `translateY` is absolute pixels: re-park the drawer on every height change.
+  // `translateY` is absolute pixels: re-park the drawer on the new height.
+  // Read the shared values directly here - going through `getAppHeight()` did
+  // not re-run this on a rotation.
   useAnimatedReaction(
-    () => getAppHeight(),
-    (height, previousHeight) => {
-      if (!height || height === previousHeight) {
+    () => ({
+      windowHeight: svsLayout.winLayout.value.height,
+      insets: svsLayout.insets.value,
+    }),
+    (next, previous) => {
+      const changed =
+        !previous ||
+        previous.windowHeight !== next.windowHeight ||
+        previous.insets.top !== next.insets.top ||
+        previous.insets.bottom !== next.insets.bottom;
+      if (!next.windowHeight || !changed) {
         return;
       }
       const alignedTranslateY = getDrawerTranslateYForHeight({
-        height,
+        height: getAppHeight(),
         isExpanded: isExpanded.value,
       });
       if (translateY.value !== alignedTranslateY) {
