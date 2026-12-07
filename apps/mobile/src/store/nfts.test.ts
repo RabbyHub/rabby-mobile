@@ -648,4 +648,87 @@ describe('NFT list refresh semantics', () => {
     });
     expect(nftListStore.getState().nftsMap[expiredAddr]).toEqual([expiredNft]);
   });
+
+  it('skips DB hydration in getNFTListWithCache when force is false and store already has snapshot', async () => {
+    mockedSyncNFTs.mockResolvedValueOnce({ status: 'unchanged' });
+
+    await nftListStore.getState().getNFTListWithCache(ADDRESS, false);
+
+    expect(mockedNftEntity.batchMultAddressNFTs).not.toHaveBeenCalled();
+  });
+
+  it('hydrates from DB in getNFTListWithCache when force is false and store lacks snapshot', async () => {
+    nftListStore.setState({
+      nftsMap: {},
+      sourceSnapshotReadyByAddress: {},
+    });
+    mockedNftEntity.batchMultAddressNFTs.mockResolvedValueOnce([
+      cachedNft,
+    ] as never);
+    mockedSyncNFTs.mockResolvedValueOnce({ status: 'unchanged' });
+
+    await nftListStore.getState().getNFTListWithCache(ADDRESS, false);
+
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledTimes(1);
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledWith([
+      ADDRESS,
+    ]);
+    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([cachedNft]);
+  });
+
+  it('skips DB hydration in getNFTListWithCache when force is true even if store lacks snapshot', async () => {
+    nftListStore.setState({
+      nftsMap: {},
+      sourceSnapshotReadyByAddress: {},
+    });
+    const remoteNft = { ...cachedNft, id: 'remote-force' };
+    mockedSyncNFTs.mockImplementationOnce(
+      async (_address, _force, _only, options) => {
+        options?.beforeRemote?.();
+        return {
+          status: 'snapshot',
+          nfts: [remoteNft],
+          remoteNfts: [remoteNft],
+        };
+      },
+    );
+
+    await nftListStore.getState().getNFTListWithCache(ADDRESS, true);
+
+    expect(mockedNftEntity.batchMultAddressNFTs).not.toHaveBeenCalled();
+    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([remoteNft]);
+  });
+
+  it('hydrates only missing addresses from DB during non-force batchGetNFTList', async () => {
+    const cachedAddr = '0xcached';
+    const missingAddr = '0xmissing';
+    nftListStore.setState({
+      nftsMap: {
+        [cachedAddr]: [cachedNft],
+      },
+      sourceSnapshotReadyByAddress: {},
+    });
+    mockedNftEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [cachedAddr]: false,
+      [missingAddr]: false,
+    });
+    mockedNftEntity.batchMultAddressNFTs.mockResolvedValueOnce([
+      { ...cachedNft, id: 'missing-db', owner_addr: missingAddr },
+    ] as never);
+
+    await nftListStore.getState().batchGetNFTList(false, {
+      realTimeAddresses: [cachedAddr, missingAddr],
+    });
+
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledTimes(1);
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledWith(
+      [missingAddr],
+      undefined,
+      undefined,
+    );
+    expect(nftListStore.getState().nftsMap[cachedAddr]).toEqual([cachedNft]);
+    expect(nftListStore.getState().nftsMap[missingAddr]).toEqual([
+      { ...cachedNft, id: 'missing-db', owner_addr: missingAddr },
+    ]);
+  });
 });

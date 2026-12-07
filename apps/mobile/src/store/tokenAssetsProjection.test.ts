@@ -71,6 +71,7 @@ import {
   buildTokenEntityId,
   getMultiAssetsCacheKey,
   getSingleAssetsCacheKey,
+  patchSingleTokenInStore,
   prepareMultiAddressTokenAssetsProjection,
   prepareSingleAddressTokenAssetsProjection,
   tokenEntityResourceStore,
@@ -2991,5 +2992,51 @@ describe('single-address token assets projection', () => {
       [],
     );
     expect(mockedSyncRemoteTokens).toHaveBeenCalledWith(NORMALIZED_ADDRESS, []);
+  });
+
+  it('ignores patchSingleTokenInStore when address snapshot is not hydrated', () => {
+    tokenListStore.setState({
+      tokenListMap: {},
+    });
+
+    patchSingleTokenInStore(
+      '0xAbCdEf',
+      createToken('new-token', { amount: 2 }),
+    );
+
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        tokenListStore.getState().tokenListMap,
+        '0xabcdef',
+      ),
+    ).toBe(false);
+  });
+
+  it('patches an existing snapshot via patchSingleTokenInStore with mixed-case address', () => {
+    const existing = createToken('existing', { amount: 1, usd_value: 10 });
+    const zeroed = createToken('zeroed', { amount: 5, usd_value: 50 });
+    const added = createToken('added', { amount: 3, usd_value: 30 });
+    tokenListStore.setState({
+      tokenListMap: {
+        [NORMALIZED_ADDRESS]: [existing, zeroed],
+      },
+    });
+
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), {
+      ...existing,
+      amount: 4,
+      usd_value: 40,
+    });
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), {
+      ...zeroed,
+      amount: 0,
+      usd_value: 0,
+    });
+    patchSingleTokenInStore(ADDRESS.toUpperCase(), added);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      { ...existing, amount: 4, usd_value: 40 },
+      added,
+    ]);
   });
 });

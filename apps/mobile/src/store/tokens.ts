@@ -4403,11 +4403,22 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
   },
 }));
 
-const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
+export const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
   const normalizedAddress = normalizeAddress(address);
-  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
+  if (!normalizedAddress) {
+    return;
+  }
 
   const currentState = tokenListStore.getState();
+  const hasAddressSnapshot = Object.prototype.hasOwnProperty.call(
+    currentState.tokenListMap,
+    normalizedAddress,
+  );
+  if (!hasAddressSnapshot) {
+    return;
+  }
+
+  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
   const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
   const matchedIndex = currentTokens.findIndex(
     item =>

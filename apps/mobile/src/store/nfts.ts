@@ -30,6 +30,7 @@ import {
 import {
   completeAddressListSnapshots,
   createAddressListSnapshotHydrator,
+  getAddressesWithoutListSnapshot,
   mergeAddressListSnapshots,
 } from './_addressListSnapshot';
 import type { RestoredAssetProjection } from '@/databases/assetProjection';
@@ -1466,7 +1467,13 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
     let request: Promise<void> | undefined;
     request = (async () => {
       try {
-        if (!options?.skipCache) {
+        const hasMemorySnapshot = Object.prototype.hasOwnProperty.call(
+          get().nftsMap,
+          normalizedAddress,
+        );
+        const shouldHydrateLocalCache =
+          !options?.skipCache && !force && !hasMemorySnapshot;
+        if (shouldHydrateLocalCache) {
           await get().hydrateSingleNftCache(normalizedAddress);
           trace.mark('cache-store-published', {
             itemCount: get().nftsMap[normalizedAddress]?.length || 0,
@@ -1545,11 +1552,14 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
 
     try {
       const currentNftsMap = get().nftsMap;
-      const hasMemorySnapshot = addresses.every(address =>
-        Object.prototype.hasOwnProperty.call(currentNftsMap, address),
+      const missingAddresses = getAddressesWithoutListSnapshot(
+        addresses,
+        currentNftsMap,
       );
-      if (!force && !hasMemorySnapshot) {
-        await get().batchLoadCacheNFT(addresses, {
+      const hasMemorySnapshot = missingAddresses.length === 0;
+      const shouldHydrateMissingLocalCache = !force && !hasMemorySnapshot;
+      if (shouldHydrateMissingLocalCache) {
+        await get().batchLoadCacheNFT(missingAddresses, {
           shouldApply: isCurrentRequest,
           shouldApplyAddress: address => {
             const ticket = addressTickets.get(address);
@@ -1576,7 +1586,8 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
 
       let remoteAddresses = addresses;
       let addressExpiredOverride: boolean | undefined;
-      if (!force && addresses.length) {
+      const shouldFilterExpiredAddresses = !force && addresses.length > 0;
+      if (shouldFilterExpiredAddresses) {
         const expirationByAddress =
           await NFTItemEntity.getExpirationByAddresses(addresses);
         if (!isCurrentRequest()) {
@@ -1586,7 +1597,8 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
         const freshAddresses: string[] = [];
         remoteAddresses = [];
         addresses.forEach(address => {
-          if (expirationByAddress[address] === false) {
+          const isAddressFresh = expirationByAddress[address] === false;
+          if (isAddressFresh) {
             freshAddresses.push(address);
           } else {
             remoteAddresses.push(address);
@@ -1595,7 +1607,8 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
         addressExpiredOverride = true;
 
         if (freshAddresses.length) {
-          if (!options?.updateReturn) {
+          const shouldKeepFreshSnapshotUnchanged = !options?.updateReturn;
+          if (shouldKeepFreshSnapshotUnchanged) {
             freshAddresses.forEach(address => {
               const ticket = addressTickets.get(address);
               if (ticket) {
