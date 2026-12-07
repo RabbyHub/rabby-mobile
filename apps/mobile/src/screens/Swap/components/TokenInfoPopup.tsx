@@ -147,6 +147,7 @@ export const TokenInfoPopup = () => {
             style={styles.blurView}
             activeOpacity={1}>
             <BlurView
+              pointerEvents="none"
               blurType={isLight ? 'dark' : 'light'}
               blurAmount={10}
               reducedTransparencyFallbackColor={colord(
