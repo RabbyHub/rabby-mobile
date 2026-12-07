@@ -638,6 +638,80 @@ describe('protocol list request freshness', () => {
     ).toEqual([arbAave, updatedHl]);
   });
 
+  it('patches an existing projected protocol in place without writing a partial protocolMap snapshot when unhydrated', async () => {
+    const aave = { ...createProtocol('aave', 10), chain: 'eth' };
+    const uniswap = { ...createProtocol('uniswap', 20), chain: 'eth' };
+    const updatedAave = {
+      ...aave,
+      netWorth: 99,
+      _portfolios: [{ id: 'p1', name: 'Lending', netWorth: 99 }] as any,
+    };
+    useProtocolListStore.setState({
+      protocolMap: {},
+    });
+    protocolEntityResourceStore.upsertProtocols([aave, uniswap], 'hydrate');
+
+    mockedSyncSpecificProtocol.mockResolvedValueOnce(updatedAave);
+    await useProtocolListStore
+      .getState()
+      .updateSpecificProtocol(ADDRESS, 'aave', 'eth');
+
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        useProtocolListStore.getState().protocolMap,
+        NORMALIZED_ADDRESS,
+      ),
+    ).toBe(false);
+    expect(
+      protocolEntityResourceStore.getValue(buildProtocolEntityId(aave)),
+    ).toEqual(updatedAave);
+    expect(
+      protocolEntityResourceStore.getValue(buildProtocolEntityId(uniswap)),
+    ).toEqual(uniswap);
+
+    mockedSyncSpecificProtocol.mockResolvedValueOnce(undefined);
+    await useProtocolListStore
+      .getState()
+      .updateSpecificProtocol(ADDRESS, 'aave', 'eth');
+
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        useProtocolListStore.getState().protocolMap,
+        NORMALIZED_ADDRESS,
+      ),
+    ).toBe(false);
+    expect(
+      protocolEntityResourceStore.getValue(buildProtocolEntityId(uniswap)),
+    ).toEqual(uniswap);
+  });
+
+  it('does not insert a protocol into protocolMap or resource store when unhydrated and not in projection', async () => {
+    const aave = { ...createProtocol('aave', 10), chain: 'eth' };
+    const updatedAave = {
+      ...aave,
+      netWorth: 50,
+      _portfolios: [{ id: 'p1', name: 'Lending', netWorth: 50 }] as any,
+    };
+    useProtocolListStore.setState({
+      protocolMap: {},
+    });
+
+    mockedSyncSpecificProtocol.mockResolvedValueOnce(updatedAave);
+    await useProtocolListStore
+      .getState()
+      .updateSpecificProtocol(ADDRESS, 'aave', 'eth');
+
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        useProtocolListStore.getState().protocolMap,
+        NORMALIZED_ADDRESS,
+      ),
+    ).toBe(false);
+    expect(
+      protocolEntityResourceStore.getValue(buildProtocolEntityId(aave)),
+    ).toBeUndefined();
+  });
+
   it('skips duplicate syncFromProtocolMap scans for the same protocolMap reference', () => {
     const spy = jest.spyOn(protocolEntityResourceStore, 'upsertProtocols');
     const map = { [NORMALIZED_ADDRESS]: [createProtocol('aave', 10)] };
