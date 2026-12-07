@@ -28,9 +28,11 @@ export default function ChainItem({
   disabledTips = 'Coming soon',
   needAllAddresses,
   tokens = [],
+  hideBalance,
 }: RNViewProps & {
   data: Chain;
   needAllAddresses?: boolean;
+  hideBalance?: boolean;
   value?: CHAINS_ENUM;
   onPress?(value: CHAINS_ENUM): void;
   disabled?: boolean;
@@ -123,7 +125,7 @@ export default function ChainItem({
               ellipsizeMode="tail">
               {data?.name}
             </Text>
-            {!!chainBalanceItem?.usd_value && (
+            {!hideBalance && !!chainBalanceItem?.usd_value && (
               <View style={styles.chainSummary}>
                 <View style={styles.selectChainItemBalance}>
                   <RcWalletCC style={styles.walletIcon} />

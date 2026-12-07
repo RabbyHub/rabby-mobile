@@ -153,8 +153,10 @@ export default function MixedFlatChainList({
   unsupportedChainMode = 'disabled',
   disabledTips = 'Not supported',
   account: currentAccount,
+  hideBalance,
 }: RNViewProps & {
   value?: CHAINS_ENUM;
+  hideBalance?: boolean;
   onChange?(value: CHAINS_ENUM): void;
   matteredList?: Chain[];
   unmatteredList?: Chain[];
@@ -293,6 +295,7 @@ export default function MixedFlatChainList({
               disabled={unsupported}
               disabledTips={disabledTips}
               tokens={getChainTokens(item.serverId)}
+              hideBalance={hideBalance}
             />
           </View>
         );

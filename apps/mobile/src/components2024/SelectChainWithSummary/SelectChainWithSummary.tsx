@@ -14,7 +14,11 @@ import {
   useLoadMatteredChainBalances,
   useMatteredChainBalancesAll,
 } from '@/hooks/accountChainBalance';
-import { findChainByEnum, varyAndSortChainItems } from '@/utils/chain';
+import {
+  findChainByEnum,
+  sortChainsByOrder,
+  varyAndSortChainItems,
+} from '@/utils/chain';
 import NetSwitchTabs, {
   useSwitchNetTab,
 } from '@/components2024/PillsSwitch/NetSwitchTabs';
@@ -38,11 +42,13 @@ const useChainSelectorList = ({
   netTabKey,
   needAllAddresses,
   account,
+  hideBalance,
 }: {
   supportChains?: Chain['enum'][];
   netTabKey?: NetSwitchTabsKey;
   needAllAddresses?: boolean;
   account?: Account;
+  hideBalance?: boolean;
 }) => {
   const [search, setSearch] = useState('');
 
@@ -72,10 +78,14 @@ const useChainSelectorList = ({
   const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
 
   useEffect(() => {
+    if (hideBalance) {
+      return;
+    }
     needAllAddresses
       ? fetchAllAddressesChainBalance()
       : fetchMatteredChainBalance();
   }, [
+    hideBalance,
     needAllAddresses,
     fetchAllAddressesChainBalance,
     fetchMatteredChainBalance,
@@ -102,16 +112,26 @@ const useChainSelectorList = ({
       mainnetList,
       testnetList,
     });
+    // nothing to sort by without balances: one list in the caller's order
+    const order = hideBalance ? supportChains : undefined;
 
     return {
       // TODO: not supported now
       pinned,
       chainBalances,
       allSearched: result.allSearched,
-      matteredList: searchKw ? [] : result.matteredList,
-      unmatteredList: searchKw ? [] : result.unmatteredList,
+      matteredList: searchKw
+        ? []
+        : order
+        ? sortChainsByOrder(
+            [...result.matteredList, ...result.unmatteredList],
+            order,
+          )
+        : result.matteredList,
+      unmatteredList: searchKw || order ? [] : result.unmatteredList,
     };
   }, [
+    hideBalance,
     search,
     supportChains,
     netTabKey,
@@ -150,6 +170,8 @@ export type SelectSortedChainProps = {
   needAllAddresses?: boolean;
   onClose?: () => void;
   account?: Account;
+  /** no chain balances; the list then keeps the order of supportChains */
+  hideBalance?: boolean;
 };
 export default function SelectChainWithSummary({
   value,
@@ -164,6 +186,7 @@ export default function SelectChainWithSummary({
   titleText,
   needAllAddresses,
   account,
+  hideBalance,
 }: RNViewProps & SelectSortedChainProps) {
   const { t } = useTranslation();
   const [canSearch, setCanSearch] = useState(false);
@@ -186,6 +209,7 @@ export default function SelectChainWithSummary({
     needAllAddresses,
     netTabKey: !hideMainnetTab ? selectedTab : 'testnet',
     account,
+    hideBalance,
   });
   // Do not offer a Custom Network tab when the runtime has no custom networks.
   const showTestnetTab = isShowTestnet && testnetList.length > 0;
@@ -321,6 +345,7 @@ export default function SelectChainWithSummary({
             unsupportedChainMode={unsupportedChainMode}
             disabledTips={disabledTips}
             account={account}
+            hideBalance={hideBalance}
           />
         </View>
       )}

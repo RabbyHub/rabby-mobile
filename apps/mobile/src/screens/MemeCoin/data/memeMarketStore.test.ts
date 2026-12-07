@@ -5,9 +5,11 @@ import type {
 } from '@/core/chaintable/types';
 import { toMemeMarketItem } from './market';
 import {
+  loadMemeMarketChains,
   loadMoreMemeMarket,
   MEME_MARKET_PAGE_SIZE,
   refreshMemeMarket,
+  setMemeMarketChain,
   useMemeMarketStore,
 } from './memeMarketStore';
 
@@ -16,13 +18,14 @@ jest.mock('react-native-haptic-feedback', () => ({
 }));
 
 jest.mock('@/core/chaintable', () => ({
-  chaintable: { getMemeTokenList: jest.fn() },
+  chaintable: { getMemeTokenList: jest.fn(), getMemeChainList: jest.fn() },
 }));
 
 const fetchList = chaintable.getMemeTokenList as jest.Mock;
+const fetchChains = chaintable.getMemeChainList as jest.Mock;
 
-const raw = (id: string): RawMemeToken => ({
-  chain_id: 'hood',
+const raw = (id: string, chain = 'hood'): RawMemeToken => ({
+  chain_id: chain,
   id,
   symbol: id.toUpperCase(),
   name: id,
@@ -41,15 +44,18 @@ const result = (
   page,
   page_size: MEME_MARKET_PAGE_SIZE,
   has_more: hasMore,
-  tokens: ids.map(raw),
+  tokens: ids.map(id => raw(id)),
 });
 
 const ids = () => useMemeMarketStore.getState().items.map(m => m.id);
+
+const chain = (id: string) => ({ id, name: id, logo_url: '' });
 
 const initialState = useMemeMarketStore.getState();
 
 beforeEach(() => {
   fetchList.mockReset();
+  fetchChains.mockReset();
   useMemeMarketStore.setState(initialState, true);
 });
 
@@ -68,6 +74,7 @@ describe('refreshMemeMarket', () => {
     expect(fetchList).toHaveBeenCalledWith({
       page: 1,
       pageSize: MEME_MARKET_PAGE_SIZE,
+      chainId: null,
     });
     expect(ids()).toEqual(['a', 'b']);
     expect(useMemeMarketStore.getState()).toMatchObject({
@@ -110,6 +117,7 @@ describe('loadMoreMemeMarket', () => {
     expect(fetchList).toHaveBeenLastCalledWith({
       page: 2,
       pageSize: MEME_MARKET_PAGE_SIZE,
+      chainId: null,
     });
     expect(ids()).toEqual(['a', 'b', 'c']);
     expect(useMemeMarketStore.getState()).toMatchObject({
@@ -145,5 +153,104 @@ describe('loadMoreMemeMarket', () => {
       loadingMore: false,
       error: false,
     });
+  });
+
+  it('asks for the next page of the selected chain', async () => {
+    useMemeMarketStore.setState({
+      chainId: 'bsc',
+      page: 1,
+      hasMore: true,
+      loading: false,
+    });
+    fetchList.mockResolvedValueOnce(result(2, ['c'], false));
+
+    await loadMoreMemeMarket();
+
+    expect(fetchList).toHaveBeenLastCalledWith({
+      page: 2,
+      pageSize: MEME_MARKET_PAGE_SIZE,
+      chainId: 'bsc',
+    });
+  });
+});
+
+describe('setMemeMarketChain', () => {
+  it('clears the list and loads page 1 of the chain', async () => {
+    useMemeMarketStore.setState({
+      items: [toMemeMarketItem(raw('old'))],
+      page: 2,
+      loading: false,
+    });
+    fetchList.mockResolvedValueOnce(result(1, ['bnb'], true));
+
+    setMemeMarketChain('bsc');
+
+    expect(ids()).toEqual([]);
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: 'bsc',
+      loading: true,
+    });
+    await refreshMemeMarket();
+    expect(fetchList).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: MEME_MARKET_PAGE_SIZE,
+      chainId: 'bsc',
+    });
+    expect(ids()).toEqual(['bnb']);
+  });
+
+  it('does not refetch when the chain is unchanged', () => {
+    setMemeMarketChain(null);
+
+    expect(fetchList).not.toHaveBeenCalled();
+  });
+
+  it('drops a page that arrives after the chain was switched', async () => {
+    let resolveAll: (value: MemeTokenListResult) => void = () => {};
+    fetchList
+      .mockReturnValueOnce(
+        new Promise<MemeTokenListResult>(resolve => {
+          resolveAll = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(result(1, ['bnb'], false));
+
+    const all = refreshMemeMarket();
+    setMemeMarketChain('bsc');
+    await refreshMemeMarket();
+    resolveAll(result(1, ['every'], true));
+    await all;
+
+    expect(fetchList).toHaveBeenCalledTimes(2);
+    expect(ids()).toEqual(['bnb']);
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: 'bsc',
+      hasMore: false,
+      loading: false,
+    });
+  });
+});
+
+describe('loadMemeMarketChains', () => {
+  it('loads the chain list once', async () => {
+    fetchChains.mockResolvedValueOnce([chain('hood'), chain('bsc')]);
+
+    await loadMemeMarketChains();
+    await loadMemeMarketChains();
+
+    expect(fetchChains).toHaveBeenCalledTimes(1);
+    expect(useMemeMarketStore.getState().chains).toEqual(['hood', 'bsc']);
+  });
+
+  it('stays empty on failure and tries again next time', async () => {
+    fetchChains
+      .mockRejectedValueOnce(new Error('Function not found.'))
+      .mockResolvedValueOnce([chain('bsc')]);
+
+    await loadMemeMarketChains();
+    expect(useMemeMarketStore.getState().chains).toEqual([]);
+
+    await loadMemeMarketChains();
+    expect(useMemeMarketStore.getState().chains).toEqual(['bsc']);
   });
 });
