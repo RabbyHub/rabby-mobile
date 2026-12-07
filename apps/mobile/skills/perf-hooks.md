@@ -285,6 +285,126 @@ Good APIs naturally steer callers toward:
 - less repeated computation
 - less repeated rendering
 
+## Page-Level Data-Cycle Render Audit
+
+A page can look fast in a static screenshot and still re-render its whole tree on
+every background data cycle (quote refresh, price tick, allowance check, history
+poll). Use the render audit to make that visible and to prove a fix.
+
+### Target
+
+For one background data cycle (for example one 20s swap quote refresh):
+
+- **page component renders: <= 2** (start and end of the cycle);
+- quote/price leaves may render as often as their data changes;
+- a page that does not display the data must render **0** times.
+
+Attribute tooling (render counts, mount counts) is how we find the wrong
+owner. Frame timing (`App Deadline Missed`, dropped frames) remains the
+user-facing acceptance signal.
+
+### Measure without gestures
+
+Never reproduce a data cycle by hand-dragging the UI. The default is the
+**idle audit**: open the page, let it sit, and count the commits it produces on
+its own.
+
+1. Wrap the page with `RenderActivityAuditBoundary` (or
+   `withScreenRenderActivityAudit` for a navigator screen). The audit is
+   dev/non-production only and is a no-op elsewhere.
+2. Run one idle window. `settleMs` skips the first load; `durationMs` is how
+   long the page stays untouched:
+
+```
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=idle&label=swap.page&settleMs=8000&durationMs=60000
+```
+
+The result is one log line:
+
+```
+[render-audit] idle result: {"label":"swap.page","settleMs":8000,"durationMs":60000,
+  "scopes":[{"label":"swap.page","updateCommits":6,"activeUpdateCommits":6,
+  "updateCommitsPerMinute":6.0,"activeUpdateCommitsPerMinute":6.0,...}]}
+```
+
+If a scenario needs precise manual boundaries instead, use an explicit window:
+
+```
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-start&label=swap.page
+# ... wait for 2-3 data cycles ...
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-end
+```
+
+`action=dump` prints the current counters, `action=reset` clears them. Logs use
+the `[render-audit]` prefix, so `adb logcat -s ReactNativeJS` or the Metro
+console both work.
+
+3. For active interaction checks, drive the change with an existing
+   non-production entry point instead of idle time. Examples:
+   - Swap: seed the amount, then let the 20s quote poll run;
+   - Bridge: toggle the amount between two fixed values to force consecutive
+     quote cycles;
+   - other screens: the scene's own `debug-*` action or a lifecycle-E2E
+     scenario parameter.
+
+The lifecycle-E2E status already returns `renderActivityAudit`; use it when the
+cycle belongs to a regression scenario.
+
+### Idle baseline
+
+Keep the device awake (`adb shell svc power stayon true`), use the same
+debug/newArch build and locale, and never count `settleMs` or the mount commit.
+Swap/Bridge are mounted in a pager, so their label must come from the scene
+activity (`sceneActive && tabSelected`), not from screen focus.
+
+| Page (visible, no input)        | Reference                                                      |
+| ------------------------------- | -------------------------------------------------------------- |
+| `swap.page`, 60s                | <= 2 page commits per 20s quote cycle (~6 per minute)          |
+| `bridge.page`, 60s              | <= 2 per quote cycle when a cycle is running; 0 when it is not |
+| Either page hidden on Home, 60s | `inactiveSubtreeCommitCount` must stay 0                       |
+
+First measured baseline (Pixel 10 Pro debug, develop `c1d1b5914c`, 2026-12-07):
+
+| Window                                           | Result                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| `bridge.page` idle 60s, no amount                | 0 page commits                                                |
+| `bridge.page` idle 60s, amount set (quote shows) | **60 page commits/min (2 x 30s quote cycles, ~30 per cycle)** |
+| `swap.page` while Bridge is visible              | 0 commits                                                     |
+| `home-screen` behind the SwapBridge screen       | 12 inactive commits/min                                       |
+
+The ~30 commits per 30s cycle case is the canonical symptom: quote batches,
+allowance results and gas refreshes still publish through page-level state, so
+every partial update reconciles the page. Split the quote-driven regions into
+leaves before touching the data path itself.
+
+### Migration recipe
+
+1. Move each high-frequency field out of page state into a scene-scoped store
+   (`createStore` from `zustand/vanilla`), including transient flags
+   (`loading`, `requestId`, countdown, auto-suggested values).
+2. Leave the page with layout/selection fields only. Every render-only consumer
+   (to-amount card, quote list, source/best label, action bar, countdown)
+   subscribes to the exact selector it displays.
+3. Convert quote/build side work into controllers that use
+   `store.subscribe(...)` plus refs, instead of re-running through page renders.
+4. Delete the temporary "one big snapshot" subscription from the page.
+5. Re-run the audit window and compare with the baseline; keep the change only
+   when the numbers move and the business flows still pass.
+
+Anti-patterns seen in real migrations:
+
+- one selector returning the whole store object, so every field update
+  re-renders the page;
+- returning `active ? data : EMPTY` from a selector (two renders, and long
+  lists lose their previous rows);
+- multiple independent `setState` calls spread across timer/promise callbacks,
+  producing one page render per quote batch;
+- passing quote state through every ancestor "because a leaf needs it".
+
+Reference implementation: the Swap/Bridge quote store and leaves in PR #2455
+(`perf(swap-bridge): keep the Swap/Bridge page out of the quote-refresh render
+path`).
+
 ## Recommended Decision Order
 
 When adding a hook or changing store exposure, reason in this order:

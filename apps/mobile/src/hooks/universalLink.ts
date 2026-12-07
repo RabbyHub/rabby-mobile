@@ -120,6 +120,7 @@ type OnParseUrlAndProcessAction = (payload: {
     | 'debug-open-hd-address'
     | 'debug-set-language'
     | 'debug-cloud-availability'
+    | 'debug-render-audit'
     | 'toggle-pager-offset-sampling'
     | 'toggle-home-chrome-bridge'
     | 'debug-import-test-accounts'
@@ -165,6 +166,16 @@ type OnParseUrlAndProcessAction = (payload: {
   debugChainStatsLoading?: boolean;
   debugChainStatsLoadingForMs?: number;
   debugChainStatsLoadingOff?: boolean;
+  /** Non-production only: render-activity audit window/controls. */
+  debugRenderAuditAction?:
+    | 'reset'
+    | 'dump'
+    | 'idle'
+    | 'window-start'
+    | 'window-end';
+  debugRenderAuditLabel?: string;
+  debugRenderAuditSettleMs?: number;
+  debugRenderAuditDurationMs?: number;
   /** Non-production only: `undefined` toggles the native pager-offset sampler. */
   pagerOffsetStrategy?: PagerOffsetStrategy;
   /** Non-production only: `undefined` toggles the home chrome sample bridge. */
@@ -562,6 +573,35 @@ function parseNonProductionMaintenanceLink(appLink: string) {
     return {
       type: 'debug-cloud-availability',
       debugCloudAvailability: parsed,
+    } satisfies Parameters<OnParseUrlAndProcessAction>[0];
+  }
+
+  // Non-production only: drive the page-level render audit without gestures.
+  // `?_cmd=debug-render-audit&action=reset|dump|window-start|window-end&label=swap.page`
+  if (rabbyGoCmd === 'debug-render-audit' || target === 'debug-render-audit') {
+    const rawAction = (
+      urlInfo.searchParams.get('action') || 'dump'
+    ).toLowerCase();
+    const action: NonNullable<
+      Parameters<OnParseUrlAndProcessAction>[0]['debugRenderAuditAction']
+    > =
+      rawAction === 'reset' ||
+      rawAction === 'idle' ||
+      rawAction === 'window-start' ||
+      rawAction === 'window-end'
+        ? rawAction
+        : 'dump';
+    const readMs = (key: string) => {
+      const raw = Number(urlInfo.searchParams.get(key));
+      return Number.isFinite(raw) && raw >= 0 ? raw : undefined;
+    };
+    return {
+      type: 'debug-render-audit',
+      debugRenderAuditAction: action,
+      debugRenderAuditLabel:
+        urlInfo.searchParams.get('label') || 'render-audit',
+      debugRenderAuditSettleMs: readMs('settleMs'),
+      debugRenderAuditDurationMs: readMs('durationMs'),
     } satisfies Parameters<OnParseUrlAndProcessAction>[0];
   }
 
@@ -1253,6 +1293,67 @@ const handleActions: OnParseUrlAndProcessAction = payload => {
             payload.debugCloudAvailability ?? null,
           ),
       );
+      break;
+    case 'debug-render-audit':
+      if (!isNonPublicProductionEnv) {
+        return;
+      }
+      void import('@/core/state/renderActivityAudit').then(audit => {
+        const action = payload.debugRenderAuditAction ?? 'dump';
+        if (action === 'reset') {
+          audit.resetRenderActivityAuditDiagnostics();
+          console.info('[render-audit] counters reset');
+          return;
+        }
+        if (action === 'window-start') {
+          audit.beginRenderActivityAuditWindow(
+            payload.debugRenderAuditLabel || 'render-audit',
+          );
+          console.info(
+            '[render-audit] window started:',
+            payload.debugRenderAuditLabel || 'render-audit',
+          );
+          return;
+        }
+        if (action === 'window-end') {
+          console.info(
+            '[render-audit] window result:',
+            JSON.stringify(audit.endRenderActivityAuditWindow()),
+          );
+          return;
+        }
+        if (action === 'idle') {
+          console.info(
+            '[render-audit] idle started:',
+            payload.debugRenderAuditLabel || 'render-audit',
+            'settleMs=',
+            payload.debugRenderAuditSettleMs,
+            'durationMs=',
+            payload.debugRenderAuditDurationMs,
+          );
+          void audit
+            .runRenderActivityAuditIdle({
+              label: payload.debugRenderAuditLabel || 'render-audit',
+              settleMs: payload.debugRenderAuditSettleMs,
+              durationMs: payload.debugRenderAuditDurationMs,
+            })
+            .then(result => {
+              console.info(
+                '[render-audit] idle result:',
+                JSON.stringify(result),
+              );
+            });
+          return;
+        }
+        console.info(
+          '[render-audit] snapshot:',
+          JSON.stringify(
+            audit.getRenderActivityAuditDiagnosticsSnapshot({
+              eventLimit: 0,
+            }),
+          ),
+        );
+      });
       break;
     case 'debug-set-language':
       if (!isNonPublicProductionEnv || !payload.debugLanguage) {

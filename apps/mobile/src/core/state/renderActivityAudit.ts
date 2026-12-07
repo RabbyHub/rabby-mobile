@@ -17,6 +17,14 @@ export type RenderActivityAuditScopeDiagnostics = {
   active: boolean;
   activationCount: number;
   deactivationCount: number;
+  /** Every Profiler commit of the audited subtree, including mount. */
+  commitCount: number;
+  /** Commits that are not the initial mount. */
+  updateCommitCount: number;
+  /** Update commits that happened while the scope was visible. */
+  activeUpdateCommitCount: number;
+  actualDuration: number;
+  activeActualDuration: number;
   inactiveParentUpdateCount: number;
   inactiveSubtreeCommitCount: number;
   inactiveActualDuration: number;
@@ -26,6 +34,45 @@ export type RenderActivityAuditScopeDiagnostics = {
 export type RenderActivityAuditDiagnosticsSnapshot = {
   enabled: boolean;
   scopes: RenderActivityAuditScopeDiagnostics[];
+  /** In-progress measurement window, if one was started and not closed. */
+  window: { label: string; startedAt: number } | null;
+};
+
+export type RenderActivityAuditScopeDelta = {
+  label: string;
+  updateCommits: number;
+  activeUpdateCommits: number;
+  actualDuration: number;
+};
+
+export type RenderActivityAuditWindowResult = {
+  label: string;
+  startedAt: number;
+  endedAt: number;
+  scopes: RenderActivityAuditScopeDelta[];
+};
+
+export type RenderActivityAuditIdleOptions = {
+  label: string;
+  /** Wait for the page to settle before the window opens. */
+  settleMs?: number;
+  /** How long the idle window stays open. */
+  durationMs?: number;
+};
+
+export type RenderActivityAuditIdleScopeDelta =
+  RenderActivityAuditScopeDelta & {
+    updateCommitsPerMinute: number;
+    activeUpdateCommitsPerMinute: number;
+  };
+
+export type RenderActivityAuditIdleResult = {
+  label: string;
+  settleMs: number;
+  durationMs: number;
+  startedAt: number;
+  endedAt: number;
+  scopes: RenderActivityAuditIdleScopeDelta[];
 };
 
 export type RenderActivityAuditScope = {
@@ -40,6 +87,7 @@ export type RenderActivityAuditScope = {
     activityTransition: boolean;
   }) => void;
   getDiagnostics: () => RenderActivityAuditScopeDiagnostics;
+  resetCounters: () => void;
 };
 
 type ScopeRegistration = {
@@ -73,6 +121,11 @@ export function createRenderActivityAuditScope({
   let currentActive = active;
   let activationCount = 0;
   let deactivationCount = 0;
+  let commitCount = 0;
+  let updateCommitCount = 0;
+  let activeUpdateCommitCount = 0;
+  let actualDuration = 0;
+  let activeActualDuration = 0;
   let inactiveParentUpdateCount = 0;
   let inactiveSubtreeCommitCount = 0;
   let inactiveActualDuration = 0;
@@ -101,6 +154,15 @@ export function createRenderActivityAuditScope({
       });
     },
     recordSubtreeCommit(event) {
+      commitCount += 1;
+      actualDuration += event.actualDuration;
+      if (event.phase !== 'mount') {
+        updateCommitCount += 1;
+        if (currentActive) {
+          activeUpdateCommitCount += 1;
+          activeActualDuration += event.actualDuration;
+        }
+      }
       if (
         currentActive ||
         event.activityTransition ||
@@ -126,11 +188,27 @@ export function createRenderActivityAuditScope({
         active: currentActive,
         activationCount,
         deactivationCount,
+        commitCount,
+        updateCommitCount,
+        activeUpdateCommitCount,
+        actualDuration,
+        activeActualDuration,
         inactiveParentUpdateCount,
         inactiveSubtreeCommitCount,
         inactiveActualDuration,
         recentEvents: [...recentEvents],
       };
+    },
+    resetCounters() {
+      commitCount = 0;
+      updateCommitCount = 0;
+      activeUpdateCommitCount = 0;
+      actualDuration = 0;
+      activeActualDuration = 0;
+      inactiveParentUpdateCount = 0;
+      inactiveSubtreeCommitCount = 0;
+      inactiveActualDuration = 0;
+      recentEvents.length = 0;
     },
   };
 }
@@ -150,6 +228,128 @@ export function registerRenderActivityAuditScope(
   };
 }
 
+type RenderActivityAuditWindowBaseline = {
+  updateCommitCount: number;
+  activeUpdateCommitCount: number;
+  actualDuration: number;
+};
+
+let currentWindow: {
+  label: string;
+  startedAt: number;
+  baselines: Map<RenderActivityAuditScope, RenderActivityAuditWindowBaseline>;
+} | null = null;
+
+export function beginRenderActivityAuditWindow(label: string) {
+  if (!registrations) {
+    return false;
+  }
+  const baselines = new Map<
+    RenderActivityAuditScope,
+    RenderActivityAuditWindowBaseline
+  >();
+  for (const { scope } of registrations.values()) {
+    const diagnostics = scope.getDiagnostics();
+    baselines.set(scope, {
+      updateCommitCount: diagnostics.updateCommitCount,
+      activeUpdateCommitCount: diagnostics.activeUpdateCommitCount,
+      actualDuration: diagnostics.actualDuration,
+    });
+  }
+  currentWindow = { label, startedAt: Date.now(), baselines };
+  return true;
+}
+
+export function endRenderActivityAuditWindow(): RenderActivityAuditWindowResult | null {
+  if (!registrations || !currentWindow) {
+    return null;
+  }
+  const { label, startedAt, baselines } = currentWindow;
+  currentWindow = null;
+  const scopes: RenderActivityAuditScopeDelta[] = [
+    ...registrations.values(),
+  ].map(({ scope }) => {
+    const diagnostics = scope.getDiagnostics();
+    const baseline = baselines.get(scope) ?? {
+      updateCommitCount: 0,
+      activeUpdateCommitCount: 0,
+      actualDuration: 0,
+    };
+    return {
+      label: diagnostics.label,
+      updateCommits: diagnostics.updateCommitCount - baseline.updateCommitCount,
+      activeUpdateCommits:
+        diagnostics.activeUpdateCommitCount - baseline.activeUpdateCommitCount,
+      actualDuration: diagnostics.actualDuration - baseline.actualDuration,
+    };
+  });
+  return { label, startedAt, endedAt: Date.now(), scopes };
+}
+
+export function resetRenderActivityAuditDiagnostics() {
+  if (!registrations) {
+    return false;
+  }
+  for (const { scope } of registrations.values()) {
+    scope.resetCounters();
+  }
+  currentWindow = null;
+  return true;
+}
+
+const IDLE_SETTLE_MAX_MS = 60_000;
+const IDLE_DURATION_MIN_MS = 1_000;
+const IDLE_DURATION_MAX_MS = 10 * 60_000;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(Math.round(value), min), max);
+}
+
+/** One-shot idle audit: settle, open a window, wait, then report deltas. */
+export function runRenderActivityAuditIdle(
+  options: RenderActivityAuditIdleOptions,
+): Promise<RenderActivityAuditIdleResult | null> {
+  const settleMs = clamp(options.settleMs ?? 5_000, 0, IDLE_SETTLE_MAX_MS);
+  const durationMs = clamp(
+    options.durationMs ?? 60_000,
+    IDLE_DURATION_MIN_MS,
+    IDLE_DURATION_MAX_MS,
+  );
+
+  return new Promise(resolve => {
+    setTimeout(() => {
+      if (!beginRenderActivityAuditWindow(options.label)) {
+        resolve(null);
+        return;
+      }
+      setTimeout(() => {
+        const result = endRenderActivityAuditWindow();
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        const actualDuration = Math.max(1, result.endedAt - result.startedAt);
+        resolve({
+          ...result,
+          settleMs,
+          durationMs: actualDuration,
+          scopes: result.scopes.map(scope => ({
+            ...scope,
+            updateCommitsPerMinute: Number(
+              ((scope.updateCommits / actualDuration) * 60_000).toFixed(2),
+            ),
+            activeUpdateCommitsPerMinute: Number(
+              ((scope.activeUpdateCommits / actualDuration) * 60_000).toFixed(
+                2,
+              ),
+            ),
+          })),
+        });
+      }, durationMs);
+    }, settleMs);
+  });
+}
+
 export function getRenderActivityAuditDiagnosticsSnapshot(
   options: {
     eventLimit?: number;
@@ -160,6 +360,7 @@ export function getRenderActivityAuditDiagnosticsSnapshot(
     return {
       enabled: false,
       scopes: [],
+      window: null,
     };
   }
 
@@ -184,6 +385,9 @@ export function getRenderActivityAuditDiagnosticsSnapshot(
 
   return {
     enabled: true,
+    window: currentWindow
+      ? { label: currentWindow.label, startedAt: currentWindow.startedAt }
+      : null,
     scopes,
   };
 }
