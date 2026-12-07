@@ -57,6 +57,11 @@ async function _generateSalt(byteCount = 32) {
   return btoa(saltStr);
 }
 
+function needsAndroidJavaEncoding(input: string): boolean {
+  // With the Unicode flag, valid surrogate pairs are single code points.
+  return input.includes('\0') || /[\uD800-\uDFFF]/u.test(input);
+}
+
 async function _keyFromPassword(
   password: string,
   salt: string,
@@ -73,7 +78,12 @@ async function _keyFromPassword(
     );
   }
 
-  if (Platform.OS === 'android') {
+  // Keep the original Android string conversion for existing ciphertexts.
+  if (
+    Platform.OS === 'android' &&
+    !needsAndroidJavaEncoding(password) &&
+    !needsAndroidJavaEncoding(salt)
+  ) {
     const started = Date.now();
     try {
       // Load on demand so a missing native module can fall back to AES.

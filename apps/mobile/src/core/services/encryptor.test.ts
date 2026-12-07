@@ -180,6 +180,62 @@ describe('RNEncryptor Android PBKDF2', () => {
     );
   });
 
+  it.each([
+    ['NUL in the password', `${password}\x00suffix`, salt],
+    ['unpaired high surrogate in the password', `${password}\uD800`, salt],
+    ['unpaired low surrogate in the password', `\uDC00${password}`, salt],
+    [
+      'consecutive unpaired surrogates in the password',
+      `${password}\uD800\uD800`,
+      salt,
+    ],
+    ['NUL in the salt', password, `${salt}\x00suffix`],
+    ['unpaired surrogate in the salt', password, `${salt}\uD800`],
+  ])('reads 600k ciphertext with Java for %s', async (_, input, inputSalt) => {
+    // Treat the existing Java module as the authority for the derived key.
+    jest.mocked(Aes.pbkdf2).mockResolvedValueOnce(fixtures[1].key);
+    const encrypted = JSON.stringify({
+      ...fixtures[1].encrypted,
+      salt: inputSalt,
+    });
+    const onDerivationDiagnostic = jest.fn();
+
+    await expect(
+      new RNEncryptor({ onDerivationDiagnostic }).decrypt(input, encrypted),
+    ).resolves.toEqual(vault);
+    expect(quickPbkdf2).not.toHaveBeenCalled();
+    expect(Aes.pbkdf2).toHaveBeenCalledTimes(1);
+    expect(Aes.pbkdf2).toHaveBeenCalledWith(
+      input,
+      inputSalt,
+      600000,
+      256,
+      'sha256',
+    );
+    expect(onDerivationDiagnostic).toHaveBeenCalledTimes(1);
+    expect(onDerivationDiagnostic).toHaveBeenCalledWith(
+      expect.objectContaining({ backend: 'aes', outcome: 'success' }),
+    );
+  });
+
+  it('writes 600k ciphertext with the legacy Java key for a NUL password', async () => {
+    jest
+      .mocked(Aes.randomKey)
+      .mockResolvedValueOnce(saltHex)
+      .mockResolvedValueOnce(iv);
+    jest.mocked(Aes.pbkdf2).mockResolvedValueOnce(fixtures[1].key);
+    const input = `${password}\x00suffix`;
+    const encryptor = new RNEncryptor({
+      keyDerivationOptions: DERIVATION_OPTIONS_OWASP2023,
+    });
+
+    const encrypted = await encryptor.encrypt(input, vault);
+
+    expect(JSON.parse(encrypted)).toEqual(fixtures[1].encrypted);
+    expect(Aes.pbkdf2).toHaveBeenCalledWith(input, salt, 600000, 256, 'sha256');
+    expect(quickPbkdf2).not.toHaveBeenCalled();
+  });
+
   it.each(['throws on native loading', 'reports a callback error'])(
     'falls back to Java at 600k when QuickCrypto %s',
     async failure => {

@@ -25,9 +25,13 @@
 未知版本、冲突或不受支持的迭代次数会停止。有效的 cached key 校验盐和 KDF 版本后
 直接解密，跳过 PBKDF2。
 
-Android 600,000 次优先调用异步 QuickCrypto PBKDF2。模块加载或派生失败时，使用同一
-UTF‑8 密码和盐、迭代次数及 SHA-256 回退至原生 AES 模块的 Java 派生。Android
-5,000 次和 iOS 继续使用原生 AES 模块。两条派生路径共用原有 AES 加解密和密钥格式。
+Android 600,000 次优先调用异步 QuickCrypto PBKDF2。React Native 向 Android Java 模块
+传字符串时会在 NUL 处截断，QuickCrypto 会保留完整字节。旧架构 QuickCrypto 的 Buffer
+转换还可能丢掉末尾连续未配对高代理项中的最后一个。密码或盐含 NUL 或未配对代理项时，
+读写都直接使用原生 AES 模块的 Java 派生，沿用原始字符串和 600,000 次参数。合法的
+代理项对（如 emoji）可以走 QuickCrypto。模块加载或派生失败时，也使用同一参数回退到
+Java。Android 5,000 次和 iOS 继续使用原生 AES 模块。两条派生路径共用原有 AES
+加解密和密钥格式。
 
 ## 验密后的提交
 
