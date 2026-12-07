@@ -108,7 +108,23 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
    props: BottomSheetModalProps<T>,
    ref: React.ForwardedRef<BottomSheetModal<T>>
  ) {
-@@ -523,6 +523,7 @@
+@@ -272,6 +272,15 @@
+         });
+       }
+ 
++      /**
++       * if the modal has never been presented, then dismiss is a no-op.
++       * otherwise the status would be left at `DISMISSING` while the sheet
++       * is unmounted, and the first `present` would never render its portal.
++       */
++      if (statusRef.current === MODAL_STATUS.INITIAL && !mountRef.current) {
++        return;
++      }
++
+       /**
+        * if the modal position is already in a closed position,
+        * then we unmount the node and early exit.
+@@ -523,6 +532,7 @@
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
@@ -116,7 +132,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
      dismiss: handleDismiss,
      present: handlePresent,
      // internal
-@@ -557,7 +558,11 @@
+@@ -557,7 +567,11 @@
            onAnimate={handleBottomSheetOnAnimate}
            $modal={true}
          >
@@ -129,7 +145,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
          </BottomSheet>
        </ContainerComponent>
      </Portal>
-@@ -565,16 +570,14 @@
+@@ -565,16 +579,14 @@
  }
  
  const BottomSheetModal = memo(forwardRef(BottomSheetModalComponent)) as <
@@ -301,7 +317,23 @@ diff --git a/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts b/
 diff --git a/lib/module/components/bottomSheetModal/BottomSheetModal.js b/lib/module/components/bottomSheetModal/BottomSheetModal.js
 --- a/lib/module/components/bottomSheetModal/BottomSheetModal.js
 +++ b/lib/module/components/bottomSheetModal/BottomSheetModal.js
-@@ -373,6 +373,7 @@
+@@ -184,6 +184,15 @@
+       });
+     }
+ 
++    /**
++     * if the modal has never been presented, then dismiss is a no-op.
++     * otherwise the status would be left at `DISMISSING` while the sheet
++     * is unmounted, and the first `present` would never render its portal.
++     */
++    if (statusRef.current === MODAL_STATUS.INITIAL && !mountRef.current) {
++      return;
++    }
++
+     /**
+      * if the modal position is already in a closed position,
+      * then we unmount the node and early exit.
+@@ -373,6 +382,7 @@
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
@@ -312,7 +344,23 @@ diff --git a/lib/module/components/bottomSheetModal/BottomSheetModal.js b/lib/mo
 diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
 --- a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
 +++ b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
-@@ -380,6 +380,7 @@
+@@ -191,6 +191,15 @@
+       });
+     }
+ 
++    /**
++     * if the modal has never been presented, then dismiss is a no-op.
++     * otherwise the status would be left at `DISMISSING` while the sheet
++     * is unmounted, and the first `present` would never render its portal.
++     */
++    if (statusRef.current === _constants.MODAL_STATUS.INITIAL && !mountRef.current) {
++      return;
++    }
++
+     /**
+      * if the modal position is already in a closed position,
+      * then we unmount the node and early exit.
+@@ -380,6 +389,7 @@
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
