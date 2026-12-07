@@ -90,6 +90,8 @@ import { Transaction as ViemTempoTransaction } from 'viem/tempo';
 import { add0x } from '@/utils/address';
 import { removeLeadingZeroes } from '@/utils/7702';
 import type { TempoTxCall, TxWithTempoExtras } from '@/utils/tempo';
+import { trackMixpanelEvent } from '@/utils/mixpanel';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import {
   buildTempoTransaction,
   shouldUseTempoTransaction,
@@ -1170,6 +1172,22 @@ class ProviderController extends BaseController {
             error,
           );
         }
+        const isBuiltInRequest = origin === INTERNAL_REQUEST_ORIGIN;
+        const feature = isBuiltInRequest
+          ? resolvePreExecScope(options?.data?.$ctx?.ga)
+          : null;
+        trackMixpanelEvent('transaction_submitted', {
+          source: isBuiltInRequest ? 'rabby' : 'dapp',
+          ...(feature ? { feature } : {}),
+          chain_id: Number(approvalRes.chainId),
+          wallet_type: currentAccount.type,
+          gas_payment: isGasAccount
+            ? 'gas_account'
+            : isGasLess
+            ? 'gasless'
+            : 'native',
+          kind: isSpeedUp ? 'speed_up' : isCancel ? 'cancel' : 'new',
+        });
         if (hash) {
           void transactionWatcherServiceApi
             .addTx(`${txParams.from}_${approvalRes.nonce}_${chain}`, {

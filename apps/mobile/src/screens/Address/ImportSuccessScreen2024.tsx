@@ -64,6 +64,7 @@ import type { AddressItem } from '@/components2024/WalletSuccessCard';
 import { WalletSuccessCard } from '@/components2024/WalletSuccessCard';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
+import { trackMixpanelEvent } from '@/utils/mixpanel';
 
 type ImportSuccessScreenProps = NativeStackScreenProps<RootStackParamsList>;
 
@@ -122,6 +123,10 @@ export const ImportSuccessScreen2024 = () => {
     if (addressList.length === 0) {
       return;
     }
+    trackMixpanelEvent('wallet_added', {
+      wallet_type: state.type,
+      address_count: addressList.length,
+    });
     const record = (
       scene: Parameters<
         PerfAccountEventBusListeners['ACCOUNT_ADDED']

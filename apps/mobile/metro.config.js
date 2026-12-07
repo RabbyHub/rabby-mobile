@@ -86,6 +86,7 @@ const babelTransformEnvironmentKeys = [
   'RABBY_MOBILE_MODULE_LOADING_MODE',
   'RABBY_STARTUP_PROFILER_DEFER_WORKER',
   'RABBY_MOBILE_WALLETCONNECT_PROJECT_ID',
+  'RABBY_MOBILE_MIXPANEL_TOKEN',
   'RCT_NEW_ARCH_ENABLED',
   'ORG_GRADLE_PROJECT_newArchEnabled',
   'WITH_ROZENITE',
@@ -125,6 +126,10 @@ const babelTransformCacheVersion = babelTransformCacheHash.digest('hex');
 const walletConnectKeyValueStorageShim = path.resolve(
   projectRoot,
   'src/core/walletconnect/keyvaluestorageRuntimeShim.js',
+);
+const mixpanelAsyncStorageShim = path.resolve(
+  projectRoot,
+  'src/utils/mixpanelAsyncStorageShim.js',
 );
 const nodeModulesRoots = [
   path.resolve(projectRoot, 'node_modules'),
@@ -516,6 +521,20 @@ const config = {
       if (moduleName === '@walletconnect/keyvaluestorage') {
         return {
           filePath: walletConnectKeyValueStorageShim,
+          type: 'sourceFile',
+        };
+      }
+
+      // Mixpanel's JavaScript mode requires AsyncStorage only when no storage
+      // is passed. Rabby passes MMKV and does not install AsyncStorage.
+      if (
+        moduleName === '@react-native-async-storage/async-storage' &&
+        context.originModulePath.includes(
+          `${path.sep}mixpanel-react-native${path.sep}`,
+        )
+      ) {
+        return {
+          filePath: mixpanelAsyncStorageShim,
           type: 'sourceFile',
         };
       }

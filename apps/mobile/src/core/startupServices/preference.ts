@@ -64,6 +64,17 @@ function syncUserBehaviorTrackingSdkOptOut() {
       }
     });
 
+  void import('@/utils/mixpanel')
+    .then(({ syncMixpanelWithOptOut }) => syncMixpanelWithOptOut())
+    .catch(error => {
+      if (__DEV__) {
+        console.error(
+          '[PreferenceService] syncMixpanelWithOptOut error',
+          error,
+        );
+      }
+    });
+
   void import('@/core/sentry')
     .then(({ syncSentryUserBehaviorTrackingEnabled }) =>
       syncSentryUserBehaviorTrackingEnabled(),

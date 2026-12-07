@@ -11,6 +11,7 @@ const mockClearScanner = jest.fn();
 const mockReset = jest.fn();
 const mockSyncExtension = jest.fn();
 const mockNavigation = { reset: mockReset, replace: jest.fn() };
+const mockTrackMixpanelEvent = jest.fn();
 const mockScannerPayload = JSON.stringify({
   vault: {},
   whitelist: [],
@@ -104,6 +105,9 @@ jest.mock('@/constant/layout', () => ({
   },
 }));
 jest.mock('@/hooks/whitelist', () => ({ setWhitelist: jest.fn() }));
+jest.mock('@/utils/mixpanel', () => ({
+  trackMixpanelEvent: (...args: unknown[]) => mockTrackMixpanelEvent(...args),
+}));
 jest.mock('@/hooks/account', () => ({
   usePinAddresses: () => ({ togglePinAddressAsync: jest.fn() }),
 }));
@@ -222,5 +226,22 @@ describe('Sync Extension password preservation before navigation (QA 1068)', () 
     );
     expect(view.UNSAFE_getByType(TextInput)).toBe(input);
     expect(input.props.value).toBe(FIXTURE_PASSWORD);
+  });
+
+  it('reports one wallet_added per wallet type after an account sync', async () => {
+    mockDecrypt.mockResolvedValue({ vault: {} });
+    mockSyncExtension.mockResolvedValue([
+      { type: 'Watch Address' },
+      { type: 'Simple Key Pair' },
+      { type: 'Watch Address' },
+    ]);
+    const { view } = await enterPassword();
+
+    await act(async () => fireEvent.press(view.getByText('global.Confirm')));
+
+    expect(mockTrackMixpanelEvent.mock.calls).toEqual([
+      ['wallet_added', { wallet_type: 'Watch Address', address_count: 2 }],
+      ['wallet_added', { wallet_type: 'Simple Key Pair', address_count: 1 }],
+    ]);
   });
 });

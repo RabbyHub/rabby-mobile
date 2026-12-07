@@ -1,4 +1,5 @@
 import firebaseAnalytics from '@react-native-firebase/analytics';
+import { trackMixpanelEvent } from '@/utils/mixpanel';
 import { canTrackUserBehavior } from '@/utils/trackingOptOut';
 
 const firebaseAnalyticsClient = firebaseAnalytics();
@@ -17,7 +18,8 @@ void syncFirebaseAnalyticsCollectionWithOptOut();
 
 /**
  * GA only keeps page views (screen_view); UV comes from GA's automatic
- * session/user metrics. Custom events are intentionally not reported.
+ * session/user metrics. Custom events go to Mixpanel (`@/utils/mixpanel`),
+ * which also receives every screen view.
  */
 export const analytics = {
   logScreenView: async (
@@ -25,6 +27,10 @@ export const analytics = {
   ) => {
     if (!canTrackUserBehavior()) {
       return;
+    }
+    const screenName = args[0]?.screen_name;
+    if (screenName) {
+      trackMixpanelEvent('screen_viewed', { screen_name: screenName });
     }
     return firebaseAnalyticsClient.logScreenView(...args);
   },
