@@ -154,6 +154,15 @@ function resolvePayloadKdfOptions(
   return parseLegacyKeyMetadata(encryptedData.keyMetadata);
 }
 
+/**
+ * Reads the KDF version declared by a serialized ciphertext. Throws when the
+ * payload or its metadata cannot be parsed.
+ */
+export function getPayloadKdfVersion(encryptedString: string): KdfVersion {
+  return resolvePayloadKdfOptions(JSON.parse(encryptedString) as EncryptedData)
+    .version;
+}
+
 function parseKdfVersion(value: unknown): KdfVersion {
   if (!isKnownKdfVersion(value)) {
     throw new Error('Unsupported RNEncryptor KDF version');

@@ -5,7 +5,10 @@ import type {
   User,
 } from '@react-native-google-signin/google-signin';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { appEncryptorApi } from '@/core/serviceApi/appEncryptor';
+import {
+  appEncryptorApi,
+  getCloudBackupEncryptor,
+} from '@/core/serviceApi/appEncryptor';
 import { isKeyringUnlockedSnapshot } from '@/core/serviceApi/keyring';
 import {
   APPLICATION_ID,
@@ -51,6 +54,32 @@ export type BackupDataWithMnemonic = BackupData & {
 };
 
 /**
+ * Reads the ciphertext of the backup file a new backup would replace.
+ * @returns the stored `mnemonicEncrypted`, '' when the file exists but cannot be
+ * read, or null when there is no backup at this path
+ */
+const readExistingBackupCiphertext = async (path: string) => {
+  if (!(await CloudStorage.exists(path))) {
+    return null;
+  }
+  try {
+    if (IS_IOS) {
+      const downloaded = (await CloudStorage.downloadFile(
+        path,
+      )) as unknown as boolean;
+      if (!downloaded) {
+        return '';
+      }
+    }
+    const { mnemonicEncrypted } = JSON.parse(await CloudStorage.readFile(path));
+    return typeof mnemonicEncrypted === 'string' ? mnemonicEncrypted : '';
+  } catch (e) {
+    console.error(e);
+    return '';
+  }
+};
+
+/**
  * save mnemonic to cloud
  * @param param mnemonic and password
  * @returns filename
@@ -65,14 +94,20 @@ export const saveMnemonicToCloud = async ({
   await loginIfNeeded();
   await makeDirIfNeeded();
 
+  const address = getAddressFromMnemonic(mnemonic, 0);
+  const filename = generateBackupFileName(address);
+  const encryptor = getCloudBackupEncryptor(
+    await readExistingBackupCiphertext(
+      `${REMOTE_BACKUP_WALLET_DIR}/${filename}`,
+    ),
+  );
+
   const data: Omit<BackupData, 'filename'> = {
-    mnemonicEncrypted: await appEncryptorApi.encrypt(password, mnemonic),
-    address: getAddressFromMnemonic(mnemonic, 0),
+    mnemonicEncrypted: await encryptor.encrypt(password, mnemonic),
+    address,
     createdAt: new Date().getTime() + '',
     version: CURRENT_VERSION,
   };
-
-  const filename = generateBackupFileName(data.address);
 
   devLog(`save ${REMOTE_BACKUP_WALLET_DIR}/${filename}`);
 
