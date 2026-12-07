@@ -1,37 +1,63 @@
 import React, { useEffect, useRef } from 'react';
-import { Text } from 'react-native';
+import { DeviceEventEmitter, Text } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
 import {
   BottomSheetModal,
   BottomSheetModalProvider,
 } from '@gorhom/bottom-sheet';
+import { getDimensionsSnapshot } from '@/core/dimensions';
+
+type MockMutable = {
+  value: any;
+  modifyCalls: number;
+  get: () => any;
+  set: (next: any) => void;
+  modify: (mutator: (current: any) => any) => void;
+};
+
+// The mock factory below runs while imports are evaluated, before module-scope
+// constants exist, so the registry has to live on `globalThis` and be reached
+// through a hoisted declaration.
+function mockMutableRegistry(): MockMutable[] {
+  return ((globalThis as any).__sheetMockMutables ??= []);
+}
+
+/** Layout states of every sheet that ever mounted, in creation order. */
+const sheetLayoutStates = () =>
+  mockMutableRegistry().filter(
+    mutable => mutable.value?.rawContainerHeight !== undefined,
+  );
 
 /**
- * Covers the local `@gorhom/bottom-sheet` 5.2.14 patch that keeps a `dismiss`
- * on a never-presented modal a no-op. The app mounts sheets hidden and lets
- * their `visible` effect dismiss them (e.g. `AccountSelectorPopup` inside
- * `BrowserTab`); without the patch that leaves the modal status at
- * `DISMISSING` and the first `present` never renders the portal.
+ * Covers the local `@gorhom/bottom-sheet` 5.2.14 patches:
  *
- * Run the real modal, not a mocked imperative ref, so the vendored package's
- * modal lifecycle is what is asserted.
+ * 1. a `dismiss` on a never-presented modal stays a no-op. The app mounts
+ *    sheets hidden and lets their `visible` effect dismiss them (e.g.
+ *    `AccountSelectorPopup` inside `BrowserTab`); without the patch the modal
+ *    status is left at `DISMISSING` and the first `present` never renders.
+ * 2. the `Dimensions` change listener of `useAnimatedLayout` is removed on
+ *    unmount, so dismissed sheets stop reacting to rotations and folds.
  *
- * The official reanimated mock only needs two additions for the real sheet:
- * `makeMutable` is identity there, and `useReducedMotion` is missing.
+ * Both run the real modal instead of a mocked imperative ref. The official
+ * reanimated mock only needs two additions for the real sheet: `makeMutable`
+ * is identity there, and `useReducedMotion` is missing.
  */
 jest.mock('react-native-reanimated', () => {
   const reanimatedMock = jest.requireActual('react-native-reanimated/mock');
   const makeMutable = <T,>(initial: T) => {
     const mutable = {
       value: initial,
+      modifyCalls: 0,
       get: () => mutable.value,
       set: (next: T) => {
         mutable.value = next;
       },
       modify: (mutator: (current: T) => T) => {
+        mutable.modifyCalls += 1;
         mutable.value = mutator(mutable.value);
       },
     };
+    mockMutableRegistry().push(mutable);
     return mutable;
   };
   return { ...reanimatedMock, makeMutable, useReducedMotion: () => false };
@@ -79,5 +105,47 @@ describe('bottom sheet modal lifecycle', () => {
     view.rerender(renderSheet(true));
     await flushModal();
     expect(screen.queryByText('sheet content')).not.toBeNull();
+  });
+
+  it('stops dimension work for every unmounted sheet', async () => {
+    mockMutableRegistry().length = 0;
+    const modalRef = React.createRef<React.ComponentRef<
+      typeof BottomSheetModal
+    > | null>();
+    render(
+      <BottomSheetModalProvider>
+        <BottomSheetModal ref={modalRef} snapPoints={['50%']}>
+          <Text>sheet content</Text>
+        </BottomSheetModal>
+      </BottomSheetModalProvider>,
+    );
+    const baseline = sheetLayoutStates().length;
+
+    for (let cycle = 0; cycle < 3; cycle++) {
+      act(() => modalRef.current?.present());
+      await flushModal();
+      expect(screen.queryByText('sheet content')).not.toBeNull();
+
+      // `destroy` unmounts without a close animation, the same teardown a
+      // dismissed modal performs for its inner sheet.
+      act(() => modalRef.current?.destroy());
+      await flushModal();
+      expect(screen.queryByText('sheet content')).toBeNull();
+    }
+
+    const layoutStates = sheetLayoutStates();
+    expect(layoutStates).toHaveLength(baseline + 3);
+
+    const modifyCallsBefore = layoutStates.map(state => state.modifyCalls);
+    const window = getDimensionsSnapshot('window');
+    act(() =>
+      DeviceEventEmitter.emit('didUpdateDimensions', {
+        window,
+        screen: window,
+      }),
+    );
+    expect(layoutStates.map(state => state.modifyCalls)).toEqual(
+      modifyCallsBefore,
+    );
   });
 });

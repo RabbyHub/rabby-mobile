@@ -167,22 +167,35 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
 diff --git a/src/hooks/useAnimatedLayout.ts b/src/hooks/useAnimatedLayout.ts
 --- a/src/hooks/useAnimatedLayout.ts
 +++ b/src/hooks/useAnimatedLayout.ts
-@@ -106,10 +106,13 @@
+@@ -106,13 +106,21 @@
      [state, verticalInset, modal]
    );
    useEffect(() => {
 -    Dimensions.addEventListener('change', ({ window }) => {
-+    Dimensions.addEventListener('change', ({ window: nextWindow }) => {
-       state.modify(_state => {
-         'worklet';
+-      state.modify(_state => {
+-        'worklet';
 -        _state.window = window;
-+        // `window` is a worklet global and would not be captured from this
-+        // closure (Hermes: "Property 'window' doesn't exist"); the renamed
-+        // local is captured normally.
-+        _state.window = nextWindow;
-         return _state;
-       });
-     });
+-        return _state;
+-      });
+-    });
++    const subscription = Dimensions.addEventListener(
++      'change',
++      ({ window: nextWindow }) => {
++        state.modify(_state => {
++          'worklet';
++          // `window` is a worklet global and would not be captured from this
++          // closure (Hermes: "Property 'window' doesn't exist"); the renamed
++          // local is captured normally.
++          _state.window = nextWindow;
++          return _state;
++        });
++      }
++    );
++
++    return () => subscription.remove();
+   }, [state]);
+   //#endregion
+ 
 diff --git a/src/hooks/useReactiveSharedValue.ts b/src/hooks/useReactiveSharedValue.ts
 --- a/src/hooks/useReactiveSharedValue.ts
 +++ b/src/hooks/useReactiveSharedValue.ts
@@ -443,11 +456,13 @@ diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/c
 diff --git a/lib/module/hooks/useAnimatedLayout.js b/lib/module/hooks/useAnimatedLayout.js
 --- a/lib/module/hooks/useAnimatedLayout.js
 +++ b/lib/module/hooks/useAnimatedLayout.js
-@@ -83,12 +83,12 @@
+@@ -82,16 +82,17 @@
+     });
    }, [state, verticalInset, modal]);
    useEffect(() => {
-     Dimensions.addEventListener('change', ({
+-    Dimensions.addEventListener('change', ({
 -      window
++    const subscription = Dimensions.addEventListener('change', ({
 +      window: nextWindow
      }) => {
        state.modify(_state => {
@@ -458,14 +473,20 @@ diff --git a/lib/module/hooks/useAnimatedLayout.js b/lib/module/hooks/useAnimate
          return _state;
        });
      });
++    return () => subscription.remove();
+   }, [state]);
+   //#endregion
+ 
 diff --git a/lib/commonjs/hooks/useAnimatedLayout.js b/lib/commonjs/hooks/useAnimatedLayout.js
 --- a/lib/commonjs/hooks/useAnimatedLayout.js
 +++ b/lib/commonjs/hooks/useAnimatedLayout.js
-@@ -87,12 +87,12 @@
+@@ -86,16 +86,17 @@
+     });
    }, [state, verticalInset, modal]);
    (0, _react.useEffect)(() => {
-     _reactNative.Dimensions.addEventListener('change', ({
+-    _reactNative.Dimensions.addEventListener('change', ({
 -      window
++    const subscription = _reactNative.Dimensions.addEventListener('change', ({
 +      window: nextWindow
      }) => {
        state.modify(_state => {
@@ -476,3 +497,7 @@ diff --git a/lib/commonjs/hooks/useAnimatedLayout.js b/lib/commonjs/hooks/useAni
          return _state;
        });
      });
++    return () => subscription.remove();
+   }, [state]);
+   //#endregion
+ 
