@@ -4,7 +4,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
+import { getAppHeight } from '@/core/dimensions';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolate,
@@ -66,7 +66,6 @@ const {
   isExpanded,
   translateY,
   swipeUpHintHeight,
-  panelReveal,
   drawerTabPosition,
   editingFloorTravel,
 } = homeDrawerAnimateMutable;
@@ -104,7 +103,6 @@ export const HomeDappDrawer: React.FC<{
     getStyle,
   });
   const { t } = useTranslation();
-  const height = getDimensionsSnapshot('screen').height;
 
   const { setPartialBrowserState } = useBrowser();
   const [shouldMountContent, setShouldMountContent] = React.useState(false);
@@ -287,12 +285,14 @@ export const HomeDappDrawer: React.FC<{
               }
               const gestureTranslationY =
                 event.translationY - drawerGestureActivationY.value;
+              const height = getAppHeight();
               translateY.value =
                 (height - toDrawerTravel(gestureTranslationY, height)) * -1;
             })
             .onEnd(() => {
               'worklet';
 
+              const height = getAppHeight();
               if (hasPulledDrawerBack(height)) {
                 translateY.value = withTiming(0, undefined, () => {
                   scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
@@ -320,12 +320,14 @@ export const HomeDappDrawer: React.FC<{
               } else {
                 scrollableStatus.value = SCROLLABLE_STATUS.LOCKED;
               }
+              const height = getAppHeight();
               translateY.value =
                 (height - toDrawerTravel(event.translationY, height)) * -1;
             })
             .onEnd(() => {
               'worklet';
 
+              const height = getAppHeight();
               if (hasPulledDrawerBack(height)) {
                 translateY.value = withTiming(0, undefined, () => {
                   scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
@@ -345,7 +347,6 @@ export const HomeDappDrawer: React.FC<{
       drawerGestureStartY,
       drawerGestureActivationY,
       drawerScrollOffsetY,
-      height,
       handleScrollBack,
       scrollableStatus,
     ],
@@ -362,6 +363,11 @@ export const HomeDappDrawer: React.FC<{
   const drawerTranslateYStyle = useAnimatedStyle(() => {
     const percent = pullPercent.value;
     const editingTravel = editingFloorTravel.value;
+    // Read the drag itself: `pullPercent` lags it by a frame. The height comes
+    // from the same worklet source as the repositioning reactions.
+    const height = getAppHeight();
+    const travel = getHomeFloorTravel(height, editingTravel);
+    const drag = translateY.value;
     const result = {
       height: height,
       transform: [
@@ -370,14 +376,9 @@ export const HomeDappDrawer: React.FC<{
           // trip starts on screen, where it would otherwise sit over the
           // bottom of the Home and take its touches.
           translateY:
-            percent >= 0
+            drag >= 0
               ? height
-              : interpolate(
-                  percent,
-                  [-100, 0],
-                  [0, getHomeFloorTravel(height, editingTravel)],
-                  Extrapolate.CLAMP,
-                ),
+              : Math.min(travel, Math.max(0, travel * (1 + drag / height))),
         },
       ],
       opacity:
@@ -389,46 +390,22 @@ export const HomeDappDrawer: React.FC<{
               Extrapolate.CLAMP,
             )
           : 1,
-      paddingTop: interpolate(
-        pullPercent.value,
-        [-100, 0],
-        [0, 0],
-        Extrapolate.CLAMP,
-      ),
     };
     return result;
   });
 
   const safeAreaInsets = useSafeAreaInsets();
-  // The panel reveal only tracks the drag while the drawer is opening. Once it
-  // is on its way back it keeps its size and purely translates down, exactly
-  // like the first floor does, so both layers leave the screen at the same
-  // apparent speed. The 0.75 snap at the end happens while the panel is
-  // already fully off-screen.
-  useAnimatedReaction(
-    () => pullPercent.value,
-    (percent, previousPercent) => {
-      if (percent === 0) {
-        panelReveal.value = 0;
-        return;
-      }
-
-      const revealed = Math.min(1, Math.max(0, -percent / 100));
-      const isOpening = previousPercent === null || percent < previousPercent;
-      if (isOpening || revealed >= panelReveal.value) {
-        panelReveal.value = revealed;
-      }
-    },
-  );
-
-  // On the Duo outer screen `safeAreaInsets.top` is 0, but the expanded panel
-  // still has to clear the system column/status strip; `safeHeaderTop` carries
-  // the same foldable compensation used by the JS headers (QA 1431).
+  // On the Duo outer screen `safeAreaInsets.top` is 0, but the panel still has
+  // to clear the system column/status strip; `safeHeaderTop` carries the same
+  // foldable compensation used by the JS headers (QA 1431).
   const { safeHeaderTop } = useSafeSizes();
-  const panelScaleStyle = useAnimatedStyle(() => {
-    // Editing the feature cards treats both floors as one page: the panel
-    // keeps its final size and inset all the way and only translates.
-    const reveal = editingFloorTravel.value > 0 ? 1 : panelReveal.value;
+  const panelRevealStyle = useAnimatedStyle(() => {
+    // Fully open is fully sized, everything else grows with the drag;
+    // `isExpanded` holds through the close, so the panel only translates out.
+    const reveal =
+      editingFloorTravel.value > 0 || isExpanded.value
+        ? 1
+        : Math.min(1, Math.max(0, -translateY.value / getAppHeight()));
     return {
       transformOrigin: 'top',
       transform: [
@@ -512,10 +489,11 @@ export const HomeDappDrawer: React.FC<{
     <GestureDetector gesture={drawerGesture}>
       <Animated.View
         pointerEvents="auto"
-        style={[styles.pullUpPanel, drawerTranslateYStyle]}>
+        style={[styles.pullUpPanel, drawerTranslateYStyle]}
+        testID="home-dapp-drawer-panel">
         <Animated.View style={[styles.pullOverlay, overlayOpacityStyle]} />
-        <Animated.View style={[styles.panel, panelScaleStyle]}>
-          <View style={styles.page}>
+        <Animated.View style={[styles.panel, panelRevealStyle]}>
+          <View style={styles.page} testID="home-dapp-drawer-page">
             <View style={styles.favoritesList}>
               <View style={styles.container}>
                 {/* <View style={styles.header}>
@@ -683,6 +661,7 @@ const getStyle = createGetStyles2024(
     panel: {
       paddingTop: 0,
       display: 'flex',
+      flex: 1,
       flexDirection: 'column',
     },
 
@@ -691,9 +670,8 @@ const getStyle = createGetStyles2024(
       //   backgroundColor: 'gray'
       // }),
       display: 'flex',
+      flex: 1,
       flexDirection: 'column',
-      height: '100%',
-      maxHeight: getDimensionsSnapshot('screen').height - safeAreaInsets.top,
     },
     favoritesList: {
       flex: 1,
