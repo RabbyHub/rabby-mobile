@@ -1,3 +1,4 @@
+import PQueue from 'p-queue';
 import { getTop10MyAccounts } from '@/core/apis/account';
 import { zCreate } from '@/core/utils/reexports';
 import { syncNFTs } from '@/databases/hooks/assets';
@@ -1134,6 +1135,11 @@ const singleNftLoadRequests = new Map<string, Promise<void>>();
 const latestSingleNftLoadByAddress = new Map<string, Promise<void>>();
 const multiAddressNftRequests = new LatestAsyncRequest();
 const nftAddressRequests = new LatestAddressRequest();
+const batchGetNftQueue = new PQueue({
+  concurrency: 4,
+  interval: 1000,
+  intervalCap: 5,
+});
 
 const getSingleNftRequestKey = (
   address: string,
@@ -1566,26 +1572,36 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
         });
       }
 
-      for (const address of addresses) {
-        if (!isCurrentRequest()) {
-          trace.finish({ path: 'stale-before-remote' });
-          return;
-        }
-        const ticket = addressTickets.get(address);
-        if (!ticket) {
-          continue;
-        }
-        const result = await loadTaggedNfts(
-          address,
-          ticket,
-          force,
-          options?.updateReturn,
-        );
-        if (isCurrentRequest() && publishNftSnapshot(address, ticket, result)) {
-          trace.mark('remote-address-published', {
-            itemCount: get().nftsMap[address]?.length || 0,
-          });
-        }
+      await Promise.all(
+        addresses.map(address =>
+          batchGetNftQueue.add(async () => {
+            if (!isCurrentRequest()) {
+              return;
+            }
+            const ticket = addressTickets.get(address);
+            if (!ticket) {
+              return;
+            }
+            const result = await loadTaggedNfts(
+              address,
+              ticket,
+              force,
+              options?.updateReturn,
+            );
+            if (
+              isCurrentRequest() &&
+              publishNftSnapshot(address, ticket, result)
+            ) {
+              trace.mark('remote-address-published', {
+                itemCount: get().nftsMap[address]?.length || 0,
+              });
+            }
+          }),
+        ),
+      );
+      if (!isCurrentRequest()) {
+        trace.finish({ path: 'stale-before-remote' });
+        return;
       }
       await new Promise(resolve => setTimeout(resolve, 0));
       trace.finish({ path: 'local-then-remote' });

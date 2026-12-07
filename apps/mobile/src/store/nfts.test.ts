@@ -552,4 +552,36 @@ describe('NFT list refresh semantics', () => {
       }),
     );
   });
+
+  it('fetches multiple addresses concurrently within PQueue limits in batchGetNFTList', async () => {
+    const addresses = [
+      '0xaddr-1',
+      '0xaddr-2',
+      '0xaddr-3',
+      '0xaddr-4',
+      '0xaddr-5',
+      '0xaddr-6',
+    ];
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    mockedSyncNFTs.mockImplementation(
+      async (_address, _force, _only, options) => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        options?.beforeRemote?.();
+        await new Promise(resolve => setTimeout(resolve, 20));
+        inFlight -= 1;
+        return { status: 'snapshot', nfts: [], remoteNfts: [] };
+      },
+    );
+
+    await nftListStore
+      .getState()
+      .batchGetNFTList(true, { realTimeAddresses: addresses });
+
+    expect(mockedSyncNFTs).toHaveBeenCalledTimes(addresses.length);
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(4);
+  });
 });
