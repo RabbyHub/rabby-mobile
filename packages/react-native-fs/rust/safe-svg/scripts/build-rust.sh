@@ -55,6 +55,13 @@ done
 # rust-src component is installed and where RUSTUP_HOME lives.
 RUSTUP_HOME_DIR="${RUSTUP_HOME:-${HOME}/.rustup}"
 REMAP_RUSTFLAGS+="${RUSTFLAGS_SEP}--remap-path-prefix=${RUSTUP_HOME_DIR}/toolchains=/rust-toolchain"
+# The rustup toolchain directory name includes the host triple
+# (1.95.0-aarch64-apple-darwin vs 1.95.0-x86_64-unknown-linux-gnu). Map the
+# host-specific directory to a stable name so cross-OS builds agree.
+for toolchain_dir in "${RUSTUP_HOME_DIR}"/toolchains/1.95.0-*; do
+  [[ -d "${toolchain_dir}" ]] || continue
+  REMAP_RUSTFLAGS+="${RUSTFLAGS_SEP}--remap-path-prefix=${toolchain_dir}=/rust-toolchain/1.95.0"
+done
 if [[ -n "${CARGO_ENCODED_RUSTFLAGS:-}" ]]; then
   ENCODED_RUSTFLAGS="${CARGO_ENCODED_RUSTFLAGS}${RUSTFLAGS_SEP}${REMAP_RUSTFLAGS}"
 else

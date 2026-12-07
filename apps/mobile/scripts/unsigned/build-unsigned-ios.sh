@@ -114,6 +114,12 @@ rabby_rustup_home="${RUSTUP_HOME:-$HOME/.rustup}"
 rabby_cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 rabby_rustflags="${RUSTFLAGS:-}"
 rabby_rustflags="$rabby_rustflags --remap-path-prefix=${rabby_rustup_home}/toolchains=/rust-toolchain"
+# Keep the host-specific rustup toolchain directory stable across macOS/Linux
+# writers (the directory name contains the host triple).
+for toolchain_dir in "${rabby_rustup_home}"/toolchains/1.95.0-*; do
+  [ -d "$toolchain_dir" ] || continue
+  rabby_rustflags="$rabby_rustflags --remap-path-prefix=${toolchain_dir}=/rust-toolchain/1.95.0"
+done
 # Fetch first so the registry sources exist before the collapse below; on a
 # machine that has never built the crate the glob matches nothing and the raw
 # `index.crates.io-<hash>` path would leak into the binary.
