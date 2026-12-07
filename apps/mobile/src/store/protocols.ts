@@ -1132,6 +1132,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
       if (!protocolAddressRequests.activate(addressRequest).length) {
         return;
       }
+      // 使在途的旧 DB 水合失效，防止慢返回的本地缓存覆盖刚拉回的最新协议数据。
       protocolCacheHydrator.invalidate([normalizedAddress]);
       set(state => ({
         isLoadingByAddress: {
@@ -1199,23 +1200,68 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
         protocolId,
         chain,
       );
-      if (!targetProtocol || !targetProtocol?._portfolios?.length) {
+      const hasTargetPortfolios = Boolean(targetProtocol?._portfolios?.length);
+      const hasAddressSnapshot = Object.prototype.hasOwnProperty.call(
+        get().protocolMap,
+        normalizedAddress,
+      );
+
+      // 内存里还没有该地址的全量协议快照时，不能直接新建 protocolMap[addr]，
+      // 否则会把单协议结果当成整地址全量，冲掉投影里的其他协议并跳过后续 DB 水合。
+      if (!hasAddressSnapshot) {
+        // 如果冷启动投影已经把这张卡片画在页面上了，仅原地更新这一条实体让 UI 即时刷新。
+        if (hasTargetPortfolios && targetProtocol) {
+          const targetEntityId = buildProtocolEntityId(targetProtocol);
+          const hasExistingEntityResource = Boolean(
+            protocolEntityResourceStore.getValue(targetEntityId),
+          );
+          if (hasExistingEntityResource) {
+            protocolEntityResourceStore.upsertProtocols(
+              [targetProtocol],
+              'remote',
+            );
+          }
+        }
+        return;
+      }
+
+      // 使在途的旧 DB 水合失效，防止慢返回的本地缓存覆盖刚拉回的最新协议数据。
+      protocolCacheHydrator.invalidate([normalizedAddress]);
+
+      if (!hasTargetPortfolios || !targetProtocol) {
         // 仓位没了，要删除
-        set(state => ({
-          protocolMap: {
-            ...state.protocolMap,
-            [normalizedAddress]:
-              state.protocolMap?.[normalizedAddress]?.filter(
-                item => !isSameProtocolTarget(item),
-              ) || [],
-          },
-        }));
+        set(state => {
+          const hasLatestAddressSnapshot = Object.prototype.hasOwnProperty.call(
+            state.protocolMap,
+            normalizedAddress,
+          );
+          // 二次确认地址全量快照仍在，避免并发清空后写入残缺列表。
+          if (!hasLatestAddressSnapshot) {
+            return state;
+          }
+          return {
+            protocolMap: {
+              ...state.protocolMap,
+              [normalizedAddress]: (
+                state.protocolMap[normalizedAddress] || []
+              ).filter(item => !isSameProtocolTarget(item)),
+            },
+          };
+        });
         return;
       }
 
       // 仓位还在，要更新、或者插入
       set(state => {
-        const preData = [...(state.protocolMap?.[normalizedAddress] || [])];
+        const hasLatestAddressSnapshot = Object.prototype.hasOwnProperty.call(
+          state.protocolMap,
+          normalizedAddress,
+        );
+        // 二次确认地址全量快照仍在，避免并发清空后写入残缺列表。
+        if (!hasLatestAddressSnapshot) {
+          return state;
+        }
+        const preData = [...(state.protocolMap[normalizedAddress] || [])];
         const currentProtocolIndex = preData.findIndex(isSameProtocolTarget);
         if (currentProtocolIndex > -1) {
           preData[currentProtocolIndex] = targetProtocol;
