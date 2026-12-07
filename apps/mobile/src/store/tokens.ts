@@ -3787,27 +3787,6 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             set(() => ({ isLoading: true }));
           }
 
-          const cacheTokenQueue = new PQueue({
-            concurrency: 5,
-          });
-          const cacheTokenMap: Record<string, ITokenItem[]> = {};
-          const cacheSucceededAddresses = new Set<string>();
-          trace.mark('cache-requests-dispatched', {
-            addressCount: remoteTargetAddresses.length,
-            concurrency: 5,
-          });
-          const cacheTokensPromise = Promise.allSettled(
-            remoteTargetAddresses.map(address =>
-              cacheTokenQueue.add(async () => {
-                const list = await queryTokensCache(address);
-                cacheTokenMap[address] = filterInterfaceTokenList(
-                  list.map(item => tokenItemToITokenItem(item, address)),
-                );
-                cacheSucceededAddresses.add(address);
-              }),
-            ),
-          );
-
           const currentTokenListMap = get().tokenListMap;
           const hasMemorySnapshot = lowerAddresses.every(address =>
             Object.prototype.hasOwnProperty.call(currentTokenListMap, address),
@@ -3815,7 +3794,9 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           const projectionRestored = await projectionRestorePromise;
           const canRetainProjectionOnly =
             projectionRestored && !ticket.isFullSnapshotRequested();
-          if (!force && !hasMemorySnapshot && !canRetainProjectionOnly) {
+          const shouldHydrateStaleLocalDb =
+            !force && !hasMemorySnapshot && !canRetainProjectionOnly;
+          if (shouldHydrateStaleLocalDb) {
             const missingAddresses = getAddressesWithoutListSnapshot(
               lowerAddresses,
               get().tokenListMap,
@@ -3850,17 +3831,54 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             }));
           }
 
-          await cacheTokensPromise;
-          trace.mark('cache-responses-completed', {
-            addressCount: remoteTargetAddresses.length,
-            succeededAddressCount: cacheSucceededAddresses.size,
-            failedAddressCount:
-              remoteTargetAddresses.length - cacheSucceededAddresses.size,
-            itemCount: Object.values(cacheTokenMap).reduce(
-              (count, tokens) => count + tokens.length,
-              0,
-            ),
-          });
+          const stateBeforeCache = get();
+          const missingRemoteAddresses = getAddressesWithoutListSnapshot(
+            remoteTargetAddresses,
+            stateBeforeCache.tokenListMap,
+          );
+          const projectedRemoteAddresses = getRestoredTokenProjectionAddresses(
+            missingRemoteAddresses,
+          );
+          // 仅对既无内存快照、又无冷启动投影且未就绪的地址发 cache_token_list，其余直接跳过
+          const cacheTargetAddresses = missingRemoteAddresses.filter(
+            address =>
+              !stateBeforeCache.sourceSnapshotReadyByAddress[address] &&
+              !projectedRemoteAddresses.has(address),
+          );
+
+          const cacheTokenMap: Record<string, ITokenItem[]> = {};
+          const cacheSucceededAddresses = new Set<string>();
+          if (cacheTargetAddresses.length) {
+            const cacheTokenQueue = new PQueue({
+              concurrency: 5,
+            });
+            trace.mark('cache-requests-dispatched', {
+              addressCount: cacheTargetAddresses.length,
+              concurrency: 5,
+            });
+            await Promise.allSettled(
+              cacheTargetAddresses.map(address =>
+                cacheTokenQueue.add(async () => {
+                  const list = await queryTokensCache(address);
+                  cacheTokenMap[address] = filterInterfaceTokenList(
+                    list.map(item => tokenItemToITokenItem(item, address)),
+                  );
+                  cacheSucceededAddresses.add(address);
+                }),
+              ),
+            );
+            trace.mark('cache-responses-completed', {
+              addressCount: cacheTargetAddresses.length,
+              succeededAddressCount: cacheSucceededAddresses.size,
+              failedAddressCount:
+                cacheTargetAddresses.length - cacheSucceededAddresses.size,
+              itemCount: Object.values(cacheTokenMap).reduce(
+                (count, tokens) => count + tokens.length,
+                0,
+              ),
+            });
+          }
+
           const currentAddressesAfterCache = getCurrentAddresses();
           if (!currentAddressesAfterCache.length) {
             trace.finish({ path: 'stale-after-cache' });

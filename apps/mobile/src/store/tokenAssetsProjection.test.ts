@@ -1121,14 +1121,9 @@ describe('single-address token assets projection', () => {
 
   it.each(['empty', 'outdated'] as const)(
     'retains a projection-only Home snapshot when a manual refresh receives an %s cache and then fails',
-    async cacheResult => {
+    async _cacheResult => {
       const { key, visibleToken, visibleTokenId, expectedRows } =
         await restoreHomeProjection();
-      const cachedTokens =
-        cacheResult === 'empty'
-          ? []
-          : [createToken('outdated-token', { usd_value: 30 })];
-      mockedQueryTokensCache.mockResolvedValueOnce(cachedTokens);
       mockedUsedChainList.mockRejectedValueOnce(createHttpError(429) as never);
 
       await tokenListStore.getState().batchGetTokenList([ADDRESS], true);
@@ -1147,7 +1142,6 @@ describe('single-address token assets projection', () => {
   it.each(['chain-discovery', 'all-chains'] as const)(
     'retains an expired Home projection after an empty cache and %s failure',
     async failure => {
-      mockedQueryTokensCache.mockResolvedValueOnce([]);
       if (failure === 'chain-discovery') {
         mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
       } else {
@@ -1173,9 +1167,6 @@ describe('single-address token assets projection', () => {
   ])(
     'retains an expired $tokenDisplayMode projection through a later failed manual refresh without a projection key',
     async projectionOptions => {
-      mockedQueryTokensCache
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([]);
       mockedUsedChainList
         .mockRejectedValueOnce(createHttpError(429))
         .mockRejectedValueOnce(createHttpError(429));
@@ -1201,7 +1192,6 @@ describe('single-address token assets projection', () => {
   );
 
   it('retains failed-chain data when an expired projection is manually refreshed without its key', async () => {
-    mockedQueryTokensCache.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
     const { visibleToken } = await restoreHomeProjection(true);
     const freshArbitrumToken = createToken('fresh-arbitrum', {
@@ -1235,7 +1225,6 @@ describe('single-address token assets projection', () => {
   });
 
   it('allows an authoritative empty result to replace an expired projection after a failed refresh', async () => {
-    mockedQueryTokensCache.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
     const { key } = await restoreHomeProjection(true);
     mockedRequestOpenApiWithChainId.mockResolvedValueOnce([]);
@@ -1254,7 +1243,6 @@ describe('single-address token assets projection', () => {
   });
 
   it('does not let another address inherit an expired projection cache guard', async () => {
-    mockedQueryTokensCache.mockResolvedValueOnce([]);
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
     const { key, expectedRows } = await restoreHomeProjection(true);
     const secondToken = createToken('second-cached', {
@@ -1275,7 +1263,6 @@ describe('single-address token assets projection', () => {
   });
 
   it('does not retain a pre-reset projection when a new cache snapshot arrives', async () => {
-    mockedQueryTokensCache.mockResolvedValueOnce([]);
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
     const { key, visibleTokenId } = await restoreHomeProjection(true);
     notifySyncAbortHandlers('clear-token-projection-cache');
@@ -1326,7 +1313,6 @@ describe('single-address token assets projection', () => {
   });
 
   it('does not retain a projection after its store entries are cleared', async () => {
-    mockedQueryTokensCache.mockResolvedValueOnce([]);
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
     await restoreHomeProjection(true);
     useTokenAssetsIndexStore.setState({
@@ -1435,7 +1421,6 @@ describe('single-address token assets projection', () => {
         useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]?.rows
           .length === 1,
     );
-    mockedQueryTokensCache.mockResolvedValueOnce([]);
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
 
     await tokenListStore.getState().batchGetTokenList([ADDRESS], true);
@@ -1454,7 +1439,6 @@ describe('single-address token assets projection', () => {
           ? []
           : [createToken('updated-token', { usd_value: 30 })];
       const chainDiscovery = deferred<Array<{ id: string }>>();
-      mockedQueryTokensCache.mockResolvedValueOnce([]);
       mockedUsedChainList.mockReturnValueOnce(chainDiscovery.promise as never);
       mockedRequestOpenApiWithChainId.mockResolvedValueOnce(remoteTokens);
       const refresh = tokenListStore
@@ -1505,6 +1489,7 @@ describe('single-address token assets projection', () => {
 
   it('ignores an old-scope cached response after Home switches addresses', async () => {
     const { key, expectedRows } = await restoreHomeProjection();
+    const THIRD_ADDRESS = '0x3333333333333333333333333333333333333333';
     const oldCache = deferred<ITokenItem[]>();
     const secondToken = createToken('second-cached', {
       owner_addr: NORMALIZED_SECOND_ADDRESS,
@@ -1516,15 +1501,20 @@ describe('single-address token assets projection', () => {
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429) as never);
     const oldRefresh = tokenListStore
       .getState()
-      .batchGetTokenList([ADDRESS], true);
+      .batchGetTokenList([THIRD_ADDRESS], true);
     await waitFor(() => mockedQueryTokensCache.mock.calls.length === 1);
     await tokenListStore.getState().batchGetTokenList([SECOND_ADDRESS], true);
-    oldCache.resolve([]);
+    oldCache.resolve([
+      createToken('third-late', { owner_addr: THIRD_ADDRESS, usd_value: 99 }),
+    ]);
     await oldRefresh;
 
     expect(
       useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows,
     ).toEqual(expectedRows);
+    expect(
+      tokenListStore.getState().tokenListMap[THIRD_ADDRESS],
+    ).toBeUndefined();
     expect(
       tokenListStore.getState().tokenListMap[NORMALIZED_SECOND_ADDRESS],
     ).toEqual([secondToken]);
@@ -1588,17 +1578,13 @@ describe('single-address token assets projection', () => {
     mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
       freshToken,
     ] as never);
-    mockedQueryTokensCache.mockResolvedValueOnce([]);
     mockedRequestOpenApiWithChainId.mockResolvedValueOnce([remoteToken]);
 
     await tokenListStore
       .getState()
       .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false);
 
-    expect(mockedQueryTokensCache).toHaveBeenCalledTimes(1);
-    expect(mockedQueryTokensCache).toHaveBeenCalledWith(
-      NORMALIZED_SECOND_ADDRESS,
-    );
+    expect(mockedQueryTokensCache).not.toHaveBeenCalled();
     expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
     expect(mockedUsedChainList).toHaveBeenCalledWith(NORMALIZED_SECOND_ADDRESS);
     expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
@@ -2658,25 +2644,26 @@ describe('single-address token assets projection', () => {
   });
 
   it('shares an in-flight multi-address refresh with a later manual force refresh', async () => {
-    const cached = createToken('cached');
-    const pendingCache = deferred<ITokenItem[]>();
-    mockedQueryTokensCache.mockReturnValueOnce(pendingCache.promise);
+    const pendingUsedChainList = deferred<Array<{ id: string }>>();
+    mockedUsedChainList.mockReturnValueOnce(
+      pendingUsedChainList.promise as never,
+    );
     mockedRequestOpenApiWithChainId.mockResolvedValue([]);
 
     const initialRequest = tokenListStore
       .getState()
       .batchGetTokenList([ADDRESS], false);
-    await waitFor(() => mockedQueryTokensCache.mock.calls.length === 1);
+    await waitFor(() => mockedUsedChainList.mock.calls.length === 1);
 
     const manualRefresh = tokenListStore
       .getState()
       .batchGetTokenList([ADDRESS], true);
 
-    expect(mockedQueryTokensCache).toHaveBeenCalledTimes(1);
-    pendingCache.resolve([cached]);
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
+    pendingUsedChainList.resolve([{ id: 'eth' }]);
     await Promise.all([initialRequest, manualRefresh]);
 
-    expect(mockedQueryTokensCache).toHaveBeenCalledTimes(1);
+    expect(mockedQueryTokensCache).not.toHaveBeenCalled();
     expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
   });
 
@@ -3088,5 +3075,59 @@ describe('single-address token assets projection', () => {
         usd_value: 80,
       }),
     );
+  });
+
+  it('skips queryTokensCache during forced batchGetTokenList when all addresses already have memory snapshots', async () => {
+    const tokenA = createToken('token-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 10,
+    });
+    const tokenB = createToken('token-b', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 20,
+    });
+    tokenListStore.setState({
+      tokenListMap: {
+        [NORMALIZED_ADDRESS]: [tokenA],
+        [NORMALIZED_SECOND_ADDRESS]: [tokenB],
+      },
+    });
+    mockedRequestOpenApiWithChainId
+      .mockResolvedValueOnce([tokenA])
+      .mockResolvedValueOnce([tokenB]);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], true);
+
+    expect(mockedQueryTokensCache).not.toHaveBeenCalled();
+    expect(mockedUsedChainList.mock.calls).toEqual([
+      [NORMALIZED_ADDRESS],
+      [NORMALIZED_SECOND_ADDRESS],
+    ]);
+  });
+
+  it('skips queryTokensCache for projected address and calls it only for unprojected missing address', async () => {
+    await restoreHomeProjection();
+    const secondRemote = createToken('second-remote', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 30,
+    });
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([secondRemote]);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], true);
+
+    expect(mockedQueryTokensCache).toHaveBeenCalledTimes(1);
+    expect(mockedQueryTokensCache).toHaveBeenCalledWith(
+      NORMALIZED_SECOND_ADDRESS,
+    );
+    expect(
+      tokenListStore.getState().tokenListMap[NORMALIZED_SECOND_ADDRESS],
+    ).toEqual([secondRemote]);
   });
 });
