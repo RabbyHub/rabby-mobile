@@ -11,13 +11,12 @@ import {
 } from '@/core/apis/portfolio';
 
 import { TokenItemEntity } from '../entities/tokenitem';
-import { AppChainEntity } from '../entities/appchain';
 import { formatAppChain, isAppChain } from '@/utils/appchain';
 import type { IProtocolItem } from '@/types/assets';
 import { complexProtocol2ProtocolItem } from '@/utils/protocol';
 import {
-  ensureAppChainStoreInitialized,
-  useAppChainStore,
+  loadAppChainsForAddressesWithFallback,
+  loadAppChainsWithFallback,
 } from '@/store/appchain';
 
 export function useAssetsBasicInfo({ enableAutoFetch = false }) {
@@ -54,25 +53,8 @@ export const loadAppChainComplexProtocols = async (
   userAddr: string,
   force = false,
 ): Promise<ComplexProtocol[]> => {
-  try {
-    // 从 appchain store 读取数据
-    const lowerAddr = userAddr.toLowerCase();
-    await ensureAppChainStoreInitialized();
-    await useAppChainStore.getState().getAppChains(lowerAddr, force);
-    const appChainMap = useAppChainStore.getState().appChainMap;
-    const appChains = Object.prototype.hasOwnProperty.call(
-      appChainMap,
-      lowerAddr,
-    )
-      ? appChainMap[lowerAddr] || []
-      : await AppChainEntity.queryByOwner(lowerAddr);
-
-    return appChains.map(app => formatAppChain(app));
-  } catch (error) {
-    //  just ignore the data
-    console.error('app chain list load failed', error);
-    return [];
-  }
+  const appChains = await loadAppChainsWithFallback(userAddr, force);
+  return appChains.map(app => formatAppChain(app));
 };
 
 async function loadNormalProtocolsWithFallback(
@@ -173,7 +155,7 @@ export const loadProtocolsForAddresses = async (
     );
   }
 
-  const [settledNormalResults] = await Promise.all([
+  const [settledNormalResults, appChainsByAddress] = await Promise.all([
     Promise.allSettled(
       lowerAddresses.map(address =>
         loadNormalProtocolsWithFallback(
@@ -182,35 +164,8 @@ export const loadProtocolsForAddresses = async (
         ),
       ),
     ),
-    ensureAppChainStoreInitialized()
-      .then(() =>
-        useAppChainStore.getState().batchGetAppChains(lowerAddresses, force),
-      )
-      .catch(error => {
-        console.error('batch app chain list load failed', error);
-      }),
+    loadAppChainsForAddressesWithFallback(lowerAddresses, force),
   ]);
-
-  const appChainMap = useAppChainStore.getState().appChainMap;
-  const missingAppChainAddresses = lowerAddresses.filter(
-    addr => !Object.prototype.hasOwnProperty.call(appChainMap, addr),
-  );
-  let fallbackAppChainByOwner: Record<string, ComplexProtocol[]> = {};
-  if (missingAppChainAddresses.length) {
-    try {
-      const rawFallback = await AppChainEntity.queryByOwners(
-        missingAppChainAddresses,
-      );
-      fallbackAppChainByOwner = Object.fromEntries(
-        Object.entries(rawFallback).map(([owner, items]) => [
-          owner.toLowerCase(),
-          (items || []).map(item => formatAppChain(item)),
-        ]),
-      );
-    } catch (error) {
-      console.error('batch app chain fallback query failed', error);
-    }
-  }
 
   const protocolMap: Record<string, IProtocolItem[]> = {};
   const remoteProtocolMap: Record<string, ComplexProtocol[]> = {};
@@ -229,17 +184,11 @@ export const loadProtocolsForAddresses = async (
     }
 
     const normalResult = settled.value;
-    const appChainProtocols = Object.prototype.hasOwnProperty.call(
-      appChainMap,
-      address,
-    )
-      ? (appChainMap[address] || []).map(item => formatAppChain(item))
-      : fallbackAppChainByOwner[address] || [];
+    const appChainProtocols = (appChainsByAddress[address] || []).map(item =>
+      complexProtocol2ProtocolItem(formatAppChain(item), address),
+    );
 
-    protocolMap[address] = [
-      ...normalResult.protocols,
-      ...appChainProtocols.map(p => complexProtocol2ProtocolItem(p, address)),
-    ];
+    protocolMap[address] = [...normalResult.protocols, ...appChainProtocols];
     if (normalResult.remoteProtocols) {
       remoteProtocolMap[address] = normalResult.remoteProtocols;
     }

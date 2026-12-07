@@ -1049,4 +1049,77 @@ export const useAppChainStore = zCreate<AppChainState>((set, get) => ({
 export const ensureAppChainStoreInitialized = () =>
   useAppChainStore.getState().initStore();
 
+export async function loadAppChainsWithFallback(
+  address: string,
+  force = false,
+): Promise<IAppChainItem[]> {
+  if (!address) {
+    return [];
+  }
+  const lowerAddress = address.toLowerCase();
+  try {
+    await ensureAppChainStoreInitialized();
+    await useAppChainStore.getState().getAppChains(lowerAddress, force);
+  } catch (error) {
+    console.error('app chain list load failed', error);
+  }
+
+  const appChainMap = useAppChainStore.getState().appChainMap;
+  if (Object.prototype.hasOwnProperty.call(appChainMap, lowerAddress)) {
+    return appChainMap[lowerAddress] || [];
+  }
+
+  try {
+    const cached = await AppChainEntity.queryByOwner(lowerAddress);
+    return cached.map(toAppChainItem);
+  } catch (error) {
+    console.error('app chain fallback query failed', error);
+    return [];
+  }
+}
+
+export async function loadAppChainsForAddressesWithFallback(
+  addresses: string[],
+  force = false,
+): Promise<Record<string, IAppChainItem[]>> {
+  const lowerAddresses = Array.from(
+    new Set(addresses.map(address => address.toLowerCase()).filter(Boolean)),
+  );
+  if (!lowerAddresses.length) {
+    return {};
+  }
+
+  try {
+    await ensureAppChainStoreInitialized();
+    await useAppChainStore.getState().batchGetAppChains(lowerAddresses, force);
+  } catch (error) {
+    console.error('batch app chain list load failed', error);
+  }
+
+  const appChainMap = useAppChainStore.getState().appChainMap;
+  const result: Record<string, IAppChainItem[]> = {};
+  const missingAddresses: string[] = [];
+
+  lowerAddresses.forEach(address => {
+    if (Object.prototype.hasOwnProperty.call(appChainMap, address)) {
+      result[address] = appChainMap[address] || [];
+    } else {
+      missingAddresses.push(address);
+    }
+  });
+
+  if (missingAddresses.length) {
+    try {
+      const rawFallback = await AppChainEntity.queryByOwners(missingAddresses);
+      Object.entries(rawFallback).forEach(([owner, items]) => {
+        result[owner.toLowerCase()] = (items || []).map(toAppChainItem);
+      });
+    } catch (error) {
+      console.error('batch app chain fallback query failed', error);
+    }
+  }
+
+  return result;
+}
+
 export default useAppChainStore;
