@@ -16,14 +16,26 @@ jest.mock('@/core/request', () => ({
 jest.mock('@/store/balance', () => ({
   getSelectedBalanceAddressesSnapshot: jest.fn(() => []),
 }));
-jest.mock('@/databases/entities/tokenitem', () => ({
-  TokenItemEntity: {
-    batchMultiAddressTokens: jest.fn(async () => []),
-    batchMultiAddressTokensByResourceIds: jest.fn(async () => []),
-    batchQueryNoCoreTokens: jest.fn(async () => []),
-    isExpired: jest.fn(async () => true),
-  },
-}));
+jest.mock('@/databases/entities/tokenitem', () => {
+  const isExpired = jest.fn(async () => true);
+  return {
+    TokenItemEntity: {
+      batchMultiAddressTokens: jest.fn(async () => []),
+      batchMultiAddressTokensByResourceIds: jest.fn(async () => []),
+      batchQueryNoCoreTokens: jest.fn(async () => []),
+      isExpired,
+      getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+        Object.fromEntries(
+          await Promise.all(
+            addresses.map(
+              async address => [address, await isExpired(address)] as const,
+            ),
+          ),
+        ),
+      ),
+    },
+  };
+});
 jest.mock('@/databases/sync/assets', () => ({
   syncRemoteTokens: jest.fn(async () => true),
   syncRemoteTokensForAddresses: jest.fn(async () => true),
@@ -1542,6 +1554,21 @@ describe('single-address token assets projection', () => {
       cached,
     ]);
     expect(mockedUsedChainList).not.toHaveBeenCalled();
+  });
+
+  it('checks multi-address expiration in one TokenItemEntity.getExpirationByAddresses call', async () => {
+    mockedTokenItemEntity.isExpired.mockResolvedValue(false);
+
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false);
+
+    expect(
+      mockedTokenItemEntity.getExpirationByAddresses,
+    ).toHaveBeenCalledTimes(1);
+    expect(mockedTokenItemEntity.getExpirationByAddresses).toHaveBeenCalledWith(
+      [NORMALIZED_ADDRESS, NORMALIZED_SECOND_ADDRESS],
+    );
   });
 
   it('restores every member of an eager staged token group', async () => {
