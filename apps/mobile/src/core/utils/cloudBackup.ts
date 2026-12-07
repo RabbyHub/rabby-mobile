@@ -7,7 +7,7 @@ import type {
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import {
   appEncryptorApi,
-  getCloudBackupEncryptor,
+  encryptCloudBackup,
 } from '@/core/serviceApi/appEncryptor';
 import { isKeyringUnlockedSnapshot } from '@/core/serviceApi/keyring';
 import {
@@ -96,14 +96,16 @@ export const saveMnemonicToCloud = async ({
 
   const address = getAddressFromMnemonic(mnemonic, 0);
   const filename = generateBackupFileName(address);
-  const encryptor = getCloudBackupEncryptor(
-    await readExistingBackupCiphertext(
-      `${REMOTE_BACKUP_WALLET_DIR}/${filename}`,
-    ),
+  const existingEncrypted = await readExistingBackupCiphertext(
+    `${REMOTE_BACKUP_WALLET_DIR}/${filename}`,
   );
 
   const data: Omit<BackupData, 'filename'> = {
-    mnemonicEncrypted: await encryptor.encrypt(password, mnemonic),
+    mnemonicEncrypted: await encryptCloudBackup(
+      password,
+      mnemonic,
+      existingEncrypted,
+    ),
     address,
     createdAt: new Date().getTime() + '',
     version: CURRENT_VERSION,

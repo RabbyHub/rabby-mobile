@@ -119,6 +119,12 @@ jest.mock('@/utils/logger', () => ({
   devLog: jest.fn(),
 }));
 
+// Writes a 5k backup like those created before 600k: rewriting an
+// unversioned envelope keeps the original version.
+const legacyEncryptor = {
+  encrypt: (secret: string, value: string): Promise<string> =>
+    appEncryptorApi.encryptInheriting(secret, value, '{}'),
+};
 const password = 'test-only backup password';
 const mnemonic = 'test-only cloud backup mnemonic';
 const backupDir = '/com.debank.rabby.test/wallet-backups';
@@ -175,7 +181,7 @@ describe('cloud backup KDF', () => {
   it('keeps 5k when re-backing up over an existing 5k backup', async () => {
     await seedBackupFile(
       backupPath,
-      await appEncryptorApi.encrypt(password, mnemonic),
+      await legacyEncryptor.encrypt(password, mnemonic),
     );
     jest.clearAllMocks();
 
@@ -213,7 +219,7 @@ describe('cloud backup KDF', () => {
     const otherPath = `${backupDir}/0x-other`;
     const otherContent = await seedBackupFile(
       otherPath,
-      await appEncryptorApi.encrypt(password, 'other mnemonic'),
+      await legacyEncryptor.encrypt(password, 'other mnemonic'),
     );
 
     await saveMnemonicToCloud({ mnemonic, password });
@@ -225,7 +231,7 @@ describe('cloud backup KDF', () => {
   it('restores existing 5k backups without trying 600k or writing back', async () => {
     const content = await seedBackupFile(
       backupPath,
-      await appEncryptorApi.encrypt(password, mnemonic),
+      await legacyEncryptor.encrypt(password, mnemonic),
     );
     jest.clearAllMocks();
 

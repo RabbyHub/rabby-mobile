@@ -1,5 +1,6 @@
 import Aes from 'react-native-aes-crypto';
 import RNEncryptor, {
+  DEFAULT_KDF_VERSION,
   DERIVATION_OPTIONS_OWASP2023,
   KDF_VERSION_ORIGINAL,
   KDF_VERSION_PBKDF2_600000,
@@ -144,13 +145,41 @@ describe('RNEncryptor KDF version registry', () => {
     jest.clearAllMocks();
   });
 
-  it('writes the original version explicitly by default', async () => {
+  it('writes the dated 600k version by default', async () => {
     jest
       .mocked(Aes.randomKey)
       .mockResolvedValueOnce(saltHex)
       .mockResolvedValueOnce(iv);
 
     const encrypted = await new RNEncryptor().encrypt(password, vault);
+
+    expect(DEFAULT_KDF_VERSION).toBe(KDF_VERSION_PBKDF2_600000);
+    expect(JSON.parse(encrypted)).toEqual(fixtures[1].encrypted);
+    expect(Aes.pbkdf2).toHaveBeenCalledWith(
+      password,
+      salt,
+      600000,
+      256,
+      'sha256',
+    );
+    expect(Aes.encrypt).toHaveBeenCalledWith(
+      JSON.stringify(vault),
+      fixtures[1].key,
+      iv,
+      'aes-256-cbc',
+    );
+  });
+
+  it('writes the original version only when explicitly pinned', async () => {
+    jest
+      .mocked(Aes.randomKey)
+      .mockResolvedValueOnce(saltHex)
+      .mockResolvedValueOnce(iv);
+    const encryptor = new RNEncryptor({
+      keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
+    });
+
+    const encrypted = await encryptor.encrypt(password, vault);
 
     expect(JSON.parse(encrypted)).toEqual(fixtures[0].encrypted);
     expect(Aes.pbkdf2).toHaveBeenCalledWith(
@@ -160,33 +189,26 @@ describe('RNEncryptor KDF version registry', () => {
       256,
       'sha256',
     );
-    expect(Aes.encrypt).toHaveBeenCalledWith(
-      JSON.stringify(vault),
-      fixtures[0].key,
-      iv,
-      'aes-256-cbc',
-    );
   });
 
-  it('writes the dated 600k version only when explicitly configured', async () => {
-    jest
-      .mocked(Aes.randomKey)
-      .mockResolvedValueOnce(saltHex)
-      .mockResolvedValueOnce(iv);
-    const encryptor = new RNEncryptor({
-      keyDerivationOptions: DERIVATION_OPTIONS_OWASP2023,
+  it('writes new data at the instance version and rewrites at the replaced version', async () => {
+    const pinnedLegacy = new RNEncryptor({
+      keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
     });
+    const legacy = await pinnedLegacy.encrypt(password, vault);
+    const strong = await new RNEncryptor().encrypt(password, vault);
 
-    const encrypted = await encryptor.encrypt(password, vault);
+    const [fresh, overLegacy, overStrong, pinnedFresh] = await Promise.all([
+      new RNEncryptor().encryptInheriting(password, vault),
+      new RNEncryptor().encryptInheriting(password, vault, legacy),
+      pinnedLegacy.encryptInheriting(password, vault, strong),
+      pinnedLegacy.encryptInheriting(password, vault),
+    ]);
 
-    expect(JSON.parse(encrypted)).toEqual(fixtures[1].encrypted);
-    expect(Aes.pbkdf2).toHaveBeenCalledWith(
-      password,
-      salt,
-      600000,
-      256,
-      'sha256',
-    );
+    expect(JSON.parse(fresh).kdf).toEqual(DERIVATION_OPTIONS_OWASP2023);
+    expect(JSON.parse(overLegacy).kdf).toEqual(LEGACY_DERIVATION_OPTIONS);
+    expect(JSON.parse(overStrong).kdf).toEqual(DERIVATION_OPTIONS_OWASP2023);
+    expect(JSON.parse(pinnedFresh).kdf).toEqual(LEGACY_DERIVATION_OPTIONS);
   });
 
   it('uses the 600k version for a new keyring and inherits the version of existing ciphertext', async () => {
@@ -238,10 +260,10 @@ describe('RNEncryptor KDF version registry', () => {
     async configuredIterations => {
       const encryptor =
         configuredIterations === 5000
-          ? new RNEncryptor()
-          : new RNEncryptor({
-              keyDerivationOptions: DERIVATION_OPTIONS_OWASP2023,
-            });
+          ? new RNEncryptor({
+              keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
+            })
+          : new RNEncryptor();
 
       for (const fixture of fixtures) {
         await expect(
@@ -299,9 +321,7 @@ describe('RNEncryptor KDF version registry', () => {
         iv,
         salt,
       };
-      const encryptor = new RNEncryptor({
-        keyDerivationOptions: DERIVATION_OPTIONS_OWASP2023,
-      });
+      const encryptor = new RNEncryptor();
 
       await expect(
         encryptor[method]('incorrect password', JSON.stringify(encrypted)),
@@ -372,16 +392,16 @@ describe('RNEncryptor KDF version registry', () => {
   it('isolates configured metadata from later caller mutation', async () => {
     const options = {
       keyDerivationOptions: {
-        ...DERIVATION_OPTIONS_OWASP2023,
+        ...LEGACY_DERIVATION_OPTIONS,
       },
     };
     const encryptor = new RNEncryptor(options);
-    options.keyDerivationOptions.iterations = 5000;
+    options.keyDerivationOptions.iterations = 600000 as 5000;
 
     const encrypted = await encryptor.encrypt(password, vault);
 
-    expect(JSON.parse(encrypted).kdf).toEqual(DERIVATION_OPTIONS_OWASP2023);
-    expect(jest.mocked(Aes.pbkdf2).mock.calls[0][2]).toBe(600000);
+    expect(JSON.parse(encrypted).kdf).toEqual(LEGACY_DERIVATION_OPTIONS);
+    expect(jest.mocked(Aes.pbkdf2).mock.calls[0][2]).toBe(5000);
   });
 
   it.each(invalidKdfMetadata)(
@@ -420,7 +440,7 @@ describe('RNEncryptor KDF version registry', () => {
 
 describe('RNEncryptor upgrade policy', () => {
   it.each(fixtures)(
-    'treats the $iterations-iteration payload as current for the 5k target',
+    'never requests an upgrade of the $iterations-iteration payload by default',
     fixture => {
       expect(
         new RNEncryptor().isVaultUpdated(JSON.stringify(fixture.encrypted)),
@@ -429,11 +449,23 @@ describe('RNEncryptor upgrade policy', () => {
   );
 
   it.each(fixtures)(
-    'requests an upgrade only for older versions when targeting $iterations',
+    'never asks to downgrade the $iterations-iteration payload for a 5k target',
     fixture => {
       const encryptor = new RNEncryptor({
-        keyDerivationOptions: DERIVATION_OPTIONS_OWASP2023,
+        keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
+        upgradeExistingVaults: true,
       });
+
+      expect(encryptor.isVaultUpdated(JSON.stringify(fixture.encrypted))).toBe(
+        true,
+      );
+    },
+  );
+
+  it.each(fixtures)(
+    'requests an upgrade of $iterations only for older versions once enabled',
+    fixture => {
+      const encryptor = new RNEncryptor({ upgradeExistingVaults: true });
 
       expect(encryptor.isVaultUpdated(JSON.stringify(fixture.encrypted))).toBe(
         fixture.iterations === 600000,
@@ -447,7 +479,11 @@ describe('RNEncryptor upgrade policy', () => {
       kdf: { version: 'future' },
     });
 
-    expect(new RNEncryptor().isVaultUpdated(encrypted)).toBe(true);
+    expect(
+      new RNEncryptor({ upgradeExistingVaults: true }).isVaultUpdated(
+        encrypted,
+      ),
+    ).toBe(true);
   });
 });
 

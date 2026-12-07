@@ -41,15 +41,16 @@ const KDF_REGISTRY: Record<KdfVersion, KeyDerivationOptions> = Object.freeze({
 export const LEGACY_DERIVATION_OPTIONS = KDF_REGISTRY[KDF_VERSION_ORIGINAL];
 export const DERIVATION_OPTIONS_OWASP2023 =
   KDF_REGISTRY[KDF_VERSION_PBKDF2_600000];
-export const DEFAULT_KDF_VERSION: KdfVersion = KDF_VERSION_ORIGINAL;
+/**
+ * The version every new ciphertext is written with unless a caller pins
+ * another one. Existing ciphertext always selects its own version.
+ */
+export const DEFAULT_KDF_VERSION: KdfVersion = KDF_VERSION_PBKDF2_600000;
 
 const KDF_VERSION_RANK: Record<KdfVersion, number> = {
   [KDF_VERSION_ORIGINAL]: 0,
   [KDF_VERSION_PBKDF2_600000]: 20261022,
 };
-
-// Controls the encryption target. Existing payloads select their own KDF.
-const ENABLE_PBKDF2_600000 = false;
 
 type LegacyKeyMetadata = {
   algorithm: 'PBKDF2';
@@ -293,17 +294,29 @@ function parseExportedKey(exportedKeyString: string): ExportedRNEncryptorKey {
 export default class RNEncryptor implements EncryptorAdapter {
   key = null;
   private readonly keyDerivationOptions: KeyDerivationOptions;
+  private readonly upgradeExistingVaults: boolean;
 
   constructor({
-    keyDerivationOptions = KDF_REGISTRY[
-      ENABLE_PBKDF2_600000 ? KDF_VERSION_PBKDF2_600000 : KDF_VERSION_ORIGINAL
-    ],
-  }: { keyDerivationOptions?: KeyDerivationOptions } = {}) {
+    keyDerivationOptions = KDF_REGISTRY[DEFAULT_KDF_VERSION],
+    upgradeExistingVaults = false,
+  }: {
+    keyDerivationOptions?: KeyDerivationOptions;
+    /**
+     * Lets the verified post-unlock upgrade rewrite older vaults to
+     * `keyDerivationOptions`. Off by default: existing ciphertext keeps its own
+     * version and only new writes use the default.
+     */
+    upgradeExistingVaults?: boolean;
+  } = {}) {
     const parsed = parseKdfMetadata(keyDerivationOptions);
     this.keyDerivationOptions = cloneKdfOptions(parsed);
+    this.upgradeExistingVaults = upgradeExistingVaults;
   }
 
   isVaultUpdated(encryptedString: string): boolean {
+    if (!this.upgradeExistingVaults) {
+      return true;
+    }
     let payload: EncryptedData;
     try {
       payload = JSON.parse(encryptedString) as EncryptedData;
@@ -363,11 +376,12 @@ export default class RNEncryptor implements EncryptorAdapter {
   }
 
   /**
-   * Encrypts keyring state with the new-wallet policy: a fresh wallet uses the
-   * strongest registered version, while rewrites inherit the version of the
-   * ciphertext they replace so a password change never downgrades it.
+   * Encrypts data that may replace an existing ciphertext. New data uses this
+   * instance's version; a rewrite keeps the version of the ciphertext it
+   * replaces, so it is never upgraded or downgraded implicitly. Throws when the
+   * current ciphertext's KDF metadata cannot be parsed.
    */
-  async encryptKeyringState(
+  async encryptInheriting(
     password: string,
     object: unknown,
     currentEncryptedString?: string,
@@ -376,7 +390,7 @@ export default class RNEncryptor implements EncryptorAdapter {
       ? resolvePayloadKdfOptions(
           JSON.parse(currentEncryptedString) as EncryptedData,
         )
-      : KDF_REGISTRY[KDF_VERSION_PBKDF2_600000];
+      : this.keyDerivationOptions;
 
     const { encryptedData } = await encryptWithPassword(
       password,
@@ -385,6 +399,18 @@ export default class RNEncryptor implements EncryptorAdapter {
     );
 
     return JSON.stringify(encryptedData);
+  }
+
+  /**
+   * Keyring `vault` / `booted` writes: a new wallet uses the default version
+   * and later saves or password changes keep each ciphertext's own version.
+   */
+  async encryptKeyringState(
+    password: string,
+    object: unknown,
+    currentEncryptedString?: string,
+  ) {
+    return this.encryptInheriting(password, object, currentEncryptedString);
   }
 
   async encryptWithDetail(password: string, object: any) {
