@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useWindowDimensions } from '@/core/dimensions';
+import { useHasHomePerpsPositions } from '@/screens/Perps/components/PerpsMultiAssetPosition';
 import {
   useHasHomeFeatures,
   useIsHomeFeatureEditing,
@@ -68,8 +69,9 @@ export function useIsHomeEmptyAtRest() {
 
 /**
  * The Home once every feature card lives on "More Features": the drawing and
- * its line, where the cards were. It reads the cards and the edit state
- * itself, so neither repaints the overview around it.
+ * its line, where the cards were, unless open Perps positions are listed
+ * there instead. It reads the cards, the positions and the edit state itself,
+ * so none of them repaints the overview around it.
  *
  * The design places it from the middle of the screen, not from the room the
  * header leaves. Its box sits in the list right under the header, so where
@@ -95,8 +97,11 @@ export const HomeFeaturesEmpty = React.memo(function HomeFeaturesEmpty({
   pullDistance: SharedValue<number>;
 }) {
   const { t } = useTranslation();
-  const isShown = useIsHomeEmptyAtRest();
   const isEditing = useIsHomeFeatureEditing();
+  const hasPerpsPositions = useHasHomePerpsPositions();
+  // Open Perps positions take the cards' place, but not while the cards are
+  // edited: they are not on the Home then.
+  const isShown = useIsHomeEmptyAtRest() && (isEditing || !hasPerpsPositions);
   const { height: windowHeight } = useWindowDimensions();
   const scrollY = useCurrentTabScrollY();
   const boxRef = useAnimatedRef<Animated.View>();

@@ -1004,7 +1004,6 @@
         "convertDust": "Konversi Dust"
       },
       "swipeUp": {
-        "more": "Geser ke atas untuk menjelajahi fitur lainnya",
         "editMore": "Geser ke atas untuk mengedit fitur lainnya",
         "viewMore": "Geser ke atas untuk melihat fitur lainnya"
       },
@@ -2912,6 +2911,9 @@
       "closeAllConfirmTitle": "Konfirmasi tutup semua posisi",
       "closeAllConfirmMessage": "Semua posisi terbuka Anda akan ditutup pada harga pasar.",
       "closeAll": "Tutup semua posisi",
+      "assetPage": {
+        "hyperliquidPosition": "Posisi Hyperliquid"
+      },
       "invitePopup": {
         "title": "Hemat Biaya Hyperliquid",
         "activatedFailed": "Aktivasi gagal",
