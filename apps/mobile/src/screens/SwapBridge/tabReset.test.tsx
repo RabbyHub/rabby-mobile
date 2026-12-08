@@ -334,6 +334,123 @@ describe('Swap tab form reset', () => {
     expect(result.current.chain).toBe(CHAINS_ENUM.ETH);
   });
 
+  it('clears a failed token load when the identical cached result returns', async () => {
+    const { result } = setup();
+    await settle();
+
+    const getToken = jest.mocked(openapi.getToken);
+    let failEth = false;
+    getToken.mockImplementation(async (_address, _chain, id) => {
+      if (failEth && id === 'eth') {
+        throw new Error('network error');
+      }
+      return (id === 'eth' ? mockFromToken : mockToToken) as never;
+    });
+
+    failEth = true;
+    act(() => {
+      eventBus.emit(EVENTS.RELOAD_TX, {
+        addressList: [mockAccount.address],
+      });
+    });
+    await settle();
+
+    // The same token data comes back: the stale error must be cleared and the
+    // cached balance must be usable by the slider again.
+    failEth = false;
+    act(() => {
+      eventBus.emit(EVENTS.RELOAD_TX, {
+        addressList: [mockAccount.address],
+      });
+    });
+    await settle();
+
+    tapSliderAt(result.current.amountSlider, 25);
+    await settle();
+    expect(result.current.payAmount).toBe('25');
+  });
+
+  it('reconciles the retained provider with the finished quote round', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (toAmount: string) =>
+      ({
+        name: 'TestSwap',
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${toAmount}` },
+        },
+        preExecResult: {
+          isSdkPass: true,
+          gasUsdValue: 0,
+          gasPrice: 1,
+          shouldApproveToken: false,
+          shouldTwoStepApprove: false,
+        },
+        isBest: false,
+      } as never);
+    const useQuote = (toAmount: string) => {
+      jest.mocked(getAllQuotes).mockImplementation((async (params: {
+        setQuote: (quote: unknown) => void;
+      }) => {
+        params.setQuote(makeQuote(toAmount));
+        return [];
+      }) as never);
+    };
+
+    useQuote('12000000');
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider?.quote
+        ?.toTokenAmount,
+    ).toBe('12000000');
+
+    // Same route, lower this round: the retained provider must not keep the
+    // old amount/calldata after the round settles.
+    useQuote('11000000');
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider?.quote
+        ?.toTokenAmount,
+    ).toBe('11000000');
+
+    // Manual selection is retained, but its quote must still track the round.
+    act(() =>
+      result.current.pair.setActiveProvider(current =>
+        current ? { ...current, manualClick: true } : current,
+      ),
+    );
+    useQuote('10000000');
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    const manualProvider =
+      result.current.pair.quoteUiStore.getState().activeProvider;
+    expect(manualProvider?.quote?.toTokenAmount).toBe('10000000');
+    expect(manualProvider?.manualClick).toBe(true);
+
+    // No route in this round: the retained provider must be invalidated.
+    jest.mocked(getAllQuotes).mockImplementation((async () => []) as never);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider,
+    ).toBeUndefined();
+  });
+
   it('invalidates the old quote on touch and requests only the released amount', async () => {
     const { result } = setup();
     const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
@@ -822,10 +939,9 @@ describe('Bridge tab form reset', () => {
       await settle();
       expect(result.current.dragging).toBe(false);
       expect(result.current.amount).toBe('50');
-      // Bridge reads the quote id live from the scene store, so even a callback
-      // captured before the drag sees the new request id. Stale async responses
-      // are dropped by the fetch-id guard asserted above; this stale manual
-      // selection therefore goes through.
+      // The live request-id gate returns false after the release, but the
+      // selection callback still captured the pre-drag drag generation, so a
+      // stale manual route can never overwrite the current one.
       expect(oldQuoteBlocked()).toBe(false);
       expect(result.current.isQuoteBlockedBySlider()).toBe(false);
       expect(getBridgeQuotes).toHaveBeenLastCalledWith(
@@ -838,7 +954,7 @@ describe('Bridge tab form reset', () => {
         openapi,
       );
       act(() => selectOldRoute({ ...bridgeQuote(12), manualClick: true }));
-      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(12);
+      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(50);
 
       // 按住滑块错过刷新时，即使比例未变也要恢复询价。
       act(() => result.current.amountSlider.start());

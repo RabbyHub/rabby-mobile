@@ -72,6 +72,8 @@ export function useSelectedToken({
   const fetchIdRef = useRef(0);
   const inFlightFetchKeyRef = useRef<string | null>(null);
   const jotaiStore = useStore();
+  const selectionRef = useRef({ token, balanceOwner });
+  selectionRef.current = { token, balanceOwner };
 
   const fetchSelectedToken = useMemoizedFn(() => {
     if (!active) {
@@ -118,6 +120,25 @@ export function useSelectedToken({
           balanceOwner: userAddress,
         };
         if (isSameLoadedToken(loadedRef.current, next)) {
+          // A previous identical result must not leave a stale load error
+          // behind: after success -> failure -> identical success, the cached
+          // balance is valid again and the slider must be able to reuse it.
+          if (loadError !== undefined) {
+            setLoadError(undefined);
+          }
+          const current = selectionRef.current;
+          const cached = loadedRef.current!;
+          const canApplyCached =
+            !!current.token &&
+            current.token.chain === cached.token.chain &&
+            !!cached.token.tokenId &&
+            isSameAddress(current.token.id, cached.token.tokenId) &&
+            (!current.balanceOwner ||
+              !cached.balanceOwner ||
+              !isSameAddress(current.balanceOwner, cached.balanceOwner));
+          if (canApplyCached) {
+            setSelection(cached);
+          }
           return;
         }
         loadedRef.current = next;
@@ -186,8 +207,6 @@ export function useSelectedToken({
     },
   );
 
-  const selectionRef = useRef({ token, balanceOwner });
-  selectionRef.current = { token, balanceOwner };
   const applyLoadedToken = useMemoizedFn(() => {
     if (!canReuseLoadedBalance(token)) {
       return;

@@ -247,5 +247,11 @@ export function useAmountSlider({
     resetSlider,
     syncToInput,
     isQuoteBlockedBySlider,
+    /**
+     * Generation of the last drag start. A consumer that captured this value
+     * when its callback was created can detect a newer drag and must then
+     * reject the stale quote selection.
+     */
+    getQuoteDragGeneration: () => lastQuoteIdBeforeDrag.current,
   };
 }

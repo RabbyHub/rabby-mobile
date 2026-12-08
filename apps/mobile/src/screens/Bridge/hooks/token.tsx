@@ -632,6 +632,7 @@ export const useBridge = (
     resetSlider,
     syncToInput,
     isQuoteBlockedBySlider,
+    getQuoteDragGeneration,
   } = useAmountSlider({
     sliderKey,
     enabled: !!(
@@ -1339,13 +1340,25 @@ export const useBridge = (
     enabled: active,
   });
 
+  // Capture the drag generation at callback creation. The live request-id gate
+  // alone would let a pre-drag callback become valid again as soon as a newer
+  // quote request starts; a callback that predates a drag must stay rejected.
+  const quoteDragGeneration = getQuoteDragGeneration();
   const selectCurrentBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
+      if (getQuoteDragGeneration() !== quoteDragGeneration) {
+        return;
+      }
       if (!isQuoteBlockedBySlider()) {
         setSelectedBridgeQuote(quote);
       }
     },
-    [isQuoteBlockedBySlider, setSelectedBridgeQuote],
+    [
+      getQuoteDragGeneration,
+      isQuoteBlockedBySlider,
+      quoteDragGeneration,
+      setSelectedBridgeQuote,
+    ],
   );
 
   return {
