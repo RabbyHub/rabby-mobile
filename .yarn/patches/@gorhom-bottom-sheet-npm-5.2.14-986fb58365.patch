@@ -173,7 +173,32 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
        /**
         * if the modal position is already in a closed position,
         * then we unmount the node and early exit.
-@@ -523,6 +532,7 @@ function BottomSheetModalComponent<T = never>(
+@@ -432,8 +443,22 @@ function BottomSheetModalComponent<T = never>(
+       currentIndexRef.current = _index;
+       nextIndexRef.current = null;
+ 
+-      statusRef.current =
+-        _index === -1 ? MODAL_STATUS.MINIMIZED : MODAL_STATUS.PRESENTED;
++      /**
++       * Preserve a dismiss/minimize in flight: the closing sheet fires
++       * onChange(-1) before onClose, and overwriting DISMISSING here would make
++       * onClose treat it as a plain close and skip unmount for retained sheets
++       * (`enableDismissOnClose={false}`). Mirrors the guard in
++       * `handleBottomSheetOnAnimate`.
++       */
++      const currentStatusIsDismissingOrMinimizing = [
++        MODAL_STATUS.DISMISSING,
++        MODAL_STATUS.MINIMIZING,
++      ].includes(statusRef.current);
++
++      if (!(currentStatusIsDismissingOrMinimizing && _index === -1)) {
++        statusRef.current =
++          _index === -1 ? MODAL_STATUS.MINIMIZED : MODAL_STATUS.PRESENTED;
++      }
+ 
+       if (_providedOnChange) {
+         _providedOnChange(_index, _position, _type);
+@@ -523,6 +548,7 @@ function BottomSheetModalComponent<T = never>(
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
@@ -181,7 +206,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
      dismiss: handleDismiss,
      present: handlePresent,
      // internal
-@@ -557,7 +567,11 @@ function BottomSheetModalComponent<T = never>(
+@@ -557,7 +583,11 @@ function BottomSheetModalComponent<T = never>(
            onAnimate={handleBottomSheetOnAnimate}
            $modal={true}
          >
@@ -194,7 +219,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
          </BottomSheet>
        </ContainerComponent>
      </Portal>
-@@ -565,16 +579,14 @@ function BottomSheetModalComponent<T = never>(
+@@ -565,16 +595,14 @@ function BottomSheetModalComponent<T = never>(
  }
  
  const BottomSheetModal = memo(forwardRef(BottomSheetModalComponent)) as <
@@ -266,12 +291,22 @@ diff --git a/src/hooks/useAnimatedKeyboard.ts b/src/hooks/useAnimatedKeyboard.ts
        );
      };
      const handleOnKeyboardHide = (event: KeyboardEvent) => {
-@@ -138,9 +160,28 @@ export const useAnimatedKeyboard = () => {
+@@ -138,9 +160,38 @@ export const useAnimatedKeyboard = () => {
        handleOnKeyboardHide
      );
  
 +    const handleOnKeyboardChangeFrame = (event: KeyboardEvent) => {
-+      const isShown = event.endCoordinates.height > 0;
++      /**
++       * A positive `height` does not establish visibility: while a hide
++       * transition slides the keyboard off-screen, iOS keeps the previous
++       * height but drives `screenY` to the window bottom. Only the top edge
++       * still being inside the window counts as shown, otherwise the tail of a
++       * hide would be written back as SHOWN and clobber the hide event.
++       */
++      const { height: windowHeight } = Dimensions.get(
++        Platform.OS === 'ios' ? 'window' : 'screen'
++      );
++      const isShown = event.endCoordinates.screenY < windowHeight;
 +      runOnUI(handleKeyboardEvent)(
 +        isShown ? KEYBOARD_STATUS.SHOWN : KEYBOARD_STATUS.HIDDEN,
 +        event.endCoordinates.height,
@@ -477,7 +512,27 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      /**
       * if the modal position is already in a closed position,
       * then we unmount the node and early exit.
-@@ -380,6 +389,7 @@ function BottomSheetModalComponent(props, ref) {
+@@ -315,7 +324,18 @@ function BottomSheetModalComponent(props, ref) {
+     }
+     currentIndexRef.current = _index;
+     nextIndexRef.current = null;
+-    statusRef.current = _index === -1 ? _constants.MODAL_STATUS.MINIMIZED : _constants.MODAL_STATUS.PRESENTED;
++
++    /**
++     * Preserve a dismiss/minimize in flight: the closing sheet fires
++     * onChange(-1) before onClose, and overwriting DISMISSING here would make
++     * onClose treat it as a plain close and skip unmount for retained sheets
++     * (enableDismissOnClose={false}). Mirrors handleBottomSheetOnAnimate.
++     */
++    const currentStatusIsDismissingOrMinimizing = [_constants.MODAL_STATUS.DISMISSING, _constants.MODAL_STATUS.MINIMIZING].includes(statusRef.current);
++
++    if (!(currentStatusIsDismissingOrMinimizing && _index === -1)) {
++      statusRef.current = _index === -1 ? _constants.MODAL_STATUS.MINIMIZED : _constants.MODAL_STATUS.PRESENTED;
++    }
+     if (_providedOnChange) {
+       _providedOnChange(_index, _position, _type);
+     }
+@@ -380,6 +400,7 @@ function BottomSheetModalComponent(props, ref) {
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods

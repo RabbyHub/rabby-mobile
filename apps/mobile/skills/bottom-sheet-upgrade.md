@@ -86,6 +86,13 @@ Use this note when working on any of these:
      into `statusRef = DISMISSING` + `willUnmountSheet()` + `forceClose()`, and
      the teardown it leaves behind unmounts the _next_ presentation (the
      approvals detail sheet opened blank, then worked on the second tap).
+   - Preserve the `DISMISSING`/`MINIMIZING` intent in
+     `handleBottomSheetOnChange`: the closing sheet fires `onChange(-1)` before
+     `onClose`, and the status write there used to overwrite `DISMISSING` with
+     `MINIMIZED`, so `onClose` treated a dismiss as a plain close and skipped
+     `unmount`/`onDismiss` for retained sheets (`enableDismissOnClose={false}`,
+     e.g. `TokenSelectorSheetModal`). Mirrors the existing guard in
+     `handleBottomSheetOnAnimate`.
    - `destroy: unmount` plus the `MemoExoticComponent<any>` cast. **App code calls
      `destroy()`** (`TokenSelectorSheetModal`, `BridgeHistory`), so this is not a
      test-only API.
@@ -165,6 +172,12 @@ through the deep imports; removing them reproduces `TS2578`, `TS2554`,
   no-op and the regression only shows on a device. Verify it by opening a sheet
   whose `onDismiss` dismisses itself (the approvals detail sheets), closing it,
   and reopening immediately.
+- The `DISMISSING`-preserving guard also cannot be exercised in the JS
+  integration lane: there `present()`'s snap animation never fires
+  `animateToPositionCompleted`, so the status stays `INITIAL` and a hot
+  `dismiss()` hits the cold no-op instead of the animation path. Verify on a
+  device/Hermes run: present a retained sheet (`enableDismissOnClose={false}`),
+  `dismiss()` it, and assert it unmounts and fires `onDismiss`.
 - On every gorhom bump, re-read the app's sheet callbacks (`onDismiss`,
   `onClose`, `onChange`) against the new modal state machine. 5.2.8 → 5.2.14
   rewrote `BottomSheetModal` (482 → 592 lines) and silently changed what a
