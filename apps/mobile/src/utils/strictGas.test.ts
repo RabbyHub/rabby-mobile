@@ -90,3 +90,13 @@ describe('strict gas validation', () => {
     ).rejects.toThrow();
   });
 });
+
+
+describe('strict request schema errors', () => {
+  it.each([400, 422])('does not downgrade HTTP %s into a successful send', async status => {
+    const error = { response: { status } };
+    const estimate = jest.fn();
+    await expect(validateStrictGas(tx, async () => { throw error; }, estimate)).rejects.toBe(error);
+    expect(estimate).not.toHaveBeenCalled();
+  });
+});

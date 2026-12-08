@@ -16,7 +16,11 @@ export async function validateStrictGas<
   let result: StrictGasResult;
   try {
     result = await check(tx);
-  } catch {
+  } catch (error) {
+    // Invalid requests must not silently disable strict validation.
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    if (status === 400 || status === 422) throw error;
     // Older servers / unavailable strict capability retain existing behavior.
     return tx;
   }

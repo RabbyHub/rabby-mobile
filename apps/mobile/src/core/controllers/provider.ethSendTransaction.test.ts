@@ -385,6 +385,29 @@ describe('provider.ethSendTransaction broadcast chain pinning', () => {
         BigInt('0x5208'),
       );
     });
+    it('sends only standard transaction fields, not approval metadata', async () => {
+      mockStrictPost.mockResolvedValue({
+        data: { strict_gas_applied: true, pre_exec: { success: true } },
+      });
+      const opts = internalOptions();
+      opts.approvalRes = makeApprovalRes({
+        isSwap: true,
+        quoteExpiresAt: 123,
+        swapPreferMEVGuarded: true,
+        clientOnly: 'must not reach API',
+      });
+      await providerController.ethSendTransaction(opts);
+      expect(mockStrictPost.mock.calls[0][1].tx).toEqual({
+        chainId: Number(TX_PARAMS.chainId),
+        from: TX_PARAMS.from,
+        to: TX_PARAMS.to,
+        data: TX_PARAMS.data || '0x',
+        value: TX_PARAMS.value || '0x0',
+        nonce: '0x1',
+        gas: '0x5208',
+        gasPrice: '0x3b9aca00',
+      });
+    });
     it('re-estimates a failing provider gas limit and signs only the revalidated limit', async () => {
       mockStrictPost
         .mockResolvedValueOnce({
@@ -398,7 +421,9 @@ describe('provider.ethSendTransaction broadcast chain pinning', () => {
         .mockResolvedValue('0xc350');
       await providerController.ethSendTransaction(internalOptions());
       expect(rpc.mock.calls[0][0].data.method).toBe('eth_estimateGas');
-      expect(rpc.mock.calls[0][0].data.params[0].gas).toBeUndefined();
+      expect(rpc.mock.calls[0][0].data.params).toHaveLength(1);
+      expect(rpc.mock.calls[0][0].data.params[0]).not.toHaveProperty('gas');
+      expect(rpc.mock.calls[0][0].data.params[0]).not.toHaveProperty('nonce');
       expect(mockSignTransaction.mock.calls[0][1].gasLimit).toBe(BigInt(65000));
       expect(mockStrictPost.mock.calls[1][1].tx.gas).toBe('0xfde8');
     });
