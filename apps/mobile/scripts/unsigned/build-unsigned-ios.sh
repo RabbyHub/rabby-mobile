@@ -4,8 +4,8 @@
 # list). The channel selects the scheme/configuration and the artifact identity:
 #   production -> scheme RabbyMobile          / Release    / com.debank.rabby-mobile
 #   regression -> scheme RabbyMobileRegression / Regression / com.debank.rabby-mobile-regression
-# Regression is the weekly sign-only test package. It is ad-hoc signed with the
-# Release entitlements here so a later `xcodebuild -exportArchive` keeps
+# Both channels are ad-hoc signed with the Release entitlements here so a later
+# `xcodebuild -exportArchive` / Xcode Organizer export keeps
 # push/applinks/iCloud/... (an unsigned archive carries no expanded entitlements).
 set -euo pipefail
 
@@ -295,19 +295,18 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     >>"$GITHUB_STEP_SUMMARY"
 fi
 
-# Canonicalise first, then (for the regression package) ad-hoc sign with the
-# Release entitlements, then ZIP the finalised tree — so the delivered archive
-# is exactly the bytes that get hashed and later re-signed by exportArchive.
-if [ "$requested_channel" = "regression" ]; then
-  unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
-  if [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
-    echo "[unsigned] ad-hoc signing the regression archive with Release entitlements"
-    codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$app" || exit $?
-  fi
+# Canonicalise first, then ad-hoc sign with the Release entitlements, then ZIP
+# the finalised tree — so the delivered archive is exactly the bytes that get
+# hashed and later re-signed by exportArchive. The ad-hoc signature is only a
+# placeholder that preserves entitlements; it is not a distribution signature.
+unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
+if [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
+  echo "[unsigned] ad-hoc signing the ${requested_channel} archive with Release entitlements"
+  codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$app" || exit $?
 fi
 
-# Transport ZIP is created from the canonicalised (and, for regression, signed)
-# tree, so unpacking it reproduces exactly the hashed bytes.
+# Transport ZIP is created from the canonicalised (and ad-hoc signed) tree, so
+# unpacking it reproduces exactly the hashed bytes.
 if [ "$ios_lane" = "build" ]; then
   (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
 else
@@ -333,11 +332,8 @@ if [ "$ios_lane" = "build" ] && [ "${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}" = "
   check_app="$check_archive/Products/Applications/RabbyMobile.app"
   node "$script_dir/canonicalize-got.mjs" "$check_app/RabbyMobile" --root "$current_root" || exit $?
   # Match the primary leg's finalisation so the two hashes are comparable.
-  if [ "$requested_channel" = "regression" ]; then
-    unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
-    if [ -d "$check_app" ] && [ -f "$unsigned_entitlements" ]; then
-      codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$check_app" || exit $?
-    fi
+  if [ -d "$check_app" ] && [ -f "$unsigned_entitlements" ]; then
+    codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$check_app" || exit $?
   fi
   node "$script_dir/hash.mjs" --platform ios --channel "$requested_channel" --tree "$check_app" --out "$check_out" || exit $?
   node "$script_dir/compare.mjs" "$out_dir/attest.json" "$check_out/attest.json" || {
