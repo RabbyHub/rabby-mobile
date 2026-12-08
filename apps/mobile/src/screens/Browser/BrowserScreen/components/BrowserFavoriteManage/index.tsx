@@ -1,7 +1,7 @@
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useBrowserHistory } from '@/hooks/browser/useBrowserHistory';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { atom } from 'jotai';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ import { Text } from '@/components/Typography';
 export const activeTabAtom = atom('favorites');
 
 export function BrowserFavoriteManage(): JSX.Element {
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle,
   });
   const { bottom } = useSafeAreaInsets();
@@ -58,7 +58,7 @@ export function BrowserFavoriteManage(): JSX.Element {
             width={20}
             height={20}
             style={styles.icon}
-            color={colors2024['neutral-secondary']}
+            color={colorsTurbo['neutral-secondary']}
           />
           <Text style={styles.text}>
             {t('page.browser.BrowserSearchEntry.openWebsites')}
@@ -105,11 +105,11 @@ export function BrowserFavoriteManage(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   page: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
@@ -122,7 +122,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 20,
     paddingTop: 8,
     paddingBottom: 20,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     ...Platform.select({
       ios: {
         shadowColor: isLight ? 'rgba(55, 56, 63, 0.12)' : 'rgba(0, 0, 0, 0.4)',
@@ -141,8 +141,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-5'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-5'],
   },
   innerCircle: {
     width: '100%',
@@ -154,7 +154,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     position: 'relative',
     paddingLeft: 12,
     paddingRight: 12,
@@ -166,7 +166,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     flex: 1,
     textAlign: 'center',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   navControlItem: {
     flexShrink: 0,

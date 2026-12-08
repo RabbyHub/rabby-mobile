@@ -1,41 +1,41 @@
 import React, { useCallback } from 'react';
 import RcLpTokenIcon from '@/assets2024/icons/home/RcLpTokenIcon.svg';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { TouchableOpacity } from 'react-native';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 
 const LpTokenIcon: React.FC<{ protocolId: string }> = ({ protocolId }) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   const handleOpenLpTokenDetail = useCallback(() => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.LP_TOKEN_DETAIL,
       protocolId,
       onClose: () => {
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
       },
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
         enablePanDownToClose: true,
         enableDismissOnClose: true,
         handleStyle: {
-          backgroundColor: colors2024['neutral-bg-1'],
+          backgroundColor: colorsTurbo['neutral-bg-1'],
         },
       },
     });
-  }, [colors2024, protocolId]);
+  }, [colorsTurbo, protocolId]);
 
   return (
     <TouchableOpacity onPress={handleOpenLpTokenDetail}>
       <RcLpTokenIcon
         width={16}
         height={16}
-        color={colors2024['neutral-secondary']}
+        color={colorsTurbo['neutral-secondary']}
       />
     </TouchableOpacity>
   );

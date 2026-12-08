@@ -110,7 +110,9 @@ export const registerForPushNotifications = async () => {
           pushToken = token;
         }),
       sleep(3000).then(() => {
-        if (pushToken) return;
+        if (pushToken) {
+          return;
+        }
         throw new Error('FCM getToken timeout');
       }),
     ]);
@@ -156,8 +158,12 @@ export const startSubscribePushNotifications = async () => {
           intialNotificationRef,
           isUserTapped,
         );
-        if (!notification) return;
-        if (!isUserTapped) return;
+        if (!notification) {
+          return;
+        }
+        if (!isUserTapped) {
+          return;
+        }
 
         const parsed = parseRemoteData(notification.getData());
         parsed._parseSuccess &&
@@ -207,7 +213,9 @@ export const startSubscribePushNotifications = async () => {
           '[notifications] messaging().getInitialNotification():: remoteMessage:',
           remoteMessage,
         );
-        if (!remoteMessage) return;
+        if (!remoteMessage) {
+          return;
+        }
 
         // TODO: need test on real device? or maybe simulator also works
         const parsed = parseRemoteData(remoteMessage.data);
@@ -296,13 +304,17 @@ export async function startConnectPushServerInterval() {
   });
 
   const requestHeartbeat = makeAvoidParallelAsyncFunc(async () => {
-    if (AppState.isAvailable && AppState.currentState !== 'active') return;
+    if (AppState.isAvailable && AppState.currentState !== 'active') {
+      return;
+    }
     notificationOpenapi.heartbeat().then(onHeartbeatResponse);
   });
 
   requestHeartbeat();
   setInterval(async () => {
-    if (AppState.isAvailable && AppState.currentState !== 'active') return;
+    if (AppState.isAvailable && AppState.currentState !== 'active') {
+      return;
+    }
     await requestHeartbeat();
   }, CONNECT_DURATION_MS);
 

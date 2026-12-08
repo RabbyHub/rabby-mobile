@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 import PagerView from 'react-native-pager-view';
 import { useNativePagerController } from '@/components2024/NativePager/useNativePagerController';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { StockTabs } from './StockTabs';
 import { StockRow } from './StockRow';
 import { useStockScrollIndicator } from './StockScrollIndicator';
@@ -50,7 +50,7 @@ const StockPage = memo(function StockPage({
   asOf,
   onOpen,
 }: StockPageProps) {
-  const { colors2024: c, isLight } = useTheme2024();
+  const { colorsTurbo: c, isLight } = useThemeTurbo();
   const { indicator, ...scrollProps } = useStockScrollIndicator(interactive);
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   const onViewableItemsChanged = useCallback(

@@ -7,10 +7,10 @@ import {
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { IS_ANDROID } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { ThemeColors2024 } from '@/constant/theme';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { ThemeColorsTurbo } from '@/constant/theme';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   ANIMATION_STATUS,
   KEYBOARD_STATUS,
@@ -172,7 +172,7 @@ export const PerpsProPositionTpSlSheet: React.FC<{
     const { height: windowHeight } = useWindowDimensions();
     const stableWindowHeight = useRef(windowHeight).current;
     const insets = useSafeAreaInsets();
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const openFieldExplanation = usePerpsProFieldExplanation();
     const [tab, setTab] = useState<'partial' | 'position'>(defaultTab);
@@ -255,7 +255,9 @@ export const PerpsProPositionTpSlSheet: React.FC<{
         return;
       }
       Keyboard.dismiss();
-      if (coveredByReview || keyboardVisible) return;
+      if (coveredByReview || keyboardVisible) {
+        return;
+      }
       handledSettlementRevisionRef.current = settlement.revision;
       setRestoring(true);
       setEditingOrder(null);
@@ -481,10 +483,14 @@ export const PerpsProPositionTpSlSheet: React.FC<{
         version === scrollMeasurementVersion.current && isCurrent();
       scrollFrameRef.current = requestAnimationFrame(() => {
         scrollFrameRef.current = null;
-        if (!measurementIsCurrent()) return;
+        if (!measurementIsCurrent()) {
+          return;
+        }
         const viewportNode = scrollView.getScrollableNode();
         const contentNode = scrollView.getInnerViewNode();
-        if (viewportNode == null || contentNode == null) return;
+        if (viewportNode == null || contentNode == null) {
+          return;
+        }
         UIManager.measureInWindow(viewportNode, (_x, top, width, height) => {
           if (
             !measurementIsCurrent() ||
@@ -509,7 +515,9 @@ export const PerpsProPositionTpSlSheet: React.FC<{
               const clipped =
                 contentTop + contentHeight > top + height + LAYOUT_TOLERANCE;
               cancelKeyboardRestore();
-              if (clipped) scrollView.scrollToEnd({ animated: false });
+              if (clipped) {
+                scrollView.scrollToEnd({ animated: false });
+              }
             },
           );
         });
@@ -517,7 +525,9 @@ export const PerpsProPositionTpSlSheet: React.FC<{
     }, [cancelKeyboardRestore, cancelScheduledScroll]);
     const handleKeyboardRestoreReady = useCallback(
       (request: KeyboardRestoreRequest, height: number | null) => {
-        if (pendingKeyboardRestore.current !== request) return;
+        if (pendingKeyboardRestore.current !== request) {
+          return;
+        }
         restoredViewportHeight.current = height;
         revealFormBottom();
       },
@@ -548,7 +558,9 @@ export const PerpsProPositionTpSlSheet: React.FC<{
     }, [cancelKeyboardRestore, touchRevision]);
 
     useEffect(() => {
-      if (!visible) return;
+      if (!visible) {
+        return;
+      }
       const show = Keyboard.addListener('keyboardDidShow', () => {
         keyboardSessionActiveRef.current = true;
         setKeyboardVisible(true);
@@ -591,8 +603,11 @@ export const PerpsProPositionTpSlSheet: React.FC<{
       scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     }, [pageKey, cancelKeyboardRestore, cancelMeasurement]);
     useLayoutEffect(() => {
-      if (interactionLocked || !visible) cancelKeyboardRestore();
-      else revealFormBottom();
+      if (interactionLocked || !visible) {
+        cancelKeyboardRestore();
+      } else {
+        revealFormBottom();
+      }
     }, [
       interactionLocked,
       visible,
@@ -606,10 +621,14 @@ export const PerpsProPositionTpSlSheet: React.FC<{
         setRestoring(true);
       }
       wasCoveredRef.current = coveredByReview;
-      if (coveredByReview || !visible) keyboardPageRef.current = null;
+      if (coveredByReview || !visible) {
+        keyboardPageRef.current = null;
+      }
     }, [coveredByReview, visible]);
     const handlePageLayout = useCallback(() => {
-      if (pageStateRef.current.key !== pageKey) return;
+      if (pageStateRef.current.key !== pageKey) {
+        return;
+      }
       setLaidOutPage(pageKey);
       ensureInputVisible();
     }, [pageKey, ensureInputVisible]);
@@ -620,10 +639,14 @@ export const PerpsProPositionTpSlSheet: React.FC<{
       !coveredByReview &&
       !keyboardVisible;
     useEffect(() => {
-      if (restoreLayoutReady) modalRef.current?.snapToIndex(0);
+      if (restoreLayoutReady) {
+        modalRef.current?.snapToIndex(0);
+      }
     }, [restoreLayoutReady, snapPoint]);
     const handleRestored = useCallback(() => {
-      if (restoreLayoutReady) setRestoring(false);
+      if (restoreLayoutReady) {
+        setRestoring(false);
+      }
     }, [restoreLayoutReady]);
 
     const partialTabLabel = t('page.perps.pro.positions.tpsl');
@@ -669,7 +692,9 @@ export const PerpsProPositionTpSlSheet: React.FC<{
             <PerpsProPositionTpSlAddButton
               pending={interactionLocked}
               onAdd={() => {
-                if (!interactionLocked) setPartialPage('add');
+                if (!interactionLocked) {
+                  setPartialPage('add');
+                }
               }}
               textStyle={actionFontStyle}
             />
@@ -700,7 +725,9 @@ export const PerpsProPositionTpSlSheet: React.FC<{
       />
     );
     const openPositionModify = () => {
-      if (!interactionLocked) setPositionPage('modify');
+      if (!interactionLocked) {
+        setPositionPage('modify');
+      }
     };
     const presentation: PerpsProPositionTpSlFormPresentation =
       tab === 'position'
@@ -715,7 +742,7 @@ export const PerpsProPositionTpSlSheet: React.FC<{
       <AppBottomSheetModal
         ref={modalRef}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         android_keyboardInputMode="adjustPan"
@@ -812,9 +839,12 @@ export const PerpsProPositionTpSlSheet: React.FC<{
                           onAdd={openPositionModify}
                           onCancelOrder={onCancelOrder}
                           onModify={order => {
-                            if (interactionLocked) return;
-                            if (isPositionList) openPositionModify();
-                            else {
+                            if (interactionLocked) {
+                              return;
+                            }
+                            if (isPositionList) {
+                              openPositionModify();
+                            } else {
                               setEditingOrder(order);
                               setPartialPage('modify');
                             }
@@ -929,7 +959,9 @@ const KeyboardRestorationObserver = ({
   }, []);
   const publish = useCallback(
     (height: number | null) => {
-      if (mounted.current) onReadyChange(request, height);
+      if (mounted.current) {
+        onReadyChange(request, height);
+      }
     },
     [onReadyChange, request],
   );
@@ -947,7 +979,9 @@ const KeyboardRestorationObserver = ({
       return ready ? targetHeight - handleHeight - fixedHeaderHeight : null;
     },
     (height, previous) => {
-      if (height !== previous) runOnJS(publish)(height);
+      if (height !== previous) {
+        runOnJS(publish)(height);
+      }
     },
     [fixedHeaderHeight, publish, targetHeight],
   );
@@ -977,7 +1011,9 @@ const RestoredSheetObserver = ({
     };
   }, []);
   const publish = useCallback(() => {
-    if (mounted.current) onRestored();
+    if (mounted.current) {
+      onRestored();
+    }
   }, [onRestored]);
   useAnimatedReaction(
     () =>
@@ -986,7 +1022,9 @@ const RestoredSheetObserver = ({
       Math.abs(animatedSheetHeight.value - targetHeight) < 0.5 &&
       animatedPosition.value === animatedDetentsState.value.detents?.[0],
     (ready, previous) => {
-      if (ready && !previous) runOnJS(publish)();
+      if (ready && !previous) {
+        runOnJS(publish)();
+      }
     },
     [publish, targetHeight],
   );
@@ -999,7 +1037,7 @@ const TabButton: React.FC<{
   label: string;
   onPress: () => void;
 }> = ({ active, fontSize, label, onPress }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <Pressable
       accessibilityRole="tab"
@@ -1017,10 +1055,10 @@ const TabButton: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => {
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => {
     const dialog = getPerpsProDialogStyles(
-      colors2024,
+      colorsTurbo,
       safeAreaInsets.bottom,
       isLight,
     );
@@ -1054,14 +1092,14 @@ const getStyle = createGetStyles2024(
       cancelAllButton: {
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: colors2024['neutral-bg-5'],
+        backgroundColor: colorsTurbo['neutral-bg-5'],
         height: 26,
         borderRadius: 6,
         borderCurve: 'continuous',
         paddingHorizontal: 8,
       },
       cancelAllText: {
-        color: colors2024['neutral-title-1'],
+        color: colorsTurbo['neutral-title-1'],
         fontFamily: 'SF Pro Rounded',
         fontSize: 12,
         fontWeight: '700',
@@ -1079,20 +1117,20 @@ const getStyle = createGetStyles2024(
       activeTab: {
         backgroundColor:
           isLight === false
-            ? colors2024['neutral-bg-2']
-            : ThemeColors2024.dark['neutral-bg-0'],
+            ? colorsTurbo['neutral-bg-2']
+            : ThemeColorsTurbo.dark['neutral-bg-0'],
         borderRadius: 6,
         borderCurve: 'continuous',
       },
       tabText: {
-        color: colors2024['neutral-secondary'],
+        color: colorsTurbo['neutral-secondary'],
         fontFamily: 'SF Pro Rounded',
         fontSize: 14,
         fontWeight: '500',
         lineHeight: 18,
       },
       activeTabText: {
-        color: ThemeColors2024.dark['neutral-title-1'],
+        color: ThemeColorsTurbo.dark['neutral-title-1'],
         fontFamily: 'SF Pro Rounded',
         fontSize: 14,
         fontWeight: '700',

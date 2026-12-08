@@ -5,8 +5,8 @@ import type { HistoryDisplayItem } from '@/types/history';
 import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { TxChange } from './TokenChange';
 import React, { useCallback, useMemo } from 'react';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getAliasName } from '@/core/apis/contact';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
@@ -54,7 +54,7 @@ export const HistoryItem = React.memo(
     const isShowSuccess = data.isShowSuccess;
     const isScam = data.is_scam;
     const chainItem = getChain(data.chain);
-    const { styles, isLight } = useTheme2024({ getStyle });
+    const { styles, isLight } = useThemeTurbo({ getStyle });
 
     const formatType: HistoryItemCateType = useMemo(() => {
       if (data.historyType === HistoryItemCateType.Swap) {
@@ -408,17 +408,17 @@ export const HistoryItem = React.memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingHorizontal: 12,
     paddingRight: 16,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     marginBottom: 8,
-    // borderColor: colors2024['neutral-line'],
+    // borderColor: colorsTurbo['neutral-line'],
     // borderWidth: 1,
   },
   titleBox: {
@@ -456,14 +456,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexShrink: 1,
   },
   titleText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     lineHeight: 20,
     fontWeight: '500',
   },
   describeText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -483,7 +483,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 2,
     borderCurve: 'continuous',
     height: 18,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
@@ -493,7 +493,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   cardHeaderInner: {
     flexGrow: 1,
@@ -522,19 +522,19 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 14,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   failed: {
     fontSize: 12,
     lineHeight: 14,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   time: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 14,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     minWidth: 0,
   },
   txInterAddressExplain: { flexShrink: 1, width: '60%' },
@@ -546,7 +546,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   divider: {
     height: 0.5,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     opacity: 0.5,
     marginHorizontal: 12,
   },

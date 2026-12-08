@@ -9,11 +9,11 @@ import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { getCHAIN_ID_LIST } from '@/constant/projectLists';
 import { HeaderBackPressable } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { ellipsisOverflowedText } from '@/utils/text';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 /**
  * Header row for the NFT detail route.
@@ -24,7 +24,7 @@ import { createGetStyles2024 } from '@/utils/styles';
  * screen where the JS replica header gives the row the full content width.
  */
 export const NftDetailHeader = ({ token }: { token?: NFTItem }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
@@ -41,7 +41,7 @@ export const NftDetailHeader = ({ token }: { token?: NFTItem }) => {
       <View style={styles.headerArea}>
         <HeaderBackPressable
           style={styles.headerBack}
-          tintColor={colors2024['neutral-title-1']}
+          tintColor={colorsTurbo['neutral-title-1']}
         />
         <View style={styles.avator}>
           <View style={styles.imagesView}>
@@ -72,7 +72,7 @@ export const NftDetailHeader = ({ token }: { token?: NFTItem }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerArea: {
     width: '100%',
     minHeight: 44,
@@ -119,7 +119,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   tokenSymbol: {
     flexShrink: 1,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,

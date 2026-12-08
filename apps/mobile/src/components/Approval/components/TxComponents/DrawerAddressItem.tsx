@@ -13,8 +13,8 @@ import { NameAndAddress } from '@/components/NameAndAddress';
 import { RcIconTagYou, RcIconTagNotYou } from '@/assets/icons/address';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { StyleSheet, View } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { RcIconCheckedCC } from '@/assets/icons/common';
 import { Text } from '@/components/Typography';
 
@@ -43,7 +43,7 @@ export const AddressItem = ({
   checked,
 }: AddressItemProps) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return (
@@ -94,7 +94,7 @@ export const AddressItem = ({
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       flexDirection: 'row',

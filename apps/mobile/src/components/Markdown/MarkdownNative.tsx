@@ -8,8 +8,8 @@ import {
 } from 'react-native';
 
 import { Text } from '@/components/Typography';
-import { createGetStyles, mutateStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld, mutateStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { parseMarkdown } from './parseMarkdown';
 import type { MarkdownBlock, MarkdownParseResult } from './parseMarkdown';
 
@@ -36,7 +36,7 @@ export function MarkdownNative({
   headingColor?: string;
   fontFamily?: string;
 }>) {
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
   const parsed = useMemo(
     () => parsedMarkdown ?? parseMarkdown(markdown),
     [markdown, parsedMarkdown],
@@ -84,7 +84,7 @@ function MarkdownBlockView({
   titleColor: string;
   fontStyles: MarkdownFontStyles;
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   switch (block.type) {
     case 'heading': {
@@ -145,7 +145,7 @@ function MarkdownBlockView({
   }
 }
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     minHeight: 200,
     maxHeight: '100%',

@@ -45,7 +45,9 @@ const acquire = (user: string, generation: number) => {
     Record<PerpsTwapSource, { unsubscribe: () => void }>
   > = {};
   const report = (source: PerpsTwapSource, stage: string, error: unknown) => {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
     updatePerpsTwapAccount(user, current =>
       withPerpsTwapSourceState(
         current,
@@ -58,13 +60,19 @@ const acquire = (user: string, generation: number) => {
     );
   };
   const acceptHistory = (items: unknown, snapshot: boolean) => {
-    if (!Array.isArray(items)) throw new Error('Invalid TWAP history response');
+    if (!Array.isArray(items)) {
+      throw new Error('Invalid TWAP history response');
+    }
     const history = items.map(item => {
       const record = parsePerpsTwapHistory(item, user);
-      if (!record) throw new Error('Invalid TWAP history event');
+      if (!record) {
+        throw new Error('Invalid TWAP history event');
+      }
       return record;
     });
-    if (!snapshot && !history.length) return false;
+    if (!snapshot && !history.length) {
+      return false;
+    }
     // An activation delta has no completed history to display. It cannot
     // recover a failed initial snapshot or supersede that request's error.
     const recoversHistory =
@@ -85,13 +93,19 @@ const acquire = (user: string, generation: number) => {
     return recoversHistory;
   };
   const acceptFills = (items: unknown, snapshot: boolean) => {
-    if (!Array.isArray(items)) throw new Error('Invalid TWAP fills response');
+    if (!Array.isArray(items)) {
+      throw new Error('Invalid TWAP fills response');
+    }
     const fills = items.map(item => {
       const fill = parsePerpsTwapFill(item);
-      if (!fill) throw new Error('Invalid TWAP fill');
+      if (!fill) {
+        throw new Error('Invalid TWAP fill');
+      }
       return fill;
     });
-    if (!snapshot && !fills.length) return;
+    if (!snapshot && !fills.length) {
+      return;
+    }
     addPerpsTwapFills(user, fills);
     updatePerpsTwapAccount(user, current =>
       snapshot || current.sources.fills.ready
@@ -101,22 +115,29 @@ const acquire = (user: string, generation: number) => {
   };
   const fetchSource = (source: 'history' | 'fills') => {
     const inFlight = pending[source];
-    if (inFlight) return inFlight;
+    if (inFlight) {
+      return inFlight;
+    }
     const startedRevision = wsRevision[source];
     const request = (async () => {
       if (source === 'history') {
         const history = await sdk.info.getUserTwapHistory(user);
-        if (!disposed) acceptHistory(history, true);
+        if (!disposed) {
+          acceptHistory(history, true);
+        }
       } else {
         const fills = await sdk.info.getUserTwapSliceFills(user);
-        if (!disposed) acceptFills(fills, true);
+        if (!disposed) {
+          acceptFills(fills, true);
+        }
       }
     })()
       .catch(error => {
         // Newer valid WS data supersedes an older HTTP failure. A history delta
         // can recover visible rows without establishing a complete snapshot.
-        if (wsRevision[source] === startedRevision)
+        if (wsRevision[source] === startedRevision) {
           report(source, 'REST', error);
+        }
       })
       .finally(() => {
         delete pending[source];
@@ -131,7 +152,9 @@ const acquire = (user: string, generation: number) => {
       apply: (payload: T) => void,
     ) =>
     (payload: T) => {
-      if (disposed || !isSameAddress(payload.user, user)) return;
+      if (disposed || !isSameAddress(payload.user, user)) {
+        return;
+      }
       try {
         apply(payload);
       } catch (error) {
@@ -142,18 +165,22 @@ const acquire = (user: string, generation: number) => {
     active: () =>
       sdk.ws.subscribeToTwapStates(
         onPayload('active', payload => {
-          if (!Array.isArray(payload.states))
+          if (!Array.isArray(payload.states)) {
             throw new Error('Invalid TWAP state snapshot');
+          }
           const entries: [number, PerpsTwapState][] = payload.states.map(
             entry => {
               if (
                 !Array.isArray(entry) ||
                 !Number.isSafeInteger(entry[0]) ||
                 entry[0] < 0
-              )
+              ) {
                 throw new Error('Invalid TWAP state identity');
+              }
               const state = parsePerpsTwapState(entry[1], user);
-              if (!state) throw new Error('Invalid TWAP state');
+              if (!state) {
+                throw new Error('Invalid TWAP state');
+              }
               return [entry[0], state];
             },
           );
@@ -174,8 +201,9 @@ const acquire = (user: string, generation: number) => {
     history: () =>
       sdk.ws.subscribeToUserTwapHistory(
         onPayload('history', payload => {
-          if (acceptHistory(payload.history, payload.isSnapshot === true))
+          if (acceptHistory(payload.history, payload.isSnapshot === true)) {
             wsRevision.history++;
+          }
         }),
         user,
       ),
@@ -183,13 +211,17 @@ const acquire = (user: string, generation: number) => {
       sdk.ws.subscribeToUserTwapSliceFills(
         onPayload('fills', payload => {
           acceptFills(payload.twapSliceFills, payload.isSnapshot === true);
-          if (payload.isSnapshot) wsRevision.fills++;
+          if (payload.isSnapshot) {
+            wsRevision.fills++;
+          }
         }),
         user,
       ),
   };
   const subscribe = (source: PerpsTwapSource) => {
-    if (subscriptions[source]) return;
+    if (subscriptions[source]) {
+      return;
+    }
     try {
       subscriptions[source] = register[source]();
     } catch (error) {
@@ -219,14 +251,18 @@ const acquire = (user: string, generation: number) => {
     withPerpsTwapSourceState(current, 'active', false),
   );
   const appState = AppState.addEventListener('change', state => {
-    if (state === 'active') void refresh();
+    if (state === 'active') {
+      void refresh();
+    }
   });
   const session: Session = {
     generation,
     users: 1,
     refresh,
     dispose: () => {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       disposed = true;
       Object.values(subscriptions).forEach(subscription =>
         subscription.unsubscribe(),
@@ -240,9 +276,13 @@ const acquire = (user: string, generation: number) => {
 };
 
 const release = (key: string, session: Session) => {
-  if (--session.users > 0) return;
+  if (--session.users > 0) {
+    return;
+  }
   session.dispose();
-  if (sessions.get(key) === session) sessions.delete(key);
+  if (sessions.get(key) === session) {
+    sessions.delete(key);
+  }
 };
 
 export const usePerpsTwapSubscriptions = (
@@ -251,7 +291,9 @@ export const usePerpsTwapSubscriptions = (
   generation: number,
 ) => {
   useEffect(() => {
-    if (!user || !enabled) return;
+    if (!user || !enabled) {
+      return;
+    }
     return acquire(user, generation);
   }, [user, enabled, generation]);
 };

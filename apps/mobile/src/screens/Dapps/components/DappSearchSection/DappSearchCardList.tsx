@@ -1,11 +1,11 @@
 import RcIconClose from '@/assets/icons/dapp/icon-close.svg';
 import RcIconRight from '@/assets/icons/dapp/icon-right.svg';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import type { CHAINS_ENUM } from '@/constant/chains';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChainByEnum } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import type { FlatListProps } from 'react-native';
 import { Image, Keyboard, Platform, View } from 'react-native';
@@ -17,9 +17,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { DappCard } from '../../components/DappCard';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import type { Account } from '@/core/startupServices/preference';
 import { Text } from '@/components/Typography';
 
@@ -49,14 +49,16 @@ export const DappSearchCardList = ({
   account?: Account;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const chainInfo = React.useMemo(() => {
     return findChainByEnum(chain);
   }, [chain]);
 
   const activeSelectChainPopup = () => {
-    if (!account) return;
-    const id = createGlobalBottomSheetModal2024({
+    if (!account) {
+      return;
+    }
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       value: chain,
       hideTestnetTab: true,
@@ -67,10 +69,10 @@ export const DappSearchCardList = ({
       },
       onChange: (v: CHAINS_ENUM) => {
         onChainChange?.(v);
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
       onClose: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
   };
@@ -154,7 +156,7 @@ export const DappSearchCardList = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   list: {
     paddingHorizontal: 20,
     flex: 1,
@@ -169,7 +171,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   listHeaderText: {
     fontSize: 20,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },
@@ -186,7 +188,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   selectChainText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
   },
@@ -196,7 +198,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   chainInfo: {
     paddingLeft: 10,

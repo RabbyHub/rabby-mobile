@@ -1,20 +1,20 @@
 import TouchableView from '@/components/Touchable/TouchableView';
 import { ScreenLayouts2 } from '@/constant/layout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { RcWalletCC } from '@/assets/icons/common';
 import { useAccountSceneVisible } from '@/components/AccountSwitcher/hooks';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import type { DappInfo } from '@/core/services/dappService';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 export function WebViewHeaderRight({
   activeDapp,
 }: {
   activeDapp: DappInfo | null;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { finalSceneCurrentAccount, sceneCurrentAccount } = useSceneAccountInfo(
     {
       forScene: '@ActiveDappWebViewModal',
@@ -26,7 +26,9 @@ export function WebViewHeaderRight({
   );
 
   // TODO: check if openedDapp is active dapp;
-  if (!finalSceneCurrentAccount) return null;
+  if (!finalSceneCurrentAccount) {
+    return null;
+  }
 
   return (
     <TouchableView
@@ -54,7 +56,7 @@ export function WebViewHeaderRight({
   );
 }
 
-export const getStyle = createGetStyles2024(ctx => {
+export const getStyle = createGetStylesTurbo(ctx => {
   return {
     walletIcon: {
       color: ctx.colors['neutral-title-1'],

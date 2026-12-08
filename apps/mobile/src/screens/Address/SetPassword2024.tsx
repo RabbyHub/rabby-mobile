@@ -14,8 +14,8 @@ import { BOTTOM_BUTTON_TOP_OFFSET, RootNames } from '@/constant/layout';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { NextInput } from '@/components2024/Form/Input';
 import { ProgressBar } from '@/components2024/progressBar';
 import { Button } from '@/components2024/Button';
@@ -189,7 +189,7 @@ function useSetupPasswordForm(
 
 function MainListBlocks() {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const route =
     useRoute<
       GetNestedScreenRouteProp<'AddressNavigatorParamList', 'SetPassword2024'>
@@ -308,7 +308,7 @@ function MainListBlocks() {
                   inputMode: 'text',
                   returnKeyType: 'done',
                   placeholder: '',
-                  placeholderTextColor: colors2024['neutral-foot'],
+                  placeholderTextColor: colorsTurbo['neutral-foot'],
                   ...makeTestIDProps(E2E_ID.onboarding.setPasswordConfirmInput),
                   onChangeText(text) {
                     formik.setFieldValue('confirmPassword', text, true);
@@ -391,27 +391,27 @@ function MainListBlocks() {
 }
 
 function SetPassword2024(): JSX.Element {
-  const { colors2024 } = useTheme2024({ getStyle });
+  const { colorsTurbo } = useThemeTurbo({ getStyle });
   return (
     <NormalScreenContainer
       overwriteStyle={{
-        backgroundColor: colors2024['neutral-bg-1'],
+        backgroundColor: colorsTurbo['neutral-bg-1'],
       }}>
       <MainListBlocks />
     </NormalScreenContainer>
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   btnContainer: {
     width: '100%',
   },
   inputStyle: {
     borderWidth: 0,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   text: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 17,
     marginTop: 34,
@@ -429,7 +429,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   valueView: {
     width: '50%',
@@ -452,7 +452,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
     flex: 1,
     paddingHorizontal: 20,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   scrollView: {
     flex: 1,
@@ -481,7 +481,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingBottom: 56,
     gap: 12,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   inputHorizontalGroup: {
     width: 'auto',
@@ -495,7 +495,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 56,
   },
   input: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     fontSize: 14,
   },
 }));

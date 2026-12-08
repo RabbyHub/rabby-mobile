@@ -1,7 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeDevOnlyStyle,
 } from '@/utils/styles';
@@ -78,7 +78,7 @@ const SectionCollapsableNav = function ({
   title: React.ReactNode;
   afterNode?: React.ReactNode;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getPanelStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getPanelStyle });
 
   const tilteNode = useMemo(() => {
     return typeof title === 'string' ? (
@@ -114,7 +114,7 @@ const SectionCollapsableNav = function ({
             ]}
             width={18}
             height={18}
-            color={colors2024['neutral-secondary']}
+            color={colorsTurbo['neutral-secondary']}
           />
         )}
       </View>
@@ -146,7 +146,9 @@ function extractMixedItem(item?: RecentHistoryItem | AccountToSelect | null) {
     history: null as RecentHistoryItem | null,
   };
 
-  if (!item) return ret;
+  if (!item) {
+    return ret;
+  }
 
   if ('address' in item) {
     ret.account = item;
@@ -171,7 +173,7 @@ export function AccountsPanelInSheetModal({
   >['defaultPressAction'];
 }) {
   const { fnNavTo, cbOnSelectedAccount } = useAccountSelectModalCtx();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getPanelStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getPanelStyle });
   const scrollableRef = useAnimatedRef<FlatList<CombineDataInterface>>();
   const setScrollableRef = useCallback(
     (instance: BottomSheetFlatListMethods | null) => {
@@ -291,7 +293,7 @@ export function AccountsPanelInSheetModal({
               });
             }}>
             <ICONS_COMMON_2024.RcScanner
-              color={colors2024['neutral-title-1']}
+              color={colorsTurbo['neutral-title-1']}
             />
           </TouchableOpacity>
         </TouchableOpacity>
@@ -299,7 +301,7 @@ export function AccountsPanelInSheetModal({
     ),
     [
       fnNavTo,
-      colors2024,
+      colorsTurbo,
       styles.searchInputWrapper,
       styles.placeHolder,
       styles.placeHolderWrapper,
@@ -355,7 +357,7 @@ export function AccountsPanelInSheetModal({
                         justifyContent: 'center',
                         alignItems: 'center',
                       }}
-                      color={colors2024['green-disable']}
+                      color={colorsTurbo['green-disable']}
                     />
                     <RcIconLockCC
                       style={{
@@ -364,8 +366,8 @@ export function AccountsPanelInSheetModal({
                         right: 0,
                         transform: [{ translateX: 5 }, { translateY: 2 }],
                       }}
-                      color={colors2024['green-default']}
-                      surroundColor={colors2024['neutral-bg-1']}
+                      color={colorsTurbo['green-default']}
+                      surroundColor={colorsTurbo['neutral-bg-1']}
                       width={22}
                       height={22}
                     />
@@ -385,7 +387,7 @@ export function AccountsPanelInSheetModal({
                         style={[
                           styles.addWhitelistHintText,
                           {
-                            color: colors2024['brand-default'],
+                            color: colorsTurbo['brand-default'],
                             fontWeight: 700,
                           },
                         ]}>
@@ -454,7 +456,7 @@ export function AccountsPanelInSheetModal({
       t,
       safeAddressNavCollapsed,
       fnNavTo,
-      colors2024,
+      colorsTurbo,
       styles,
       // scrollToBottom,
       myAddresses.length,
@@ -602,14 +604,14 @@ export function AccountsPanelInSheetModal({
     </View>
   );
 }
-const getPanelStyle = createGetStyles2024(ctx => {
-  const { colors2024 } = ctx;
+const getPanelStyle = createGetStylesTurbo(ctx => {
+  const { colorsTurbo } = ctx;
   return {
     panel: {
       position: 'relative',
-      // backgroundColor: ctx.colors2024['neutral-bg-1'],
+      // backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       // ...makeDevOnlyStyle({
-      //   backgroundColor: colors2024['neutral-bg-2'],
+      //   backgroundColor: colorsTurbo['neutral-bg-2'],
       // }),
       width: '100%',
       minHeight: 453,
@@ -621,7 +623,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
 
     searchInputWrapper: {
       position: 'relative',
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderRadius: 16,
       borderCurve: 'continuous',
       display: 'flex',
@@ -642,7 +644,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       justifyContent: 'center',
     },
     placeHolder: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 17,
       lineHeight: 58,
       fontWeight: '400',
@@ -697,7 +699,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       fontWeight: '500',
       lineHeight: 20,
       paddingLeft: 4,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
 
     addWhitelistHintContainer: {
@@ -708,10 +710,10 @@ const getPanelStyle = createGetStyles2024(ctx => {
       borderRadius: 20,
       borderCurve: 'continuous',
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       backgroundColor: ctx.isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-1'],
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -722,7 +724,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       height: 46,
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: colors2024['green-light-1'],
+      backgroundColor: colorsTurbo['green-light-1'],
       borderRadius: 12,
       borderCurve: 'continuous',
     },
@@ -741,7 +743,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
     addWhitelistHintText: {
       maxWidth: '100%',
       textAlign: 'center',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: 400,

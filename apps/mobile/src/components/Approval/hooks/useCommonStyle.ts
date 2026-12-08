@@ -1,14 +1,14 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemo } from 'react';
 
 const useCommonStyle = () => {
   const getStyle = useMemo(
     () =>
-      createGetStyles2024(({ colors, colors2024 }) => {
+      createGetStylesTurbo(({ colors, colorsTurbo }) => {
         return {
           primaryText: {
-            color: colors2024['neutral-title-1'],
+            color: colorsTurbo['neutral-title-1'],
             fontFamily: 'SF Pro Rounded',
             fontSize: 16,
             fontStyle: 'normal',
@@ -16,7 +16,7 @@ const useCommonStyle = () => {
             lineHeight: 20,
           },
           secondaryText: {
-            color: colors2024['neutral-foot'],
+            color: colorsTurbo['neutral-foot'],
             fontFamily: 'SF Pro Rounded',
             fontSize: 14,
             fontStyle: 'normal',
@@ -24,7 +24,7 @@ const useCommonStyle = () => {
             lineHeight: 18,
           },
           rowTitleText: {
-            color: colors2024['neutral-title-1'],
+            color: colorsTurbo['neutral-title-1'],
             fontFamily: 'SF Pro Rounded',
             fontSize: 14,
             fontStyle: 'normal',
@@ -43,7 +43,7 @@ const useCommonStyle = () => {
             color: colors['neutral-title-1'],
           },
           subRowTitleText: {
-            color: colors2024['neutral-title-1'],
+            color: colorsTurbo['neutral-title-1'],
             fontFamily: 'SF Pro Rounded',
             fontSize: 14,
             fontStyle: 'normal',
@@ -51,7 +51,7 @@ const useCommonStyle = () => {
             lineHeight: 18,
           },
           subRowText: {
-            color: colors2024['neutral-title-1'],
+            color: colorsTurbo['neutral-title-1'],
             fontFamily: 'SF Pro Rounded',
             fontSize: 16,
             fontStyle: 'normal',
@@ -79,7 +79,7 @@ const useCommonStyle = () => {
       }),
     [],
   );
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return styles;
 };

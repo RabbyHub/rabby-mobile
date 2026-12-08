@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 
@@ -14,7 +14,7 @@ import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccoun
 const HEADER_HEIGHT = 58;
 
 const LendingHeaderContent = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
 
@@ -51,7 +51,7 @@ export function renderLendingHeader() {
   return <LendingHeaderContent />;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerOuter: {
     height: HEADER_HEIGHT,
     paddingHorizontal: 12,
@@ -77,7 +77,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   headerRight: {
     flexDirection: 'row',

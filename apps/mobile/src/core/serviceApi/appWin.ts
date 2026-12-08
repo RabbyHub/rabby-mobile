@@ -1,2 +1,2 @@
-export { apisAppWin } from '@/core/services/appWin';
-export { apisAppWin2024 } from '@/core/services2024/appWin';
+export { apisAppWinOld } from '@/core/services/appWinOld';
+export { apisAppWinTurbo } from '@/core/servicesTurbo/appWin';

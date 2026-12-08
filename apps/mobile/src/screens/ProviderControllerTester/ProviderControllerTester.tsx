@@ -28,12 +28,12 @@ const headerStyles = StyleSheet.create({
   },
 });
 
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
 import { Button } from '@/components';
 import { sendRequest } from '@/core/apis/sendRequest';
 import { useDapps } from '@/hooks/useDapps';
 import { CHAINS_ENUM } from '@/constant/chains';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
 import { Text } from '@/components/Typography';
 
@@ -42,7 +42,7 @@ type SectionProps = PropsWithChildren<{
 }>;
 
 function Section({ children, title }: SectionProps): JSX.Element {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <View style={sectionStyles.sectionContainer}>
@@ -88,7 +88,7 @@ function StyledButton({
   title: string;
   onPress?: () => void;
 }) {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   const buttonStyles = {
     backgroundColor: colors['blue-default'],
@@ -127,7 +127,7 @@ const TEST_SESSION = {
 };
 
 function ProviderControllerTester(): JSX.Element {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const backgroundStyle = {
     backgroundColor: colors['neutral-bg-1'],
   };
@@ -136,7 +136,7 @@ function ProviderControllerTester(): JSX.Element {
   const [account, setAccount] = React.useState<string>();
   const currentAccount = getFallbackAccountSnapshot();
   const [connectStatus, setConnectStatus] = React.useState<string>();
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   const handleConnect = React.useCallback(() => {
     sendRequest({
@@ -538,7 +538,7 @@ function ProviderControllerTester(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     text: {
       color: colors['neutral-body'],

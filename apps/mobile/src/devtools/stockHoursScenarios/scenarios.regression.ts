@@ -288,11 +288,14 @@ export const catalogue: Scenario[] = [
 ];
 
 export function sourceFor(scenario: Scenario, step: Point, recovered: boolean) {
-  if (step.feed === 'thursday')
+  if (step.feed === 'thursday') {
     return '生产实抓 · 12/03 api.rabby.io/v1/stock/market 和 sessions';
-  if (step.feed === 'sunday' || (scenario.variant === 'short' && !recovered))
+  }
+  if (step.feed === 'sunday' || (scenario.variant === 'short' && !recovered)) {
     return '历史实抓 · 11/29 api.rabby.io/v1/stock/sessions（9 天范围）；入口取其 current';
-  if (step.feed === 'sameSecond')
+  }
+  if (step.feed === 'sameSecond') {
     return '冲突样本 · 同秒 market 保留旧通知，sessions 已清空';
+  }
   return '规则重建 · 1202 合同和更新后的通知截止规则；感恩节区段与事件字段来自 11/29 实抓';
 }

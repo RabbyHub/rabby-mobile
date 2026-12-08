@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import BigNumber from 'bignumber.js';
 import { Trans, useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Input } from '@rneui/base';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
 import { formatSpeicalAmount } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
@@ -48,7 +48,7 @@ interface SlippageProps {
 }
 
 const SlippageItem = (props: TouchableOpacityProps & { active?: boolean }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity
@@ -62,7 +62,7 @@ const SlippageItem = (props: TouchableOpacityProps & { active?: boolean }) => {
 export const BridgeSlippage = (props: SlippageProps) => {
   const { t } = useTranslation();
 
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const {
     value,
@@ -285,8 +285,8 @@ export const BridgeSlippage = (props: SlippageProps) => {
                 <RcIconBluePolygon
                   color={
                     tips
-                      ? colors2024['orange-default']
-                      : colors2024['brand-default']
+                      ? colorsTurbo['orange-default']
+                      : colorsTurbo['brand-default']
                   }
                 />
               </Animated.View>
@@ -354,7 +354,9 @@ export const BridgeSlippage = (props: SlippageProps) => {
             <SlippageItem
               style={[
                 styles.inputItem,
-                isCustomSlippage && { borderColor: colors2024['blue-default'] },
+                isCustomSlippage && {
+                  borderColor: colorsTurbo['blue-default'],
+                },
               ]}
               active={isCustomSlippage && !autoSlippage}>
               <Input
@@ -403,7 +405,7 @@ export const BridgeSlippage = (props: SlippageProps) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -415,7 +417,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   valueContainer: {
     flexDirection: 'row',
@@ -434,10 +436,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   warning: {
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   selectContainer: {
     marginTop: 8,
@@ -446,7 +448,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   inputContainerStyle: {
     borderWidth: 0,
@@ -460,7 +462,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   item: {
     flexDirection: 'row',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     justifyContent: 'center',
     alignItems: 'center',
     height: 40,
@@ -469,8 +471,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   itemActive: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
     borderWidth: StyleSheet.hairlineWidth,
   },
   listContainer: {
@@ -481,17 +483,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   inputItem: {
     flex: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderWidth: StyleSheet.hairlineWidth,
   },
   wrapSlippage: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     lineHeight: 18,
   },
   activeText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 }));

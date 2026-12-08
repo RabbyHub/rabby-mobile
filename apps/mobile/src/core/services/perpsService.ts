@@ -1226,12 +1226,16 @@ export class PerpsService extends StoreServiceBase<
   };
 
   getSimpleChartPreference = async () => {
-    if (!this.store) throw new Error('PerpsService not initialized');
+    if (!this.store) {
+      throw new Error('PerpsService not initialized');
+    }
     return normalizeSimpleChartPreference(this.store.simpleChartPreference);
   };
 
   setSimpleChartPreference = async (value: SimpleChartPreference) => {
-    if (!this.store) throw new Error('PerpsService not initialized');
+    if (!this.store) {
+      throw new Error('PerpsService not initialized');
+    }
     const normalized = normalizeSimpleChartPreference(value);
     this.mutateStore(draft => {
       draft.simpleChartPreference = normalized;

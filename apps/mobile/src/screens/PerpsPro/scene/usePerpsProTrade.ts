@@ -494,7 +494,9 @@ export const usePerpsProTrade = ({
   );
 
   useEffect(() => {
-    if (configurationAccountIdentityRef.current === accountIdentity) return;
+    if (configurationAccountIdentityRef.current === accountIdentity) {
+      return;
+    }
     configurationAccountIdentityRef.current = accountIdentity;
     appliedConfigurationRef.current = null;
     dirtyConfigurationRef.current = false;
@@ -512,7 +514,9 @@ export const usePerpsProTrade = ({
 
   useEffect(() => {
     const marketKey = market?.marketKey ?? null;
-    if (marketKeyRef.current === marketKey) return;
+    if (marketKeyRef.current === marketKey) {
+      return;
+    }
     marketKeyRef.current = marketKey;
     appliedConfigurationRef.current = null;
     dirtyConfigurationRef.current = false;
@@ -574,7 +578,9 @@ export const usePerpsProTrade = ({
       }
       appliedConfigurationRef.current = null;
     }
-    if (dirtyConfigurationRef.current || !market) return;
+    if (dirtyConfigurationRef.current || !market) {
+      return;
+    }
     applyLeverageConfiguration(
       initialLeverageConfiguration,
       leverageConfigurationScopeKey,
@@ -724,7 +730,9 @@ export const usePerpsProTrade = ({
   const applyOrderType = useCallback(
     (orderType: PerpsProTradeOrderType) => {
       const currentForm = formRef.current;
-      if (currentForm.orderType === orderType) return;
+      if (currentForm.orderType === orderType) {
+        return;
+      }
 
       const latestPrice = getLatestLimitPrice();
       const nextForm = {
@@ -771,8 +779,12 @@ export const usePerpsProTrade = ({
   );
   const applyAmountUnit = useCallback((amountUnit: PerpsProTradeAmountUnit) => {
     const currentForm = formRef.current;
-    if (currentForm.orderType === 'scale') amountUnit = 'base';
-    if (currentForm.amountUnit === amountUnit) return;
+    if (currentForm.orderType === 'scale') {
+      amountUnit = 'base';
+    }
+    if (currentForm.amountUnit === amountUnit) {
+      return;
+    }
 
     amountDraftRef.current = createPerpsProTradeAmountDraft();
     amountSourceRef.current = 'manual';
@@ -845,7 +857,9 @@ export const usePerpsProTrade = ({
   );
   const disableBbo = useCallback(() => {
     const currentForm = formRef.current;
-    if (currentForm.orderType !== 'limit') return;
+    if (currentForm.orderType !== 'limit') {
+      return;
+    }
     const limitPrice = getLatestLimitPrice();
     shouldAutoFillLimitPriceRef.current = !limitPrice;
     patchForm({ bboEnabled: false, limitPrice });
@@ -856,8 +870,9 @@ export const usePerpsProTrade = ({
       if (
         currentForm.orderType !== 'limit' &&
         currentForm.orderType !== 'scale'
-      )
+      ) {
         return;
+      }
       if (!currentForm.bboEnabled || tif === 'Gtc') {
         patchForm({ tif });
         return;
@@ -870,7 +885,9 @@ export const usePerpsProTrade = ({
   );
 
   useEffect(() => {
-    if (!preferences.hydrated) return;
+    if (!preferences.hydrated) {
+      return;
+    }
     applyOrderType(preferences.orderType);
     applyAmountUnit(preferences.amountUnit);
   }, [
@@ -882,7 +899,9 @@ export const usePerpsProTrade = ({
   ]);
 
   useEffect(() => {
-    if (!tpSlModePreferences.hydrated) return;
+    if (!tpSlModePreferences.hydrated) {
+      return;
+    }
     setForm(current => {
       const slMode =
         current.attachedTpSl.sl.rawMagnitude === ''
@@ -915,7 +934,9 @@ export const usePerpsProTrade = ({
   ]);
 
   const toggleAmountUnit = useCallback(() => {
-    if (form.orderType === 'scale') return;
+    if (form.orderType === 'scale') {
+      return;
+    }
     const next = form.amountUnit === 'quote' ? 'base' : 'quote';
     applyAmountUnit(next);
     void preferences.setAmountUnit(next);
@@ -936,7 +957,9 @@ export const usePerpsProTrade = ({
       form.amountUnit,
     );
     setForm(current => {
-      if (current.amount === nextAmount) return current;
+      if (current.amount === nextAmount) {
+        return current;
+      }
       const next = { ...current, amount: nextAmount };
       formRef.current = next;
       return next;
@@ -1058,7 +1081,9 @@ export const usePerpsProTrade = ({
         leverage: normalized,
         maxLeverage: max,
       });
-      if (!success) return false;
+      if (!success) {
+        return false;
+      }
       setLeverageConfigurationState({
         scopeKey: leverageConfigurationScopeKey,
         type: marginMode,
@@ -1219,7 +1244,9 @@ export const usePerpsProTrade = ({
   );
   const beginAmountEntry = useCallback(() => {
     tradeInputFocusOwnerRef.current = 'amount';
-    if (amountSource !== 'slider') return;
+    if (amountSource !== 'slider') {
+      return;
+    }
     amountDraftRef.current = createPerpsProTradeAmountDraft();
     amountSourceRef.current = 'manual';
     percentageRef.current = 0;
@@ -1294,9 +1321,13 @@ export const usePerpsProTrade = ({
   );
   const getSideMarketOrderProjection = useCallback(
     (side: PerpsProTradeSide) => {
-      if (!market || form.orderType !== 'market') return null;
+      if (!market || form.orderType !== 'market') {
+        return null;
+      }
       const projection = getSideProjection(side);
-      if (!projection) return null;
+      if (!projection) {
+        return null;
+      }
       return resolvePerpsProMarketOrderProjection({
         baseSize: projection.baseSize,
         book: bboBook,
@@ -1402,9 +1433,13 @@ export const usePerpsProTrade = ({
   const getCostDisplayAmount = useCallback(
     (side: PerpsProTradeSide) => {
       const projection = getSideProjection(side);
-      if (!projection) return '0';
+      if (!projection) {
+        return '0';
+      }
       const marketProjection = getSideMarketOrderProjection(side);
-      if (marketProjection?.source !== 'fullL2') return projection.costQuote;
+      if (marketProjection?.source !== 'fullL2') {
+        return projection.costQuote;
+      }
       const netNewBase = positive(projection.netNewBaseSize);
       return netNewBase
         ? netNewBase
@@ -1461,7 +1496,9 @@ export const usePerpsProTrade = ({
       const commandForm = getCommandForm(side);
       if (commandForm.orderType === 'market') {
         const projection = getSideMarketOrderProjection(side);
-        if (!projection) return null;
+        if (!projection) {
+          return null;
+        }
         const expectedEntryPrice =
           resolvePerpsProMarketExpectedEntryPrice(projection);
         const validExpectedEntryPrice = positive(expectedEntryPrice);
@@ -1612,8 +1649,9 @@ export const usePerpsProTrade = ({
             getPerpsAccountRuntimeContext().account,
             accountFacts.account,
           )
-        )
+        ) {
           throw new PerpsProTwapError('contextChanged');
+        }
         return buildPerpsProTwapOrderCommand({
           accountRuntime: getPerpsAccountRuntimeContext(),
           runtime: getPerpsRuntimeSnapshot(),
@@ -1645,8 +1683,9 @@ export const usePerpsProTrade = ({
               accountRuntime.account,
               accountFacts.account,
             ))
-        )
+        ) {
           throw new Error(t('page.perps.pro.trade.contextChanged'));
+        }
         return buildPerpsProScaleOrderPreview({
           accountRuntime,
           runtime: getPerpsRuntimeSnapshot(),
@@ -1664,8 +1703,9 @@ export const usePerpsProTrade = ({
               : null,
         });
       }
-      if (!accountFacts.account)
+      if (!accountFacts.account) {
         throw new Error(t('page.perps.pro.trade.accountRequired'));
+      }
       let marketSnapshot:
         | Omit<
             PerpsProAttachedTpSlCommand['marketSnapshot'],
@@ -1926,7 +1966,9 @@ export const usePerpsProTrade = ({
           return true;
         }
         const latestMid = currentMidPriceRef.current;
-        if (!positive(latestMid)) return false;
+        if (!positive(latestMid)) {
+          return false;
+        }
         return (
           inferPerpsProConditionalClassification({
             isBuy: command.side === 'buy',
@@ -2069,7 +2111,9 @@ export const usePerpsProTrade = ({
           undefined,
           isSceneCurrent,
         );
-        if (result.failureReason === 'userCancelled') return;
+        if (result.failureReason === 'userCancelled') {
+          return;
+        }
         if (result.failureReason === 'regionRestricted') {
           showToast(t('page.perps.regionNotSupport'), 'error');
           setReview(null);
@@ -2084,8 +2128,9 @@ export const usePerpsProTrade = ({
           showToast(t('page.perps.pro.trade.unknownOutcome'), 'error');
           return;
         }
-        if (result.kind === 'failed')
+        if (result.kind === 'failed') {
           throw new Error(result.error || 'Order failed');
+        }
         showToast(
           t(
             result.kind === 'filled'
@@ -2106,7 +2151,9 @@ export const usePerpsProTrade = ({
           Sentry.captureException(error),
         );
       } catch (error) {
-        if (isPerpsActionUserCancelled(error)) return;
+        if (isPerpsActionUserCancelled(error)) {
+          return;
+        }
         const message = error instanceof Error ? error.message : String(error);
         if (
           (await judgeIsUserAgentIsExpired(message)) ||
@@ -2181,7 +2228,9 @@ export const usePerpsProTrade = ({
         };
         return 'success' as const;
       }
-      if (result.kind === 'staleContext') return 'staleContext' as const;
+      if (result.kind === 'staleContext') {
+        return 'staleContext' as const;
+      }
       return result.failureReason === 'userCancelled'
         ? ('userCancelled' as const)
         : ('failed' as const);
@@ -2211,7 +2260,9 @@ export const usePerpsProTrade = ({
           command,
           ensureAttachedLeverage,
         );
-        if (result.kind === 'userCancelled') return;
+        if (result.kind === 'userCancelled') {
+          return;
+        }
         if (result.kind === 'staleContext') {
           showToast(
             attachedGuardErrorText({
@@ -2362,13 +2413,17 @@ export const usePerpsProTrade = ({
   // A late receipt belongs to the submitting account and market, even when its
   // draft/generation has since changed. Retain it while this Scene is mounted.
   useEffect(() => {
-    if (!executionActive || !accountFacts.isUserDataReady) return;
+    if (!executionActive || !accountFacts.isUserDataReady) {
+      return;
+    }
     const receipt = scaleReceipts.find(
       item =>
         item.command.runtimeIdentity === accountIdentity &&
         item.command.marketKey === market?.marketKey,
     );
-    if (!receipt) return;
+    if (!receipt) {
+      return;
+    }
     setScaleReceipts(items => items.filter(item => item !== receipt));
     showToast(
       t('page.perps.pro.scaleOrder.result', {
@@ -2465,7 +2520,9 @@ export const usePerpsProTrade = ({
   );
   const executeScaleReview = useCallback(
     async (preview: PerpsProScaleOrderPreview) => {
-      if (pendingRef.current) return;
+      if (pendingRef.current) {
+        return;
+      }
       const closeWithError = (message: string) => {
         scaleDismissNotices.set(preview, message);
         setReview(value => (value === preview ? null : value));
@@ -2518,8 +2575,9 @@ export const usePerpsProTrade = ({
             fresh.leverage.value === command.reviewFacts.leverage,
         });
         await ensurePerpsActionApproval(account);
-        if (!current())
+        if (!current()) {
           throw new Error(t('page.perps.pro.trade.contextChanged'));
+        }
         const desired = command.reviewFacts;
         const readiness = await resolveLeverageExecutionReadiness({
           address: command.account.address,
@@ -2528,8 +2586,9 @@ export const usePerpsProTrade = ({
           expectedAccountIdentity: command.runtimeIdentity,
           marketKey: command.marketKey,
         });
-        if (!current() || readiness === 'contextChanged')
+        if (!current() || readiness === 'contextChanged') {
           throw new Error(t('page.perps.pro.trade.contextChanged'));
+        }
         if (readiness === 'needsUpdate') {
           const result = await executePerpsUpdateLeverage(
             buildPerpsUpdateLeverageCommand({
@@ -2544,13 +2603,15 @@ export const usePerpsProTrade = ({
             if (
               result.kind === 'failed' &&
               result.failureReason === 'userCancelled'
-            )
+            ) {
               return;
+            }
             throw new Error(t('page.perps.pro.trade.contextChanged'));
           }
         }
-        if (!current())
+        if (!current()) {
           throw new Error(t('page.perps.pro.trade.contextChanged'));
+        }
         const refreshed =
           (await refreshActiveAssetData()) as WsActiveAssetData | null;
         if (
@@ -2560,25 +2621,34 @@ export const usePerpsProTrade = ({
           !isSameAddress(refreshed.user, command.account.address) ||
           refreshed.leverage.type !== desired.marginMode ||
           refreshed.leverage.value !== desired.leverage
-        )
+        ) {
           throw new Error(t('page.perps.pro.trade.contextChanged'));
+        }
         scaleLiveRef.current.activeAsset = refreshed;
         const sdk = apisPerps.getPerpsSDK();
         const exchange = sdk.exchange;
-        if (!exchange)
+        if (!exchange) {
           throw new Error(t('page.perps.pro.trade.contextChanged'));
+        }
         const result = await executePerpsProScaleOrder(command, {
           getContext: () => getScaleContext(command),
           submit: (params, options) =>
             exchange.multiOrderWithOutcome(params, options),
         });
-        if (result.kind === 'userCancelled') return;
-        if (result.kind === 'contextChanged')
+        if (result.kind === 'userCancelled') {
+          return;
+        }
+        if (result.kind === 'contextChanged') {
           throw new Error(t('page.perps.pro.trade.contextChanged'));
-        if (result.kind === 'requestFailed') throw new Error(result.error);
+        }
+        if (result.kind === 'requestFailed') {
+          throw new Error(result.error);
+        }
         dispatched = true;
         // Clear the consumed preview before any read requests; keep its original ownership.
-        if (!scaleMountedRef.current) return;
+        if (!scaleMountedRef.current) {
+          return;
+        }
         setReview(value => (value === preview ? null : value));
         // Clearing this draft advances its revision. Reconcile against the new
         // revision only when we cleared the submitting draft ourselves.
@@ -2597,7 +2667,9 @@ export const usePerpsProTrade = ({
           getOrderStatus: (cloid, address) =>
             sdk.info.getOrderStatus(cloid, address),
         });
-        if (!scaleMountedRef.current) return;
+        if (!scaleMountedRef.current) {
+          return;
+        }
         const confirmed = reconciled.filter(
           item =>
             item.response.status === 'order' &&
@@ -2618,20 +2690,23 @@ export const usePerpsProTrade = ({
           { command, accepted, rejected, unresolved },
         ]);
       } catch (error) {
-        if (!scaleMountedRef.current || isPerpsActionUserCancelled(error))
+        if (!scaleMountedRef.current || isPerpsActionUserCancelled(error)) {
           return;
+        }
         if (dispatched) {
-          if (current())
+          if (current()) {
             showToast(t('page.perps.pro.scaleOrder.unknown'), 'error');
+          }
           return;
         }
         if (error instanceof PerpsProScaleError) {
-          if (error.code === 'capacity')
+          if (error.code === 'capacity') {
             closeWithError(t('page.perps.pro.trade.insufficientBalance'));
-          else if (error.code === 'invalidCapacity')
+          } else if (error.code === 'invalidCapacity') {
             closeWithError(t('page.perps.pro.trade.contextChanged'));
-          else
+          } else {
             closeWithError(t(`page.perps.pro.scaleOrder.errors.${error.code}`));
+          }
         } else {
           closeWithError(
             error instanceof Error ? error.message : String(error),
@@ -2639,7 +2714,9 @@ export const usePerpsProTrade = ({
         }
       } finally {
         pendingRef.current = false;
-        if (scaleMountedRef.current) setPending(false);
+        if (scaleMountedRef.current) {
+          setPending(false);
+        }
       }
     },
     [
@@ -2670,10 +2747,13 @@ export const usePerpsProTrade = ({
   );
   const twapReceipts = usePerpsTwapReceipts(accountIdentity);
   useEffect(() => {
-    if (!executionActive || !accountFacts.isUserDataReady || !accountIdentity)
+    if (!executionActive || !accountFacts.isUserDataReady || !accountIdentity) {
       return;
+    }
     const receipt = twapReceipts[0];
-    if (!receipt) return;
+    if (!receipt) {
+      return;
+    }
     consumePerpsTwapReceipt(accountIdentity, receipt.id);
     showToast(
       receipt.kind === 'rejected'
@@ -2701,7 +2781,9 @@ export const usePerpsProTrade = ({
   ]);
   const executeTwapReview = useCallback(
     async (command: PerpsProTwapOrderCommand) => {
-      if (pendingRef.current || !tradeConfigurationReady) return;
+      if (pendingRef.current || !tradeConfigurationReady) {
+        return;
+      }
       const current = () =>
         isPerpsProTwapContextCurrent(command, getTwapContext(command));
       if (!current()) {
@@ -2713,9 +2795,13 @@ export const usePerpsProTrade = ({
       setPending(true);
       try {
         const account = perpsStore.getState().currentPerpsAccount;
-        if (!account) return;
+        if (!account) {
+          return;
+        }
         await ensurePerpsActionApproval(account, { builderFee: false });
-        if (!current()) return;
+        if (!current()) {
+          return;
+        }
         const desired = command.reviewFacts;
         const readiness = await resolveLeverageExecutionReadiness({
           address: command.account.address,
@@ -2724,8 +2810,9 @@ export const usePerpsProTrade = ({
           expectedAccountIdentity: command.runtimeIdentity,
           marketKey: command.marketKey,
         });
-        if (!current() || readiness === 'contextChanged')
+        if (!current() || readiness === 'contextChanged') {
           throw new PerpsProTwapError('contextChanged');
+        }
         if (readiness === 'needsUpdate') {
           const result = await executePerpsUpdateLeverage(
             buildPerpsUpdateLeverageCommand({
@@ -2740,12 +2827,15 @@ export const usePerpsProTrade = ({
             if (
               result.kind === 'failed' &&
               result.failureReason === 'userCancelled'
-            )
+            ) {
               return;
+            }
             throw new PerpsProTwapError('contextChanged');
           }
         }
-        if (!current()) return;
+        if (!current()) {
+          return;
+        }
         const refreshed =
           (await refreshActiveAssetData()) as WsActiveAssetData | null;
         if (
@@ -2755,11 +2845,14 @@ export const usePerpsProTrade = ({
           !isSameAddress(refreshed.user, command.account.address) ||
           refreshed.leverage.type !== desired.marginMode ||
           refreshed.leverage.value !== desired.leverage
-        )
+        ) {
           throw new PerpsProTwapError('contextChanged');
+        }
         scaleLiveRef.current.activeAsset = refreshed;
         const exchange = apisPerps.getPerpsSDK().exchange;
-        if (!exchange) throw new PerpsProTwapError('contextChanged');
+        if (!exchange) {
+          throw new PerpsProTwapError('contextChanged');
+        }
         const result = await executePerpsProTwapOrder(command, {
           getContext: () => getTwapContext(command),
           submit: (params, options) =>
@@ -2778,15 +2871,24 @@ export const usePerpsProTrade = ({
           });
           void refreshPerpsTwaps(command.account.address);
         }
-        if (!scaleMountedRef.current) return;
+        if (!scaleMountedRef.current) {
+          return;
+        }
         setReview(value => (value === command ? null : value));
-        if (result.kind === 'userCancelled') return;
-        if (result.kind === 'contextChanged')
+        if (result.kind === 'userCancelled') {
+          return;
+        }
+        if (result.kind === 'contextChanged') {
           throw new PerpsProTwapError('contextChanged');
-        if (result.kind === 'requestFailed') throw new Error(result.error);
+        }
+        if (result.kind === 'requestFailed') {
+          throw new Error(result.error);
+        }
         if (result.kind === 'running' || result.kind === 'unknownOutcome') {
           // The receipt branch already refreshes once. Never resend an ambiguous order.
-          if (current()) clearSubmittedStrategyDraft('twap');
+          if (current()) {
+            clearSubmittedStrategyDraft('twap');
+          }
         }
       } catch (error) {
         if (current() && !isPerpsActionUserCancelled(error)) {
@@ -2802,7 +2904,9 @@ export const usePerpsProTrade = ({
         }
       } finally {
         pendingRef.current = false;
-        if (scaleMountedRef.current) setPending(false);
+        if (scaleMountedRef.current) {
+          setPending(false);
+        }
       }
     },
     [
@@ -2837,8 +2941,12 @@ export const usePerpsProTrade = ({
     async (side: PerpsProTradeSide) => {
       try {
         const isScale = form.orderType === 'scale';
-        if (isScale && (!routeFocused || pendingRef.current)) return;
-        if (!isScale && !tradeConfigurationReady) return;
+        if (isScale && (!routeFocused || pendingRef.current)) {
+          return;
+        }
+        if (!isScale && !tradeConfigurationReady) {
+          return;
+        }
         const reviewAccount = perpsStore.getState().currentPerpsAccount;
         if (
           !isScale &&
@@ -2895,7 +3003,9 @@ export const usePerpsProTrade = ({
   );
 
   const confirmReview = useCallback(async () => {
-    if (review?.type === 'scaleOrder') return executeScaleReview(review);
+    if (review?.type === 'scaleOrder') {
+      return executeScaleReview(review);
+    }
     if (!review || !tradeConfigurationReady) {
       return;
     }
@@ -2964,10 +3074,13 @@ export const usePerpsProTrade = ({
         form.reduceOnly ||
         !market ||
         form.orderType === 'twap'
-      )
+      ) {
         return null;
+      }
       const projection = getSideProjection(side);
-      if (!projection) return '--';
+      if (!projection) {
+        return '--';
+      }
       if (form.orderType === 'market') {
         return (
           getMarketLiquidationRisk({
@@ -2981,7 +3094,9 @@ export const usePerpsProTrade = ({
         form.conditionalExecution === 'market'
           ? market.marketData.markPx
           : getSideExecutionPrice(side);
-      if (!entryPrice) return '--';
+      if (!entryPrice) {
+        return '--';
+      }
       const risk = resolvePerpsProProjectedTradeRisk({
         baseSize: projection.baseSize,
         calculateLiquidationPrice: calLiquidationPrice,
@@ -3019,12 +3134,17 @@ export const usePerpsProTrade = ({
       review.type === 'scaleOrder' ||
       review.type === 'twapOrder' ||
       !market
-    )
+    ) {
       return null;
+    }
     const parent = getReviewParent(review);
     const reviewFacts = review.reviewFacts;
-    if (!reviewFacts) return null;
-    if (parent.reduceOnly) return null;
+    if (!reviewFacts) {
+      return null;
+    }
+    if (parent.reduceOnly) {
+      return null;
+    }
     const bboEntryPrice =
       parent.execution.kind === 'bboLimit' &&
       bboStatus === 'ready' &&
@@ -3056,7 +3176,9 @@ export const usePerpsProTrade = ({
         : parent.execution.kind === 'conditionalMarket'
         ? market.marketData.markPx
         : reviewFacts.marketFillRiskEntryPrice;
-    if (!entryPrice) return null;
+    if (!entryPrice) {
+      return null;
+    }
     const risk = resolvePerpsProProjectedTradeRisk({
       baseSize: parent.baseSize,
       calculateLiquidationPrice: calLiquidationPrice,

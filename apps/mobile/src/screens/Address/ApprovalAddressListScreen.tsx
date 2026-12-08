@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList } from 'react-native';
 import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AddressItemEntry } from './components/ApprovalAddressItem';
 import { useFocusEffect, useNavigation } from '@react-navigation/core';
 import { RootStackParamsList } from '@/navigation-type';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { AddressEmptyContainer } from './components/AddressEmptyContainer';
 import { trigger } from 'react-native-haptic-feedback';
@@ -33,7 +33,7 @@ export function ApprovalAddressListScreen(): JSX.Element {
   });
   const { address2Count, getAllApprovalCount } = useApprovalsCount();
   const { alertInfo } = useApprovalAlertCounts(10 * 60 * 1000);
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const displayAccounts: AccountWithApprovalInofItem[] = accounts
     .filter(acc => !FILTER_ACCOUNT_TYPES.includes(acc.type))
@@ -121,7 +121,7 @@ export function ApprovalAddressListScreen(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ safeAreaInsets }) => ({
   root: {},
   listContainer: {
     flex: 1,

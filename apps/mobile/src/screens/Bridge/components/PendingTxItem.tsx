@@ -11,8 +11,8 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import { useScreenSceneAccountContext } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useBridgeRecord } from '../hooks/useBridgeRecord';
 import { useBridgeStatus } from '../hooks/useBridgeStatus';
 import { openBridgeDetail } from '../utils/navigation';
@@ -33,7 +33,7 @@ export const BridgePendingTxItem = ({
   hidden?: boolean;
   children: (card: ReactNode) => ReactNode;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const focused = useIsFocused();
   const route = useRoute();
   const appState = useAppState();
@@ -114,7 +114,7 @@ export const BridgePendingTxItem = ({
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   card: {
     paddingHorizontal: 20,
     marginTop: 8,

@@ -8,10 +8,10 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 export function useStockScrollIndicator(active: boolean) {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const offset = useSharedValue(0);
   const opacity = useSharedValue(0);
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -27,18 +27,24 @@ export function useStockScrollIndicator(active: boolean) {
       offset.value = event.contentOffset.y;
     },
     onBeginDrag: () => {
-      if (active) opacity.value = 0.55;
+      if (active) {
+        opacity.value = 0.55;
+      }
     },
     onEndDrag: () => {
-      if (active)
+      if (active) {
         opacity.value = withDelay(600, withTiming(0, { duration: 250 }));
+      }
     },
     onMomentumBegin: () => {
-      if (active) opacity.value = 0.55;
+      if (active) {
+        opacity.value = 0.55;
+      }
     },
     onMomentumEnd: () => {
-      if (active)
+      if (active) {
         opacity.value = withDelay(600, withTiming(0, { duration: 250 }));
+      }
     },
   });
   useEffect(() => {
@@ -93,7 +99,7 @@ export function useStockScrollIndicator(active: boolean) {
             width: 2,
             height: thumbHeight,
             borderRadius: 1,
-            backgroundColor: colors2024['neutral-info'],
+            backgroundColor: colorsTurbo['neutral-info'],
           },
           animatedStyle,
         ]}

@@ -9,8 +9,8 @@ import {
   Keyboard,
 } from 'react-native';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { Card } from '@/components2024/Card';
@@ -25,10 +25,10 @@ import HardWareIcon from '@/assets2024/icons/common/IconHardWare.png';
 import HelpIcon from '@/assets2024/icons/common/help.svg';
 import IconSyncRabby from '@/assets2024/icons/common/iconSyncExtension.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
   StackActions,
   useNavigation,
@@ -54,7 +54,7 @@ type CurrentAddressProps = NativeStackScreenProps<
 >;
 
 function ImportMethods(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { shouldRedirectToSetPasswordBefore2024 } = useSetPasswordFirst();
   const { t } = useTranslation();
   const navigation = useNavigation<CurrentAddressProps['navigation']>();
@@ -67,12 +67,12 @@ function ImportMethods(): JSX.Element {
 
   const onPressCloud = React.useCallback(() => {
     Keyboard.dismiss();
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.RESTORE_FROM_CLOUD,
       shouldRedirect2SetPassword: shouldRedirectToSetPasswordBefore2024,
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });
@@ -88,7 +88,7 @@ function ImportMethods(): JSX.Element {
   return (
     <NormalScreenContainer overwriteStyle={styles.wrapper}>
       <LinearGradient
-        colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+        colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
         style={{
           width: '100%',
           height: '100%',
@@ -293,7 +293,7 @@ function ImportMethods(): JSX.Element {
           <Pressable
             style={styles.tipWrapper}
             onPress={() => {
-              const modalId = createGlobalBottomSheetModal2024({
+              const modalId = createGlobalBottomSheetModalTurbo({
                 name: MODAL_NAMES.DESCRIPTION,
                 bottomSheetModalProps: {
                   enableDismissOnClose: true,
@@ -317,7 +317,7 @@ function ImportMethods(): JSX.Element {
                   ),
                   titleStyle: StyleSheet.flatten([styles.modalNextButtonText]),
                   onPress: () => {
-                    removeGlobalBottomSheetModal2024(modalId);
+                    removeGlobalBottomSheetModalTurbo(modalId);
                   },
                 },
               });
@@ -333,12 +333,12 @@ function ImportMethods(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   wrapper: {
     display: 'flex',
     alignItems: 'center',
     position: 'relative',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   icon: {
     width: 40,
@@ -370,7 +370,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   tipWrapper: {
@@ -384,7 +384,7 @@ const getStyles = createGetStyles2024(ctx => ({
     bottom: 67,
   },
   tip: {
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
     fontWeight: '400',
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
@@ -399,7 +399,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '500',
     lineHeight: 20,
     textAlign: 'left',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     marginTop: 20,
     marginBottom: 12,
   },
@@ -409,8 +409,8 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    backgroundColor: ctx.colors2024['brand-default'],
-    color: ctx.colors2024['neutral-InvertHighlight'],
+    backgroundColor: ctx.colorsTurbo['brand-default'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
   },
 }));
 

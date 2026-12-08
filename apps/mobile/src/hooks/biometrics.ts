@@ -758,7 +758,9 @@ export function useVerifyByBiometrics() {
 
       const bioStubModalState = getBiometricsStubModalState();
 
-      if (bioStubModalState.status === 'processing') return;
+      if (bioStubModalState.status === 'processing') {
+        return;
+      }
       setBiometricsStubModalState(prev => ({ ...prev, status: 'processing' }));
 
       const behaviors = options || { ...bioStubModalState.lastStubBehaviors };
@@ -795,7 +797,9 @@ export function useVerifyByBiometrics() {
           );
         }
         // vibration here
-        if (error) Vibration.vibrate([100], false);
+        if (error) {
+          Vibration.vibrate([100], false);
+        }
       }
 
       try {

@@ -1,5 +1,5 @@
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import {
   apiKeyring,
   apiKeystone,
@@ -8,7 +8,7 @@ import {
   apiOneKey,
   apiTrezor,
 } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
 import {
   HARDWARE_KEYRING_TYPES,
@@ -50,7 +50,7 @@ type LedgerAccount = {
   balance?: number | null;
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     root: {
       height: '100%',
@@ -203,7 +203,7 @@ export const ImportMoreAddressScreen = () => {
     }
   }, [state.type]);
   const [accounts, setAccounts] = React.useState<LedgerAccount[]>([]);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [setting, setSetting] = useAtom(settingAtom);
   const stoppedRef = React.useRef(true);

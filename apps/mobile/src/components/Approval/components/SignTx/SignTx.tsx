@@ -1,5 +1,5 @@
 import type { Account, ChainGas } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { intToHex } from '@/utils/number';
@@ -932,7 +932,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               scope: nonceScope,
             })
           : recommendNonce;
-        if (sequence !== explainSequence.current) return;
+        if (sequence !== explainSequence.current) {
+          return;
+        }
         setRecommendNonce(validateNonce);
       } catch (e) {
         if (await apiCustomRPC.hasCustomRPC(chain.enum)) {
@@ -1022,7 +1024,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     };
     const [parsedTx, { request: preExecRequest, result: simulation }] =
       await Promise.all([parseTxPromise, simulate()]);
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
 
     const prepareActions = (
       result: ExplainTxResponse,
@@ -1041,13 +1045,17 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       estimatePreExecGas(simulation, preExecRequest.tx, blockPromise),
       prepareActions(simulation, preExecRequest),
     ]);
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
     applyEstimate(estimate);
     applySimulation(simulation);
     setPreparedActions(prepared);
 
     const approval = await getApproval();
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
     if (approval?.signingTxId) {
       const first = prepared.actions[0];
       await transactionHistoryServiceApi.updateSigningTx(approval.signingTxId, {
@@ -1060,9 +1068,13 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         action: { actionData: first.data, requiredData: first.requireData },
       });
     }
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
     setIsReady(true);
-    if (simulation.pre_exec.success) return;
+    if (simulation.pre_exec.success) {
+      return;
+    }
 
     const matchesCurrentTx = (request: PreExecTxRequest) => {
       const latest = getRetryParams(preExecRequest.tx);
@@ -1093,7 +1105,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         };
       },
       onSuccess: async (result, request, isActive) => {
-        if (!matchesCurrentTx(request)) return false;
+        if (!matchesCurrentTx(request)) {
+          return false;
+        }
         const [nextEstimate, nextPrepared] = await Promise.all([
           estimatePreExecGas(result, request.tx),
           prepareActions(
@@ -1102,7 +1116,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
             request.tx.nonce === preExecRequest.tx.nonce ? prepared : undefined,
           ),
         ]);
-        if (!isActive() || !matchesCurrentTx(request)) return false;
+        if (!isActive() || !matchesCurrentTx(request)) {
+          return false;
+        }
 
         // Keep acknowledgements when the simulation leaves the action unchanged.
         if (nextPrepared !== prepared) {
@@ -1138,7 +1154,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   };
 
   const handleGnosisSign = async () => {
-    if (!isReady || !canSubmit()) return;
+    if (!isReady || !canSubmit()) {
+      return;
+    }
     const account = currentGnosisAdmin;
     if (!safeInfo || !account) {
       return;
@@ -1174,8 +1192,12 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       throw new Error('Failed to generate typed data');
     }
 
-    if (!canSubmit()) return;
-    if (!(await getApproval()) || !canSubmit()) return;
+    if (!canSubmit()) {
+      return;
+    }
+    if (!(await getApproval()) || !canSubmit()) {
+      return;
+    }
     if (WaitingSignComponent[account.type]) {
       const signingOperationId = createSigningOperationId();
       apisKeyring.signTypedDataWithUI(
@@ -1306,7 +1328,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     }
 
     const approval = await getApproval();
-    if (!approval || !canSubmit()) return;
+    if (!approval || !canSubmit()) {
+      return;
+    }
 
     approval.signingTxId &&
       (await transactionHistoryServiceApi.updateSigningTx(
@@ -1327,7 +1351,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         },
       ));
 
-    if (!canSubmit()) return;
+    if (!canSubmit()) {
+      return;
+    }
     if (currentAccount?.type && WaitingSignComponent[currentAccount.type]) {
       resolveApproval({
         ...transaction,
@@ -1397,7 +1423,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       ...prev,
       ...(support1559 ? { maxFeePerGas: price } : { gasPrice: price }),
     }));
-    if (support1559) setMaxPriorityFee(Math.round(gas.maxPriorityFee));
+    if (support1559) {
+      setMaxPriorityFee(Math.round(gas.maxPriorityFee));
+    }
   };
 
   const handleAdvancedSettingsChange = (gas: AdvancedSettingsChange) => {
@@ -1405,7 +1433,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       const limit = intToHex(gas.gasLimit);
       setManualGasLimit(enable7702 ? getEIP7702MiniGasLimit(limit) : limit);
     }
-    if (!gas.nonceEdited) return;
+    if (!gas.nonceEdited) {
+      return;
+    }
     const afterNonce = intToHex(gas.nonce);
     setTx(prev => ({ ...prev, nonce: afterNonce }));
     if (!isGnosisAccount) {
@@ -1589,7 +1619,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   };
 
   const handleIgnoreAllRules = () => {
-    if (!security.ready) return;
+    if (!security.ready) {
+      return;
+    }
     apiApprovalSecurityEngine.processAllRules([
       ...currentTx.processedRules,
       ...security.pendingRuleKeys,
@@ -2016,8 +2048,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   //   }
   // }, [scrollInfo, scrollRefSize]);
 
-  const { colors2024 } = useTheme2024();
-  const styles = React.useMemo(() => getStyles(colors2024), [colors2024]);
+  const { colorsTurbo } = useThemeTurbo();
+  const styles = React.useMemo(() => getStyles(colorsTurbo), [colorsTurbo]);
   const { setRPCEnable } = useCustomRPC();
 
   // is eip7702

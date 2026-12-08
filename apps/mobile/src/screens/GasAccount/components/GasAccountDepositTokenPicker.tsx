@@ -5,10 +5,10 @@ import { AccountInfoInTokenRow } from '@/components/Token/AccountWidgets';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type {
   GasAccountAvailableToken,
   GasAccountAvailableTokenRow,
@@ -18,7 +18,7 @@ import { ellipsisAddress } from '@/utils/address';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 import { findAccountByPriority } from '@/utils/account';
 import { getTokenSymbol } from '@/utils/token';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { Skeleton } from '@rneui/themed';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -81,7 +81,7 @@ export const GasAccountDepositTokenPicker: React.FC<{
   isCheckingAvailability = false,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyles,
   });
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -152,7 +152,7 @@ export const GasAccountDepositTokenPicker: React.FC<{
       enableDismissOnClose
       {...makeBottomSheetProps({
         linearGradientType: isLight ? 'bg0' : 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}>
       <View style={styles.container}>
         <Text style={styles.title}>
@@ -286,7 +286,7 @@ const GasAccountDepositTokenPickerRow = React.memo(
   },
 );
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
     paddingTop: 18,
@@ -297,7 +297,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     minHeight: 0,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -312,7 +312,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
   },
   headerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -330,8 +330,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     paddingHorizontal: 12,
     paddingVertical: 14,
   },
@@ -361,28 +361,28 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   tokenSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   balanceUsd: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   addressText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
   },
   balanceAmount: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -400,7 +400,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 126,
   },
   emptyText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '400',

@@ -17,9 +17,9 @@ import {
 import { DEX_WITH_WRAP, getChainDefaultToken } from '@/constant/swap';
 import { swapServiceApi } from '@/core/serviceApi/swap';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
 import { DEX_ENUM, DEX_SPENDER_WHITELIST } from '@rabby-wallet/rabby-swap';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -169,7 +169,7 @@ const Swap = ({
     forScene: 'MakeTransactionAbout',
   });
   const { t } = useTranslation();
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { safeOffBottom } = useSafeSizes();
   const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
   const accessoryInset = useKeyboardAccessoryInset();
@@ -1605,7 +1605,7 @@ const Swap = ({
                   <ArrowDownSVG
                     width={16}
                     height={16}
-                    color={colors2024['neutral-body']}
+                    color={colorsTurbo['neutral-body']}
                   />
                 </View>
               }
@@ -1890,7 +1890,7 @@ const ForMultipleAddress = (
 
 Swap.ForMultipleAddress = ForMultipleAddress;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
   },
@@ -1907,7 +1907,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   labelWithBottomSpacing: {
     marginBottom: 12,
@@ -1927,10 +1927,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     backgroundColor: isLight
       ? 'rgba(0, 0, 0, 0.1)'
-      : colors2024['neutral-line'],
+      : colorsTurbo['neutral-line'],
   },
   balanceText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     fontWeight: '400',
     lineHeight: 18,
@@ -1938,7 +1938,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   errorTip: {
     marginTop: 16,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
   },
@@ -1970,7 +1970,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   swapTokenCard: {
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     overflow: 'hidden',
   },
   arrowWrapper: {
@@ -1998,7 +1998,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 30,
     borderCurve: 'continuous',
     justifyContent: 'space-between',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   inputWrapper: {
     height: 60,
@@ -2016,7 +2016,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'center',
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   inputUsdValue: {
     fontSize: 14,
@@ -2024,16 +2024,16 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
   loadingQuoteContainer: {
     borderWidth: 1,
     paddingBottom: 16,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 24,
     borderCurve: 'continuous',
     marginTop: 24,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
 
   afterWrapper: {
@@ -2043,13 +2043,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   afterLabel: {
     fontSize: 14,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   afterValue: {
     fontSize: 14,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   inSufficient: {
     flexDirection: 'row',
@@ -2058,7 +2058,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginHorizontal: 20,
   },
   inSufficientText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontSize: 15,
     fontWeight: '500',
   },
@@ -2068,7 +2068,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     left: 0,
     bottom: 0,
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     width: '100%',
   },
   riskWarning: {
@@ -2089,17 +2089,17 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   unlimitedText: {
     fontSize: 13,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   maxBtn: {
     marginLeft: 12,
     padding: 4,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
   maxButtonText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,

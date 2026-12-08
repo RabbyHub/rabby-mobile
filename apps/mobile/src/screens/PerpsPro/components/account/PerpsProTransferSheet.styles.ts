@@ -3,8 +3,8 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import type { AppColors2024Variants } from '@/constant/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import type { AppColorsTurboVariants } from '@/constant/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { colord } from 'colord';
 import {
   getPerpsProInputDialogStyles,
@@ -15,7 +15,7 @@ export const AMOUNT_INPUT_LINE_HEIGHT = 36;
 
 // Dark cards use bg-3 (Figma 87900:97324).
 const getTransferCardBackground = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
   isLight: boolean | undefined,
 ) => colors[isLight === false ? 'neutral-bg-3' : 'neutral-bg-2'];
 
@@ -26,22 +26,26 @@ const SHORTCUT_ACTIVE_BACKGROUND = colord(SHORTCUT_ACTIVE_COLOR)
   .toRgbString();
 
 // Figma 86313:146099: bg-1 sheet, 17pt section titles and bg-2 inputs.
-export const getPerpsProTransferSheetStyles = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProInputDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+export const getPerpsProTransferSheetStyles = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProInputDialogStyles(
+      colorsTurbo,
+      safeAreaInsets.bottom,
+      isLight,
+    ),
     sheetView: { height: '100%' },
     container: { height: '100%', paddingHorizontal: 16, paddingTop: 8 },
     content: { gap: 20, marginTop: 24 },
     section: { gap: 8 },
     sectionLabel: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       ...RoundedFontStyles.bold,
       fontSize: 17,
       lineHeight: 22,
     },
     sectionHeader: { paddingHorizontal: 4 },
     directionCard: {
-      backgroundColor: getTransferCardBackground(colors2024, isLight),
+      backgroundColor: getTransferCardBackground(colorsTurbo, isLight),
       borderRadius: 12,
       borderCurve: 'continuous',
       height: 92,
@@ -50,7 +54,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
     },
     directionRow: { alignItems: 'center', flexDirection: 'row', height: 42 },
     directionLabel: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',
@@ -58,7 +62,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
       width: 59,
     },
     directionValue: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '700',
@@ -71,7 +75,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
       paddingHorizontal: 4,
     },
     balance: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '400',
@@ -79,7 +83,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
     },
     amountField: {
       alignItems: 'center',
-      backgroundColor: getTransferCardBackground(colors2024, isLight),
+      backgroundColor: getTransferCardBackground(colorsTurbo, isLight),
       borderRadius: 16,
       borderCurve: 'continuous',
       flexDirection: 'row',
@@ -87,7 +91,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
       paddingHorizontal: 16,
     },
     amountInput: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       ...RoundedFontStyles.bold,
       flex: 1,
       fontSize: 28,
@@ -97,14 +101,14 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
       padding: 0,
     },
     tokenDivider: {
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       height: 27.5,
       marginLeft: 8,
       width: 1,
     },
     tokenPill: {
       alignItems: 'center',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       borderRadius: 100,
       borderCurve: 'continuous',
       flexDirection: 'row',
@@ -113,7 +117,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
       padding: 4,
     },
     tokenText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '700',
@@ -122,7 +126,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
     shortcuts: { flexDirection: 'row', gap: 8 },
     shortcut: {
       alignItems: 'center',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       borderRadius: 6,
       borderCurve: 'continuous',
       flex: 1,
@@ -136,7 +140,7 @@ export const getPerpsProTransferSheetStyles = createGetStyles2024(
     },
     shortcutDisabled: { opacity: 0.55 },
     shortcutText: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',

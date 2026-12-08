@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   type AssetApprovalItem,
   useApprovalsPage,
@@ -28,7 +28,7 @@ function RightTouchableView({
   children,
   ...props
 }: React.ComponentProps<typeof TouchableOpacity>) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getAssetsApprovalRowStyles,
   });
 
@@ -47,7 +47,7 @@ function AssetsApprovalRowProto({
   assetApproval: AssetApprovalItem;
 } & RNViewProps) {
   const { t } = useTranslation();
-  const { colors, styles, colors2024 } = useTheme2024({
+  const { colors, styles, colorsTurbo } = useThemeTurbo({
     getStyle: getAssetsApprovalRowStyles,
   });
 
@@ -121,7 +121,7 @@ function AssetsApprovalRowProto({
               <AssetAvatar
                 style={styles.chainIcon}
                 logo={assetApproval?.logo_url}
-                logoStyle={{ backgroundColor: colors2024['neutral-foot'] }}
+                logoStyle={{ backgroundColor: colorsTurbo['neutral-foot'] }}
                 chain={assetApproval?.chain}
                 chainIconPosition="br"
                 size={46}
@@ -160,7 +160,7 @@ function AssetsApprovalRowProto({
           <RcIconRightEntryMiniCC
             width={14}
             height={14}
-            color={colors2024['neutral-foot']}
+            color={colorsTurbo['neutral-foot']}
           />
         </RightTouchableView>
       </View>
@@ -168,16 +168,16 @@ function AssetsApprovalRowProto({
   );
 }
 
-export const getAssetsApprovalRowStyles = createGetStyles2024(ctx => {
-  const { colors, colors2024, isLight } = ctx;
+export const getAssetsApprovalRowStyles = createGetStylesTurbo(ctx => {
+  const { colors, colorsTurbo, isLight } = ctx;
 
   return {
     container: {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       flexDirection: 'column',
       justifyContent: 'center',
       paddingVertical: 14,
@@ -189,7 +189,7 @@ export const getAssetsApprovalRowStyles = createGetStyles2024(ctx => {
       height: 74,
     },
     selectedContainer: {
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
     },
     itemFloor: {
       flexDirection: 'row',
@@ -237,7 +237,7 @@ export const getAssetsApprovalRowStyles = createGetStyles2024(ctx => {
       lineHeight: 18,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     rowCenter: {
       flexDirection: 'row',
@@ -262,14 +262,14 @@ export const getAssetsApprovalRowStyles = createGetStyles2024(ctx => {
     },
     chainIcon: { marginRight: 12 },
     assetNameText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
     },
     highlightText: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
     },
 
     contractCheckbox: {

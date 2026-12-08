@@ -141,7 +141,9 @@ const useDappLastUsedAccount = () => {
 
   const activate = useCallback(
     (dapp: DappInfo) => {
-      if (!dapp.currentAccount) return;
+      if (!dapp.currentAccount) {
+        return;
+      }
 
       switchSceneCurrentAccount(
         '@ActiveDappWebViewModal',
@@ -221,7 +223,9 @@ export function useDappWebViewScreen() {
 
   const expandDappWebViewScreen = useCallback(
     ({ onDone }: { onDone?: () => void } = {}) => {
-      if (openingActiveDappRef.current) return;
+      if (openingActiveDappRef.current) {
+        return;
+      }
 
       openingActiveDappRef.current = setTimeout(() => {
         openingActiveDappRef.current = false;
@@ -242,12 +246,15 @@ export function useDappWebViewScreen() {
       if (
         !input.url ||
         urlUtils.canoicalizeDappUrl(input.url).httpOrigin !== dappOrigin
-      )
+      ) {
         return;
+      }
 
       setOpenedOriginsDapps(prev => {
         const itemIdx = prev.findIndex(item => item.origin === dappOrigin);
-        if (itemIdx === -1) return prev;
+        if (itemIdx === -1) {
+          return prev;
+        }
 
         prev[itemIdx].lastOpenWebViewId = input.webviewId || null;
 
@@ -260,7 +267,9 @@ export function useDappWebViewScreen() {
   const collapseDappWebViewScreen = useCallback(
     (ctx?: DappWebViewHideContext) => {
       const result = { willClose: false };
-      if (openingActiveDappRef.current) return result;
+      if (openingActiveDappRef.current) {
+        return result;
+      }
 
       if (ctx?.dappOrigin && ctx.webviewId) {
         setLastWebViewIdByDappOrigin(ctx.dappOrigin, {
@@ -294,7 +303,9 @@ export function useDappWebViewScreen() {
         dappsWebViewFromRoute = RootNames.Dapps,
       } = options || {};
       let useLatestWebViewId = true;
-      if (forceReopen) useLatestWebViewId = false;
+      if (forceReopen) {
+        useLatestWebViewId = false;
+      }
 
       const item =
         typeof dappUrl === 'string'
@@ -311,7 +322,9 @@ export function useDappWebViewScreen() {
       );
       item.dappTabId = makeDappWebViewTabId(targetOrigin);
 
-      if (!isOrHasWithAllowedProtocol(urlInfo?.protocol)) return false;
+      if (!isOrHasWithAllowedProtocol(urlInfo?.protocol)) {
+        return false;
+      }
 
       item.origin = targetOrigin;
 
@@ -453,7 +466,6 @@ export function useDappWebViewScreen() {
 
   const clearActiveDappOrigin = useCallback(() => {
     setActiveDappOrigin(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setActiveDappOrigin]);
 
   const closeOpenedDapp = useCallback(

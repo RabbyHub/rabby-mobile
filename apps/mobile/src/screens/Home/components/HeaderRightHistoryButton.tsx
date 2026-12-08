@@ -1,6 +1,6 @@
 import RcIconHistory from '@/assets2024/singleHome/history.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React from 'react';
 import {
   GestureResponderEvent,
@@ -29,7 +29,7 @@ export function HeaderRightHistoryButton({
   style?: StyleProp<ViewStyle>;
   rightSpace?: number;
 }) {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   return (
     <CustomTouchableOpacity
@@ -51,7 +51,7 @@ export function HeaderRightHistoryButton({
             position: 'relative',
           }}>
           <RcIconHistory
-            color={colors2024['neutral-title-1']}
+            color={colorsTurbo['neutral-title-1']}
             width={20}
             height={20}
           />

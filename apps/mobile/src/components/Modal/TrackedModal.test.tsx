@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
-// eslint-disable-next-line no-restricted-imports -- drive the native modal lifecycle in this wrapper test.
+
 import { Modal, Platform, View } from 'react-native';
 
 jest.mock('@/core/utils/reexports', () => ({

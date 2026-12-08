@@ -3,8 +3,8 @@ import RcIconJumpCC from '@/assets2024/icons/history/IconJumpCC.svg';
 import { AssetAvatar } from '@/components';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { openTxExternalUrl } from '@/utils/transaction';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +31,7 @@ export const ProjectItemInDetail = ({
   addressTextStyle,
 }: Props) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const handleOpenAddress = useCallback(() => {
     if (chain && address) {
@@ -74,7 +74,7 @@ export const ProjectItemInDetail = ({
             <RcIconJumpCC
               width={14}
               height={14}
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
             />
           )}
         </View>
@@ -86,7 +86,7 @@ export const ProjectItemInDetail = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   detailItem: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -96,7 +96,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   itemTitleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -105,7 +105,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
   },
   itemContentText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

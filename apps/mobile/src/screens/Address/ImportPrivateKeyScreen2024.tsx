@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import * as ethUtil from 'ethereumjs-util';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { RootNames } from '@/constant/layout';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { useScanner } from '../Scanner/ScannerScreen';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   Keyboard,
   Pressable,
@@ -21,10 +21,10 @@ import HelpIcon from '@/assets2024/icons/common/help.svg';
 import PrivateKeyIcon from '@/assets2024/icons/common/private-key.svg';
 import PasteButton from '@/components2024/PasteButton';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { NextInput } from '@/components2024/Form/Input';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RcIconScannerCC } from '@/assets/icons/address';
@@ -40,7 +40,7 @@ import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 
 export const ImportPrivateKeyScreen2024 = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const { t } = useTranslation();
   const [privateKey, setPrivateKey] = React.useState<string>('');
@@ -194,7 +194,7 @@ export const ImportPrivateKeyScreen2024 = () => {
                     }}>
                     <RcIconScannerCC
                       style={ctx.iconStyle}
-                      color={colors2024['neutral-title-1']}
+                      color={colorsTurbo['neutral-title-1']}
                     />
                   </TouchableView>
                 )}
@@ -212,7 +212,7 @@ export const ImportPrivateKeyScreen2024 = () => {
           <Pressable
             style={styles.tipWrapper}
             onPress={() => {
-              const modalId = createGlobalBottomSheetModal2024({
+              const modalId = createGlobalBottomSheetModalTurbo({
                 name: MODAL_NAMES.DESCRIPTION,
                 title: t('page.newAddress.whatIsPrivateKey.title'),
                 sections: [
@@ -252,7 +252,7 @@ export const ImportPrivateKeyScreen2024 = () => {
                   ),
                   titleStyle: StyleSheet.flatten([styles.modalNextButtonText]),
                   onPress: () => {
-                    removeGlobalBottomSheetModal2024(modalId);
+                    removeGlobalBottomSheetModalTurbo(modalId);
                   },
                 },
               });
@@ -268,9 +268,9 @@ export const ImportPrivateKeyScreen2024 = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   container: {
     display: 'flex',
@@ -299,7 +299,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   textContainer: {
     marginTop: 20,
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   textArea: {
     marginTop: 14,
@@ -322,7 +322,7 @@ const getStyles = createGetStyles2024(ctx => ({
     marginBottom: 28,
   },
   tip: {
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
     fontWeight: '400',
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
@@ -337,7 +337,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    color: ctx.colors2024['neutral-InvertHighlight'],
-    backgroundColor: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
+    backgroundColor: ctx.colorsTurbo['brand-default'],
   },
 }));

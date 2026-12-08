@@ -10,10 +10,10 @@ import { Leverage, OpenOrder } from '@rabby-wallet/hyperliquid-sdk';
 
 import { AppBottomSheetModal } from '@/components';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatUsdValue, splitNumberByStep } from '@/utils/number';
 import { formatPerpsDisplayName, computeFilledPct } from '@/utils/perps';
 import BigNumber from 'bignumber.js';
@@ -62,7 +62,7 @@ export const PerpsLimitOrderDetailPopup: React.FC<Props> = ({
   onClose,
   onCancel,
 }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -149,7 +149,7 @@ export const PerpsLimitOrderDetailPopup: React.FC<Props> = ({
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: isLight ? 'bg0' : 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}>
       <BottomSheetView style={styles.container}>
         <Text style={styles.title}>{title}</Text>
@@ -183,10 +183,10 @@ export const PerpsLimitOrderDetailPopup: React.FC<Props> = ({
                   <LimitPriceArrow
                     bg={
                       isLight
-                        ? colors2024['neutral-bg-2']
-                        : colors2024['neutral-bg-4']
+                        ? colorsTurbo['neutral-bg-2']
+                        : colorsTurbo['neutral-bg-4']
                     }
-                    stroke={colors2024['neutral-foot']}
+                    stroke={colorsTurbo['neutral-foot']}
                   />
                 </TouchableOpacity>
               </View>
@@ -219,7 +219,7 @@ export const PerpsLimitOrderDetailPopup: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     paddingHorizontal: 20,
     flex: 1,
@@ -229,15 +229,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     fontWeight: '800',
     marginTop: 6,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     marginBottom: 16,
   },
   rows: {
     paddingVertical: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
     paddingHorizontal: 16,
@@ -252,14 +252,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   rowValue: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   limitPriceValue: {

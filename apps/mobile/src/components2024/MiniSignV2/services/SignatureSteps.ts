@@ -283,7 +283,9 @@ async function computeGasAccount(params: {
 }): Promise<PreparedContext['gasAccount'] | undefined> {
   const { txsCalc, accountType } = params;
   try {
-    if (!txsCalc.length) return undefined;
+    if (!txsCalc.length) {
+      return undefined;
+    }
     const sig = await gasAccountServiceApi.getGasAccountSig();
     const chain = findChain({ id: txsCalc[0]?.tx.chainId })!;
     const res = await openapi.checkGasAccountTxs({
@@ -318,7 +320,9 @@ function aggregateCheckErrors(params: {
     checkTxValueInBalance = true,
   } = params;
   let checkErrors: PreparedContext['checkErrors'] = [];
-  if (!txsCalc.length) return checkErrors;
+  if (!txsCalc.length) {
+    return checkErrors;
+  }
   let balanceLeft = nativeTokenBalance || '0';
   for (const item of txsCalc) {
     const errs = checkGasAndNonce({
@@ -376,9 +380,9 @@ export class SignatureSteps {
       let actionRequireData: ActionRequireData;
       let parsedTransactionActionDataList:
         | ParsedTransactionActionData[]
-        | undefined = undefined;
-      let actionRequireDataList: ActionRequireData[] | undefined = undefined;
-      let engineResultList: Result[][] | undefined = undefined;
+        | undefined;
+      let actionRequireDataList: ActionRequireData[] | undefined;
+      let engineResultList: Result[][] | undefined;
       let engineResult: Result[] = [];
 
       if (actionResp?.action?.type === 'multi_actions') {
@@ -590,7 +594,7 @@ export class SignatureSteps {
       customGasPrice,
     });
 
-    let nativeTokenPrice: number | undefined = undefined;
+    let nativeTokenPrice: number | undefined;
     const is1559Capable = !!(
       chain.eip?.['1559'] &&
       (!account.type || SUPPORT_1559_KEYRING_TYPE.includes(account.type as any))
@@ -859,7 +863,9 @@ export class SignatureSteps {
     let newGasList = gasList;
     if (newGas.level === 'custom') {
       newGasList = (gasList || []).map(item => {
-        if (item.level === 'custom') return newGas;
+        if (item.level === 'custom') {
+          return newGas;
+        }
         return item;
       });
     }

@@ -14,11 +14,11 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { useRemovedTokens } from '@/hooks/useRemovedTokens';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export function RemovedTokenNotice() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -37,7 +37,7 @@ export function RestoreRemovedTokenActions({
   token: { chain: string; id: string };
   moreMenuActions: TokenMoreAction[];
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const removeRemovedToken = useRemovedTokens(
     state => state.removeRemovedToken,
@@ -75,7 +75,7 @@ export function RestoreRemovedTokenActions({
           accessibilityRole="button"
           accessibilityLabel={t('page.tokenDetail.removed.more')}
           onPress={() => moreSheetModalRef.current?.present()}>
-          <RcMore width={18} height={18} color={colors2024['neutral-body']} />
+          <RcMore width={18} height={18} color={colorsTurbo['neutral-body']} />
         </Pressable>
       </View>
       <TokenMoreSheet modalRef={moreSheetModalRef} items={moreMenuActions} />
@@ -83,9 +83,9 @@ export function RestoreRemovedTokenActions({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   notice: {
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     paddingHorizontal: 10,
@@ -97,14 +97,14 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '700',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   footer: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flexDirection: 'row',
     alignItems: 'center',
     gap: BOTTOM_BUTTON_GAP,
@@ -122,7 +122,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     alignItems: 'center',
     justifyContent: 'center',
   },

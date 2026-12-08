@@ -1,5 +1,5 @@
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
@@ -22,7 +22,7 @@ export const FooterButtonGroup: React.FC<{
   loading,
   disabled,
 }) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { t } = useTranslation();
 
   cancelText = cancelText || t('global.Cancel');
@@ -52,7 +52,7 @@ export const FooterButtonGroup: React.FC<{
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   buttonGroup: {
     paddingHorizontal: 20,
     flexDirection: 'row',

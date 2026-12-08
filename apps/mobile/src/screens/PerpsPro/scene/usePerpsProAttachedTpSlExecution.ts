@@ -71,7 +71,9 @@ const PARENT_ROLE = new Set(['parent'] as const);
 const CHILD_ROLES = new Set(['stopLoss', 'takeProfit'] as const);
 
 const getResultServerError = (result: PerpsProAttachedTpSlResult) => {
-  if (!('batch' in result)) return undefined;
+  if (!('batch' in result)) {
+    return undefined;
+  }
   if (result.kind === 'parentRejected') {
     return getPerpsProAttachedTpSlBatchError(result.batch, PARENT_ROLE);
   }
@@ -89,7 +91,9 @@ const getConfirmedParent = (
     return undefined;
   }
   const parent = result.batch.legs.find(leg => leg.role === 'parent');
-  if (!parent || parent.kind !== 'accepted') return undefined;
+  if (!parent || parent.kind !== 'accepted') {
+    return undefined;
+  }
   const rawStatus =
     typeof parent.rawStatus === 'object' && parent.rawStatus !== null
       ? (parent.rawStatus as {
@@ -252,7 +256,9 @@ export const usePerpsProAttachedTpSlExecution = ({
           : Promise.resolve(),
       ]);
       results.forEach(result => {
-        if (result.status === 'rejected') errors.push(String(result.reason));
+        if (result.status === 'rejected') {
+          errors.push(String(result.reason));
+        }
       });
       return errors;
     },
@@ -290,7 +296,9 @@ export const usePerpsProAttachedTpSlExecution = ({
   );
 
   const recoverJournal = useCallback(async () => {
-    if (recoveryInFlightRef.current) return recoveryInFlightRef.current;
+    if (recoveryInFlightRef.current) {
+      return recoveryInFlightRef.current;
+    }
     const recovery = (async () => {
       let entries: PerpsAttachedTpSlJournalEntry[];
       try {
@@ -318,7 +326,9 @@ export const usePerpsProAttachedTpSlExecution = ({
   }, [reconcileEntry]);
 
   useEffect(() => {
-    if (active) void recoverJournal();
+    if (active) {
+      void recoverJournal();
+    }
   }, [active, recoverJournal]);
 
   const execute = useCallback(
@@ -348,7 +358,9 @@ export const usePerpsProAttachedTpSlExecution = ({
             };
       };
       const initialGuardFailure = guardFailure(command);
-      if (initialGuardFailure) return initialGuardFailure;
+      if (initialGuardFailure) {
+        return initialGuardFailure;
+      }
       try {
         const account = getPerpsAccountRuntimeContext().account;
         if (
@@ -359,7 +371,9 @@ export const usePerpsProAttachedTpSlExecution = ({
         }
         await ensurePerpsActionApproval(account);
         const postApprovalGuardFailure = guardFailure(command);
-        if (postApprovalGuardFailure) return postApprovalGuardFailure;
+        if (postApprovalGuardFailure) {
+          return postApprovalGuardFailure;
+        }
         const leverageResult = await ensureLeverage(command);
         if (leverageResult !== 'success') {
           return {
@@ -373,7 +387,9 @@ export const usePerpsProAttachedTpSlExecution = ({
           };
         }
         const postLeverageGuardFailure = guardFailure(command);
-        if (postLeverageGuardFailure) return postLeverageGuardFailure;
+        if (postLeverageGuardFailure) {
+          return postLeverageGuardFailure;
+        }
         let executableCommand = command;
         if (command.parent.execution.kind === 'market') {
           const liveMarket =
@@ -399,7 +415,9 @@ export const usePerpsProAttachedTpSlExecution = ({
           }
         }
         const postFinalizationGuardFailure = guardFailure(executableCommand);
-        if (postFinalizationGuardFailure) return postFinalizationGuardFailure;
+        if (postFinalizationGuardFailure) {
+          return postFinalizationGuardFailure;
+        }
         const result = await executePerpsProAttachedTpSl(
           executableCommand,
           getGuardContext,

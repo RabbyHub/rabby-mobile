@@ -1,6 +1,6 @@
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 
@@ -13,7 +13,7 @@ import {
 export const PerpsProCloseMarketTag: React.FC<{
   sourceTag: string | null | undefined;
 }> = React.memo(({ sourceTag }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const label = resolvePerpsProCloseMarketSourceTag(sourceTag);
 
   if (!label) {
@@ -29,7 +29,7 @@ export const PerpsProCloseMarketTag: React.FC<{
 
 PerpsProCloseMarketTag.displayName = 'PerpsProCloseMarketTag';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  tag: getPerpsProMetadataTagContainerStyle(colors2024),
-  text: getPerpsProMetadataTagTextStyle(colors2024),
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
+  tag: getPerpsProMetadataTagContainerStyle(colorsTurbo),
+  text: getPerpsProMetadataTagTextStyle(colorsTurbo),
 }));

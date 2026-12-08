@@ -29,13 +29,13 @@ jest.mock('@/hooks/account', () => ({
   useAccounts: () => ({ accounts: require('./index.test').__mockAccounts }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useThemeColors: () => new Proxy({}, { get: () => '#000' }),
+  useThemeColorsOld: () => new Proxy({}, { get: () => '#000' }),
   useGetBinaryMode: () => 'light',
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles: (fn: any) => (colors: any) => fn(colors),
-  createGetStyles2024: (fn: any) => fn,
+  createGetStylesOld: (fn: any) => (colors: any) => fn(colors),
+  createGetStylesTurbo: (fn: any) => fn,
 }));
 jest.mock('@gorhom/bottom-sheet', () => {
   const { FlatList } = require('react-native');

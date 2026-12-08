@@ -200,7 +200,9 @@ export const useEIP7702ApprovalsQuery = ({
           const chainId = findChain({
             enum: chain,
           })?.id;
-          if (!chainId) throw new Error(t('background.error.invalidChainId'));
+          if (!chainId) {
+            throw new Error(t('background.error.invalidChainId'));
+          }
 
           const _nonce = await getRecommendNonce({
             from: account.address,
@@ -231,7 +233,9 @@ export const useEIP7702ApprovalsQuery = ({
           });
         } catch (error) {
           abortRevoke.abort();
-          if (!appIsProd) console.error(error);
+          if (!appIsProd) {
+            console.error(error);
+          }
           console.error(`batch revoke ${chain} 7702 error`);
         }
       },

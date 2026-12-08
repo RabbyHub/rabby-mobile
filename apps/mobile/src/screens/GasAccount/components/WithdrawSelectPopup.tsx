@@ -1,9 +1,9 @@
 import { AppBottomSheetModal, AssetAvatar } from '@/components';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { ListItem } from '@/components2024/ListItem/ListItem';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChainByServerID } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BottomSheetModalProps,
   BottomSheetScrollView,
@@ -20,10 +20,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import RcHelpCC from '@/assets2024/icons/common/help.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { useAccounts } from '@/hooks/account';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import {
@@ -79,7 +79,7 @@ const DestinationChainInner = ({
   list: RechargeChainItem[];
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const ChainItem = React.useCallback(
     ({ item }: { item: RechargeChainItem }) => {
@@ -111,7 +111,7 @@ const DestinationChainInner = ({
   const { bottom } = useSafeAreaInsets();
 
   const tips = () => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: t('page.gasAccount.withdrawPopup.riskMessageFromChain'),
       sections: [],
@@ -129,7 +129,7 @@ const DestinationChainInner = ({
           </Text>
         ),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
       },
     });
@@ -158,7 +158,7 @@ const DestinationChainInner = ({
             <RcHelpCC
               width={20}
               height={20}
-              color={colors2024['neutral-info']}
+              color={colorsTurbo['neutral-info']}
             />
           </Pressable>
         </View>
@@ -183,7 +183,7 @@ export const DestinationChain = ({
 }) => {
   const { t } = useTranslation();
 
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const [visible, setVisible] = React.useState(false);
 
@@ -233,7 +233,7 @@ export const DestinationChain = ({
           }}
           {...makeBottomSheetProps({
             linearGradientType: 'linear',
-            colors: colors2024,
+            colors: colorsTurbo,
           })}>
           <DestinationChainInner onSelect={handleSelect} list={supportedList} />
         </BottomSheetWrapper>
@@ -256,10 +256,10 @@ const RecipientAddressInnerPopup = ({
   onClose?(): void;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const tips = React.useCallback(() => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: t('page.gasAccount.withdrawPopup.riskMessageFromAddress'),
       sections: [],
@@ -277,7 +277,7 @@ const RecipientAddressInnerPopup = ({
           </Text>
         ),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
       },
     });
@@ -354,7 +354,7 @@ const RecipientAddressInnerPopup = ({
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       enableDynamicSizing
       maxDynamicContentSize={maxHeight}>
@@ -362,7 +362,7 @@ const RecipientAddressInnerPopup = ({
         style={styles.scrollMinHeight}
         contentContainerStyle={styles.scrollContent}>
         <LinearGradient
-          colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+          colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
           locations={[0.0745, 0.2242]}
           start={{ x: 0, y: 0 }}
           end={{ x: 0, y: 1 }}
@@ -384,7 +384,7 @@ const RecipientAddressInnerPopup = ({
                 <RcHelpCC
                   width={20}
                   height={20}
-                  color={colors2024['neutral-info']}
+                  color={colorsTurbo['neutral-info']}
                 />
               </Pressable>
             </View>
@@ -413,7 +413,7 @@ export const RecipientAddress = ({
   loading?: boolean;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { accounts } = useAccounts({ disableAutoFetch: true });
 
@@ -488,7 +488,7 @@ export const RecipientAddress = ({
           }}
           {...makeBottomSheetProps({
             linearGradientType: 'linear',
-            colors: colors2024,
+            colors: colorsTurbo,
           })}
           address={address}
           onChange={handleSelect}
@@ -499,7 +499,7 @@ export const RecipientAddress = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
     alignContent: 'stretch',
@@ -518,16 +518,16 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontStyle: 'normal',
     fontWeight: '700',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 
   list: {
     maxHeight: '100%',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 24,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
 
   disabled: {
@@ -571,11 +571,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontStyle: 'normal',
     fontWeight: '400',
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 
   label: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
   },
 
@@ -594,7 +594,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   text: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     fontStyle: 'normal',
@@ -603,7 +603,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   tips: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -614,7 +614,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 
   closeModalBtnText: {
     fontSize: 20,
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },
@@ -637,7 +637,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
   },
   outerBalance: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontStyle: 'normal',
@@ -647,11 +647,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 
   shadowSelected: {
     alignSelf: 'stretch',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 12,
     borderCurve: 'continuous',
     marginBottom: 12,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   innerRow: {
     alignSelf: 'stretch',
@@ -662,11 +662,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 12,
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
 
   selected: {
-    backgroundColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-2'],
   },
 
   innerWalletRow: {
@@ -696,7 +696,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   innerAddr: {
     fontSize: 16,
@@ -709,7 +709,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   limit: {
     minWidth: 92,
@@ -719,7 +719,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 22,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   floatBottom: {
     height: 130,
@@ -733,7 +733,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   noRecipientAddress: {
     textAlign: 'center',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',

@@ -6,8 +6,8 @@ import IconImport from '@/assets2024/icons/common/IconImport.svg';
 import IconCreate from '@/assets2024/icons/common/IconCreate.svg';
 import IconHistory from '@/assets2024/icons/common/IconHistory.svg';
 import { AppRootName, RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ListItem } from '@/components2024/ListItem/ListItem';
 import { Text } from '@/components/Typography';
 
@@ -17,7 +17,7 @@ interface Props {
 
 export const AddWhitelistSelectMethod: React.FC<Props> = ({ onDone }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <NormalScreenContainer overwriteStyle={styles.wrapper}>
@@ -53,12 +53,12 @@ export const AddWhitelistSelectMethod: React.FC<Props> = ({ onDone }) => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   wrapper: {
     display: 'flex',
     paddingTop: 0,
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   icon: {
     width: 40,
@@ -82,11 +82,11 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingVertical: 24,
     display: 'flex',
     flexDirection: 'row',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     borderRadius: 30,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
     justifyContent: 'space-between',
     padding: 0,
     gap: 12,
@@ -97,7 +97,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '700',
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
@@ -109,7 +109,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '400',
     fontSize: 17,
     lineHeight: 22,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
     marginTop: 0,

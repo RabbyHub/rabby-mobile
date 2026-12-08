@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { BottomSheetView, TouchableOpacity } from '@gorhom/bottom-sheet';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { FooterButton } from '../FooterButton/FooterButton';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     root: {
       height: '100%',
@@ -77,7 +77,7 @@ const PinItem = ({
   onInput: (value: string) => void;
   value: string;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   return (
     <TouchableOpacity style={styles.pinItem} onPress={() => onInput(value)}>
@@ -92,7 +92,7 @@ export const OneKeyInputPin = ({
   onConfirm: (pin: string, switchOnDevice: boolean) => void;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [pin, setPin] = React.useState('');
   const [isOnDevice, setIsOnDevice] = React.useState(false);

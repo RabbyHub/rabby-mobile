@@ -5,9 +5,9 @@ import { TouchableOpacity, View } from 'react-native';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import { Text } from '@/components/Typography';
 import {
@@ -17,7 +17,7 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => {
   return {
     container: {
       flex: 1,
@@ -36,7 +36,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       marginBottom: 24,
       textAlign: 'center',
     },
@@ -48,15 +48,15 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       borderCurve: 'continuous',
       paddingHorizontal: 16,
       paddingVertical: 12,
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderWidth: 1,
-      borderColor: colors2024['neutral-bg-2'],
+      borderColor: colorsTurbo['neutral-bg-2'],
     },
     modeCardActive: {
-      // borderColor: colors2024['brand-default'],
+      // borderColor: colorsTurbo['brand-default'],
       // backgroundColor: isLight
-      //   ? colors2024['brand-light-1']
-      //   : colors2024['neutral-bg-2'],
+      //   ? colorsTurbo['brand-light-1']
+      //   : colorsTurbo['neutral-bg-2'],
     },
     modeHeader: {
       flexDirection: 'row',
@@ -70,7 +70,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       fontSize: 17,
       lineHeight: 22,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     textWrapper: {
       flex: 1,
@@ -82,7 +82,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     radioOuter: {
       width: 20,
@@ -90,7 +90,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       borderRadius: 10,
       borderCurve: 'continuous',
       borderWidth: 2,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -106,7 +106,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
     },
     footer: {
       marginTop: 'auto',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
     },
@@ -123,7 +123,7 @@ export const PerpMarginModePopup: React.FC<{
   const [selectedMode, setSelectedMode] = React.useState<'cross' | 'isolated'>(
     selectedMarginMode,
   );
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -152,7 +152,7 @@ export const PerpMarginModePopup: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg1',
       })}
       onDismiss={onClose}

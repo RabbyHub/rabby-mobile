@@ -1,6 +1,6 @@
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 
-export const getStyles = (colors: AppColorsVariants) => ({
+export const getStyles = (colors: AppColorsOldVariants) => ({
   normal: {
     marginRight: 4,
     fontSize: 15,

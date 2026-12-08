@@ -1,4 +1,4 @@
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { useGetBinaryMode, useThemeTurbo } from '@/hooks/theme';
 import { useMemoizedFn } from 'ahooks';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { BlurView } from '@react-native-community/blur';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { default as RcIconEye } from '@/assets/icons/nextComponent/IconEye.svg';
 import {
   AppBottomSheetModal,
@@ -34,20 +34,20 @@ import RNHelpers from '@/core/native/RNHelpers';
 import IconScreenshotSecure from '@/assets2024/icons/address/screenshot-secure.svg';
 import IconCopySecure from '@/assets2024/icons/address/copy-secure.svg';
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { makeBottomSheetProps } from '../GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import IconCopy from '@/assets2024/icons/common/copy-brand.svg';
 import RNScreenshotPrevent from '@/core/native/RNScreenshotPrevent';
 import { storeApiScreenshotReport } from '@/components/Screenshot/hooks';
 import IconWarning from '@/assets/icons/address/warning-rouned.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '../GlobalBottomSheetModal';
-import { MODAL_NAMES } from '../GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { Text } from '@/components/Typography';
 import * as SecretVault from '@/core/utils/secretVault';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   tipsWrapper: {
     minHeight: 66,
     display: 'flex',
@@ -61,14 +61,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   warnWrapper: {
     padding: 12,
     paddingLeft: 34,
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
   blueText: {
     marginHorizontal: 4,
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 22,
     fontSize: 17,
@@ -82,7 +82,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   tipsText: {
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 17,
     marginTop: 0,
@@ -90,7 +90,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
   },
   warningTips: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -108,7 +108,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexWrap: 'wrap',
   },
   listText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '500',
     fontSize: 16,
     lineHeight: 20,
@@ -123,7 +123,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 12,
     paddingTop: 8,
   },
@@ -144,7 +144,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   listItem: {
     // gap: 4,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingHorizontal: 12,
     justifyContent: 'space-between',
     paddingVertical: 16,
@@ -177,11 +177,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   agreementText: {
     fontSize: 14,
     lineHeight: 20,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   userAgreementTouchText: {
     fontSize: 14,
-    color: colors2024['blue-default'],
+    color: colorsTurbo['blue-default'],
   },
   userAgreementTouchable: {
     padding: 0,
@@ -194,7 +194,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     // position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     // ...makeDebugBorder('red'),
     // ...makeDevOnlyStyle({
     //   backgroundColor: 'green',
@@ -274,7 +274,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
     borderRadius: 8,
     borderCurve: 'continuous',
     gap: 10,
@@ -282,10 +282,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   copyBtnIcon: {
     width: 17,
     height: 17,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   copyBtnText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -293,7 +293,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
   },
   tapText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontWeight: '700',
     fontSize: 18,
     lineHeight: 22,
@@ -302,7 +302,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
   },
   tapDesc: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontWeight: '400',
     fontSize: 16,
     lineHeight: 20,
@@ -321,7 +321,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   secureTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -331,7 +331,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginTop: 8,
   },
   secureSubTitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
@@ -348,7 +348,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   secureDescBox: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     display: 'flex',
     paddingVertical: 16,
     paddingHorizontal: 20,
@@ -362,12 +362,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 4,
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-title-1'],
     top: 24,
     left: 12,
   },
   secureDescText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -385,12 +385,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 56,
     paddingVertical: 16,
     paddingHorizontal: 38,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 12,
     borderCurve: 'continuous',
   },
   copyCancelText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -434,7 +434,7 @@ export const SeedPhrase: React.FC<Props> = ({
   readMode,
   seedPhraseData,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { seedPharseData, addressList, confirmPassword } =
     useCreateAddressProc();
   const { t } = useTranslation();
@@ -708,7 +708,7 @@ export const SeedPhrase: React.FC<Props> = ({
                   <TouchableOpacity
                     style={styles.copyBtn}
                     onPress={() => {
-                      const id = createGlobalBottomSheetModal2024({
+                      const id = createGlobalBottomSheetModalTurbo({
                         name: MODAL_NAMES.SEED_PHRASE_QR_CODE,
                         bottomSheetModalProps: {
                           enableContentPanningGesture: true,
@@ -718,10 +718,10 @@ export const SeedPhrase: React.FC<Props> = ({
                         preventScreenshotOnModalOpen: false,
                         data: words.join(' '),
                         onClose: () => {
-                          removeGlobalBottomSheetModal2024(id);
+                          removeGlobalBottomSheetModalTurbo(id);
                         },
                         onDone: () => {
-                          removeGlobalBottomSheetModal2024(id);
+                          removeGlobalBottomSheetModalTurbo(id);
                         },
                       });
                     }}>
@@ -802,7 +802,7 @@ const SecureBottomTips = ({
   open: boolean;
   onDismiss?: () => void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { sheetModalRef, toggleShowSheetModal } = useSheetModal(null);
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
@@ -843,7 +843,9 @@ const SecureBottomTips = ({
   }, [t]);
 
   const onCopy = async () => {
-    if (!copyRaw) return;
+    if (!copyRaw) {
+      return;
+    }
     try {
       await RNHelpers.setSensitiveClipboard(copyRaw);
       toast.success(t('global.copied'));
@@ -870,7 +872,7 @@ const SecureBottomTips = ({
     <AppBottomSheetModal
       {...makeBottomSheetProps({
         linearGradientType: 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       ref={sheetModalRef}
       snapPoints={snapPoints}

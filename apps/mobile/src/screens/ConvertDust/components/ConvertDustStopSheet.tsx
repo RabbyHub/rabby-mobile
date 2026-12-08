@@ -1,8 +1,8 @@
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -16,7 +16,7 @@ export function ConvertDustStopSheet({
   onContinue: () => void;
   onStop: () => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -56,7 +56,7 @@ export function ConvertDustStopSheet({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   mask: {
     flex: 1,
     alignItems: 'center',
@@ -71,11 +71,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     paddingHorizontal: 20,
     paddingVertical: 26,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     alignItems: 'center',
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     fontWeight: '800',
@@ -85,7 +85,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   desc: {
     width: 304,
     marginTop: 12,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '400',
@@ -105,7 +105,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     flex: 1,
   },
   stopButton: {
@@ -116,7 +116,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
     shadowColor: 'rgba(112, 132, 255, 0.1)',
     shadowOpacity: 1,
     shadowRadius: 12,
@@ -134,9 +134,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlign: 'center',
   },
   continueText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   stopText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
 }));

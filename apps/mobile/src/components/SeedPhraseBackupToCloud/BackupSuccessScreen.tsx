@@ -1,12 +1,12 @@
 import { IS_IOS } from '@/core/native/utils';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { BackupIcon } from './BackupIcon';
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   root: {
     alignItems: 'center',
     height: 320,
@@ -17,7 +17,7 @@ const getStyles = createGetStyles(colors => ({
 interface Props {}
 
 export const BackupSuccessScreen: React.FC<Props> = () => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { t } = useTranslation();
   const description = IS_IOS
     ? t('page.newAddress.seedPhrase.backupSuccessICloud')

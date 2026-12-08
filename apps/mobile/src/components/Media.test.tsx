@@ -38,7 +38,7 @@ jest.mock('@rneui/themed', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useThemeColors: () => ({ 'neutral-bg-1': '#fff' }),
+  useThemeColorsOld: () => ({ 'neutral-bg-1': '#fff' }),
 }));
 
 jest.mock('@/assets/icons/nft', () => ({ IconPlay: () => null }));

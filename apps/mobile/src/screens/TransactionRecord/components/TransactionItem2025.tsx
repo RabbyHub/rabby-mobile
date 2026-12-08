@@ -9,8 +9,8 @@ import type {
 } from '@rabby-wallet/rabby-api/dist/types';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TxChange } from '@/screens/Transaction/components/TokenChange';
 import type {
@@ -76,7 +76,7 @@ export const TransactionItem = ({
   closeHistoryPopup?: () => void;
   account?: Account | null;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [showSuccess, setShowSuccess] = useState(false);
   const isShowSuccess = useMemo(
@@ -561,7 +561,7 @@ export const TransactionItem = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight, colors }) => ({
   card: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -571,12 +571,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     marginBottom: 8,
     alignItems: 'center',
     gap: 12,
-    // borderColor: colors2024['neutral-line'],
+    // borderColor: colorsTurbo['neutral-line'],
     // borderWidth: 1,
   },
   rightContent: {
@@ -598,7 +598,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     minWidth: 0,
   },
   approveText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -616,7 +616,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
   },
   txChange: { flexShrink: 0, maxWidth: '50%', minWidth: 0 },
   titleText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     lineHeight: 22,
@@ -625,7 +625,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     minWidth: 0,
   },
   describeText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -644,14 +644,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     minWidth: 0,
     flexShrink: 1,
     textAlign: 'right',
     fontFamily: 'SF Pro Rounded',
   },
   sendText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
@@ -669,7 +669,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
   nonce: {
     lineHeight: 14,
     fontSize: 12,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     marginLeft: 'auto',
     fontFamily: 'SF Pro Rounded',
   },
@@ -688,14 +688,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
   origin: {
     lineHeight: 14,
     fontSize: 12,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   gas: {
     marginLeft: 'auto',
     lineHeight: 14,
     fontSize: 12,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

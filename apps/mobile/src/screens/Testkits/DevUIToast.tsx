@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeProdBorder,
 } from '@/utils/styles';
@@ -18,7 +18,7 @@ import { toast, toastLoadingSuccess } from '@/components2024/Toast';
 import { Text } from '@/components/Typography';
 
 function DevUIToast(): JSX.Element {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -69,7 +69,7 @@ function DevUIToast(): JSX.Element {
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'success'}
                   title={'Success'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -80,7 +80,7 @@ function DevUIToast(): JSX.Element {
 
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'danger'}
                   title={'Error'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -93,7 +93,7 @@ function DevUIToast(): JSX.Element {
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['blue-default'] }}
+                  titleStyle={{ color: colorsTurbo['blue-default'] }}
                   type={'ghost'}
                   title={'Show'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -105,7 +105,7 @@ function DevUIToast(): JSX.Element {
                 />
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['blue-default'] }}
+                  titleStyle={{ color: colorsTurbo['blue-default'] }}
                   type={'ghost'}
                   title={'Info'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -133,7 +133,7 @@ function DevUIToast(): JSX.Element {
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'primary'}
                   title={'Custom Success'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -156,7 +156,7 @@ function DevUIToast(): JSX.Element {
                           style={[
                             ctx.styles.text,
                             {
-                              color: colors2024['neutral-title-2'],
+                              color: colorsTurbo['neutral-title-2'],
                               fontSize: 16,
                             },
                           ]}>
@@ -169,7 +169,7 @@ function DevUIToast(): JSX.Element {
 
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['blue-default'] }}
+                  titleStyle={{ color: colorsTurbo['blue-default'] }}
                   type={'ghost'}
                   title={'Custom Info'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -193,7 +193,7 @@ function DevUIToast(): JSX.Element {
                               style={[
                                 ctx.styles.text,
                                 {
-                                  color: colors2024['neutral-title-2'],
+                                  color: colorsTurbo['neutral-title-2'],
                                   fontSize: 16,
                                 },
                               ]}>
@@ -224,7 +224,7 @@ function DevUIToast(): JSX.Element {
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['blue-default'] }}
+                  titleStyle={{ color: colorsTurbo['blue-default'] }}
                   type={'ghost'}
                   title={'Top'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -237,7 +237,7 @@ function DevUIToast(): JSX.Element {
 
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['blue-default'] }}
+                  titleStyle={{ color: colorsTurbo['blue-default'] }}
                   type={'ghost'}
                   title={'Center'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -250,7 +250,7 @@ function DevUIToast(): JSX.Element {
 
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['blue-default'] }}
+                  titleStyle={{ color: colorsTurbo['blue-default'] }}
                   type={'ghost'}
                   title={'Bottom'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -279,7 +279,7 @@ function DevUIToast(): JSX.Element {
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'primary'}
                   title={'Multiple Lines On Top'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -293,7 +293,7 @@ function DevUIToast(): JSX.Element {
 
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'primary'}
                   title={'Multiple Lines on Center'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -312,7 +312,7 @@ function DevUIToast(): JSX.Element {
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'primary'}
                   title={'Multiple Lines on Bottom'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -329,7 +329,7 @@ function DevUIToast(): JSX.Element {
 
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'primary'}
                   title={'Multiple Lines on Top + 80'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -362,7 +362,7 @@ function DevUIToast(): JSX.Element {
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
                 <Button
                   height={48}
-                  titleStyle={{ color: colors2024['neutral-title-2'] }}
+                  titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
                   type={'primary'}
                   title={'Loading then Success'}
                   containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -381,7 +381,7 @@ function DevUIToast(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: 'black',
@@ -392,7 +392,7 @@ const getStyles = createGetStyles2024(ctx =>
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       minHeight: '100%',
@@ -412,10 +412,10 @@ const getStyles = createGetStyles2024(ctx =>
       paddingBottom: 12,
       borderTopWidth: 2,
       borderStyle: 'dotted',
-      borderTopColor: ctx.colors2024['neutral-foot'],
+      borderTopColor: ctx.colorsTurbo['neutral-foot'],
     },
     componentName: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       textAlign: 'left',
       fontSize: 24,
     },
@@ -428,7 +428,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'flex-start',
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
     buttonGroup: {

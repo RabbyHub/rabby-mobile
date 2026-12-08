@@ -11,7 +11,7 @@ export const STARTUP_LAUNCH_TASK_MODULE_FILES = [
 ] as const;
 
 export const STARTUP_DEFERRED_TASK_MODULE_FILES = [
-  'src/components2024/GlobalBottomSheetModal/GlobalBottomSheetModal.tsx',
+  'src/components/GlobalBottomSheetModal/GlobalBottomSheetModal.tsx',
   'src/hooks/browser/useBrowser.ts',
   'src/hooks/perps/usePerpsStore.ts',
   'src/hooks/useCexSupportList.ts',

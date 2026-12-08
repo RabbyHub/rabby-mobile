@@ -33,7 +33,9 @@ function setUnlockState(valOrFunc: UpdaterOrPartials<UnlockState>) {
       strict: true,
     });
 
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return newVal;
   });
@@ -43,8 +45,9 @@ const unlockApp = async (
   password: string,
   options: UnlockWalletOptions = {},
 ) => {
-  if (unlockStateStore.getState().status !== UNLOCK_STATE.IDLE)
+  if (unlockStateStore.getState().status !== UNLOCK_STATE.IDLE) {
     return { error: '' } as UnlockResultErrors;
+  }
 
   setUnlockState(prev => ({ ...prev, status: UNLOCK_STATE.UNLOCKING }));
 
@@ -155,7 +158,9 @@ export function useTipedUserEnableBiometrics() {
         success: false,
         passed: false,
       };
-      if (!shouldTipedUserEnableBiometrics) return result;
+      if (!shouldTipedUserEnableBiometrics) {
+        return result;
+      }
 
       const action = async () => {
         try {

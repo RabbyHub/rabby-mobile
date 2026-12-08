@@ -6,9 +6,9 @@ import { ReactIconHome } from '@/assets2024/icons/browser';
 import { NextSearchBar } from '@/components2024/SearchBar';
 import { AppBottomSheetTextInput } from '@/components/customized/BottomSheetTextInput';
 import { useBrowserHistory } from '@/hooks/browser/useBrowserHistory';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BottomSheetScrollView,
   TouchableWithoutFeedback,
@@ -53,7 +53,7 @@ export function BrowserSearch({
   trigger?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors2024, styles } = useTheme2024({
+  const { colorsTurbo, styles } = useThemeTurbo({
     getStyle,
   });
   // const { androidOnlyBottomOffset } = useSafeSizes();
@@ -250,8 +250,8 @@ export function BrowserSearch({
           <ReactIconHome
             width={44}
             height={44}
-            color={colors2024['neutral-title-1']}
-            backgroundColor={colors2024['neutral-bg-5']}
+            color={colorsTurbo['neutral-title-1']}
+            backgroundColor={colorsTurbo['neutral-bg-5']}
           />
         </TouchableOpacity> */}
         <NextSearchBar
@@ -274,12 +274,12 @@ export function BrowserSearch({
     </View>
   );
 }
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     display: 'flex',
     flexDirection: 'column',
     position: 'absolute',
@@ -323,14 +323,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 16,
   },
   listItemText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
   },
   footer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 16,
     paddingVertical: 12,
     display: 'flex',

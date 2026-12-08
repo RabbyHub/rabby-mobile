@@ -27,13 +27,13 @@ import { Text } from '@/components/Typography';
 import { useNavigation } from '@react-navigation/native';
 import { StackActions } from '@react-navigation/native';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { toast } from '@/components2024/Toast';
 import { APP_RUNTIME_ENV } from '@/constant/env';
 import { RootNames } from '@/constant/layout';
 import { isNonPublicProductionEnv } from '@/constant';
 import { getOnlineConfig, subscribeOnlineConfig } from '@/core/config/online';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { APP_FILE_LOGGING_ONLINE_SWITCH } from '@/utils/logging/policy';
 import { shareLocalFile } from '@/utils/shareLocalFile';
 import {
@@ -41,7 +41,7 @@ import {
   useAppLogFileSwitch,
 } from '@/utils/logging/settings';
 import { APP_LOG_ROOT_PATH, logger } from '@/utils/logger';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type LoggerSnapshot = ReturnType<typeof logger.getState>;
 
@@ -755,7 +755,7 @@ function Section({
   title: string;
   description?: string;
 }>) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.sectionCard}>
@@ -777,13 +777,13 @@ function MetaRow({
   value: string;
   tone?: 'default' | 'success' | 'warning';
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const valueColor =
     tone === 'success'
-      ? colors2024['green-default']
+      ? colorsTurbo['green-default']
       : tone === 'warning'
-      ? colors2024['orange-default']
-      : colors2024['neutral-title-1'];
+      ? colorsTurbo['orange-default']
+      : colorsTurbo['neutral-title-1'];
 
   return (
     <View style={styles.metaRow}>
@@ -800,7 +800,7 @@ function MetaRow({
 }
 
 export default function DebugLogViewerScreen(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [, forcePolicyRender] = useState(0);
   const {
     canToggle,
@@ -1356,8 +1356,8 @@ export default function DebugLogViewerScreen(): JSX.Element {
                   styles.policyValue,
                   {
                     color: effectiveEnabled
-                      ? colors2024['green-default']
-                      : colors2024['orange-default'],
+                      ? colorsTurbo['green-default']
+                      : colorsTurbo['orange-default'],
                   },
                 ]}>
                 {effectiveEnabled ? 'Enabled' : 'Disabled'}
@@ -1692,7 +1692,7 @@ export default function DebugLogViewerScreen(): JSX.Element {
         onDismiss={() => setIsArchiveSharePickerVisible(false)}
         enableDismissOnClose
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg1',
         })}>
         <View style={styles.shareSheetContainer}>
@@ -1735,7 +1735,7 @@ export default function DebugLogViewerScreen(): JSX.Element {
                       sharingArchivePath === file.path ? (
                         <ActivityIndicator
                           size="small"
-                          color={colors2024['brand-default']}
+                          color={colorsTurbo['brand-default']}
                         />
                       ) : null}
                     </View>
@@ -1766,7 +1766,7 @@ export default function DebugLogViewerScreen(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   const monoFont = Platform.select({
     ios: 'Menlo',
     android: 'monospace',
@@ -1776,7 +1776,7 @@ const getStyles = createGetStyles2024(ctx => {
   return {
     container: {
       flex: 1,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     contentContainer: {
       paddingHorizontal: 16,
@@ -1788,51 +1788,51 @@ const getStyles = createGetStyles2024(ctx => {
       padding: 20,
       borderRadius: 24,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-card-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-card-1'],
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
       gap: 8,
     },
     heroEyebrow: {
       fontSize: 13,
       fontWeight: '700',
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
       textTransform: 'uppercase',
       letterSpacing: 0.4,
     },
     heroTitle: {
       fontSize: 28,
       fontWeight: '900',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     heroDescription: {
       fontSize: 14,
       lineHeight: 22,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     sectionCard: {
       padding: 18,
       borderRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-card-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-card-1'],
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
       gap: 12,
     },
     sectionTitle: {
       fontSize: 20,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     sectionDescription: {
       fontSize: 13,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     sectionHint: {
       fontSize: 13,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     policyRow: {
       flexDirection: 'row',
@@ -1848,7 +1848,7 @@ const getStyles = createGetStyles2024(ctx => {
     policyLabel: {
       fontSize: 14,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     policyValue: {
       fontSize: 18,
@@ -1856,7 +1856,7 @@ const getStyles = createGetStyles2024(ctx => {
     },
     policyHint: {
       fontSize: 12,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     metaRow: {
       gap: 6,
@@ -1865,14 +1865,14 @@ const getStyles = createGetStyles2024(ctx => {
     metaLabel: {
       fontSize: 12,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       textTransform: 'uppercase',
       letterSpacing: 0.3,
     },
     metaValue: {
       fontSize: 14,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: monoFont,
     },
     actionRow: {
@@ -1887,14 +1887,14 @@ const getStyles = createGetStyles2024(ctx => {
     },
     shareSheetContainer: {
       flex: 1,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 20,
       paddingBottom: 24,
     },
     shareSheetDescription: {
       fontSize: 13,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       marginBottom: 16,
     },
     shareSheetList: {
@@ -1906,9 +1906,9 @@ const getStyles = createGetStyles2024(ctx => {
       padding: 14,
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-card-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-card-2'],
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
     },
     shareSheetItemHeader: {
       flexDirection: 'row',
@@ -1919,7 +1919,7 @@ const getStyles = createGetStyles2024(ctx => {
       flex: 1,
       fontSize: 14,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: monoFont,
     },
     shareSheetItemBadge: {
@@ -1933,46 +1933,46 @@ const getStyles = createGetStyles2024(ctx => {
       textTransform: 'uppercase',
     },
     shareSheetItemBadgeZip: {
-      color: ctx.colors2024['green-default'],
-      backgroundColor: `${ctx.colors2024['green-default']}1F`,
+      color: ctx.colorsTurbo['green-default'],
+      backgroundColor: `${ctx.colorsTurbo['green-default']}1F`,
     },
     shareSheetItemBadgePartial: {
-      color: ctx.colors2024['orange-default'],
-      backgroundColor: `${ctx.colors2024['orange-default']}1F`,
+      color: ctx.colorsTurbo['orange-default'],
+      backgroundColor: `${ctx.colorsTurbo['orange-default']}1F`,
     },
     shareSheetItemBadgeOther: {
-      color: ctx.colors2024['neutral-foot'],
-      backgroundColor: ctx.colors2024['neutral-line'],
+      color: ctx.colorsTurbo['neutral-foot'],
+      backgroundColor: ctx.colorsTurbo['neutral-line'],
     },
     shareSheetItemMeta: {
       fontSize: 12,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       fontFamily: monoFont,
     },
     shareSheetItemKindHint: {
       fontSize: 12,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     shareSheetItemPath: {
       fontSize: 12,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
       fontFamily: monoFont,
     },
     emptyText: {
       fontSize: 14,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     fileRow: {
       gap: 6,
       padding: 14,
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-card-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-card-2'],
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
     },
     fileHeader: {
       flexDirection: 'row',
@@ -1983,7 +1983,7 @@ const getStyles = createGetStyles2024(ctx => {
       flex: 1,
       fontSize: 14,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: monoFont,
     },
     fileBadge: {
@@ -1997,54 +1997,54 @@ const getStyles = createGetStyles2024(ctx => {
       textTransform: 'uppercase',
     },
     fileBadgeZip: {
-      color: ctx.colors2024['green-default'],
-      backgroundColor: `${ctx.colors2024['green-default']}1F`,
+      color: ctx.colorsTurbo['green-default'],
+      backgroundColor: `${ctx.colorsTurbo['green-default']}1F`,
     },
     fileBadgePartial: {
-      color: ctx.colors2024['orange-default'],
-      backgroundColor: `${ctx.colors2024['orange-default']}1F`,
+      color: ctx.colorsTurbo['orange-default'],
+      backgroundColor: `${ctx.colorsTurbo['orange-default']}1F`,
     },
     fileBadgeLog: {
-      color: ctx.colors2024['brand-default'],
-      backgroundColor: `${ctx.colors2024['brand-default']}1F`,
+      color: ctx.colorsTurbo['brand-default'],
+      backgroundColor: `${ctx.colorsTurbo['brand-default']}1F`,
     },
     fileBadgeOther: {
-      color: ctx.colors2024['neutral-foot'],
-      backgroundColor: ctx.colors2024['neutral-line'],
+      color: ctx.colorsTurbo['neutral-foot'],
+      backgroundColor: ctx.colorsTurbo['neutral-line'],
     },
     fileMeta: {
       fontSize: 12,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       fontFamily: monoFont,
     },
     fileKindHint: {
       fontSize: 12,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     filePath: {
       fontSize: 12,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
       fontFamily: monoFont,
     },
     validationListLabel: {
       fontSize: 12,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       textTransform: 'uppercase',
       letterSpacing: 0.3,
     },
     validationEntry: {
       fontSize: 13,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: monoFont,
     },
     checklistItem: {
       fontSize: 14,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
   };
 });

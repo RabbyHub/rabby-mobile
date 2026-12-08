@@ -5,8 +5,8 @@ import { RcIconDynamicArrowDownCC } from '@/assets/icons/dapp';
 import RcIconEmptyDark from '@/assets/icons/dapp/dapp-history-empty-dark.svg';
 import RcIconEmpty from '@/assets/icons/dapp/dapp-history-empty.svg';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import dayjs from 'dayjs';
@@ -21,7 +21,7 @@ export function BrowserRecent({
   isInBottomSheet?: boolean;
   list?: DappInfo[];
 }) {
-  const { colors2024, styles, isLight } = useTheme2024({
+  const { colorsTurbo, styles, isLight } = useThemeTurbo({
     getStyle,
   });
 
@@ -50,7 +50,7 @@ export function BrowserRecent({
               {t('page.browser.BrowserSearch.recentEmpty')}
             </Text>
           </View>
-          <RcIconDynamicArrowDownCC color={colors2024['neutral-line']} />
+          <RcIconDynamicArrowDownCC color={colorsTurbo['neutral-line']} />
         </View>
       </View>
     );
@@ -75,10 +75,10 @@ export function BrowserRecent({
     </View>
   );
 }
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   list: {
     paddingHorizontal: 20,
@@ -88,7 +88,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 20,
@@ -117,7 +117,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     textAlign: 'center',
   },
 
@@ -139,7 +139,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   dappName: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,

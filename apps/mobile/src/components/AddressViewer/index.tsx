@@ -9,7 +9,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { getStyles } from './style';
 import { ellipsisAddress } from '@/utils/address';
 import { Text } from '@/components/Typography';
@@ -42,7 +42,7 @@ export const AddressViewer = ({
   addressStyle,
   disabledPress,
 }: AddressViewProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/Typography';
 import { Tip } from '@/components/Tip';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import TokenIcon from '../TokenIcon';
 import type {
@@ -42,7 +42,7 @@ export const PositionTokenSelector: React.FC<PositionTokenSelectorProps> = ({
   tooltipOffsetY = 4,
   type = 'default',
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const activeOption = useMemo(() => {
@@ -143,7 +143,7 @@ export const PositionTokenSelector: React.FC<PositionTokenSelectorProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) =>
   StyleSheet.create({
     pressable: {
       flexShrink: 1,
@@ -160,7 +160,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       gap: 6,
       borderRadius: 100,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     arrowBox: {
       width: 10,
@@ -186,14 +186,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       borderBottomWidth: 0,
       borderLeftColor: 'transparent',
       borderRightColor: 'transparent',
-      borderTopColor: colors2024['neutral-secondary'],
+      borderTopColor: colorsTurbo['neutral-secondary'],
       borderBottomColor: 'transparent',
     },
     symbol: {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     tooltip: {
@@ -209,7 +209,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       padding: 0,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       elevation: 12,
     },
     menu: {
@@ -218,7 +218,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       gap: 6,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
     menuWithBalance: {
       minWidth: 188,
@@ -244,7 +244,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
     },
     balanceArea: {
@@ -257,7 +257,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       fontSize: 10,
       lineHeight: 16,
       fontWeight: '400',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     balanceValue: {
@@ -265,7 +265,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
     },
   }),

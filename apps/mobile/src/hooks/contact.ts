@@ -51,7 +51,9 @@ export function useContactAccounts({
 
   const isAddrOnContactBook = useCallback(
     (address?: string) => {
-      if (!address) return false;
+      if (!address) {
+        return false;
+      }
       return visibleAccountAddresses.has(address.toLowerCase());
     },
     [visibleAccountAddresses],

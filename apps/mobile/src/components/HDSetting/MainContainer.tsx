@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { BottomSheetTextInput, TouchableOpacity } from '@gorhom/bottom-sheet';
 import { LedgerHDPathType } from '@rabby-wallet/eth-keyring-ledger/dist/utils';
 import { atom } from 'jotai';
@@ -12,7 +12,7 @@ import { Spin } from '@/components/Spin';
 import { Account, InitAccounts } from './type';
 import { fetchAccountsInfo } from './util';
 import AutoLockView from '@/components/AutoLockView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 export const MAX_ACCOUNT_COUNT = 50;
@@ -46,7 +46,7 @@ export interface Props {
   disableStartFrom?: boolean;
 }
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     height: '100%',
     position: 'relative',
@@ -62,12 +62,12 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   item: {
     flexDirection: 'row',
     width: '100%',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 16,
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-bg-2'],
     overflow: 'hidden',
     position: 'relative',
     gap: 12,
@@ -79,14 +79,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   itemTitle: {
     fontSize: 17,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },
   itemDesc: {
     fontSize: 14,
     fontWeight: '400',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   itemText: {
@@ -104,7 +104,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   selectIndexText: {
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
   },
@@ -114,7 +114,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     marginBottom: 24,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
   selectIndex: {
     rowGap: 12,
@@ -124,9 +124,9 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     padding: 16,
     fontSize: 16,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   dot: {
     width: 8,
@@ -134,7 +134,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     position: 'absolute',
     top: 23,
     right: 16,
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
     borderRadius: 10,
     borderCurve: 'continuous',
   },
@@ -146,7 +146,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 100,
     borderCurve: 'continuous',
     borderWidth: 2,
-    borderColor: colors2024['brand-disable'],
+    borderColor: colorsTurbo['brand-disable'],
   },
   radioIconUncheck: {
     width: 20,
@@ -154,7 +154,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 100,
     borderCurve: 'continuous',
     borderWidth: 2,
-    borderColor: colors2024['neutral-info'],
+    borderColor: colorsTurbo['neutral-info'],
   },
 }));
 
@@ -174,7 +174,7 @@ export const MainContainer: React.FC<Props> = ({
     React.useState<InitAccounts>();
   const [hdPath, setHdPath] = React.useState(setting.hdPath);
   const [startNumber, setStartNumber] = React.useState(setting.startNumber);
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const [isPressing, setIsPressing] = React.useState(false);
   const currentLoading = loading || fetching;
 

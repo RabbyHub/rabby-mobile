@@ -5,8 +5,8 @@ import {
   RcIconBenefitTransactions,
 } from '@/assets2024/icons/gas-account';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Image, StyleProp, View, ViewStyle } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
@@ -19,13 +19,13 @@ type BenefitItem = {
 };
 
 const BenefitRow: React.FC<BenefitItem> = ({ title, description, icon }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const Icon = icon;
 
   return (
     <View style={styles.benefitRow}>
       <View style={styles.iconWrap}>
-        <Icon width={24} height={24} color={colors2024['neutral-title-1']} />
+        <Icon width={24} height={24} color={colorsTurbo['neutral-title-1']} />
       </View>
       <View style={styles.benefitContent}>
         <Text style={styles.benefitTitle}>{title}</Text>
@@ -45,7 +45,7 @@ export const GasAccountBenefitsCard: React.FC<{
   const resolvedTitle = title ?? t('page.gasAccount.benefitCard.title');
   const resolvedSubtitle =
     subtitle ?? t('page.gasAccount.benefitCard.subtitle');
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   const DEFAULT_ITEMS = React.useMemo(
     () => [
@@ -97,7 +97,7 @@ export const GasAccountBenefitsCard: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     width: '100%',
     paddingTop: 12,
@@ -106,8 +106,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-3'],
     alignItems: 'center',
     overflow: 'hidden',
   },
@@ -136,7 +136,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -144,7 +144,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '800',
   },
   subtitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -165,8 +165,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-1'],
   },
   iconWrap: {
     width: 40,
@@ -175,21 +175,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   benefitContent: {
     flex: 1,
     gap: 4,
   },
   benefitTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
   },
   benefitDescription: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

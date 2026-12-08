@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View, StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { Button, ButtonProps } from '../Button';
@@ -28,7 +28,7 @@ export const Descriptions: React.FC<{
   logoDom,
   sectionDescStyle,
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <AutoLockView as="View" style={styles.container}>
@@ -57,17 +57,17 @@ export const Descriptions: React.FC<{
     </AutoLockView>
   );
 };
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     paddingHorizontal: 25,
     height: '100%',
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
@@ -88,14 +88,14 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '700',
     fontSize: 20,
     lineHeight: 24,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   sectionDesc: {
     fontWeight: '400',
     fontSize: 16,
     lineHeight: 24,
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   button: {

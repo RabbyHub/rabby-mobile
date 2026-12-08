@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import { RefreshControl } from 'react-native-gesture-handler';
 import { CollapsibleRefreshControl } from '@/components/customized/ScrollViewLike/CollapsibleRefreshControl';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import {
   FullDefiRenderItem,
@@ -100,7 +100,7 @@ const FOOTER_HEIGHT = 220;
 const SPACING_HEIGHT = 8;
 
 export const PortfolioList = ({ onForeground, onRefresh }: Props) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
   });
   const { t } = useTranslation();
@@ -376,7 +376,7 @@ export const PortfolioList = ({ onForeground, onRefresh }: Props) => {
   );
 };
 
-const getStyles = createGetStyles2024(_ctx => ({
+const getStyles = createGetStylesTurbo(_ctx => ({
   container: {
     flex: 1,
     paddingTop: 10,
@@ -385,7 +385,7 @@ const getStyles = createGetStyles2024(_ctx => ({
     flex: 1,
   },
   bgContainer: {
-    // backgroundColor: ctx.colors2024['neutral-bg-1'],
+    // backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   emptyAssets: {
     //backgroundColor: 'transparent',

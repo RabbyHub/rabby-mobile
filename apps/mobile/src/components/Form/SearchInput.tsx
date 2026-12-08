@@ -2,12 +2,12 @@ import { useCallback, useMemo } from 'react';
 import { View, TextInputProps, StyleSheet } from 'react-native';
 
 import { RcSearchCC, RcIconCloseCC } from '@/assets/icons/common';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 import TouchableView from '../Touchable/TouchableView';
 import { TextInput } from '@/components/Typography';
 
-const getInputStyles = createGetStyles(colors => {
+const getInputStyles = createGetStylesOld(colors => {
   return {
     inputContainer: {
       borderRadius: 4,
@@ -85,7 +85,7 @@ export function SearchInput({
     clearable?: boolean;
   }
 >) {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getInputStyles(colors);
 
   const searchIcon = useMemo(() => {

@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import RcImgFeaturesEmptyDark from '@/assets2024/icons/home/more-features-empty-dark.svg';
 import RcImgFeaturesEmpty from '@/assets2024/icons/home/more-features-empty.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const DRAWING_HEIGHT = 126;
 const TEXT_GAP = 4;
@@ -29,7 +29,7 @@ export const HomeFeatureEmptyState = React.memo(function HomeFeatureEmptyState({
 }: {
   text: string;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.box}>
@@ -45,7 +45,7 @@ export const HomeFeatureEmptyState = React.memo(function HomeFeatureEmptyState({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   box: {
     alignItems: 'center',
     gap: TEXT_GAP,
@@ -56,6 +56,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: TEXT_LINE_HEIGHT,
     textAlign: 'center',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

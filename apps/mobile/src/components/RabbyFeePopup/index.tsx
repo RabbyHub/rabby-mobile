@@ -4,8 +4,8 @@ import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
 import { View, Image, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import RCIconRabbyWhite from '@/assets2024/icons/bridge/FeeRabbyWallet.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   RABBY_FEE_DISCOUNT_CASES,
   type RabbyFeeTier,
@@ -36,7 +36,7 @@ export const RabbyFeePopup = ({
   dexName?: string;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { sheetModalRef } = useSheetModal();
   const sheetVisibleRef = useRef(false);
   const { onHardwareBackHandler } = useHandleBackPressClosable(
@@ -169,7 +169,7 @@ function SwapAggregatorFee({
   dexName?: string;
   feeDexDesc?: string;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { width } = useWindowDimensions();
   if (dexName && feeDexDesc && DEX?.[dexName]?.logo) {
     return (
@@ -186,16 +186,16 @@ function SwapAggregatorFee({
   return null;
 }
 
-const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, colors }) => ({
   sheetBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     borderCurve: 'continuous',
   },
   handle: {
     height: 23,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     borderCurve: 'continuous',
@@ -203,13 +203,13 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   handleIndicator: {
     width: 50,
     height: 6,
-    backgroundColor: colors2024['neutral-sheet-handle'],
+    backgroundColor: colorsTurbo['neutral-sheet-handle'],
   },
   contentContainer: {
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 20,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   iconContainer: {
     width: 70,
@@ -225,22 +225,22 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 16,
     marginBottom: 24,
   },
   header: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     height: 52,
     alignItems: 'center',
     borderBottomWidth: 0.5,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
   },
   headerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 17,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
@@ -249,7 +249,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   listContainer: {
     width: '100%',
     borderWidth: 0.5,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 24,
     borderCurve: 'continuous',
     overflow: 'hidden',
@@ -261,13 +261,13 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     paddingHorizontal: 16,
     height: 48,
     borderBottomWidth: 0.5,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
   },
   noBorder: {
     borderBottomWidth: 0,
   },
   itemText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
@@ -279,10 +279,10 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     marginRight: 8,
   },
   rateText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   highItem: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontWeight: '700',
   },
   dexFeeContainer: {
@@ -303,7 +303,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   dexFeeText: {
     flexShrink: 0,
     fontSize: 13,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   buttonContainer: {
     width: '100%',

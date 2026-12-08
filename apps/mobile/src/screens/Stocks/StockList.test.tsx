@@ -12,9 +12,9 @@ let mockDeferJS = false;
 let mockJSQueue: (() => void)[] = [];
 let mockPosition: SharedValue<number>;
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
+  useThemeTurbo: () => ({
     isLight: true,
-    colors2024: { 'neutral-bg-1': '#fff' },
+    colorsTurbo: { 'neutral-bg-1': '#fff' },
   }),
 }));
 jest.mock('react-i18next', () => {
@@ -60,8 +60,11 @@ jest.mock('react-native-reanimated', () => {
     runOnJS:
       (fn: (...args: unknown[]) => void) =>
       (...args: unknown[]) => {
-        if (mockDeferJS) mockJSQueue.push(() => fn(...args));
-        else fn(...args);
+        if (mockDeferJS) {
+          mockJSQueue.push(() => fn(...args));
+        } else {
+          fn(...args);
+        }
       },
     runOnUI: (fn: unknown) => fn,
     useSharedValue: (value: number) => R.useRef({ value }).current,

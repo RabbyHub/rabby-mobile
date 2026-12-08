@@ -106,7 +106,9 @@ export function retrieveMnemonicsPayload(
   vaultId: string,
 ): MnemonicsVaultPayload | null {
   const raw = retrieve(vaultId);
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   try {
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed.mnemonics === 'string') {

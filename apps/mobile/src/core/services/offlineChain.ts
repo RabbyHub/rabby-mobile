@@ -35,7 +35,9 @@ export class OfflineChainService extends StoreServiceBase<
   };
 
   mockClearCloseTipsChains = () => {
-    if (!isNonPublicProductionEnv) return;
+    if (!isNonPublicProductionEnv) {
+      return;
+    }
     this.mutateStore(draft => {
       draft.closeTipsChains = [];
     });

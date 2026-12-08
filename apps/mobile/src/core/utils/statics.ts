@@ -16,8 +16,9 @@ function endMessureTime<T extends PreDefindTag>(tag: T) {
   const ret = { diff: 0, startTime: 0, endTime: 0 };
   if (!taggedTime[tag]) {
     const errMsg = `Tag ${tag} not found, please call startMeasureTime first`;
-    if (isNonPublicProductionEnv) throw new Error(errMsg);
-    else {
+    if (isNonPublicProductionEnv) {
+      throw new Error(errMsg);
+    } else {
       console.warn(errMsg);
     }
   }

@@ -1,6 +1,6 @@
 import { Button } from '@/components';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { useInterval, useMemoizedFn } from 'ahooks';
 import React from 'react';
@@ -11,7 +11,7 @@ export interface Props {
   hide?: boolean;
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     buttonStyle: {
       backgroundColor: colors['green-default'],
@@ -31,7 +31,7 @@ export const FooterDoneButton: React.FC<Props> = ({
   const onDone = useMemoizedFn(propOnDone);
   const [counter, setCounter] = React.useState(0.5);
   const { visible } = useCommonPopupView();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   useInterval(() => {

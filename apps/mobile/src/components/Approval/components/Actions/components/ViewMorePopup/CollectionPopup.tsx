@@ -7,7 +7,7 @@ import { Chain } from '@/constant/chains';
 import { CollectionWithFloorPrice } from '@rabby-wallet/rabby-api/dist/types';
 import { formatAmount } from '@/utils/number';
 import { getStyle } from '../getStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
 
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
 
 export const CollectionPopup: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const viewMoreStyles = getStyle(colors);
   const commonStyle = useCommonStyle();
 

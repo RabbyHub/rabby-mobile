@@ -4,10 +4,10 @@ import { TruncatedText } from '@/components/TruncatedText';
 import type { Chain } from '@/constant/chains';
 import { getContactAliasSnapshot } from '@/core/serviceApi/contact';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import useCurrentBalance from '@/hooks/useCurrentBalance';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getWalletIcon2024 } from '@/utils/walletInfo2024';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,7 @@ export const AccountInfo: React.FC<Props> = ({
   });
   const displayBalance = splitNumberByStep((balance || 0).toFixed(2));
   const { t } = useTranslation();
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   const init = () => {
     const result = getContactAliasSnapshot(
@@ -99,9 +99,9 @@ export const AccountInfo: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   wrapper: {
-    backgroundColor: colors2024['neutral-bg-3'],
+    backgroundColor: colorsTurbo['neutral-bg-3'],
     borderRadius: 8,
     borderCurve: 'continuous',
     paddingVertical: 8,
@@ -126,13 +126,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontStyle: 'normal',
     fontWeight: '400',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     lineHeight: 18,
   },
   addressStyle: {
     fontSize: 13,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
   },
@@ -141,7 +141,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 13,
     fontStyle: 'normal',
     fontWeight: '400',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     lineHeight: 16,
     marginLeft: 'auto',
   },

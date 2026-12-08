@@ -8,13 +8,13 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => ({
-    styles: getStyle({ colors: {}, colors2024: {} }),
-    colors2024: {},
+  useThemeTurbo: ({ getStyle }: any) => ({
+    styles: getStyle({ colors: {}, colorsTurbo: {} }),
+    colorsTurbo: {},
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/hooks/useApprovalPopup', () => ({
   useApprovalPopup: () => ({ snapToIndexPopup: jest.fn() }),

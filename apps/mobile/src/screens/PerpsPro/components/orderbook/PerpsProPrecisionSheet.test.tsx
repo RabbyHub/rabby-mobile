@@ -1,4 +1,4 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 jest.mock('@/core/apis/autoLock', () => ({ uiRefreshTimeout: jest.fn() }));
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -39,21 +39,21 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: (input: object) => mockMakeBottomSheetProps(input),
 }));
 
 let mockIsLight = true;
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const themeColors = require('@/constant/theme').ThemeColors2024;
-    const colors2024 = mockIsLight ? themeColors.light : themeColors.dark;
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const themeColors = require('@/constant/theme').ThemeColorsTurbo;
+    const colorsTurbo = mockIsLight ? themeColors.light : themeColors.dark;
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: mockIsLight,
         safeAreaInsets: { bottom: 0 },
       }),
@@ -69,7 +69,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('@gorhom/bottom-sheet', () => ({
@@ -95,7 +95,7 @@ const options: PerpsTickOption[] = [
 describe.each(['light', 'dark'] as const)(
   'PerpsProPrecisionSheet (%s)',
   mode => {
-    const colors = ThemeColors2024[mode];
+    const colors = ThemeColorsTurbo[mode];
     beforeEach(() => {
       mockIsLight = mode === 'light';
     });

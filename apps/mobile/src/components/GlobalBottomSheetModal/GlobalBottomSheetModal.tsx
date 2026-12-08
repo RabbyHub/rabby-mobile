@@ -1,45 +1,78 @@
-import React from 'react';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import React, { cloneElement } from 'react';
 import { useApproval } from '@/hooks/useApproval';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppBottomSheetModal } from '../customized/BottomSheet';
+import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import {
   APPROVAL_MODAL_NAMES,
   CreateParams,
   EVENT_NAMES,
   GlobalSheetModalListeners,
+  MODAL_ID,
   MODAL_NAMES,
+  RemoveParams,
 } from './types';
-
-import {
-  makeClassicalBottomSheetProps,
-  MODAL_VIEWS,
-  SNAP_POINTS,
-} from './utils';
+import { MODAL_CONFIGS, ModalComponents } from './utils';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
-import { BottomSheetView } from '@gorhom/bottom-sheet';
-import { useRefreshAutoLockPanResponder } from '../AutoLockView';
+import { BottomSheetScrollView, BottomSheetView } from '@gorhom/bottom-sheet';
+import { useRefreshAutoLockPanResponder } from '@/components/AutoLockView';
 import { globalSheetModalEvents } from './event';
 import {
   APPROVAL_SNAP_POINTS,
   APPROVAL_TOP_INSETS,
-} from '../Approval/components/map';
+} from '@/components/Approval/components/map';
+import { bottomSheetModalSecurityApis } from './security';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
+import { makeBottomSheetProps } from './utils-help';
+import { storeApiScreenshotReport } from '@/components/Screenshot/hooks';
+import { runStartupTask } from '@/core/utils/startupScheduler';
+import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
+import { perfEvents } from '@/core/utils/perf';
 
 type ModalData = {
   snapPoints: (string | number)[] | undefined;
   params: CreateParams;
-  id: string;
+  id: MODAL_ID;
   ref: React.RefObject<AppBottomSheetModal | null>;
 };
 
-export const GlobalBottomSheetModal = () => {
-  const modalRefs = React.useRef<Record<string, ModalData['ref']>>({});
-  const [modals, setModals] = React.useState<ModalData[]>([]);
-  const waitForDismissIdsRef = React.useRef(new Set<string>());
+let globalRemoveAllModals: ((params?: RemoveParams) => void) | null = null;
 
-  const { colors, colors2024, isLight } = useTheme2024();
+export const GlobalBottomSheetModalTurbo = () => {
+  const modalRefs = React.useRef<Record<string, ModalData['ref']>>({});
+  const waitForDismissIdsRef = React.useRef(new Set<MODAL_ID>());
+  const pendingCreateTokensRef = React.useRef(new Map<MODAL_ID, symbol>());
+  const pendingPresentIdsRef = React.useRef(new Set<MODAL_ID>());
+  const presentedIdsRef = React.useRef(new Set<MODAL_ID>());
+  const [modals, setModals] = React.useState<ModalData[]>([]);
+
+  const removeAllModals = React.useCallback((params?: RemoveParams) => {
+    pendingCreateTokensRef.current.clear();
+    pendingPresentIdsRef.current.clear();
+    presentedIdsRef.current.clear();
+    // Close all current modals
+    Object.values(modalRefs.current).forEach(modalRef => {
+      modalRef.current?.close(
+        Object.keys(params || {}).length ? { ...params } : undefined,
+      );
+    });
+
+    // Clear all modal refs
+    modalRefs.current = {};
+
+    // Clear all modals from state
+    setModals([]);
+  }, []);
+
+  React.useEffect(() => {
+    const pendingCreates = pendingCreateTokensRef.current;
+    globalRemoveAllModals = removeAllModals;
+    return () => {
+      pendingCreates.clear();
+      globalRemoveAllModals = null;
+    };
+  }, [removeAllModals]);
 
   React.useEffect(() => {
     modalRefs.current = modals.reduce((acc, modal) => {
@@ -50,21 +83,33 @@ export const GlobalBottomSheetModal = () => {
 
   const handlePresent = React.useCallback<
     GlobalSheetModalListeners[EVENT_NAMES.PRESENT]
-  >((key: string) => {
-    const currentModal = modalRefs.current[key];
-
-    if (!currentModal) {
-      if (__DEV__) {
-        console.warn(
-          `[GlobalBottomSheetModal] Modal with key ${key} not found`,
-        );
-      }
+  >(key => {
+    if (presentedIdsRef.current.has(key)) {
       return;
     }
-
-    currentModal.current?.present();
+    const modalRef = modalRefs.current[key];
+    if (!modalRef) {
+      return;
+    }
+    if (!modalRef.current) {
+      pendingPresentIdsRef.current.add(key);
+      return;
+    }
+    pendingPresentIdsRef.current.delete(key);
+    presentedIdsRef.current.add(key);
+    modalRef.current.present();
     globalSheetModalEvents.emit(EVENT_NAMES.PRESENTED, key);
   }, []);
+
+  // Fabric may commit the ref after a zero-delay timer has already run.
+  // Present from the committed tree; never report PRESENTED for a null ref.
+  React.useLayoutEffect(() => {
+    modals.forEach(modal => {
+      if (pendingPresentIdsRef.current.has(modal.id)) {
+        handlePresent(modal.id);
+      }
+    });
+  }, [modals, handlePresent]);
 
   const [getApproval] = useApproval();
 
@@ -72,7 +117,24 @@ export const GlobalBottomSheetModal = () => {
     GlobalSheetModalListeners[EVENT_NAMES.CREATE]
   >(
     async (id, params) => {
-      const _approval = await getApproval();
+      // REMOVE, clear-all, or host unmount may happen while approval lookup
+      // is pending. A stale request must not recreate a dismissed sheet or
+      // mark its security state after its owner has gone away.
+      const createToken = Symbol(id);
+      pendingCreateTokensRef.current.set(id, createToken);
+      let _approval: Awaited<ReturnType<typeof getApproval>>;
+      try {
+        _approval = await getApproval();
+      } catch (error) {
+        if (pendingCreateTokensRef.current.get(id) === createToken) {
+          pendingCreateTokensRef.current.delete(id);
+        }
+        throw error;
+      }
+      if (pendingCreateTokensRef.current.get(id) !== createToken) {
+        return;
+      }
+      pendingCreateTokensRef.current.delete(id);
       const approvalComponent = _approval?.data
         ?.approvalComponent as APPROVAL_MODAL_NAMES;
 
@@ -84,7 +146,6 @@ export const GlobalBottomSheetModal = () => {
           APPROVAL_MODAL_NAMES.KeystoneHardwareWaiting,
           APPROVAL_MODAL_NAMES.OneKeyHardwareWaiting,
           APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
-          APPROVAL_MODAL_NAMES.TrezorHardwareWaiting,
         ].includes(approvalComponent);
 
       const approvalTopInset =
@@ -92,46 +153,56 @@ export const GlobalBottomSheetModal = () => {
           ? APPROVAL_TOP_INSETS[approvalComponent]
           : undefined;
 
-      setModals(prev => {
-        const newModal = {
-          id,
-          params: {
-            ...params,
-            approvalComponent,
-            bottomSheetModalProps: {
-              ...params.bottomSheetModalProps,
-              ...(approvalTopInset !== undefined && {
-                topInset: approvalTopInset,
-              }),
-              enableDynamicSizing: isWaitingComponent
-                ? true
-                : params?.bottomSheetModalProps?.enableDynamicSizing || false,
-            },
+      // Set security state before a commit can present the sheet.
+      if (params.preventScreenshotOnModalOpen) {
+        bottomSheetModalSecurityApis.markAtSensitiveModal(id);
+      }
+      if (params.screenshotReportFreeBeforeModalClose) {
+        storeApiScreenshotReport.markIsScreenshotReportFree(true);
+      }
+      pendingPresentIdsRef.current.add(id);
+      // Allocate/register once per event, not in a replayable state updater.
+      // Otherwise a concurrent replay can leave the registry pointing to a
+      // discarded ref while the committed sheet owns another ref.
+      const newModal: ModalData = {
+        id,
+        params: {
+          ...params,
+          approvalComponent,
+          bottomSheetModalProps: {
+            ...params.bottomSheetModalProps,
+            ...(approvalTopInset !== undefined && {
+              topInset: approvalTopInset,
+            }),
+            enableDynamicSizing: isWaitingComponent
+              ? true
+              : params?.bottomSheetModalProps?.enableDynamicSizing || false,
           },
-          snapPoints: isWaitingComponent
-            ? undefined
-            : approvalComponent && params.name === MODAL_NAMES.APPROVAL
-            ? APPROVAL_SNAP_POINTS[approvalComponent] ??
-              APPROVAL_SNAP_POINTS.Unknown
-            : SNAP_POINTS[params.name],
-          ref: React.createRef<AppBottomSheetModal>(),
-        };
-        modalRefs.current[id] = newModal.ref;
-
-        setTimeout(() => {
-          handlePresent(id);
-        }, 100);
-
-        return [...prev, newModal];
-      });
+        },
+        snapPoints: isWaitingComponent
+          ? undefined
+          : approvalComponent && params.name === MODAL_NAMES.APPROVAL
+          ? APPROVAL_SNAP_POINTS[approvalComponent] ??
+            APPROVAL_SNAP_POINTS.Unknown
+          : MODAL_CONFIGS[params.name].snapPoints,
+        ref: React.createRef<AppBottomSheetModal>(),
+      };
+      modalRefs.current[id] = newModal.ref;
+      setModals(prev => [...prev, newModal]);
     },
-    [getApproval, handlePresent],
+    [getApproval],
   );
 
-  const finalizeRemove = React.useCallback((key: string) => {
-    waitForDismissIdsRef.current.delete(key);
+  const finalizeRemove = React.useCallback((key: MODAL_ID) => {
+    pendingCreateTokensRef.current.delete(key);
+    pendingPresentIdsRef.current.delete(key);
+    presentedIdsRef.current.delete(key);
     delete modalRefs.current[key];
-    setModals(prev => prev.filter(modal => modal.id !== key));
+
+    setModals(prev => {
+      return prev.filter(modal => modal.id !== key);
+    });
+
     globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, key);
     globalSheetModalEvents.emit(EVENT_NAMES.DISMISS, key);
   }, []);
@@ -142,17 +213,23 @@ export const GlobalBottomSheetModal = () => {
     (key, params) => {
       const { waitForDismiss, ...animationParams } = params || {};
       const currentModal = modalRefs.current[key]?.current;
+
       if (waitForDismiss && currentModal) {
         waitForDismissIdsRef.current.add(key);
         currentModal.close(
-          Object.keys(animationParams).length ? animationParams : undefined,
+          Object.keys(animationParams).length
+            ? { ...animationParams }
+            : undefined,
         );
         return;
       }
+
       if (currentModal) {
-        // Empty object as props causes flash, undefined is preferred.
+        // Empty object as props causes flash, undefined is preferred
         currentModal.close(
-          Object.keys(animationParams).length ? animationParams : undefined,
+          Object.keys(animationParams).length
+            ? { ...animationParams }
+            : undefined,
         );
       }
       finalizeRemove(key);
@@ -163,15 +240,30 @@ export const GlobalBottomSheetModal = () => {
   const handleDismiss = React.useCallback<
     GlobalSheetModalListeners[EVENT_NAMES.DISMISS]
   >(
-    (key: string) => {
+    key => {
       if (waitForDismissIdsRef.current.delete(key)) {
+        bottomSheetModalSecurityApis.removeAtSensitiveModal(key);
+
+        const params = modals.find(modal => modal.id === key)?.params;
+        if (params?.screenshotReportFreeBeforeModalClose) {
+          storeApiScreenshotReport.markIsScreenshotReportFree(false);
+        }
+
         finalizeRemove(key);
         return;
       }
+
       globalSheetModalEvents.emit(EVENT_NAMES.DISMISS, key);
+      bottomSheetModalSecurityApis.removeAtSensitiveModal(key);
+
+      const params = modals.find(modal => modal.id === key)?.params;
+      if (params?.screenshotReportFreeBeforeModalClose) {
+        storeApiScreenshotReport.markIsScreenshotReportFree(false);
+      }
+
       handleRemove(key);
     },
-    [finalizeRemove, handleRemove],
+    [finalizeRemove, handleRemove, modals],
   );
 
   const handleSnapToIndex = React.useCallback<
@@ -200,20 +292,6 @@ export const GlobalBottomSheetModal = () => {
     };
   }, [handleCreate, handlePresent, handleRemove, handleSnapToIndex]);
 
-  React.useEffect(() => {
-    const waitForDismissIds = waitForDismissIdsRef.current;
-    return () => {
-      // A destroyed host cannot promise a later native onDismiss. Cancel queued
-      // results synchronously and settle only the close waiters it still owns.
-      globalSheetModalEvents.off(EVENT_NAMES.REMOVE, handleRemove);
-      for (const id of waitForDismissIds) {
-        globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id);
-        globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, id);
-      }
-      waitForDismissIds.clear();
-    };
-  }, [handleRemove]);
-
   const height = useSafeAreaInsets();
 
   const modalsToPreventBack = React.useMemo(() => {
@@ -222,60 +300,118 @@ export const GlobalBottomSheetModal = () => {
 
   useHandleBackPressClosable(
     React.useCallback(() => {
-      return !modalsToPreventBack.length;
-    }, [modalsToPreventBack]),
+      if (modalsToPreventBack.length > 0) {
+        const lastModal = modals[modals.length - 1];
+        if (lastModal) {
+          modalRefs.current[lastModal.id]?.current?.close();
+        }
+        return false;
+      }
+      return true;
+    }, [modalsToPreventBack, modals]),
     { autoEffectEnabled: !!modalsToPreventBack.length },
   );
 
   const { panResponder } = useRefreshAutoLockPanResponder();
-  const { androidOnlyBottomOffset } = useSafeSizes();
+  const { colorsTurbo } = useThemeTurbo();
 
   return (
     <View>
       {modals.map(modal => {
-        const ModalView = MODAL_VIEWS[modal.params.name];
-        const bottomSheetModalProps = modal.params.bottomSheetModalProps;
-        const rootViewType = bottomSheetModalProps?.rootViewType;
-        const enableDynamicSizing = bottomSheetModalProps?.enableDynamicSizing;
+        const mConfig = MODAL_CONFIGS[modal.params.name];
+        const ModalView = mConfig.Component as React.ComponentType<any>;
+        const propsPreset =
+          'globalModalPropsPreset' in mConfig
+            ? mConfig.globalModalPropsPreset
+            : {};
+        const finalBottomSheetModalProps: typeof propsPreset & object = {
+          ...propsPreset,
+          ...modal.params.bottomSheetModalProps,
+        };
 
-        const RootView = rootViewType === 'View' ? View : BottomSheetView;
+        const rootViewType =
+          finalBottomSheetModalProps?.rootViewType || 'BottomSheetView';
+        const RootView =
+          rootViewType === 'BottomSheetScrollView'
+            ? BottomSheetScrollView
+            : rootViewType === 'View'
+            ? View
+            : BottomSheetView;
+
+        finalBottomSheetModalProps.rootViewStyle = StyleSheet.flatten([
+          propsPreset?.rootViewStyle || {},
+          finalBottomSheetModalProps?.enableDynamicSizing
+            ? {}
+            : {
+                flex: 1,
+              },
+          finalBottomSheetModalProps?.rootViewStyle || {},
+        ]);
 
         const modalViewProps = {
           ...modal.params,
           $createParams: modal.params,
         };
 
+        let children = (
+          <RootView
+            // TODO: need check
+            style={finalBottomSheetModalProps.rootViewStyle}
+            {...panResponder.panHandlers}>
+            <ModalView {...modalViewProps} />
+          </RootView>
+        );
+
+        if (
+          !finalBottomSheetModalProps.enableDynamicSizing &&
+          RootView === BottomSheetView
+        ) {
+          children = (
+            // eslint-disable-next-line react-native/no-inline-styles
+            <View style={{ flex: 1 }}>
+              {cloneElement(children, {
+                style: [children.props.style, { bottom: 0 }],
+              })}
+            </View>
+          );
+        }
+
         return (
           <AppBottomSheetModal
             topInset={height.top}
             // bottomInset={androidOnlyBottomOffset}
-            enableContentPanningGesture={true}
+            enableContentPanningGesture={false}
             enableDismissOnClose
             keyboardBlurBehavior="restore"
             snapPoints={modal.snapPoints}
-            {...bottomSheetModalProps}
+            {...finalBottomSheetModalProps}
+            onAnimate={(fromIndex, toIndex, fromPosition, toPosition) => {
+              // Free the singleton at the start of the close animation. The
+              // native onDismiss only arrives after the sheet is visually
+              // gone, so waiting for it lets a follow-up tap reuse this
+              // closing instance and get dropped by handlePresent.
+              if (toIndex === -1) {
+                globalSheetModalEvents.emit(EVENT_NAMES.CLOSING, modal.id);
+              }
+              finalBottomSheetModalProps?.onAnimate?.(
+                fromIndex,
+                toIndex,
+                fromPosition,
+                toPosition,
+              );
+            }}
             onDismiss={() => {
               handleDismiss(modal.id);
-              bottomSheetModalProps?.onDismiss?.();
+              finalBottomSheetModalProps?.onDismiss?.();
             }}
             key={modal.id}
             ref={modal.ref}
             name={modal.id}
-            children={
-              enableDynamicSizing ? (
-                <RootView {...panResponder.panHandlers}>
-                  <ModalView {...modalViewProps} />
-                </RootView>
-              ) : (
-                <ModalView {...modalViewProps} />
-              )
-            }
+            children={children}
             stackBehavior="push"
-            {...makeClassicalBottomSheetProps({
-              params: modal.params,
-              colors,
-              colors2024,
-              isLight,
+            {...makeBottomSheetProps({
+              createParams: modal.params,
+              colors: colorsTurbo,
             })}
           />
         );
@@ -283,3 +419,17 @@ export const GlobalBottomSheetModal = () => {
     </View>
   );
 };
+
+export const removeAllGlobalBottomSheetModalsTurbo = (
+  params?: RemoveParams,
+) => {
+  if (globalRemoveAllModals) {
+    globalRemoveAllModals(params);
+  }
+};
+
+runStartupTask(() => {
+  perfEvents.subscribe('GLOBAL_CLEAR_ALL_COVERED_COMPONENTS', () => {
+    removeAllGlobalBottomSheetModalsTurbo();
+  });
+}, STARTUP_TASKS.globalBottomSheetClearListener);

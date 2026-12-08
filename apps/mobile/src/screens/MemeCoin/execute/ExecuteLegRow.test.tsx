@@ -10,7 +10,7 @@ import type {
 import { ExecuteLegRow } from './ExecuteLegRow';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -29,7 +29,7 @@ jest.mock('@/components/Typography', () => ({
   Text: jest.requireActual('react-native').Text,
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/utils/address', () => ({
   ellipsisAddress: (address: string) => address,

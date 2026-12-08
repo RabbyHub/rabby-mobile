@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React, { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import HdKeyring from '@rabby-wallet/eth-hd-keyring';
@@ -15,7 +15,7 @@ import * as bip39 from '@scure/bip39';
 import * as import_english from '@scure/bip39/wordlists/english';
 import PasteButton from '@/components2024/PasteButton';
 import { NextInput } from '@/components2024/Form/Input';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import {
   Keyboard,
   Pressable,
@@ -28,10 +28,10 @@ import SeedPhrase from '@/assets2024/icons/common/seed-phrase.svg';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RcIconScannerCC } from '@/assets/icons/address';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { FooterButtonScreenContainer } from '@/components2024/ScreenContainer/FooterButtonScreenContainer';
 import { useSetPasswordFirst } from '@/hooks/useLock';
 import { useImportAddressProc } from '@/hooks/address/useNewUser';
@@ -44,9 +44,9 @@ import { Text } from '@/components/Typography';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import * as SecretVault from '@/core/utils/secretVault';
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   container: {
     display: 'flex',
@@ -78,7 +78,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   textContainer: {
     marginTop: 20,
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   textArea: {
     marginTop: 14,
@@ -98,7 +98,7 @@ const getStyles = createGetStyles2024(ctx => ({
     // ...makeDebugBorder('yellow'),
   },
   tip: {
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
     fontWeight: '400',
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
@@ -114,13 +114,13 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    color: ctx.colors2024['neutral-InvertHighlight'],
-    backgroundColor: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
+    backgroundColor: ctx.colorsTurbo['brand-default'],
   },
 }));
 
 export const ImportSeedPhraseScreen2024 = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const { t } = useTranslation();
   const [mnemonics, setMnemonics] = React.useState<string>('');
@@ -382,7 +382,7 @@ export const ImportSeedPhraseScreen2024 = () => {
                     }}>
                     <RcIconScannerCC
                       style={ctx.iconStyle}
-                      color={colors2024['neutral-title-1']}
+                      color={colorsTurbo['neutral-title-1']}
                     />
                   </TouchableView>
                 )}
@@ -403,7 +403,7 @@ export const ImportSeedPhraseScreen2024 = () => {
           <Pressable
             style={styles.tipWrapper}
             onPress={() => {
-              const modalId = createGlobalBottomSheetModal2024({
+              const modalId = createGlobalBottomSheetModalTurbo({
                 name: MODAL_NAMES.DESCRIPTION,
                 title: t('page.newAddress.whatIsSeedPhrase.title'),
                 sections: [
@@ -441,7 +441,7 @@ export const ImportSeedPhraseScreen2024 = () => {
                   ),
                   titleStyle: StyleSheet.flatten([styles.modalNextButtonText]),
                   onPress: () => {
-                    removeGlobalBottomSheetModal2024(modalId);
+                    removeGlobalBottomSheetModalTurbo(modalId);
                   },
                 },
               });

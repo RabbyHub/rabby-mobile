@@ -10,8 +10,8 @@ import {
   useFocusedApprovalOnApprovals,
   useRevokeContractSpenders,
 } from '../useApprovalsPage';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import ApprovalCardContract from './ApprovalCardContract';
 import { MiniButton } from '@/components/Button';
 import { InModalApprovalContractRow } from './InModalApprovalContractRow';
@@ -86,7 +86,7 @@ export default function BottomSheetApprovalContract({
     modalRef,
   ]);
 
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const { fallList, simulateLoadNext, isFetchingNextPage } = usePsudoPagination(
     focusedContractApproval?.list || [],
@@ -259,7 +259,7 @@ export default function BottomSheetApprovalContract({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => {
   return {
     sheetModalContainer: {
       paddingVertical: 0,
@@ -273,8 +273,8 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
     },
     bg: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
     },
     bodyContainer: {
       paddingVertical: 8,
@@ -299,7 +299,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
       marginBottom: 4,
     },
     listHeadText: {
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '700',
@@ -328,7 +328,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       height: ApprovalsLayouts.listFooterComponentHeight,
       // ...makeDebugBorder('green'),
     },

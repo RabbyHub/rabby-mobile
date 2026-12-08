@@ -23,17 +23,23 @@ export function watchDepositNativeMaxFee(
       ctx.gasPaymentPending ||
       !ctx.isGasNotEnough ||
       ctx.useGasless
-    )
+    ) {
       return;
+    }
     if (
       ctx.gasMethod === 'gasAccount' &&
       (ctx.manualGasMethod === 'gasAccount' ||
         canPayWithMiniSignGasAccount(ctx))
-    )
+    ) {
       return;
-    if (ctx.gasToken && !isSameAddress(ctx.gasToken.tokenId, tokenId)) return;
+    }
+    if (ctx.gasToken && !isSameAddress(ctx.gasToken.tokenId, tokenId)) {
+      return;
+    }
     const fee = ctx.selectedGasCost?.maxGasCostAmount;
-    if (!fee?.gt(0)) return;
+    if (!fee?.gt(0)) {
+      return;
+    }
     applied = true;
     onReserve(fee);
   };

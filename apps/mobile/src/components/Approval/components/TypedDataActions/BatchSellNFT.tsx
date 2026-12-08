@@ -67,7 +67,9 @@ const BatchSellNFT = ({
 
   const handleClickRule = (id: string) => {
     const rule = rules.find(item => item.id === id);
-    if (!rule) return;
+    if (!rule) {
+      return;
+    }
     const result = engineResultMap[id];
     apiApprovalSecurityEngine.openRuleDrawer({
       ruleConfig: rule,

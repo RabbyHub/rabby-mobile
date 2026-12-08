@@ -37,7 +37,9 @@ export const openInAppBrowser = async (
   url?: string | null,
   loginInfo?: LoginInfo,
 ) => {
-  if (!url) return;
+  if (!url) {
+    return;
+  }
 
   let uri = withHttp(url);
   if (loginInfo) {

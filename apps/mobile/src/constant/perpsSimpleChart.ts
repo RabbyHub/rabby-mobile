@@ -40,8 +40,9 @@ export const SIMPLE_INTERVAL_GROUPS = [
 export function normalizeSimpleChartPreference(
   value: unknown,
 ): SimpleChartPreference {
-  if (!value || typeof value !== 'object')
+  if (!value || typeof value !== 'object') {
     return { ...DEFAULT_SIMPLE_CHART_PREFERENCE };
+  }
   const v = value as Record<string, unknown>;
   if (
     (v.version !== 1 && v.version !== 2) ||
@@ -50,21 +51,23 @@ export function normalizeSimpleChartPreference(
   ) {
     return { ...DEFAULT_SIMPLE_CHART_PREFERENCE };
   }
-  if (v.range === null)
+  if (v.range === null) {
     return {
       version: 2,
       style: v.style,
       range: null,
       interval: v.interval as PerpsCandleDataInterval,
     };
+  }
   const mapping =
     v.version === 1 ? LEGACY_RANGE_INTERVAL : SIMPLE_RANGE_INTERVAL;
   if (
     typeof v.range !== 'string' ||
     !Object.prototype.hasOwnProperty.call(mapping, v.range) ||
     mapping[v.range as keyof typeof mapping] !== v.interval
-  )
+  ) {
     return { ...DEFAULT_SIMPLE_CHART_PREFERENCE };
+  }
   const range = (v.range === 'ALL' ? '1D' : v.range) as SimpleChartRange;
   return {
     version: 2,

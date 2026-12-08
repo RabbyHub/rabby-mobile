@@ -1,8 +1,8 @@
 import { RcArrowRight2CC } from '@/assets/icons/common';
 import { RcIconGooglePayCC } from '@/assets2024/icons/gas-account';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, TouchableOpacity, View } from 'react-native';
@@ -19,7 +19,7 @@ export const GasAccountDepositTipSelect: React.FC<{
   onSelect(type: 'token' | 'pay'): void;
 }> = ({ onSelect }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
   });
 
@@ -79,7 +79,7 @@ export const GasAccountDepositTipSelect: React.FC<{
             <Text style={styles.depositTokenBtnText}>
               {t('page.gasAccount.depositSelectPopup.depositToken')}
             </Text>
-            <RcArrowRight2CC color={colors2024['neutral-body']} />
+            <RcArrowRight2CC color={colorsTurbo['neutral-body']} />
           </TouchableOpacity>
         </View>
       </View>
@@ -87,7 +87,7 @@ export const GasAccountDepositTipSelect: React.FC<{
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     width: '100%',
     flex: 1,
@@ -101,7 +101,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 24,
     fontStyle: 'normal',
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -112,7 +112,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   amountSelector: {
     flexDirection: 'row',
@@ -127,16 +127,16 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 60,
     borderRadius: 10,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderWidth: 1,
     borderColor: 'transparent',
   },
   selectedAmountButton: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
   },
   amountText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -150,7 +150,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     marginBottom: 8,
     textAlign: 'left',
     width: '100%',
@@ -177,9 +177,9 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
           backgroundColor: '#000',
         }
       : {
-          backgroundColor: colors2024['neutral-bg-2'],
+          backgroundColor: colorsTurbo['neutral-bg-2'],
           borderWidth: 1,
-          borderColor: colors2024['neutral-line'],
+          borderColor: colorsTurbo['neutral-line'],
         }),
   },
   depositWithTitle: {
@@ -201,7 +201,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
     fontStyle: 'normal',
     fontWeight: '700',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
 
   btnDesc: {
@@ -210,7 +210,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '400',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     opacity: 0.6,
   },
   depositTokenBtnContainer: {
@@ -230,6 +230,6 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontStyle: 'normal',
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
 }));

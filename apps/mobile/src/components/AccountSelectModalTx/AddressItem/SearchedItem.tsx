@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { AddressItem as InnerAddressItem } from '@/components2024/AddressItem/AddressItem';
-import { apisTheme, useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { apisTheme, useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import {
   StyleSheet,
@@ -56,7 +56,7 @@ export const SearchedAddressItemInSheetModal = ({
   onPress,
 }: IProps) => {
   const [cexInfo, setCexInfo] = useState<Cex | undefined>();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [isPressing, setIsPressing] = React.useState(false);
   // const { removeWhitelist } = useWhitelist({
   //   disableAutoFetch: true,
@@ -157,17 +157,17 @@ export const SearchedAddressItemInSheetModal = ({
           // /* if (inWhiteList || isMyImported) {
           //   onPress?.();
           // } else  */{
-          //   const id = createGlobalBottomSheetModal2024({
+          //   const id = createGlobalBottomSheetModalTurbo({
           //     name: MODAL_NAMES.CONFIRM_ADDRESS,
           //     account,
           //     bottomSheetModalProps: {
           //       enableDynamicSizing: true,
           //     },
           //     onCancel: () => {
-          //       removeGlobalBottomSheetModal2024(id);
+          //       removeGlobalBottomSheetModalTurbo(id);
           //     },
           //     onConfirm: (acc, addressDesc) => {
-          //       removeGlobalBottomSheetModal2024(id);
+          //       removeGlobalBottomSheetModalTurbo(id);
           //       onPress?.();
           //     },
           //   });
@@ -207,8 +207,8 @@ export const SearchedAddressItemInSheetModal = ({
                   {inWhiteList && (
                     <RcIconLockCC
                       style={styles.lockIcon}
-                      color={colors2024['green-default']}
-                      surroundColor={colors2024['neutral-bg-1']}
+                      color={colorsTurbo['green-default']}
+                      surroundColor={colorsTurbo['neutral-bg-1']}
                       width={22}
                       height={22}
                     />
@@ -269,35 +269,35 @@ export const SearchedAddressItemInSheetModal = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   root: {
     borderRadius: SELECT_ACCOUNT_ADDRESS_ITEM_RADIUS,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    // backgroundColor: colors2024['neutral-bg-1'],
+    // backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   rootPressing: {
-    // borderColor: colors2024['brand-light-2'],
+    // borderColor: colorsTurbo['brand-light-2'],
   },
   shadowView: {
     borderRadius: SELECT_ACCOUNT_ADDRESS_ITEM_RADIUS,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   card: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderWidth: 0,
-    // borderColor: colors2024['neutral-line'],
+    // borderColor: colorsTurbo['neutral-line'],
     borderRadius: SELECT_ACCOUNT_ADDRESS_ITEM_RADIUS,
     borderCurve: 'continuous',
     flex: 1,
     flexGrow: 1,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     padding: 16,
     paddingRight: 24,
     height: SIZES.itemH,
@@ -333,18 +333,18 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   hideBalanceNameText: {
     maxWidth: '100%',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemBalanceText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemName: {
@@ -361,18 +361,18 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
   },
   hideBalanceAddress: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   cardPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   walletIcon: {
     borderRadius: 12,
@@ -384,7 +384,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    color: colors2024['neutral-InvertHighlight'],
-    backgroundColor: colors2024['brand-default'],
+    color: colorsTurbo['neutral-InvertHighlight'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
 }));

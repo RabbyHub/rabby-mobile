@@ -11,9 +11,9 @@ import {
   perpsStore,
 } from '@/hooks/perps/usePerpsStore';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useIsFocused, useRoute } from '@react-navigation/native';
 import { sortBy } from 'lodash';
 import React, {
@@ -76,7 +76,9 @@ export const PerpsMarketDetailScreen = () => {
   );
   const { t } = useTranslation();
 
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   const focused = useIsFocused();
   const [accountDialog, setAccountDialog] = useState<
     'select' | 'agentLimit' | null
@@ -122,14 +124,18 @@ export const PerpsMarketDetailScreen = () => {
     handleEnableUnifiedAccount,
   } = usePerpsState({
     onAgentLimit: () => {
-      if (navigation.isFocused()) setAccountDialog('agentLimit');
+      if (navigation.isFocused()) {
+        setAccountDialog('agentLimit');
+      }
     },
   });
   // The picker can dismiss while unlock or login is still in progress.
   // Keep ownership on this screen so reopening cannot start another login.
   const accountLogin = useRef<ReturnType<typeof login> | null>(null);
   const openAccounts = useCallback(() => {
-    if (!accountLogin.current) setAccountDialog('select');
+    if (!accountLogin.current) {
+      setAccountDialog('select');
+    }
   }, []);
   const selectAccount = useCallback(
     (account: Account) => {
@@ -146,7 +152,9 @@ export const PerpsMarketDetailScreen = () => {
   );
 
   useEffect(() => {
-    if (!focused) setAccountDialog(null);
+    if (!focused) {
+      setAccountDialog(null);
+    }
   }, [focused]);
 
   const currentAssetCtx = perpsStore(s => s.marketDataMap[coin]);
@@ -427,19 +435,21 @@ export const PerpsMarketDetailScreen = () => {
       priceNodeRef.current = node;
       const measureId = ++priceMeasureId.current;
       const container = chartContainerRef.current;
-      if (container)
+      if (container) {
         node.measureLayout(
           container,
           (_x, y, _width, height) => {
             if (
               measureId !== priceMeasureId.current ||
               node !== priceNodeRef.current
-            )
+            ) {
               return;
+            }
             headerPresentation.layout(chartContainerY.current + y + height);
           },
           () => {},
         );
+      }
     },
     [headerPresentation],
   );
@@ -503,7 +513,9 @@ export const PerpsMarketDetailScreen = () => {
             style={styles.header}
             onLayout={event => {
               chartContainerY.current = event.nativeEvent.layout.y;
-              if (priceNodeRef.current) onPriceLayout(priceNodeRef.current);
+              if (priceNodeRef.current) {
+                onPriceLayout(priceNodeRef.current);
+              }
             }}>
             <PerpsChart
               onPriceLayout={onPriceLayout}
@@ -816,8 +828,8 @@ export const PerpsMarketDetailScreen = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => {
-  const { colors2024, isLight, safeAreaInsets } = ctx;
+const getStyles = createGetStylesTurbo(ctx => {
+  const { colorsTurbo, isLight, safeAreaInsets } = ctx;
   return {
     container: {
       flex: 1,
@@ -838,8 +850,8 @@ const getStyles = createGetStyles2024(ctx => {
     },
     chart: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       height: 322,
       borderRadius: 20,
       borderCurve: 'continuous',

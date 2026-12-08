@@ -1,7 +1,7 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text, TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import React from 'react';
 import { View } from 'react-native';
@@ -59,7 +59,7 @@ export const PerpsProOpenOrderEditInput: React.FC<{
     unit,
     value,
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const normalizePriceValue = React.useCallback(
       (nextValue: string) =>
         sanitizePerpsProPriceEditingInput(nextValue, priceSzDecimals ?? 0),
@@ -113,9 +113,9 @@ export const PerpsProOpenOrderEditInput: React.FC<{
 
 PerpsProOpenOrderEditInput.displayName = 'PerpsProOpenOrderEditInput';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   field: {
-    backgroundColor: resolvePerpsProDialogFieldBackground(colors2024, isLight),
+    backgroundColor: resolvePerpsProDialogFieldBackground(colorsTurbo, isLight),
     borderRadius: PERPS_PRO_DIALOG_FIELD_RADIUS,
     borderCurve: 'continuous',
     height: PERPS_PRO_DIALOG_FIELD.height,
@@ -125,7 +125,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   disabled: { alignItems: 'center' },
   label: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     lineHeight: 12,
@@ -140,7 +140,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   input: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -152,12 +152,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   inputWithUnit: { paddingRight: 72 },
   unit: {
-    ...getPerpsProDialogFieldUnitStyle(colors2024),
+    ...getPerpsProDialogFieldUnitStyle(colorsTurbo),
     position: 'absolute',
     right: 12,
   },
   disabledText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',

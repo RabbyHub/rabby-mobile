@@ -18,8 +18,8 @@ import {
   NextSearchBar,
   NextSearchBarMethods,
 } from '@/components2024/SearchBar';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import RcIconFavorite from '@/assets2024/icons/home/favorite.svg';
 import {
   getPerpsProTabIndicatorStyle,
@@ -35,7 +35,7 @@ import { PerpsSearchFilteredList } from './PerpsSearchFilteredList';
 const { gap: TAB_GAP, height: TAB_BAR_HEIGHT } = PERPS_MARKET_TAB_LAYOUT;
 
 const FavoriteTabIcon: React.FC = () => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const focused = useFocusedTab();
   const isActive = focused === 'favorite';
   return (
@@ -43,7 +43,7 @@ const FavoriteTabIcon: React.FC = () => {
       width={18}
       height={18}
       color={
-        isActive ? colors2024['orange-default'] : colors2024['neutral-info']
+        isActive ? colorsTurbo['orange-default'] : colorsTurbo['neutral-info']
       }
     />
   );
@@ -59,7 +59,7 @@ export const PerpsSearchPanel: React.FC<{
   onSelect: (coin: string) => void;
   style?: StyleProp<ViewStyle>;
 }> = ({ autoFocus, initialTab, leading, onSelect, style }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const inputRef = useRef<NextSearchBarMethods | null>(null);
 
@@ -193,8 +193,8 @@ export const PerpsSearchPanel: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
-  const bgColor = colors2024['neutral-bg-1'];
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
+  const bgColor = colorsTurbo['neutral-bg-1'];
   return {
     header: {
       paddingHorizontal: 20,
@@ -214,7 +214,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       elevation: 0,
       borderBottomWidth: 1,
       backgroundColor: bgColor,
-      borderBottomColor: colors2024['neutral-bg-5'],
+      borderBottomColor: colorsTurbo['neutral-bg-5'],
     },
     tabBar: {
       height: TAB_BAR_HEIGHT,

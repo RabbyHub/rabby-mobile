@@ -1,14 +1,14 @@
 import { NameAndAddress } from '@/components/NameAndAddress';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { getTokenSymbol } from '@/utils/token';
 import { TxDisplayItem } from '@rabby-wallet/rabby-api/dist/types';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { TxAvatar } from './TxAvatar';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 type TxInterAddressExplainProps = RNViewProps & {
@@ -28,7 +28,7 @@ export const TxInterAddressExplain = ({
   const isApprove = data.cate_id === 'approve';
   const project = data.project_id ? projectDict[data.project_id] : null;
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const projectNameNode = (
     <>
@@ -103,7 +103,7 @@ export const TxInterAddressExplain = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     gap: 8,
@@ -116,7 +116,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   actionTitle: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     fontWeight: '700',
     lineHeight: 22,
@@ -129,14 +129,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   projectNameText: {
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
   },
   approveProjectText: {
     position: 'relative',
     top: -2,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     fontWeight: '700',

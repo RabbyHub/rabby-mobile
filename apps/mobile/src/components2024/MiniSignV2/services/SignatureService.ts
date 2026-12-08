@@ -96,7 +96,9 @@ export const signatureService = {
       account: config.account,
       onSigningTxCreated,
       onSendedTx: ({ hash, idx }) => {
-        if (!onProgress) return;
+        if (!onProgress) {
+          return;
+        }
         const txsCalc = currentCtx.txsCalc.map((item, index) =>
           index === idx ? { ...item, hash } : item,
         );

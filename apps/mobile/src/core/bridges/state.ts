@@ -72,9 +72,13 @@ export function shouldAllowApprovePopupByOrigin(
   },
   options?: { allowSecondaryDomainMatch?: boolean },
 ) {
-  if (fromDappOrigin === INTERNAL_REQUEST_ORIGIN) return true;
+  if (fromDappOrigin === INTERNAL_REQUEST_ORIGIN) {
+    return true;
+  }
 
-  if (!currentActiveOrigin || !fromDappOrigin) return false;
+  if (!currentActiveOrigin || !fromDappOrigin) {
+    return false;
+  }
 
   const { allowSecondaryDomainMatch = false } = options || {};
 
@@ -82,7 +86,9 @@ export function shouldAllowApprovePopupByOrigin(
     const currentInfo = urlUtils.canoicalizeDappUrl(currentActiveOrigin);
     const targetInfo = urlUtils.canoicalizeDappUrl(fromDappOrigin);
 
-    if (currentInfo.httpOrigin === targetInfo.httpOrigin) return true;
+    if (currentInfo.httpOrigin === targetInfo.httpOrigin) {
+      return true;
+    }
 
     if (
       allowSecondaryDomainMatch &&

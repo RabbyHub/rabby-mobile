@@ -12,15 +12,15 @@ import { useTranslation } from 'react-i18next';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MemeEmptyState } from '../components/MemeEmptyState';
 import { tokenKey } from '../engine/keys';
 import type { PaymentAsset } from '../engine/types';
@@ -83,7 +83,7 @@ export const PaymentTokenSelectSheet = ({
   logoByKey: ReadonlyMap<string, string>;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { safeOffBottom } = useSafeSizes();
   const modalRef = useRef<AppBottomSheetModal>(null);
   const bottomOffset = getBottomButtonBottomOffset(safeOffBottom);
@@ -159,7 +159,7 @@ export const PaymentTokenSelectSheet = ({
       onDismiss={onClose}
       {...makeBottomSheetProps({
         linearGradientType: isLight ? 'bg0' : 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       style={SHEET_STYLE}>
       <View style={styles.content}>
@@ -187,7 +187,7 @@ export const PaymentTokenSelectSheet = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   content: {
     flex: 1,
   },
@@ -199,7 +199,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     lineHeight: TITLE_HEIGHT,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   list: {
     height: LIST_HEIGHT,

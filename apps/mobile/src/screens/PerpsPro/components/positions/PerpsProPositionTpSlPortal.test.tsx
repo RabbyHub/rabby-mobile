@@ -80,22 +80,22 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
-      styles: getStyle({ colors2024, safeAreaInsets: { bottom: 0 } }),
+      colorsTurbo,
+      styles: getStyle({ colorsTurbo, safeAreaInsets: { bottom: 0 } }),
     };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('react-i18next', () => ({

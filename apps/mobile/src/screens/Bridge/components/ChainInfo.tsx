@@ -2,29 +2,29 @@ import type { StyleProp, TextStyle } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
 import type { CHAINS_ENUM } from '@/constant/chains';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { SelectSortedChainProps } from '@/components2024/SelectChainWithSummary';
 import { useFindChain } from '@/hooks/useFindChain';
 import React from 'react';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import type { MODAL_ID } from '@/components2024/GlobalBottomSheetModal/types';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import type { MODAL_ID } from '@/components/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import ArrowRightSVG from '@/assets2024/icons/common/arrow-right-cc.svg';
 import { useTranslation } from 'react-i18next';
 import type { Account } from '@/core/startupServices/preference';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       // borderRadius: 30,
       // paddingHorizontal: 22,
       // paddingVertical: 16,
-      // backgroundColor: colors2024['neutral-bg-2'],
+      // backgroundColor: colorsTurbo['neutral-bg-2'],
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -34,7 +34,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       alignItems: 'center',
     },
     chainName: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '700',
@@ -81,7 +81,7 @@ export function ChainInfo({
     account: Account;
   }
 >) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const chainItem = useFindChain({
     enum: chainEnum,
   });
@@ -91,12 +91,12 @@ export function ChainInfo({
 
   const removeChainModal = React.useCallback(() => {
     if (modalRef.current) {
-      removeGlobalBottomSheetModal2024(modalRef.current);
+      removeGlobalBottomSheetModalTurbo(modalRef.current);
     }
   }, []);
 
   const createChainModal = React.useCallback(() => {
-    modalRef.current = createGlobalBottomSheetModal2024({
+    modalRef.current = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       value: chainEnum,
       onClose: removeChainModal,
@@ -162,7 +162,7 @@ export function ChainInfo({
               width={16}
               height={16}
               style={styles.icon}
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
             />
           )}
         </View>

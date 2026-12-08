@@ -5,7 +5,7 @@ import type { FlatListProps, ListRenderItemInfo } from 'react-native';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import type { ITokenItem } from '@/store/tokens';
 import { ASSETS_ITEM_HEIGHT_NEW, RootNames } from '@/constant/layout';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 import { navigateDeprecated } from '@/utils/navigation';
 import TokenGroupDetailSheet from './TokenGroupDetailSheet';
 
@@ -44,13 +44,13 @@ jest.mock('@gorhom/bottom-sheet', () => ({
 jest.mock('@/hooks/theme', () => {
   const colors = new Proxy({}, { get: () => '#123456' });
   return {
-    useTheme2024: ({ getStyle }: any) => ({
-      styles: getStyle({ colors2024: colors, isLight: false }),
+    useThemeTurbo: ({ getStyle }: any) => ({
+      styles: getStyle({ colorsTurbo: colors, isLight: false }),
     }),
   };
 });
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('./hooks/share', () => ({
   useFindAccountByAddress: () => mockFindAccount,

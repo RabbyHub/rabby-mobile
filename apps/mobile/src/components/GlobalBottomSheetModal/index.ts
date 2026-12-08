@@ -1,6 +1,7 @@
+import type { MODAL_ID } from './types';
 import { EVENT_NAMES } from './types';
 import { globalSheetModalEvents } from './event';
-import { apisAppWin } from '@/core/serviceApi/appWin';
+import { apisAppWinTurbo } from '@/core/serviceApi/appWin';
 import { bindKeyringEventAfterRegistration } from '@/core/serviceApi/keyring';
 import { uiRefreshTimeout } from '@/core/apis/autoLock';
 
@@ -14,36 +15,31 @@ class IdSet<T = any> extends Set<T> {
     return super.delete(id);
   }
 }
-const allIds = new IdSet<string>();
-globalSheetModalEvents.on(EVENT_NAMES.CREATE, id => {
+const allIds = new IdSet<MODAL_ID>();
+globalSheetModalEvents.on(EVENT_NAMES.CREATE, (id: MODAL_ID) => {
   allIds.add(id);
 });
-globalSheetModalEvents.on(EVENT_NAMES.REMOVE, (id, params) => {
-  if (!params?.waitForDismiss) {
-    allIds.delete(id);
-  }
-});
-globalSheetModalEvents.on(EVENT_NAMES.CLOSED, id => {
-  if (allIds.has(id)) {
-    allIds.delete(id);
-  }
+globalSheetModalEvents.on(EVENT_NAMES.REMOVE, (id: MODAL_ID) => {
+  allIds.delete(id);
 });
 bindKeyringEventAfterRegistration('lock', () => {
   allIds.forEach(id => {
-    apisAppWin.removeGlobalBottomSheetModal(id, { waitMaxtime: 0 });
+    apisAppWinTurbo.removeGlobalBottomSheetModalTurbo(id, { waitMaxtime: 0 });
   });
 });
 
-export const createGlobalBottomSheetModal =
-  apisAppWin.createGlobalBottomSheetModal;
-export const removeGlobalBottomSheetModal =
-  apisAppWin.removeGlobalBottomSheetModal;
-export const globalBottomSheetModalAddListener =
-  apisAppWin.globalBottomSheetModalAddListener;
-export const presentGlobalBottomSheetModal =
-  apisAppWin.presentGlobalBottomSheetModal;
+export const createGlobalBottomSheetModalTurbo =
+  apisAppWinTurbo.createGlobalBottomSheetModalTurbo;
+export const removeGlobalBottomSheetModalTurbo =
+  apisAppWinTurbo.removeGlobalBottomSheetModalTurbo;
+export const globalBottomSheetModalAddListenerTurbo =
+  apisAppWinTurbo.globalBottomSheetModalAddListenerTurbo;
+export const presentGlobalBottomSheetModalTurbo =
+  apisAppWinTurbo.presentGlobalBottomSheetModalTurbo;
+export const removeAllGlobalBottomSheetModalsTurbo =
+  apisAppWinTurbo.removeAllGlobalBottomSheetModalsTurbo;
 
-export const snapToIndexGlobalBottomSheetModal = (
+export const snapToIndexGlobalBottomSheetModalTurbo = (
   key: string,
   index: number,
 ) => {

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   KeyringAccountWithAlias,
   useBackupReminder,
@@ -11,14 +11,14 @@ import {
   AddressItem as InnerAddressItem,
   WalletPin,
 } from '@/components2024/AddressItem/AddressItem';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { ArrowCircleCC } from '@/assets2024/icons/address';
 import { Text } from '@/components/Typography';
 import { useTranslation } from 'react-i18next';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -29,8 +29,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexGrow: 1,
     height: 78,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     padding: 16,
     overflow: 'hidden',
     paddingRight: 24,
@@ -62,7 +62,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   itemNameTextHasPinned: {
     paddingRight: 52,
@@ -87,10 +87,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexShrink: 0,
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   newMarkText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontStyle: 'normal',
@@ -103,10 +103,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexShrink: 0,
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
   },
   backupBadgeText: {
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 11,
     fontStyle: 'normal',
@@ -121,7 +121,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   itemBalanceText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   percent: {
@@ -144,10 +144,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexShrink: 0,
   },
   cardPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   arrowPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   walletIcon: {
     borderRadius: 12,
@@ -179,7 +179,7 @@ export const AddressItemInner2024 = ({
   showMarkIfNewlyAdded = false,
   isShowBackupBadge = false,
 }: AddressItemProps) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const { pinAddresses } = usePinAddresses({
@@ -196,11 +196,11 @@ export const AddressItemInner2024 = ({
   );
   const isZeroPercentChange = changePercent === '0%';
   const arrowColor = isPressing
-    ? colors2024['brand-default']
-    : colors2024['neutral-body'];
+    ? colorsTurbo['brand-default']
+    : colorsTurbo['neutral-body'];
   const arrowBackgroundColor = isPressing
-    ? colors2024['brand-light-1']
-    : colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1'];
+    ? colorsTurbo['brand-light-1']
+    : colorsTurbo[isLight ? 'neutral-bg-2' : 'neutral-bg-1'];
 
   const { isNewlyAdded } = useIsNewlyAddedAccount(account);
 
@@ -275,9 +275,9 @@ export const AddressItemInner2024 = ({
                       {
                         color: !isZeroPercentChange
                           ? isLoss
-                            ? colors2024['red-default']
-                            : colors2024['green-default']
-                          : colors2024['neutral-secondary'],
+                            ? colorsTurbo['red-default']
+                            : colorsTurbo['green-default']
+                          : colorsTurbo['neutral-secondary'],
                       },
                     ]}>{`${
                     isZeroPercentChange ? '' : isLoss ? '-' : '+'

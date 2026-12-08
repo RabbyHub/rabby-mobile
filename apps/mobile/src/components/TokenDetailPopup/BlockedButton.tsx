@@ -3,8 +3,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AppSwitch } from '../customized/Switch';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 export interface Props {
@@ -19,7 +19,7 @@ export const BlockedButton: React.FC<Props> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
   return (
     <View
       style={[
@@ -53,7 +53,7 @@ export const BlockedButton: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {
       width: '100%',

@@ -42,7 +42,7 @@ jest.mock('@gorhom/bottom-sheet', () => ({
 jest.mock('@/components/customized/BottomSheet', () => ({
   AppBottomSheetModal: ({ children }: React.PropsWithChildren) => children,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock(
@@ -68,12 +68,12 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
   perpsStore: () => null,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         safeAreaInsets: { bottom: 0 },
         isLight: true,
       }),
@@ -81,7 +81,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (factory: unknown) => factory,
+  createGetStylesTurbo: (factory: unknown) => factory,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key.split('.').pop() }),

@@ -9,14 +9,15 @@ const mockNavigation = { isFocused: () => mockFocused };
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => mockNavigation,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: (params: any) => {
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: (params: any) => {
     mockModal = params;
     return `chain-${++mockSequence}`;
   },
-  removeGlobalBottomSheetModal2024: (...args: unknown[]) => mockRemove(...args),
+  removeGlobalBottomSheetModalTurbo: (...args: unknown[]) =>
+    mockRemove(...args),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/types', () => ({
   MODAL_NAMES: { SELECT_CHAIN_WITH_SUMMARY: 'chain' },
 }));
 jest.mock('@/assets2024/icons/common/arrow-right-cc.svg', () => () => null);
@@ -25,12 +26,12 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('@/hooks/useFindChain', () => ({
   useFindChain: () => ({ name: 'Ethereum' }),
 }));
-jest.mock('@/utils/styles', () => ({ createGetStyles2024: () => () => ({}) }));
+jest.mock('@/utils/styles', () => ({ createGetStylesTurbo: () => () => ({}) }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -82,12 +83,21 @@ it.each(['close', 'backdrop', 'blur', 'unmount', 'replace'])(
   'ignores an obsolete selection after %s',
   reason => {
     const { onChange, modal, unmount } = setup();
-    if (reason !== 'close' && reason !== 'backdrop')
+    if (reason !== 'close' && reason !== 'backdrop') {
       act(() => modal.onChange('ARBITRUM'));
-    if (reason === 'close') act(() => modal.onClose());
-    if (reason === 'blur') mockFocused = false;
-    if (reason === 'unmount') unmount();
-    if (reason === 'replace') fireEvent.press(screen.getByText('Ethereum'));
+    }
+    if (reason === 'close') {
+      act(() => modal.onClose());
+    }
+    if (reason === 'blur') {
+      mockFocused = false;
+    }
+    if (reason === 'unmount') {
+      unmount();
+    }
+    if (reason === 'replace') {
+      fireEvent.press(screen.getByText('Ethereum'));
+    }
     act(() => modal.bottomSheetModalProps.onDismiss?.());
     expect(onChange).not.toHaveBeenCalled();
   },

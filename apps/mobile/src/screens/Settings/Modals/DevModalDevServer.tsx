@@ -19,8 +19,8 @@ import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { IS_IOS } from '@/core/native/utils';
 import { FormInput } from '@/components/Form/Input';
 import {
@@ -75,7 +75,7 @@ const VISIBLE_SCENE_CONFIGS = ENABLE_REACTOTRON
   : SCENE_CONFIGS.filter(config => config.key !== DevServerScene.REACTOTRON);
 
 export function DevModalDevServer() {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { devServerSettings, setDevServerHost } = useDevServerSettings();
   const {
     devServerSettingsModalVisible: visible,
@@ -169,13 +169,13 @@ export function DevModalDevServer() {
                     value={unifiedEditEnabled}
                     onValueChange={setUnifiedEditEnabled}
                     trackColor={{
-                      false: colors2024['neutral-line'],
-                      true: colors2024['brand-default'],
+                      false: colorsTurbo['neutral-line'],
+                      true: colorsTurbo['brand-default'],
                     }}
                     thumbColor={
                       IS_IOS
-                        ? colors2024['neutral-bg-1']
-                        : colors2024['neutral-bg-1']
+                        ? colorsTurbo['neutral-bg-1']
+                        : colorsTurbo['neutral-bg-1']
                     }
                   />
                 </View>
@@ -184,7 +184,7 @@ export function DevModalDevServer() {
                     containerStyle={styles.textInputContainer}
                     inputProps={{
                       style: styles.textInput,
-                      placeholderTextColor: colors2024['neutral-foot'],
+                      placeholderTextColor: colorsTurbo['neutral-foot'],
                       placeholder: 'e.g. 192.168.0.1',
                       value: unifiedHost,
                       onChangeText: handleUnifiedHostChange,
@@ -206,7 +206,7 @@ export function DevModalDevServer() {
                         clearable={!unifiedEditEnabled}
                         inputProps={{
                           style: styles.textInput,
-                          placeholderTextColor: colors2024['neutral-foot'],
+                          placeholderTextColor: colorsTurbo['neutral-foot'],
                           placeholder,
                           value: hosts[key],
                           onChangeText: (value: string) =>
@@ -235,7 +235,7 @@ export function DevModalDevServer() {
 const MODAL_H_PADDING = 20;
 const MODAL_INNER_H_PADDING = 20;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   modalComp: {},
   modalMask: {
     position: 'relative',
@@ -250,7 +250,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     maxHeight: getDimensionsSnapshot('window').height * 0.8,
     paddingTop: 21,
     paddingBottom: 13,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
     position: 'relative',
@@ -268,7 +268,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingBottom: 0,
   },
   body: {
@@ -281,7 +281,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: '100%',
   },
   unifiedBlock: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 12,
     borderRadius: 12,
     borderCurve: 'continuous',
@@ -294,7 +294,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   divider: {
     height: 1,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     marginVertical: 8,
   },
   fieldTitle: {
@@ -302,7 +302,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingBottom: 0,
     marginBottom: 4,
   },
@@ -322,16 +322,16 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     marginLeft: 8,
   },
   textInput: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '400',
     fontSize: 16,
     textAlign: undefined,
     lineHeight: undefined,
-    backgroundColor: colors2024['neutral-bg-gray'],
+    backgroundColor: colorsTurbo['neutral-bg-gray'],
   },
   extra: {
     display: 'flex',
@@ -345,7 +345,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 
   footer: {

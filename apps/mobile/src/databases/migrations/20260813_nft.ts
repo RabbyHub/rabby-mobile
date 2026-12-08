@@ -6,7 +6,7 @@ const legacyNftTable = `${APP_DB_PREFIX}${ORM_TABLE_NAMES.cache_nftitem_legacy}`
 
 async function tableExists(queryRunner: QueryRunner, tableName: string) {
   const rows: unknown[] = await queryRunner.query(
-    `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`,
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
     [tableName],
   );
   return rows.length > 0;

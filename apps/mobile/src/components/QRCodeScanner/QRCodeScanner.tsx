@@ -1,4 +1,4 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Image,
@@ -20,7 +20,7 @@ import {
 } from 'react-native-vision-camera';
 import { Text } from '../Text';
 import { useAppState } from '@react-native-community/hooks';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import ScanLineImage from '@/assets2024/images/scan.png';
 import Animated, {
   interpolate,
@@ -41,7 +41,7 @@ interface CameraViewProps {
   active?: boolean;
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       borderWidth: 1,
@@ -76,7 +76,7 @@ export const CameraView = ({
   showScanLine,
   active = true,
 }: CameraViewProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const [initialized, setInitialized] = useState(false);
   const cameraRef = React.useRef(null);
   const styles = React.useMemo(() => getStyles(colors), [colors]);
@@ -189,7 +189,7 @@ export const QRCodeScanner = ({
 }: QRCodeScannerProps) => {
   const { hasPermission, requestPermission } = useCameraPermission();
   const appState = useAppState();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   React.useEffect(() => {
     if (!hasPermission && appState === 'active') {

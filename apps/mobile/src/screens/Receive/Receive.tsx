@@ -1,12 +1,12 @@
 import { FooterButtonScreenContainer } from '@/components2024/ScreenContainer/FooterButtonScreenContainer';
 import { toast } from '@/components2024/Toast';
 import type { Chain, CHAINS_ENUM } from '@/constant/chains';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChainByID } from '@/utils/chain';
 import { navigationRef } from '@/utils/navigation';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { ReceiveAddressCard } from '@/components2024/ReceiveAddressCard';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ellipsisAddress } from '@/utils/address';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -59,7 +59,7 @@ export function ReceiveHeaderTitle({
   showName: boolean;
   onToggleShowName: () => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.headerTitle}>
@@ -88,13 +88,13 @@ export function ReceiveHeaderTitle({
           <RcIconEyeCC
             width={16}
             height={16}
-            color={colors2024['neutral-title-1']}
+            color={colorsTurbo['neutral-title-1']}
           />
         ) : (
           <RcIconEyeCloseCC
             width={16}
             height={16}
-            color={colors2024['neutral-title-1']}
+            color={colorsTurbo['neutral-title-1']}
           />
         )}
       </CustomTouchableOpacity>
@@ -105,7 +105,7 @@ export function ReceiveHeaderTitle({
 function ReceiveScreen(): JSX.Element {
   const [selectedChain, setSelectedChain] = useState<CHAINS_ENUM | null>(null);
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const regressionScenario = useRegressionScenario<'Receive'>();
 
   const route =
@@ -260,7 +260,7 @@ function ReceiveScreen(): JSX.Element {
       footerBottomOffset={48}
       buttonProps={{
         title: t('page.receive.copyAddress'),
-        icon: <RcIconMCopy color={colors2024['neutral-InvertHighlight']} />,
+        icon: <RcIconMCopy color={colorsTurbo['neutral-InvertHighlight']} />,
         onPress: handleCopy,
         disabled: isShowWatchModeModal,
       }}>
@@ -336,7 +336,7 @@ function ReceiveScreen(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   // Resolved per style build so a fold/rotation is picked up; a module-level
   // constant would freeze the value from the first import.
   return {
@@ -349,7 +349,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       // (see headerTitle) so they can follow the foldable posture.
     },
     screen: {
-      backgroundColor: colors2024['neutral-bg-0'],
+      backgroundColor: colorsTurbo['neutral-bg-0'],
     },
     container: {
       flex: 1,
@@ -401,10 +401,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     modalContent: {
       borderRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       boxShadow: '0 20 20 0 rgba(45, 48, 51, 0.16)',
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       marginHorizontal: 20,
       paddingHorizontal: 20,
       paddingVertical: 30,
@@ -419,7 +419,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
       textAlign: 'center',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     accountBox: {
       flexDirection: 'row',
@@ -430,7 +430,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
     titleText: {
       flexShrink: 1,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 18,
       lineHeight: 22,

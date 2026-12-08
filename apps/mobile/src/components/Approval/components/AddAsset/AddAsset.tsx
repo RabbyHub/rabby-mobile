@@ -7,10 +7,10 @@ import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
 import { NotFoundHolder } from '@/components/EmptyHolder/NotFound';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { Tip } from '@/components/Tip';
 import { HistoryItem } from '@/components/TokenDetailPopup/HistoryItem';
 import { SkeletonHistoryListOfTokenDetail } from '@/components/TokenDetailPopup/Skeleton';
@@ -24,12 +24,12 @@ import { dappServiceApi } from '@/core/serviceApi/dapp';
 import { getCustomizedToken } from '@/core/serviceApi/preference';
 import type { CustomTestnetToken } from '@/core/services/customTestnetService';
 import type { Account, Token } from '@/core/startupServices/preference';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
 import { ellipsisAddress } from '@/utils/address';
 import { findChain } from '@/utils/chain';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { getTokenSymbol } from '@/utils/token';
 import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
@@ -89,7 +89,7 @@ export const AddAsset = ({
   // const wallet = useWallet();
   const [, resolveApproval, rejectApproval] = useApproval();
   const { t } = useTranslation();
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
   const [tokens, setTokens] = useState<TokenItem[]>([]);
   const [token, setToken] = useState<TokenItem | null>(null);
   const [chainSelectorVisible, setChainSelectorVisible] = useState(false);
@@ -174,14 +174,14 @@ export const AddAsset = ({
 
   const hasSelectedChain = useRef(false);
   const activeSelectChainPopup = useMemoizedFn(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       supportChains: supportChains,
       hideTestnetTab: true,
       onChange: (v: CHAINS_ENUM) => {
         hasSelectedChain.current = true;
         handleChainChanged?.(v);
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
       account,
 
@@ -570,7 +570,7 @@ export const AddAsset = ({
   );
 };
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {
       height: '100%',

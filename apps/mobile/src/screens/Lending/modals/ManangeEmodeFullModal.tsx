@@ -8,12 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { apiProvider } from '@/core/apis';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { toast } from '@/components2024/Toast';
 import { Button } from '@/components2024/Button';
 import { useMiniSigner } from '@/hooks/useSigner';
 import AutoLockView from '@/components/AutoLockView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { DirectSignBtn } from '@/components2024/DirectSignBtn';
@@ -62,7 +62,7 @@ const BOTTOM_SIZE = {
 };
 
 const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const bottomButtonAreaHeight =
@@ -486,7 +486,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
                 <RcIconWarningCircleCC
                   width={15}
                   height={15}
-                  color={colors2024['red-default']}
+                  color={colorsTurbo['red-default']}
                 />
                 <Text style={styles.warningText}>{desc}</Text>
               </View>
@@ -525,7 +525,7 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
               onFinished={() => handlePressManageEMode()}
               disabled={disableDirectSignBtn}
               type="aave"
-              iconColor={colors2024['neutral-contrast']}
+              iconColor={colorsTurbo['neutral-contrast']}
               height={BOTTOM_BUTTON_SINGLE_HEIGHT}
               syncUnlockTime
               account={currentAccount}
@@ -557,12 +557,12 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
 
 export default ManageEmodeFullModal;
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     paddingBottom: 0,
     height: '100%',
     position: 'relative',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   scrollableBlock: {
     flex: 1,
@@ -573,7 +573,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingBottom: 300,
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
@@ -583,7 +583,7 @@ const getStyles = createGetStyles2024(ctx => ({
   description: {
     fontSize: 16,
     lineHeight: 24,
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     marginTop: 8,
     textAlign: 'center',
@@ -605,7 +605,7 @@ const getStyles = createGetStyles2024(ctx => ({
     display: 'flex',
     flexDirection: 'column',
     gap: 12,
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   directSignBtn: {
     width: '100%',
@@ -626,12 +626,12 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
   },
   warningContainer: {
     flexDirection: 'row',
     gap: 8,
-    backgroundColor: ctx.colors2024['red-light-1'],
+    backgroundColor: ctx.colorsTurbo['red-light-1'],
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -642,7 +642,7 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 18,
     fontWeight: '500',
     flex: 1,
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

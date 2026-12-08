@@ -14,7 +14,9 @@ class SignatureManagerRegistry {
    * notification is batched via microtask to avoid "setState during render".
    */
   add(instance: SignatureManager): void {
-    if (this.instances.has(instance.instanceId)) return;
+    if (this.instances.has(instance.instanceId)) {
+      return;
+    }
     this.instances.set(instance.instanceId, instance);
     this.updateSnapshot();
     this.scheduleEmit();
@@ -23,7 +25,9 @@ class SignatureManagerRegistry {
   private emitScheduled = false;
 
   private scheduleEmit() {
-    if (this.emitScheduled) return;
+    if (this.emitScheduled) {
+      return;
+    }
     this.emitScheduled = true;
     Promise.resolve().then(() => {
       this.emitScheduled = false;
@@ -33,7 +37,9 @@ class SignatureManagerRegistry {
 
   destroy(instanceId: string): void {
     const instance = this.instances.get(instanceId);
-    if (!instance) return;
+    if (!instance) {
+      return;
+    }
     instance.reset();
     this.instances.delete(instanceId);
     this.updateSnapshot();

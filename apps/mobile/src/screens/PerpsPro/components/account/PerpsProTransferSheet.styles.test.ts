@@ -1,4 +1,4 @@
-import { ThemeColors, ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsOld, ThemeColorsTurbo } from '@/constant/theme';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { StyleSheet } from 'react-native';
@@ -7,9 +7,9 @@ import { getPerpsProTransferSheetStyles } from './PerpsProTransferSheet.styles';
 
 const getStyles = (isLight: boolean) =>
   getPerpsProTransferSheetStyles.getStyles({
-    classicalColors: isLight ? ThemeColors.light : ThemeColors.dark,
-    colors: isLight ? ThemeColors.light : ThemeColors.dark,
-    colors2024: isLight ? ThemeColors2024.light : ThemeColors2024.dark,
+    classicalColors: isLight ? ThemeColorsOld.light : ThemeColorsOld.dark,
+    colors: isLight ? ThemeColorsOld.light : ThemeColorsOld.dark,
+    colorsTurbo: isLight ? ThemeColorsTurbo.light : ThemeColorsTurbo.dark,
     isLight,
     safeAreaInsets: { bottom: 0, left: 0, right: 0, top: 0 },
   });
@@ -26,7 +26,7 @@ describe('PerpsProTransferSheet Figma styles', () => {
       paddingTop: 10,
     });
     expect(indicator).toMatchObject({
-      backgroundColor: ThemeColors2024.light['neutral-sheet-handle'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-sheet-handle'],
       borderRadius: 3,
       height: 6,
       width: 50,
@@ -41,7 +41,7 @@ describe('PerpsProTransferSheet Figma styles', () => {
     });
     // Figma 86313:146099: bg-1 sheet, bg-2 inputs, bg-5 shortcuts.
     expect(StyleSheet.flatten(styles.background)).toMatchObject({
-      backgroundColor: ThemeColors2024.light['neutral-bg-1'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-bg-1'],
     });
     expect(StyleSheet.flatten(styles.sectionLabel)).toMatchObject({
       ...RoundedFontStyles.bold,
@@ -49,23 +49,23 @@ describe('PerpsProTransferSheet Figma styles', () => {
       lineHeight: 22,
     });
     expect(StyleSheet.flatten(styles.directionCard)).toMatchObject({
-      backgroundColor: ThemeColors2024.light['neutral-bg-2'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-bg-2'],
       borderRadius: 12,
       height: 92,
     });
     expect(StyleSheet.flatten(styles.amountField)).toMatchObject({
-      backgroundColor: ThemeColors2024.light['neutral-bg-2'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-bg-2'],
       borderRadius: 16,
       height: 76,
     });
     expect(StyleSheet.flatten(styles.tokenPill)).toMatchObject({
-      backgroundColor: ThemeColors2024.light['neutral-line'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-line'],
       borderRadius: 100,
       padding: 4,
     });
     expect(StyleSheet.flatten(styles.shortcuts)).toMatchObject({ gap: 8 });
     expect(StyleSheet.flatten(styles.shortcut)).toMatchObject({
-      backgroundColor: ThemeColors2024.light['neutral-bg-5'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-bg-5'],
       borderRadius: 6,
       height: 40,
     });
@@ -97,13 +97,13 @@ describe('PerpsProTransferSheet Figma styles', () => {
     const styles = getStyles(false);
 
     expect(StyleSheet.flatten(styles.directionCard)).toMatchObject({
-      backgroundColor: ThemeColors2024.dark['neutral-bg-3'],
+      backgroundColor: ThemeColorsTurbo.dark['neutral-bg-3'],
     });
     expect(StyleSheet.flatten(styles.amountField)).toMatchObject({
-      backgroundColor: ThemeColors2024.dark['neutral-bg-3'],
+      backgroundColor: ThemeColorsTurbo.dark['neutral-bg-3'],
     });
     expect(StyleSheet.flatten(styles.shortcut)).toMatchObject({
-      backgroundColor: ThemeColors2024.dark['neutral-bg-5'],
+      backgroundColor: ThemeColorsTurbo.dark['neutral-bg-5'],
     });
     for (const card of [
       styles.directionCard,
@@ -115,10 +115,10 @@ describe('PerpsProTransferSheet Figma styles', () => {
       );
     }
     expect(StyleSheet.flatten(styles.tokenPill).backgroundColor).toBe(
-      ThemeColors2024.dark['neutral-line'],
+      ThemeColorsTurbo.dark['neutral-line'],
     );
     expect(StyleSheet.flatten(styles.handleIndicator)).toMatchObject({
-      backgroundColor: ThemeColors2024.dark['neutral-sheet-handle'],
+      backgroundColor: ThemeColorsTurbo.dark['neutral-sheet-handle'],
     });
   });
 });

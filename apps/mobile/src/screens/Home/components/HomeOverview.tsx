@@ -1,9 +1,9 @@
 import RcIconDoubleArrowCC from '@/assets2024/icons/common/double-arrow-cc.svg';
 
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { fetchTop5TokensForAllAccountsOnce } from '@/components/AccountSwitcher/hooks';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef } from 'react';
 import type { ScrollView, ViewProps } from 'react-native';
@@ -1139,14 +1139,14 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
   };
 };
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   main: {
     height: '100%',
     overflow: 'hidden',
 
     // flex: 1,
     // ...makeDevOnlyStyle({
-    //   backgroundColor: colors2024['red-light-2'],
+    //   backgroundColor: colorsTurbo['red-light-2'],
     // }),
   },
   scroll: {
@@ -1187,7 +1187,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
       : 0,
     // ...makeDebugBorder('orange'),
     // ...makeDevOnlyStyle({
-    //   backgroundColor: colors2024['orange-light-2'],
+    //   backgroundColor: colorsTurbo['orange-light-2'],
     // }),
   },
   featureArea: {
@@ -1244,7 +1244,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
 }));
@@ -1453,7 +1453,7 @@ function HomeFeatureEditTouchLock({ children }: { children: React.ReactNode }) {
  * leaving edit mode renders the scroll view and not the whole overview.
  */
 function HomeTabsScrollView(props: TabsScrollViewProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const isEditing = useIsHomeFeatureEditing();
 
   return (
@@ -1474,7 +1474,7 @@ function HomeTabsScrollView(props: TabsScrollViewProps) {
  * neither repaints the overview around it.
  */
 function HomePerpsPositions() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const isEditing = useIsHomeFeatureEditing();
   const hasHomeFeatures = useHasHomeFeatures();
 
@@ -1494,7 +1494,7 @@ function HomePerpsPositions() {
  * leaving edit mode repaints this line and not the whole overview.
  */
 function HomeSwipeUpHint() {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -1635,7 +1635,7 @@ function HomeSwipeUpHint() {
             styles.swipeUpHintContent,
             !isShown && styles.swipeUpHintContentHidden,
           ]}>
-          <RcIconDoubleArrowCC color={colors2024['neutral-secondary']} />
+          <RcIconDoubleArrowCC color={colorsTurbo['neutral-secondary']} />
           <Animated.View style={lineStyle}>
             <Text style={styles.swipeUpHintText}>
               {isEditing
@@ -1650,7 +1650,7 @@ function HomeSwipeUpHint() {
 }
 
 export const HomeOverview = React.memo(() => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 

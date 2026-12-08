@@ -3,10 +3,10 @@ import { render } from '@testing-library/react-native';
 import BalanceOverview from './BalanceOverview';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {} }),
+  useThemeTurbo: () => ({ styles: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

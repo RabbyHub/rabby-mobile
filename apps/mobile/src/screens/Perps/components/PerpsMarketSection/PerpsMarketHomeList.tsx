@@ -1,10 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ScreenStoreActivityProvider } from '@/hooks/storeActivity/ScreenStoreActivityProvider';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { usePerpsGroupedMarketData } from '../../hooks/usePerpsGroupedMarketData';
 import { PerpsMarketItem } from './PerpsMarketItem';
 import { PerpsCategorySectionHeader } from './PerpsCategorySectionHeader';
@@ -14,7 +14,7 @@ type Props = {
 };
 
 const PerpsMarketHomeListComponent: React.FC<Props> = ({ onItemPress }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const marketData = useActivityStore(perpsStore, s => s.marketData);
   const favoriteMarkets = useActivityStore(perpsStore, s => s.favoriteMarkets);
   const backendCategories = useActivityStore(perpsStore, s => s.categories);
@@ -55,16 +55,16 @@ export const PerpsMarketHomeList = React.memo(function PerpsMarketHomeList(
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-5'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-5'],
     backgroundColor: isLight
       ? 'rgba(255, 255, 255, 0.9)'
-      : colors2024['neutral-bg-2'],
+      : colorsTurbo['neutral-bg-2'],
   },
 }));

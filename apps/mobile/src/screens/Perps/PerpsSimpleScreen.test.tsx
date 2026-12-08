@@ -39,8 +39,8 @@ jest.mock('@/components2024/ScreenContainer/NormalScreenContainer', () => {
 jest.mock('@/components2024/Button', () => ({ Button: () => null }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
-    colors2024: {},
+  useThemeTurbo: () => ({
+    colorsTurbo: {},
     isLight: mockIsLight,
     styles: {
       container: {},

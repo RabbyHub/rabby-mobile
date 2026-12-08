@@ -11,13 +11,13 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ReceiveAddressCard } from '@/components2024/ReceiveAddressCard';
 import { toast } from '@/components2024/Toast';
 
 export function ReceiveOnNoAssets({ account }: { account?: Account | null }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [selectedChain, setSelectedChain] = useState<CHAINS_ENUM | null>(null);
 
@@ -55,7 +55,7 @@ export function ReceiveOnNoAssets({ account }: { account?: Account | null }) {
   );
 }
 
-const getStyle = createGetStyles2024(({ safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ safeAreaInsets }) => ({
   container: {
     flex: 1,
     width: '100%',

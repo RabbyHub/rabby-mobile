@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
 import { useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/core';
 import { RootStackParamsList } from '@/navigation-type';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { redirectToAddAddressEntry } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 
 export type CurrentAddressProps = NativeStackScreenProps<
@@ -18,7 +18,7 @@ export const AddressListScreenContainer: React.FC<any> = ({
   style,
 }) => {
   const { accounts } = useAccounts();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const navigation = useNavigation<CurrentAddressProps['navigation']>();
 
@@ -34,8 +34,8 @@ export const AddressListScreenContainer: React.FC<any> = ({
       {/* <LinearGradient
         pointerEvents="none"
         colors={[
-          colord(colors2024['neutral-bg-3']).alpha(0.3).toHex(),
-          colors2024['neutral-bg-1'],
+          colord(colorsTurbo['neutral-bg-3']).alpha(0.3).toHex(),
+          colorsTurbo['neutral-bg-1'],
         ]}
         style={styles.footerShadow}
       /> */}
@@ -43,7 +43,7 @@ export const AddressListScreenContainer: React.FC<any> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     position: 'relative',
   },
@@ -51,7 +51,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   footer: {
     alignItems: 'center',
@@ -67,7 +67,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   button: {
     width: 200,
     margin: 'auto',
-    backgroundColor: colors2024['neutral-bg-3'],
+    backgroundColor: colorsTurbo['neutral-bg-3'],
   },
   buttonWrapper: {
     position: 'absolute',

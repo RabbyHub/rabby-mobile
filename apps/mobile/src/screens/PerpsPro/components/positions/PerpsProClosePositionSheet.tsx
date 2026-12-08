@@ -6,13 +6,13 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text, TextInput } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_BOTTOM_OFFSET,
 } from '@/constant/layout';
 import { usePerpsLatestTrade } from '@/hooks/perps/subscriptions/usePerpsLatestTrade';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   BottomSheetScrollView,
   BottomSheetTextInput,
@@ -145,7 +145,7 @@ export const PerpsProClosePositionSheet: React.FC<{
       sheetId: keyboard.sheetId,
     });
     const previousAmountUnitRef = useRef(amountUnit);
-    const { colors2024, styles } = useTheme2024({
+    const { colorsTurbo, styles } = useThemeTurbo({
       getStyle: getPerpsProClosePositionSheetStyles,
     });
     const { t } = useTranslation();
@@ -371,7 +371,7 @@ export const PerpsProClosePositionSheet: React.FC<{
       <AppBottomSheetModal
         ref={modalRef}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         backdropComponent={renderBackdrop}

@@ -77,10 +77,14 @@ export const HighlightedSignMessageText = ({
     SignMessageTagContext,
   );
   const addressTags = useMemo(() => {
-    if (!chain || !account) return [];
+    if (!chain || !account) {
+      return [];
+    }
 
     return resolvedTokens.flatMap((token, index) => {
-      if (token.type !== 'address') return [];
+      if (token.type !== 'address') {
+        return [];
+      }
       const address = token.address || token.value;
       const data = addressData?.[address.toLowerCase()];
       return data && getSignMessageAddressTagType(data)

@@ -9,8 +9,8 @@ import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
 import KeystoneSVG from '@/assets/icons/wallet/keystone.svg';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { HARDWARE_KEYRING_TYPES } from '@rabby-wallet/keyring-utils';
 import { apiKeystone } from '@/core/apis';
 import Player from './Player';
@@ -57,7 +57,7 @@ interface ApprovalParams {
   };
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     brandIcon: {
       width: 20,
@@ -119,7 +119,7 @@ export const KeystoneHardwareWaiting = ({
     approvalId: string;
   }>();
   const account = params.isGnosis ? params.account! : $account;
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   const cancelRef = useRef(false);
@@ -155,7 +155,9 @@ export const KeystoneHardwareWaiting = ({
         }
       },
     );
-    if (!operationActiveRef.current) return;
+    if (!operationActiveRef.current) {
+      return;
+    }
 
     signFinishedSubscriptionRef.current = listenForSignFinished(
       params.signingOperationId,

@@ -24,7 +24,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import BigNumber from 'bignumber.js';
-import { ThemeColors } from './constant/theme';
+import { ThemeColorsOld } from './constant/theme';
 import { useSetupServiceStub } from './core/storage/serviceStoreStub';
 import {
   useAppCouldRender,
@@ -61,12 +61,12 @@ BigNumber.config({ EXPONENTIAL_AT: [-20, 100] });
 
 const rneuiTheme = createTheme({
   lightColors: {
-    grey4: ThemeColors.light['neutral-card-2'],
-    grey5: ThemeColors.light['neutral-card-3'],
+    grey4: ThemeColorsOld.light['neutral-card-2'],
+    grey5: ThemeColorsOld.light['neutral-card-3'],
   },
   darkColors: {
-    grey4: ThemeColors.dark['neutral-card-2'],
-    grey5: ThemeColors.dark['neutral-card-3'],
+    grey4: ThemeColorsOld.dark['neutral-card-2'],
+    grey5: ThemeColorsOld.dark['neutral-card-3'],
   },
 });
 

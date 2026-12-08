@@ -1,4 +1,4 @@
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   StyleSheet,
   View,
@@ -6,7 +6,7 @@ import {
   ViewStyle,
   TouchableOpacity,
 } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { TypeKeyringGroup } from '@/hooks/useWalletTypeData';
 import { Button } from '@/components2024/Button';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +30,7 @@ export const SeedPhraseGroup: React.FC<Props> = ({
   onAddAddress,
   style,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const allAddrBalance = (data?.list || []).reduce((pre, now) => {
@@ -80,7 +80,7 @@ export const SeedPhraseGroup: React.FC<Props> = ({
             styles.valueArrow,
             { transform: [{ rotate: isFold ? '90deg' : '-90deg' }] },
           ]}
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
         />
       </TouchableOpacity>
       {isFold ? null : (
@@ -114,7 +114,7 @@ export const SeedPhraseGroup: React.FC<Props> = ({
               title={t('page.manageAddress.add-address')}
               icon={
                 <AddAddressIcon
-                  color={colors2024['brand-default']}
+                  color={colorsTurbo['brand-default']}
                   width={24}
                   height={24}
                 />
@@ -127,7 +127,7 @@ export const SeedPhraseGroup: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   main: {
     borderRadius: 6,
     borderCurve: 'continuous',
@@ -146,7 +146,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   itemName: {
     gap: 8,
@@ -158,7 +158,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   titleText: {
     fontFamily: 'SF Pro Rounded',
@@ -166,7 +166,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 22,
     textAlign: 'left',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     // marginRight: 4,
   },
   more: {
@@ -174,13 +174,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     padding: 12,
     gap: 2,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     borderRadius: 12,
     borderCurve: 'continuous',
   },
   moreText: {
     paddingLeft: 14,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -188,7 +188,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
   },
   moreTextArrow: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     transform: [{ rotate: '90deg' }],
     width: 14,
     height: 14,
@@ -204,7 +204,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   valueArrow: {
     marginLeft: 6,
@@ -215,7 +215,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   item: {
     padding: 12,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     flexDirection: 'row',
     borderRadius: 12,
     borderCurve: 'continuous',
@@ -226,13 +226,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 16,
   },
   button: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     height: 48,
     borderRadius: 12,
     borderCurve: 'continuous',
   },
   buttonText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     fontWeight: '700',

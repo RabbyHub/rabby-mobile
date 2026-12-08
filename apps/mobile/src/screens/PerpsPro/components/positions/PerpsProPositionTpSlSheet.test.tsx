@@ -14,7 +14,7 @@ import {
   UIManager,
 } from 'react-native';
 import { perpsProKeyboardSession } from '../common/perpsProKeyboardSession';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 
 let mockAndroid = false;
 let mockThemeMode: 'light' | 'dark' | undefined;
@@ -182,17 +182,17 @@ jest.mock('@/components/Typography', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({
+  useThemeTurbo: ({
     getStyle,
   }: { getStyle?: (input: object) => object } = {}) => {
-    const colors2024 = mockThemeMode
-      ? require('@/constant/theme').ThemeColors2024[mockThemeMode]
+    const colorsTurbo = mockThemeMode
+      ? require('@/constant/theme').ThemeColorsTurbo[mockThemeMode]
       : new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockThemeMode !== 'dark',
       styles: getStyle?.({
-        colors2024,
+        colorsTurbo,
         isLight: mockThemeMode !== 'dark',
         safeAreaInsets: { bottom: 0 },
       }),
@@ -201,7 +201,7 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('react-i18next', () => ({
@@ -473,7 +473,9 @@ describe('PerpsProPositionTpSlSheet', () => {
         return {
           remove: jest.fn(() => {
             listeners.delete(listener);
-            if (!listeners.size) mockKeyboardListeners.delete(eventName);
+            if (!listeners.size) {
+              mockKeyboardListeners.delete(eventName);
+            }
           }),
         } as ReturnType<typeof Keyboard.addListener>;
       });
@@ -488,7 +490,7 @@ describe('PerpsProPositionTpSlSheet', () => {
     'uses the new %s shell across pages and preserves every interaction lock',
     mode => {
       mockThemeMode = mode;
-      const colors = ThemeColors2024[mode];
+      const colors = ThemeColorsTurbo[mode];
       const props = {
         amountUnit: 'base' as const,
         cancelingOids: [],
@@ -910,35 +912,50 @@ describe('PerpsProPositionTpSlSheet', () => {
     jest
       .spyOn(UIManager, 'measureInWindow')
       .mockImplementation((node, callback) => {
-        if (node === 1001) callback(0, 100, 393, 757);
-        else finishContent = callback;
+        if (node === 1001) {
+          callback(0, 100, 393, 757);
+        } else {
+          finishContent = callback;
+        }
       });
     flushScrollFrame();
     expect(finishContent).toBeDefined();
-    if (action === 'reopen')
+    if (action === 'reopen') {
       act(() => mockKeyboardListeners.get('keyboardDidShow')?.());
-    if (action === 'review')
+    }
+    if (action === 'review') {
       view.rerender(<PerpsProPositionTpSlSheet {...props} coveredByReview />);
-    if (action === 'hidden')
+    }
+    if (action === 'hidden') {
       view.rerender(<PerpsProPositionTpSlSheet {...props} visible={false} />);
-    if (action === 'drag')
+    }
+    if (action === 'drag') {
       fireEvent(screen.getByTestId('tpsl-scroll'), 'scrollBeginDrag');
-    if (action === 'page') fireEvent.press(screen.getByText('TP/SL'));
-    if (action === 'touch')
+    }
+    if (action === 'page') {
+      fireEvent.press(screen.getByText('TP/SL'));
+    }
+    if (action === 'touch') {
       fireEvent(screen.getByTestId('tpsl-scroll'), 'touchStart');
-    if (action === 'layout') layoutViewport(680);
-    if (action === 'content')
+    }
+    if (action === 'layout') {
+      layoutViewport(680);
+    }
+    if (action === 'content') {
       fireEvent(
         screen.getByTestId('tpsl-scroll'),
         'contentSizeChange',
         393,
         850,
       );
+    }
     if (action === 'native-lock') {
       mockNativeGate.animatedScrollableStatus.value = 0;
       runNativeReactions();
     }
-    if (action === 'unmount') view.unmount();
+    if (action === 'unmount') {
+      view.unmount();
+    }
     act(() => finishContent?.(0, 100, 393, 800));
     expect(mockScrollToEnd).not.toHaveBeenCalled();
   });

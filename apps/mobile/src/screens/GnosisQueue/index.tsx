@@ -4,8 +4,8 @@ import { PillsSwitch } from '@/components2024/PillSwitch';
 import { useGnosisNetworks } from '@/hooks/gnosis/useGnosisNetworks';
 import { useGnosisPendingMessages } from '@/hooks/gnosis/useGnosisPendingMessages';
 import { useGnosisPendingTxs } from '@/hooks/gnosis/useGnosisPendingTxs';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -25,7 +25,7 @@ export const GnosisQueueScreen = () => {
       >
     >();
   const account = route.params.account;
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const { t } = useTranslation();
   const { navigation } = useSafeSetNavigationOptions();
@@ -172,7 +172,7 @@ export const GnosisQueueScreen = () => {
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     flexDirection: 'column',
     paddingBottom: 20,

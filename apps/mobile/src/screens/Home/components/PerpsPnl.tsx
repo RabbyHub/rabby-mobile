@@ -1,14 +1,14 @@
 import { usePerpsHomePnl } from '@/hooks/perps/usePerpsHomePnl';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatAssetUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RNGHText as Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { BALANCE_HIDE_TYPE, useHideBalance } from '../hooks/useHideBalance';
 
 const PerpsPnlByHyperliquid: React.FC<{}> = () => {
   const { perpsPositionInfo } = usePerpsHomePnl();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { type } = perpsPositionInfo;
   const [hideType] = useHideBalance();
 
@@ -37,7 +37,7 @@ const PerpsPnlByHyperliquid: React.FC<{}> = () => {
 export const PerpsPnl = () => {
   return <PerpsPnlByHyperliquid />;
 };
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   text: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -45,17 +45,17 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
   },
   accountValue: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
   },
   green: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   red: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   skeleton: {
     borderRadius: 8,
@@ -66,6 +66,6 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

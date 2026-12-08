@@ -56,7 +56,9 @@ export default function mmkvPlugin<
       onConnect() {
         listener = config.storage.addOnValueChangedListener(key => {
           const keyIsIgnored = ignore.includes(key);
-          if (keyIsIgnored) return;
+          if (keyIsIgnored) {
+            return;
+          }
           // const value = config.storage.getString(key) ?? "undefined"
           const rawValue = config.storage.getString(key);
           const value = stringUtils.safeParseJSON(rawValue || '', {

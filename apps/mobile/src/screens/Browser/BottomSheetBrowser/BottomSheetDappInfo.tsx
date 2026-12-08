@@ -11,10 +11,10 @@ import { createDappBySession } from '@/core/apis/dapp';
 import { openapi } from '@/core/request';
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useDapps } from '@/hooks/useDapps';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { useMemoizedFn, useRequest } from 'ahooks';
@@ -58,7 +58,7 @@ const DappInfoPopupContent: React.FC<DappInfoPopupProps> = ({
   const [listByMoreWidth, setListByMoreWidth] = useState(0);
   const { t, i18n } = useTranslation();
 
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const snapPoints = useMemo(() => {
     return [494];
@@ -545,7 +545,7 @@ export const BottomSheetDappInfoPopup: React.FC = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight: _isLight }) => {
   return {
     popupStyle: {
       borderRadius: 32,
@@ -554,27 +554,27 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
     },
     handleStyle: {
       // backgroundColor: isLight
-      //   ? colors2024['neutral-bg-0']
-      //   : colors2024['neutral-bg-1'],
-      backgroundColor: colors2024['neutral-bg-1'],
+      //   ? colorsTurbo['neutral-bg-0']
+      //   : colorsTurbo['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       borderTopLeftRadius: 32,
       borderTopRightRadius: 32,
       borderCurve: 'continuous',
     },
     handleIndicatorStyle: {
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       height: 6,
       width: 50,
     },
 
     content: {
       flex: 1,
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 24,
       paddingTop: 24,
       // backgroundColor: isLight
-      //   ? colors2024['neutral-bg-0']
-      //   : colors2024['neutral-bg-1'],
+      //   ? colorsTurbo['neutral-bg-0']
+      //   : colorsTurbo['neutral-bg-1'],
     },
     scrollView: {
       height: '100%',
@@ -605,7 +605,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '700',
       fontSize: 16,
       lineHeight: 20,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       flex: 1,
     },
     dappContentHeader: {
@@ -627,7 +627,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '700',
       fontSize: 17,
       lineHeight: 22,
-      color: colors2024['neutral-InvertHighlight'],
+      color: colorsTurbo['neutral-InvertHighlight'],
     },
     dappOrigin: {
       marginTop: 4,
@@ -635,7 +635,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
 
     dappDesc: {
@@ -644,13 +644,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 20,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
 
     divider: {
       marginVertical: 12,
       height: 1,
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
 
     list: { flex: 1 },
@@ -667,7 +667,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     listBy: {
       display: 'flex',
@@ -688,24 +688,24 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     emptyText: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     sitePopularity: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
       fontSize: 16,
       lineHeight: 20,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     tag: {
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       paddingHorizontal: 4,
       paddingVertical: 1,
       borderRadius: 4,
@@ -717,38 +717,38 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '500',
       fontSize: 12,
       lineHeight: 16,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       textAlign: 'center',
     },
 
     tagHigh: {
-      backgroundColor: colors2024['green-light-1'],
+      backgroundColor: colorsTurbo['green-light-1'],
     },
     tagTextHigh: {
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
     },
 
     tagMedium: {
-      backgroundColor: colors2024['orange-light-1'],
+      backgroundColor: colorsTurbo['orange-light-1'],
     },
     tagTextMedium: {
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
     },
     // tagLow: {
-    //   backgroundColor: colors2024['green-light-1'],
+    //   backgroundColor: colorsTurbo['green-light-1'],
     // },
     // tagTextLow: {
     //   fontFamily: 'SF Pro Rounded',
-    //   color: colors2024['green-default'],
+    //   color: colorsTurbo['green-default'],
     // },
     // tagVeryLow: {
-    //   backgroundColor: colors2024['green-light-1'],
+    //   backgroundColor: colorsTurbo['green-light-1'],
     // },
     // tagTextVeryLow: {
     //   fontFamily: 'SF Pro Rounded',
-    //   color: colors2024['green-default'],
+    //   color: colorsTurbo['green-default'],
     // },
 
     footer: {
@@ -774,7 +774,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       fontWeight: '500',
       fontSize: 12,
       lineHeight: 16,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
   };
 });

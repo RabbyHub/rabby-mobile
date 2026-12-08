@@ -35,10 +35,10 @@ jest.mock('@/hooks/navigation', () => ({
 // not transform; the suite never renders it.
 jest.mock('./RightMore', () => ({ RightMore: () => null }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {} }),
+  useThemeTurbo: () => ({ styles: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/components', () => ({ AssetAvatar: () => null }));
 jest.mock('@/components/CustomTouchableOpacity', () => ({

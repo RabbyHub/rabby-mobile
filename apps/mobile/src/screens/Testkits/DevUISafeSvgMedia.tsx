@@ -11,9 +11,9 @@ import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenCont
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
 import { E2E_ID } from '@/constant/e2e';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const DEFAULT_SVG_URL =
   'https://static.debank.com/image/avax_nft/local_url/eef2702954d1321120127cc24e217d30/3943a566ce8fdc5e1b84ff2dd7a6f52a.svg';
@@ -46,7 +46,7 @@ function describeResult(
 }
 
 export default function DevUISafeSvgMedia(): JSX.Element {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -162,7 +162,7 @@ export default function DevUISafeSvgMedia(): JSX.Element {
             autoCorrect={false}
             multiline
             placeholder="https://assets.debank.com/example.svg"
-            placeholderTextColor={colors2024['neutral-foot']}
+            placeholderTextColor={colorsTurbo['neutral-foot']}
             style={styles.urlInput}
             {...makeTestIDProps(E2E_ID.playground.safeSvgUrlInput)}
           />
@@ -268,7 +268,7 @@ export default function DevUISafeSvgMedia(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
     flex: 1,
   },
@@ -278,13 +278,13 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 16,
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 24,
     lineHeight: 30,
     fontWeight: '700',
   },
   description: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 14,
     lineHeight: 20,
   },
@@ -293,10 +293,10 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 12,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   sectionTitle: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '600',
@@ -306,11 +306,11 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
-    color: ctx.colors2024['neutral-title-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 13,
     lineHeight: 18,
     textAlignVertical: 'top',
@@ -333,7 +333,7 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 8,
   },
   previewLabel: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 12,
     lineHeight: 16,
   },
@@ -345,7 +345,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   detailPreview: {
     width: 144,
@@ -353,7 +353,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   previewImage: {
     width: '100%',
@@ -365,10 +365,10 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 8,
-    backgroundColor: ctx.colors2024['red-light'],
+    backgroundColor: ctx.colorsTurbo['red-light'],
   },
   failedPlaceholderText: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontSize: 12,
     lineHeight: 16,
     textAlign: 'center',
@@ -383,19 +383,19 @@ const getStyles = createGetStyles2024(ctx => ({
     borderWidth: StyleSheet.hairlineWidth,
   },
   diagnosticIdle: {
-    borderColor: ctx.colors2024['neutral-line'],
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   diagnosticReady: {
-    borderColor: ctx.colors2024['green-default'],
-    backgroundColor: ctx.colors2024['green-light'],
+    borderColor: ctx.colorsTurbo['green-default'],
+    backgroundColor: ctx.colorsTurbo['green-light'],
   },
   diagnosticFailed: {
-    borderColor: ctx.colors2024['red-default'],
-    backgroundColor: ctx.colors2024['red-light'],
+    borderColor: ctx.colorsTurbo['red-default'],
+    backgroundColor: ctx.colorsTurbo['red-light'],
   },
   diagnosticText: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 13,
     lineHeight: 18,
   },

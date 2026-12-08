@@ -9,7 +9,7 @@ import { resolveValFromUpdater } from '@/core/utils/store';
 import {
   atSensitiveSceneState,
   bottomSheetModalSecurityApis,
-} from '@/components2024/GlobalBottomSheetModal/security';
+} from '@/components/GlobalBottomSheetModal/security';
 import {
   getExpScreenCapture,
   useIosForceDisableAlertForSensitiveScene,

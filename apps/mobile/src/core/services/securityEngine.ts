@@ -116,7 +116,9 @@ export class SecurityEngineService extends StoreServiceBase<
   };
 
   execute = async (actionData: ContextActionData) => {
-    if (!this.engine) throw new Error('Security Engine not init');
+    if (!this.engine) {
+      throw new Error('Security Engine not init');
+    }
     const results = await this.engine.run({
       ...actionData,
       userData: this.getStoreFieldSnapshot('userData'),
@@ -143,7 +145,9 @@ export class SecurityEngineService extends StoreServiceBase<
   };
 
   addOriginWhitelist = (origin: string) => {
-    if (this.store.userData.originWhitelist.includes(origin)) return;
+    if (this.store.userData.originWhitelist.includes(origin)) {
+      return;
+    }
 
     this.mutateStore(draft => {
       draft.userData.originWhitelist.push(origin.toLowerCase());
@@ -313,7 +317,9 @@ export class SecurityEngineService extends StoreServiceBase<
   };
 
   addOriginBlacklist = (origin: string) => {
-    if (this.store.userData.originBlacklist.includes(origin)) return;
+    if (this.store.userData.originBlacklist.includes(origin)) {
+      return;
+    }
 
     this.mutateStore(draft => {
       draft.userData.originBlacklist.push(origin.toLowerCase());

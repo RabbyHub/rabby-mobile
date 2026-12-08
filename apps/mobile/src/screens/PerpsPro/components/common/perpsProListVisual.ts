@@ -1,5 +1,5 @@
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import type { AppColors2024Variants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 
 /** Figma list and card specs (cNPc4bz8P8QBjkPk2huEml): history card
  * 86313:138628, position 86609:329983, open orders 86609:327840.
@@ -7,7 +7,7 @@ import type { AppColors2024Variants } from '@/constant/theme';
  */
 // Dark mode cards use bg-3 (Figma 87900:97324).
 export const getPerpsProInfoCardStyle = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
   isLight: boolean | undefined,
 ) =>
   ({
@@ -22,11 +22,11 @@ export const getPerpsProInfoCardStyle = (
  * (Figma 86609:327462). Dark bg-0 equals bg-1.
  */
 export const getPerpsProInfoTabsGradientColors = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
 ) => [colors['neutral-bg-1'], colors['neutral-bg-0']];
 
 /** 30pt label/value rows shared by Pro cards and dialogs. */
-export const getPerpsProListRowStyles = (colors: AppColors2024Variants) =>
+export const getPerpsProListRowStyles = (colors: AppColorsTurboVariants) =>
   ({
     listRow: {
       alignItems: 'center',

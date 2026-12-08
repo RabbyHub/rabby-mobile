@@ -1,10 +1,10 @@
 // ((props: TabItemProps<T>) => React.ReactNode);
 import React from 'react';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
 import { PixelRatio, StyleSheet, TextProps, View } from 'react-native';
-import { ThemeColors2024 } from '@rabby-wallet/base-utils';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { AnimatedText, Text } from '@/components/Typography';
 
@@ -73,7 +73,7 @@ const PlateCustomLabel = ({
   text,
   style,
 }: CustomLabelProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   // The plate travels between asset tabs, and also on the overview boundary:
   // coming from the overview the first label's plate slides in from its own
@@ -124,16 +124,18 @@ const FadeCustomLabel = ({
   text,
   style,
 }: CustomLabelProps) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const textStyle = useAnimatedStyle(() => {
     return {
       color:
         Math.abs(index - indexDecimal.value) < 0.5
           ? isLight
-            ? ThemeColors2024.dark['neutral-title-1']
-            : ThemeColors2024.light['neutral-title-1']
-          : colors2024['neutral-secondary'],
+            ? ThemeColorsTurbo.dark['neutral-title-1']
+            : ThemeColorsTurbo.light['neutral-title-1']
+          : colorsTurbo['neutral-secondary'],
     };
   });
   const wrapperStyle = useAnimatedStyle(() => {
@@ -141,7 +143,7 @@ const FadeCustomLabel = ({
       backgroundColor:
         Math.abs(index - indexDecimal.value) < 0.5
           ? isLight
-            ? ThemeColors2024.dark['neutral-bg-1']
+            ? ThemeColorsTurbo.dark['neutral-bg-1']
             : '#FFF'
           : 'transparent',
     };
@@ -165,7 +167,7 @@ const CustomLabel = ({ variant = 'plate', ...props }: CustomLabelProps) =>
 
 export default CustomLabel;
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     position: 'relative',
     flexDirection: 'row',
@@ -201,7 +203,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     // light mode and plain white in dark mode, with the dark active label on
     // top of it. Using the themed `neutral-bg-1` here made the dark-mode chip
     // near-black and left the dark active label unreadable.
-    backgroundColor: isLight ? ThemeColors2024.dark['neutral-bg-1'] : '#FFF',
+    backgroundColor: isLight ? ThemeColorsTurbo.dark['neutral-bg-1'] : '#FFF',
   },
   label: {
     fontSize: 16,
@@ -212,12 +214,12 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     textAlign: 'center',
   },
   labelInactive: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   labelActive: {
     color: isLight
-      ? ThemeColors2024.dark['neutral-title-1']
-      : ThemeColors2024.light['neutral-title-1'],
+      ? ThemeColorsTurbo.dark['neutral-title-1']
+      : ThemeColorsTurbo.light['neutral-title-1'],
   },
 }));
 

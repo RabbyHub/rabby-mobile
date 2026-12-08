@@ -15,7 +15,7 @@ const mockSetPage = jest.fn();
 const mockT = (key: string) => key;
 const mockTheme = {
   styles: { tabActive: { backgroundColor: 'blue' } },
-  colors2024: {},
+  colorsTurbo: {},
 };
 const mockScanner = { text: '', clear: jest.fn() };
 
@@ -40,12 +40,12 @@ jest.mock('react-native-gesture-handler', () => ({
   Text: require('react-native').Text,
   TextInput: require('react-native').TextInput,
 }));
-jest.mock('@/hooks/theme', () => ({ useTheme2024: () => mockTheme }));
+jest.mock('@/hooks/theme', () => ({ useThemeTurbo: () => mockTheme }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: mockT }),

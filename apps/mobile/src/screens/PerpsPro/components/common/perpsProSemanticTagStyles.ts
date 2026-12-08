@@ -1,31 +1,31 @@
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import type { AppColors2024Variants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 export type PerpsProTintedTagTone = 'negative' | 'positive';
 
 const resolveToneColors = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
   tone: PerpsProTintedTagTone,
 ) => {
   switch (tone) {
     case 'positive':
       return {
-        backgroundColor: colors2024['green-light-1'],
-        textColor: colors2024['green-default'],
+        backgroundColor: colorsTurbo['green-light-1'],
+        textColor: colorsTurbo['green-default'],
       };
     case 'negative':
       return {
-        backgroundColor: colors2024['red-light-1'],
-        textColor: colors2024['red-default'],
+        backgroundColor: colorsTurbo['red-light-1'],
+        textColor: colorsTurbo['red-default'],
       };
   }
 };
 
 export const getPerpsProMetadataTagContainerStyle = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
 ): ViewStyle => ({
-  backgroundColor: colors2024['neutral-bg-5'],
+  backgroundColor: colorsTurbo['neutral-bg-5'],
   borderRadius: 4,
   borderCurve: 'continuous',
   paddingHorizontal: 4,
@@ -33,19 +33,19 @@ export const getPerpsProMetadataTagContainerStyle = (
 });
 
 export const getPerpsProMetadataTagTextStyle = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
 ): TextStyle => ({
-  color: colors2024['neutral-foot'],
+  color: colorsTurbo['neutral-foot'],
   ...RoundedFontStyles.medium,
   fontSize: 12,
   lineHeight: 16,
 });
 
 export const getPerpsProTintedTagContainerStyle = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
   tone: PerpsProTintedTagTone,
 ): ViewStyle => ({
-  backgroundColor: resolveToneColors(colors2024, tone).backgroundColor,
+  backgroundColor: resolveToneColors(colorsTurbo, tone).backgroundColor,
   borderRadius: 4,
   borderCurve: 'continuous',
   paddingHorizontal: 4,
@@ -53,21 +53,21 @@ export const getPerpsProTintedTagContainerStyle = (
 });
 
 export const getPerpsProTintedTagTextStyle = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
   tone: PerpsProTintedTagTone,
 ): TextStyle => ({
-  color: resolveToneColors(colors2024, tone).textColor,
+  color: resolveToneColors(colorsTurbo, tone).textColor,
   ...RoundedFontStyles.medium,
   fontSize: 12,
   lineHeight: 16,
 });
 
 export const getPerpsProSolidSideTagContainerStyle = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
   tone: PerpsProTintedTagTone,
 ): ViewStyle => ({
   alignItems: 'center',
-  backgroundColor: resolveToneColors(colors2024, tone).textColor,
+  backgroundColor: resolveToneColors(colorsTurbo, tone).textColor,
   borderRadius: 4,
   borderCurve: 'continuous',
   height: 16,
@@ -76,9 +76,9 @@ export const getPerpsProSolidSideTagContainerStyle = (
 });
 
 export const getPerpsProSolidSideTagTextStyle = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
 ): TextStyle => ({
-  color: colors2024['neutral-InvertHighlight'],
+  color: colorsTurbo['neutral-InvertHighlight'],
   ...RoundedFontStyles.bold,
   fontSize: 12,
   lineHeight: 16,

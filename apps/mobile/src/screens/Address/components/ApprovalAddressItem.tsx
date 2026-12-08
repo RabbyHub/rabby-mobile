@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { trigger } from 'react-native-haptic-feedback';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { AddressItem as InnerAddressItem } from '@/components2024/AddressItem/AddressItem';
@@ -15,15 +15,15 @@ import LinearGradient from 'react-native-linear-gradient';
 import { Skeleton } from '@rneui/themed';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     borderRadius: 16,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: colors2024['neutral-bg-3'],
+    backgroundColor: colorsTurbo['neutral-bg-3'],
   },
   rootPressing: {
-    borderColor: colors2024['brand-light-2'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   card: {
     flexDirection: 'row',
@@ -34,7 +34,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexGrow: 1,
     padding: 16,
     paddingRight: 24,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   rootItem: {
     flexDirection: 'row',
@@ -56,13 +56,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   approvalCount: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemNameTextHasPinned: {
@@ -74,7 +74,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   itemBalanceText: {
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '500',
   },
   badgeStyle: {
@@ -102,10 +102,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 12,
   },
   cardPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   arrowPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   walletIcon: {
     borderRadius: 12,
@@ -122,7 +122,7 @@ interface AddressItemProps {
 }
 export const AddressItemEntry = (props: AddressItemProps) => {
   const { account, onSelect, alertCount, approvalCount } = props;
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [isPressing, setIsPressing] = React.useState(false);
   const { t } = useTranslation();
 
@@ -185,13 +185,13 @@ export const AddressItemEntry = (props: AddressItemProps) => {
               style={styles.arrow}
               color={
                 isPressing
-                  ? colors2024['brand-default']
-                  : colors2024['neutral-body']
+                  ? colorsTurbo['brand-default']
+                  : colorsTurbo['neutral-body']
               }
               backgroundColor={
                 isPressing
-                  ? colors2024['brand-light-1']
-                  : colors2024['neutral-bg-2']
+                  ? colorsTurbo['brand-light-1']
+                  : colorsTurbo['neutral-bg-2']
               }
             />
           </View>

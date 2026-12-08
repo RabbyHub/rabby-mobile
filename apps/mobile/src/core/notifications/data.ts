@@ -49,7 +49,9 @@ export function parseRemoteData(input?: Partial<NotificationBizData> | null) {
     _parseSuccess: false,
     bizVersion: 'v20260122',
   };
-  if (!input) return result;
+  if (!input) {
+    return result;
+  }
   if (input?.bizVersion !== 'v20260122') {
     console.warn('Unsupported bizVersion:', input.bizVersion);
   }

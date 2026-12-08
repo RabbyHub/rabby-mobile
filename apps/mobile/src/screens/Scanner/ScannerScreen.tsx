@@ -1,8 +1,8 @@
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useWindowDimensions } from '@/core/dimensions';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { QRCodeScanner } from '@/components/QRCodeScanner/QRCodeScanner';
 import { colord } from 'colord';
 import {
@@ -60,7 +60,7 @@ export const ScannerScreen = () => {
   const cameraWidth = Math.max(0, windowWidth - CAMERA_SIDE_ALLOWANCE);
   const columnInset = useSystemColumnInset();
   const [_, setText] = useAtom(textAtom);
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const route = useRoute<GetRootScreenRouteProp<'Scanner'>>();
   const navigation = useRabbyAppNavigation();
   const navState = route.params;
@@ -180,16 +180,16 @@ export const ScannerScreen = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   main: {
     flex: 1,
-    backgroundColor: ctx.colors2024['neutral-black'],
+    backgroundColor: ctx.colorsTurbo['neutral-black'],
     alignItems: 'center',
     justifyContent: 'center',
   },
   wrapper: {},
   containerStyle: {
-    borderColor: colord(ctx.colors2024['neutral-line']).alpha(0.5).toHex(),
+    borderColor: colord(ctx.colorsTurbo['neutral-line']).alpha(0.5).toHex(),
     marginBottom: 40,
   },
 

@@ -15,7 +15,7 @@ import { stringUtils, urlUtils } from '@rabby-wallet/base-utils';
 import { Text } from '../../Text';
 
 import { ScreenLayouts2 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import { RcIconCloseDapp } from './icons';
 import TouchableView from '@/components/Touchable/TouchableView';
@@ -26,7 +26,7 @@ import { BackgroundBridgeBoundary } from '@/core/bridges/BackgroundBridgeBoundar
 import { canoicalizeDappUrl } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { BottomNavControl2, BottomNavControlCbCtx } from './Widgets';
 import { APP_UA_PARIALS } from '@/constant';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import AutoLockView from '@/components/AutoLockView';
 import { checkShouldStartLoadingWithRequestForDappWebView } from '../utils';
 import { DappWebViewHideContext } from '@/screens/Dapps/hooks/useDappView';
@@ -95,7 +95,7 @@ function useDefaultNodes({
   webviewState: WebViewState;
   webviewActions: ReturnType<typeof useWebViewControl>['webviewActions'];
 }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const defaultHeaderRight = useMemo(() => {
     return (
       <View style={[styles.touchableHeadWrapper]}>
@@ -160,7 +160,7 @@ const DappWebViewControl2 = ({
   webviewNode,
   style,
 }: DappWebViewControlProps & { ref?: Ref<DappWebViewControl2Type> }) => {
-  const { styles, colors, colors2024 } = useTheme2024({
+  const { styles, colors, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
   });
 
@@ -428,7 +428,7 @@ const DappWebViewControl2 = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     dappWebViewControl: {
       position: 'relative',
@@ -462,7 +462,7 @@ const getStyles = createGetStyles2024(ctx =>
       flexShrink: 0,
     },
     closeDappIcon: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     DappWebViewHeadTitleWrapper: {
       flexShrink: 1,

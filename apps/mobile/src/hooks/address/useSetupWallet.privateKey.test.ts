@@ -98,7 +98,9 @@ describe('wallet setup private-key preparation', () => {
     const getAccounts = jest.fn();
     class RejectingKeyring extends SimpleKeyring {
       deserialize(keys: string[] = []) {
-        if (!keys.length) return super.deserialize(keys);
+        if (!keys.length) {
+          return super.deserialize(keys);
+        }
         started();
         return decoding;
       }
@@ -125,7 +127,9 @@ describe('wallet setup private-key preparation', () => {
   it('does not return an address when private-key preparation fails', async () => {
     class RejectingKeyring extends SimpleKeyring {
       deserialize(keys: string[] = []) {
-        if (!keys.length) return super.deserialize(keys);
+        if (!keys.length) {
+          return super.deserialize(keys);
+        }
         return Promise.reject(new Error('decoder rejected public fixture'));
       }
     }

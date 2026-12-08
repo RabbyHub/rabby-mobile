@@ -1,6 +1,6 @@
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ export const PerpsProAccountState: React.FC<{
   onRetry: () => void;
   state: Exclude<PerpsProAccountPanelState, 'ready'>;
 }> = React.memo(({ onRetry, state }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   if (state === 'loading') {
@@ -48,7 +48,7 @@ export const PerpsProAccountState: React.FC<{
 
 PerpsProAccountState.displayName = 'PerpsProAccountState';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -57,7 +57,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 24,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 15,
     fontWeight: '700',
@@ -65,7 +65,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlign: 'center',
   },
   description: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 17,
@@ -74,7 +74,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   action: {
     alignItems: 'center',
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
     borderRadius: 8,
     borderCurve: 'continuous',
     height: 36,
@@ -84,7 +84,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 16,
   },
   actionText: {
-    color: colors2024['neutral-bg-1'],
+    color: colorsTurbo['neutral-bg-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     fontWeight: '700',

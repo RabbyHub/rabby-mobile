@@ -20,7 +20,7 @@ import { useApprovalSecurityEngine } from '../../hooks/useApprovalSecurityEngine
 import useCommonStyle from '../../hooks/useCommonStyle';
 import { SubTable, SubCol, SubRow } from './components/SubTable';
 import { Tip } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 const { isSameAddress } = addressUtils;
@@ -41,7 +41,7 @@ const ContractCall = ({
   const { t } = useTranslation();
   const commonStyle = useCommonStyle();
   const { contractWhitelist } = userData;
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   const isInWhitelist = useMemo(() => {
     return contractWhitelist.some(
@@ -184,7 +184,7 @@ const ContractCall = ({
                     height: 16,
                     marginLeft: 6,
                   })}
-                  color={colors2024['neutral-info']}
+                  color={colorsTurbo['neutral-info']}
                 />
               </Tip>
             </View>

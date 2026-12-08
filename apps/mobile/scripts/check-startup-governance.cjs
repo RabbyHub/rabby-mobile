@@ -36,7 +36,7 @@ const allowedRequirePatterns = [
 
 const serviceRuntimeImportBoundaryPatterns = [
   /\/src\/core\/services\//,
-  /\/src\/core\/services2024\//,
+  /\/src\/core\/servicesTurbo\//,
   /\/src\/core\/serviceApi\//,
 ];
 
@@ -62,8 +62,8 @@ function isCoreServiceModule(source) {
   return (
     source === '@/core/services' ||
     source.startsWith('@/core/services/') ||
-    source === '@/core/services2024' ||
-    source.startsWith('@/core/services2024/')
+    source === '@/core/servicesTurbo' ||
+    source.startsWith('@/core/servicesTurbo/')
   );
 }
 

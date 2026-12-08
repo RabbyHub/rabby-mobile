@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
 // Inspect the dependency's actual native host to drive its presentation event.
-// eslint-disable-next-line no-restricted-imports
+
 import { Modal, View } from 'react-native';
 import Tooltip from 'react-native-walkthrough-tooltip';
 import { constrainGeometryToViewport } from 'react-native-walkthrough-tooltip/src/geom';

@@ -3,10 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { HistoryFilterMenu } from './HistoryFilterMenu';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {} }),
+  useThemeTurbo: () => ({ styles: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/components2024/Toast', () => ({
   toast: { success: jest.fn() },

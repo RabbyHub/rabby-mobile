@@ -1,9 +1,9 @@
 import { RcIconGasBalanceBadgeBg } from '@/assets2024/icons/gas-account';
 import { Text } from '@/components/Typography';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleProp, TextStyle, View, ViewStyle } from 'react-native';
@@ -27,7 +27,7 @@ export const GasAccountBalanceCard: React.FC<GasAccountBalanceCardProps> = ({
   const renderSeqRef = React.useRef(0);
   const { t } = useTranslation();
   const defaultLabel = t('page.gasAccount.gasBalance');
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const amount = formatUsdValue(Number(balance || 0));
 
   React.useEffect(() => {
@@ -52,7 +52,7 @@ export const GasAccountBalanceCard: React.FC<GasAccountBalanceCardProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     width: '100%',
     height: 106,
@@ -62,12 +62,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     overflow: 'hidden',
     justifyContent: 'space-between',
     alignItems: 'center',
-    shadowColor: colors2024['neutral-bg-1'],
+    shadowColor: colorsTurbo['neutral-bg-1'],
     shadowOpacity: 0.03,
     shadowRadius: 6,
     shadowOffset: {
@@ -80,14 +80,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   amount: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 36,
     lineHeight: 42,
     fontWeight: '700',
   },
   label: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

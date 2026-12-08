@@ -33,9 +33,9 @@ jest.mock('@/hooks/perps/usePerpsPortfolioBreakdown', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
-    return { colors2024, styles: getStyle({ colors2024 }) };
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
+    return { colorsTurbo, styles: getStyle({ colorsTurbo }) };
   },
 }));
 
@@ -45,7 +45,7 @@ jest.mock('@/utils/number', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 const PortfolioBreakdownTrigger = () => {

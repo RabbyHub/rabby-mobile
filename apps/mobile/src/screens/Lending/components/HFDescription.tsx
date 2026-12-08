@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { Button } from '@/components2024/Button';
@@ -19,7 +19,7 @@ export const HFDescription: React.FC<{
   hf: string;
   onClose?: () => void;
 }> = ({ hf, onClose }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   return (
@@ -66,7 +66,7 @@ export const HFDescription: React.FC<{
           <RcIconWarningCircleCC
             width={16}
             height={16}
-            color={colors2024['red-default']}
+            color={colorsTurbo['red-default']}
           />
           <Text style={styles.warningText}>
             {t('page.Lending.lqDescription.warningText')}
@@ -84,17 +84,17 @@ export const HFDescription: React.FC<{
     </AutoLockView>
   );
 };
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     paddingHorizontal: 25,
     height: '100%',
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
@@ -109,7 +109,7 @@ const getStyles = createGetStyles2024(ctx => ({
   introText: {
     fontSize: 16,
     lineHeight: 18,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     marginBottom: 20,
     fontFamily: 'SF Pro Rounded',
   },
@@ -126,7 +126,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: 6,
     borderRadius: 3,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-secondary'],
+    backgroundColor: ctx.colorsTurbo['neutral-secondary'],
     marginTop: 9,
     marginRight: 12,
   },
@@ -141,21 +141,21 @@ const getStyles = createGetStyles2024(ctx => ({
     flex: 1,
     fontSize: 16,
     lineHeight: 20,
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
   greyRuleText: {
     flex: 1,
     fontSize: 16,
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   warningContainer: {
     marginTop: 20,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: ctx.colors2024['red-light-1'],
+    backgroundColor: ctx.colorsTurbo['red-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     paddingHorizontal: 10,
@@ -165,7 +165,7 @@ const getStyles = createGetStyles2024(ctx => ({
     flex: 1,
     fontSize: 14,
     lineHeight: 18,
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontWeight: '500',
     marginLeft: 10,
     fontFamily: 'SF Pro Rounded',

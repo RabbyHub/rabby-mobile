@@ -11,9 +11,13 @@ type ContractApprovalItem = approvalUtils.ContractApprovalItem;
 type AssetApprovalSpender = approvalUtils.AssetApprovalSpender;
 
 export function getFirstSpender(spenderHost: ApprovalItem['list'][number]) {
-  if ('spender' in spenderHost) return spenderHost.spender;
+  if ('spender' in spenderHost) {
+    return spenderHost.spender;
+  }
 
-  if ('spenders' in spenderHost) return spenderHost.spenders[0];
+  if ('spenders' in spenderHost) {
+    return spenderHost.spenders[0];
+  }
 
   return undefined;
 }
@@ -134,7 +138,9 @@ export function isSameRevokeItem(
     src.permit2Id === target.permit2Id &&
     src.spender === target.spender;
 
-  if (!base) return false;
+  if (!base) {
+    return false;
+  }
 
   if ('id' in src && 'id' in target) {
     return src.id === target.id && src.tokenId === target.tokenId;

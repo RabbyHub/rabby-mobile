@@ -2,20 +2,20 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 export function SecurityEngineError({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   return (
     <View style={styles.container}>
-      <Text style={{ color: colors2024['neutral-body'] }}>
+      <Text style={{ color: colorsTurbo['neutral-body'] }}>
         {t('global.failed')}
       </Text>
       <Text
         accessibilityRole="button"
         onPress={onRetry}
-        style={{ color: colors2024['brand-default'] }}>
+        style={{ color: colorsTurbo['brand-default'] }}>
         {t('global.refresh')}
       </Text>
     </View>

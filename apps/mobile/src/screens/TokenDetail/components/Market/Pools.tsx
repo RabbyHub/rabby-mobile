@@ -8,8 +8,8 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   View,
   TouchableOpacity,
@@ -72,7 +72,7 @@ const LiquidityDetail = ({
   tokenId: string;
   chainId: string;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState(DetailsTabKey.all);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -218,7 +218,7 @@ const LiquidityDetail = ({
               <RcIconJumpCC
                 width={12}
                 height={12}
-                color={colors2024['neutral-foot']}
+                color={colorsTurbo['neutral-foot']}
               />
             </Pressable>
           </View>
@@ -240,7 +240,7 @@ const LiquidityDetail = ({
       styles.ratioItemTextAdd,
       styles.ratioItemTextRemove,
       list.length,
-      colors2024,
+      colorsTurbo,
       onOpenTxHash,
       t,
     ],
@@ -254,14 +254,14 @@ const LiquidityDetail = ({
         {loadingMore && (
           <ActivityIndicator
             style={styles.loading}
-            color={colors2024['neutral-body']}
+            color={colorsTurbo['neutral-body']}
             size="small"
           />
         )}
       </View>
     );
   }, [
-    colors2024,
+    colorsTurbo,
     loadingMore,
     styles.footerContainer,
     styles.hideFooter,
@@ -354,7 +354,7 @@ const Top5Pools = ({
   loading: boolean;
   symbol: string;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const handleCopyAddress = useCallback((address: string) => {
@@ -468,7 +468,7 @@ const Pools = ({
   top5Pools,
   top5PoolsLoading,
 }: PoolsProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const [activeTabKey, setActiveTabKey] = useState<TabKey>(TabKey.top5);
 
@@ -513,7 +513,7 @@ const Pools = ({
 
 export default Pools;
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     position: 'relative',
   },
@@ -523,7 +523,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
   },
   headerText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -531,11 +531,11 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 6,
   },
   activeText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 6,
     borderCurve: 'continuous',
     overflow: 'hidden',
@@ -551,7 +551,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   tableHeaderItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
@@ -569,7 +569,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
     alignItems: 'center',
   },
   hideBottomBorder: {
@@ -589,9 +589,9 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   chatTopText: {
     fontSize: 14,
     fontWeight: '500',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
-    backgroundColor: colors2024['green-light-1'],
+    backgroundColor: colorsTurbo['green-light-1'],
     borderRadius: 6,
     borderCurve: 'continuous',
     lineHeight: 26,
@@ -601,13 +601,13 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 4,
   },
   chatTopTextRight: {
-    color: colors2024['red-default'],
-    backgroundColor: colors2024['red-light-2'],
+    color: colorsTurbo['red-default'],
+    backgroundColor: colorsTurbo['red-light-2'],
   },
   timeAtItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     marginLeft: 4,
   },
@@ -624,14 +624,14 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   ratioItemText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   ratioItemTextAdd: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   ratioItemTextRemove: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   pairNames: {
     display: 'flex',
@@ -643,16 +643,16 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     display: 'flex',
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   firstPairName: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   amountItem: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
@@ -670,17 +670,17 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     textAlign: 'right',
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   amountItemValue: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   firstAmountItemValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   addressItem: {
     display: 'flex',
@@ -717,19 +717,19 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-line']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-line']
+      : colorsTurbo['neutral-bg-4'],
   },
   switchTabItemText: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   activeTabItemText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   detailsContainer: {
@@ -743,8 +743,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     overflow: 'hidden',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   tableBody: {
     display: 'flex',
@@ -768,8 +768,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 12,
     paddingBottom: 2,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   indexItemImage: {
     width: 24,
@@ -786,7 +786,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   projectName: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     maxWidth: 80,
   },
@@ -797,7 +797,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     marginBottom: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
 }));

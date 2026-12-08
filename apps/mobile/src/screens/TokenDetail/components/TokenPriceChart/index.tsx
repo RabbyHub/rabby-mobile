@@ -1,6 +1,6 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatPrice } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import * as d3Shape from 'd3-shape';
 import dayjs from 'dayjs';
 import React, {
@@ -55,7 +55,7 @@ export const TokenPriceChart = ({
   onUpChange,
   ref,
 }: Props & { ref?: Ref<TokenChartRef> }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const [priceType, setPriceType] = useState<'price' | 'holding'>('price');
@@ -192,8 +192,8 @@ export const TokenPriceChart = ({
   }, [activeKey, data?.list, token?.price_24h_change]);
 
   const pathColor = isUp
-    ? colors2024['green-default']
-    : colors2024['red-default'];
+    ? colorsTurbo['green-default']
+    : colorsTurbo['red-default'];
 
   const currentInfo = useMemo(() => {
     const price =
@@ -307,7 +307,7 @@ function Chart({
   pathColor: string;
   extraMetaInfo?: React.ReactNode;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <LineChart.Provider data={data}>
@@ -341,7 +341,7 @@ function Chart({
               width={2}>
               <LineChart.Gradient color={pathColor} />
             </LineChart.Path>
-            <LineChart.CursorLine color={colors2024['neutral-line']} />
+            <LineChart.CursorLine color={colorsTurbo['neutral-line']} />
             <LineChart.CursorCrosshair
               color={pathColor}
               outerSize={12}
@@ -361,7 +361,7 @@ function Chart({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   chart: {
     position: 'relative',
     // backgroundColor: '#440000',
@@ -386,20 +386,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   itemText: {
     flexShrink: 1,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
   },
   activeText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemActive: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-4'],
     borderRadius: 120,
     borderCurve: 'continuous',
   },
@@ -413,8 +413,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginBottom: 8,
     flexDirection: 'row',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     paddingVertical: 4,
     // justifyContent: 'space-between',
     alignItems: 'center',

@@ -1,5 +1,5 @@
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
@@ -20,7 +20,7 @@ export const SwapModal = ({
   overlayStyle?: StyleProp<ViewStyle>;
   overlayClose?: boolean;
 }>) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   return (
     <TrackedModal
       modalId={MODAL_GATE_IDS.swapModal}
@@ -39,7 +39,7 @@ export const SwapModal = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   modal: { maxWidth: 353, width: '100%' },
   overlay: {
     flex: 1,

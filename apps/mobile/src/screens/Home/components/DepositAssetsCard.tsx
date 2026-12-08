@@ -1,6 +1,6 @@
 import { View, Image, Pressable } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { touchedFeedback } from '@/utils/touch';
@@ -14,13 +14,15 @@ import RcIconArrow from '@/assets/icons/home/setting';
 type HomeProps = NativeStackScreenProps<RootStackParamsList>;
 
 export function DepositAssetsCard({ account }: { account?: Account | null }) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const navigation = useNavigation<HomeProps['navigation']>();
 
   const handlePress = () => {
     touchedFeedback();
-    if (!account) return;
+    if (!account) {
+      return;
+    }
     navigation.dispatch(
       StackActions.push(RootNames.StackTransaction, {
         screen: RootNames.Receive,
@@ -57,8 +59,8 @@ export function DepositAssetsCard({ account }: { account?: Account | null }) {
             width={26}
             height={26}
             style={styles.settingIcon}
-            color={colors2024['neutral-body']}
-            backgroundColor={colors2024['neutral-line']}
+            color={colorsTurbo['neutral-body']}
+            backgroundColor={colorsTurbo['neutral-line']}
           />
         </View>
       </View>
@@ -66,7 +68,7 @@ export function DepositAssetsCard({ account }: { account?: Account | null }) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     container: {
       width: '100%',
@@ -77,8 +79,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       overflow: 'hidden',
       shadowColor: 'rgba(55, 56, 63, 0.02)',
       shadowOffset: { width: 0, height: 14 },
@@ -92,8 +94,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     textBox: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-5']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-5']
+        : colorsTurbo['neutral-bg-1'],
       borderRadius: 12,
       borderCurve: 'continuous',
       marginBottom: 16,
@@ -119,7 +121,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 14,
       fontWeight: '400',
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       textAlign: 'center',
     },
     title: {
@@ -127,7 +129,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 20,
       fontWeight: '800',
       lineHeight: 24,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       textAlign: 'center',
       marginBottom: 6,
     },

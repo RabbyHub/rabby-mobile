@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { TouchableOpacity } from 'react-native';
 import { GasAccountCheckResult } from '@rabby-wallet/rabby-api/dist/types';
 import { GasAccountDepositTipPopup } from '@/screens/GasAccount/components/GasAccountDepositTipPopup';
@@ -49,7 +49,7 @@ export const GasLessNotEnough: React.FC<{
   fallbackDirectSignToOpenUI,
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const [tipPopupVisible, setTipPopupVisible] = useState(false);
   const setDepositPopupVisible = (visible: boolean) => {
@@ -152,14 +152,14 @@ export const GasLessNotEnough: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     gasAccountBtn: {
       justifyContent: 'center',
       alignItems: 'center',
       minWidth: 72,
       height: 28,
-      backgroundColor: colors2024['brand-default'],
+      backgroundColor: colorsTurbo['brand-default'],
       borderRadius: 6,
       borderCurve: 'continuous',
       flexShrink: 0,
@@ -171,8 +171,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontStyle: 'normal',
       fontWeight: '700',
       color: isLight
-        ? ThemeColors2024.dark['neutral-title-1']
-        : ThemeColors2024.light['neutral-title-1'],
+        ? ThemeColorsTurbo.dark['neutral-title-1']
+        : ThemeColorsTurbo.light['neutral-title-1'],
       lineHeight: 16,
     },
   };

@@ -4,7 +4,7 @@ import {
   getScreenContentBackgroundColor,
   getScreenSystemBarConfig,
 } from './layout';
-import { ThemeColors } from './theme';
+import { ThemeColorsOld } from './theme';
 
 const transparentScreenNames = [
   RootNames.Home,
@@ -117,7 +117,7 @@ describe('screen system bar configuration', () => {
 
   it('matches the custom network screen header background', () => {
     for (const isDarkTheme of [false, true]) {
-      const theme = isDarkTheme ? ThemeColors.dark : ThemeColors.light;
+      const theme = isDarkTheme ? ThemeColorsOld.dark : ThemeColorsOld.light;
       expect(
         getScreenSystemBarConfig({
           screenName: RootNames.CustomTestnet,
@@ -138,7 +138,7 @@ describe('screen system bar configuration', () => {
       }),
     ).toEqual({
       statusBarStyle: 'light-content',
-      statusBarBackgroundColor: ThemeColors.light['blue-default'],
+      statusBarBackgroundColor: ThemeColorsOld.light['blue-default'],
     });
   });
 });

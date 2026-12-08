@@ -1,10 +1,10 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
 import React from 'react';
 import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { StyleSheet } from 'react-native';
 import ShieldSVG from '@/assets/icons/address/shield-cc.svg';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 interface Props {
@@ -30,7 +30,7 @@ export const MaskContainer = ({
   textGap = 4,
   onPress,
 }: Props) => {
-  const { colors, styles } = useThemeStyles(getStyles, { isLight });
+  const { colors, styles } = useThemeStylesOld(getStyles, { isLight });
   const [innerMasked, setInnertMasked] = React.useState(true);
 
   const handlePress = React.useCallback(() => {
@@ -75,7 +75,7 @@ export const MaskContainer = ({
   );
 };
 
-const getStyles = createGetStyles(colors =>
+const getStyles = createGetStylesOld(colors =>
   StyleSheet.create({
     main: {
       position: 'absolute',

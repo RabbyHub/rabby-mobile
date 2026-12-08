@@ -9,8 +9,8 @@ import {
   RcIconAddressWhitelistCC,
 } from '@/assets/icons/address';
 import { Text } from '@/components';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { RcIconCopyCC, RcIconInfoCC } from '@/assets/icons/common';
 import { ellipsisAddress } from '@/utils/address';
 import { KeyringAccountWithAlias, usePinAddresses } from '@/hooks/account';
@@ -41,7 +41,7 @@ export const AddressItemInner = (props: AddressItemProps) => {
   } = props;
   const { isAddrOnWhitelist } = useWhitelist();
 
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const navigation = useNavigation<any>();
 
@@ -212,7 +212,7 @@ export const AddressItemInner = (props: AddressItemProps) => {
   );
 };
 
-export const getStyles = (colors: AppColorsVariants) => {
+export const getStyles = (colors: AppColorsOldVariants) => {
   return StyleSheet.create({
     swipeContainer: {
       width: '100%',

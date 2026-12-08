@@ -14,7 +14,7 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE } from '../common/perpsProSingleLineInput';
 
 import {
@@ -25,9 +25,9 @@ import {
 // Figma 86609:344522: 46pt order controls, 56pt amount and 30pt summary rows.
 export const PERPS_PRO_CLOSE_POSITION_SHEET_HEIGHT = 606;
 
-export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+export const getPerpsProClosePositionSheetStyles = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     sheetView: { height: '100%' },
     scrollContent: { flexGrow: 1 },
     container: {
@@ -45,7 +45,10 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       paddingTop: 8,
     },
     positionHeader: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       marginTop: 24,
@@ -60,19 +63,19 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       marginBottom: 10,
     },
     pair: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '700',
       lineHeight: 20,
     },
-    longTag: getPerpsProTintedTagContainerStyle(colors2024, 'positive'),
-    shortTag: getPerpsProTintedTagContainerStyle(colors2024, 'negative'),
-    longTagText: getPerpsProTintedTagTextStyle(colors2024, 'positive'),
-    shortTagText: getPerpsProTintedTagTextStyle(colors2024, 'negative'),
-    priceSummaryRow: getPerpsProListRowStyles(colors2024).listRow,
-    priceSummaryLabel: getPerpsProListRowStyles(colors2024).listLabel,
-    priceSummaryValue: getPerpsProListRowStyles(colors2024).listValue,
+    longTag: getPerpsProTintedTagContainerStyle(colorsTurbo, 'positive'),
+    shortTag: getPerpsProTintedTagContainerStyle(colorsTurbo, 'negative'),
+    longTagText: getPerpsProTintedTagTextStyle(colorsTurbo, 'positive'),
+    shortTagText: getPerpsProTintedTagTextStyle(colorsTurbo, 'negative'),
+    priceSummaryRow: getPerpsProListRowStyles(colorsTurbo).listRow,
+    priceSummaryLabel: getPerpsProListRowStyles(colorsTurbo).listLabel,
+    priceSummaryValue: getPerpsProListRowStyles(colorsTurbo).listValue,
     form: {
       gap: 0,
       marginTop: 8,
@@ -80,12 +83,15 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       paddingVertical: 16,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
     },
     orderRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
     priceField: {
       backgroundColor: resolvePerpsProDialogFieldBackground(
-        colors2024,
+        colorsTurbo,
         isLight,
       ),
       borderRadius: PERPS_PRO_DIALOG_FIELD_RADIUS,
@@ -99,7 +105,7 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
     },
     disabledPriceField: {},
     centeredFieldText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',
@@ -107,7 +113,7 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       textAlign: 'center',
     },
     floatingLabel: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontWeight: '500',
       fontSize: 10,
@@ -118,7 +124,7 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       zIndex: 1,
     },
     priceInput: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',
@@ -130,14 +136,14 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       ...PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE,
     },
     priceUnit: {
-      ...getPerpsProDialogFieldUnitStyle(colors2024),
+      ...getPerpsProDialogFieldUnitStyle(colorsTurbo),
       position: 'absolute',
       right: 12,
     },
     orderTypeField: {
       alignItems: 'center',
       backgroundColor: resolvePerpsProDialogFieldBackground(
-        colors2024,
+        colorsTurbo,
         isLight,
       ),
       borderRadius: PERPS_PRO_DIALOG_FIELD_RADIUS,
@@ -159,7 +165,7 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
     amountGroup: { gap: 10 },
     amountField: {
       backgroundColor: resolvePerpsProDialogFieldBackground(
-        colors2024,
+        colorsTurbo,
         isLight,
       ),
       borderRadius: PERPS_PRO_DIALOG_FIELD_RADIUS,
@@ -170,7 +176,7 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       position: 'relative',
     },
     amountInput: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',
@@ -184,7 +190,7 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
       ...PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE,
     },
     amountUnit: {
-      ...getPerpsProDialogFieldUnitStyle(colors2024),
+      ...getPerpsProDialogFieldUnitStyle(colorsTurbo),
       position: 'absolute',
       right: 12,
     },
@@ -193,16 +199,16 @@ export const getPerpsProClosePositionSheetStyles = createGetStyles2024(
     summary: {
       marginTop: 8,
     },
-    summaryRow: getPerpsProListRowStyles(colors2024).listRow,
-    summaryLabel: getPerpsProListRowStyles(colors2024).listLabel,
-    summaryValue: getPerpsProListRowStyles(colors2024).listValue,
+    summaryRow: getPerpsProListRowStyles(colorsTurbo).listRow,
+    summaryLabel: getPerpsProListRowStyles(colorsTurbo).listLabel,
+    summaryValue: getPerpsProListRowStyles(colorsTurbo).listValue,
     positiveValue: {
-      ...getPerpsProListRowStyles(colors2024).listValue,
-      color: colors2024['green-default'],
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
+      color: colorsTurbo['green-default'],
     },
     negativeValue: {
-      ...getPerpsProListRowStyles(colors2024).listValue,
-      color: colors2024['red-default'],
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
+      color: colorsTurbo['red-default'],
     },
     footer: {
       paddingHorizontal: 4,

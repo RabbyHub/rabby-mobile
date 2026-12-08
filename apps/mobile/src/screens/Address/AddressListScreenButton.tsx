@@ -1,11 +1,11 @@
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { navigateDeprecated } from '@/utils/navigation';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { RootNames } from '@/constant/layout';
 import WalletSVG from '@/assets2024/icons/common/wallet-cc.svg';
-import { apiGlobalModal } from '@/components2024/GlobalBottomSheetModal/apiGlobalModal';
+import { apiGlobalModal } from '@/components/GlobalBottomSheetModal/apiGlobalModal';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 
@@ -20,13 +20,13 @@ const hitSlop = {
   right: 10,
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerRight: {
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   headerRightText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
@@ -36,7 +36,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 export const AddressListScreenButton: React.FC<Props> = ({
   type = 'address',
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const onPress = React.useCallback(() => {
     switch (type) {
@@ -65,7 +65,11 @@ export const AddressListScreenButton: React.FC<Props> = ({
       {...makeTestIDProps(
         type === 'address' ? E2E_ID.home.addAddressButton : null,
       )}>
-      <WalletSVG width={22} height={22} color={colors2024['neutral-title-1']} />
+      <WalletSVG
+        width={22}
+        height={22}
+        color={colorsTurbo['neutral-title-1']}
+      />
     </TouchableOpacity>
   );
 };

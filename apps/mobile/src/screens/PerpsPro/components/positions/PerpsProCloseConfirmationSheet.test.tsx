@@ -1,5 +1,5 @@
 import { PerpsProCheckboxIcon } from '../common/PerpsProCheckboxIcon';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 let mockThemeMode: 'light' | 'dark' | undefined;
 beforeEach(() => {
   mockThemeMode = undefined;
@@ -56,17 +56,17 @@ jest.mock('@/components2024/Button', () => {
 // Keep the real background factory and renderer; only the native gradient is stubbed.
 jest.mock('react-native-linear-gradient', () => require('react-native').View);
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({
+  useThemeTurbo: ({
     getStyle,
   }: { getStyle?: (input: object) => object } = {}) => {
-    const colors2024 = mockThemeMode
-      ? require('@/constant/theme').ThemeColors2024[mockThemeMode]
+    const colorsTurbo = mockThemeMode
+      ? require('@/constant/theme').ThemeColorsTurbo[mockThemeMode]
       : new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockThemeMode !== 'dark',
       styles: getStyle?.({
-        colors2024,
+        colorsTurbo,
         isLight: mockThemeMode !== 'dark',
         safeAreaInsets: { bottom: 0 },
       }),
@@ -74,7 +74,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/utils/modalGate', () => ({
   MODAL_GATE_IDS: { perpsProCloseConfirmation: 'close-confirmation' },
@@ -137,7 +137,7 @@ describe('PerpsProCloseConfirmationSheet', () => {
     'renders a distinct %s confirmation card for Market and Limit',
     mode => {
       mockThemeMode = mode;
-      const colors = ThemeColors2024[mode];
+      const colors = ThemeColorsTurbo[mode];
       for (const orderType of ['market', 'limit'] as const) {
         const view = render(
           <PerpsProCloseConfirmationSheet

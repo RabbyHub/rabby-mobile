@@ -356,12 +356,15 @@ describe('usePerpsProOpenOrderEdit', () => {
         usePerpsProOpenOrderEdit('account-a', 'quote'),
       );
       await act(async () => hook.result.current.open(basicOrder));
-      if (mismatch === 'closed') act(() => hook.result.current.close());
-      if (mismatch === 'switched')
+      if (mismatch === 'closed') {
+        act(() => hook.result.current.close());
+      }
+      if (mismatch === 'switched') {
         mockGetState.mockReturnValue({
           ...mockGetState(),
           currentPerpsAccount: { ...account, address: '0xother' },
         });
+      }
       await act(async () =>
         resolveMetadata({
           user: mismatch === 'account' ? '0xother' : account.address,
@@ -369,11 +372,13 @@ describe('usePerpsProOpenOrderEdit', () => {
           leverage: { type: 'cross', value: mismatch === 'invalid' ? 0 : 20 },
         }),
       );
-      if (mismatch === 'closed') expect(hook.result.current.editor).toBeNull();
-      else
+      if (mismatch === 'closed') {
+        expect(hook.result.current.editor).toBeNull();
+      } else {
         expect(hook.result.current.editor).toMatchObject({
           leverageConfiguration: null,
         });
+      }
       expect(mockExecuteModify).not.toHaveBeenCalled();
     },
   );

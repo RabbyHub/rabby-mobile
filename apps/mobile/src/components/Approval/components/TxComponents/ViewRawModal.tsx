@@ -1,7 +1,7 @@
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
-import { createGlobalBottomSheetModal } from '@/components/GlobalBottomSheetModal';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
+import { createGlobalBottomSheetModalOld } from '@/components/GlobalBottomSheetModalOld';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { ExplainTxResponse } from '@rabby-wallet/rabby-api/dist/types';
 import { Tab, TabView } from '@rneui/themed';
 import React, { useCallback } from 'react';
@@ -30,7 +30,7 @@ const ViewRawModal = () => {
 };
 
 ViewRawModal.open = ({ raw, abi }: ContentProps) => {
-  createGlobalBottomSheetModal({
+  createGlobalBottomSheetModalOld({
     name: MODAL_NAMES.VIEW_RAW_DETAILS,
     props: {
       raw,
@@ -41,7 +41,7 @@ ViewRawModal.open = ({ raw, abi }: ContentProps) => {
 
 export default ViewRawModal;
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     popupView: {
       padding: 15,
@@ -96,7 +96,7 @@ export const ViewRawDetail = ({
 }: {
   props: ContentProps;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [index, setIndex] = React.useState(0);
   const hasRaw = !!raw;

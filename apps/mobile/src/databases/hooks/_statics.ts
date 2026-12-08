@@ -98,7 +98,9 @@ export function useSQLiteStatics(options?: { enableAutoFetch?: boolean }) {
 
   const semanticBytes = useMemo(() => {
     // if (!sqliteStatics || typeof sqliteStatics?.total_bytes !== 'number') return '-';
-    if (!sqliteStatics?.total_bytes) return '-';
+    if (!sqliteStatics?.total_bytes) {
+      return '-';
+    }
 
     const total_bytes = sqliteStatics.total_bytes;
     return getSemanticBytes(total_bytes);

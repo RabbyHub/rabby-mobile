@@ -8,11 +8,11 @@ import {
 import { resolveHeaderTitleLanguageStyle } from '@/components/headerTitleTypography';
 import { HeaderBackButton } from '@/hooks/navigation';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { IS_IOS } from '@/core/native/utils';
 import { ScreenLayouts } from '@/constant/layout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 // Match the container's header offset (`ScreenLayouts.headerAreaHeight`), so a
 // custom header row lands exactly where the native header + safeOffHeader pair
@@ -84,7 +84,7 @@ export const AutoFitCenterHeader = ({
   sideSlotWidth = HEADER_SIDE_SLOT_WIDTH,
   backgroundColor,
 }: AutoFitCenterHeaderProps) => {
-  const { styles, colors2024, windowWidth, language } = useTheme2024({
+  const { styles, colorsTurbo, windowWidth, language } = useThemeTurbo({
     getStyle,
   });
   const headerTop = useCustomHeaderTop();
@@ -118,7 +118,7 @@ export const AutoFitCenterHeader = ({
           {back ? (
             <HeaderBackButton
               style={styles.backButtonTouch}
-              tintColor={colors2024['neutral-title-1']}
+              tintColor={colorsTurbo['neutral-title-1']}
             />
           ) : null}
         </View>
@@ -149,7 +149,7 @@ export const AutoFitCenterHeader = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   outer: {
     // The screens using this header are drawn on neutral-bg-0 and the native
     // header is transparent; an opaque bg-1 strip here showed up as an extra
@@ -195,7 +195,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   titleLeft: {
     textAlign: 'left',

@@ -1,7 +1,6 @@
-/* eslint-disable react-native/no-inline-styles */
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { StackActions, useFocusEffect } from '@react-navigation/native';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
@@ -217,7 +216,7 @@ export const HeaderRightHistory: React.FC<HeaderRightHistoryProps> = ({
 
 export const SingleHomeRightArea = () => {
   const { navigation } = useSafeSetNavigationOptions();
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const { t } = useTranslation();
 
   const { currentAccount } = useSingleHomeAccount();
@@ -244,7 +243,7 @@ export const SingleHomeRightArea = () => {
         <RcIconSettingCC
           width={20}
           height={20}
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
         />
       </CustomTouchableOpacity>
     </>

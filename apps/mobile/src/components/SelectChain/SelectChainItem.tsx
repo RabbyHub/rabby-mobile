@@ -1,6 +1,6 @@
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useMemo } from 'react';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import RcIconChecked from '@/assets/icons/select-chain/icon-checked.svg';
@@ -15,7 +15,7 @@ export const SelectChainItem = ({
   value?: CHAINS_ENUM;
   onPress?(value: CHAINS_ENUM): void;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return (
@@ -39,7 +39,7 @@ export const SelectChainItem = ({
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       width: '100%',

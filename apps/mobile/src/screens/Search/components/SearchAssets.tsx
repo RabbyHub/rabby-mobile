@@ -13,16 +13,16 @@ import {
 } from 'react-native-gesture-handler';
 
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ExternalTokenRow } from '@/screens/Home/components/AssetRenderItems';
-import type { MODAL_ID } from '@/components2024/GlobalBottomSheetModal/types';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import type { MODAL_ID } from '@/components/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import type { CHAINS_ENUM } from '@/types/chain';
 import { Image } from 'react-native';
 import { findChainByEnum } from '@/utils/chain';
@@ -52,7 +52,9 @@ export const SearchAssets: React.FC<Props> = ({
   loading,
   searchState,
 }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const { t } = useTranslation();
   const [chainEnum, setChainEnum] = useState<CHAINS_ENUM | undefined>();
@@ -69,7 +71,7 @@ export const SearchAssets: React.FC<Props> = ({
 
   const removeChainModal = React.useCallback(() => {
     if (modalRef.current) {
-      removeGlobalBottomSheetModal2024(modalRef.current);
+      removeGlobalBottomSheetModalTurbo(modalRef.current);
     }
   }, []);
 
@@ -118,7 +120,7 @@ export const SearchAssets: React.FC<Props> = ({
   );
 
   const createChainModal = React.useCallback(() => {
-    modalRef.current = createGlobalBottomSheetModal2024({
+    modalRef.current = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       value: chainEnum,
       onClose: removeChainModal,
@@ -235,7 +237,7 @@ export const SearchAssets: React.FC<Props> = ({
               <RcIconRight
                 width={12}
                 height={12}
-                color={colors2024['neutral-foot']}
+                color={colorsTurbo['neutral-foot']}
               />
             </TouchableOpacity>
           )}
@@ -257,7 +259,7 @@ export const SearchAssets: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
   },
@@ -278,15 +280,15 @@ const getStyles = createGetStyles2024(ctx => ({
   selectChainText: {
     fontSize: 14,
     lineHeight: 18,
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },
   list: {
     flex: 1,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 16,
     marginTop: STICKY_HEADER_HEIGHT,
   },
@@ -318,7 +320,7 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
   },
   stickyHeader: {
     position: 'absolute',
@@ -331,8 +333,8 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   bgContainer: {
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 24,
   },
   emptyText: {
@@ -341,24 +343,24 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 20,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
   },
   sectionHeader: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     // backgroundColor: ctx.isLight
-    //   ? ctx.colors2024['neutral-bg-0']
-    //   : ctx.colors2024['neutral-bg-1'],
+    //   ? ctx.colorsTurbo['neutral-bg-0']
+    //   : ctx.colorsTurbo['neutral-bg-1'],
   },
   sectionHeaderBlue: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     // marginLeft: -24,
   },
   renderItemWrapper: {

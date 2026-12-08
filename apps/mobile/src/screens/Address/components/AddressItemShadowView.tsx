@@ -1,19 +1,19 @@
 import React from 'react';
 import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   viewBase: {
     borderWidth: 1,
     borderRadius: 16,
     borderCurve: 'continuous',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   shadowView: {
     ...Platform.select({
       ios: {
-        shadowColor: colors2024['neutral-black'],
+        shadowColor: colorsTurbo['neutral-black'],
         shadowOffset: {
           width: 0,
           height: 4,
@@ -33,7 +33,7 @@ interface Props {
 }
 
 export const AddressItemShadowView = (props: Props) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View

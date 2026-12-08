@@ -19,7 +19,7 @@ import { useUsdInput } from '@/hooks/useUsdInput';
 import { useAccounts } from '@/hooks/account';
 import { useMiniSigner } from '@/hooks/useSigner';
 import type { SimpleSignConfig } from '@/hooks/useSigner';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Skeleton } from '@rneui/themed';
 import BigNumber from 'bignumber.js';
 import React, {
@@ -53,7 +53,7 @@ import {
   useGasAccountDepositAvailableTokens,
 } from '@/screens/GasAccount/hooks/useDepositTokenAvailability';
 import { Linear } from '@/screens/Transaction/components/SkeletonCard';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   filterMyAccounts,
   isAccountSupportDirectSign,
@@ -234,7 +234,7 @@ const GasAccountDepositTokenFormInner: React.FC<{
   isCheckingAvailability,
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
   });
   const quoteReqIdRef = useRef(0);
@@ -1253,9 +1253,9 @@ const GasAccountDepositTokenFormInner: React.FC<{
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     paddingTop: 10,
     paddingHorizontal: 20,
     paddingBottom: getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom),
@@ -1276,25 +1276,25 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   formItemDesc: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   formItemDescError: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
   },
   inputContainer: {
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingVertical: 28,
     paddingHorizontal: 20,
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
@@ -1310,16 +1310,16 @@ const getStyles = createGetStyles2024(ctx => ({
     flex: 1,
     paddingTop: 0,
     paddingBottom: 0,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     minHeight: 52,
   },
   inputError: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
   },
   inputDivider: {
     width: 1,
     alignSelf: 'stretch',
-    backgroundColor: ctx.colors2024['neutral-line'],
+    backgroundColor: ctx.colorsTurbo['neutral-line'],
     opacity: 0.7,
   },
   title: {
@@ -1327,12 +1327,12 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     marginBottom: 24,
     textAlign: 'center',
   },
   wrapper: {
-    backgroundColor: ctx.colors2024['neutral-line'],
+    backgroundColor: ctx.colorsTurbo['neutral-line'],
     padding: 4,
     borderRadius: 100,
     borderCurve: 'continuous',
@@ -1348,7 +1348,7 @@ const getStyles = createGetStyles2024(ctx => ({
     opacity: 0.3,
   },
   tokenText: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -1356,7 +1356,7 @@ const getStyles = createGetStyles2024(ctx => ({
     maxWidth: 74,
   },
   tokenPlaceholder: {
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -1367,12 +1367,12 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   maxButtonWrapper: {
     padding: 4,
-    backgroundColor: ctx.colors2024['brand-light-1'],
+    backgroundColor: ctx.colorsTurbo['brand-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
   maxButtonText: {
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
@@ -1389,14 +1389,14 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 4,
   },
   estimateText: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
   },
   errorText: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -1405,7 +1405,7 @@ const getStyles = createGetStyles2024(ctx => ({
   skeleton: {
     borderRadius: 100,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-bg-5'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
   },
   tipTrigger: {
     alignItems: 'center',
@@ -1417,21 +1417,21 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 2,
   },
   tipTitle: {
-    color: ctx.colors2024['neutral-InvertHighlight'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
   },
   tipDesc: {
-    color: ctx.colors2024['neutral-InvertHighlight'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
   },
   tipContentStyle: {
-    backgroundColor: ctx.colors2024['neutral-black'],
+    backgroundColor: ctx.colorsTurbo['neutral-black'],
     borderRadius: 8,
     borderCurve: 'continuous',
     padding: 0,

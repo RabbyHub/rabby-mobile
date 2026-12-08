@@ -1,7 +1,7 @@
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View } from 'react-native';
 import IconPhone from '@/assets2024/icons/sync-extension/phone.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Text } from '@/components/Typography';
@@ -13,7 +13,7 @@ export const SyncExtensionHeader = ({
   type: 'verify' | 'imported';
   newUser?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const isImported = type === 'imported';
 
@@ -43,14 +43,14 @@ export const SyncExtensionHeader = ({
   );
 };
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   logoBox: {
     width: 60,
     height: 60,
     alignSelf: 'center',
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -61,7 +61,7 @@ const getStyle = createGetStyles2024(ctx => ({
     marginBottom: 8,
   },
   tips: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,

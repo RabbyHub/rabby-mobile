@@ -8,10 +8,10 @@ import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccoun
 import { Text } from '@/components/Typography';
 import { RootNames } from '@/constant/layout';
 import { HeaderBackPressable } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import type { SwapBridgeTab } from '@/navigation-type';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BridgeHeader } from '../Bridge/components/BridgeHeader';
 import { SwapHeader } from '../Swap/components/Header';
 import { getSwapBridgeActiveTab } from './navigationParams';
@@ -31,7 +31,7 @@ function SwapBridgeHeaderTitle({
   activeTab: SwapBridgeTab;
   onTabPress: (tab: SwapBridgeTab) => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.headerTabs}>
@@ -86,7 +86,7 @@ function SwapBridgeHeaderRight({
   activeTab: SwapBridgeTab;
   isForMultipleAddress: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.headerRight}>
@@ -126,7 +126,7 @@ export function SwapBridgeHeader({
     const routes = state.routes;
     return routes[routes.length - 1]?.key === routeKey;
   });
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { top, right } = useSafeAreaInsets();
   const columnInset = useSystemColumnInset();
   // The custom header must reproduce the native stack header's status-bar
@@ -178,13 +178,13 @@ export function renderSwapBridgeHeader(props: NativeStackHeaderProps) {
   return <SwapBridgeHeader {...props} />;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerOuter: {
     height: HEADER_HEIGHT,
     paddingHorizontal: 12,
     paddingRight: 16,
     paddingVertical: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   headerInner: {
     flex: 1,
@@ -217,10 +217,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
   headerTabTextActive: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '800',
     fontSize: 20,

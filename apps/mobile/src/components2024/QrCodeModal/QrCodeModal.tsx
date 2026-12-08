@@ -1,9 +1,9 @@
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useWindowDimensions } from '@/core/dimensions';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useAtom } from 'jotai';
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
@@ -15,7 +15,7 @@ import CloseCircleSVG from '@/assets2024/icons/common/close-circle.svg';
 const QR_FRAME_INSET = 10;
 
 export const QrCodeModal: React.FC = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [visible, setVisible] = useAtom(visibleAtom);
   const [data] = useAtom(dataAtom);
   /**
@@ -62,7 +62,7 @@ export const QrCodeModal: React.FC = () => {
             <QRCode value={data} size={qrSize} />
           </View>
           <View style={styles.closeButton}>
-            <CloseCircleSVG color={colors2024['neutral-InvertHighlight']} />
+            <CloseCircleSVG color={colorsTurbo['neutral-InvertHighlight']} />
           </View>
         </TouchableOpacity>
       ) : null}
@@ -70,7 +70,7 @@ export const QrCodeModal: React.FC = () => {
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   root: {},
   overlay: {
     flex: 1,

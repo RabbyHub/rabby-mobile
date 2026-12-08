@@ -2,9 +2,9 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { toast } from '@/components2024/Toast';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 
@@ -30,7 +30,7 @@ export const HistoryFilterMenu = ({
   isShowAll,
   handleSwitchShowAll,
 }: Props) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const switchShowAll = (e: boolean) => {
     setIsShowAll(prev => {
@@ -60,28 +60,28 @@ export const HistoryFilterMenu = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   tokenAmountText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 28,
     lineHeight: 36,
     fontWeight: '700',
   },
   ghostButton: {
-    backgroundColor: colors2024['neutral-bg-2'],
-    borderColor: colors2024['neutral-info'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-info'],
   },
   ghostTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   filterIcon: {
     width: 24,
     height: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   menuItemText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -103,7 +103,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     right: 0,
     width: 250,
     height: 56,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 12,
     paddingVertical: 16,
     borderRadius: 16,

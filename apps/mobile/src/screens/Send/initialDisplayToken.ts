@@ -41,7 +41,9 @@ export function getInitialSendTokenDisplaySnapshot({
 }): TokenItem | null {
   // A recipient may recommend another token. Do not briefly display the
   // persisted/default selection while that decision is still pending.
-  if (params?.toAddress || !accountAddress) return null;
+  if (params?.toAddress || !accountAddress) {
+    return null;
+  }
 
   if (params?.safeInfo) {
     const chain = findChainByID(params.safeInfo.chainId);
@@ -58,7 +60,9 @@ export function getInitialSendTokenDisplaySnapshot({
     getLastTimeSendTokenSnapshot(accountAddress);
   // An unready owning service is not the same as "no last token".
   // The original async initialization remains the convergence path.
-  if (!ready) return null;
+  if (!ready) {
+    return null;
+  }
   if (lastToken) {
     return findChainByServerID(lastToken.chain)
       ? getInitialDisplayToken(lastToken)

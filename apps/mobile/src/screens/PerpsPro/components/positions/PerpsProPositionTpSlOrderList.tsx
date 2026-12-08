@@ -1,8 +1,8 @@
 import { formatPositionTpSlSignedValue } from '../../utils/positionTpSlFormatting';
 import RcIconAdd from '@/assets2024/icons/perps/PerpsProTpSlAdd.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import BigNumber from 'bignumber.js';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View, type StyleProp, type TextStyle } from 'react-native';
@@ -60,7 +60,7 @@ export const PerpsProPositionTpSlOrderList: React.FC<{
     pending,
     position,
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const orders = useMemo(
       () =>
@@ -170,7 +170,7 @@ export const PerpsProPositionTpSlAddButton: React.FC<{
   onAdd: () => void;
   textStyle?: StyleProp<TextStyle>;
 }> = ({ pending, onAdd, textStyle }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   return (
     <Pressable
@@ -218,7 +218,7 @@ const OrderRow: React.FC<{
   pending,
   position,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const estimatedPnlLabel = `${t(
     'page.perps.pro.positionTpsl.estimatedPnlShort',
@@ -373,7 +373,7 @@ const OrderMetric: React.FC<{
   tone = 'neutral',
   value,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View
       style={[
@@ -417,12 +417,12 @@ const ORDER_METRIC_GAP = 8;
 const ORDER_METRIC_LABEL_FONT_SIZE = 12;
 const ORDER_METRIC_LABEL_MIN_FONT_SIZE = 10;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   list: {
     padding: 16,
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+    backgroundColor: resolvePerpsProDialogCardBackground(colorsTurbo, isLight),
   },
   addButton: {
     alignItems: 'center',
@@ -445,7 +445,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   groups: { gap: 16 },
   dividedGroup: {
     borderBottomWidth: 1,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
     paddingBottom: 16,
   },
   groupHeading: {
@@ -459,7 +459,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     minWidth: 0,
     marginLeft: 8,
     textAlign: 'right',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     lineHeight: 16,
@@ -473,7 +473,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 18,
   },
   triggerLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -509,14 +509,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     top: 22,
   },
   orderMetricLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: ORDER_METRIC_LABEL_FONT_SIZE,
     fontWeight: '500',
     lineHeight: 16,
   },
   orderMetricValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -524,7 +524,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 6,
   },
   positiveMetricValue: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -532,7 +532,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 6,
   },
   negativeMetricValue: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -542,7 +542,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   takeProfitValue: {
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -551,7 +551,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   stopLossValue: {
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -561,14 +561,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   orderActions: { flexDirection: 'row', gap: 12, marginTop: 16 },
   orderAction: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     height: 32,
     justifyContent: 'center',
   },
   orderActionText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',

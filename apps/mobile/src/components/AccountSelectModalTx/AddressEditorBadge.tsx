@@ -1,7 +1,7 @@
 import { TouchableOpacity, View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RcEditPenCC } from '@/assets/icons/send';
 import { touchedFeedback } from '@/utils/touch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -28,7 +28,7 @@ export function AddressEditorBadge({
     newAlias: string;
   }) => void;
 } & RNViewProps) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const editAliasName = useAliasNameEditModal();
 
@@ -81,7 +81,7 @@ export function AddressEditorBadge({
           },
         );
       }}>
-      <RcEditPenCC color={colors2024['brand-default']} />
+      <RcEditPenCC color={colorsTurbo['brand-default']} />
       <Text style={styles.addressText} numberOfLines={1} ellipsizeMode="middle">
         {storedAlias ||
           t('page.selectAccountSheetModal.addressEditorBadge.nameUnknown')}
@@ -90,7 +90,7 @@ export function AddressEditorBadge({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingVertical: 4,
     paddingHorizontal: 12,
@@ -98,7 +98,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 12,
     borderCurve: 'continuous',
     height: 26,
@@ -108,7 +108,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   addressText: {
     maxWidth: '60%',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',

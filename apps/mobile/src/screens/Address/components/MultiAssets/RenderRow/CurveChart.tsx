@@ -1,6 +1,6 @@
 import { LineChart } from 'react-native-wagmi-charts';
 import * as d3Shape from 'd3-shape';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { CurvePoint } from '@/hooks/useCurve';
 import {
   formatCurrencyValueParts,
@@ -8,7 +8,7 @@ import {
 } from '@/utils/currency';
 import React, { memo, useMemo } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Animated, {
   Easing,
   makeMutable,
@@ -84,12 +84,12 @@ const ChartContent = memo(function ChartContent({
   hideType: BALANCE_HIDE_TYPE;
   data: CurvePoint[];
 }) {
-  const { styles, colors2024, colors } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, colors } = useThemeTurbo({ getStyle });
   const { width: winWidth } = useWindowDimensions();
 
   const pathColor = useMemo(
-    () => (!isLoss ? colors2024['green-default'] : colors2024['red-default']),
-    [colors2024, isLoss],
+    () => (!isLoss ? colorsTurbo['green-default'] : colorsTurbo['red-default']),
+    [colorsTurbo, isLoss],
   );
 
   const CHART_HEIGHT = 114;
@@ -152,7 +152,7 @@ export const MultiChart = memo(function MultiChart({
   onPressNetWorth?: () => void;
   onPressWalletList?: () => void;
 } & RNViewProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { curveAvailability, curveList, isCurveFetchingRemote } =
     useHomeCurveProjection(
       useShallow(state => ({
@@ -254,7 +254,7 @@ const ChartHeader = React.memo(
     const showChangeLoading =
       showNetWorthLoading ||
       isHomeProjectionWaitingForValue(changeAvailability);
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const { currentIndex } = LineChart.useChart();
     const { currency } = useCurrency();
     const debouncedRawChange = useDebouncedValue(rawChange, 300);
@@ -339,7 +339,7 @@ const ChartHeader = React.memo(
         return {
           ...styles.changePercent,
           display: 'flex',
-          color: colors2024['neutral-body'],
+          color: colorsTurbo['neutral-body'],
         };
       }
       if (data?.[currentIndex?.value]) {
@@ -347,16 +347,18 @@ const ChartHeader = React.memo(
           ...styles.changePercent,
           display: 'flex',
           color: data?.[currentIndex?.value]?.isLoss
-            ? colors2024['red-default']
-            : colors2024['green-default'],
+            ? colorsTurbo['red-default']
+            : colorsTurbo['green-default'],
         };
       }
       return {
         ...styles.changePercent,
         display: 'flex',
-        color: isLoss ? colors2024['red-default'] : colors2024['green-default'],
+        color: isLoss
+          ? colorsTurbo['red-default']
+          : colorsTurbo['green-default'],
       };
-    }, [isLoss, data, currentIndex, colors2024, styles, hideType]);
+    }, [isLoss, data, currentIndex, colorsTurbo, styles, hideType]);
 
     const percentChangeAnimatedProps = useAnimatedProps(() => {
       return {
@@ -372,9 +374,9 @@ const ChartHeader = React.memo(
 
     const arrowStrokeProps = useAnimatedProps(() => {
       return {
-        stroke: colors2024['neutral-secondary'],
+        stroke: colorsTurbo['neutral-secondary'],
       };
-    }, [isLoss, data, currentIndex, colors2024, hideType]);
+    }, [isLoss, data, currentIndex, colorsTurbo, hideType]);
 
     const arrowRotation = useDerivedValue(() => {
       return withTiming(svIsFoldMultiChart.value ? 90 : -90, {
@@ -431,7 +433,7 @@ const ChartHeader = React.memo(
             ]}
             onPress={onPressWalletList}
             hitSlop={8}>
-            <RcIconSmallWalletCC color={colors2024['neutral-title-1']} />
+            <RcIconSmallWalletCC color={colorsTurbo['neutral-title-1']} />
             {isMatteredAccountCountPending ? (
               <Skeleton
                 width={18}
@@ -444,7 +446,7 @@ const ChartHeader = React.memo(
                 {displayMatteredAccountCount}
               </Text>
             )}
-            <RcIconSmallArrowCC color={colors2024['neutral-title-1']} />
+            <RcIconSmallArrowCC color={colorsTurbo['neutral-title-1']} />
           </Pressable>
         </View>
         {showChangeLoading ? (
@@ -512,7 +514,7 @@ const ChartHeader = React.memo(
     );
   },
 );
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   charHeader: {
     alignContent: 'flex-start',
     justifyContent: 'flex-start',
@@ -526,20 +528,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   skeletonChange: {
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   netWorth: {
     lineHeight: 42,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   changeSection: {
@@ -561,20 +563,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   changePercent: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
   },
   changeTime: {
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     marginLeft: 4,
   },
@@ -583,8 +585,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // height: HEADER_CHART_HEIGHT,
     paddingHorizontal: 0,
     // backgroundColor: isLight
-    //   ? colors2024['neutral-bg-0']
-    //   : colors2024['neutral-bg-1'],
+    //   ? colorsTurbo['neutral-bg-0']
+    //   : colorsTurbo['neutral-bg-1'],
     overflow: 'hidden',
     // ...makeDebugBorder('red'),
   },
@@ -621,9 +623,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 10,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-line']
-      : colors2024['brand-default'],
-    shadowColor: colors2024['brand-light-1'],
+      ? colorsTurbo['neutral-line']
+      : colorsTurbo['brand-default'],
+    shadowColor: colorsTurbo['brand-light-1'],
     shadowOffset: { width: 0, height: 9.411 },
     shadowOpacity: 0.1,
     shadowRadius: 22.587,
@@ -640,7 +642,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'left',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     paddingLeft: 6,

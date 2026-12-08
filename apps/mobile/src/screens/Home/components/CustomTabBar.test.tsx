@@ -76,7 +76,7 @@ jest.mock('@/hooks/navigation', () => ({
 // Keep the component's own static and animated style factories. The theme
 // provider is outside this unit's boundary, not the style values under test.
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (
+  createGetStylesTurbo: (
     input: { reanimatedStyles?: object } | (() => object),
     styles?: () => object,
   ) => ({
@@ -86,10 +86,10 @@ jest.mock('@/utils/styles', () => ({
   }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any = {}) => {
-    const colors2024 = new Proxy({}, { get: () => '#123456' });
+  useThemeTurbo: ({ getStyle }: any = {}) => {
+    const colorsTurbo = new Proxy({}, { get: () => '#123456' });
     const context = {
-      colors2024,
+      colorsTurbo,
       isLight: true,
       winLayout: { value: { width: 390, height: 844 } },
     };
@@ -148,9 +148,9 @@ jest.mock('./AssetRenderItems/SectionHeaders', () => ({
   ChainSelector: () => null,
   CHAIN_SELECTOR_SLOT_WIDTH: 96,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(),
-  removeGlobalBottomSheetModal2024: jest.fn(),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
 }));
 jest.mock('./Tabs/CustomLabel', () => {
   const ReactModule = require('react');

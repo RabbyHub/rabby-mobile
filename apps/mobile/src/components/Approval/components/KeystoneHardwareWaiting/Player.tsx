@@ -4,8 +4,8 @@ import { UR, UREncoder } from '@ngraveio/bc-ur';
 import { useTranslation, Trans } from 'react-i18next';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { StyleSheet, View } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 interface IProps {
@@ -17,7 +17,7 @@ interface IProps {
   layoutStyle?: 'compact' | 'normal';
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     description: {
       fontSize: 13,
@@ -74,7 +74,7 @@ const Player = ({
   playerSize,
   layoutStyle = 'compact',
 }: IProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const urEncoder = useMemo(
     // For NGRAVE ZERO support please keep to a maximum fragment size of 200

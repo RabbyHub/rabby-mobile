@@ -17,22 +17,22 @@ import { useRoute } from '@react-navigation/native';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { Card } from '@/components2024/Card';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ListItem } from '@/components2024/ListItem/ListItem';
 import { ProgressBar } from '@/components2024/progressBar';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import LinearGradient from 'react-native-linear-gradient';
 import { IS_IOS } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
 
 function MainListBlocks() {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const route =
     useRoute<
@@ -44,7 +44,7 @@ function MainListBlocks() {
   const state = route.params;
 
   const handleBackupToCloud = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SEED_PHRASE_BACKUP_TO_CLOUD,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -52,13 +52,13 @@ function MainListBlocks() {
       },
       delaySetPassword: state?.delaySetPassword,
       onDone: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
   }, [state]);
 
   const handleBackupToPaper = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SEED_PHRASE_MANUAL_BACKUP,
       bottomSheetModalProps: {
         enableContentPanningGesture: false,
@@ -68,7 +68,7 @@ function MainListBlocks() {
       // screenshotReportFreeBeforeModalClose: true,
       delaySetPassword: state?.delaySetPassword,
       onDone: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
   }, [state]);
@@ -110,7 +110,7 @@ function MainListBlocks() {
         <Pressable
           style={styles.bottomContainer}
           onPress={() => {
-            const modalId = createGlobalBottomSheetModal2024({
+            const modalId = createGlobalBottomSheetModalTurbo({
               name: MODAL_NAMES.DESCRIPTION,
               title: t('page.newAddress.whatIsSeedPhrase.title'),
               bottomSheetModalProps: {
@@ -150,7 +150,7 @@ function MainListBlocks() {
                 ),
                 titleStyle: StyleSheet.flatten([styles.modalNextButtonText]),
                 onPress: () => {
-                  removeGlobalBottomSheetModal2024(modalId);
+                  removeGlobalBottomSheetModalTurbo(modalId);
                 },
               },
             });
@@ -166,14 +166,14 @@ function MainListBlocks() {
 }
 
 function CreateChooseBackup(): JSX.Element {
-  const { colors2024 } = useTheme2024({ getStyle });
+  const { colorsTurbo } = useThemeTurbo({ getStyle });
   return (
     <NormalScreenContainer
       overwriteStyle={{
-        backgroundColor: colors2024['neutral-bg-1'],
+        backgroundColor: colorsTurbo['neutral-bg-1'],
       }}>
       <LinearGradient
-        colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]} // 渐变颜色
+        colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]} // 渐变颜色
         start={{ x: 0, y: 0 }} // 渐变起始位置
         end={{ x: 0, y: 1 }} // 渐变结束位置
         // style={{
@@ -186,7 +186,7 @@ function CreateChooseBackup(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   icon: {
     marginTop: -12,
     marginBottom: -68,
@@ -199,13 +199,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
   quickTag: {
     position: 'absolute',
     right: 20,
     top: 32,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontWeight: '700',
     fontSize: 12,
     lineHeight: 16,
@@ -217,7 +217,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   listItem: {
     position: 'relative',
@@ -240,7 +240,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     bottom: 60,
   },
   text: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 17,
     lineHeight: 22,
@@ -253,7 +253,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 16,
   },
   tipText: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontWeight: '400',
     fontSize: 16,
     lineHeight: 20,
@@ -279,7 +279,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   inputInner: {
@@ -292,7 +292,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: 'transparent',
     lineHeight: 42,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },

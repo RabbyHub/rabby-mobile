@@ -102,7 +102,9 @@ export function shouldRejectUnlockDueToMultipleFailed() {
     timeDiff: 0,
     reject: false,
   };
-  if (!record?.expireTimeUTC0) return result;
+  if (!record?.expireTimeUTC0) {
+    return result;
+  }
 
   const nowMS = Date.now();
   const newRecord = reCountdown({

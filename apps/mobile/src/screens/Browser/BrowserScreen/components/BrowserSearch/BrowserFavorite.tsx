@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { BrowserSiteCard } from '@/screens/Browser/components/BrowserSiteCard';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
@@ -15,7 +15,7 @@ export function BrowserFavorite({
   onPress?(dapp: DappInfo): void;
   isInBottomSheet?: boolean;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
   const { bookmarkList, removeBookmark } = useBrowserBookmark();
@@ -92,10 +92,10 @@ export function BrowserFavorite({
     </View>
   );
 }
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   list: {
     paddingHorizontal: 20,
@@ -108,14 +108,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 20,
     fontWeight: '800',
   },
   edit: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',

@@ -568,7 +568,9 @@ describe('rpcFlow typed-data chain pinning', () => {
   beforeAll(() => {
     originalGetMetadata = (Reflect as any).getMetadata;
     (Reflect as any).getMetadata = jest.fn((key, _target, propertyKey) => {
-      if (key !== 'APPROVAL') return undefined;
+      if (key !== 'APPROVAL') {
+        return undefined;
+      }
       if (propertyKey.startsWith('ethSignTypedData')) {
         return ['SignTypedData', mockValidateTypedData];
       }

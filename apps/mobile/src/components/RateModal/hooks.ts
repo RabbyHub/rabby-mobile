@@ -134,7 +134,9 @@ export function useIncreaseTxCountOnAppTop({
   isTop?: boolean;
 }) {
   useEffect(() => {
-    if (!isTop) return;
+    if (!isTop) {
+      return;
+    }
 
     const onTxCompleted: EventBusListeners[typeof EVENTS.TX_COMPLETED] =
       txDetail => {

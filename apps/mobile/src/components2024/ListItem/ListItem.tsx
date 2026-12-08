@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import {
   Image,
@@ -12,12 +12,12 @@ import {
 import { SvgProps } from 'react-native-svg';
 import ArrowRightCC from '@/assets2024/icons/common/arrow-right-cc.svg';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { Text } from '@/components/Typography';
 
 const RcIconRight = makeThemeIconFromCC(ArrowRightCC, {
-  onLight: ThemeColors2024.light['neutral-title-1'],
-  onDark: ThemeColors2024.dark['neutral-title-1'],
+  onLight: ThemeColorsTurbo.light['neutral-title-1'],
+  onDark: ThemeColorsTurbo.dark['neutral-title-1'],
 });
 
 export interface ListItemProps {
@@ -47,7 +47,7 @@ export const ListItem: React.FC<ListItemProps> = ({
   testID,
   accessibilityLabel,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <TouchableOpacity
       disabled={!onPress && !disabled}
@@ -88,7 +88,7 @@ export const ListItem: React.FC<ListItemProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -112,14 +112,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   text: {
     fontSize: 18,
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },
   subText: {
     fontSize: 15,
     lineHeight: 20,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
   },

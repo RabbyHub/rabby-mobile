@@ -3,10 +3,10 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 import { RootNames } from '@/constant/layout';
 import { useCallback } from 'react';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { naviPush } from '@/utils/navigation';
 import { whitelistServiceApi } from '@/core/serviceApi/whitelist';
 import { storeApiAccounts } from '@/hooks/account';
@@ -111,17 +111,17 @@ export const useSendRoutes = () => {
         if (inWhitelist || isMyImported) {
           navigateToTargetScreen(params, isForSingleAddress);
         } else {
-          const id = createGlobalBottomSheetModal2024({
+          const id = createGlobalBottomSheetModalTurbo({
             name: MODAL_NAMES.CONFIRM_ADDRESS,
             account,
             bottomSheetModalProps: {
               enableDynamicSizing: true,
             },
             onCancel: () => {
-              removeGlobalBottomSheetModal2024(id);
+              removeGlobalBottomSheetModalTurbo(id);
             },
             onConfirm: (acc, addressDesc) => {
-              removeGlobalBottomSheetModal2024(id);
+              removeGlobalBottomSheetModalTurbo(id);
               navigateToSendScreen(
                 {
                   ...params,

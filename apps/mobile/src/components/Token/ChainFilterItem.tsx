@@ -1,7 +1,7 @@
 import { Pressable, TouchableOpacity, View } from 'react-native';
 import type { Chain } from '@/constant/chains';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import ChainIconImage from '../Chain/ChainIconImage';
 import CloseBoldSVG from '@/assets2024/icons/common/close-bold-cc.svg';
 import { AddressItem } from '@/components2024/AddressItem/AddressItem';
@@ -10,13 +10,13 @@ import { Text } from '@/components/Typography';
 
 const FILTER_ITEM_H = 34;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     chainFilterItem: {
       height: FILTER_ITEM_H,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       paddingHorizontal: 8,
       gap: 6,
 
@@ -26,7 +26,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
 
     chainFilterChainName: {
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
@@ -55,9 +55,11 @@ export default function ChainFilterItem({
   onRemoveFilter?: (item: Chain | null) => void;
   hideChainText?: boolean;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
-  if (!chainItem) return null;
+  if (!chainItem) {
+    return null;
+  }
 
   return (
     <View style={[styles.chainFilterItem, style]}>
@@ -82,7 +84,7 @@ export default function ChainFilterItem({
           // TODO: remove filter
           onRemoveFilter?.(chainItem);
         }}>
-        <CloseBoldSVG color={colors2024['neutral-foot']} />
+        <CloseBoldSVG color={colorsTurbo['neutral-foot']} />
       </TouchableOpacity>
     </View>
   );
@@ -95,11 +97,13 @@ export function AccountFilterItem({
   filterAccount?: Account | null;
   onRemoveFilter?: (account?: Account | null) => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getAccountFilterItemStyle,
   });
 
-  if (!filterAccount) return null;
+  if (!filterAccount) {
+    return null;
+  }
 
   return (
     <AddressItem account={filterAccount}>
@@ -115,7 +119,7 @@ export function AccountFilterItem({
                 // TODO: remove filter
                 onRemoveFilter?.(filterAccount);
               }}>
-              <CloseBoldSVG color={colors2024['neutral-foot']} />
+              <CloseBoldSVG color={colorsTurbo['neutral-foot']} />
             </TouchableOpacity>
           </View>
         );
@@ -124,13 +128,13 @@ export function AccountFilterItem({
   );
 }
 
-const getAccountFilterItemStyle = createGetStyles2024(({ colors2024 }) => {
+const getAccountFilterItemStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     filterAccountButton: {
       height: FILTER_ITEM_H,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       paddingHorizontal: 8,
       gap: 6,
       flexDirection: 'row',
@@ -144,7 +148,7 @@ const getAccountFilterItemStyle = createGetStyles2024(({ colors2024 }) => {
       borderCurve: 'continuous',
     },
     filterAccountAddress: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontSize: 14,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',

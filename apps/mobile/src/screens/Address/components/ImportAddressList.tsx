@@ -28,8 +28,9 @@ export const ImportAddressList = () => {
       shouldRedirectToSetPasswordBefore({
         screen: RootNames.ImportPrivateKey,
       })
-    )
+    ) {
       return;
+    }
 
     navigateDeprecated(RootNames.StackAddress, {
       screen: RootNames.ImportPrivateKey,
@@ -41,8 +42,9 @@ export const ImportAddressList = () => {
       shouldRedirectToSetPasswordBefore({
         screen: RootNames.ImportMnemonic,
       })
-    )
+    ) {
       return;
+    }
 
     navigateDeprecated(RootNames.StackAddress, {
       screen: RootNames.ImportMnemonic,

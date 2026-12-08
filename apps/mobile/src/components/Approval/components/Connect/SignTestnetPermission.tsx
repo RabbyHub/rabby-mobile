@@ -7,8 +7,8 @@ import {
 } from '@/constant/permission';
 import { getIsShowTestnetSnapshot } from '@/core/serviceApi/preference';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
@@ -17,7 +17,7 @@ import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { Radio } from '@/components/Radio';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       display: 'flex',
@@ -82,7 +82,7 @@ export const SignTestnetPermission = ({
   value: _value,
   onChange,
 }: SignTestnetPermissionProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const isShowTestnet = getIsShowTestnetSnapshot();
   const modalRef = React.useRef<AppBottomSheetModal>(null);

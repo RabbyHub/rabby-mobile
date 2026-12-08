@@ -8,10 +8,10 @@ import { HeaderScrollToTopTarget } from '@/components/HeaderScrollToTopTarget';
 import { toastWithIcon } from '@/components2024/Toast';
 import { ScreenLayouts } from '@/constant/layout';
 import { HeaderBackPressable } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const toastWarning = toastWithIcon(RcIconWarning);
 
@@ -21,7 +21,7 @@ export const MemeCoinHeader = ({
   disableSwitch?: boolean;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
   const warnSwitchUnsupported = () => {
@@ -61,9 +61,9 @@ export const MemeCoinHeader = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   outer: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   inner: {
     // the transparent header overlays the page; screens pad by safeOffHeader

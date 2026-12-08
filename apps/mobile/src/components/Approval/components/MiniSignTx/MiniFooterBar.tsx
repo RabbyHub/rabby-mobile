@@ -2,11 +2,11 @@ import { RoundedFontStyles } from '@/core/utils/fonts';
 import type { Chain } from '@/constant/chains';
 import { RootNames } from '@/constant/layout';
 import { SecurityEngineLevel } from '@/constant/security';
-import type { AppColorsVariants } from '@/constant/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
 import { getDappSnapshot } from '@/core/serviceApi/dapp';
 import type { DappInfo } from '@/core/services/dappService';
 import type { Account } from '@/core/startupServices/preference';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { useGetBinaryMode, useThemeTurbo } from '@/hooks/theme';
 import type { MiniApprovalTaskType } from '@/hooks/useMiniApprovalTask';
 import { navigateDeprecated } from '@/utils/navigation';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
@@ -34,7 +34,7 @@ import RcCheckSecurity from '@/assets2024/icons/common/check-security.svg';
 import RcCheckSecurityDark from '@/assets2024/icons/common/check-security-dark.svg';
 
 import ArrowRightSVG from '@/assets2024/icons/common/arrow-right-cc.svg';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import type { GasAccountTopUpWaitCallback } from '@/screens/GasAccount/components/topUpContinuation';
@@ -86,7 +86,7 @@ interface Props extends Omit<ActionGroupProps, 'account'> {
   disableSignBtn?: boolean;
 }
 
-const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   wrapper: {
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -185,14 +185,14 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
   },
   container: {
     position: 'relative',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   actions: {
     // backgroundColor: 'red',
   },
 }));
 
-const getSecurityLevelTipColor = (colors: AppColorsVariants) => ({
+const getSecurityLevelTipColor = (colors: AppColorsOldVariants) => ({
   [Level.FORBIDDEN]: {
     bg: colors['red-light-2'],
     text: colors['red-dark'],
@@ -256,12 +256,12 @@ export const MiniFooterBar: React.FC<Props> = ({
   ...props
 }) => {
   const { t } = useTranslation();
-  const { colors2024, isLight } = useTheme2024();
+  const { colorsTurbo, isLight } = useThemeTurbo();
 
   const [connectedSite, setConnectedSite] = React.useState<DappInfo | null>(
     null,
   );
-  const { styles, colors } = useTheme2024({ getStyle: getStyles });
+  const { styles, colors } = useThemeTurbo({ getStyle: getStyles });
 
   const { rules, ...apiApprovalSecurityEngine } = useApprovalSecurityEngine();
 
@@ -485,7 +485,7 @@ export const MiniFooterBar: React.FC<Props> = ({
                   }}>
                   <Text
                     style={{
-                      color: colors2024['neutral-secondary'],
+                      color: colorsTurbo['neutral-secondary'],
                       ...RoundedFontStyles.medium,
                       fontSize: 14,
                       fontStyle: 'normal',
@@ -504,7 +504,7 @@ export const MiniFooterBar: React.FC<Props> = ({
                         transform: [{ rotate: '90deg' }],
                       },
                     ]}
-                    color={colors2024['neutral-secondary']}
+                    color={colorsTurbo['neutral-secondary']}
                   />
                 </View>
               </TouchableOpacity>

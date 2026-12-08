@@ -22,12 +22,16 @@ export function useStockSessionsResource(
     resource.getSnapshot,
   );
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     let disposed = false;
     let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
       await resource.load(context);
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       const state = resource.getSnapshot();
       const next = state.error
         ? state.retryAt
@@ -43,7 +47,9 @@ export function useStockSessionsResource(
     };
   }, [active, context, resource]);
   const retry = useCallback(() => {
-    if (active) void resource.load(context, true);
+    if (active) {
+      void resource.load(context, true);
+    }
   }, [active, context, resource]);
   return { ...snapshot, retry };
 }
@@ -57,14 +63,20 @@ export function useStockSessionsPrefetch(
 ) {
   const context = refreshContext(sessionStart);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     let disposed = false;
     let idle: ReturnType<typeof requestIdleCallback> | undefined;
     const prefetch = () => {
-      if (!disposed) void resource.load(context);
+      if (!disposed) {
+        void resource.load(context);
+      }
     };
     const task = InteractionManager.runAfterInteractions(() => {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
       if (typeof requestIdleCallback === 'function') {
         idle = requestIdleCallback(prefetch);
       } else {
@@ -74,7 +86,9 @@ export function useStockSessionsPrefetch(
     return () => {
       disposed = true;
       task.cancel();
-      if (idle !== undefined) cancelIdleCallback(idle);
+      if (idle !== undefined) {
+        cancelIdleCallback(idle);
+      }
     };
   }, [enabled, context, resource]);
 }

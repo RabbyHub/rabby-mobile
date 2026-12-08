@@ -8,8 +8,8 @@ import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/Typography';
@@ -24,7 +24,7 @@ const TEST_ACCOUNT: Pick<
 };
 
 function DevUIAccountShowCase(): JSX.Element {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -184,7 +184,7 @@ function DevUIAccountShowCase(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: 'black',
@@ -195,7 +195,7 @@ const getStyles = createGetStyles2024(ctx =>
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       minHeight: '100%',
@@ -215,10 +215,10 @@ const getStyles = createGetStyles2024(ctx =>
       paddingBottom: 12,
       borderTopWidth: 2,
       borderStyle: 'dotted',
-      borderTopColor: ctx.colors2024['neutral-foot'],
+      borderTopColor: ctx.colorsTurbo['neutral-foot'],
     },
     componentName: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       textAlign: 'left',
       fontSize: 24,
     },
@@ -231,7 +231,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'flex-start',
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
   }),

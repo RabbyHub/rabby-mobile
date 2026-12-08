@@ -16,7 +16,9 @@ export const ShowMoreOnSendNFT = React.memo(function ShowMoreOnSendNFT() {
     }),
   );
 
-  if (!canSubmit || !canDirectSign) return null;
+  if (!canSubmit || !canDirectSign) {
+    return null;
+  }
 
   return (
     <View style={[{ marginTop: 12 }]}>

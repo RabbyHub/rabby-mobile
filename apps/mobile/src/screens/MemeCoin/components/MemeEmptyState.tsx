@@ -5,8 +5,8 @@ import RcEmptyMeme from '@/assets2024/memecoin/empty-meme-light.svg';
 import RcEmptyPaymentDark from '@/assets2024/memecoin/empty-payment-dark.svg';
 import RcEmptyPayment from '@/assets2024/memecoin/empty-payment-light.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const ILLUSTRATIONS = {
   meme: { light: RcEmptyMeme, dark: RcEmptyMemeDark },
@@ -23,7 +23,7 @@ export const MemeEmptyState = ({
   onPress?: () => void;
   illustration?: keyof typeof ILLUSTRATIONS;
 }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const RcEmpty = ILLUSTRATIONS[illustration][isLight ? 'light' : 'dark'];
   return (
     <TouchableOpacity
@@ -37,7 +37,7 @@ export const MemeEmptyState = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexGrow: 1,
     alignItems: 'center',
@@ -51,7 +51,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     textAlign: 'center',
   },
 }));

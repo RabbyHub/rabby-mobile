@@ -5,8 +5,8 @@ import {
   View,
 } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 const CLOSE_ICON_SIZE = 20;
@@ -36,7 +36,7 @@ export function HomeBanner({
   contentStyle,
   testID,
 }: HomeBannerProps) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <TouchableWithoutFeedback style={style} disabled>
@@ -77,7 +77,7 @@ export function HomeBanner({
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     position: 'relative',
     width: '100%',
@@ -85,8 +85,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -101,7 +101,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     zIndex: 1,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     fontStyle: 'normal',

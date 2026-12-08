@@ -3,8 +3,12 @@ export const ellipsisOverflowedText = (
   length = 5,
   removeLastComma = false,
 ) => {
-  if (!str) return '';
-  if (str.length <= length) return str;
+  if (!str) {
+    return '';
+  }
+  if (str.length <= length) {
+    return str;
+  }
   let cut = str.substring(0, length);
   if (removeLastComma) {
     if (cut.endsWith(',')) {

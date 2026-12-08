@@ -6,8 +6,8 @@ import {
   ImageSourcePropType,
 } from 'react-native';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { RootNames } from '@/constant/layout';
@@ -42,7 +42,7 @@ export const BackupReminderCard: React.FC<BackupReminderCardProps> = ({
   style,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const navigation = useRabbyAppNavigation();
 
   const handlePress = React.useCallback(async () => {
@@ -88,7 +88,7 @@ export const BackupReminderCard: React.FC<BackupReminderCardProps> = ({
             <RcArrowRight2CC
               width={16}
               height={16}
-              color={colors2024['brand-default']}
+              color={colorsTurbo['brand-default']}
             />
           </View>
         </View>
@@ -97,7 +97,7 @@ export const BackupReminderCard: React.FC<BackupReminderCardProps> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -105,7 +105,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   backgroundImage: {
     position: 'absolute',
@@ -134,7 +134,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     fontWeight: '800',
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   actionRow: {
     flexDirection: 'row',
@@ -147,7 +147,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 }));
 

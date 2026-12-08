@@ -2,8 +2,8 @@ import React, { useMemo, memo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
 import PortfolioTemplate from '../portfolios';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { DappActions } from './DappActions';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { useAccounts } from '@/hooks/account';
@@ -38,7 +38,7 @@ const TemplateDict = {
 
 export const MemoItem = memo(
   ({ item }: { item: IProtocolPortfolio }) => {
-    const { styles } = useTheme2024({ getStyle: getStyles });
+    const { styles } = useThemeTurbo({ getStyle: getStyles });
 
     const types = item._originPortfolio.detail_types?.reverse();
     const type =
@@ -82,7 +82,7 @@ export const WrapperDappActionsMemoItem = ({
   disableAction?: boolean;
   isLast?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { accounts } = useAccounts({
     disableAutoFetch: true,
@@ -135,7 +135,7 @@ export const WrapperDappActionsMemoItem = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   portfolioCard: {
     width: '100%',
     // paddingTop: 12,
@@ -159,13 +159,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     height: 48,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',

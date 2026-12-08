@@ -1,6 +1,6 @@
 import RcIconSwapHistory from '@/assets2024/icons/common/IconHistoryCC.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { useClearSwapHistoryRedDot } from '../hooks/history';
@@ -11,7 +11,7 @@ export const SwapHeader = ({
 }: {
   isForMultipleAddress: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [recentShowTime, setRecentShowTime] = React.useState<number>(0);
   // The history sheet belongs to this header instance only. Keeping the open
   // state local prevents a "Swap Again" push (which leaves the previous route
@@ -36,7 +36,7 @@ export const SwapHeader = ({
       <TouchableOpacity onPress={openSwapHistory} style={styles.iconContainer}>
         <RcIconSwapHistory
           style={styles.icon}
-          color={colors2024['neutral-body']}
+          color={colorsTurbo['neutral-body']}
         />
       </TouchableOpacity>
       <SwapTxHistory
@@ -49,7 +49,7 @@ export const SwapHeader = ({
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     flexDirection: 'row',
     gap: 20,

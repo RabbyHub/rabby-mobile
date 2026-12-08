@@ -1,5 +1,5 @@
 import { RcIconNoCheck, RcIconHasCheckbox } from '@/assets/icons/common';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 export const CheckBoxRect = ({
   checked = false,
@@ -11,13 +11,13 @@ export const CheckBoxRect = ({
   checked?: boolean;
   size?: number;
 } & RNViewProps) => {
-  const { styles, colors2024 } = useTheme2024();
+  const { styles, colorsTurbo } = useThemeTurbo();
   const iconStyle = [{ width: size, height: size }, style];
 
   if (!checked) {
     return (
       <RcIconNoCheck
-        color={colors2024['neutral-body']}
+        color={colorsTurbo['neutral-body']}
         style={iconStyle}
         testID={testID}
         width={size}
@@ -28,7 +28,7 @@ export const CheckBoxRect = ({
 
   return (
     <RcIconHasCheckbox
-      color={colors2024['blue-default']}
+      color={colorsTurbo['blue-default']}
       style={iconStyle}
       testID={testID}
       width={size}

@@ -40,11 +40,15 @@ function enclosingGrid(low: number, high: number): StockPriceScale {
     // that land a fraction below or above an integer after multiplication.
     const lo = Math.round(low / unit);
     const hi = Math.round(high / unit);
-    if (!Number.isSafeInteger(hi)) break;
+    if (!Number.isSafeInteger(hi)) {
+      break;
+    }
     const first = price(lo) > low ? lo - 1 : lo;
     const last = price(hi) < high ? hi + 1 : hi;
     const extent = last - first;
-    if (extent * unit > maxExtent) continue;
+    if (extent * unit > maxExtent) {
+      continue;
+    }
     const grid = (start: number, step: number, count: number) => {
       const ticks = Array.from({ length: count + 1 }, (_, i) =>
         price(start + i * step),
@@ -65,18 +69,24 @@ function enclosingGrid(low: number, high: number): StockPriceScale {
           ? [1, 2, 5, 10].find(n => n * base >= required)! * base
           : required;
         const length = count * step;
-        if (length * unit > maxExtent) continue;
+        if (length * unit > maxExtent) {
+          continue;
+        }
         const aligned = Math.floor(first / step) * step;
         const start =
           aligned + length >= last
             ? aligned
             : Math.max(0, first - Math.floor((length - extent) / 2));
-        if (!Number.isFinite(price(start + length))) continue;
+        if (!Number.isFinite(price(start + length))) {
+          continue;
+        }
         return grid(start, step, count);
       }
     }
     // Keep the precision if only the two enclosing ticks fit at this unit.
-    if (exponent <= 0) return grid(first, extent, 1);
+    if (exponent <= 0) {
+      return grid(first, extent, 1);
+    }
   }
   // At the limits of numeric precision the two original quotes are the only
   // guaranteed distinct endpoints.
@@ -107,7 +117,9 @@ function liveIntradayScale(
       Math.min(Number.MAX_VALUE, midpoint + halfRange),
     );
   }
-  if (low >= previous.min && high <= previous.max) return previous;
+  if (low >= previous.min && high <= previous.max) {
+    return previous;
+  }
 
   const min = Math.min(previous.min, low);
   const max = Math.max(previous.max, high);
@@ -126,12 +138,18 @@ export function stockPriceScale(
   let low = Infinity;
   let high = -Infinity;
   for (const { price } of points) {
-    if (!Number.isFinite(price) || price < 0) continue;
+    if (!Number.isFinite(price) || price < 0) {
+      continue;
+    }
     low = Math.min(low, price);
     high = Math.max(high, price);
   }
-  if (!Number.isFinite(low)) return null;
-  if (mode === 'liveIntraday') return liveIntradayScale(low, high, previous);
+  if (!Number.isFinite(low)) {
+    return null;
+  }
+  if (mode === 'liveIntraday') {
+    return liveIntradayScale(low, high, previous);
+  }
   const span = high - low;
   if (
     previous &&
@@ -142,8 +160,9 @@ export function stockPriceScale(
       (span / (previous.max - previous.min)) * drawableFraction >=
         minCoverage ||
       (!span && previous.ticks.length === 1)
-    )
+    ) {
       return previous;
+    }
   }
   if (!span) {
     const digits =

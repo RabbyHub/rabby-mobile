@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -10,7 +10,7 @@ export const PerpsDisplayCoinName: React.FC<{
   item?: MarketData;
   coin?: string;
 }> = ({ item, coin = '' }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   if (!item && !coin) {
     return null;
   }
@@ -25,7 +25,7 @@ export const PerpsDisplayCoinName: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -35,13 +35,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   quote: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

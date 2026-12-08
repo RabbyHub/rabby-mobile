@@ -2,13 +2,13 @@ import React, { useCallback, useMemo } from 'react';
 
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 
 import TokenIcon from '../TokenIcon';
 import IsolatedTag from '../IsolatedTag';
@@ -42,7 +42,7 @@ const SupplyItem: React.FC<SupplyItemProps> = ({
   onChangeActiveUnderlyingAsset,
   style,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
   const { iUserSummary: userSummary, getTargetReserve } = useLendingSummary();
@@ -121,31 +121,31 @@ const SupplyItem: React.FC<SupplyItemProps> = ({
       popup: 'supply',
       reserve,
       userSummary,
-      colors2024,
+      colorsTurbo,
     });
-  }, [colors2024, reserve, userSummary]);
+  }, [colorsTurbo, reserve, userSummary]);
 
   const handleOpenWithdrawDetail = useCallback(() => {
     if (!reserve || !userSummary) {
       return;
     }
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.WITHDRAW_ACTION_DETAIL,
       reserve,
       userSummary,
       onClose: () => {
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
       },
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
         enablePanDownToClose: true,
         enableDismissOnClose: true,
         handleStyle: {
-          backgroundColor: colors2024['neutral-bg-1'],
+          backgroundColor: colorsTurbo['neutral-bg-1'],
         },
       },
     });
-  }, [colors2024, reserve, userSummary]);
+  }, [colorsTurbo, reserve, userSummary]);
 
   const isWrapperToken = useMemo(() => {
     return chainEnum && reserve
@@ -248,8 +248,8 @@ const SupplyItem: React.FC<SupplyItemProps> = ({
 
 export default SupplyItem;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
-  const cardBgColor = colors2024['neutral-bg-2'];
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
+  const cardBgColor = colorsTurbo['neutral-bg-2'];
   const wrapperTokenCardBgColor = colord(cardBgColor).alpha(0.5).toRgbString();
 
   return {
@@ -262,7 +262,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       backgroundColor: isLight ? 'rgba(255, 255, 255, 0.9)' : cardBgColor,
       position: 'relative',
       borderWidth: 1,
-      borderColor: colors2024['neutral-bg-1'],
+      borderColor: colorsTurbo['neutral-bg-1'],
     },
     wrapperToken: {
       backgroundColor: wrapperTokenCardBgColor,
@@ -316,13 +316,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       paddingVertical: 1,
       borderRadius: 4,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['green-light-1'],
+      backgroundColor: colorsTurbo['green-light-1'],
     },
     apyTagText: {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '500',
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
     },
     badgeContainer: {
@@ -339,14 +339,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 18,
       lineHeight: 22,
       fontWeight: '500',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     amountToken: {
       fontSize: 13,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     footerRow: {
@@ -364,7 +364,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontFamily: 'SF Pro Rounded',
     },
     buttonSecondary: {
@@ -374,13 +374,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderCurve: 'continuous',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     buttonSecondaryText: {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     aaveButtonPrimary: {
@@ -390,13 +390,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderCurve: 'continuous',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     aaveButtonPrimaryText: {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     suppliedBadge: {
@@ -405,13 +405,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderRadius: 4,
       borderCurve: 'continuous',
       width: 'auto',
-      backgroundColor: colors2024['green-light-1'],
+      backgroundColor: colorsTurbo['green-light-1'],
     },
     suppliedBadgeText: {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '700',
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
     },
   };

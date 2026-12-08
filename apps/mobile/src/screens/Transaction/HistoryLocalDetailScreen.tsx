@@ -1,8 +1,7 @@
-/* eslint-disable react-native/no-inline-styles */
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useRoute } from '@react-navigation/native';
 import { useInterval } from 'ahooks';
 import React, { useCallback, useEffect, useMemo } from 'react';
@@ -48,7 +47,7 @@ function HistoryLocalDetailScreen(): JSX.Element {
   const [data, setData] = React.useState<TransactionGroup>(_data);
   const isPending = useMemo(() => data.isPending, [data]);
   const isFailed = useMemo(() => data.isFailed, [data]);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const fetchRefreshData = useCallback(async () => {
     if (!isPending) {
@@ -190,31 +189,31 @@ function HistoryLocalDetailScreen(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   detailContainer: {
     // flex: 1,
     width: '100%',
     marginTop: 20,
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   ghostButton: {
-    backgroundColor: colors2024['neutral-bg-2'],
-    borderColor: colors2024['neutral-info'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-info'],
   },
   primaryButton: {
-    backgroundColor: colors2024['neutral-bg-2'],
-    borderColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
+    borderColor: colorsTurbo['brand-default'],
   },
   primaryTitle: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   ghostTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   iconSwitchArrow: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 200,
     borderCurve: 'continuous',
     width: 45,
@@ -228,7 +227,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginTop: -22,
   },
   tokenAmountTextList: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
@@ -239,7 +238,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   isSendTextColor: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   isFailBox: {
     opacity: 0.3,
@@ -253,7 +252,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flex: 1,
     height: 110,
     gap: 10,
@@ -264,14 +263,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flex: 1,
     height: 110,
   },
   singleBox: {
     width: '100%',
     // height: 92,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     justifyContent: 'space-between',
     alignContent: 'center',
     borderRadius: 16,
@@ -281,7 +280,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
   },
   tokenAmountText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
@@ -289,7 +288,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   mutliBox: {
     width: '100%',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     justifyContent: 'center',
     alignContent: 'center',
     borderRadius: 16,
@@ -330,21 +329,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   itemTitleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
   },
   itemAddressText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
   },
   itemContentText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -352,7 +351,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   statuItemText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

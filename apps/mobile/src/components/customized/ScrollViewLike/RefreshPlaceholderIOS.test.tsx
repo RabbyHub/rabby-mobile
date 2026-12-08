@@ -73,7 +73,7 @@ jest.mock('react-native-gesture-handler', () => ({
 jest.mock('../reexports', () => ({}));
 jest.mock('@/hooks/theme', () => ({}));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/hooks/reanimated', () => ({
   useValueFromSharedValue: (sv: { value: unknown }) => sv.value,

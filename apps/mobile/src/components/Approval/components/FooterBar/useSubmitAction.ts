@@ -114,8 +114,12 @@ export const useSubmitAction = ({
   }, []);
   const isCurrentAttempt = React.useCallback(
     async (attempt: number) => {
-      if (attempt !== authAttemptRef.current) return false;
-      if (!identity) return true;
+      if (attempt !== authAttemptRef.current) {
+        return false;
+      }
+      if (!identity) {
+        return true;
+      }
       const approval = await notificationServiceApi.getApproval();
       return (
         attempt === authAttemptRef.current &&
@@ -128,14 +132,18 @@ export const useSubmitAction = ({
     async (onFinished: () => void, onCancel: () => void) => {
       const attempt = ++authAttemptRef.current;
       const handleFinished = async () => {
-        if (!(await isCurrentAttempt(attempt))) return;
+        if (!(await isCurrentAttempt(attempt))) {
+          return;
+        }
         updateUnlockTime();
         onFinished();
       };
 
       // reset auth type to biometrics
       const handleCancel = () => {
-        if (attempt !== authAttemptRef.current) return;
+        if (attempt !== authAttemptRef.current) {
+          return;
+        }
         authAttemptRef.current += 1;
         updateAuthType('biometrics');
         onCancel();
@@ -149,7 +157,9 @@ export const useSubmitAction = ({
 
       // use password to verify
       const handleAuthWithPassword = async () => {
-        if (!(await isCurrentAttempt(attempt))) return;
+        if (!(await isCurrentAttempt(attempt))) {
+          return;
+        }
         AuthenticationModal.show({
           title: t('page.signFooterBar.confirmWithPassword'),
           onFinished: handleFinished,

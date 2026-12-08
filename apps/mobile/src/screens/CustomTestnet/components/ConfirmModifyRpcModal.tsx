@@ -1,7 +1,7 @@
 import { Button } from '@/components';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { Dialog } from '@rneui/themed';
 import React, { useMemo } from 'react';
@@ -32,7 +32,7 @@ export const ConfirmModifyRpcModal = ({
     });
   }, [chainId]);
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return (
@@ -78,7 +78,7 @@ export const ConfirmModifyRpcModal = ({
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     dialog: {
       borderRadius: 16,

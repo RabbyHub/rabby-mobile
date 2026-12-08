@@ -1,8 +1,8 @@
-import { ThemeColors2024 } from '@/constant/theme';
-import { useTheme2024 } from '@/hooks/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { GasAccountDepositTipPopup } from '@/screens/GasAccount/components/GasAccountDepositTipPopup';
 import { GasAccountTopUpWaitCallback } from '@/screens/GasAccount/components/topUpContinuation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { GasAccountCheckResult } from '@rabby-wallet/rabby-api/dist/types';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -50,7 +50,7 @@ export const GasAccountTips: React.FC<{
 }) => {
   const { t } = useTranslation();
 
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const [tipPopupVisible, setTipPopupVisible] = useState(false);
 
@@ -193,7 +193,7 @@ export const GasAccountTips: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     container: {
       display: 'flex',
@@ -208,7 +208,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       marginBottom: 8,
       marginTop: 5,
       minHeight: 36,
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
     },
     tipTriangle: {
       position: 'absolute',
@@ -226,11 +226,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderRightColor: 'transparent',
       borderTopColor: 'transparent',
       alignItems: 'center',
-      borderBottomColor: colors2024['red-light-1'],
+      borderBottomColor: colorsTurbo['red-light-1'],
     },
     tipTriangleInShowMore: {
       left: 10,
-      borderBottomColor: colors2024['red-light-1'],
+      borderBottomColor: colorsTurbo['red-light-1'],
     },
     text: {
       fontFamily: 'SF Pro Rounded',
@@ -238,7 +238,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontStyle: 'normal',
       fontWeight: '500',
       lineHeight: 18,
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       flexShrink: 1,
     },
     textWrap: {
@@ -249,19 +249,19 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       marginRight: 12,
     },
     redTipContainer: {
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
     },
     redTipText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
     hardwareSignContainer: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     hardwareSignText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     hardwareSignTipTriangle: {
-      borderBottomColor: colors2024['neutral-bg-2'],
+      borderBottomColor: colorsTurbo['neutral-bg-2'],
     },
 
     gasAccountBtn: {
@@ -269,7 +269,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       alignItems: 'center',
       minWidth: 72,
       height: 28,
-      backgroundColor: colors2024['brand-default'],
+      backgroundColor: colorsTurbo['brand-default'],
       borderRadius: 6,
       borderCurve: 'continuous',
       flexShrink: 0,
@@ -281,8 +281,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontStyle: 'normal',
       fontWeight: '700',
       color: isLight
-        ? ThemeColors2024.dark['neutral-title-1']
-        : ThemeColors2024.light['neutral-title-1'],
+        ? ThemeColorsTurbo.dark['neutral-title-1']
+        : ThemeColorsTurbo.light['neutral-title-1'],
       lineHeight: 16,
     },
   };

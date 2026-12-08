@@ -73,7 +73,7 @@ VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT ( "_db_id" )DO UPDATE SET "updated_at" = E
 
     const deleteResult = await repo.delete({ _db_id: entity._db_id });
 
-    ormEvents.emit(`account_info:removed`, { deleteResult });
+    ormEvents.emit('account_info:removed', { deleteResult });
   }
 
   static async trimExpiredAccounts(duration = 60 * 1e3 * 10) {

@@ -9,10 +9,10 @@ import {
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeProdBorder,
 } from '@/utils/styles';
@@ -36,7 +36,7 @@ import { useAppNotificationEnabled } from '@/hooks/appNotification';
 import { Text } from '@/components/Typography';
 
 function DevToast() {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -73,7 +73,7 @@ function DevToast() {
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
             <Button
               height={48}
-              titleStyle={{ color: colors2024['neutral-title-2'] }}
+              titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
               type={'success'}
               title={'Success'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -84,7 +84,7 @@ function DevToast() {
 
             <Button
               height={48}
-              titleStyle={{ color: colors2024['neutral-title-2'] }}
+              titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
               type={'danger'}
               title={'Error'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -97,7 +97,7 @@ function DevToast() {
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
             <Button
               height={48}
-              titleStyle={{ color: colors2024['blue-default'] }}
+              titleStyle={{ color: colorsTurbo['blue-default'] }}
               type={'ghost'}
               title={'Show'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -109,7 +109,7 @@ function DevToast() {
             />
             <Button
               height={48}
-              titleStyle={{ color: colors2024['blue-default'] }}
+              titleStyle={{ color: colorsTurbo['blue-default'] }}
               type={'ghost'}
               title={'Info'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -137,7 +137,7 @@ function DevToast() {
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
             <Button
               height={48}
-              titleStyle={{ color: colors2024['neutral-title-2'] }}
+              titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
               type={'primary'}
               title={'Custom Success'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -158,7 +158,7 @@ function DevToast() {
                       style={[
                         ctx.styles.text,
                         {
-                          color: colors2024['neutral-title-2'],
+                          color: colorsTurbo['neutral-title-2'],
                           fontSize: 16,
                         },
                       ]}>
@@ -171,7 +171,7 @@ function DevToast() {
 
             <Button
               height={48}
-              titleStyle={{ color: colors2024['blue-default'] }}
+              titleStyle={{ color: colorsTurbo['blue-default'] }}
               type={'ghost'}
               title={'Custom Info'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -195,7 +195,7 @@ function DevToast() {
                           style={[
                             ctx.styles.text,
                             {
-                              color: colors2024['neutral-title-2'],
+                              color: colorsTurbo['neutral-title-2'],
                               fontSize: 16,
                             },
                           ]}>
@@ -226,7 +226,7 @@ function DevToast() {
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
             <Button
               height={48}
-              titleStyle={{ color: colors2024['blue-default'] }}
+              titleStyle={{ color: colorsTurbo['blue-default'] }}
               type={'ghost'}
               title={'Top'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -239,7 +239,7 @@ function DevToast() {
 
             <Button
               height={48}
-              titleStyle={{ color: colors2024['blue-default'] }}
+              titleStyle={{ color: colorsTurbo['blue-default'] }}
               type={'ghost'}
               title={'Center'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -252,7 +252,7 @@ function DevToast() {
 
             <Button
               height={48}
-              titleStyle={{ color: colors2024['blue-default'] }}
+              titleStyle={{ color: colorsTurbo['blue-default'] }}
               type={'ghost'}
               title={'Bottom'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -281,7 +281,7 @@ function DevToast() {
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
             <Button
               height={48}
-              titleStyle={{ color: colors2024['neutral-title-2'] }}
+              titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
               type={'primary'}
               title={'Loading then Success'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -297,7 +297,7 @@ function DevToast() {
 }
 
 function DevNotifications() {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -415,7 +415,7 @@ function DevNotifications() {
                     <View style={{ marginTop: 6 }}>
                       <Text
                         style={{
-                          color: colors2024['neutral-title-1'],
+                          color: colorsTurbo['neutral-title-1'],
                           fontSize: 14,
                           marginTop: 4,
                         }}>
@@ -437,7 +437,7 @@ function DevNotifications() {
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
             <Button
               height={48}
-              titleStyle={{ color: colors2024['neutral-title-2'] }}
+              titleStyle={{ color: colorsTurbo['neutral-title-2'] }}
               type={'primary'}
               title={'Bind Device'}
               containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
@@ -458,7 +458,7 @@ function DevNotifications() {
 }
 
 function DevUINotifications(): JSX.Element {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -499,7 +499,7 @@ function DevUINotifications(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: 'black',
@@ -510,7 +510,7 @@ const getStyles = createGetStyles2024(ctx =>
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       minHeight: '100%',
@@ -530,10 +530,10 @@ const getStyles = createGetStyles2024(ctx =>
       paddingBottom: 12,
       borderTopWidth: 2,
       borderStyle: 'dotted',
-      borderTopColor: ctx.colors2024['neutral-foot'],
+      borderTopColor: ctx.colorsTurbo['neutral-foot'],
     },
     componentName: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       textAlign: 'left',
       fontSize: 24,
     },
@@ -546,7 +546,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'flex-start',
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
     buttonGroup: {

@@ -31,8 +31,8 @@ import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { BottomSheetModalTokenDetail } from '@/components/TokenDetailPopup/BottomSheetModalTokenDetail';
 import { useGeneralTokenDetailSheetModal } from '@/components/TokenDetailPopup/hooks';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { toast } from '@/components2024/Toast';
@@ -100,7 +100,7 @@ function HistoryContent({
   const dbLastCursorRef = useRef<HistoryPageCursor | null>(null);
   const dbFetchLoadingRef = useRef<boolean>(false);
   const hasMoreMap = useRef<Record<string, boolean>>({});
-  const { colors2024, isLight } = useTheme2024({ getStyle });
+  const { colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const [dbData, setDbData] = useState<HistoryDisplayItem[]>([]);
   const {
     isSceneUsingAllAccounts,
@@ -701,7 +701,7 @@ function HistoryContent({
           account={isSceneUsingAllAccounts ? null : finalSceneCurrentAccount}
           stickyDateBackgroundColor={makeTxPageBackgroundColors({
             isLight,
-            colors2024,
+            colorsTurbo,
           })}
           noMoreText={
             noMore
@@ -735,7 +735,7 @@ const HistoryScreen = ({ isForMultipleAddress = true }) => {
     setTokenDetailAddress,
   } = useGeneralTokenDetailSheetModal();
 
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <NormalScreenContainer2024 type="bg0" overwriteStyle={styles.container}>
@@ -768,9 +768,9 @@ const HistoryScreen = ({ isForMultipleAddress = true }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
-    backgroundColor: makeTxPageBackgroundColors({ isLight, colors2024 }),
+    backgroundColor: makeTxPageBackgroundColors({ isLight, colorsTurbo }),
   },
   menuContainer: {
     elevation: 5,
@@ -787,7 +787,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     width: 270,
     // height: 56,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 12,
     paddingVertical: 16,
     // paddingVertical: 16,
@@ -803,7 +803,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // alignItems: 'center',
   },
   menuItemText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -819,7 +819,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   link: {
     marginHorizontal: 20,
     marginBottom: 8,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 6,
     borderCurve: 'continuous',
     paddingHorizontal: 12,
@@ -827,7 +827,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-1'],
     borderWidth: 1,
   },
   linkText: {
@@ -835,7 +835,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   netTabs: {
     marginBottom: 12,
@@ -849,7 +849,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   notFoundText: {
     fontSize: 14,
     lineHeight: 17,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     marginTop: 16,
   },
 }));

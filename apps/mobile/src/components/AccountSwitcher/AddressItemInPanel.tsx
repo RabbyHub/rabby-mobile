@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import React, { useCallback, useMemo } from 'react';
@@ -64,7 +64,7 @@ export function AddressItemInPanel({
   }) => React.ReactNode;
   checkIconPosition?: 'name' | 'right';
 } & RNViewProps) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getAddressItemInPanelStyle,
   });
 
@@ -168,7 +168,7 @@ export function AddressItemInPanel({
                       {nameAddonNode}
                       {isCurrent && checkIconPosition === 'name' ? (
                         <RcIconCorrectCC
-                          color={colors2024['green-default']}
+                          color={colorsTurbo['green-default']}
                           width={16}
                           height={16}
                         />
@@ -208,7 +208,7 @@ export function AddressItemInPanel({
                     ) : null}
                     {isCurrent && checkIconPosition === 'right' && (
                       <RcIconCorrectCC
-                        color={colors2024['green-default']}
+                        color={colorsTurbo['green-default']}
                         width={16}
                         height={16}
                       />
@@ -246,7 +246,7 @@ export function AddressItemInPanelForTokenDetail({
   }) => React.ReactNode;
   checkIconPosition?: 'name' | 'right';
 } & RNViewProps) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getAddressItemInPanelStyle,
   });
 
@@ -327,7 +327,7 @@ export function AddressItemInPanelForTokenDetail({
                       {nameAddonNode}
                       {isCurrent && checkIconPosition === 'name' && (
                         <RcIconCorrectCC
-                          color={colors2024['green-default']}
+                          color={colorsTurbo['green-default']}
                           width={16}
                           height={16}
                         />
@@ -355,7 +355,7 @@ export function AddressItemInPanelForTokenDetail({
                   {isCurrent && checkIconPosition === 'right' ? (
                     <View style={styles.rightArea}>
                       <RcIconCorrectCC
-                        color={colors2024['green-default']}
+                        color={colorsTurbo['green-default']}
                         width={16}
                         height={16}
                       />
@@ -371,7 +371,7 @@ export function AddressItemInPanelForTokenDetail({
   );
 }
 
-const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
+const getAddressItemInPanelStyle = createGetStylesTurbo(ctx => {
   return {
     addressItemView: {
       borderRadius: AddressItemSizes.radiusValue,
@@ -379,20 +379,20 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       overflow: 'hidden',
     },
     active: {
-      borderColor: ctx.colors2024['brand-light-2'],
+      borderColor: ctx.colorsTurbo['brand-light-2'],
     },
     containerPressing: {
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     addressItemContainer: {
       padding: 16,
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
+        ? ctx.colorsTurbo['neutral-bg-1']
+        : ctx.colorsTurbo['neutral-bg-2'],
       height: AddressItemSizes.itemH,
     },
     addressItemContainerCurrent: {
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     addressItemContainerDisabled: {
       opacity: 0.4,
@@ -423,7 +423,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       lineHeight: 18,
       fontStyle: 'normal',
       fontWeight: '500',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     nameBox: {
       flexShrink: 1,
@@ -436,7 +436,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       lineHeight: 20,
       fontStyle: 'normal',
       fontWeight: '500',
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     bottomArea: {
       flexDirection: 'row',
@@ -463,13 +463,13 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
       fontStyle: 'normal',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     divider: {
       height: 12,
       maxHeight: '100%',
       width: 1,
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
       marginHorizontal: 8,
     },
     addressUsdValue: {
@@ -478,11 +478,11 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     addressUsdValueCurrent: {
-      // color: ctx.colors2024['brand-default'],
-      color: ctx.colors2024['neutral-title-1'],
+      // color: ctx.colorsTurbo['brand-default'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontWeight: '700',
     },
     chainLogos: {
@@ -506,10 +506,10 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     pinText: {
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontStyle: 'normal',
@@ -517,7 +517,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       lineHeight: 18,
     },
     pinIcon: {
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
     },
     rightArea: {
       flexDirection: 'row',
@@ -534,7 +534,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 22,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       textAlign: 'right',
     },
     tokenAmount: {
@@ -543,7 +543,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     tokenUsdValue: {
       fontFamily: 'SF Pro Rounded',
@@ -551,7 +551,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '500',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
   };
 });

@@ -18,21 +18,21 @@ import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 import { useShallow } from 'zustand/shallow';
 
 import { ASSETS_ITEM_HEIGHT_NEW, RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   TokenRowSectionLpTokenHeader,
   TokenRowV2,
 } from '@/screens/Home/components/AssetRenderItems';
 import { navigateDeprecated } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ItemLoader } from '@/screens/Search/components/Skeleton';
 import { ScamTokenHeader } from '@/screens/Home/components/AssetRenderItems/ScamTokenHeader';
 import { GestureDetector } from 'react-native-gesture-handler';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { isTabsSwiping, useHomeAssetAccountInfo } from './hooks';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { EmptyAssets } from '@/screens/Home/components/AssetRenderItems/EmptyAssets';
@@ -252,7 +252,7 @@ const LOADING_ITEMS: TokenListExtraItem[] = Array.from(
 );
 
 export const TokenList = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const regressionScenario = useRegressionScenario<'Home'>();
   const regressionScenarioActive = regressionScenario.active;
@@ -276,7 +276,7 @@ export const TokenList = () => {
   const [isLpTokenEnabled, setIsLpTokenEnabled] = useState(false);
   const [customTestnetCollapseKey, setCustomTestnetCollapseKey] = useState(0);
   const customTestnetAddTokenModalIdRef = useRef<ReturnType<
-    typeof createGlobalBottomSheetModal2024
+    typeof createGlobalBottomSheetModalTurbo
   > | null>(null);
 
   const tokenDisplayMode = useActivityStore(
@@ -314,7 +314,7 @@ export const TokenList = () => {
     if (!modalId) {
       return;
     }
-    removeGlobalBottomSheetModal2024(modalId);
+    removeGlobalBottomSheetModalTurbo(modalId);
     customTestnetAddTokenModalIdRef.current = null;
   }, []);
 
@@ -664,18 +664,18 @@ export const TokenList = () => {
       const maxHeight = getDimensionsSnapshot('window').height - 160;
       const listHeight = groupItems.length * (ASSETS_ITEM_HEIGHT_NEW + 8) + 28;
       const snapPoint = Math.min(maxHeight, listHeight + 100);
-      const modalId = createGlobalBottomSheetModal2024({
+      const modalId = createGlobalBottomSheetModalTurbo({
         name: MODAL_NAMES.TOKEN_GROUP_DETAIL,
         tokens: groupItems,
         amountOnly: options?.amountOnly,
         isCustomTestnetToken: options?.amountOnly,
         onCancel: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
         bottomSheetModalProps: {
           snapPoints: [snapPoint],
           handleStyle: {
-            backgroundColor: colors2024['neutral-bg-0'],
+            backgroundColor: colorsTurbo['neutral-bg-0'],
           },
           enableContentPanningGesture: true,
           enablePanDownToClose: true,
@@ -683,7 +683,7 @@ export const TokenList = () => {
         },
       });
     },
-    [colors2024],
+    [colorsTurbo],
   );
 
   const handleGroupPress = useCallback(
@@ -741,7 +741,7 @@ export const TokenList = () => {
 
       closeCustomTestnetAddTokenModal();
       customTestnetAddTokenModalIdRef.current =
-        createGlobalBottomSheetModal2024({
+        createGlobalBottomSheetModalTurbo({
           name: MODAL_NAMES.CUSTOM_TESTNET_ADD_TOKEN,
           chain: data.chain,
           onCancel: closeModal,
@@ -1121,7 +1121,7 @@ export const TokenList = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   container: {
     flex: 1,
   },

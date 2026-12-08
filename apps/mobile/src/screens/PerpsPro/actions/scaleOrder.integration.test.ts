@@ -23,7 +23,9 @@ it('preserves the sell preview in one HIP-3 request and consumes a partially acc
   const sign = jest.fn(async () => `0x${'0'.repeat(128)}1b`);
   global.fetch = jest.fn(async (_url, init) => {
     const body = JSON.parse(String(init?.body));
-    if (body.action) requests.push(body);
+    if (body.action) {
+      requests.push(body);
+    }
     const response = body.action
       ? {
           status: 'ok',
@@ -143,12 +145,13 @@ it('preserves the sell preview in one HIP-3 request and consumes a partially acc
         command.cloids[index],
       ]),
     );
-    if ('legs' in result)
+    if ('legs' in result) {
       expect(result.legs.map(leg => leg.kind)).toEqual([
         'accepted',
         'rejected',
         'accepted',
       ]);
+    }
     await executePerpsProScaleOrder(command, dependencies);
     expect(requests).toHaveLength(1);
   } finally {

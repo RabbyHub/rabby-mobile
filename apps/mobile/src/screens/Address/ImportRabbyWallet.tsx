@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, ScrollView, Pressable, Image, Keyboard } from 'react-native';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { Text } from '@/components/Typography';
 import { Card } from '@/components2024/Card';
@@ -11,10 +11,10 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamsList } from '@/navigation-type';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { Trans, useTranslation } from 'react-i18next';
 import { IS_IOS } from '@/core/native/utils';
 import { useSetPasswordFirst } from '@/hooks/useLock';
@@ -33,7 +33,7 @@ type ImportRabbyWalletProps = NativeStackScreenProps<
 function ImportRabbyWallet({ route }: ImportRabbyWalletProps): JSX.Element {
   const { flow } = route.params ?? {};
   const isInAppFlow = flow === 'in_app';
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const navigation = useNavigation<ImportRabbyWalletProps['navigation']>();
   const { shouldRedirectToSetPasswordBefore2024 } = useSetPasswordFirst();
@@ -44,12 +44,12 @@ function ImportRabbyWallet({ route }: ImportRabbyWalletProps): JSX.Element {
 
   const handleCloudRestore = React.useCallback(() => {
     Keyboard.dismiss();
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.RESTORE_FROM_CLOUD,
       shouldRedirect2SetPassword: shouldRedirectToSetPasswordBefore2024,
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });
@@ -60,7 +60,7 @@ function ImportRabbyWallet({ route }: ImportRabbyWalletProps): JSX.Element {
   }, [navigation]);
 
   const handleHelp = React.useCallback(() => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       bottomSheetModalProps: {
         enableDismissOnClose: true,
@@ -82,7 +82,7 @@ function ImportRabbyWallet({ route }: ImportRabbyWalletProps): JSX.Element {
         ),
         titleStyle: styles.modalNextButtonText,
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
       },
     });
@@ -166,7 +166,7 @@ function ImportRabbyWallet({ route }: ImportRabbyWalletProps): JSX.Element {
             <HelpSVG
               width={20}
               height={20}
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
             />
           </Pressable>
         )}
@@ -175,10 +175,10 @@ function ImportRabbyWallet({ route }: ImportRabbyWalletProps): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   wrapper: {
     flex: 1,
-    backgroundColor: ctx.colors2024['neutral-bg-0'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
   },
   container: {
     flex: 1,
@@ -193,7 +193,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -205,7 +205,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 20,
     borderCurve: 'continuous',
     marginBottom: 12,
-    backgroundColor: ctx.colors2024['neutral-card-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-card-1'],
     borderWidth: 0,
     shadowColor: 'rgba(55, 56, 63, 0.02)',
     shadowOffset: { width: 0, height: 14 },
@@ -224,7 +224,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: 40,
     borderRadius: 14,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -240,7 +240,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 22,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   linkWrapper: {
     flexDirection: 'row',
@@ -253,14 +253,14 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   linkTextHighlight: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
   },
   tipWrapper: {
     flexDirection: 'row',
@@ -275,7 +275,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     fontWeight: '400',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   modalNextButtonText: {
     fontFamily: 'SF Pro Rounded',
@@ -283,8 +283,8 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    backgroundColor: ctx.colors2024['brand-default'],
-    color: ctx.colors2024['neutral-InvertHighlight'],
+    backgroundColor: ctx.colorsTurbo['brand-default'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
   },
 }));
 

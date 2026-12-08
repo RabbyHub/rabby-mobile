@@ -1,9 +1,9 @@
 import { AssetAvatar } from '@/components';
 import { MarketData } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatUsdValueKMB } from '@/screens/Home/utils/price';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
@@ -20,7 +20,7 @@ const PerpsMarketItemComponent: React.FC<{
   rank?: number;
   onPress?(): void;
 }> = ({ item, onPress, rank }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   // markPx/prevDayPx are '' until the first ticker lands (fresh fetch or
@@ -89,7 +89,7 @@ const PerpsMarketItemComponent: React.FC<{
             width={13}
             height={12}
             style={styles.favoriteTag}
-            color={colors2024['orange-default']}
+            color={colorsTurbo['orange-default']}
           />
         )} */}
       </View>
@@ -115,7 +115,7 @@ export const PerpsMarketItem = React.memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     paddingVertical: 14,
     paddingHorizontal: 12,
@@ -153,7 +153,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   nameContainer: {
     display: 'flex',
@@ -186,18 +186,18 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   price: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   // Shared by the leverage pill and the HIP-3 source tag (same design token).
   tag: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 4,
     borderCurve: 'continuous',
     paddingHorizontal: 4,
@@ -208,20 +208,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   priceChange: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   priceChangeDown: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   priceChangeMuted: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   favoriteTag: {
     position: 'absolute',

@@ -1,9 +1,9 @@
 import { PerpsProDialogOptionCheck } from '../common/PerpsProDialogOptionCheck';
 import { AppBottomSheetModal } from '@/components';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Pressable, useWindowDimensions, type ViewStyle } from 'react-native';
@@ -25,7 +25,7 @@ export const PerpsProPrecisionSheet: React.FC<{
   selected: PerpsTickOption | null;
 }> = ({ onClose, onIntentStart, onSelect, options, selected }) => {
   const { t } = useTranslation();
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -52,7 +52,7 @@ export const PerpsProPrecisionSheet: React.FC<{
       ref={modalRef}
       snapPoints={[sheetLayout.snapPoint]}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg0',
       })}
       backdropComponent={PerpsProDialogBackdrop}
@@ -101,10 +101,10 @@ export const PerpsProPrecisionSheet: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => {
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => {
     const dialog = getPerpsProDialogStyles(
-      colors2024,
+      colorsTurbo,
       safeAreaInsets.bottom,
       isLight,
     );

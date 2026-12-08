@@ -7,9 +7,9 @@ import type { SimpleChartRange } from '@/constant/perpsSimpleChart';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import type { CandleStick } from '@/components2024/TradingViewCandleChart/type';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatUsdValueKMB } from '@/screens/Home/utils/price';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Up from '@/assets2024/icons/perps/PerpsSimpleChart/up.svg';
 import Down from '@/assets2024/icons/perps/PerpsSimpleChart/down.svg';
 import Metric from '@/assets2024/icons/perps/PerpsSimpleChart/metric.svg';
@@ -53,7 +53,7 @@ export const PerpsSimpleChartHeader = React.memo(
   }) {
     const priceRef = useRef<View>(null);
     const { t } = useTranslation();
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const candidate = selection?.close ?? markPrice;
     const price =
       candidate !== null && Number.isFinite(candidate) && candidate > 0
@@ -68,8 +68,8 @@ export const PerpsSimpleChartHeader = React.memo(
     const [showVolume, setShowVolume] = useState(false);
     const positive = change !== null && change.delta >= 0;
     const color = change
-      ? colors2024[positive ? 'green-default' : 'red-default']
-      : colors2024['neutral-secondary'];
+      ? colorsTurbo[positive ? 'green-default' : 'red-default']
+      : colorsTurbo['neutral-secondary'];
     const priceLoading =
       active && !selection && price === null && marketLoading;
     const changeLoading =
@@ -120,8 +120,9 @@ export const PerpsSimpleChartHeader = React.memo(
                 ref={priceRef}
                 collapsable={false}
                 onLayout={() => {
-                  if (!selection && priceRef.current)
+                  if (!selection && priceRef.current) {
                     onPriceLayout?.(priceRef.current);
+                  }
                 }}>
                 {priceLoading ? (
                   <View style={styles.pricePlaceholder}>
@@ -188,7 +189,7 @@ export const PerpsSimpleChartHeader = React.memo(
                 )}
                 onPress={() => setShowVolume(value => !value)}>
                 <View style={styles.metricValue}>
-                  <Metric color={colors2024['neutral-secondary']} />
+                  <Metric color={colorsTurbo['neutral-secondary']} />
                   <Text style={styles.amount}>
                     {Number.isFinite(showVolume ? volume : openInterest)
                       ? formatUsdValueKMB(showVolume ? volume : openInterest)
@@ -210,7 +211,7 @@ export const PerpsSimpleChartHeader = React.memo(
     );
   },
 );
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   header: {
     minHeight: 62,
     paddingHorizontal: 16,
@@ -226,7 +227,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   skeleton: {
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     maxWidth: '100%',
   },
   changeValue: { flexShrink: 1 },
@@ -235,7 +236,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 28,
     lineHeight: 36,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   changeRow: {
     flexDirection: 'row',
@@ -254,7 +255,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   metric: { alignItems: 'flex-end', gap: 2, flexShrink: 0 },
   metricValue: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -263,7 +264,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   metricLabel: { textAlign: 'right' },
   selected: { flex: 1, gap: 4 },

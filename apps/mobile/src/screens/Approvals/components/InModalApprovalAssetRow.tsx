@@ -6,8 +6,8 @@ import BigNumber from 'bignumber.js';
 
 import { RcIconNoCheck, RcIconHasCheckbox } from '@/assets/icons/common';
 import { AssetAvatar, Tip } from '@/components';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024, useThemeStyles } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo, useThemeStylesOld } from '@/hooks/theme';
 import {
   AssetApprovalItem,
   ToggleSelectApprovalSpenderCtx,
@@ -25,8 +25,8 @@ function ApprovalAmountInfo({
 } & RNViewProps) {
   const { t } = useTranslation();
 
-  const { styles } = useTheme2024({ getStyle: getApprovalAmountStyles });
-  const { styles: tooltipContentStyles } = useThemeStyles(
+  const { styles } = useThemeTurbo({ getStyle: getApprovalAmountStyles });
+  const { styles: tooltipContentStyles } = useThemeStylesOld(
     getTooltipContentStyles,
   );
 
@@ -66,8 +66,8 @@ function ApprovalAmountInfo({
   );
 }
 
-const getApprovalAmountStyles = createGetStyles2024(
-  ({ colors, colors2024 }) => {
+const getApprovalAmountStyles = createGetStylesTurbo(
+  ({ colors, colorsTurbo }) => {
     return {
       amountInfo: {
         flexDirection: 'column',
@@ -86,7 +86,7 @@ const getApprovalAmountStyles = createGetStyles2024(
         fontSize: 14,
         fontWeight: '400',
         fontFamily: 'SF Pro Rounded',
-        color: colors2024['neutral-foot'],
+        color: colorsTurbo['neutral-foot'],
       },
       approvalValues: {
         marginTop: 4,
@@ -113,7 +113,7 @@ export function InModalApprovalAssetRow({
   isSelected: boolean;
 } & RNViewProps) {
   const { t } = useTranslation();
-  const { colors, styles } = useTheme2024({ getStyle: getStyle });
+  const { colors, styles } = useThemeTurbo({ getStyle: getStyle });
 
   const { spenderInfo, spenderValues } = React.useMemo(() => {
     const risky = ['danger', 'warning'].includes(spender.risk_level);
@@ -212,8 +212,8 @@ export function InModalApprovalAssetRow({
   );
 }
 
-const getStyle = createGetStyles2024(ctx => {
-  const { colors, colors2024, isLight } = ctx;
+const getStyle = createGetStylesTurbo(ctx => {
+  const { colors, colorsTurbo, isLight } = ctx;
 
   return {
     container: {
@@ -224,8 +224,8 @@ const getStyle = createGetStyles2024(ctx => {
       paddingVertical: 14,
       paddingHorizontal: 12,
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       borderRadius: 16,
       borderCurve: 'continuous',
     },
@@ -269,13 +269,13 @@ const getStyle = createGetStyles2024(ctx => {
       fontWeight: '700',
       fontSize: 14,
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     protocolName: {
       fontSize: 16,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     itemCheckbox: {
       marginRight: 12,

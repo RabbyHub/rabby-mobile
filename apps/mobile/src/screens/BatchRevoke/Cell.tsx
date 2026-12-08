@@ -1,11 +1,11 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -16,13 +16,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
   },
 }));
 
 export const Cell: React.FC<any> = ({ children }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -30,7 +30,7 @@ export const Cell: React.FC<any> = ({ children }) => {
 };
 
 export const CellText: React.FC<any> = ({ children }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 

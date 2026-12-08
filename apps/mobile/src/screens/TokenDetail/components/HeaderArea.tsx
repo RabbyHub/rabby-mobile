@@ -18,11 +18,11 @@ import {
 import { NavigationContext, useFocusEffect } from '@react-navigation/native';
 import { IS_IOS } from '@/core/native/utils';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { HeaderBackButton } from '@/hooks/navigation';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { AssetAvatar } from '@/components';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
@@ -96,7 +96,7 @@ export const TokenDetailHeaderArea: React.FC<Props> = ({
   inlineBack = false,
   embedded = false,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { width: windowWidth } = useWindowDimensions();
   const headerRowStyle = useMemo<ViewStyle>(
     () => ({ width: embedded ? '100%' : getHeaderRowWidth(windowWidth) }),
@@ -154,7 +154,7 @@ export const TokenDetailHeaderArea: React.FC<Props> = ({
           {inlineBack ? (
             <HeaderBackButton
               style={styles.inlineBack}
-              tintColor={colors2024['neutral-title-1']}
+              tintColor={colorsTurbo['neutral-title-1']}
             />
           ) : null}
           <AssetAvatar
@@ -266,7 +266,9 @@ export const TokenDetailHeaderRight = ({
 }) => {
   const { tokenRefresh, singleTokenRefresh } = useTriggerTagAssets();
   const isTestnet = useMemo(() => {
-    if (!token?.chain) return false;
+    if (!token?.chain) {
+      return false;
+    }
     return !!findChain({ serverId: token.chain })?.isTestnet;
   }, [token?.chain]);
   const isRemoved = useRemovedTokens(state =>
@@ -322,7 +324,7 @@ export const TokenDetailHeader = ({
   token?: ITokenItem;
   isCustomTestnetToken?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getHeaderStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getHeaderStyles });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
 
@@ -342,7 +344,7 @@ export const TokenDetailHeader = ({
             // The box already fills the row height and the free space on the
             // left; keep the default 10pt slop from reaching into the logo.
             hitSlop={{ left: 0, right: 0, top: 0, bottom: 0 }}
-            tintColor={colors2024['neutral-title-1']}
+            tintColor={colorsTurbo['neutral-title-1']}
           />
         </View>
         <View style={styles.headerContent}>
@@ -366,7 +368,7 @@ export const TokenDetailHeader = ({
   );
 };
 
-const getHeaderStyles = createGetStyles2024(() => ({
+const getHeaderStyles = createGetStylesTurbo(() => ({
   headerOuter: {
     backgroundColor: 'transparent',
   },
@@ -411,7 +413,7 @@ const getHeaderStyles = createGetStyles2024(() => ({
   },
 }));
 
-const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   copyConfirmOverlay: {
     flex: 1,
     justifyContent: 'center',
@@ -428,8 +430,8 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
     borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   copyConfirmTitle: {
     fontFamily: 'SF Pro Rounded',
@@ -437,7 +439,7 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 22,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   copyConfirmButtonTitle: {
     fontSize: 20,
@@ -483,7 +485,7 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
   tokenSymbol: {
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     // Android's default font padding pushes the glyphs below the avatar's
@@ -499,8 +501,8 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
     borderWidth: 1.5,
     overflow: 'hidden',
     borderColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   touchBox: {
     flexDirection: 'row',
@@ -526,12 +528,12 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   showCopySymbol: {
     flexShrink: 1,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

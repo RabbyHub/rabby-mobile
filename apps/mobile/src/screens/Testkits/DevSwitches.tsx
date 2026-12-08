@@ -16,9 +16,9 @@ import {
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { NextInput } from '@/components2024/Form/Input';
 import { RcIconCorrectCC } from '@/assets/icons/common';
@@ -113,7 +113,7 @@ import {
 export const makeNoop = () => () => {};
 
 function DevSwitchAboutScreenProtection() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [debugModalVisible, setDebugModalVisible] = useState(false);
   const [reproTipVisible, setReproTipVisible] = useState(false);
   const [emptyTipVisible, setEmptyTipVisible] = useState(false);
@@ -366,7 +366,7 @@ function DevSwitchAboutScreenProtection() {
 }
 
 function DevSwitchAboutExpData() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const switchShowFloatingAutoLockCountdownRef = useRef<SwitchToggleType>(null);
 
@@ -410,8 +410,8 @@ function DevSwitchAboutExpData() {
                   titleStyle={[
                     {
                       color: isSelected
-                        ? colors2024['neutral-title-2']
-                        : colors2024['blue-default'],
+                        ? colorsTurbo['neutral-title-2']
+                        : colorsTurbo['blue-default'],
                     },
                   ]}
                   type={isSelected ? 'primary' : 'ghost'}
@@ -438,7 +438,7 @@ function DevSwitchAboutExpData() {
 }
 
 function DevSwitchAboutAppLogging() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const {
     canToggle,
     effectiveEnabled,
@@ -560,7 +560,7 @@ function DevSwitchAboutAppLogging() {
 }
 
 function DevSwitchAboutOpenApiDebug() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { toastOpenApiHttpErrorStatus, toggleToastOpenApiHttpErrorStatus } =
     useToastOpenApiHttpErrorStatus();
   const { showOpenApiSummaryPanel, toggleShowOpenApiSummaryPanel } =
@@ -621,7 +621,7 @@ function DevSwitchAboutOpenApiDebug() {
 }
 
 function DevSwitchAboutAutoLock() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const switchShowFloatingAutoLockCountdownRef = useRef<SwitchToggleType>(null);
 
@@ -736,7 +736,7 @@ function DevSwitchAboutAutoLock() {
 }
 
 function DevSwitchAndroidWeakBiometrics() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const {
     canUse,
     allowWeakFaceBiometricsForRegression,
@@ -808,7 +808,7 @@ function DevSwitchAndroidWeakBiometrics() {
 }
 
 function DevTestCloudDrive() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const { isLoginedGoogle, doGoogleSign, doGoogleSignOut } = useGoogleSign();
 
@@ -829,17 +829,17 @@ function DevTestCloudDrive() {
         {IS_ANDROID && (
           <Button
             height={48}
-            titleStyle={[{ color: colors2024['neutral-title-2'] }]}
+            titleStyle={[{ color: colorsTurbo['neutral-title-2'] }]}
             icon={
               !isLoginedGoogle ? (
                 <RcGoogleDrive
                   style={[styles.labelIcon]}
-                  color={colors2024['neutral-title-2']}
+                  color={colorsTurbo['neutral-title-2']}
                 />
               ) : (
                 <RcGoogleSignout
                   style={[styles.labelIcon]}
-                  color={colors2024['neutral-title-2']}
+                  color={colorsTurbo['neutral-title-2']}
                 />
               )
             }
@@ -877,12 +877,12 @@ function DevTestCloudDrive() {
 
         <Button
           height={48}
-          titleStyle={[{ color: colors2024['neutral-title-2'] }]}
+          titleStyle={[{ color: colorsTurbo['neutral-title-2'] }]}
           type="danger"
           icon={
             <RcClearPending
               style={[styles.labelIcon]}
-              color={colors2024['neutral-title-2']}
+              color={colorsTurbo['neutral-title-2']}
             />
           }
           title={ctx => {
@@ -903,7 +903,7 @@ function DevTestCloudDrive() {
 }
 
 function DevTestHomeCenterArea() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const { shouldShowRateGuideOnHome } = useExposureRateGuide();
   const { mockExposureRateGuide } = useMakeMockDataForRateGuideExposure();
@@ -1056,7 +1056,7 @@ function DevTestHomeCenterArea() {
 }
 
 function DevSwitchUpgradePrompt() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const lastPromptedVersion = useLastPromptedUpgradeVersion();
 
   return (
@@ -1083,7 +1083,7 @@ function DevSwitchUpgradePrompt() {
 }
 
 function DevSwitchBatchRevoke() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const { mockBatchRevokeSetting, setMockBatchRevoke } = useMockBatchRevoke();
   const [ethGasUsdLimit, setEthGasAsUsdLimit] = React.useState(
@@ -1188,7 +1188,7 @@ function DevSwitchBatchRevoke() {
 }
 
 function DevSwitchSubmitFormGuard() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const {
     blockSubmitIfFormChangedOnAuth,
     toggleBlockSubmitIfFormChangedOnAuth,
@@ -1229,7 +1229,7 @@ function DevSwitchSubmitFormGuard() {
 }
 
 function DevSwitchSwapHistoryFallback() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const {
     debugSwapHistorySkipLocalLookup,
     toggleDebugSwapHistorySkipLocalLookup,
@@ -1274,7 +1274,7 @@ function DevSwitchSwapHistoryFallback() {
 }
 
 function DevSwitchWideScreenDebugPanel() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { width } = useWindowDimensions();
   const {
     wideScreenDebugPanelEnabled,
@@ -1372,7 +1372,7 @@ function DevSwitchWideScreenDebugPanel() {
 }
 
 function DevSwitchPerpsWatchAddress() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { enablePerpsWatchAddress, toggleEnablePerpsWatchAddress } =
     useEnablePerpsWatchAddress();
 
@@ -1418,7 +1418,7 @@ function DevSwitchPerpsWatchAddress() {
 }
 
 function DevSwitchHomeAssetSelection() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const {
     topN,
     includeWatchAddresses,
@@ -1488,7 +1488,7 @@ function DevSwitchHomeAssetSelection() {
 }
 
 function DevSwitchRegressionScenarioE2E() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { screenE2EEnabled, setScreenE2EEnabled } = useScreenE2EEnabled();
 
   return (
@@ -1558,7 +1558,7 @@ async function importWalletConnectAddress({
 }
 
 function DevMock() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const handleAddWalletConnectAddresses = React.useCallback(() => {
     importWalletConnectAddress({
@@ -1674,7 +1674,7 @@ function DevMock() {
 }
 
 function DevSwitches(): JSX.Element {
-  const { styles, colors } = useTheme2024({
+  const { styles, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -1744,10 +1744,10 @@ function DevSwitches(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       flexDirection: 'column',
       justifyContent: 'center',
       height: '100%',
@@ -1755,7 +1755,7 @@ const getStyles = createGetStyles2024(ctx =>
     areaTitle: {
       fontSize: 13,
       fontWeight: '700',
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
       textTransform: 'uppercase',
       letterSpacing: 0.4,
     },
@@ -1772,27 +1772,27 @@ const getStyles = createGetStyles2024(ctx =>
       padding: 20,
       borderRadius: 24,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-card-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-card-1'],
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
       gap: 8,
     },
     heroEyebrow: {
       fontSize: 13,
       fontWeight: '700',
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
       textTransform: 'uppercase',
       letterSpacing: 0.4,
     },
     heroTitle: {
       fontSize: 28,
       fontWeight: '900',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     heroDescription: {
       fontSize: 14,
       lineHeight: 22,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     showCaseRowsContainer: {
       width: '100%',
@@ -1802,9 +1802,9 @@ const getStyles = createGetStyles2024(ctx =>
       padding: 18,
       borderRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-card-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-card-1'],
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
       gap: 12,
     },
     secondarySectionHeader: {
@@ -1814,14 +1814,14 @@ const getStyles = createGetStyles2024(ctx =>
       marginBottom: 0,
     },
     secondarySectionTitle: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       textAlign: 'left',
       fontSize: 24,
       lineHeight: 30,
       fontWeight: '700',
     },
     secondarySectionSubTitle: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       textAlign: 'left',
       fontSize: 18,
       lineHeight: 24,
@@ -1845,7 +1845,7 @@ const getStyles = createGetStyles2024(ctx =>
       flexShrink: 1,
       fontSize: 16,
       lineHeight: 22,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     rowWrapper: {
       flexDirection: 'row',
@@ -1870,21 +1870,21 @@ const getStyles = createGetStyles2024(ctx =>
     rowFieldLabel: {
       fontSize: 16,
       lineHeight: 22,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     label: {
       fontSize: 16,
       lineHeight: 22,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     iconButtonLabel: {
       fontSize: 16,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     metaLabel: {
       fontSize: 14,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     devModalMask: {
       flex: 1,
@@ -1899,17 +1899,17 @@ const getStyles = createGetStyles2024(ctx =>
       borderRadius: 20,
       borderCurve: 'continuous',
       padding: 20,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     devModalTitle: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '700',
     },
     devModalDesc: {
       marginTop: 8,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       fontSize: 14,
       lineHeight: 20,
     },
@@ -1927,7 +1927,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'flex-start',
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
 

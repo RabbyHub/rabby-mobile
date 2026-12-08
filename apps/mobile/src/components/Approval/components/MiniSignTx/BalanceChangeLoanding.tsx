@@ -2,13 +2,13 @@ import { RoundedFontStyles } from '@/core/utils/fonts';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { Text } from '@/components/Typography';
 
 export const BalanceChangeLoading = () => {
   const { t } = useTranslation();
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   const styles = React.useMemo(
     () =>
@@ -16,13 +16,13 @@ export const BalanceChangeLoading = () => {
         container: {
           paddingVertical: 16,
           paddingHorizontal: 12,
-          backgroundColor: colors2024['neutral-bg-2'],
+          backgroundColor: colorsTurbo['neutral-bg-2'],
           borderRadius: 8,
           borderCurve: 'continuous',
           marginBottom: 16,
         },
         title: {
-          color: colors2024['neutral-title-1'],
+          color: colorsTurbo['neutral-title-1'],
           ...RoundedFontStyles.bold,
           fontSize: 14,
           fontStyle: 'normal',
@@ -35,7 +35,7 @@ export const BalanceChangeLoading = () => {
           gap: 8,
         },
       }),
-    [colors2024],
+    [colorsTurbo],
   );
 
   return (

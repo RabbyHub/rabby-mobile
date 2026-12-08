@@ -1,8 +1,8 @@
 import { formatPositionTpSlSignedValue } from '../../utils/positionTpSlFormatting';
 import { Text, type TextInput } from '@/components/Typography';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useRef } from 'react';
 import { View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
@@ -61,7 +61,7 @@ export const PerpsProPositionTpSlSideInputs: React.FC<{
     validationKind,
     value,
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const revealRef = useRef<View>(null);
     const registerInput = useCallback(
@@ -213,21 +213,21 @@ export const PerpsProPositionTpSlSideInputs: React.FC<{
 
 PerpsProPositionTpSlSideInputs.displayName = 'PerpsProPositionTpSlSideInputs';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   revealGroup: { gap: 8 },
   sideInputs: { flexDirection: 'row', gap: 8 },
   fieldHintRow: { gap: 8 },
   fieldHint: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
   },
-  fieldHintEmphasis: { color: colors2024['neutral-title-1'] },
-  fieldHintPositive: { color: colors2024['green-default'] },
-  fieldHintNegative: { color: colors2024['red-default'] },
+  fieldHintEmphasis: { color: colorsTurbo['neutral-title-1'] },
+  fieldHintPositive: { color: colorsTurbo['green-default'] },
+  fieldHintNegative: { color: colorsTurbo['red-default'] },
   errorText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,

@@ -13,8 +13,8 @@ import {
   refAssetForLocalWebView,
   WEBVIEW_BASEURL,
 } from '@/core/storage/webviewAssets';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   GetDevUriFn,
   useDevServerHostAvailableForLocalWebView,
@@ -81,7 +81,7 @@ export const LocalWebView = ({
   backGroundColor,
   ...webviewProps
 }: LocalWebViewProps & { ref?: Ref<LocalWebView> }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { currentLanguage } = useAppLanguage();
   // const { width: viewWidth = '100%', height: viewHeight = 300 } = viewSize || {};
   const { width: webviewWidth = '100%', height: webviewHeight = 300 } =
@@ -218,7 +218,9 @@ export const LocalWebView = ({
     );
   });
   useEffect(() => {
-    if (!windowInfo) return;
+    if (!windowInfo) {
+      return;
+    }
     sendMessageToWebview(webviewRef.current, {
       type: 'GOT_WINDOW_INFO',
       info: { ...windowInfo },
@@ -291,7 +293,7 @@ export const LocalWebView = ({
   );
 };
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
   },

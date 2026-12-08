@@ -5,8 +5,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import type { Account } from '@/core/startupServices/preference';
 import type { AssetPosition } from '@rabby-wallet/hyperliquid-sdk';
@@ -85,7 +85,7 @@ const AssetPositionItemInner = ({
   item: AssetPositionWithAccount;
   onShowRiskPopup: (item: AssetPositionWithAccount) => void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
   const logoUrl = item.logoUrl;
@@ -143,8 +143,8 @@ const AssetPositionItemInner = ({
                 {
                   backgroundColor:
                     side === 'Long'
-                      ? colors2024['green-light-1']
-                      : colors2024['red-light-1'],
+                      ? colorsTurbo['green-light-1']
+                      : colorsTurbo['red-light-1'],
                 },
               ]}>
               <Text
@@ -296,7 +296,7 @@ export const PerpsMultiAssetPosition: React.FC<{
     address: string;
     coin: string;
   } | null>(null);
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const dataList = useMemo(() => {
     const resList: AssetPositionWithAccount[] = [];
@@ -425,7 +425,7 @@ export const PerpsMultiAssetPosition: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   container: {
     width: '100%',
     flexDirection: 'column',
@@ -435,8 +435,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   card: {
     width: '100%',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingVertical: 14,
@@ -474,21 +474,21 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   quote: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
   crossText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   crossTag: {
     borderRadius: 4,
@@ -497,7 +497,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     justifyContent: 'center',
     alignItems: 'center',
     height: 20,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   tagRow: {
     flexDirection: 'row',
@@ -519,10 +519,10 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontWeight: '500',
   },
   longText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   shortText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   bottomSection: {
     flexDirection: 'row',
@@ -533,7 +533,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    borderTopColor: colors2024['neutral-bg-5'],
+    borderTopColor: colorsTurbo['neutral-bg-5'],
   },
   rightSection: {
     alignItems: 'flex-end',
@@ -544,7 +544,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   pnlText: {
     fontFamily: 'SF Pro Rounded',
@@ -553,10 +553,10 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontWeight: '500',
   },
   pnlTextUp: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   pnlTextDown: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   walletIcon: {
     width: 14,
@@ -572,13 +572,13 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontWeight: '400',
     lineHeight: 16,
     flexShrink: 1,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   hyperliquidText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

@@ -64,7 +64,9 @@ export function wrapAbortableFn({
       onExternalAborted,
     );
     // abort previous
-    if (abortControllersByLabel[label]) abortControllersByLabel[label].abort();
+    if (abortControllersByLabel[label]) {
+      abortControllersByLabel[label].abort();
+    }
     abortControllersByLabel[label] = new AbortController();
 
     const { signal } = abortControllersByLabel[label];

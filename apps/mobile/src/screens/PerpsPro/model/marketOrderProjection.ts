@@ -79,7 +79,9 @@ export const resolvePerpsProMarketOrderProjection = ({
   szDecimals: number;
 }): PerpsProMarketOrderProjection | null => {
   const normalizedBase = positive(baseSize);
-  if (!normalizedBase) return null;
+  if (!normalizedBase) {
+    return null;
+  }
 
   const mid = positive(midPrice);
   const estimate = estimatePerpsProMarketFill({

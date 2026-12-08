@@ -1,7 +1,7 @@
 import { SilentTouchableView } from '@/components/Touchable/TouchableView';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { FC, useCallback, useMemo } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -22,7 +22,7 @@ export const WordsMatrix: FC<Props> = ({
   onSelect,
   shuffledNumbers = [],
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [checkedWords, setCheckedWords] = React.useState<string[]>(
     words.slice(),
   );
@@ -75,7 +75,7 @@ export const WordsMatrix: FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -88,14 +88,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   selectGridItem: {
     borderWidth: 1,
-    borderColor: colors2024['brand-default'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   gridItemInner: {
     width: '100%',
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     minWidth: 0,
     borderRadius: 12,
     borderCurve: 'continuous',
@@ -110,7 +110,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   gridItem: {
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     width: '47%',
     minWidth: 0,
     borderRadius: 12,
@@ -130,13 +130,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     padding: 10,
   },
   badgeText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     lineHeight: 16,
   },
   text: {
     textAlign: 'center',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,

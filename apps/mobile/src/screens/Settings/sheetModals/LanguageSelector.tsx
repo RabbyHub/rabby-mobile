@@ -6,8 +6,8 @@ import { RcIconCheckmarkCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import AutoLockView from '@/components/AutoLockView';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
@@ -15,7 +15,7 @@ import { useAppLanguage } from '@/hooks/lang';
 import { SupportedLang, SupportedLangs } from '@/utils/i18n';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { FontWeightEnum } from '@/core/utils/fonts';
 import { Text } from '@/components/Typography';
 
@@ -61,7 +61,9 @@ export default function CurrentLanguageSelectorModal({
     toggleShowSheetModal('selectThemeMode', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const handleCancel = useCallback(() => {
     setCurrentLanguageModalVisible(false);
@@ -74,7 +76,7 @@ export default function CurrentLanguageSelectorModal({
       index={0}
       snapPoints={[640]}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={handleCancel}
@@ -110,7 +112,7 @@ export default function CurrentLanguageSelectorModal({
                 <Text style={styles.settingItemLabel}>{item.label}</Text>
                 {isSelected && (
                   <View>
-                    <RcIconCheckmarkCC color={colors2024['green-default']} />
+                    <RcIconCheckmarkCC color={colorsTurbo['green-default']} />
                   </View>
                 )}
               </TouchableView>
@@ -142,7 +144,7 @@ const SIZES = {
     );
   },
 };
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   return {
     container: {
       flex: 1,
@@ -160,7 +162,7 @@ const getStyles = createGetStyles2024(ctx => {
       fontSize: 20,
       fontWeight: FontWeightEnum.heavy,
       lineHeight: 24,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       textAlign: 'center',
 
       marginTop: SIZES.titleMt,
@@ -180,8 +182,8 @@ const getStyles = createGetStyles2024(ctx => {
       paddingBottom: 0,
       paddingHorizontal: 24,
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
+        ? ctx.colorsTurbo['neutral-bg-1']
+        : ctx.colorsTurbo['neutral-bg-2'],
       borderRadius: 16,
       borderCurve: 'continuous',
 
@@ -196,7 +198,7 @@ const getStyles = createGetStyles2024(ctx => {
       height: SIZES.listBottomSpace,
     },
     settingItemLabel: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontSize: 16,
       lineHeight: 20,
       fontFamily: 'SF Pro Rounded',

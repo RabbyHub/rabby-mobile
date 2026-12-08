@@ -74,7 +74,9 @@ export const repricePerpsProTradeAmountDraft = ({
   price: string;
   szDecimals: number;
 }) => {
-  if (!draft.inputSource) return draft;
+  if (!draft.inputSource) {
+    return draft;
+  }
   return updatePerpsProTradeAmountDraft({
     amount: draft.inputSource === 'base' ? draft.baseAmount : draft.quoteAmount,
     amountUnit: draft.inputSource,

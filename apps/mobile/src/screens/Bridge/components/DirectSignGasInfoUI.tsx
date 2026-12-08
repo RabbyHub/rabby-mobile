@@ -5,8 +5,8 @@ import {
   View,
   ViewProps as RNViewProps,
 } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
@@ -75,7 +75,7 @@ export const DirectSignGasInfoUI = ({
   onOpenChange,
   renderModal,
 }: DirectSignGasInfoUIProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const triggerRef = useRef<View>(null);
   const lastValidLayoutRef = useRef<TriggerLayout>(EMPTY_LAYOUT);
   const [visible, setVisible] = useState(false);
@@ -199,7 +199,7 @@ export const DirectSignGasInfoUI = ({
                         color: textColor,
                       },
                       textColor && {
-                        backgroundColor: colors2024['brand-light-1'],
+                        backgroundColor: colorsTurbo['brand-light-1'],
                       },
                     ]}>
                     {levelText}
@@ -211,7 +211,7 @@ export const DirectSignGasInfoUI = ({
                     styles.valueText,
                     {
                       color:
-                        valueColor || textColor || colors2024['brand-default'],
+                        valueColor || textColor || colorsTurbo['brand-default'],
                     },
                   ]}>
                   {valueText}
@@ -224,7 +224,7 @@ export const DirectSignGasInfoUI = ({
                     <RcIconBluePolygon
                       style={styles.arrowIcon}
                       color={
-                        valueColor || textColor || colors2024['brand-default']
+                        valueColor || textColor || colorsTurbo['brand-default']
                       }
                     />
                   </Animated.View>
@@ -232,7 +232,7 @@ export const DirectSignGasInfoUI = ({
                   <RcIconBluePolygon
                     style={styles.arrowIcon}
                     color={
-                      valueColor || textColor || colors2024['brand-default']
+                      valueColor || textColor || colorsTurbo['brand-default']
                     }
                   />
                 )}
@@ -282,7 +282,7 @@ function ListItem({
   children: React.ReactNode;
   LeftIcon?: React.ReactNode;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={[styles.listItemContainer, style]}>
       <View style={[styles.listItemInner, innerStyle]}>
@@ -295,13 +295,13 @@ function ListItem({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   listItemText: {
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   flexRow: { flexDirection: 'row', justifyContent: 'space-between' },
   rightContent: {
@@ -338,7 +338,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   noQuotePlaceholder: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     lineHeight: 18,
   },
@@ -367,7 +367,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     transform: [{ rotate: '-90deg' }],
   },
   levelTag: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -377,11 +377,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 2,
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     overflow: 'hidden',
   },
   valueText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -389,7 +389,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
   },
   infoCardValueText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontStyle: 'normal',

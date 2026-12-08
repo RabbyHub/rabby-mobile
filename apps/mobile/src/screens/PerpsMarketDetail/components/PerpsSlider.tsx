@@ -2,8 +2,8 @@ import CloseThumb from '@/assets2024/icons/perps/PerpsSimpleAccount/slider-thumb
 import SelectedPoint from '@/assets2024/icons/perps/PerpsSimpleAccount/slider-selected.svg';
 import UnselectedPoint from '@/assets2024/icons/perps/PerpsSimpleAccount/slider-unselected.svg';
 import { BubbleWithText } from '@/screens/Swap/components/Slider';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { PerpsGestureSlider as Slider } from '@/components/perps/PerpsGestureSlider';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Platform, View } from 'react-native';
@@ -60,7 +60,7 @@ const ClosePoint: React.FC<{
   unselectedFill,
   unselectedStroke,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const selectedStyle = useAnimatedStyle(
     () => ({ opacity: point <= position.value ? 1 : 0 }),
     [point],
@@ -114,7 +114,7 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
   onSlidingStart,
   onSlidingComplete,
 }) => {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
 
@@ -143,7 +143,9 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
 
   const handleValueChange = useCallback(
     (v: number) => {
-      if (variant === 'close' && disabled) return;
+      if (variant === 'close' && disabled) {
+        return;
+      }
       const triggerValues =
         hightLightTriggerValue || sliderHapticTriggerNumbers;
       if (variant === 'close') {
@@ -225,15 +227,16 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
   );
 
   const thumbComponent = useMemo(() => {
-    if (variant === 'close')
+    if (variant === 'close') {
       return {
         children: (
           <CloseThumb
-            fill={colors2024['neutral-bg-0']}
-            stroke={colors2024['neutral-title-1']}
+            fill={colorsTurbo['neutral-bg-0']}
+            stroke={colorsTurbo['neutral-title-1']}
           />
         ),
       };
+    }
     return {
       children: (
         <View>
@@ -248,7 +251,7 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
     };
   }, [
     variant,
-    colors2024,
+    colorsTurbo,
     styles.outerThumb,
     styles.innerThumb,
     sliderStyle,
@@ -269,12 +272,12 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
             pointerEvents="none"
             style={[
               styles.closeTrack,
-              { backgroundColor: colors2024['neutral-line'] },
+              { backgroundColor: colorsTurbo['neutral-line'] },
             ]}>
             <Animated.View
               style={[
                 styles.closeProgress,
-                { backgroundColor: colors2024['neutral-title-1'] },
+                { backgroundColor: colorsTurbo['neutral-title-1'] },
                 closeProgressStyle,
               ]}
               testID="perps-close-progress"
@@ -288,10 +291,10 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
                 key={point}
                 point={point}
                 position={closePosition}
-                selectedFill={colors2024['neutral-bg-1']}
-                selectedStroke={colors2024['neutral-title-1']}
-                unselectedFill={colors2024['neutral-bg-1']}
-                unselectedStroke={colors2024['neutral-info']}
+                selectedFill={colorsTurbo['neutral-bg-1']}
+                selectedStroke={colorsTurbo['neutral-title-1']}
+                unselectedFill={colorsTurbo['neutral-bg-1']}
+                unselectedStroke={colorsTurbo['neutral-info']}
               />
             ))}
           </View>
@@ -313,7 +316,7 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
             variant === 'close' ? 'transparent' : '#50D2C1'
           }
           maximumTrackTintColor={
-            variant === 'close' ? 'transparent' : colors2024['neutral-line']
+            variant === 'close' ? 'transparent' : colorsTurbo['neutral-line']
           }
           thumbStyle={
             variant === 'close'
@@ -330,7 +333,7 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   closeContainer: { flex: 0, height: 20 },
   closeTrack: {
     position: 'absolute',
@@ -374,7 +377,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   sliderPercentage: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     minWidth: 40,
     textAlign: 'right',
@@ -394,7 +397,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   outerThumbRelative: {
     position: 'relative',

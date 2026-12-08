@@ -449,8 +449,9 @@ const v1SignTypedDataVlidation = ({
   account?: Account | null;
 }) => {
   const currentAddress = account?.address?.toLowerCase();
-  if (from.toLowerCase() !== currentAddress)
+  if (from.toLowerCase() !== currentAddress) {
     throw ethErrors.rpc.invalidParams('from should be same as current address');
+  }
 };
 
 const signTypedDataVlidation = (
@@ -506,8 +507,9 @@ const signTypedDataVlidation = (
     }
   }
   const currentAddress = account?.address.toLowerCase();
-  if (from?.toLowerCase() !== currentAddress)
+  if (from?.toLowerCase() !== currentAddress) {
     throw ethErrors.rpc.invalidParams('from should be same as current address');
+  }
 };
 
 interface RPCRequest {
@@ -1254,8 +1256,8 @@ class ProviderController extends BaseController {
       eventBus.emit(EVENTS.TX_SUBMITTING, {});
       try {
         validateGasPriceRange(approvalRes);
-        let hash: string | undefined = undefined;
-        let reqId: string | undefined = undefined;
+        let hash: string | undefined;
+        let reqId: string | undefined;
         if (
           !findChain({ enum: chain })?.isTestnet ||
           isGasAccount ||
@@ -1509,10 +1511,11 @@ class ProviderController extends BaseController {
         account,
       } = req;
       const currentAddress = account.address.toLowerCase();
-      if (from.toLowerCase() !== currentAddress)
+      if (from.toLowerCase() !== currentAddress) {
         throw ethErrors.rpc.invalidParams(
           'from should be same as current address',
         );
+      }
     },
   ])
   personalSign = async (req: {
@@ -1525,7 +1528,9 @@ class ProviderController extends BaseController {
   }) => {
     assertProviderRequest(req as any);
     const { data, approvalRes, account: currentAccount } = req;
-    if (!data.params) return;
+    if (!data.params) {
+      return;
+    }
     if (
       currentAccount.type === KEYRING_TYPE.GnosisKeyring &&
       isString(approvalRes)
@@ -2021,7 +2026,6 @@ class ProviderController extends BaseController {
 
   @Reflect.metadata('PRIVATE', true)
   private _checkAddress = async (address: string, req: any) => {
-    // eslint-disable-next-line prefer-const
     let { address: currentAddress, type } = req.account || {};
     currentAddress = currentAddress?.toLowerCase();
     if (

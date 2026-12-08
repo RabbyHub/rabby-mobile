@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { StyleProp, TextStyle, View, ViewStyle } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -34,7 +34,7 @@ export const PillsSwitch = <T extends readonly Option[] | Option[]>({
   activeItemTextStyle,
   optionsStyle,
 }: React.PropsWithoutRef<PillsSwitchProps<T>>) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={[styles.container, style]}>
       <View style={[styles.options, optionsStyle]}>
@@ -71,7 +71,7 @@ export const PillsSwitch = <T extends readonly Option[] | Option[]>({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     display: 'flex',
     flexDirection: 'row',
@@ -87,7 +87,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 100,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     width: '100%',
     paddingVertical: 4,
     paddingHorizontal: 5,
@@ -99,20 +99,20 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flex: 1,
   },
   itemActive: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 18,
     borderCurve: 'continuous',
   },
   itemText: {
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     textAlign: 'center',
     width: '100%',
   },
   itemActiveText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
 }));

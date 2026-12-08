@@ -9,14 +9,14 @@ import { useShallow } from 'zustand/react/shallow';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { useWindowDimensions } from '@/core/dimensions';
 import { IS_IOS } from '@/core/native/utils';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   PerpsHistoryList,
   type PerpsHistoryListRef,
@@ -36,7 +36,7 @@ export const PerpsHistorySheet = React.memo(
     const isFocused = useIsFocused();
     const { height } = useWindowDimensions();
     const { top } = useSafeAreaInsets();
-    const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const close = useMemoizedFn(onClose);
     const { userFills, localLoadingHistory, userAccountHistory } = perpsStore(
@@ -105,7 +105,7 @@ export const PerpsHistorySheet = React.memo(
     return (
       <AppBottomSheetModal
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: isLight ? 'bg0' : 'bg1',
         })}
         ref={modalRef}
@@ -136,15 +136,15 @@ export const PerpsHistorySheet = React.memo(
 
 PerpsHistorySheet.displayName = 'PerpsHistorySheet';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   content: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     flex: 1,
   },
   handleIndicator: {
-    backgroundColor: colors2024['neutral-sheet-handle'],
+    backgroundColor: colorsTurbo['neutral-sheet-handle'],
     borderRadius: 3,
     height: 6,
     width: 50,
@@ -155,7 +155,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 16,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '800',
     fontSize: 20,

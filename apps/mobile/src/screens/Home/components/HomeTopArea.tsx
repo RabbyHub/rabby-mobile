@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -13,15 +13,15 @@ import { FOLD_ASSETS_HEADER_HEIGHT } from '@/constant/layout';
 
 export const HomeTopArea = () => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { currentAddress } = useSingleHomeAddress();
   const { isDisConnect } = useGlobalStatus();
 
   const { isLoss } = useSingleHomeIsLoss();
 
   const pathColor = useMemo(
-    () => (!isLoss ? colors2024['green-default'] : colors2024['red-default']),
-    [colors2024, isLoss],
+    () => (!isLoss ? colorsTurbo['green-default'] : colorsTurbo['red-default']),
+    [colorsTurbo, isLoss],
   );
 
   return (
@@ -52,7 +52,7 @@ export const HomeTopArea = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   container: {
     position: 'relative',
     marginBottom: 20,

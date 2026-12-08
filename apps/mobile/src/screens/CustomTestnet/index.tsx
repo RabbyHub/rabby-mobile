@@ -14,8 +14,8 @@ import type {
   TestnetChain,
   TestnetChainBase,
 } from '@/core/services/customTestnetService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn, useSetState } from 'ahooks';
 import { sortBy } from 'lodash';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +45,7 @@ const CustomTestnetListContent = ({
   onEdit,
   onHasNetworksChange,
 }: CustomTestnetListProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const customTestnetService = useCustomTestnetService();
   const [list, setList] = useState(() =>
@@ -96,7 +96,7 @@ const CustomTestnetListContent = ({
 const CustomTestnetList = withCustomTestnetService(CustomTestnetListContent);
 
 export function CustomTestnetScreen(): JSX.Element {
-  const { colors2024, styles } = useTheme2024({ getStyle: getStyles });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle: getStyles });
   const navigation = useNavigation();
   const [isEditing, setIsEditing] = useState(false);
   const [hasNetworks, setHasNetworks] = useState(false);
@@ -168,7 +168,7 @@ export function CustomTestnetScreen(): JSX.Element {
             hitSlop={12}
             onPress={() => navigation.goBack()}>
             <RcIconBack
-              color={colors2024['neutral-body']}
+              color={colorsTurbo['neutral-body']}
               style={styles.backIcon}
             />
           </TouchableOpacity>
@@ -188,7 +188,7 @@ export function CustomTestnetScreen(): JSX.Element {
               {isEditing ? (
                 <Text style={styles.editButton}>{t('global.Cancel')}</Text>
               ) : (
-                <RcIconEdit color={colors2024['neutral-title-1']} />
+                <RcIconEdit color={colorsTurbo['neutral-title-1']} />
               )}
             </TouchableOpacity>
           )}
@@ -230,9 +230,9 @@ export function CustomTestnetScreen(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   screen: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   header: {
     height: 56,
@@ -252,7 +252,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '800',
     fontSize: 20,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   backIcon: {
     transform: [{ rotate: '180deg' }],
@@ -262,7 +262,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   descContainer: {
     marginTop: 8,
@@ -275,7 +275,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 16,
     lineHeight: 20,
     textAlign: 'center',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   main: {
     flex: 1,
@@ -297,6 +297,6 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     paddingHorizontal: 20,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
 }));

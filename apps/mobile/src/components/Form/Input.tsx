@@ -13,8 +13,8 @@ import {
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { BottomSheetTextInputProps } from '@gorhom/bottom-sheet/lib/typescript/components/bottomSheetTextInput';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 import TouchableView from '../Touchable/TouchableView';
 import { RcIconCloseCircleCC } from '@/assets/icons/common';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
@@ -26,7 +26,7 @@ const isAndroid = Platform.OS === 'android';
 const RcIconClose = makeThemeIconFromCC(RcIconCloseCircleCC, 'neutral-foot');
 
 const CLOSE_ICON_WRAPPER_WIDTH = 40;
-const getFormInputStyles = createGetStyles(colors => {
+const getFormInputStyles = createGetStylesOld(colors => {
   return {
     inputContainer: {
       position: 'relative',
@@ -126,7 +126,7 @@ export const FormInput = ({
   ref,
   ...viewProps
 }: FormInputProps & { ref?: Ref<TextInput> }) => {
-  const { styles } = useThemeStyles(getFormInputStyles);
+  const { styles } = useThemeStylesOld(getFormInputStyles);
 
   const JSXComponent = useMemo(() => {
     switch (asProp) {
@@ -195,7 +195,9 @@ export const FormInput = ({
   }, [styles, clearable, clearIcon, onPressClear]);
 
   const formmatedCustomIcon = useMemo(() => {
-    if (!customIcon) return null;
+    if (!customIcon) {
+      return null;
+    }
 
     const iconWrapperStyle = StyleSheet.flatten([styles.closeIconWrapper]);
     const iconStyle = StyleSheet.flatten([styles.closeIcon]);

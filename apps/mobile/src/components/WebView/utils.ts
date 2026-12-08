@@ -30,14 +30,20 @@ export function checkShouldStartLoadingWithRequestForDappWebView(
   const url = evt.url;
   const { protocol = '' } = urlUtils.safeParseURL(url) || {};
   // Continue request loading it the protocol is whitelisted
-  if (protocolAllowList.includes(protocol)) return true;
+  if (protocolAllowList.includes(protocol)) {
+    return true;
+  }
 
   const alertResult = getAlertMessage(protocol);
-  if (!alertResult.needAlert && alertResult.allowOpenLink) return true;
+  if (!alertResult.needAlert && alertResult.allowOpenLink) {
+    return true;
+  }
 
   const canOpenExternalUrl = options?.canOpenExternalUrl;
   // Hidden tabs must not open apps, show permission alerts, or start pairing.
-  if (canOpenExternalUrl && !canOpenExternalUrl()) return false;
+  if (canOpenExternalUrl && !canOpenExternalUrl()) {
+    return false;
+  }
 
   // If it is a trusted deeplink protocol, do not show the
   // warning alert. Allow the OS to deeplink the URL

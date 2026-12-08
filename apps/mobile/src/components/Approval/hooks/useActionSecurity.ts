@@ -113,20 +113,27 @@ export function useActionSecurity<T>(
     setEvaluation(null);
     setError(false);
     resetCurrentTx();
-    if (!prepared) return;
+    if (!prepared) {
+      return;
+    }
     Promise.all(
       prepared.actions.map(action =>
         apiSecurityEngine.executeSecurityEngine(action.ctx),
       ),
     )
       .then(results => {
-        if (cancelled || sequence.current !== version) return;
-        if (hasActionSecurityError(results))
+        if (cancelled || sequence.current !== version) {
+          return;
+        }
+        if (hasActionSecurityError(results)) {
           throw new Error('Security evaluation failed');
+        }
         setEvaluation({ prepared, rules, userData, reload, version, results });
       })
       .catch(() => {
-        if (!cancelled && sequence.current === version) setError(true);
+        if (!cancelled && sequence.current === version) {
+          setError(true);
+        }
       });
     return () => {
       cancelled = true;

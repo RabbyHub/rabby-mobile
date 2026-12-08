@@ -7,10 +7,10 @@ import type { CHAINS_ENUM } from '@/constant/chains';
 import { apisSafe } from '@/core/apis/safe';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useGnosisSafeInfo } from '@/hooks/gnosis/useGnosisSafeInfo';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { validateEOASign, validateETHSign } from '@/utils/gnosis';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import type { SafeTransactionDataPartial } from '@safe-global/types-kit';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { BasicSafeInfo } from '@rabby-wallet/gnosis-sdk';
@@ -52,7 +52,9 @@ const validateConfirmation = (
   networkId: number,
   owners: string[],
 ) => {
-  if (!owners.find(owner => isSameAddress(owner, ownerAddress))) return false;
+  if (!owners.find(owner => isSameAddress(owner, ownerAddress))) {
+    return false;
+  }
   switch (type) {
     case 'EOA':
       try {
@@ -96,7 +98,7 @@ const Item = React.memo(
     reload?: () => void;
     account: Account;
   }) => {
-    const themeColors = useThemeColors();
+    const themeColors = useThemeColorsOld();
     const styles = useMemo(() => getStyles(themeColors), [themeColors]);
     const { t } = useTranslation();
     if (!safeInfo) {
@@ -161,7 +163,7 @@ export const GnosisTransactionQueueList = (props: {
   onRefresh?(): void;
   account: Account;
 }) => {
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const {
     usefulChain: chain,
@@ -417,7 +419,7 @@ export const GnosisTransactionQueueList = (props: {
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     flex: 1,
     // paddingVertical: 20,

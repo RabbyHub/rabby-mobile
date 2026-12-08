@@ -1,5 +1,5 @@
 import { PerpsProCheckboxIcon } from '../common/PerpsProCheckboxIcon';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 let mockThemeMode: 'light' | 'dark' | undefined;
 beforeEach(() => {
@@ -88,17 +88,17 @@ jest.mock('@/components2024/Button', () => {
 // Keep the real background factory and renderer; only the native gradient is stubbed.
 jest.mock('react-native-linear-gradient', () => require('react-native').View);
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({
+  useThemeTurbo: ({
     getStyle,
   }: { getStyle?: (input: object) => object } = {}) => {
-    const colors2024 = mockThemeMode
-      ? require('@/constant/theme').ThemeColors2024[mockThemeMode]
+    const colorsTurbo = mockThemeMode
+      ? require('@/constant/theme').ThemeColorsTurbo[mockThemeMode]
       : new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockThemeMode !== 'dark',
       styles: getStyle?.({
-        colors2024,
+        colorsTurbo,
         isLight: mockThemeMode !== 'dark',
         safeAreaInsets: { bottom: 0 },
       }),
@@ -106,7 +106,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/utils/modalGate', () => ({ useRegisterBlockingModal: jest.fn() }));
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -526,7 +526,7 @@ describe('Perps Pro open order edit sheets', () => {
           />
         ),
       );
-      const colors = ThemeColors2024[mode];
+      const colors = ThemeColorsTurbo[mode];
       const background = StyleSheet.flatten(
         screen.getByTestId('dialog-background').props.style,
       ).backgroundColor;

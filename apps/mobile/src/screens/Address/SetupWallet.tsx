@@ -7,7 +7,7 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -27,7 +27,7 @@ import {
   WalletSuccessCard,
   DEFAULT_ANIMATION_CONFIG,
 } from '@/components2024/WalletSuccessCard';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 type ScreenProps = NativeStackScreenProps<RootStackParamsList, 'SetupWallet'>;
 
@@ -42,7 +42,7 @@ const FORM_DELAY =
   350; // delay after address animation
 
 export default function SetupWallet({ route }: ScreenProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { top, bottom } = useSafeAreaInsets();
   const { t } = useTranslation();
 
@@ -155,22 +155,22 @@ export default function SetupWallet({ route }: ScreenProps) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   keyboardAvoidingView: {
     flex: 1,
   },
   scrollView: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   footer: {
     paddingHorizontal: 24,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   scrollContent: {
     alignItems: 'center',

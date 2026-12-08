@@ -1,4 +1,4 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { colord } from 'colord';
 import { StyleSheet } from 'react-native';
 import {
@@ -14,7 +14,7 @@ describe('Pro dialog surfaces', () => {
   it.each(['light', 'dark'] as const)(
     'keeps unselected cards distinct from the %s sheet without changing selection geometry',
     mode => {
-      const colors = ThemeColors2024[mode];
+      const colors = ThemeColorsTurbo[mode];
       const styles = getDialogStyles(colors, 0, mode === 'light');
       const inactive = StyleSheet.flatten([
         styles.option,
@@ -85,13 +85,13 @@ describe('Pro dialog font mapping', () => {
           IS_ANDROID: platform === 'android',
           IS_IOS: platform === 'ios',
         }));
-        const { createGetStyles2024 } = require('@/utils/styles');
+        const { createGetStylesTurbo } = require('@/utils/styles');
         const { getPerpsProDialogStyles } = require('./perpsProDialogVisual');
-        const styles = createGetStyles2024(
-          ({ colors2024, safeAreaInsets }: any) =>
-            getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, true),
+        const styles = createGetStylesTurbo(
+          ({ colorsTurbo, safeAreaInsets }: any) =>
+            getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, true),
         ).getStyles({
-          colors2024: ThemeColors2024.light,
+          colorsTurbo: ThemeColorsTurbo.light,
           safeAreaInsets: { bottom: 0 },
         });
         expect(styles.title).toMatchObject({

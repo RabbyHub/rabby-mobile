@@ -4,7 +4,7 @@ import path from 'path';
 import { runInNewContext } from 'vm';
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { PerpsProCheckboxIcon } from './PerpsProCheckboxIcon';
 import { PERPS_PRO_DIALOG_TOKENS } from './perpsProDialogVisual';
 
@@ -61,7 +61,7 @@ describe('PerpsProCheckboxIcon asset paint boundaries', () => {
   it.each(['light', 'dark'] as const)(
     'keeps the %s white checkmark paint off the root and green rectangle',
     mode => {
-      const checkColor = ThemeColors2024[mode]['neutral-InvertHighlight'];
+      const checkColor = ThemeColorsTurbo[mode]['neutral-InvertHighlight'];
       const icon = PerpsProCheckboxIcon({ checked: true, checkColor });
       const svg = renderCheckedAsset(icon.props);
       const shapes = React.Children.toArray(
@@ -100,7 +100,7 @@ describe('PerpsProCheckboxIcon asset paint boundaries', () => {
   it('retains the unchecked frame and border geometry', () => {
     const icon = PerpsProCheckboxIcon({
       checked: false,
-      checkColor: ThemeColors2024.dark['neutral-InvertHighlight'],
+      checkColor: ThemeColorsTurbo.dark['neutral-InvertHighlight'],
     });
     expect(StyleSheet.flatten(icon.props.style)).toMatchObject({
       width: 20,

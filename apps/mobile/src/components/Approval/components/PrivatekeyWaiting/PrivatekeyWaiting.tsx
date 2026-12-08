@@ -10,7 +10,11 @@ import type { Props as ApprovalPopupContainerProps } from '../Popup/ApprovalPopu
 import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import {
+  useGetBinaryMode,
+  useThemeTurbo,
+  useThemeColorsOld,
+} from '@/hooks/theme';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { adjustV } from '@/utils/gnosis';
 import { getWalletIcon } from '@/utils/walletInfo';
@@ -29,7 +33,7 @@ import {
   setRetryTxType,
   useDebugToastErrorTxRetryInfo,
 } from '@/utils/errorTxRetry';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import useAsync from 'react-use/lib/useAsync';
 import { useUnmount } from 'ahooks';
 import { Text } from '@/components/Typography';
@@ -57,7 +61,7 @@ interface ApprovalParams {
   };
 }
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   brandIcon: {
     width: 20,
     height: 20,
@@ -73,7 +77,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   title: {
     fontSize: 16,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   content: {
     fontSize: 20,
@@ -93,8 +97,8 @@ export const PrivatekeyWaiting = ({
   params: ApprovalParams;
   account: Account;
 }) => {
-  const colors = useThemeColors();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const colors = useThemeColorsOld();
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { setTitle, setVisible, closePopup, setHeight } = useCommonPopupView();
   const [getApproval, resolveApproval, rejectApproval] = useApproval();
   const { t } = useTranslation();
@@ -183,7 +187,9 @@ export const PrivatekeyWaiting = ({
     const account = params.isGnosis ? params.account! : $account;
 
     const approval = await getApproval();
-    if (!approval || !operationActiveRef.current) return;
+    if (!approval || !operationActiveRef.current) {
+      return;
+    }
 
     const isSignText = params.isGnosis
       ? true
@@ -203,7 +209,9 @@ export const PrivatekeyWaiting = ({
       }
     }
 
-    if (!operationActiveRef.current) return;
+    if (!operationActiveRef.current) {
+      return;
+    }
 
     eventBus.addListener(EVENTS.TX_SUBMITTING, async () => {
       setConnectStatus(APPROVAL_STATUS_MAP.SUBMITTING);

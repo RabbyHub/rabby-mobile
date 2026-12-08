@@ -7,9 +7,9 @@ import * as Yup from 'yup';
 
 import { Button } from '@/components2024/Button';
 import { AppBottomSheetModal } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { NextInput } from '@/components2024/Form/Input';
 import { Text } from '@/components/Typography';
 import {
@@ -39,7 +39,7 @@ const SetPasswordBottomSheet: React.FC<SetPasswordBottomSheetProps> = ({
   showBiometricIcon,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const insets = useSafeAreaInsets();
   const { isFaceID } = useBiometricsComputed();
   const sheetModalRef = useRef<BottomSheetModal>(null);
@@ -79,14 +79,18 @@ const SetPasswordBottomSheet: React.FC<SetPasswordBottomSheetProps> = ({
     validateOnChange: false,
     onSubmit: async values => {
       const errors = formik.validateFormValues();
-      if (getFormikErrorsCount(errors)) return;
+      if (getFormikErrorsCount(errors)) {
+        return;
+      }
       await onConfirm(values.password);
     },
   });
 
   const handleConfirm = useCallback(() => {
     const validationResult = formik.validateFormValues();
-    if (getFormikErrorsCount(validationResult)) return;
+    if (getFormikErrorsCount(validationResult)) {
+      return;
+    }
     formik.handleSubmit();
   }, [formik]);
 
@@ -118,7 +122,7 @@ const SetPasswordBottomSheet: React.FC<SetPasswordBottomSheetProps> = ({
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg1',
       })}>
       <BottomSheetView
@@ -216,13 +220,13 @@ const SetPasswordBottomSheet: React.FC<SetPasswordBottomSheetProps> = ({
             showBiometricIcon ? (
               isFaceID ? (
                 <RcIconKeychainFaceIdCC
-                  color={colors2024['neutral-InvertHighlight']}
+                  color={colorsTurbo['neutral-InvertHighlight']}
                   width={24}
                   height={24}
                 />
               ) : (
                 <RcIconKeychainFingerprintCC
-                  color={colors2024['neutral-InvertHighlight']}
+                  color={colorsTurbo['neutral-InvertHighlight']}
                   width={24}
                   height={24}
                 />
@@ -238,20 +242,20 @@ const SetPasswordBottomSheet: React.FC<SetPasswordBottomSheetProps> = ({
 
 export default SetPasswordBottomSheet;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingHorizontal: 24,
     paddingTop: 24,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '800',
     fontSize: 20,
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
   },
   subtitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 16,
     lineHeight: 20,
@@ -269,7 +273,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   inputStyle: {
     borderWidth: 0,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
   },

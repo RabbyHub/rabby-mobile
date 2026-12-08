@@ -24,8 +24,8 @@ import { Text } from '@/components/Typography';
 import PasteButton from '@/components2024/PasteButton';
 import { Button } from '@/components2024/Button';
 import { apiCustomTestnet } from '@/core/apis';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type {
   CustomTestnetTokenBase,
   TestnetChain,
@@ -67,7 +67,7 @@ type TokenLookupState =
 
 export const CustomTestnetAddTokenSheet = memo(
   ({ chain, onCancel, onConfirm }: CustomTestnetAddTokenSheetProps) => {
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const safeAreaInsets = useSafeAreaInsets();
     const { t } = useTranslation();
     const [address, setAddress] = useState('');
@@ -227,7 +227,7 @@ export const CustomTestnetAddTokenSheet = memo(
                     value={address}
                     onChangeText={handleAddressChange}
                     placeholder={t('page.customTestnet.addToken.enterAddress')}
-                    placeholderTextColor={colors2024['neutral-secondary']}
+                    placeholderTextColor={colorsTurbo['neutral-secondary']}
                     style={styles.addressInput}
                     textAlignVertical="top"
                     autoCapitalize="none"
@@ -235,7 +235,7 @@ export const CustomTestnetAddTokenSheet = memo(
                   />
                   <PasteButton
                     style={styles.pasteButton}
-                    iconColor={colors2024['brand-default']}
+                    iconColor={colorsTurbo['brand-default']}
                     onPaste={text => {
                       handleAddressChange(text.trim());
                       Keyboard.dismiss();
@@ -306,16 +306,16 @@ export const CustomTestnetAddTokenSheet = memo(
   },
 );
 
-const getStyle = createGetStyles2024(ctx =>
+const getStyle = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     container: {
       flex: 1,
       paddingHorizontal: 20,
       paddingTop: 12,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     title: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
@@ -334,7 +334,7 @@ const getStyle = createGetStyles2024(ctx =>
     },
     label: {
       paddingLeft: 8,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -348,10 +348,10 @@ const getStyle = createGetStyles2024(ctx =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     },
     chainName: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -362,14 +362,14 @@ const getStyle = createGetStyles2024(ctx =>
       height: 140,
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       overflow: 'hidden',
     },
     addressInput: {
       minHeight: 94,
       paddingTop: 18,
       paddingHorizontal: 18,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 17,
       lineHeight: 22,
@@ -399,10 +399,10 @@ const getStyle = createGetStyles2024(ctx =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     },
     foundTokenLabel: {
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -416,26 +416,26 @@ const getStyle = createGetStyles2024(ctx =>
     },
     foundTokenChainIcon: {
       borderWidth: 0.8,
-      borderColor: ctx.colors2024['neutral-bg-1'],
+      borderColor: ctx.colorsTurbo['neutral-bg-1'],
       borderRadius: 3,
       borderCurve: 'continuous',
     },
     foundTokenSymbol: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
     },
     checkingText: {
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 13,
       lineHeight: 16,
       fontWeight: '400',
     },
     errorText: {
-      color: ctx.colors2024['red-default'],
+      color: ctx.colorsTurbo['red-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 13,
       lineHeight: 16,
@@ -453,14 +453,14 @@ const getStyle = createGetStyles2024(ctx =>
     cancelButton: {
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
     },
     confirmButton: {
       borderRadius: 12,
       borderCurve: 'continuous',
     },
     cancelButtonText: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
   }),
 );

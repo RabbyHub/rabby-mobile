@@ -1,7 +1,7 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import 'react-native-gesture-handler';
 
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 
 import { DEFAULT_NAVBAR_FONT_SIZE, RootNames } from '@/constant/layout';
 import { WebViewControlPreload } from '@/perfs/loadables/rootNavigatorScreens';
@@ -30,7 +30,7 @@ const RegressionMultiAddressHome = withRegressionScenario(
 const TabBarComponent = () => null;
 
 export function HomeScreenNavigator() {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   if (__DEV__) {
     console.debug('[BottomTabNavigator] Render');

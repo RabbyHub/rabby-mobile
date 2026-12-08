@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';
 import { CheckBoxRect } from '@/components2024/CheckBox';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 export function BottomRiskTip({
@@ -19,7 +19,7 @@ export function BottomRiskTip({
   onToggleAgreeRequiredChecked: (nextVal: boolean) => void;
   agreeRequiredChecked: boolean;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -37,7 +37,7 @@ export function BottomRiskTip({
               <RcIconWarningCircleCC
                 width={20}
                 height={20}
-                color={colors2024['red-default']}
+                color={colorsTurbo['red-default']}
               />
               <Text style={styles.tipText}>{risk.value}</Text>
             </View>
@@ -58,7 +58,7 @@ export function BottomRiskTip({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     riskTipsArea: {
       // ...makeDebugBorder(),
@@ -69,14 +69,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       display: 'flex',
       flexDirection: 'column',
       gap: 12,
-      // backgroundColor: colors2024['red-light-1'],
+      // backgroundColor: colorsTurbo['red-light-1'],
       overflow: 'hidden',
     },
     tipItem: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
       paddingHorizontal: 12,
       paddingVertical: 16,
       borderRadius: 12,
@@ -93,10 +93,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontWeight: '500',
       flex: 1,
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
     loadingRisks: {
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
       borderRadius: 8,
       borderCurve: 'continuous',
       flex: 1,
@@ -114,7 +114,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 20,
       fontWeight: '400',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
   };
 });

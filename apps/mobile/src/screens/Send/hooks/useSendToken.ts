@@ -175,7 +175,9 @@ const putChainToken = (valOrFunc: UpdaterOrPartials<SendChainTokenState>) => {
     ...prev,
     ...newVal,
   };
-  if (isEqual(prev, nextVal)) return prev;
+  if (isEqual(prev, nextVal)) {
+    return prev;
+  }
 
   if (prev.currentToken.chain !== nextVal.currentToken.chain) {
     // Gas levels belong to the previous chain and must not price this one.
@@ -724,7 +726,9 @@ export function useSendTokenForm({
   const [stableAmountValue, setStableAmountValue] = useState(formValues.amount);
   useEffect(() => {
     const formValuesStore = formValuesStoreRef.current;
-    if (!formValuesStore) return;
+    if (!formValuesStore) {
+      return;
+    }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = formValuesStore.subscribe((values, prevValues) => {

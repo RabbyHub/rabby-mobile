@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
@@ -26,7 +26,7 @@ import { colord } from 'colord';
 export const TokenInfoPopup = () => {
   const windowWidth = getDimensionsSnapshot('window').width;
   const windowHeight = getDimensionsSnapshot('window').height;
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({ getStyle });
   const [longPressToken, setLongPressToken] = useLongPressTokenAtom();
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -151,7 +151,7 @@ export const TokenInfoPopup = () => {
               blurType={isLight ? 'dark' : 'light'}
               blurAmount={10}
               reducedTransparencyFallbackColor={colord(
-                colors2024['neutral-bg-4'],
+                colorsTurbo['neutral-bg-4'],
               )
                 .alpha(0.9)
                 .toRgbString()}
@@ -164,7 +164,7 @@ export const TokenInfoPopup = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     position: 'absolute',
     zIndex: 10,
@@ -176,9 +176,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     elevation: 3,
     borderRadius: 12,
     borderCurve: 'continuous',
-    // TODO: backgroundColor: colors2024['neutral-card-2'],
-    backgroundColor: colors2024['neutral-line'],
-    // backgroundColor: colors2024['neutral-bg-2'],
+    // TODO: backgroundColor: colorsTurbo['neutral-card-2'],
+    backgroundColor: colorsTurbo['neutral-line'],
+    // backgroundColor: colorsTurbo['neutral-bg-2'],
 
     // paddingLeft: 16,
     // paddingRight: 12,
@@ -199,7 +199,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   overlay: {
     position: 'absolute',
@@ -218,8 +218,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   renderItemWrapper: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     position: 'absolute',
     zIndex: 3,
     elevation: 3,

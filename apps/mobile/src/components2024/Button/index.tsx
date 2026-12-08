@@ -15,11 +15,11 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Text';
 import { BOTTOM_BUTTON_TEXT_LINE_HEIGHT } from '@/constant/layout';
 import { renderText } from '@/utils/renderNode';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { CircleSpinnerCC } from '../CircleSpinner/CircleSpinnerCC';
 
 export type ButtonProps = Omit<
@@ -101,36 +101,36 @@ export const Button = ({
   ...rest
 }: ButtonProps) => {
   // const isLight = useGetBinaryMode() === 'light';
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { currentColor, bgColor } = useMemo(() => {
     const colorMap = {
       primary: {
-        bg: colors2024['brand-default'],
-        currentColor: colors2024['neutral-InvertHighlight'],
+        bg: colorsTurbo['brand-default'],
+        currentColor: colorsTurbo['neutral-InvertHighlight'],
       },
       plain: {
-        bg: colors2024['neutral-bg-5'],
+        bg: colorsTurbo['neutral-bg-5'],
         currentColor: disabled
-          ? colors2024['neutral-info']
-          : colors2024['neutral-title-1'],
+          ? colorsTurbo['neutral-info']
+          : colorsTurbo['neutral-title-1'],
       },
       ghost: {
-        bg: colors2024['neutral-bg-1'],
+        bg: colorsTurbo['neutral-bg-1'],
         currentColor: disabled
-          ? colors2024['brand-disable']
-          : colors2024['brand-default'],
+          ? colorsTurbo['brand-disable']
+          : colorsTurbo['brand-default'],
       },
       success: {
-        bg: colors2024['green-default'],
-        currentColor: colors2024['neutral-InvertHighlight'],
+        bg: colorsTurbo['green-default'],
+        currentColor: colorsTurbo['neutral-InvertHighlight'],
       },
       danger: {
-        bg: colors2024['red-default'],
-        currentColor: colors2024['neutral-InvertHighlight'],
+        bg: colorsTurbo['red-default'],
+        currentColor: colorsTurbo['neutral-InvertHighlight'],
       },
       warning: {
-        bg: colors2024['orange-default'],
-        currentColor: colors2024['neutral-InvertHighlight'],
+        bg: colorsTurbo['orange-default'],
+        currentColor: colorsTurbo['neutral-InvertHighlight'],
       },
       hyperliquid: {
         bg: '#50D2C1',
@@ -138,19 +138,19 @@ export const Button = ({
       },
       'hyperliquid-light': {
         bg: 'rgba(80, 210, 193, 0.12)',
-        currentColor: isLight ? colors2024['neutral-title-1'] : '#50D2C1',
+        currentColor: isLight ? colorsTurbo['neutral-title-1'] : '#50D2C1',
       },
       aave: {
         bg: isLight ? '#131416' : '#fff',
-        currentColor: colors2024['neutral-contrast'],
+        currentColor: colorsTurbo['neutral-contrast'],
       },
     };
     return {
       currentColor:
-        colorMap[type].currentColor || colors2024['neutral-InvertHighlight'],
-      bgColor: colorMap[type].bg || colors2024['blue-default'],
+        colorMap[type].currentColor || colorsTurbo['neutral-InvertHighlight'],
+      bgColor: colorMap[type].bg || colorsTurbo['blue-default'],
     };
-  }, [colors2024, disabled, isLight, type]);
+  }, [colorsTurbo, disabled, isLight, type]);
 
   const handleOnPress = useCallback(
     (evt: any) => {
@@ -213,18 +213,18 @@ export const Button = ({
       {
         backgroundColor: bgColor,
         borderColor:
-          type === 'ghost' ? colors2024['brand-default'] : 'transparent',
+          type === 'ghost' ? colorsTurbo['brand-default'] : 'transparent',
         borderWidth: 1,
       },
       type === 'primary' && !noShadow && styles.shadowButton,
       treatAsDisabled &&
         (type === 'ghost'
           ? {
-              borderColor: colors2024['brand-disable'],
+              borderColor: colorsTurbo['brand-disable'],
             }
           : type === 'plain'
           ? {
-              backgroundColor: colors2024['neutral-bg-5'],
+              backgroundColor: colorsTurbo['neutral-bg-5'],
             }
           : type === 'hyperliquid'
           ? {
@@ -237,7 +237,7 @@ export const Button = ({
                 : 'rgba(255, 255, 255, 0.5)',
             }
           : {
-              backgroundColor: colors2024['brand-disable'],
+              backgroundColor: colorsTurbo['brand-disable'],
             }),
       buttonStyle,
     ]);
@@ -249,7 +249,7 @@ export const Button = ({
     styles.shadowButton,
     bgColor,
     type,
-    colors2024,
+    colorsTurbo,
     buttonStyle,
     noShadow,
   ]);
@@ -364,7 +364,7 @@ export const Button = ({
   );
 };
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   container: {
     position: 'relative',
     display: 'flex',
@@ -381,7 +381,7 @@ const getStyle = createGetStyles2024(ctx => ({
     height: 56,
   },
   shadowButton: {
-    shadowColor: ctx.colors2024['brand-default'],
+    shadowColor: ctx.colorsTurbo['brand-default'],
     shadowOffset: { width: 0, height: 8 },
     shadowRadius: 24,
     shadowOpacity: 0.1,

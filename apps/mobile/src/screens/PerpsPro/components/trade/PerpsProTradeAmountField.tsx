@@ -1,8 +1,8 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcIconAmountUnitSwitch from '@/assets2024/icons/perps/PerpsProAmountUnitSwitch.svg';
 import { Text, type TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useState } from 'react';
 import {
   Platform,
@@ -56,7 +56,7 @@ export const PerpsProTradeAmountField = React.memo(
         value = '',
         variant = 'default',
       } = props;
-      const { colors2024, styles } = useTheme2024({ getStyle });
+      const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
       const [focused, setFocused] = useState(false);
       const showFloatingLabel = focused || !!value;
 
@@ -131,7 +131,7 @@ export const PerpsProTradeAmountField = React.memo(
                 {unit}
               </Text>
               <RcIconAmountUnitSwitch
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
                 height={10}
                 pointerEvents="none"
                 testID="perps-pro-trade-amount-unit-switch"
@@ -154,14 +154,14 @@ export const PerpsProTradeAmountField = React.memo(
 
 PerpsProTradeAmountField.displayName = 'PerpsProTradeAmountField';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   // Keep the Android rounded clipping surface independent of validation borders.
   invalidOutline: {
     ...StyleSheet.absoluteFillObject,
     borderWidth: 1,
     borderRadius: 6,
     borderCurve: 'continuous',
-    borderColor: colors2024['red-default'],
+    borderColor: colorsTurbo['red-default'],
   },
   compactHeight: { height: 34 },
   compactFloatingLabel: { top: 2 },
@@ -169,8 +169,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   container: {
     alignItems: 'center',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-5'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     flexDirection: 'row',
@@ -186,7 +186,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
   },
   floatingLabel: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '400',
@@ -198,7 +198,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     top: 4,
   },
   centeredPlaceholder: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -211,7 +211,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   input: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -226,7 +226,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   unitArea: {
     alignItems: 'center',
-    borderLeftColor: colors2024['neutral-line'],
+    borderLeftColor: colorsTurbo['neutral-line'],
     borderLeftWidth: 1,
     flexDirection: 'row',
     flexShrink: 0,
@@ -238,7 +238,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingRight: 4,
   },
   unit: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',

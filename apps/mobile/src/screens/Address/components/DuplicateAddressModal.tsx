@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { atom, useAtom } from 'jotai';
@@ -40,7 +40,7 @@ export const useDuplicateAddressModal = () => {
 export const DuplicateAddressModal: React.FC = () => {
   const [visible, setVisible] = useAtom(visibleAtom);
   const [account] = useAtom(accountAtom);
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { accounts, fetchAccounts } = useAccounts({ disableAutoFetch: true });
 
@@ -106,7 +106,7 @@ export const DuplicateAddressModal: React.FC = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   modal: { maxWidth: 353, width: '100%' },
   overlay: {
     flex: 1,
@@ -117,16 +117,16 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   container: {
     maxWidth: 352,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingVertical: 24,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 20,
     borderCurve: 'continuous',
   },
   title: {
     fontSize: 18,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     lineHeight: 22,
     textAlign: 'center',
@@ -134,7 +134,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 20,
   },
   body: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     marginHorizontal: 20,

@@ -4,10 +4,10 @@ import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { useTranslation } from 'react-i18next';
 import ArrowSVG from '@/assets2024/icons/common/arrow-right-cc.svg';
 import { TouchableOpacity } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGlobalBottomSheetModal2024 } from '../GlobalBottomSheetModal';
-import { MODAL_NAMES } from '../GlobalBottomSheetModal/types';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGlobalBottomSheetModalTurbo } from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { Text } from '@/components/Typography';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
@@ -23,7 +23,7 @@ export const SeedPhraseBar: React.FC<Props> = ({ account, onCancel }) => {
   const { address } = account;
   const { t } = useTranslation();
   const invokeEnterPassphrase = useEnterPassphraseModal('address');
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const goToHDManager = async () => {
     if (!(await ensureWalletUnlockedForAction())) {
@@ -38,7 +38,7 @@ export const SeedPhraseBar: React.FC<Props> = ({ account, onCancel }) => {
     );
     const keyringId = result.keyringId;
 
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.IMPORT_MORE_ADDRESS,
       params: {
         type: KEYRING_TYPE.HdKeyring,
@@ -65,7 +65,7 @@ export const SeedPhraseBar: React.FC<Props> = ({ account, onCancel }) => {
       </Text>
       <ArrowSVG
         style={styles.arrow}
-        color={colors2024['neutral-foot']}
+        color={colorsTurbo['neutral-foot']}
         width={16}
         height={16}
       />
@@ -73,10 +73,10 @@ export const SeedPhraseBar: React.FC<Props> = ({ account, onCancel }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   main: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
     padding: 8,
@@ -87,7 +87,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   text: {
     fontSize: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 20,
     // Let long locales wrap and grow the bar naturally; the arrow keeps its

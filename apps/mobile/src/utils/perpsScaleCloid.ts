@@ -6,7 +6,8 @@ export const isPerpsScaleCloid = (value: unknown): value is `0x${string}` =>
 
 export const createPerpsScaleCloid = (uuid: string): `0x${string}` => {
   const hex = uuid.replace(/-/g, '').toLowerCase();
-  if (!/^[0-9a-f]{32}$/.test(hex))
+  if (!/^[0-9a-f]{32}$/.test(hex)) {
     throw new Error('Invalid Scale order identifier');
+  }
   return `0x${SCALE_PREFIX}${hex.slice(8)}`;
 };

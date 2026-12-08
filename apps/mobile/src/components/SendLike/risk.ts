@@ -114,7 +114,9 @@ function setRisksForAddress(address: string, risks: RiskItem[]) {
         strict: true,
       },
     );
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return {
       ...prev,
@@ -176,12 +178,18 @@ export const useRisks = (options: {
   const forbiddenCheck = memoForbiddenCheck;
 
   const fetchRisks = useCallback(async () => {
-    if (!toAddress) return;
+    if (!toAddress) {
+      return;
+    }
     const top10Addresses = (await getAccountList({ filter: 'onlyMine' }))
       .sortedAccounts;
 
-    if (!top10Addresses.length) return;
-    if (riskGetRef.current) return;
+    if (!top10Addresses.length) {
+      return;
+    }
+    if (riskGetRef.current) {
+      return;
+    }
     riskGetRef.current = true;
     setLoading(toAddress, true);
 
@@ -208,11 +216,15 @@ export const useRisks = (options: {
       const checkTransferPromise = Promise.race([
         new Promise<void>(resolve => {
           caredAddresses.forEach(addr => {
-            if (isSameAddress(addr, toAddress)) return;
+            if (isSameAddress(addr, toAddress)) {
+              return;
+            }
 
             queue.add(async () => {
               try {
-                if (addressSent || hasError) return;
+                if (addressSent || hasError) {
+                  return;
+                }
                 const res = await openapi.hasTransferAllChain(addr, toAddress);
 
                 if (res?.has_transfer) {

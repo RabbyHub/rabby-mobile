@@ -4,7 +4,9 @@ export function makeAvoidParallelFunc<T extends (...args: any[]) => any>(
   const executingRef = { current: false };
 
   const wrappedFunc = (...args: Parameters<T>): void => {
-    if (executingRef.current) return;
+    if (executingRef.current) {
+      return;
+    }
 
     let err: Error | null = null;
     try {
@@ -16,7 +18,9 @@ export function makeAvoidParallelFunc<T extends (...args: any[]) => any>(
       executingRef.current = false;
     }
 
-    if (err) throw err;
+    if (err) {
+      throw err;
+    }
   };
 
   return wrappedFunc;
@@ -32,14 +36,17 @@ export function makeAvoidParallelAsyncFunc<
   const wrappedFunc = async (
     ...args: Parameters<T>
   ): Promise<Awaited<ReturnType<T>>> => {
-    if (promiseRef.current) return promiseRef.current;
+    if (promiseRef.current) {
+      return promiseRef.current;
+    }
 
     let ret: PromiseRet | Error;
     try {
       ret = func(...args);
 
-      if (typeof ret.then === 'function')
+      if (typeof ret.then === 'function') {
         promiseRef.current = ret as ReturnType<T>;
+      }
 
       await ret;
     } catch (error) {
@@ -48,7 +55,9 @@ export function makeAvoidParallelAsyncFunc<
       promiseRef.current = null;
     }
 
-    if (ret instanceof Error) throw ret;
+    if (ret instanceof Error) {
+      throw ret;
+    }
 
     return ret;
   };
@@ -67,7 +76,9 @@ function ensureStringKey(key: StringOrList): string {
 }
 
 function setSwrPromise(key: string | null, pValue: Promise<any> | null) {
-  if (!key) return;
+  if (!key) {
+    return;
+  }
 
   swrPromisesRef[key] = pValue;
 }
@@ -88,14 +99,17 @@ export function makeSWRKeyAsyncFunc<
     ...args: Parameters<T>
   ): Promise<Awaited<ReturnType<T>>> => {
     const key = keyFunc ? ensureStringKey(keyFunc({ args })) : staticKey;
-    if (key && swrPromisesRef[key]) return swrPromisesRef[key];
+    if (key && swrPromisesRef[key]) {
+      return swrPromisesRef[key];
+    }
 
     let ret: PromiseRet | Error;
     try {
       ret = func(...args);
 
-      if (typeof ret.then === 'function')
+      if (typeof ret.then === 'function') {
         setSwrPromise(key, ret as ReturnType<T>);
+      }
 
       await ret;
     } catch (error) {
@@ -104,7 +118,9 @@ export function makeSWRKeyAsyncFunc<
       setSwrPromise(key, null);
     }
 
-    if (ret instanceof Error) throw ret;
+    if (ret instanceof Error) {
+      throw ret;
+    }
 
     return ret;
   };

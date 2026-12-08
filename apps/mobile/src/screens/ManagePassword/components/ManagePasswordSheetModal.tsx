@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Yup from 'yup';
 
 import { AppBottomSheetModal, Button } from '@/components';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 import { PasswordStatus } from '@/core/apis/lock';
 import { useSheetModalsForManagingPassword } from '../hooks';
 
@@ -41,7 +41,7 @@ const ConfirmSetupPasswordSheetModal = (props: Props) => {
     useSheetModalsForManagingPassword();
   const insets = useSafeAreaInsets();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const cancel = () => {
     toggleShowSheetModal('setupPasswordModalRef', false);
@@ -116,11 +116,13 @@ function useClearPasswordForm() {
     onSubmit: async (values, helpers) => {
       let errors = await helpers.validateForm();
 
-      if (getFormikErrorsCount(errors)) return;
+      if (getFormikErrorsCount(errors)) {
+        return;
+      }
 
       const toastHide = toastWithIcon(() => (
         <ActivityIndicator style={{ marginRight: 6 }} />
-      ))(`Clearing Password`, {
+      ))('Clearing Password', {
         duration: 1e6,
         position: toast.positions.CENTER,
         hideOnPress: false,
@@ -160,7 +162,7 @@ const CancelPasswordSheetModal = (props: Props) => {
     useSheetModalsForManagingPassword();
   const insets = useSafeAreaInsets();
 
-  const { colors, styles } = useThemeStyles(getStyles);
+  const { colors, styles } = useThemeStylesOld(getStyles);
   const cancel = useCallback(() => {
     formik.resetForm();
     toggleShowSheetModal('clearPasswordModalRef', false);
@@ -276,11 +278,13 @@ function useResetPasswordAndKeyringsForm() {
     onSubmit: async (values, helpers) => {
       let errors = await helpers.validateForm();
 
-      if (getFormikErrorsCount(errors)) return;
+      if (getFormikErrorsCount(errors)) {
+        return;
+      }
 
       const toastHide = toastWithIcon(() => (
         <ActivityIndicator style={{ marginRight: 6 }} />
-      ))(`Reseting password and keyrings`, {
+      ))('Reseting password and keyrings', {
         duration: 1e6,
         position: toast.positions.CENTER,
         hideOnPress: false,
@@ -328,7 +332,7 @@ export const ResetPasswordAndKeyringsSheetModal = (props: Props) => {
     useSheetModalsForManagingPassword();
   const insets = useSafeAreaInsets();
 
-  const { colors, styles } = useThemeStyles(getStyles);
+  const { colors, styles } = useThemeStylesOld(getStyles);
   const cancel = useCallback(() => {
     formik.resetForm();
     toggleShowSheetModal('resetPasswordAndKeyringModalRef', false);
@@ -409,7 +413,7 @@ export const ResetPasswordAndKeyringsSheetModal = (props: Props) => {
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   sheet: {
     backgroundColor: colors['neutral-bg-1'],
   },

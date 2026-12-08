@@ -12,10 +12,10 @@ import {
 } from '@/constant/layout';
 import { openapi } from '@/core/request';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { AbstractProject } from '@/screens/Home/types';
 import { findChain, findChainByServerID } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { mergeTokenSecurityFields } from '@/utils/tokenSecurityFlags';
 import { CHAINS_ENUM } from '@/types/chain';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
@@ -95,7 +95,7 @@ export type RelatedDeFiType = AbstractProject & {
 };
 
 export const RiskTokenTips = ({ isDanger }: { isDanger?: boolean }) => {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -105,7 +105,7 @@ export const RiskTokenTips = ({ isDanger }: { isDanger?: boolean }) => {
         <RcIconWarningCC
           width={14}
           height={14}
-          color={colors2024['red-default']}
+          color={colorsTurbo['red-default']}
         />
         <Text style={styles.searchTokenDangerText}>
           {t('page.search.tokenItem.verifyDangerTips')}
@@ -118,7 +118,7 @@ export const RiskTokenTips = ({ isDanger }: { isDanger?: boolean }) => {
         <RcIconWarningCC
           width={14}
           height={14}
-          color={colors2024['orange-default']}
+          color={colorsTurbo['orange-default']}
         />
         <Text style={styles.searchTokenWarningText}>
           {t('page.search.tokenItem.scamWarningTips')}
@@ -133,7 +133,7 @@ export const TokenMarketInfoScreen = () => {
   const route =
     useRoute<GetRootScreenNavigationProps<'TokenMarketInfo'>['route']>();
   const { token, account, tokenSelectType } = route.params || {};
-  const { styles, isLight, colors2024 } = useTheme2024({
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
 
@@ -319,13 +319,13 @@ export const TokenMarketInfoScreen = () => {
           width: screenWidth,
           height: 150,
           backgroundColor: isLight
-            ? colors2024['neutral-bg-0']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-0']
+            : colorsTurbo['neutral-bg-1'],
           zIndex: -100,
         }}
       />
     );
-  }, [colors2024, isLight, isLoss, screenWidth]);
+  }, [colorsTurbo, isLight, isLoss, screenWidth]);
 
   const renderTabBar = React.useCallback(
     (props: any) => (
@@ -371,13 +371,15 @@ export const TokenMarketInfoScreen = () => {
           width={14}
           height={14}
           color={
-            isDanger ? colors2024['red-default'] : colors2024['orange-default']
+            isDanger
+              ? colorsTurbo['red-default']
+              : colorsTurbo['orange-default']
           }
         />
       ) : null,
     };
   }, [
-    colors2024,
+    colorsTurbo,
     styles.riskContainer,
     securityToken.is_suspicious,
     securityToken.is_verified,
@@ -693,18 +695,18 @@ export const TokenMarketInfoScreen = () => {
     </NormalScreenContainer2024>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     rootScreenContainer: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
     },
     removedNoticeContainer: { marginHorizontal: 12 },
     chartContainer: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       borderRadius: 16,
       borderCurve: 'continuous',
       position: 'relative',
@@ -725,8 +727,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     buttonGroup: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
       width: '100%',
       position: 'absolute',
       bottom: 0,
@@ -746,7 +748,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
 
     ghostBtn: {
       // borderWidth: 1.5,
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
     },
     btnInnerContainer: {
       borderRadius: 12,
@@ -758,7 +760,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       flexDirection: 'row',
       width: '100%',
       padding: 8,
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
       borderRadius: 8,
       borderCurve: 'continuous',
       // marginTop: 12,
@@ -774,21 +776,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       flexDirection: 'row',
       width: '100%',
       padding: 8,
-      backgroundColor: colors2024['orange-light-1'],
+      backgroundColor: colorsTurbo['orange-light-1'],
       borderRadius: 8,
       borderCurve: 'continuous',
       // marginTop: 12,
     },
 
     searchTokenWarningText: {
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
     },
     searchTokenDangerText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
@@ -803,7 +805,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       shadowOpacity: 0,
       elevation: 0,
       borderBottomWidth: 1,
-      borderBottomColor: colors2024['neutral-line'],
+      borderBottomColor: colorsTurbo['neutral-line'],
     },
     tabBar: {
       height: TOKEN_MARKET_TAB_BAR_HEIGHT,
@@ -821,7 +823,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       overflow: 'hidden',
     },
     indicator: {
-      backgroundColor: colors2024['neutral-body'],
+      backgroundColor: colorsTurbo['neutral-body'],
       height: 3,
       borderRadius: 100,
       borderCurve: 'continuous',

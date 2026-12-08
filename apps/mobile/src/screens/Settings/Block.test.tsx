@@ -25,17 +25,17 @@ jest.mock('@/core/utils/fonts', () => ({
   RoundedFontStyles: { regular: {}, bold: {} },
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: (input?: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
+  useThemeTurbo: (input?: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
-      styles: input?.getStyle({ colors2024 }) ?? {},
+      styles: input?.getStyle({ colorsTurbo }) ?? {},
     };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/utils/makeTestIDProps', () => ({
   makeTestIDProps: () => ({}),

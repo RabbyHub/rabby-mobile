@@ -1,11 +1,11 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { AppBottomSheetModal } from '@/components';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { apisPerps } from '@/core/apis/perps';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import type { FundingHistoryItem } from '@rabby-wallet/hyperliquid-sdk';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -52,7 +52,7 @@ const FundingValueRow: React.FC<{
   value: string;
   valueStyle?: object;
 }> = ({ label, value, valueStyle }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.valueRow}>
       <Text style={styles.valueLabel}>{label}</Text>
@@ -66,7 +66,7 @@ export const PerpsProFundingDetailSheet: React.FC<{
   onClose: () => void;
   serverClock: PerpsServerClockSample | null;
 }> = ({ market, onClose, serverClock }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const modalRef = useRef<AppBottomSheetModal>(null);
   usePerpsProSheetNavigationRegistration({ active: true, dismiss: onClose });
@@ -163,7 +163,7 @@ export const PerpsProFundingDetailSheet: React.FC<{
       onDismiss={onClose}
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg0',
       })}
       backdropComponent={PerpsProDialogBackdrop}
@@ -264,12 +264,15 @@ export const PerpsProFundingDetailSheet: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     sheet: { paddingHorizontal: 16, paddingTop: 8 },
     values: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       marginTop: 24,
@@ -288,7 +291,7 @@ const getStyle = createGetStyles2024(
       justifyContent: 'space-between',
     },
     valueLabel: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       flex: 1,
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
@@ -297,7 +300,7 @@ const getStyle = createGetStyles2024(
     },
     value: {
       ...PERPS_PRO_NUMBER_STYLE,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '700',
@@ -311,26 +314,26 @@ const getStyle = createGetStyles2024(
       fontWeight: '700',
     },
     valueMuted: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     positive: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
     },
     negative: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
     direction: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     error: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       lineHeight: 16,
       marginTop: 12,
     },
     explanation: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       lineHeight: 16,

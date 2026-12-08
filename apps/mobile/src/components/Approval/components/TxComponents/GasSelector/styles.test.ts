@@ -1,13 +1,13 @@
-import { ThemeColors, ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsOld, ThemeColorsTurbo } from '@/constant/theme';
 import { Platform } from 'react-native';
 import { getStyle } from './styles';
 
 const originalOS = Platform.OS;
 const styles = () =>
   getStyle.getStyles({
-    classicalColors: ThemeColors.light,
-    colors: ThemeColors.light,
-    colors2024: ThemeColors2024.light,
+    classicalColors: ThemeColorsOld.light,
+    colors: ThemeColorsOld.light,
+    colorsTurbo: ThemeColorsTurbo.light,
     isLight: true,
     safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
   });

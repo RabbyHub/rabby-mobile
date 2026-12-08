@@ -3,8 +3,8 @@ import { useSwapSettings, useSwapSupportedDexList } from '../hooks';
 import { View } from 'react-native';
 import { Skeleton } from '@rneui/themed';
 import { DEX } from '@/constant/swap';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type QuoteListLoadingProps = {
   fetchedList?: string[];
@@ -18,7 +18,7 @@ export const QuoteLoading = ({
   name: string;
   isCex?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.dexLoading, isCex && styles.cexLoading]}>
@@ -65,7 +65,7 @@ export const QuoteListLoading = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   dexLoading: {
     flexDirection: 'column',
     width: '100%',
@@ -79,8 +79,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     borderColor: 'transparent',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   cexLoading: {
     height: 48,
@@ -103,7 +103,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginLeft: 8,
     fontSize: 16,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     width: 100,
   },
   skeleton1: {

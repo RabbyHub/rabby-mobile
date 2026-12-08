@@ -1,8 +1,8 @@
 import { ContextMenuView } from '@/components2024/ContextMenuView/ContextMenuView';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { BrowserSiteCardInner } from '@/screens/Browser/components/BrowserSiteCard';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { noop } from 'lodash';
@@ -22,7 +22,7 @@ export const BrowserHistorySiteItem = ({
   onFavoritePress?: (item: DappInfo) => void;
   onPress?: (item: DappInfo) => void;
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -84,7 +84,7 @@ export const BrowserHistorySiteList = ({
     | null
     | undefined;
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -119,7 +119,7 @@ export const BrowserHistorySiteList = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   list: {
     // marginBottom: 20,
     paddingHorizontal: 20,
@@ -128,14 +128,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   deleteText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     paddingHorizontal: 8,
     marginBottom: 12,
   },

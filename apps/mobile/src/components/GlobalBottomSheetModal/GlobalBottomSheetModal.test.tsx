@@ -1,8 +1,8 @@
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
 import {
-  GlobalBottomSheetModal2024,
-  removeAllGlobalBottomSheetModals,
+  GlobalBottomSheetModalTurbo,
+  removeAllGlobalBottomSheetModalsTurbo,
 } from './GlobalBottomSheetModal';
 import { globalSheetModalEvents } from './event';
 import { EVENT_NAMES, MODAL_NAMES, type MODAL_ID } from './types';
@@ -46,7 +46,7 @@ jest.mock('@/components/AutoLockView', () => ({
   useRefreshAutoLockPanResponder: () => ({ panResponder: { panHandlers: {} } }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ colors2024: {} }),
+  useThemeTurbo: () => ({ colorsTurbo: {} }),
 }));
 jest.mock('@/hooks/useAppLayout', () => ({}));
 jest.mock('react-native-safe-area-context', () => ({
@@ -82,10 +82,10 @@ it.each([false, true])(
     const view = render(
       strict ? (
         <React.StrictMode>
-          <GlobalBottomSheetModal2024 />
+          <GlobalBottomSheetModalTurbo />
         </React.StrictMode>
       ) : (
-        <GlobalBottomSheetModal2024 />
+        <GlobalBottomSheetModalTurbo />
       ),
     );
     try {
@@ -124,7 +124,7 @@ it('emits CLOSING when a close animation starts and keeps the caller onAnimate',
   const callerOnAnimate = jest.fn();
   const id: MODAL_ID = 'WALLETCONNECT_PAIRING_closing';
   globalSheetModalEvents.on(EVENT_NAMES.CLOSING, closing);
-  const view = render(<GlobalBottomSheetModal2024 />);
+  const view = render(<GlobalBottomSheetModalTurbo />);
   try {
     await act(async () => {
       globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {
@@ -169,7 +169,7 @@ it.each(['remove', 'clear-all', 'unmount'] as const)(
     const presented = jest.fn();
     const id: MODAL_ID = 'WALLETCONNECT_PAIRING_cancel-before-commit';
     globalSheetModalEvents.on(EVENT_NAMES.PRESENTED, presented);
-    const view = render(<GlobalBottomSheetModal2024 />);
+    const view = render(<GlobalBottomSheetModalTurbo />);
     try {
       act(() => {
         globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {
@@ -183,7 +183,7 @@ it.each(['remove', 'clear-all', 'unmount'] as const)(
         if (cancellation === 'remove') {
           globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id);
         } else if (cancellation === 'clear-all') {
-          removeAllGlobalBottomSheetModals();
+          removeAllGlobalBottomSheetModalsTurbo();
         } else {
           view.unmount();
         }
@@ -232,7 +232,7 @@ it.each([false, true])(
       );
     }
     const id: MODAL_ID = 'WALLETCONNECT_PAIRING_replacement';
-    const view = render(<GlobalBottomSheetModal2024 />);
+    const view = render(<GlobalBottomSheetModalTurbo />);
     try {
       act(() => {
         globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {

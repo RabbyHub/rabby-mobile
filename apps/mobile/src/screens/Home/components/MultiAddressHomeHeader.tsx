@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { BlurShadowView } from '@/components2024/BluerShadow';
 import { GlobalWarning } from '@/components2024/GlobalWarning/Warining';
@@ -18,12 +18,12 @@ import {
   setIsFoldMultiChart,
 } from '@/screens/Address/components/MultiAssets/RenderRow/CurveChart';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
-import { apiGlobalModal } from '@/components2024/GlobalBottomSheetModal/apiGlobalModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { apiGlobalModal } from '@/components/GlobalBottomSheetModal/apiGlobalModal';
 import { balance24hStore } from '@/store/balance24h';
 import { buildPortfolioAddressChange } from '@/store/homePortfolio/consistency';
 import Animated, { Easing, FadeInUp } from 'react-native-reanimated';
@@ -42,7 +42,7 @@ function MultiPinnedAddressList({
   pinnedAccountList: ReturnType<typeof usePinnedAccountList>;
   hideType: BALANCE_HIDE_TYPE;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const pinnedAddresses = useMemo(() => {
     return pinnedAccountList.map(item => item.address.toLowerCase());
   }, [pinnedAccountList]);
@@ -124,7 +124,7 @@ export function MultiAddressHomeHeader(
 ): JSX.Element {
   const { style, onRefresh } = props;
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { isDisConnect } = useGlobalStatus();
   const navigation = useNavigation();
 
@@ -132,7 +132,7 @@ export function MultiAddressHomeHeader(
   const [hideType] = useHideBalance();
 
   const modalRef =
-    useRef<ReturnType<typeof createGlobalBottomSheetModal2024>>(undefined);
+    useRef<ReturnType<typeof createGlobalBottomSheetModalTurbo>>(undefined);
 
   useEffect(
     () => () => {
@@ -144,20 +144,24 @@ export function MultiAddressHomeHeader(
   const handleWalletsListPress = useCallback(() => {
     setIsFoldMultiChart(true);
     if (modalRef.current) {
-      removeGlobalBottomSheetModal2024(modalRef.current);
+      removeGlobalBottomSheetModalTurbo(modalRef.current);
     }
     let addAddressRequested = false;
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.ADDRESS_LiST,
       onAddAddressPress: () => {
-        if (modalRef.current !== modalId || addAddressRequested) return;
+        if (modalRef.current !== modalId || addAddressRequested) {
+          return;
+        }
         addAddressRequested = true;
         // Do not start a stack transition while the address sheet is sliding.
-        removeGlobalBottomSheetModal2024(modalId, { waitForDismiss: true });
+        removeGlobalBottomSheetModalTurbo(modalId, { waitForDismiss: true });
       },
       bottomSheetModalProps: {
         onDismiss: () => {
-          if (modalRef.current !== modalId) return;
+          if (modalRef.current !== modalId) {
+            return;
+          }
           modalRef.current = undefined;
           if (addAddressRequested && navigation.isFocused()) {
             apiGlobalModal.showAddSelectMethodModal();
@@ -165,17 +169,17 @@ export function MultiAddressHomeHeader(
         },
         handleStyle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-0']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-0']
+            : colorsTurbo['neutral-bg-1'],
         },
       },
       onDone: () => {
-        removeGlobalBottomSheetModal2024(modalRef.current, { duration: 0 });
+        removeGlobalBottomSheetModalTurbo(modalRef.current, { duration: 0 });
         modalRef.current = undefined;
       },
     });
     modalRef.current = modalId;
-  }, [colors2024, isLight, navigation]);
+  }, [colorsTurbo, isLight, navigation]);
 
   return (
     <View style={[styles.container, style]}>
@@ -261,7 +265,7 @@ const SIZES = {
   curveCardPy: 0,
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   const curveCardBorderWidth = !isLight ? 2 : 1;
 
   return {
@@ -331,16 +335,16 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderRadius: SIZES.cardContentRadius,
       borderCurve: 'continuous',
       overflow: isLight ? 'hidden' : 'visible',
-      backgroundColor: isLight ? 'transparent' : colors2024['neutral-bg-2'],
+      backgroundColor: isLight ? 'transparent' : colorsTurbo['neutral-bg-2'],
       borderWidth: curveCardBorderWidth,
       borderColor: isLight
         ? 'rgba(255, 255, 255, 1)'
-        : colors2024['neutral-bg-5'],
+        : colorsTurbo['neutral-bg-5'],
     },
     shadowView: {
       ...Platform.select({
         ios: {
-          shadowColor: colors2024['neutral-black'],
+          shadowColor: colorsTurbo['neutral-black'],
           shadowOffset: {
             width: 0,
             height: 4,

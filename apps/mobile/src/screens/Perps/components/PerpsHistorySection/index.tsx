@@ -1,6 +1,6 @@
 import { AccountHistoryItem, perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn } from 'ahooks';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -19,7 +19,7 @@ export const PerpsHistorySection: React.FC<{
   historyList?: (AccountHistoryItem | WsFill)[];
   coin?: string;
 }> = ({ historyList: list, coin }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const displayedList = useMemo(() => {
@@ -77,7 +77,7 @@ export const PerpsHistorySection: React.FC<{
                 <Text style={styles.sectionActionText}>
                   {t('page.perps.more')}
                 </Text>
-                <RcArrowRight2CC color={colors2024['neutral-foot']} />
+                <RcArrowRight2CC color={colorsTurbo['neutral-foot']} />
               </View>
             </TouchableOpacity>
           ) : null}
@@ -131,7 +131,7 @@ export const PerpsHistorySection: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingBottom: 30,
   },
@@ -149,7 +149,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   sectionAction: {
     display: 'flex',
@@ -162,7 +162,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     textAlign: 'right',
   },
   sectionActionIcon: {

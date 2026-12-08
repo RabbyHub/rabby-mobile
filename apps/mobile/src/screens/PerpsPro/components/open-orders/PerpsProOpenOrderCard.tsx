@@ -1,7 +1,7 @@
 import RcIconEdit from '@/assets2024/icons/perps/PerpsProEdit.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +43,7 @@ const CancelButton: React.FC<{
   onPress: () => void;
   pending: boolean;
 }> = ({ onPress, pending }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   return (
     <Pressable
@@ -69,7 +69,7 @@ const EditableValue: React.FC<{
   testID: string;
   value: string;
 }> = ({ enabled, label, onPress, testID, value }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   if (!enabled) {
     return <Text style={styles.detailValue}>{value}</Text>;
   }
@@ -86,7 +86,7 @@ const EditableValue: React.FC<{
       </Text>
       <View pointerEvents="none" style={styles.editIcon}>
         <RcIconEdit
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
           height={16}
           width={16}
         />
@@ -113,7 +113,7 @@ export const PerpsProOpenOrderCard: React.FC<{
     onPressMarket,
     order,
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const market = usePerpsProMarketIdentity(order.coin);
     const isBuy = order.side === 'buy';
@@ -297,9 +297,9 @@ export const PerpsProOpenOrderCard: React.FC<{
 PerpsProOpenOrderCard.displayName = 'PerpsProOpenOrderCard';
 
 // Figma 86609:328079: 12pt-inset cards, 12pt apart, 30pt detail rows.
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   row: {
-    ...getPerpsProInfoCardStyle(colors2024, isLight),
+    ...getPerpsProInfoCardStyle(colorsTurbo, isLight),
     gap: 12,
     marginBottom: 12,
     marginHorizontal: 12,
@@ -320,7 +320,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   coin: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -328,8 +328,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
   },
   marketButton: { flexShrink: 1 },
-  sourceTag: getPerpsProMetadataTagContainerStyle(colors2024),
-  sourceText: getPerpsProMetadataTagTextStyle(colors2024),
+  sourceTag: getPerpsProMetadataTagContainerStyle(colorsTurbo),
+  sourceText: getPerpsProMetadataTagTextStyle(colorsTurbo),
   metaRow: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -337,15 +337,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
     marginTop: 4,
   },
-  buySide: getPerpsProSolidSideTagContainerStyle(colors2024, 'positive'),
-  sellSide: getPerpsProSolidSideTagContainerStyle(colors2024, 'negative'),
-  sideText: getPerpsProSolidSideTagTextStyle(colors2024),
-  buyTag: getPerpsProTintedTagContainerStyle(colors2024, 'positive'),
-  sellTag: getPerpsProTintedTagContainerStyle(colors2024, 'negative'),
-  buyText: getPerpsProTintedTagTextStyle(colors2024, 'positive'),
-  sellText: getPerpsProTintedTagTextStyle(colors2024, 'negative'),
+  buySide: getPerpsProSolidSideTagContainerStyle(colorsTurbo, 'positive'),
+  sellSide: getPerpsProSolidSideTagContainerStyle(colorsTurbo, 'negative'),
+  sideText: getPerpsProSolidSideTagTextStyle(colorsTurbo),
+  buyTag: getPerpsProTintedTagContainerStyle(colorsTurbo, 'positive'),
+  sellTag: getPerpsProTintedTagContainerStyle(colorsTurbo, 'negative'),
+  buyText: getPerpsProTintedTagTextStyle(colorsTurbo, 'positive'),
+  sellText: getPerpsProTintedTagTextStyle(colorsTurbo, 'negative'),
   time: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
@@ -364,14 +364,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 32,
   },
   progressText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro',
     fontSize: 10,
     fontWeight: '500',
     lineHeight: 12,
   },
   progressTrack: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 1,
     borderCurve: 'continuous',
     height: 2,
@@ -379,16 +379,16 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 32,
   },
   buyProgress: {
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
     height: 2,
   },
   sellProgress: {
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
     height: 2,
   },
   cancelButton: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     height: 26,
@@ -400,17 +400,17 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     opacity: 0.6,
   },
   cancelText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     fontWeight: '700',
     lineHeight: 18,
   },
   details: {},
-  detailRow: getPerpsProListRowStyles(colors2024).listRow,
-  label: getPerpsProListRowStyles(colors2024).listLabel,
+  detailRow: getPerpsProListRowStyles(colorsTurbo).listRow,
+  label: getPerpsProListRowStyles(colorsTurbo).listLabel,
   detailValue: {
-    ...getPerpsProListRowStyles(colors2024).listValue,
+    ...getPerpsProListRowStyles(colorsTurbo).listValue,
     flexShrink: 1,
     marginLeft: 12,
     textAlign: 'right',

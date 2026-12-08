@@ -129,9 +129,12 @@ export const useScrollHandlerY = (
     ctx,
   ) => {
     'worklet';
-    if (onAnimatedScrollMomentumEnd)
+    if (onAnimatedScrollMomentumEnd) {
       runOnJS(onAnimatedScrollMomentumEnd)({ nativeEvent: event }, ctx);
-    if (!enabled.value) return;
+    }
+    if (!enabled.value) {
+      return;
+    }
 
     if (typeof snapThreshold === 'number') {
       if (revealHeaderOnScroll) {
@@ -189,7 +192,9 @@ export const useScrollHandlerY = (
   const scrollHandler = useAnimatedScrollHandler(
     {
       onScroll: (event, ctx) => {
-        if (onScroll) runOnJS(onScroll)({ nativeEvent: event }, ctx);
+        if (onScroll) {
+          runOnJS(onScroll)({ nativeEvent: event }, ctx);
+        }
 
         if (!enabled.value) {
           return;
@@ -234,19 +239,27 @@ export const useScrollHandlerY = (
         }
       },
       onBeginDrag: (event, ctx) => {
-        if (onAnimatedScrollBeginDrag)
+        if (onAnimatedScrollBeginDrag) {
           runOnJS(onAnimatedScrollBeginDrag)({ nativeEvent: event }, ctx);
-        if (!enabled.value) return;
+        }
+        if (!enabled.value) {
+          return;
+        }
 
         // ensure the header stops snapping
         cancelAnimation(accDiffClamp);
 
-        if (IS_IOS) cancelAnimation(afterDrag);
+        if (IS_IOS) {
+          cancelAnimation(afterDrag);
+        }
       },
       onEndDrag: (event, ctx) => {
-        if (onAnimatedScrollEndDrag)
+        if (onAnimatedScrollEndDrag) {
           runOnJS(onAnimatedScrollEndDrag)({ nativeEvent: event }, ctx);
-        if (!enabled.value) return;
+        }
+        if (!enabled.value) {
+          return;
+        }
 
         if (IS_IOS) {
           // we delay this by one frame so that onMomentumBegin may fire on iOS
@@ -264,9 +277,12 @@ export const useScrollHandlerY = (
         }
       },
       onMomentumBegin: (event, ctx) => {
-        if (onAnimatedScrollMomentumBegin)
+        if (onAnimatedScrollMomentumBegin) {
           runOnJS(onAnimatedScrollMomentumBegin)({ nativeEvent: event }, ctx);
-        if (!enabled.value) return;
+        }
+        if (!enabled.value) {
+          return;
+        }
 
         if (IS_IOS) {
           cancelAnimation(afterDrag);

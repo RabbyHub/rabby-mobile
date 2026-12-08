@@ -1,8 +1,8 @@
 import React from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const EVM_ADDRESS_LENGTH = 42;
 
@@ -13,7 +13,7 @@ export function DetailAddressText({
   address?: string;
   style?: StyleProp<TextStyle>;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const text = address || '';
 
   return (
@@ -36,9 +36,9 @@ export function DetailAddressText({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   address: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'right',
     // any lowercase address fits two lines at full size: the first line takes

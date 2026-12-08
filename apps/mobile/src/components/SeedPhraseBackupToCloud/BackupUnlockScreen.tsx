@@ -1,7 +1,7 @@
 import { APP_TEST_PWD } from '@/constant';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { FooterButtonScreenContainer } from '../ScreenContainer/FooterButtonScre
 import { BackupIcon } from './BackupIcon';
 import { Text } from '@/components/Typography';
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   title: {
     color: colors['neutral-title-1'],
     fontSize: 20,
@@ -76,8 +76,8 @@ export const BackupUnlockScreen: React.FC<Props> = ({
   onClearError,
 }) => {
   const [password, setPassword] = React.useState<string>(APP_TEST_PWD);
-  const colors = useThemeColors();
-  const { styles } = useThemeStyles(getStyles);
+  const colors = useThemeColorsOld();
+  const { styles } = useThemeStylesOld(getStyles);
   const [error, setError] = React.useState<string>();
   const { t } = useTranslation();
   const [loading, setLoading] = React.useState(false);

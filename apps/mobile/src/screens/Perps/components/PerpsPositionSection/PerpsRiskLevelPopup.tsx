@@ -2,12 +2,12 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import RcImgTipsLightCC from '@/assets2024/icons/perps/ImgTipsLightCC.svg';
 import RcIconCloseCC from '@/assets2024/icons/perps/IconCloseCC.svg';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import AutoLockView from '@/components/AutoLockView';
 import { splitNumberByStep } from '@/utils/number';
 import { Text } from '@/components/Typography';
@@ -38,7 +38,7 @@ export const PerpsRiskLevelPopup: React.FC<PerpsRiskLevelPopupProps> = ({
   direction,
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyles,
   });
   const { t } = useTranslation();
@@ -55,7 +55,7 @@ export const PerpsRiskLevelPopup: React.FC<PerpsRiskLevelPopupProps> = ({
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={onClose}
@@ -66,14 +66,14 @@ export const PerpsRiskLevelPopup: React.FC<PerpsRiskLevelPopupProps> = ({
             <RcIconCloseCC
               width={20}
               height={20}
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
             />
           </TouchableOpacity>
           <View style={styles.imgContainer}>
             <RcImgTipsLightCC
               width={35}
               height={35}
-              color={colors2024['neutral-info']}
+              color={colorsTurbo['neutral-info']}
             />
           </View>
           <Text style={styles.title}>
@@ -105,7 +105,7 @@ export const PerpsRiskLevelPopup: React.FC<PerpsRiskLevelPopupProps> = ({
                       <RcIconInfoCC
                         width={12}
                         height={12}
-                        color={colors2024['neutral-info']}
+                        color={colorsTurbo['neutral-info']}
                       />
                     </View>
                   </Tip>
@@ -140,7 +140,7 @@ export const PerpsRiskLevelPopup: React.FC<PerpsRiskLevelPopupProps> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     paddingHorizontal: 20,
     paddingBottom: 32,
@@ -150,7 +150,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   crossTag: {
     borderRadius: 4,
@@ -161,7 +161,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 2,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   liquidationPriceContainer: {
     flexDirection: 'row',
@@ -183,7 +183,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -192,7 +192,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     marginBottom: 20,
   },
@@ -208,7 +208,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   strong: {
@@ -216,7 +216,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '800',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   riskLabel: {
     fontFamily: 'SF Pro Rounded',
@@ -233,7 +233,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingTop: 10,
     paddingBottom: 10,
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   distanceLabelContainer: {
     flexDirection: 'row',
@@ -245,7 +245,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   distanceValue: {
     fontFamily: 'SF Pro Rounded',
@@ -260,8 +260,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingBottom: 16,
     gap: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   priceItem: {
     flexDirection: 'row',
@@ -274,13 +274,13 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   priceValue: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

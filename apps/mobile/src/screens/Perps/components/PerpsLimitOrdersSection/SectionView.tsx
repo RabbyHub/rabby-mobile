@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useMemoizedFn } from 'ahooks';
 
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { PerpsLimitOrderItem } from './PerpsLimitOrderItem';
 import { PerpsLimitOrderDetailPopup } from './PerpsLimitOrderDetailPopup';
@@ -25,7 +25,7 @@ export const PerpsLimitOrdersSectionView: React.FC<Props> = ({
   disableCoinNavigation,
   handleActionApproveStatus,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { handleCancelLimitOrders } = usePerpsPosition();
   const [activeRow, setActiveRow] = useState<LimitOrderRow | null>(null);
@@ -101,7 +101,7 @@ export const PerpsLimitOrdersSectionView: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     marginBottom: 30,
   },
@@ -129,14 +129,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   sectionActionText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'right',
   },
   content: { flexDirection: 'column', gap: 8 },

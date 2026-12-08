@@ -17,11 +17,11 @@ import { AccountSelectorPopup } from '@/components2024/AccountSelector/AccountSe
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { IS_IOS } from '@/core/native/utils';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useGetDappAccount } from '@/hooks/useDapps';
 import { getAddressBarTitle, isGoogle } from '@/utils/browser';
 import { findChain } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { CurrentDappPopup } from './CurrentDappPopup';
 import type { Account } from '@/core/startupServices/preference';
@@ -50,7 +50,7 @@ export function BrowserHeader({
   onGoHome?(): void;
   onAccountPress?(): void;
 }) {
-  const { colors2024, styles } = useTheme2024({
+  const { colorsTurbo, styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -78,8 +78,8 @@ export function BrowserHeader({
           <ReactIconHome
             width={44}
             height={44}
-            color={colors2024['neutral-title-1']}
-            backgroundColor={colors2024['neutral-bg-5']}
+            color={colorsTurbo['neutral-title-1']}
+            backgroundColor={colorsTurbo['neutral-bg-5']}
           />
         </TouchableOpacity>
 
@@ -90,8 +90,8 @@ export function BrowserHeader({
               height={20}
               color={
                 canGoBack
-                  ? colors2024['neutral-body']
-                  : colors2024['neutral-info']
+                  ? colorsTurbo['neutral-body']
+                  : colorsTurbo['neutral-info']
               }
             />
           </TouchableOpacity>
@@ -121,7 +121,7 @@ export function BrowserHeader({
             onPress={onViewTabs}>
             <View style={styles.tabIconContainer}>
               <RcIconTabsCC
-                color={colors2024['neutral-body']}
+                color={colorsTurbo['neutral-body']}
                 width={24}
                 height={24}
               />
@@ -161,7 +161,7 @@ export function BrowserHeader({
               ) : (
                 <View style={[styles.chain, styles.disconnect]}>
                   <RcIconDisconnectCC
-                    color={colors2024['neutral-foot']}
+                    color={colorsTurbo['neutral-foot']}
                     width={14}
                     height={14}
                   />
@@ -174,7 +174,7 @@ export function BrowserHeader({
     </>
   );
 }
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   header: {
     display: 'flex',
     flexDirection: 'row',
@@ -184,9 +184,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingBottom: 6,
     gap: 8,
     width: '100%',
-    // backgroundColor: colors2024['neutral-bg-1'],
+    // backgroundColor: colorsTurbo['neutral-bg-1'],
     // borderBottomWidth: 1,
-    // borderBottomColor: colors2024['neutral-line'],
+    // borderBottomColor: colorsTurbo['neutral-line'],
   },
   walletIconContainer: {
     padding: 5,
@@ -206,14 +206,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     width: 16,
     height: 16,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     borderWidth: 2,
     borderStyle: 'solid',
     right: -3,
     bottom: -3,
   },
   disconnect: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -227,7 +227,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingLeft: 12,
     paddingRight: 9,
     paddingVertical: 9,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
     height: 42,
@@ -243,7 +243,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   addressBarText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -251,7 +251,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlign: 'center',
   },
   addressBarPlaceholder: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -261,7 +261,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   iconCloseCircle: {
     width: 32,
     height: 32,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -298,7 +298,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   tabCount: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 17,

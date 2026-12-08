@@ -1,12 +1,12 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 export const SearchTokenHeader = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -21,7 +21,7 @@ export const SearchTokenHeader = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -29,8 +29,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     paddingTop: 14,
     paddingBottom: 8,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
   },
   tokenLabel: {
     flex: 1,
@@ -39,7 +39,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

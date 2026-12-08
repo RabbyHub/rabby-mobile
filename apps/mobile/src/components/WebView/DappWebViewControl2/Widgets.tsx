@@ -12,7 +12,7 @@ import {
 } from './icons';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { makeDebugBorder } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { DropdownMenuView, MenuAction } from './DropdownMenuView';
 import { urlUtils } from '@rabby-wallet/base-utils';
 import { IS_ANDROID } from '@/core/native/utils';
@@ -92,7 +92,7 @@ export function BottomNavControl2({
       },
   ) => void;
 }) {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   const renderedAfterNode = useMemo(() => {
     if (typeof afterNode === 'function') {
@@ -164,7 +164,7 @@ export function BottomNavControl2({
       },
       isConnected && {
         title: 'Disconnect',
-        textColor: colors2024['red-dark'],
+        textColor: colorsTurbo['red-dark'],
         iosIconSource: require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_disconnect.png'),
         androidIconName: 'ic_rabby_menu_disconnect',
         key: 'disconnect',
@@ -196,7 +196,7 @@ export function BottomNavControl2({
     } as React.ComponentProps<typeof DropdownMenuView>['menuConfig'];
   }, [
     webviewState.url,
-    colors2024,
+    colorsTurbo,
     isFavorited,
     isConnected,
     onPressButtonInternal,

@@ -139,15 +139,20 @@ export const canSubmitDepositWithGas = (
   }
   const sponsored =
     ctx.gasMethod === 'gasAccount' ? gasAccountCanPay : !!ctx.useGasless;
-  if (ctx.gasMethod === 'gasAccount' && !gasAccountCanPay) return false;
+  if (ctx.gasMethod === 'gasAccount' && !gasAccountCanPay) {
+    return false;
+  }
   if (
     ctx.checkErrors?.some(
       error =>
         error.level === 'forbidden' && !(sponsored && error.code === 3001),
     )
-  )
+  ) {
     return false;
-  if (!sponsored || !ctx.isGasNotEnough) return true;
+  }
+  if (!sponsored || !ctx.isGasNotEnough) {
+    return true;
+  }
 
   // Sponsorship covers only the network fee. The sender still funds the native
   // value across all transactions in the batch.

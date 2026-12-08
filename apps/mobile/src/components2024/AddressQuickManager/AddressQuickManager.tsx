@@ -6,8 +6,8 @@ import {
 import React, { useCallback } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { AddressItemInner2024 } from '@/screens/Address/components/AddressItemInner2024';
 import EditSVG from '@/assets2024/icons/common/edit-cc.svg';
 import DeleteSVG from '@/assets2024/icons/common/delete-cc.svg';
@@ -25,10 +25,10 @@ import { OtherAddressNav } from '@/screens/Address/components/OtherAddressNav';
 import { Card } from '@/components2024/Card';
 import PlusSVG from '@/assets2024/icons/common/plus-cc.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '../GlobalBottomSheetModal';
-import { MODAL_NAMES } from '../GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { toast } from '../Toast';
 import { Text } from '@/components/Typography';
 
@@ -59,7 +59,7 @@ export const AddressQuickManager: React.FC<Props> = ({
     disableAutoFetch: true,
   });
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   // const navigation = useNavigation<CurrentAddressProps['navigation']>();
 
   const accountList = React.useMemo(() => {
@@ -108,14 +108,14 @@ export const AddressQuickManager: React.FC<Props> = ({
       account => account.type === KEYRING_TYPE.WatchAddressKeyring,
     ).length;
     const contentHeight = (watchLength || 0) * (78 + 12) + 60 + 56;
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.ADDRESS_QUICK_MANAGER,
       bottomSheetModalProps: {
         snapPoints: [Math.min(contentHeight, getMaxHeight())],
       },
       type: 'watch-address',
       onCancel: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
   }, [accounts]);
@@ -126,14 +126,14 @@ export const AddressQuickManager: React.FC<Props> = ({
       account => account.type === KEYRING_TYPE.GnosisKeyring,
     ).length;
     const contentHeight = (safeLength || 0) * (78 + 12) + 60 + 56;
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.ADDRESS_QUICK_MANAGER,
       bottomSheetModalProps: {
         snapPoints: [Math.min(contentHeight, getMaxHeight())],
       },
       type: 'safe-address',
       onCancel: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
   }, [accounts]);
@@ -158,7 +158,7 @@ export const AddressQuickManager: React.FC<Props> = ({
                   <PlusSVG
                     width={20}
                     height={20}
-                    color={colors2024['neutral-secondary']}
+                    color={colorsTurbo['neutral-secondary']}
                   />
                   <Text style={styles.footerCardText}>
                     {t('page.addressDetail.addressListScreen.addAddress')}
@@ -217,7 +217,7 @@ export const AddressQuickManager: React.FC<Props> = ({
                 hitSlop={10}
                 style={styles.button}>
                 <EditSVG
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                   width={20}
                   height={20}
                 />
@@ -229,7 +229,7 @@ export const AddressQuickManager: React.FC<Props> = ({
                 hitSlop={10}
                 style={styles.button}>
                 <MoreSVG
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                   width={20}
                   height={20}
                 />
@@ -243,7 +243,7 @@ export const AddressQuickManager: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   list: {
     padding: 16,
     marginBottom: 56,
@@ -253,13 +253,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     flexDirection: 'row',
     alignItems: 'center',
     padding: 24,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     height: 78,
   },
   itemLeft: {
@@ -277,7 +277,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 16,
   },
   button: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 5,
     borderRadius: 30,
     borderCurve: 'continuous',
@@ -288,7 +288,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingTop: 20,
   },
   footerCard: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     marginBottom: 22,
     padding: 16,
     borderRadius: 20,
@@ -302,14 +302,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 10,
   },
   footerCardText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',

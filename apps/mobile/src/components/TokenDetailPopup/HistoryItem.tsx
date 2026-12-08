@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
 import { getChain } from '@/utils/chain';
 import { sinceTime } from '@/utils/time';
 import { TxDisplayItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -27,7 +27,7 @@ const TxId = ({
   id: string;
   chain?: ReturnType<typeof getChain> | string;
 }) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { chainItem, touchable } = useMemo(() => {
     const info = typeof chain === 'string' ? getChain(chain) : chain;
 
@@ -63,7 +63,7 @@ export const HistoryItem = React.memo(
     const isFailed = data.tx?.status === 0;
     const isScam = data.is_scam;
     // const chainItem = getChain(data.chain);
-    const colors = useThemeColors();
+    const colors = useThemeColorsOld();
     const styles = getStyles(colors);
 
     return (
@@ -106,7 +106,7 @@ export const HistoryItem = React.memo(
   },
 );
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     card: {
       borderRadius: 6,

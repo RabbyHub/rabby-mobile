@@ -24,7 +24,9 @@ const PerpsProAccountSelectorController: React.FC = () => {
     setPopupState(current => ({ ...current, isShowLoginPopup: false })),
   );
   const selectAccount = useMemoizedFn(async (account: Account) => {
-    if (await login(account)) closeLogin();
+    if (await login(account)) {
+      closeLogin();
+    }
   });
   const closeDeleteAgent = useMemoizedFn(() =>
     setPopupState(current => ({

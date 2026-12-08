@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React, { useCallback, useEffect, useDeferredValue, useRef } from 'react';
 import PagerView from 'react-native-pager-view';
 import { useTranslation, Trans } from 'react-i18next';
@@ -7,7 +7,7 @@ import { RootNames } from '@/constant/layout';
 import { useScanner } from '../Scanner/ScannerScreen';
 import PasteButton from '@/components2024/PasteButton';
 import { NextInput } from '@/components2024/Form/Input';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Keyboard, Pressable, TouchableOpacity, View } from 'react-native';
 import { validateAndCleanPrivateKey } from '@/core/apis/privateKey';
 import { apiPrivateKey, apiMnemonic } from '@/core/apis';
@@ -61,7 +61,7 @@ const setImportSecretTab = (tab: TabType) =>
 type ScreenProps = NativeStackScreenProps<RootStackParamsList, 'ImportSecret'>;
 
 export const ImportSecret = ({ route }: ScreenProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const navigation = useNavigation<ScreenProps['navigation']>();
   const duplicateAddressModal = useDuplicateAddressModal();
@@ -177,7 +177,7 @@ export const ImportSecret = ({ route }: ScreenProps) => {
                   }}>
                   <RcIconScannerCC
                     style={ctx.iconStyle}
-                    color={colors2024['neutral-title-1']}
+                    color={colorsTurbo['neutral-title-1']}
                   />
                 </TouchableOpacity>
               )}
@@ -192,7 +192,7 @@ export const ImportSecret = ({ route }: ScreenProps) => {
       );
     },
     [
-      colors2024,
+      colorsTurbo,
       handleInputChange,
       handlePaste,
       mnemonicError,
@@ -473,7 +473,7 @@ export const ImportSecret = ({ route }: ScreenProps) => {
  * centred instead of being pushed right by the native back-item inset.
  */
 export const ImportSecretHeader = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
   return (
@@ -488,7 +488,7 @@ const ImportSecretHeaderToggle = ({
 }: {
   columnInset: { left: number; right: number };
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const activeTab = useImportSecretTab();
   const setActiveTab = setImportSecretTab;
@@ -504,7 +504,7 @@ const ImportSecretHeaderToggle = ({
       ]}>
       <HeaderBackButton
         style={styles.headerBack}
-        tintColor={colors2024['neutral-title-1']}
+        tintColor={colorsTurbo['neutral-title-1']}
       />
       <View style={styles.headerToggleArea}>
         <View style={styles.tabContainer}>
@@ -542,9 +542,9 @@ const ImportSecretHeaderToggle = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   container: {
     flex: 1,
@@ -571,7 +571,7 @@ const getStyles = createGetStyles2024(ctx => ({
     width: '100%',
   },
   headerOuter: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   headerRow: {
     height: 44,
@@ -604,7 +604,7 @@ const getStyles = createGetStyles2024(ctx => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: 10,
     borderCurve: 'continuous',
     padding: 4,
@@ -620,22 +620,22 @@ const getStyles = createGetStyles2024(ctx => ({
     justifyContent: 'center',
   },
   tabActive: {
-    backgroundColor: ctx.colors2024['brand-light-1'],
+    backgroundColor: ctx.colorsTurbo['brand-light-1'],
   },
   tabText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   tabTextActive: {
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     fontWeight: '700',
   },
   textContainer: {
     marginTop: 0,
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   textArea: {
     marginTop: 14,
@@ -668,13 +668,13 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   linkTextHighlight: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
   },
 }));

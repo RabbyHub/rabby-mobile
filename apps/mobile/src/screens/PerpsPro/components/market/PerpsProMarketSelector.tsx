@@ -2,7 +2,7 @@ import RcSortArrowDown from '@/assets2024/icons/perps/PerpsProSortArrowDown.svg'
 import RcSortArrowUp from '@/assets2024/icons/perps/PerpsProSortArrowUp.svg';
 import { AppBottomSheetModal } from '@/components';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { uiRefreshTimeout } from '@/core/apis/autoLock';
 import { IS_IOS } from '@/core/native/utils';
 import {
@@ -11,9 +11,9 @@ import {
   removeFavoriteMarket,
   type PerpsState,
 } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useAppLanguage } from '@/hooks/lang';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
@@ -81,15 +81,15 @@ const PerpsProSortIcon: React.FC<{
   active: boolean;
   direction: PerpsProSortDirection;
 }> = ({ active, direction }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.sortIcon}>
       <RcSortArrowUp
         color={
           active && direction === 'asc'
-            ? colors2024['brand-default']
-            : colors2024['neutral-info']
+            ? colorsTurbo['brand-default']
+            : colorsTurbo['neutral-info']
         }
         height={3.76008}
         width={4.24671}
@@ -97,8 +97,8 @@ const PerpsProSortIcon: React.FC<{
       <RcSortArrowDown
         color={
           active && direction === 'desc'
-            ? colors2024['brand-default']
-            : colors2024['neutral-info']
+            ? colorsTurbo['brand-default']
+            : colorsTurbo['neutral-info']
         }
         height={3.76008}
         width={4.24675}
@@ -188,7 +188,7 @@ const PerpsProMarketSelectorComponent = forwardRef<
   ) => {
     const { fontScale, height, width } = useWindowDimensions();
     const insets = useSafeAreaInsets();
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { currentLanguage } = useAppLanguage();
     const { t } = useTranslation();
     const modalRef = useRef<AppBottomSheetModal>(null);
@@ -654,7 +654,7 @@ const PerpsProMarketSelectorComponent = forwardRef<
           ref={modalRef}
           snapPoints={[snapPoint]}
           {...makeBottomSheetProps({
-            colors: colors2024,
+            colors: colorsTurbo,
             linearGradientType: 'bg1',
           })}
           backgroundStyle={styles.background}
@@ -835,8 +835,8 @@ export const PerpsProMarketSelector = React.memo(
   PerpsProMarketSelectorComponent,
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
-  const chrome = getPerpsProBottomSheetChromeStyles(colors2024);
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
+  const chrome = getPerpsProBottomSheetChromeStyles(colorsTurbo);
   return {
     ...chrome,
     handle: {
@@ -911,20 +911,20 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       gap: 4,
     },
     sortSeparator: {
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       height: 12,
       marginTop: 20,
       width: 1,
     },
     columnText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       fontWeight: '500',
       lineHeight: 16,
     },
     activeColumnText: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
     },

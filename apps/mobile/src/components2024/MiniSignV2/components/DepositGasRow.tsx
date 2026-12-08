@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { noop } from 'lodash';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { DirectSignGasInfoUI } from '@/screens/Bridge/components/DirectSignGasInfoUI';
 import { resolveMiniSignSubmitGasMode } from '../state/gasPaymentState';
@@ -46,15 +46,15 @@ function InlineMessage({
   onRetry?: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   return (
     <View style={styles.messageRow}>
-      <Text style={[styles.message, { color: colors2024['red-default'] }]}>
+      <Text style={[styles.message, { color: colorsTurbo['red-default'] }]}>
         {message}
       </Text>
       {onRetry && (
         <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8}>
-          <Text style={{ color: colors2024['brand-default'] }}>
+          <Text style={{ color: colorsTurbo['brand-default'] }}>
             {t('page.signFooterBar.resend')}
           </Text>
         </Pressable>

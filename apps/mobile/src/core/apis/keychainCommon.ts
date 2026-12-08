@@ -950,9 +950,8 @@ export function createBusinessKeychainApi({
   const debugModule = (NativeModules as Record<string, unknown>)[
     debugNativeModuleName
   ] as RNKeychainDebugModule | undefined;
-  const biometricsNativeModule = (NativeModules as Record<string, unknown>)[
-    'ReactNativeBiometrics'
-  ] as ReactNativeBiometricsNativeModule | undefined;
+  const biometricsNativeModule = (NativeModules as Record<string, unknown>)
+    .ReactNativeBiometrics as ReactNativeBiometricsNativeModule | undefined;
   let api29FingerprintPromptOptimizationChecked = false;
   let api29FingerprintPromptOptimizationEligible = false;
   let api29FingerprintPromptPrepared = false;

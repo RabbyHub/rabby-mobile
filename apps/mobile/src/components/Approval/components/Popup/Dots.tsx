@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     wrapper: {
       flexDirection: 'row',
@@ -26,10 +26,10 @@ const getStyles = (colors: AppColorsVariants) =>
 const bounceHeight = 5;
 
 export const Dots: React.FC<{
-  color?: keyof AppColorsVariants;
+  color?: keyof AppColorsOldVariants;
   style?: StyleProp<TextStyle>;
 }> = ({ color, style }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [animations, setAnimations] = useState<Animated.Value[]>([]);
   const [reverse, setReverse] = useState(false);

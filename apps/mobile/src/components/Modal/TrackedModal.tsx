@@ -1,5 +1,5 @@
 import React from 'react';
-/* eslint-disable no-restricted-imports -- TrackedModal is the wrapper around React Native Modal. */
+
 import {
   Modal as RNModal,
   ModalProps as RNModalProps,

@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { useAlias } from '@/hooks/alias';
-import { useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     wrapper: {
       display: 'flex',
@@ -26,11 +26,13 @@ const getStyle = (colors: AppColorsVariants) =>
 
 const AccountAlias = ({ address }: { address: string }) => {
   const [alias] = useAlias(address);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   const commonStyle = useCommonStyle();
 
-  if (!address) return null;
+  if (!address) {
+    return null;
+  }
 
   return (
     <View style={styles.wrapper}>

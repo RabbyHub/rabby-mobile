@@ -1,7 +1,7 @@
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { StyleSheet } from 'react-native';
 
-export const getStyle = (colors: AppColorsVariants) =>
+export const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     mainView: {
       paddingHorizontal: 20,

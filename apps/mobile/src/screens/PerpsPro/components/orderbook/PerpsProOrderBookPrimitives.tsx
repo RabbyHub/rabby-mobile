@@ -1,7 +1,7 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -24,7 +24,7 @@ export const PERPS_PRO_ORDER_BOOK_ROW_HEIGHT = 20;
 export const PerpsProOrderBookModeIcon: React.FC<{
   mode: PerpsOrderBookMode;
 }> = ({ mode }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const state = getPerpsOrderBookModeIconState(mode);
 
   return (
@@ -72,7 +72,7 @@ export const PerpsProOrderBookRow: React.FC<{
   priceDecimals,
   side,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <Pressable
@@ -115,7 +115,7 @@ export const PerpsProOrderBookDepth: React.FC<{
   rowIndex: number;
   side: 'ask' | 'bid';
 }> = ({ animationIdentity, level, maxTotal, rowIndex, side }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const animatedDepth = usePerpsProOrderBookPercentAnimation({
     animationIdentity,
     hasValue: true,
@@ -140,7 +140,7 @@ export const PerpsProOrderBookDepth: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   modeIcon: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -176,13 +176,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 8,
   },
   modeNeutral: {
-    backgroundColor: colors2024['neutral-info'],
+    backgroundColor: colorsTurbo['neutral-info'],
   },
   modeAsk: {
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
   },
   modeBid: {
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
   },
   bookRow: {
     alignItems: 'center',
@@ -199,10 +199,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     right: 0,
   },
   askDepth: {
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
   bidDepth: {
-    backgroundColor: colors2024['green-light-1'],
+    backgroundColor: colorsTurbo['green-light-1'],
   },
   bookPrice: {
     ...PERPS_PRO_NUMBER_STYLE,
@@ -215,17 +215,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 1,
   },
   askPrice: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   bidPrice: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   placeholder: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   bookAmount: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 0,
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,

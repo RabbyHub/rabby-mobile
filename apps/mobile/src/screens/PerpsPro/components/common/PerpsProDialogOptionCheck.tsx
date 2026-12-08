@@ -1,6 +1,6 @@
 import RcOptionCheck from '@/assets2024/icons/perps/PerpsProOptionCheck.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import type { ViewStyle } from 'react-native';
 
@@ -13,7 +13,7 @@ export const PerpsProDialogOptionCheck: React.FC<{
   active: boolean;
   titleLineHeight?: number;
 }> = ({ active, titleLineHeight = 20 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const positionStyle = React.useMemo<ViewStyle>(
     () => ({ top: OPTION_PADDING + titleLineHeight / 2 - CHECK_SIZE / 2 }),
     [titleLineHeight],
@@ -23,7 +23,7 @@ export const PerpsProDialogOptionCheck: React.FC<{
   }
   return (
     <RcOptionCheck
-      color={colors2024['green-default']}
+      color={colorsTurbo['green-default']}
       height={CHECK_SIZE}
       pointerEvents="none"
       style={[styles.check, positionStyle]}
@@ -33,7 +33,7 @@ export const PerpsProDialogOptionCheck: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   check: {
     position: 'absolute',
     right: OPTION_PADDING,

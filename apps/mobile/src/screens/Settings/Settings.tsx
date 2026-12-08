@@ -58,7 +58,7 @@ import {
   makeThemeOptions,
   SHOULD_SUPPORT_DARK_MODE,
   useAppTheme,
-  useTheme2024,
+  useThemeTurbo,
 } from '@/hooks/theme';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
 import { type SettingConfBlock, Block } from './Block';
@@ -80,7 +80,7 @@ import {
   useRabbyAppNavigation,
 } from '@/hooks/navigation';
 import { useUpgradeInfo } from '@/hooks/version';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { StackActions, useFocusEffect } from '@react-navigation/native';
 import {
   ManagePasswordSheetModal,
@@ -184,11 +184,11 @@ import { sleep } from '@/utils/async';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { getUserBehaviorTrackingOptOut } from '@/utils/trackingOptOut';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
-import { apiGlobalModal } from '@/components2024/GlobalBottomSheetModal/apiGlobalModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { apiGlobalModal } from '@/components/GlobalBottomSheetModal/apiGlobalModal';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
 
 const LAYOUTS = {
@@ -391,7 +391,7 @@ function isCustomSettingItem(
 }
 
 function ClearAppCacheSettingItem() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const [isClearing, setIsClearing] = useState(false);
 
@@ -517,7 +517,7 @@ function ClearAppCacheSettingItem() {
 const DATA_ANALYSIS_INFO_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 12 };
 
 function SettingsBlocks() {
-  const { colors, styles, isLight, colors2024 } = useTheme2024({
+  const { colors, styles, isLight, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
   });
 
@@ -639,36 +639,36 @@ function SettingsBlocks() {
   const switchAppLaunchLockRef = useRef<SwitchToggleType>(null);
 
   const modalRef =
-    useRef<ReturnType<typeof createGlobalBottomSheetModal2024>>(undefined);
+    useRef<ReturnType<typeof createGlobalBottomSheetModalTurbo>>(undefined);
 
   const handleWalletsListPress = useCallback(() => {
     if (modalRef.current) {
-      removeGlobalBottomSheetModal2024(modalRef.current);
+      removeGlobalBottomSheetModalTurbo(modalRef.current);
     }
 
-    modalRef.current = createGlobalBottomSheetModal2024({
+    modalRef.current = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.ADDRESS_LiST,
       variant: 'manage',
       subTitle: t('page.settings.chooseWallet'),
       onAddAddressPress: () => {
         if (modalRef.current) {
-          removeGlobalBottomSheetModal2024(modalRef.current);
+          removeGlobalBottomSheetModalTurbo(modalRef.current);
         }
         apiGlobalModal.showAddSelectMethodModal();
       },
       bottomSheetModalProps: {
         handleStyle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-0']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-0']
+            : colorsTurbo['neutral-bg-1'],
         },
       },
       onDone: () => {
-        removeGlobalBottomSheetModal2024(modalRef.current, { duration: 0 });
+        removeGlobalBottomSheetModalTurbo(modalRef.current, { duration: 0 });
         modalRef.current = undefined;
       },
     });
-  }, [colors2024, isLight, t]);
+  }, [colorsTurbo, isLight, t]);
 
   const settingsBlocks: Record<string, SettingBlock> = (() => {
     return {
@@ -840,7 +840,7 @@ function SettingsBlocks() {
                   setIsShowDataAnalysisInfo(true);
                 }}
                 {...makeTestIDProps(E2E_ID.settings.dataAnalysisInfo)}>
-                <RcIconInfoFillCC color={colors2024['neutral-info']} />
+                <RcIconInfoFillCC color={colorsTurbo['neutral-info']} />
               </TouchableOpacity>
             ),
             icon: RcDataAnalysis,
@@ -1039,7 +1039,7 @@ function DevSettingsBlocks({
 }: {
   onShowBuildInfo: () => void;
 }) {
-  const { colors } = useTheme2024({ getStyle: getStyles });
+  const { colors } = useThemeTurbo({ getStyle: getStyles });
   const navigation = useRabbyAppNavigation();
 
   const {
@@ -1407,7 +1407,7 @@ function DevSettingsBlocks({
 }
 
 export default function SettingsScreen(): JSX.Element {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { rabbitCode } = useAppSecurityChain();
   const rabbitCodeLen = rabbitCode?.length ?? null;
   const handleShowBuildInfo = useCallback(() => {
@@ -1465,7 +1465,7 @@ export default function SettingsScreen(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   return {
     container: {
       position: 'relative',
@@ -1474,7 +1474,7 @@ const getStyles = createGetStyles2024(ctx => {
       height: '100%',
       backgroundColor: ctx.isLight
         ? ctx.classicalColors['neutral-bg-2']
-        : ctx.colors2024['neutral-bg-1'],
+        : ctx.colorsTurbo['neutral-bg-1'],
       // paddingBottom: LAYOUTS.fiexedFooterHeight,
     },
     scrollableContentStyle: {
@@ -1502,7 +1502,7 @@ const getStyles = createGetStyles2024(ctx => {
       // ...makeDebugBorder(),
     },
     rightText: {
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontStyle: 'normal',

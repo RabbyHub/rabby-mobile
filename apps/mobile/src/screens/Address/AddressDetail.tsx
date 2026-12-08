@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import { useAccounts } from '@/hooks/account';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -34,7 +34,7 @@ type AddressDetailProps = CompositeScreenProps<
  * from a layout effect.
  */
 export function AddressDetailHeaderRight({ address }: { address?: string }) {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const qrCodeModal = useQrCodeModal();
 
   return (
@@ -45,13 +45,13 @@ export function AddressDetailHeaderRight({ address }: { address?: string }) {
           qrCodeModal.show(address);
         }
       }}>
-      <QrcodeSVG width={20} height={20} color={colors2024['neutral-body']} />
+      <QrcodeSVG width={20} height={20} color={colorsTurbo['neutral-body']} />
     </TouchableOpacity>
   );
 }
 
 function AddressDetailScreen(): JSX.Element {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const isFocused = useIsFocused();
   const { params } = useRoute<AddressDetailProps['route']>();
   const { navigation } = useSafeSetNavigationOptions();
@@ -71,7 +71,7 @@ function AddressDetailScreen(): JSX.Element {
   return (
     <NormalScreenContainer
       overwriteStyle={{
-        backgroundColor: colors2024['neutral-bg-0'],
+        backgroundColor: colorsTurbo['neutral-bg-0'],
       }}>
       <ScrollView>
         {account ? (

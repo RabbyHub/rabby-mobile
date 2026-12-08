@@ -35,7 +35,7 @@ function setupOneKeyEventsModule() {
     },
   };
 
-  jest.doMock('@/components2024/GlobalBottomSheetModal/types', () => ({
+  jest.doMock('@/components/GlobalBottomSheetModal/types', () => ({
     EVENT_NAMES: {
       DISMISS: 'DISMISS',
     },
@@ -47,10 +47,11 @@ function setupOneKeyEventsModule() {
   }));
 
   jest.doMock('@/core/serviceApi/appWin', () => ({
-    apisAppWin2024: {
-      createGlobalBottomSheetModal: mockCreateGlobalBottomSheetModal,
-      removeGlobalBottomSheetModal: mockRemoveGlobalBottomSheetModal,
-      globalBottomSheetModalAddListener: mockGlobalBottomSheetModalAddListener,
+    apisAppWinTurbo: {
+      createGlobalBottomSheetModalTurbo: mockCreateGlobalBottomSheetModal,
+      removeGlobalBottomSheetModalTurbo: mockRemoveGlobalBottomSheetModal,
+      globalBottomSheetModalAddListenerTurbo:
+        mockGlobalBottomSheetModalAddListener,
     },
   }));
   jest.doMock('./events', () => ({
@@ -76,7 +77,7 @@ function setupOneKeyEventsModule() {
 
 describe('bindOneKeyEvents', () => {
   afterEach(() => {
-    jest.dontMock('@/components2024/GlobalBottomSheetModal/types');
+    jest.dontMock('@/components/GlobalBottomSheetModal/types');
     jest.dontMock('@/core/serviceApi/appWin');
     jest.dontMock('./events');
   });

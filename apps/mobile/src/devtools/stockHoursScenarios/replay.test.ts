@@ -7,10 +7,11 @@ import { coversLocalWeek } from '@/screens/Stocks/marketCalendar';
 it.each(catalogue)(
   '$name matches its independent expectations on every selectable frame',
   scenario => {
-    if (scenario.startBefore)
+    if (scenario.startBefore) {
       expect(
         scenario.points.find(p => p.label === scenario.startBefore)?.before,
       ).toBeDefined();
+    }
     for (const point of scenario.points) {
       for (const delta of point.before ? [-1, 0, 1] : [0]) {
         const now = point.time + delta;

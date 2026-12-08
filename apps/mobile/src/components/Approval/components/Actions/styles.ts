@@ -1,7 +1,7 @@
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
-export const getActionsStyle = createGetStyles2024(
-  ({ colors, colors2024 }) => ({
+export const getActionsStyle = createGetStylesTurbo(
+  ({ colors, colorsTurbo }) => ({
     signTitle: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -20,7 +20,7 @@ export const getActionsStyle = createGetStyles2024(
       minWidth: 0,
     },
     leftText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontStyle: 'normal',
@@ -76,7 +76,7 @@ export const getActionsStyle = createGetStyles2024(
       color: '#999999',
     },
     viewRawText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontStyle: 'normal',
@@ -109,7 +109,7 @@ export const getActionsStyle = createGetStyles2024(
       height: 20,
       marginRight: 2,
       marginTop: 2,
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
     },
     signTitleLeft: {
       flexDirection: 'row',

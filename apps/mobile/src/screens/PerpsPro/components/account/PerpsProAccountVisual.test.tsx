@@ -17,8 +17,8 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy(
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy(
       {},
       {
         get: (_target, key) =>
@@ -31,14 +31,14 @@ jest.mock('@/hooks/theme', () => ({
       },
     );
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
-      styles: getStyle({ colors2024, isLight: mockIsLight }),
+      styles: getStyle({ colorsTurbo, isLight: mockIsLight }),
     };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock(
   '@/screens/PerpsShared/components/PerpsPortfolioBreakdownExplanation',

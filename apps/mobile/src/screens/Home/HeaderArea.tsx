@@ -4,8 +4,8 @@ import { TouchableOpacity, View } from 'react-native';
 import RcIconCopy from '@/assets2024/singleHome/copy.svg';
 import RcIconHomeHeaderPenEditAddr from '@/assets2024/icons/common/edit-cc.svg';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 
 import { Text } from '@/components';
 import { toastCopyAddressSuccess } from '@/components/AddressViewer/CopyAddress';
@@ -23,7 +23,7 @@ import { navBack } from '@/hooks/navigation';
 import { useAliasNameEditModal } from '@/components2024/AliasNameEditModal/useAliasNameEditModal';
 
 export default function HomeHeaderArea({ style }: RNViewProps) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   const {
     aliasExist,
@@ -105,7 +105,7 @@ export default function HomeHeaderArea({ style }: RNViewProps) {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flexShrink: 1,
     minWidth: 0,
@@ -123,7 +123,7 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     flexShrink: 1,
     minWidth: 0,
-    backgroundColor: ctx.colors2024['neutral-bg-5'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
     padding: 6,
     borderRadius: 8,
     borderCurve: 'continuous',
@@ -160,7 +160,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   titleText: {
     width: '100%',
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -170,7 +170,7 @@ const getStyles = createGetStyles2024(ctx => ({
   editIcon: {
     width: 20,
     height: 20,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   copy: {
     width: 18,

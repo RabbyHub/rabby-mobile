@@ -67,7 +67,7 @@ export function HeaderBackButton({
 }: Pick<NativeStackHeaderLeftProps, 'tintColor'> &
   RNViewProps & { hitSlop?: typeof hitSlop }) {
   const themeMode = useGetBinaryMode();
-  const { colors2024 } = apisTheme.getColors2024(themeMode);
+  const { colorsTurbo } = apisTheme.getColorsTurbo(themeMode);
   return (
     <CustomTouchableOpacity
       // Native-stack header controls need native gesture arbitration on Fabric.
@@ -79,7 +79,7 @@ export function HeaderBackButton({
       <RcIconHeaderBack
         width={24}
         height={24}
-        color={tintColor || colors2024['neutral-body']}
+        color={tintColor || colorsTurbo['neutral-body']}
       />
     </CustomTouchableOpacity>
   );
@@ -97,7 +97,7 @@ export function HeaderBackPressable({
   ...touchableProps
 }: Pick<NativeStackHeaderLeftProps, 'tintColor'> & RNViewProps) {
   const themeMode = useGetBinaryMode();
-  const { colors2024 } = apisTheme.getColors2024(themeMode);
+  const { colorsTurbo } = apisTheme.getColorsTurbo(themeMode);
   return (
     <CustomTouchableOpacity
       // Native-stack header controls need native gesture arbitration on Fabric.
@@ -109,7 +109,7 @@ export function HeaderBackPressable({
       <RcIconHeaderBack
         width={24}
         height={24}
-        color={tintColor || colors2024['neutral-body']}
+        color={tintColor || colorsTurbo['neutral-body']}
       />
     </CustomTouchableOpacity>
   );

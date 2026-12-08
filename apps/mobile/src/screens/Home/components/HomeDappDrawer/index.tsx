@@ -1,6 +1,6 @@
 import { useBrowser } from '@/hooks/browser/useBrowser';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
@@ -100,7 +100,7 @@ function hasPulledDrawerBack(screenHeight: number) {
 export const HomeDappDrawer: React.FC<{
   onScrollBack?: WorkletFunction;
 }> = ({ onScrollBack }) => {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -617,8 +617,8 @@ export const HomeDappDrawer: React.FC<{
                   <ReactIconHome
                     width={44}
                     height={44}
-                    color={colors2024['neutral-title-1']}
-                    backgroundColor={colors2024['neutral-bg-5']}
+                    color={colorsTurbo['neutral-title-1']}
+                    backgroundColor={colorsTurbo['neutral-bg-5']}
                   />
                 </TouchableOpacity>
 
@@ -632,7 +632,7 @@ export const HomeDappDrawer: React.FC<{
                       width={20}
                       height={20}
                       style={styles.icon}
-                      color={colors2024['neutral-secondary']}
+                      color={colorsTurbo['neutral-secondary']}
                     />
                     <Text style={styles.text}>
                       {t('page.browser.BrowserSearchEntry.searchWebsite')}
@@ -652,8 +652,8 @@ export const HomeDappDrawer: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     pullUpPanel: {
       position: 'absolute',
       top: !IS_ANDROID ? 'auto' : 'auto',
@@ -674,7 +674,7 @@ const getStyle = createGetStyles2024(
       width: 1002,
       borderRadius: 10000,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
       zIndex: 10,
       pointerEvents: 'none',
       // ...makeDebugBorder('yellow'),
@@ -705,7 +705,7 @@ const getStyle = createGetStyles2024(
       height: DRAWER_FOOTER_SEARCH_HEIGHT,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     searchBarButton: {
       flex: 1,
@@ -726,8 +726,8 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
       borderWidth: 1,
       borderColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-5'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-5'],
     },
     icon: {},
     text: {
@@ -736,7 +736,7 @@ const getStyle = createGetStyles2024(
       fontFamily: 'SF Pro Rounded',
       flex: 1,
       textAlign: 'center',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     navControlItem: {
       flexShrink: 0,
@@ -747,7 +747,7 @@ const getStyle = createGetStyles2024(
     },
 
     footer: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 16,
       paddingTop: DRAWER_FOOTER_PADDING_TOP,
       display: 'flex',
@@ -776,14 +776,14 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
     },
     title: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 18,
       lineHeight: 20,
       fontWeight: '800',
     },
     edit: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontStyle: 'normal',
@@ -832,7 +832,7 @@ const getStyle = createGetStyles2024(
       lineHeight: 20,
       fontWeight: '400',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       textAlign: 'center',
     },
     searchButton: {

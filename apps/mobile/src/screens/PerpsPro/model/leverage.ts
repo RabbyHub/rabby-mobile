@@ -28,7 +28,9 @@ const normalize = (
   leverage: PerpsProLeverageConfiguration | null | undefined,
   maxLeverage: number,
 ) => {
-  if (!leverage || !Number.isFinite(leverage.value)) return null;
+  if (!leverage || !Number.isFinite(leverage.value)) {
+    return null;
+  }
   return {
     type: leverage.type,
     value: Math.min(maxLeverage, Math.max(1, Math.round(leverage.value))),

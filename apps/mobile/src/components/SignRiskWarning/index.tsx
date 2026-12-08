@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/Typography';
 import { CheckBoxRect } from '@/components2024/CheckBox';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type Props = {
   checked: boolean;
@@ -15,7 +15,7 @@ type Props = {
 
 export const SignRiskWarning = ({ checked, onToggle, style }: Props) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <Pressable style={[styles.riskContainer, style]} onPress={onToggle}>
@@ -27,7 +27,7 @@ export const SignRiskWarning = ({ checked, onToggle, style }: Props) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   riskContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -39,6 +39,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

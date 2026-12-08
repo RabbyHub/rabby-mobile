@@ -8,15 +8,15 @@ import { getMainnetChainList } from '@/constant/chains';
 import { DEFAULT_CHAIN_LIST } from '@/constant/default-chain-data';
 import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
-import { createGetStyles2024 } from '@/utils/styles';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 
 import { ChainSelector } from './ChainSelector';
 import { CustomMarket } from './config/market';
@@ -70,7 +70,7 @@ type MyAssetItem =
     };
 
 const MyAssetHome: React.FC = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { chainEnum, marketKey, selectedMarketData, setMarketKey } =
     useSelectedMarket();
@@ -198,39 +198,39 @@ const MyAssetHome: React.FC = () => {
   ]);
 
   const handleOpenSupplyList = useCallback(() => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.LENDING_TOKEN_LIST,
       initialTab: 'supply',
       onBeforeSwapNavigate: () => {
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
       },
       onCancel: () => {
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
       },
       bottomSheetModalProps: {
         rootViewType: 'View',
         handleStyle: {
-          backgroundColor: colors2024['neutral-bg-1'],
+          backgroundColor: colorsTurbo['neutral-bg-1'],
         },
       },
     });
-  }, [colors2024]);
+  }, [colorsTurbo]);
 
   const handleOpenBorrowList = useCallback(() => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.LENDING_TOKEN_LIST,
       initialTab: 'borrow',
       bottomSheetModalProps: {
         rootViewType: 'View',
         handleStyle: {
-          backgroundColor: colors2024['neutral-bg-1'],
+          backgroundColor: colorsTurbo['neutral-bg-1'],
         },
       },
       onCancel: () => {
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
       },
     });
-  }, [colors2024]);
+  }, [colorsTurbo]);
 
   const keyExtractor = useCallback(
     (item: MyAssetItem) => {
@@ -343,12 +343,12 @@ const MyAssetHome: React.FC = () => {
       popup: popupToRestore.popup,
       reserve,
       userSummary: iUserSummary,
-      colors2024,
+      colorsTurbo,
     });
     restoringPopupRefreshKeyRef.current = null;
     consumeLendingActionPopupToRestore();
   }, [
-    colors2024,
+    colorsTurbo,
     findReserveByTokenAddress,
     iUserSummary,
     isFocused,
@@ -438,13 +438,13 @@ const MyAssetHome: React.FC = () => {
 
 export default MyAssetHome;
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, safeAreaInsets, isLight }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, safeAreaInsets, isLight }) => ({
     container: {
       flex: 1,
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
     },
     headerContainer: {
       //flexDirection: 'row',
@@ -470,11 +470,11 @@ const getStyle = createGetStyles2024(
       paddingTop: 12,
       paddingHorizontal: 16,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
     actionBtnContainer: {
       flex: 1,
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
     actionButton: {
       borderRadius: 12,
@@ -482,14 +482,14 @@ const getStyle = createGetStyles2024(
       height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
     },
     normalButton: {
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     actionGhostTitle: {
       fontSize: BOTTOM_BUTTON_TEXT_SIZE,
       lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     actionPrimaryTitle: {
       fontSize: BOTTOM_BUTTON_TEXT_SIZE,

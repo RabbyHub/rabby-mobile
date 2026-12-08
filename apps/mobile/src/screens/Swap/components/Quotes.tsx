@@ -2,8 +2,8 @@
 import { RcIconSwapHiddenArrow } from '@/assets/icons/swap';
 import { AppBottomSheetModal } from '@/components';
 import { DEX_WITH_WRAP } from '@/constant/swap';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import RcIconRefreshCC from '@/assets2024/icons/bridge/IconRefreshCC.svg';
 import { getTokenSymbol } from '@/utils/token';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -26,7 +26,7 @@ import {
   DexQuoteItem as DexQuoteItemOld,
   QuoteItemProps as QuoteItemPropsOld,
 } from './QuoteItem';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { IS_ANDROID } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
@@ -56,7 +56,7 @@ export const Quotes = ({
   noPadding,
   ...other
 }: QuotesProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   const { t } = useTranslation();
   const { sortIncludeGasFee } = useSwapSettings();
@@ -310,9 +310,9 @@ export const QuoteList = ({
 
   const {
     styles,
-    colors2024, // colors
+    colorsTurbo, // colors
     isLight,
-  } = useTheme2024({ getStyle });
+  } = useThemeTurbo({ getStyle });
 
   return (
     <AppBottomSheetModal
@@ -321,7 +321,7 @@ export const QuoteList = ({
       onDismiss={handleDismiss}
       enableDismissOnClose
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}>
       <View style={{ flex: 1, position: 'relative' }}>
@@ -329,7 +329,7 @@ export const QuoteList = ({
           hitSlop={10}
           onPress={refreshQuote}
           style={styles.refreshIconBtn}>
-          <RcIconRefreshCC color={colors2024['neutral-body']} />
+          <RcIconRefreshCC color={colorsTurbo['neutral-body']} />
         </TouchableOpacity>
         <Text style={styles.headerText}>
           {t('page.bridge.the-following-bridge-route-are-found')}
@@ -349,16 +349,16 @@ export const QuoteList = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   bottomBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   subtitleText: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     marginTop: 8,
     marginBottom: 10,
@@ -390,7 +390,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 
   headerText: {
@@ -400,12 +400,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   refreshText: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginLeft: 8,
   },
 

@@ -9,8 +9,8 @@ import React, {
 import { View } from 'react-native';
 
 import { appMMKVInstance, atomByMMKV } from '@/core/storage/mmkv';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from 'react-native-collapsible-tab-view';
 import type { TabBarProps } from 'react-native-collapsible-tab-view';
@@ -188,7 +188,7 @@ export const HomeDappDrawerContent: React.FC<{
   drawerScrollOffsetY,
   scrollableStatus,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const { isExpanded } = homeDrawerAnimateMutable;
   const { t } = useTranslation();
@@ -665,7 +665,7 @@ export const HomeDappDrawerContent: React.FC<{
 /** "More Features" has no entry in the category strip. */
 const renderNoLabel = () => null;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   const bgColor = 'transparent';
   return {
     overwriteStyle: {
@@ -771,7 +771,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontWeight: '700',
       fontSize: 16,
       lineHeight: 20,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     dappContent: {
       minWidth: 0,
@@ -783,7 +783,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
 
     // -------- empty --------
@@ -807,7 +807,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 20,
       fontWeight: '400',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       textAlign: 'center',
     },
     searchButton: {

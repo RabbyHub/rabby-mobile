@@ -73,17 +73,17 @@ jest.mock('@/core/apis/device', () => ({
   makeDeviceUUID: () => ({ deviceUUID: 'device-1' }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = {
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = {
       'green-default': 'green',
       'neutral-info': 'gray',
       'neutral-secondary': 'gray',
     };
-    return { styles: getStyle({ colors2024, isLight: true }), colors2024 };
+    return { styles: getStyle({ colorsTurbo, isLight: true }), colorsTurbo };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

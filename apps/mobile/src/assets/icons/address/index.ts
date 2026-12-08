@@ -1,4 +1,4 @@
-import { ThemeColors } from '@/constant/theme';
+import { ThemeColorsOld } from '@/constant/theme';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
 
 export { default as RcIconWatchAddress } from './watch.svg';
@@ -28,41 +28,41 @@ export { default as RcIcoAddSeed } from '@/assets/icons/address/add-seed-cc.svg'
 export { default as RcIconInnerScanner } from './inner-scan.svg';
 
 export const WalletSVG = makeThemeIconFromCC(WalletCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const HardwareSVG = makeThemeIconFromCC(HardwareCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 export { default as RcIconMobileWallet } from './mobile-wallet.svg';
 
 import WhitelistEnabledCC from '@/assets/icons/address/whitelist-enabled-cc.svg';
 export const RcWhiteListEnabled = makeThemeIconFromCC(WhitelistEnabledCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 import WhitelistDisabledCC from '@/assets/icons/address/whitelist-disabled-cc.svg';
 export const RcWhiteListDisabled = makeThemeIconFromCC(WhitelistDisabledCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const ImportAddressSVG = makeThemeIconFromCC(ImportAddressCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const CreateAddressSVG = makeThemeIconFromCC(CreateAddressCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const PrivateKeySVG = makeThemeIconFromCC(PrivateKeyCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const PrivateKeySVGLight = makeThemeIconFromCC(PrivateKeyCC, {
@@ -71,8 +71,8 @@ export const PrivateKeySVGLight = makeThemeIconFromCC(PrivateKeyCC, {
 });
 
 export const SeedPhraseSVG = makeThemeIconFromCC(SeedPhraseCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const SeedPhraseSVGLight = makeThemeIconFromCC(SeedPhraseCC, {

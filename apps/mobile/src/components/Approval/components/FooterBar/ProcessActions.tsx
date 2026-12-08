@@ -1,7 +1,7 @@
 import { Button } from '@/components2024/Button';
 import { Tip } from '@/components/Tip';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -9,14 +9,14 @@ import { ActionsContainer, Props } from './ActionsContainer';
 import { GasLessAnimatedWrapper } from './GasLessComponents';
 import { BOTTOM_BUTTON_DOUBLE_HEIGHT } from '@/constant/layout';
 
-const getStyles2024 = createGetStyles2024(({ colors2024 }) => ({
+const getStylesTurbo = createGetStylesTurbo(({ colorsTurbo }) => ({
   button: {
     height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
     borderRadius: 12,
     borderCurve: 'continuous',
   },
   buttonText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontSize: 18,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
@@ -47,7 +47,7 @@ export const ProcessActions: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
 
-  const { styles } = useTheme2024({ getStyle: getStyles2024 });
+  const { styles } = useThemeTurbo({ getStyle: getStylesTurbo });
 
   const buttonText = submitText ?? t('page.signFooterBar.startSigning');
   const buttonTextStyle = styles.buttonText;

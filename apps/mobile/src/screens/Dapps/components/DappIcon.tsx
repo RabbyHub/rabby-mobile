@@ -1,6 +1,6 @@
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { getOriginName, hashCode } from '@/utils/common';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { Image } from '@rneui/themed';
 import { set } from 'lodash';
 import React, { useMemo } from 'react';
@@ -39,7 +39,7 @@ export const DappIcon = ({
   origin: string;
   source?: Exclude<FastImageProps['source'], number>;
 }) => {
-  const { colors, styles, isLight } = useThemeStyles(getStyles);
+  const { colors, styles, isLight } = useThemeStylesOld(getStyles);
   const [bgColor, originName] = useMemo(() => {
     const bgIndex = Math.abs(hashCode(origin) % 12);
 
@@ -96,7 +96,7 @@ export const DappIcon = ({
   return Placeholder;
 };
 
-const getStyles = createGetStyles((colors, ctx) => ({
+const getStyles = createGetStylesOld((colors, ctx) => ({
   dappIcon: {
     flexDirection: 'row',
     alignItems: 'center',

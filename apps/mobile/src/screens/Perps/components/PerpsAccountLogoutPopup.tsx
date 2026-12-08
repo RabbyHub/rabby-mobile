@@ -1,10 +1,10 @@
 import { AppBottomSheetModal } from '@/components';
 import { AddressItem } from '@/components2024/AddressItem/AddressItem';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useRequest } from 'ahooks';
 import React, { useEffect, useRef } from 'react';
@@ -26,7 +26,9 @@ export const PerpsAccountLogoutPopup: React.FC<{
   onClose?: () => void;
   onLogout?: () => void;
 }> = ({ onLogout, onClose, visible, account }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyle,
+  });
   const modalRef = useRef<AppBottomSheetModal>(null);
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
@@ -50,7 +52,7 @@ export const PerpsAccountLogoutPopup: React.FC<{
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: isLight ? 'bg0' : 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}>
       <BottomSheetView style={styles.popup}>
         <View style={styles.logoutContainer}>
@@ -115,7 +117,7 @@ export const PerpsAccountLogoutPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   popup: {
     margin: 0,
     height: '100%',
@@ -129,8 +131,8 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     alignItems: 'center',
     padding: 16,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
 
   addressText: {
@@ -138,7 +140,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
 
   balanceText: {
@@ -146,7 +148,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 
   btnContainer: {
@@ -181,7 +183,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
   },
 
   logoutTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: BOTTOM_BUTTON_TEXT_SIZE,
     fontStyle: 'normal',
@@ -191,7 +193,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
   },
 
   logoutDesc: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,

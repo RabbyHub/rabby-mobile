@@ -12,13 +12,13 @@ import { SecurityEngineLevelOrder } from '@/constant/security';
 
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RcIconNavBack } from '@/components/WebView/icons';
 import { Text } from '@/components/Typography';
 
-const getThresholdWrapperStyles = (colors: AppColorsVariants) =>
+const getThresholdWrapperStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     thresholdWrapper: {
       borderRadius: 4,
@@ -120,7 +120,7 @@ const ThresholdItem = ({ rule, level }: { rule: RuleConfig; level: Level }) => {
         return '';
     }
   }, [rule, level]);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getThresholdWrapperStyles(colors);
   return (
     <View style={StyleSheet.flatten([styles.thresholdWrapper, styles[level]])}>
@@ -133,7 +133,7 @@ const ThresholdItem = ({ rule, level }: { rule: RuleConfig; level: Level }) => {
   );
 };
 
-const getRuleDetailDrawerWrapperStyles = (colors: AppColorsVariants) =>
+const getRuleDetailDrawerWrapperStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     ruleDetailDrawerWrapper: {
       position: 'absolute',
@@ -202,7 +202,7 @@ const RuleDetailDrawer = ({
     });
   }, [rule]);
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getRuleDetailDrawerWrapperStyles(colors);
   const width = getDimensionsSnapshot('window').width;
 

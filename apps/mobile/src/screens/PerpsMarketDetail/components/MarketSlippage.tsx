@@ -2,8 +2,8 @@ import React from 'react';
 import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
 import {
   PERPS_SLIPPAGE_THRESHOLD,
   PERPS_SLIPPAGE_WARNING,
@@ -29,7 +29,7 @@ export const MarketSlippage: React.FC<MarketSlippageProps> = ({
   rowStyle,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   if (!visible) {
     return null;
@@ -39,10 +39,10 @@ export const MarketSlippage: React.FC<MarketSlippageProps> = ({
   const isWarning = !overThreshold && slippage >= PERPS_SLIPPAGE_WARNING;
 
   const valueColor = overThreshold
-    ? colors2024['red-default']
+    ? colorsTurbo['red-default']
     : isWarning
-    ? colors2024['orange-default']
-    : colors2024['neutral-title-1'];
+    ? colorsTurbo['orange-default']
+    : colorsTurbo['neutral-title-1'];
 
   return (
     <View style={[styles.container, style]}>
@@ -71,7 +71,7 @@ export const MarketSlippage: React.FC<MarketSlippageProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignSelf: 'stretch',
   },
@@ -85,7 +85,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   value: {
     fontFamily: 'SF Pro Rounded',
@@ -103,7 +103,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 8,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
     paddingHorizontal: 8,
     height: 42,
   },
@@ -114,7 +114,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     ...makeTriangleStyle({
       dir: 'up',
       size: 8,
-      color: colors2024['orange-light-1'],
+      color: colorsTurbo['orange-light-1'],
     }),
     borderTopWidth: 0,
     borderLeftWidth: 8,
@@ -126,7 +126,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   switchBtn: {
     paddingHorizontal: 8,

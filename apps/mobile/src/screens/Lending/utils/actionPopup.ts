@@ -1,11 +1,11 @@
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import {
   MODAL_NAMES,
   type MODAL_ID,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import type { DisplayPoolReserveInfo, UserSummary } from '../type';
 
 type LendingActionPopupType = 'supply' | 'repay';
@@ -41,13 +41,13 @@ export const openLendingActionPopup = ({
   popup,
   reserve,
   userSummary,
-  colors2024,
+  colorsTurbo,
   onBeforeSwapNavigate,
 }: {
   popup: LendingActionPopupType;
   reserve: DisplayPoolReserveInfo;
   userSummary: UserSummary;
-  colors2024: Record<string, string>;
+  colorsTurbo: Record<string, string>;
   onBeforeSwapNavigate?: () => void;
 }) => {
   const descriptor: LendingActionPopupDescriptor = {
@@ -60,7 +60,7 @@ export const openLendingActionPopup = ({
       ? MODAL_NAMES.SUPPLY_ACTION_DETAIL
       : MODAL_NAMES.REPAY_ACTION_DETAIL;
 
-  const modalId = createGlobalBottomSheetModal2024({
+  const modalId = createGlobalBottomSheetModalTurbo({
     name: modalName,
     reserve,
     userSummary,
@@ -68,7 +68,7 @@ export const openLendingActionPopup = ({
       ? { onBeforeSwapNavigate }
       : {}),
     onClose: () => {
-      removeGlobalBottomSheetModal2024(modalId);
+      removeGlobalBottomSheetModalTurbo(modalId);
     },
     bottomSheetModalProps: {
       enableContentPanningGesture: true,
@@ -76,7 +76,7 @@ export const openLendingActionPopup = ({
       enableDismissOnClose: true,
       ...(popup === 'repay' ? { rootViewType: 'View' as const } : {}),
       handleStyle: {
-        backgroundColor: colors2024['neutral-bg-1'],
+        backgroundColor: colorsTurbo['neutral-bg-1'],
       },
       onDismiss: () => {
         handleLendingActionPopupDismiss(modalId);
@@ -98,7 +98,7 @@ export const hideActiveLendingActionPopupForBlur = () => {
   }
 
   popupRuntime.isHidingForBlur = true;
-  removeGlobalBottomSheetModal2024(popupRuntime.activeModalId);
+  removeGlobalBottomSheetModalTurbo(popupRuntime.activeModalId);
 };
 
 export const peekLendingActionPopupToRestore = () => {

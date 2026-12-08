@@ -12,12 +12,12 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
   useThemeStyles: () => ({ styles: {} }),
   useThemeColors: () => ({}),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/assets/icons/approval/edit-arrow-right.svg', () => () => null);
 jest.mock('@/components/Chain/ChainIconImage', () => () => null);

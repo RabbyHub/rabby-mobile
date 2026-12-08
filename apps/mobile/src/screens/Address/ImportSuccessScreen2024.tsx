@@ -7,7 +7,7 @@ import {
   getFallbackAccountSnapshot,
   setCurrentAccountSync,
 } from '@/core/serviceApi/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   useIsFocused,
   useNavigation,
@@ -34,7 +34,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { Button } from '@/components2024/Button';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BOTTOM_BUTTON_GAP,
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -45,9 +45,9 @@ import {
 } from '@/constant/layout';
 import { GnosisSupportChainList } from './components/GnosisSupportChainList';
 import RcIconRightCC from '@/assets/icons/common/right-2-cc.svg';
-import { createGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
+import { createGlobalBottomSheetModalTurbo } from '@/components/GlobalBottomSheetModal';
 import { dismissImportMoreAddressPopup } from '@/hooks/useShowImportMoreAddressPopup';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import addressBalanceStore from '@/store/balance';
 import { syncMultiAddressesHistory } from '@/databases/hooks/history';
 import useTokenList from '@/store/tokens';
@@ -79,13 +79,13 @@ function isHardwareWallet(type: string) {
 }
 
 export const ImportSuccessScreen2024 = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { top, bottom } = useSafeAreaInsets();
   const columnInset = useSystemColumnInset();
   const { accounts, fetchAccounts } = useAccounts({ disableAutoFetch: true });
   const navigation = useNavigation<ImportSuccessScreenProps['navigation']>();
   const modalRef =
-    useRef<ReturnType<typeof createGlobalBottomSheetModal2024>>(undefined);
+    useRef<ReturnType<typeof createGlobalBottomSheetModalTurbo>>(undefined);
   const { t } = useTranslation();
 
   const route =
@@ -300,7 +300,7 @@ export const ImportSuccessScreen2024 = () => {
       skipSuccessAnimation: true,
     };
 
-    modalRef.current = createGlobalBottomSheetModal2024({
+    modalRef.current = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.IMPORT_MORE_ADDRESS,
       params: params,
       bottomSheetModalProps: {
@@ -398,7 +398,7 @@ export const ImportSuccessScreen2024 = () => {
             <RcIconRightCC
               width={16}
               height={16}
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
             />
           </TouchableOpacity>
         )}
@@ -424,7 +424,7 @@ export const ImportSuccessScreen2024 = () => {
             height={BOTTOM_BUTTON_SINGLE_HEIGHT}
             titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
             buttonStyle={{
-              backgroundColor: colors2024['brand-light-1'],
+              backgroundColor: colorsTurbo['brand-light-1'],
               borderWidth: 0,
             }}
             title={t('screens.addressStackTitle.BackupSeedPhrase')}
@@ -436,13 +436,13 @@ export const ImportSuccessScreen2024 = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   keyboardAvoidingView: {
     flex: 1,
   },
   container: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     alignItems: 'center',
     paddingHorizontal: 20,
   },
@@ -456,7 +456,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 24,
   },
   ledgerButtonText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
@@ -467,7 +467,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   btnContainer: {
     width: '100%',

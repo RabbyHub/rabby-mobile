@@ -292,7 +292,9 @@ export function useLoadLockInfo(options?: { autoFetch?: boolean }) {
 const FALLBACK_STATE: AppStateStatus = isIOS ? 'unknown' : 'active';
 function tryGetAppStatus() {
   try {
-    if (!AppState.isAvailable) return FALLBACK_STATE;
+    if (!AppState.isAvailable) {
+      return FALLBACK_STATE;
+    }
 
     return AppState.currentState;
   } catch (err) {
@@ -333,7 +335,7 @@ export function useIsOnBackground() {
       return isInactive(appState.current);
     }
 
-    return isInactive(appState.current) /*  && appState.androidPaused */;
+    return isInactive(appState.current);
   }, [appState]);
 
   return {
@@ -463,8 +465,12 @@ export function useSetPasswordFirst() {
         actionAfterSetup: 'testkits:fromSettings';
       })['actionType'];
     }) => {
-      if (!APP_FEATURE_SWITCH.customizePassword) return false;
-      if (lockInfo.pwdStatus === PasswordStatus.Custom) return false;
+      if (!APP_FEATURE_SWITCH.customizePassword) {
+        return false;
+      }
+      if (lockInfo.pwdStatus === PasswordStatus.Custom) {
+        return false;
+      }
 
       if (screen) {
         navigation.push(RootNames.StackSettings, {

@@ -33,7 +33,7 @@ import { styles } from '@gorhom/bottom-sheet/src/components/bottomSheetBackdrop/
 import { BottomSheetDefaultBackdropProps } from '@gorhom/bottom-sheet/lib/typescript/components/bottomSheetBackdrop/types';
 
 import { apisAutoLock } from '@/core/apis';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 const BottomSheetBackdropComponent = ({
   animatedIndex,
@@ -54,7 +54,7 @@ const BottomSheetBackdropComponent = ({
   const { snapToIndex, close } = useBottomSheet();
   const isMounted = useRef(false);
   //#endregion
-  const { isLight } = useTheme2024();
+  const { isLight } = useThemeTurbo();
 
   //#region defaults
   const opacity = _providedOpacity ?? isLight ? 0.2 : 0.7;

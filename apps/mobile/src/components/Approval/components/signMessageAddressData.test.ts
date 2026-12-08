@@ -20,7 +20,9 @@ jest.mock('p-queue', () => ({
       let next = 0;
       const run = async (): Promise<void> => {
         const index = next++;
-        if (!tasks[index]) return;
+        if (!tasks[index]) {
+          return;
+        }
         results[index] = await tasks[index]();
         await run();
       };
@@ -144,7 +146,9 @@ describe('sign message address data', () => {
             is_phishing: null,
           };
         }
-        if (address === unknown) return reject();
+        if (address === unknown) {
+          return reject();
+        }
         return null;
       }),
       hasInteraction: jest.fn(async () => true),

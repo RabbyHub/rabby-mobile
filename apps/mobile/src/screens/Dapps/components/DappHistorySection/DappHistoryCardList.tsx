@@ -1,7 +1,7 @@
 import { ContextMenuView } from '@/components2024/ContextMenuView/ContextMenuView';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { noop } from 'lodash';
 import React from 'react';
@@ -32,7 +32,7 @@ export const DappHistoryCardList = ({
     | null
     | undefined;
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -80,7 +80,7 @@ export const DappHistoryCardList = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   list: {
     marginBottom: 20,
     paddingHorizontal: 20,
@@ -89,6 +89,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   deleteText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
 }));

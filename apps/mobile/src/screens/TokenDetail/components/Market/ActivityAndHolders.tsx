@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Activity from './Activity';
 import Holder from './Holder';
 import { useHolderInfo } from './hooks';
@@ -19,7 +19,7 @@ const enum TabKey {
 }
 
 const EmptyHolder = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   return (
     <View style={styles.container}>
@@ -48,7 +48,7 @@ const ActivityAndHolders = ({
   hideActivity?: boolean;
   symbol: string;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const [activeTabKey, setActiveTabKey] = useState<TabKey>(TabKey.activity);
   const { t } = useTranslation();
 
@@ -174,7 +174,7 @@ const ActivityAndHolders = ({
 
 export default ActivityAndHolders;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     paddingHorizontal: 12,
@@ -186,14 +186,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   headerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     fontWeight: '700',
     marginLeft: 8,
   },
   activeText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     fontWeight: '800',

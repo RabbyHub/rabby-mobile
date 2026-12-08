@@ -10,9 +10,9 @@ import {
 import { Pressable } from 'react-native';
 import Tooltip, { TooltipProps } from 'react-native-walkthrough-tooltip';
 import { colord } from 'colord';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useSwitch } from '@/hooks/useSwitch';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { RNGHPressable, RNGHPressableProps } from './customized/reexports';
 import { Text } from '@/components/Typography';
 import { TrackedModal } from './Modal/TrackedModal';
@@ -121,7 +121,7 @@ const TipBase = <T extends PressableComponent = 'RNPressable'>({
   modalComponent,
   ...rest
 }: TipProps<T>) => {
-  const { colors, styles } = useThemeStyles(getStyle);
+  const { colors, styles } = useThemeStylesOld(getStyle);
 
   const { on, turnOn, turnOff } = useSwitch();
   const hasContent = hasTipContent(content);
@@ -266,7 +266,7 @@ export const Tip = Object.assign(TipBase, {
   destroy: destroyTips,
 });
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     tooltip: {
       shadowColor: colord('transparent').alpha(0.16).toRgbString(),

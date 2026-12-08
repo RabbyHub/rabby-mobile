@@ -4,9 +4,13 @@ import { Image, ImageSourcePropType, ImageProps } from 'react-native';
 import type { ColorValue } from 'react-native';
 
 import type { SvgProps } from 'react-native-svg';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import {
+  useGetBinaryMode,
+  useThemeTurbo,
+  useThemeColorsOld,
+} from '@/hooks/theme';
 import { ColorOrVariant, pickColorVariants } from '@/core/theme';
-import { AppColors2024Variants, AppColorsVariants } from '@/constant/theme';
+import { AppColorsTurboVariants, AppColorsOldVariants } from '@/constant/theme';
 
 export const makeThemeIcon = (
   LightIcon: React.FC<SvgProps>,
@@ -27,7 +31,7 @@ export function makeThemeIconFromCC(
   IconCC: React.FC<SvgProps>,
   colorsOrGetColors:
     | ThemeVariants
-    | ((colors: AppColorsVariants) => ThemeVariants),
+    | ((colors: AppColorsOldVariants) => ThemeVariants),
   options?: {
     allowColorProp?: boolean;
   },
@@ -35,7 +39,7 @@ export function makeThemeIconFromCC(
   const { allowColorProp } = options || {};
   return memo((props: SvgProps) => {
     const isLight = useGetBinaryMode() === 'light';
-    const colors = useThemeColors();
+    const colors = useThemeColorsOld();
 
     const input = useMemo(() => {
       return typeof colorsOrGetColors === 'function'
@@ -58,8 +62,8 @@ export function makeThemeIcon2024FromCC(
   colorsOrGetColors:
     | ThemeVaryVariants
     | ((ctx: {
-        colors: AppColorsVariants;
-        colors2024: AppColors2024Variants;
+        colors: AppColorsOldVariants;
+        colorsTurbo: AppColorsTurboVariants;
       }) => ThemeVaryVariants),
   options?: {
     allowColorProp?: boolean;
@@ -68,13 +72,13 @@ export function makeThemeIcon2024FromCC(
   const { allowColorProp } = options || {};
   return memo((props: SvgProps) => {
     const isLight = useGetBinaryMode() === 'light';
-    const { colors, colors2024 } = useTheme2024();
+    const { colors, colorsTurbo } = useThemeTurbo();
 
     const input = useMemo(() => {
       return typeof colorsOrGetColors === 'function'
-        ? colorsOrGetColors({ colors, colors2024 })
+        ? colorsOrGetColors({ colors, colorsTurbo })
         : colorsOrGetColors;
-    }, [colors, colors2024]);
+    }, [colors, colorsTurbo]);
 
     return (
       <IconCC
@@ -94,11 +98,11 @@ export function makeActiveIconFromCC(
   IconCC: React.FC<SvgProps>,
   colorsOrGetColors:
     | ActiveColors
-    | ((colors: AppColorsVariants) => ActiveColors),
+    | ((colors: AppColorsOldVariants) => ActiveColors),
 ) {
   return memo((props: SvgProps & { isActive?: boolean }) => {
     const { isActive, ...otherProps } = props;
-    const colors = useThemeColors();
+    const colors = useThemeColorsOld();
 
     const { activeColor, inactiveColor } = useMemo(() => {
       return typeof colorsOrGetColors === 'function'
@@ -116,21 +120,21 @@ export function makeActiveIcon2024FromCC(
   colorsOrGetColors:
     | ActiveColors
     | ((ctx: {
-        colors: AppColorsVariants;
-        colors2024: AppColors2024Variants;
+        colors: AppColorsOldVariants;
+        colorsTurbo: AppColorsTurboVariants;
         isLight?: boolean;
       }) => ActiveColors),
 ) {
   return memo((props: SvgProps & { isActive?: boolean }) => {
     const { isActive, ...otherProps } = props;
     const isLight = useGetBinaryMode() === 'light';
-    const { colors, colors2024 } = useTheme2024();
+    const { colors, colorsTurbo } = useThemeTurbo();
 
     const { activeColor, inactiveColor } = useMemo(() => {
       return typeof colorsOrGetColors === 'function'
-        ? colorsOrGetColors({ colors, colors2024, isLight })
+        ? colorsOrGetColors({ colors, colorsTurbo, isLight })
         : colorsOrGetColors;
-    }, [colors, colors2024, isLight]);
+    }, [colors, colorsTurbo, isLight]);
 
     return (
       <IconCC {...otherProps} color={isActive ? activeColor : inactiveColor} />

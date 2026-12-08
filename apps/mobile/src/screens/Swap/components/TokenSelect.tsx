@@ -22,8 +22,8 @@ import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { openapi } from '@/core/request';
 import { useTranslation } from 'react-i18next';
 import { RcIconSwapBottomArrow } from '@/assets/icons/swap';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AssetAvatar } from '@/components';
 import { ellipsisOverflowedText } from '@/utils/text';
 import type { CHAINS_ENUM } from '@/types/chain';
@@ -439,7 +439,7 @@ const TokenSelect = ({
   }, [accountInScreen]);
 
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   useFocusEffect(
     useCallback(() => {
@@ -650,12 +650,12 @@ const TokenSelect = ({
     </>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   wrapper: {
     borderRadius: 100,
     borderCurve: 'continuous',
-    // TODO: backgroundColor: colors2024['neutral-card-2'],
-    backgroundColor: colors2024['neutral-line'],
+    // TODO: backgroundColor: colorsTurbo['neutral-card-2'],
+    backgroundColor: colorsTurbo['neutral-line'],
     padding: 4,
     height: 34,
     flexDirection: 'row',
@@ -665,7 +665,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   bridgeWrapper: {
     borderRadius: 100,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     padding: 4,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -682,7 +682,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   selectText: {
     paddingLeft: 12,
@@ -690,7 +690,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   avatarLogo: {
     overflow: 'hidden',

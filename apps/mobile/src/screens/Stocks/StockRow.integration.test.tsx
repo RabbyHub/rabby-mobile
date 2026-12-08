@@ -103,8 +103,9 @@ it.each(['list', 'quotes'] as const)(
       '1532.92',
       '+4.47%',
       '$77.66B',
-    ])
+    ]) {
       expect(screen.getByText(value)).toBeTruthy();
+    }
   },
 );
 

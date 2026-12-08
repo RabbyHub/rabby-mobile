@@ -6,8 +6,8 @@ import {
   StyleSheet,
 } from 'react-native';
 import React from 'react';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import ArrowRightSVG from '@/assets2024/icons/common/arrow-right-cc.svg';
 import { useFindChain } from '@/hooks/useFindChain';
 import ChainFilterItem from '@/components/Token/ChainFilterItem';
@@ -45,7 +45,7 @@ export const ChainSelector = ({
   const chainInfo = useFindChain({
     serverId: chainServerId || null,
   });
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const isLoading = loading;
   const visibleChains = (top3Chains ?? []).slice(0, 3);
 
@@ -95,19 +95,19 @@ export const ChainSelector = ({
       <ArrowRightSVG
         style={styles.icon}
         width={16}
-        color={colors2024['neutral-secondary']}
+        color={colorsTurbo['neutral-secondary']}
       />
     </Pressable>
   );
 };
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   countChain: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     marginLeft: 2,
   },
   icon: {
@@ -119,8 +119,8 @@ const getStyle = createGetStyles2024(ctx => ({
     alignItems: 'center',
     gap: 0,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 6,
@@ -143,7 +143,7 @@ const getStyle = createGetStyles2024(ctx => ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
   },
@@ -153,6 +153,6 @@ const getStyle = createGetStyles2024(ctx => ({
     justifyContent: 'center',
   },
   chainIconSkeleton: {
-    backgroundColor: ctx.colors2024['neutral-line'],
+    backgroundColor: ctx.colorsTurbo['neutral-line'],
   },
 }));

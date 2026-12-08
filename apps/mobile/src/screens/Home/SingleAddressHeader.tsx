@@ -3,17 +3,17 @@ import { View } from 'react-native';
 
 import { E2E_ID } from '@/constant/e2e';
 import { HeaderBackPressable } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { ScreenStoreActivityProvider } from '@/hooks/storeActivity/ScreenStoreActivityProvider';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import HomeHeaderArea from './HeaderArea';
 import { SingleHomeRightArea } from './SingleHomeRightArea';
 
 function SingleAddressHeaderContent() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
 
@@ -49,7 +49,7 @@ export function SingleAddressHeader() {
   );
 }
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     height: 52,
     flexDirection: 'row',

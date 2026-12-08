@@ -1,9 +1,9 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React from 'react';
 import { ImageProps, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { Text } from '@/components/Typography';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const TestnetChainLogo = ({
   size = 20,
@@ -17,7 +17,7 @@ export const TestnetChainLogo = ({
     roundedSquare?: boolean;
   }
 >) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   if (roundedSquare) {
     return (
       <View
@@ -38,9 +38,9 @@ export const TestnetChainLogo = ({
     );
   }
   const xml = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='${
-    colors2024['neutral-foot']
+    colorsTurbo['neutral-foot']
   }'></circle><text x='16' y='20' dominant-baseline='middle' text-anchor='middle' fill='${
-    colors2024['neutral-contrast']
+    colorsTurbo['neutral-contrast']
   }' font-size='12' line-height='12' font-weight='700'>${encodeURIComponent(
     name.substring(0, 3).replace(/\s/g, ''),
   )}</text></svg>`;
@@ -55,9 +55,9 @@ export const TestnetChainLogo = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   square: {
-    backgroundColor: colors2024['neutral-foot'],
+    backgroundColor: colorsTurbo['neutral-foot'],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -66,6 +66,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 15,
     lineHeight: 20,
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
 }));

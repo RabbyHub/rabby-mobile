@@ -7,10 +7,10 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import AutoLockView from '@/components/AutoLockView';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { BOTTOM_BUTTON_SINGLE_HEIGHT } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { PerpsProTwapOrderCommand } from '../../actions/twapOrder';
 import { formatPerpsProDecimal } from '../../utils/format';
 import { formatPerpsProTwapDurationMinutes } from '../../utils/formatTwapDurationMinutes';
@@ -42,7 +42,7 @@ export const PerpsProTwapOrderConfirmationSheet = React.memo(
     pending: boolean;
     skipConfirmation: boolean;
   }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const modal = useRef<AppBottomSheetModal>(null);
     usePerpsProSheetNavigationRegistration({
@@ -51,10 +51,15 @@ export const PerpsProTwapOrderConfirmationSheet = React.memo(
       dismissible: !pending,
     });
     useEffect(() => {
-      if (command) modal.current?.present();
-      else modal.current?.close();
+      if (command) {
+        modal.current?.present();
+      } else {
+        modal.current?.close();
+      }
     }, [command]);
-    if (!command) return null;
+    if (!command) {
+      return null;
+    }
     const facts = command.reviewFacts;
     const isBuy = command.side === 'buy';
     const base = facts.amountUnit === 'base';
@@ -95,7 +100,7 @@ export const PerpsProTwapOrderConfirmationSheet = React.memo(
         enableDynamicSizing
         enablePanDownToClose={!pending}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         backdropComponent={PerpsProDialogBackdrop}
@@ -125,7 +130,7 @@ export const PerpsProTwapOrderConfirmationSheet = React.memo(
                     styles.value,
                     {
                       color:
-                        colors2024[isBuy ? 'green-default' : 'red-default'],
+                        colorsTurbo[isBuy ? 'green-default' : 'red-default'],
                     },
                   ]}>
                   {t(`page.perps.pro.trade.${isBuy ? 'buy' : 'sell'}`)} /{' '}
@@ -148,7 +153,7 @@ export const PerpsProTwapOrderConfirmationSheet = React.memo(
               style={styles.checkboxRow}>
               <PerpsProCheckboxIcon
                 checked={skipConfirmation}
-                checkColor={colors2024['neutral-InvertHighlight']}
+                checkColor={colorsTurbo['neutral-InvertHighlight']}
               />
               <Text style={styles.checkboxText}>
                 {t('page.perps.pro.twap.skipConfirmation')}
@@ -174,10 +179,10 @@ export const PerpsProTwapOrderConfirmationSheet = React.memo(
 );
 PerpsProTwapOrderConfirmationSheet.displayName =
   'PerpsProTwapOrderConfirmationSheet';
-const getStyle = createGetStyles2024(
-  ({ colors2024, safeAreaInsets, isLight }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
-    ...getPerpsProDialogCheckboxStyles(colors2024),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, safeAreaInsets, isLight }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
+    ...getPerpsProDialogCheckboxStyles(colorsTurbo),
     container: { paddingHorizontal: 16, paddingTop: 8 },
     tags: {
       flexDirection: 'row',
@@ -187,8 +192,8 @@ const getStyle = createGetStyles2024(
       marginTop: 4,
     },
     tag: {
-      backgroundColor: colors2024['neutral-bg-2'],
-      color: colors2024['neutral-secondary'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 12,
       lineHeight: 16,
       paddingHorizontal: 4,
@@ -197,17 +202,20 @@ const getStyle = createGetStyles2024(
     },
     details: {
       marginTop: 24,
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       paddingHorizontal: 16,
       paddingVertical: 8,
     },
-    row: getPerpsProListRowStyles(colors2024).listRow,
-    label: getPerpsProListRowStyles(colors2024).listLabel,
+    row: getPerpsProListRowStyles(colorsTurbo).listRow,
+    label: getPerpsProListRowStyles(colorsTurbo).listLabel,
     value: {
       ...PERPS_PRO_NUMBER_STYLE,
-      ...getPerpsProListRowStyles(colors2024).listValue,
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
       flexShrink: 1,
       marginLeft: 12,
       textAlign: 'right',

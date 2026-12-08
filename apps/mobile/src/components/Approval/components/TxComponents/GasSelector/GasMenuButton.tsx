@@ -7,12 +7,12 @@ import ArrowSVG from '@/assets/icons/sign/arrow-cc.svg';
 import { StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import {
   useGetBinaryMode,
-  useTheme2024,
-  useThemeColors,
-  useThemeStyles,
+  useThemeTurbo,
+  useThemeColorsOld,
+  useThemeStylesOld,
 } from '@/hooks/theme';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
-import { AppColorsVariants } from '@/constant/theme';
+import { createGetStylesOld, createGetStylesTurbo } from '@/utils/styles';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { getGasLevelI18nKey } from '@/utils/trans';
 import { useTranslation } from 'react-i18next';
 import BigNumber from 'bignumber.js';
@@ -37,7 +37,7 @@ export const GasLevelIcon: React.FC<{
   size?: number;
   color?: string;
 }> = ({ level, isActive, size = 20, color }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const GasLevelSVG =
     level === 'slow'
       ? GasLevelNormalSVG
@@ -65,7 +65,7 @@ export const GasMenuButton: React.FC<Props> = ({
   showCustomGasPrice,
   disabled,
 }) => {
-  const { styles, colors } = useTheme2024({
+  const { styles, colors } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -181,7 +181,7 @@ export const GasMenuButton: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   menuButton: {
     alignItems: 'center',
     borderRadius: 100,

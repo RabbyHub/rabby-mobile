@@ -1,4 +1,4 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { Platform } from 'react-native';
 
 import {
@@ -31,9 +31,11 @@ describe('Perps Pro visual contract', () => {
 
   it('keeps every Pro bottom sheet on the 32px and 40x4px chrome', () => {
     const lightChrome = getPerpsProBottomSheetChromeStyles(
-      ThemeColors2024.light,
+      ThemeColorsTurbo.light,
     );
-    const darkChrome = getPerpsProBottomSheetChromeStyles(ThemeColors2024.dark);
+    const darkChrome = getPerpsProBottomSheetChromeStyles(
+      ThemeColorsTurbo.dark,
+    );
 
     expect(lightChrome.modal).toMatchObject({
       borderTopLeftRadius: 32,
@@ -45,7 +47,7 @@ describe('Perps Pro visual contract', () => {
       paddingTop: 9,
     });
     expect(lightChrome.handleIndicator).toMatchObject({
-      backgroundColor: ThemeColors2024.light['neutral-sheet-handle'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-sheet-handle'],
       height: 4,
       width: 40,
     });
@@ -55,7 +57,7 @@ describe('Perps Pro visual contract', () => {
       paddingTop: 9,
     });
     expect(darkChrome.handleIndicator).toMatchObject({
-      backgroundColor: ThemeColors2024.dark['neutral-sheet-handle'],
+      backgroundColor: ThemeColorsTurbo.dark['neutral-sheet-handle'],
     });
   });
 

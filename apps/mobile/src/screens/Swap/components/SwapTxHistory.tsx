@@ -4,15 +4,15 @@ import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ActivityIndicator, TouchableOpacity, View, Image } from 'react-native';
 import { ModalLayouts, RootNames } from '@/constant/layout';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useGetBinaryMode, useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { BottomSheetModalMethods } from '@gorhom/bottom-sheet/src/types';
 import { Skeleton } from '@rneui/themed';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSwapHistory } from '../hooks/history';
 import { SwapHistoryItem } from '@/components2024/HistoryItem/SwapHistoryItem';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { HistoryItemEntity } from '@/databases/entities/historyItem';
 import { naviPush } from '@/utils/navigation';
 import { ensureHistoryListItemFromDb } from '@/screens/Transaction/components/utils';
@@ -38,7 +38,7 @@ import { txResultToToHistoryDisplayItem } from '@/utils/transaction';
 import { useDebugSwapHistorySkipLocalLookup } from '@/hooks/appSettings';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   flatList: {
     paddingHorizontal: 20,
   },
@@ -47,11 +47,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     textAlign: 'center',
     paddingBottom: 0,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
   },
   addressRow: {
     flexDirection: 'row',
@@ -73,7 +73,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     lineHeight: 20,
     fontSize: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   skeletonBlock: {
     width: '100%',
@@ -96,7 +96,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   emptyText: {
     textAlign: 'center',
     fontSize: 16,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
   },
   item: {
@@ -105,7 +105,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
 }));
 
 const ItemSeparator = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return <View style={styles.item} />;
 };
 
@@ -118,7 +118,7 @@ const HistoryList = ({
 }) => {
   const { txList, loading, loadMore, noMore } = useSwapHistory();
   const { t } = useTranslation();
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
@@ -258,7 +258,7 @@ export const SwapTxHistory = ({
 }) => {
   const bottomRef = useRef<BottomSheetModalMethods>(null);
   const snapPoints = useMemo(() => [ModalLayouts.defaultHeightPercentText], []);
-  const { colors2024 } = useTheme2024({ getStyle });
+  const { colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -416,7 +416,7 @@ export const SwapTxHistory = ({
       onDismiss={onDismiss}
       enableDismissOnClose
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isDarkTheme ? 'bg1' : 'bg0',
       })}>
       <HistoryList onGotoDetail={goToDetail} recentShowTime={recentShowTime} />

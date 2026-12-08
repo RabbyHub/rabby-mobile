@@ -1,7 +1,7 @@
 import { Text } from '@/components/Typography';
 import type { PerpsViewMode } from '@/core/services/perpsService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,7 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
   onSelectMode,
   showProNewBadge = false,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -88,7 +88,7 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -114,7 +114,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
   },
   newBadge: {
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     borderRadius: 4,
     borderCurve: 'continuous',
     // Keep the overlap in the content row; legacy Yoga percentage insets use
@@ -125,7 +125,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     transform: [{ translateY: -8 }],
   },
   newBadgeText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '700',
@@ -138,7 +138,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '800',
     includeFontPadding: false,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   inactiveText: {
     fontFamily: 'SF Pro Rounded',
@@ -146,6 +146,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     includeFontPadding: false,
     lineHeight: 24,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

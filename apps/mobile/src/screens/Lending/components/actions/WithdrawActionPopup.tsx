@@ -1,7 +1,7 @@
 import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, {
   useCallback,
   useEffect,
@@ -89,7 +89,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
   userSummary,
   onClose,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [_amount, setAmount] = useState<string | undefined>(undefined);
   const [activeUnderlyingAsset, setActiveUnderlyingAsset] = useState(
     reserve.underlyingAsset,
@@ -661,7 +661,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
                 loading={false}
                 openShowMore={noop}
                 chainServeId={chainInfo?.serverId || ''}
-                textColor={colors2024['neutral-title-1']}
+                textColor={colorsTurbo['neutral-title-1']}
               />
             </View>
           )}
@@ -673,7 +673,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
               <RcIconWarningCircleCC
                 width={15}
                 height={15}
-                color={colors2024['red-default']}
+                color={colorsTurbo['red-default']}
               />
               <Text style={styles.warningText}>
                 {t(
@@ -688,7 +688,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
                 <RcIconWarningCircleCC
                   width={15}
                   height={15}
-                  color={colors2024['red-default']}
+                  color={colorsTurbo['red-default']}
                 />
                 <Text style={styles.warningText}>
                   {t('page.Lending.risk.withdrawWarning')}
@@ -730,7 +730,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
               type="aave"
               height={BOTTOM_BUTTON_SINGLE_HEIGHT}
               titleStyle={BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE}
-              iconColor={colors2024['neutral-contrast']}
+              iconColor={colorsTurbo['neutral-contrast']}
               syncUnlockTime
               account={currentAccount}
               showHardWalletProcess
@@ -762,7 +762,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
     </SignatureInstanceProvider>
   );
 };
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     // paddingHorizontal: 25,
     height: '100%',
@@ -771,7 +771,7 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     flexDirection: 'column',
     paddingHorizontal: 20,
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   amountHeader: {
     flexDirection: 'row',
@@ -785,13 +785,13 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   amountValueDescription: {
     fontSize: 14,
     lineHeight: 18,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   amountInput: {
@@ -808,7 +808,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 8,
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
@@ -827,7 +827,7 @@ const getStyles = createGetStyles2024(ctx => ({
     width: '100%',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   directSignBtn: {
     width: '100%',
@@ -846,12 +846,12 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
   },
   warningContainer: {
     flexDirection: 'row',
     gap: 8,
-    backgroundColor: ctx.colors2024['red-light-1'],
+    backgroundColor: ctx.colorsTurbo['red-light-1'],
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -863,7 +863,7 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 18,
     fontWeight: '500',
     flex: 1,
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
   fullWidthButton: {

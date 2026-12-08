@@ -68,7 +68,7 @@ jest.mock('@/components2024/AuthButton', () => () => null);
 jest.mock('@/components2024/Toast', () => ({
   toast: { error: jest.fn(), info: jest.fn(), show: jest.fn() },
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/components/customized/BottomSheet', () => {
@@ -95,13 +95,13 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = require('@/constant/theme').ThemeColors2024.light;
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = require('@/constant/theme').ThemeColorsTurbo.light;
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: true,
         safeAreaInsets: { bottom: 0 },
       }),
@@ -109,7 +109,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (factory: unknown) => factory,
+  createGetStylesTurbo: (factory: unknown) => factory,
 }));
 jest.mock('@/utils/number', () => ({
   formatPerpsUsdValue: String,

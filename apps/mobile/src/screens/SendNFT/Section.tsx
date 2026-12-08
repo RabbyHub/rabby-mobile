@@ -1,7 +1,7 @@
 import React, { useCallback, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import {
   useSendNFTFormValuesSelector,
@@ -20,7 +20,7 @@ import { Text, TextInput } from '@/components/Typography';
 export const NFTSection = React.memo(function NFTSection({
   style,
 }: RNViewProps) {
-  const { styles } = useTheme2024({ getStyle: getNFTSectionStyles });
+  const { styles } = useThemeTurbo({ getStyle: getNFTSectionStyles });
   const { t } = useTranslation();
   const amount = useSendNFTFormValuesSelector(values => values.amount);
 
@@ -125,7 +125,7 @@ export const NFTSection = React.memo(function NFTSection({
 });
 
 const BASIC_INFO_H = 80;
-const getNFTSectionStyles = createGetStyles2024(({ colors2024 }) => {
+const getNFTSectionStyles = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     nftSection: {
       width: '100%',
@@ -137,7 +137,7 @@ const getNFTSectionStyles = createGetStyles2024(({ colors2024 }) => {
       justifyContent: 'space-between',
     },
     sectionTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 17,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
@@ -174,7 +174,7 @@ const getNFTSectionStyles = createGetStyles2024(({ colors2024 }) => {
       justifyContent: 'space-between',
     },
     nftDetailTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
@@ -193,7 +193,7 @@ const getNFTSectionStyles = createGetStyles2024(({ colors2024 }) => {
     },
     nftDetaiLabel: {
       textAlign: 'left',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 14,
       fontWeight: '500',
       width: 70,
@@ -207,13 +207,13 @@ const getNFTSectionStyles = createGetStyles2024(({ colors2024 }) => {
     chainName: {
       marginLeft: 6,
       fontSize: 12,
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       lineHeight: 18,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
     },
     nftDetailText: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontSize: 12,
       lineHeight: 18,
       fontWeight: '700',
@@ -224,26 +224,26 @@ const getNFTSectionStyles = createGetStyles2024(({ colors2024 }) => {
       flexDirection: 'row',
       alignItems: 'center',
       fontSize: 14,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     amountArea: {
       marginTop: 12,
       paddingTop: 12,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors2024['neutral-line'],
+      borderTopColor: colorsTurbo['neutral-line'],
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },
     amountLabel: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 14,
       fontWeight: '500',
     },
     nftAmountInput: {
-      borderColor: colors2024['neutral-bg-2'],
-      backgroundColor: colors2024['neutral-bg-2'],
-      color: colors2024['neutral-title-1'],
+      borderColor: colorsTurbo['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
+      color: colorsTurbo['neutral-title-1'],
       borderWidth: StyleSheet.hairlineWidth,
       borderRadius: 4,
       borderCurve: 'continuous',

@@ -10,9 +10,9 @@ import { Keyboard, useWindowDimensions, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getPerpsProMarketSelectorSnapPoint } from '@/screens/PerpsPro/model/layout';
 import { getPerpsProBottomSheetChromeStyles } from '@/screens/PerpsPro/components/common/perpsProVisual';
 import { PerpsSearchPanel } from '@/screens/PerpsSearch/components/PerpsSearchPanel';
@@ -31,7 +31,7 @@ export const PerpsMarketSelectorSheet = forwardRef<
     onSelect: (coin: string) => void;
   }
 >(({ currentMarket, onSelect }, ref) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const modalRef = useRef<AppBottomSheetModal>(null);
   // The sheet portals outside NavigationContainer; forward the screen's
   // navigation so focus-aware hooks in the panel keep working.
@@ -87,7 +87,7 @@ export const PerpsMarketSelectorSheet = forwardRef<
         }),
       ]}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg1',
       })}
       backgroundStyle={styles.background}
@@ -110,8 +110,8 @@ export const PerpsMarketSelectorSheet = forwardRef<
 PerpsMarketSelectorSheet.displayName = 'PerpsMarketSelectorSheet';
 
 // Same chrome as the Pro market selector.
-const getStyle = createGetStyles2024(({ colors2024 }) => {
-  const chrome = getPerpsProBottomSheetChromeStyles(colors2024);
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
+  const chrome = getPerpsProBottomSheetChromeStyles(colorsTurbo);
   return {
     ...chrome,
     handle: { ...chrome.handle, paddingTop: 10, paddingBottom: 24 },

@@ -2,10 +2,10 @@ import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { CheckBox, CheckBoxProps } from '@rneui/themed';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   return StyleSheet.create({
     icon: {
       width: 20,
@@ -20,7 +20,7 @@ const getStyles = createGetStyles2024(ctx => {
       height: 10,
       borderRadius: 100,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['brand-default'],
+      backgroundColor: ctx.colorsTurbo['brand-default'],
     },
     container: {
       flex: 1,
@@ -36,7 +36,7 @@ export const Radio: React.FC<
     iconStyle?: StyleProp<ViewStyle>;
   }
 > = ({ children, iconStyle, ...props }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   const getIcon = React.useCallback(
     (checked: boolean) => {

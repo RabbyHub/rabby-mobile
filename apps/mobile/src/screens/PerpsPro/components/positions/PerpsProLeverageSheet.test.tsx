@@ -1,4 +1,4 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { colord } from 'colord';
 import { PERPS_PRO_DIALOG_TOKENS } from '../common/perpsProDialogVisual';
@@ -89,7 +89,7 @@ jest.mock('@/components2024/Button', () => ({
   },
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 
@@ -100,14 +100,14 @@ jest.mock('react-native-safe-area-context', () => ({
 let mockIsLight = true;
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const themeColors = require('@/constant/theme').ThemeColors2024;
-    const colors2024 = mockIsLight ? themeColors.light : themeColors.dark;
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const themeColors = require('@/constant/theme').ThemeColorsTurbo;
+    const colorsTurbo = mockIsLight ? themeColors.light : themeColors.dark;
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: mockIsLight,
         safeAreaInsets: { bottom: 0 },
       }),
@@ -116,7 +116,7 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -189,7 +189,7 @@ import { PerpsProLeverageSheet } from './PerpsProLeverageSheet';
 describe.each(['light', 'dark'] as const)(
   'PerpsProLeverageSheet (%s)',
   mode => {
-    const colors = ThemeColors2024[mode];
+    const colors = ThemeColorsTurbo[mode];
     beforeEach(() => {
       mockIsLight = mode === 'light';
       jest.clearAllMocks();
@@ -662,8 +662,8 @@ it.each(['android', 'ios'] as const)(
         const actual = jest.requireActual('@/utils/styles');
         return {
           ...actual,
-          createGetStyles2024: (factory: unknown) =>
-            actual.createGetStyles2024(factory).getStyles,
+          createGetStylesTurbo: (factory: unknown) =>
+            actual.createGetStylesTurbo(factory).getStyles,
         };
       });
       Sheet = jest.requireActual(

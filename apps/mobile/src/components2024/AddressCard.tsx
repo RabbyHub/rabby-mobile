@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, StyleProp, ViewStyle, ActivityIndicator } from 'react-native';
 import { Text } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ellipsisAddress } from '@/utils/address';
 import { formatAssetNetworth } from '@/utils/math';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
@@ -14,7 +14,7 @@ interface BalanceProps {
 }
 
 const Balance: React.FC<BalanceProps> = ({ address }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const balance = addressBalanceStore.useAddressValue(address);
 
@@ -87,7 +87,7 @@ export const AddressCard: React.FC<AddressCardProps> = ({
   avatarSize,
   avatarBorderRadius = 12,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const displayAddress = aliasName || ellipsisAddress(address);
 
@@ -113,17 +113,17 @@ export const AddressCard: React.FC<AddressCardProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     width: '100%',
     minHeight: 70,
     borderRadius: 20,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   content: {
     flex: 1,
@@ -142,14 +142,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   balanceText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 4,
   },
   balanceLoadingContainer: {
@@ -159,7 +159,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'flex-start',
   },
   balanceLoading: {
-    color: colors2024['neutral-line'],
+    color: colorsTurbo['neutral-line'],
   },
 }));
 

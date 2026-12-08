@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { memo } from 'react';
 import { View } from 'react-native';
 
@@ -23,7 +23,7 @@ function AccountSwitcherComponent({
   AccountSwitcherAopProps<{
     disableSwitch?: boolean;
   }>) {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   const { isVisible: isOpen, toggleSceneVisible } =
     useAccountSceneVisible(forScene);
@@ -81,8 +81,8 @@ function AccountSwitcherComponent({
             style={[styles.addressCaretIcon]}
             width={26}
             height={26}
-            bgColor={colors2024['neutral-line']}
-            lineColor={colors2024['neutral-title-1']}
+            bgColor={colorsTurbo['neutral-line']}
+            lineColor={colorsTurbo['neutral-title-1']}
           />
         )}
       </View>
@@ -92,14 +92,14 @@ function AccountSwitcherComponent({
 
 export const AccountSwitcher = memo(AccountSwitcherComponent);
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       borderRadius: 16,
       borderCurve: 'continuous',
       paddingHorizontal: 16,
       paddingVertical: 16,
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -109,7 +109,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontWeight: '800',
       lineHeight: 24,
       fontSize: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     addressRowWrapper: {
       flexDirection: 'row',
@@ -136,7 +136,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontWeight: '700',
       lineHeight: 20,
       fontSize: 16,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       flex: 1,
     },
     addressCaretIcon: {

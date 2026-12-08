@@ -7,8 +7,8 @@ import { unionBy } from 'lodash';
 import React, { useMemo } from 'react';
 import { ActionDetailSection } from './components/ActionDetailSection';
 import { ScrollView } from 'react-native-gesture-handler';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 
 interface Props {
@@ -36,7 +36,7 @@ export const CancelTx: React.FC<Props> = ({ data }) => {
     return unionBy(list, account => account.address.toLowerCase());
   }, [list]);
 
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -45,8 +45,8 @@ export const CancelTx: React.FC<Props> = ({ data }) => {
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     scrollView: {
       paddingHorizontal: 16,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),

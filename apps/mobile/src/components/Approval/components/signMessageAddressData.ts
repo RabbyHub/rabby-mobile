@@ -74,15 +74,21 @@ export const getSignMessageAddressTagType = ({
   SignMessageAddressData,
   'isMalicious' | 'alias' | 'token' | 'protocol'
 >): 'danger' | 'info' | null => {
-  if (isMalicious) return 'danger';
-  if (alias || token || protocol) return 'info';
+  if (isMalicious) {
+    return 'danger';
+  }
+  if (alias || token || protocol) {
+    return 'info';
+  }
   return null;
 };
 
 const getSignMessageAddresses = (tokens: SignMessageHighlightToken[]) => {
   const addresses = new Map<string, string>();
   tokens.forEach(token => {
-    if (token.type !== 'address') return;
+    if (token.type !== 'address') {
+      return;
+    }
     const address = token.address || token.value;
     addresses.set(address.toLowerCase(), address);
   });
@@ -128,7 +134,9 @@ export const resolveSignMessageAddressData = async ({
   onAddressResolved?: (key: string, data: SignMessageAddressData) => void;
 }): Promise<SignMessageAddressDataMap> => {
   const addresses = getSignMessageAddresses(tokens);
-  if (!addresses.size) return {};
+  if (!addresses.size) {
+    return {};
+  }
 
   const whitelistRequest = provider.getWhitelist().catch(() => [] as string[]);
   const accountsRequest = provider
@@ -258,11 +266,15 @@ export const getSignMessageAddressTagLayouts = (
     const tokenStart = tokenStarts[index];
     let lineIndex = -1;
     for (let i = 0; i < lineStarts.length; i += 1) {
-      if (lineStarts[i] > tokenStart) break;
+      if (lineStarts[i] > tokenStart) {
+        break;
+      }
       lineIndex = i;
     }
     const line = lines[lineIndex];
-    if (!line) return [];
+    if (!line) {
+      return [];
+    }
 
     const lineOffset = lineOffsets.get(lineIndex) || 0;
     lineOffsets.set(lineIndex, lineOffset + 1);

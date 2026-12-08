@@ -15,9 +15,9 @@ import type {
   PerpsCandleFeedSnapshot,
   PerpsCandleHistoryLoadResult,
 } from '@/hooks/perps/candles/usePerpsCandleFeed';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { SIMPLE_CHART_COLORS } from '@/screens/PerpsMarketDetail/components/chart/visual';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import React, {
   createContext,
@@ -101,7 +101,7 @@ const PerpsProKlineChart: React.FC<{
   overlays,
   visible,
 }) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const lastSentRef = useRef<{
     identity: string;
     readyVersion: number;
@@ -302,10 +302,10 @@ const PerpsProKlineChart: React.FC<{
     <View
       style={[
         styles.chartContainer,
-        { backgroundColor: colors2024['neutral-bg-1'] },
+        { backgroundColor: colorsTurbo['neutral-bg-1'] },
       ]}>
       <TradingViewCandleChart
-        backGroundColor={colors2024['neutral-bg-1']}
+        backGroundColor={colorsTurbo['neutral-bg-1']}
         ref={chartRef}
         height={PERPS_PRO_KLINE_CHART_HEIGHT}
         onChartError={handleChartError}
@@ -334,7 +334,7 @@ const PerpsProKlineHeaderContext =
 // changing the selected interval does not remount the horizontal scroll view.
 const PerpsProKlineHeader = React.memo(() => {
   const state = useContext(PerpsProKlineHeaderContext);
-  const { colors2024, styles: themedStyles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles: themedStyles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   if (!state) {
     return null;
@@ -352,7 +352,7 @@ const PerpsProKlineHeader = React.memo(() => {
         style={themedStyles.closeButton}
         testID="perps-pro-kline-close">
         <RcIconClose
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
           height={20}
           width={20}
         />
@@ -397,7 +397,7 @@ export const PerpsProKlineSheet: React.FC<{
     resetVisible: false,
   });
   const { bottom: bottomInset } = useSafeAreaInsets();
-  const { colors2024, styles: themedStyles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles: themedStyles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const kline = usePerpsProKline({
     coin: market.canonicalCoin,
@@ -420,18 +420,18 @@ export const PerpsProKlineSheet: React.FC<{
     () => ({
       colors: {
         accent: SIMPLE_CHART_COLORS.accent,
-        background: colors2024['neutral-bg-1'],
-        contrast: colors2024['neutral-InvertHighlight'],
+        background: colorsTurbo['neutral-bg-1'],
+        contrast: colorsTurbo['neutral-InvertHighlight'],
         down: SIMPLE_CHART_COLORS.down,
-        entry: colors2024['neutral-foot'],
-        entryBackground: colors2024['neutral-info'],
-        entryText: colors2024['neutral-body'],
-        liquidation: colors2024['orange-default'],
+        entry: colorsTurbo['neutral-foot'],
+        entryBackground: colorsTurbo['neutral-info'],
+        entryText: colorsTurbo['neutral-body'],
+        liquidation: colorsTurbo['orange-default'],
         up: SIMPLE_CHART_COLORS.up,
       },
       lines: JSON.parse(overlayLinesKey),
     }),
-    [colors2024, overlayLinesKey],
+    [colorsTurbo, overlayLinesKey],
   );
 
   const handleSheetChange = useCallback(
@@ -568,11 +568,11 @@ const styles = {
   },
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   // Figma 86356:56301: 24px top corners and a soft upward shadow; the
   // background owns the shadow so nothing clips it.
   background: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderCurve: 'continuous',
@@ -584,7 +584,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   indicator: {
     alignSelf: 'center',
-    backgroundColor: colors2024['neutral-sheet-handle'],
+    backgroundColor: colorsTurbo['neutral-sheet-handle'],
     borderRadius: 2,
     borderCurve: 'continuous',
     height: 4,
@@ -601,7 +601,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 1,
   },
   content: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flex: 1,
   },
 }));

@@ -2,8 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 
 import ThemeIcon from '../ThemeMode/ThemeIcon';
 import TouchableView from '../Touchable/TouchableView';
@@ -21,7 +21,7 @@ import { BiometricsIcon } from './BiometricsIcon';
  * @description stub component for biometrics process
  */
 export default function BiometricsStubModal() {
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
 
   const { t } = useTranslation();
   const bioComputed = useBiometricsComputed();
@@ -102,7 +102,7 @@ const SIZES = {
   closeIconSpace: 20,
   thumbnailSize: 40,
 };
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   // centeredView: {
   //   flex: 1,
   //   justifyContent: 'center',
