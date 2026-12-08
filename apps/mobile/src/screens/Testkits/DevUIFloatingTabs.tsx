@@ -1,7 +1,20 @@
-import React, { useCallback, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import React, { createContext, useCallback, useContext, useState } from 'react';
+import {
+  NativeSyntheticEvent,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import {
+  Tabs,
+  type NativeFocusChangeEvent,
+  type PlatformIcon,
+  type TabsAccessoryEnvironment,
+} from 'react-native-screens';
 
 import { Text } from '@/components/Typography';
 import TouchableView from '@/components/Touchable/TouchableView';
@@ -15,16 +28,22 @@ import {
 } from './components/FloatingTabBar';
 
 /**
- * Playground for a floating tab bar drawn in JS on both platforms, after
- * Rainbow's (see `FloatingTabsHost`). It does not use the system tab bar, so
- * it keeps the app's `UIDesignRequiresCompatibility` opt-out.
+ * Playground for a floating tab bar. iOS switches between the system bar
+ * (`UITabBarController`, drawn with Liquid Glass on iOS 26+ since Info.plist
+ * no longer sets `UIDesignRequiresCompatibility`) and a bar drawn in JS after
+ * Rainbow's (see `FloatingTabsHost`). Android always uses the JS bar.
+ *
+ * The system bar drives react-native-screens' `Tabs` directly: React
+ * Navigation's `createNativeBottomTabNavigator` (bottom-tabs 7.21) targets
+ * screens 4.30+ and trips a native "exactly 1 focused tab" assertion on the
+ * pinned 4.22.
  */
 
 type TabKey = 'home' | 'markets' | 'perps' | 'search';
 
-type AccessoryPlacement = 'regular' | 'inline';
-
 type DemoOptions = {
+  /** iOS: the system `UITabBarController` instead of the JS bar. */
+  systemTabBar: boolean;
   /** iOS: the system chrome material instead of Rainbow's tinted blur. */
   systemMaterial: boolean;
   showLabels: boolean;
@@ -39,6 +58,21 @@ type DemoRow = {
   change: number;
   color: string;
 };
+
+function sfSymbol(name: string): PlatformIcon {
+  return { ios: { type: 'sfSymbol', name } };
+}
+
+const ICONS = {
+  home: sfSymbol('house'),
+  homeSelected: sfSymbol('house.fill').ios,
+  markets: sfSymbol('chart.line.uptrend.xyaxis'),
+  perps: sfSymbol('infinity'),
+  search: sfSymbol('magnifyingglass'),
+};
+
+/** Whether the tab scenes sit in the system bar rather than the JS one. */
+const SystemTabBarContext = createContext(false);
 
 const FLOATING_TABS: FloatingTab<TabKey>[] = [
   { key: 'home', label: 'Home', icon: 'home' },
@@ -96,10 +130,11 @@ const TILE_COLORS = [
 ];
 
 export default function DevUIFloatingTabs(): JSX.Element {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
   const navigation = useNavigation();
   const [selectedTab, setSelectedTab] = useState<TabKey>('home');
   const [options, setOptions] = useState<DemoOptions>({
+    systemTabBar: IS_IOS,
     systemMaterial: true,
     showLabels: false,
     minimizeOnScroll: false,
@@ -112,8 +147,15 @@ export default function DevUIFloatingTabs(): JSX.Element {
 
   const close = useCallback(() => navigation.goBack(), [navigation]);
 
+  const onNativeFocusChange = useCallback(
+    (event: NativeSyntheticEvent<NativeFocusChangeEvent>) => {
+      setSelectedTab(event.nativeEvent.tabKey as TabKey);
+    },
+    [],
+  );
+
   const renderAccessory = useCallback(
-    (placement: AccessoryPlacement) => (
+    (placement: TabsAccessoryEnvironment) => (
       <View style={styles.accessory}>
         <View style={[styles.tokenLogo, styles.accessoryLogo]}>
           <Text style={styles.accessoryLogoText}>B</Text>
@@ -144,6 +186,56 @@ export default function DevUIFloatingTabs(): JSX.Element {
     [options, toggle, close],
   );
 
+  if (IS_IOS && options.systemTabBar) {
+    // An undefined title leaves an icon-only item, like the reference design.
+    const label = (title: string) => (options.showLabels ? title : undefined);
+
+    return (
+      <SystemTabBarContext.Provider value>
+        <Tabs.Host
+          onNativeFocusChange={onNativeFocusChange}
+          tabBarTintColor={colors2024['neutral-title-1']}
+          tabBarMinimizeBehavior={
+            options.minimizeOnScroll ? 'onScrollDown' : 'never'
+          }
+          bottomAccessory={options.showAccessory ? renderAccessory : undefined}
+          nativeContainerStyle={{
+            backgroundColor: colors2024['neutral-bg-1'],
+          }}>
+          <Tabs.Screen
+            tabKey="home"
+            isFocused={selectedTab === 'home'}
+            title={label('Home')}
+            icon={ICONS.home}
+            selectedIcon={ICONS.homeSelected}>
+            {renderScene('home')}
+          </Tabs.Screen>
+          <Tabs.Screen
+            tabKey="markets"
+            isFocused={selectedTab === 'markets'}
+            title={label('Markets')}
+            icon={ICONS.markets}>
+            {renderScene('markets')}
+          </Tabs.Screen>
+          <Tabs.Screen
+            tabKey="perps"
+            isFocused={selectedTab === 'perps'}
+            title={label('Perps')}
+            icon={ICONS.perps}>
+            {renderScene('perps')}
+          </Tabs.Screen>
+          <Tabs.Screen
+            tabKey="search"
+            isFocused={selectedTab === 'search'}
+            systemItem="search"
+            icon={ICONS.search}>
+            {renderScene('search')}
+          </Tabs.Screen>
+        </Tabs.Host>
+      </SystemTabBarContext.Provider>
+    );
+  }
+
   return (
     <FloatingTabsHost
       tabs={FLOATING_TABS}
@@ -169,6 +261,20 @@ export default function DevUIFloatingTabs(): JSX.Element {
 function DemoTabScroll({ children }: { children: React.ReactNode }) {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const insets = useSafeAreaInsets();
+  const inSystemTabBar = useContext(SystemTabBarContext);
+
+  if (inSystemTabBar) {
+    // The ScrollView must be the first view of the tab so the system bar can
+    // switch it to `contentInsetAdjustmentBehavior="automatic"`: the content
+    // then scrolls under the glass but can still scroll clear of it.
+    return (
+      <ScrollView
+        style={styles.tabScreen}
+        contentContainerStyle={styles.tabContent}>
+        {children}
+      </ScrollView>
+    );
+  }
 
   return (
     <FloatingTabScrollView
@@ -204,6 +310,8 @@ function DemoHomeTab({
       <Text style={styles.heroDesc}>
         {!IS_IOS
           ? 'Drawn in JS · solid surface, no live blur'
+          : options.systemTabBar
+          ? `UITabBarController · iOS ${String(Platform.Version)}`
           : options.systemMaterial
           ? 'Drawn in JS · system chrome material'
           : "Drawn in JS · Rainbow's blur under a tint"}
@@ -211,6 +319,13 @@ function DemoHomeTab({
 
       <View style={styles.card}>
         {IS_IOS ? (
+          <OptionRow
+            label="System tab bar (Liquid Glass)"
+            value={options.systemTabBar}
+            onToggle={() => onToggle('systemTabBar')}
+          />
+        ) : null}
+        {IS_IOS && !options.systemTabBar ? (
           <OptionRow
             label="System blur material"
             value={options.systemMaterial}
