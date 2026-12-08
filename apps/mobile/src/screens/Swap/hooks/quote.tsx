@@ -1,3 +1,4 @@
+import { prepareUnwrapAccessList } from '@/utils/unwrapAccessList';
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant';
 import { DEX, ETH_USDT_CONTRACT, SWAP_FEE_ADDRESS } from '@/constant/swap';
 import { getERC20Allowance, getRecommendNonce } from '@/core/apis/provider';
@@ -392,6 +393,18 @@ export const useQuoteMethods = () => {
           );
 
         const data = await getData();
+        if (data && isSwapWrapToken(payToken.id, receiveToken.id, chain)) {
+          data.tx = await prepareUnwrapAccessList(
+            data.tx,
+            chainInfo.serverId,
+            (method, params) =>
+              apiProvider.requestETHRpc<string>(
+                { method, params },
+                chainInfo.serverId,
+                account,
+              ),
+          );
+        }
 
         let preExecResult;
         if (data) {

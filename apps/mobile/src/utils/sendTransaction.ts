@@ -1,4 +1,8 @@
 import {
+  prepareUnwrapAccessList,
+  type WithAccessList,
+} from './unwrapAccessList';
+import {
   calcMaxPriorityFee,
   checkGasAndNonce,
   is7702Tx,
@@ -172,6 +176,22 @@ export const sendTransaction = async ({
     serverId: chainServerId,
   })!;
   const support1559 = chain.eip['1559'];
+  if (resolvePreExecScope(ga) === 'swap') {
+    const preparedTx = await prepareUnwrapAccessList(
+      tx as WithAccessList<Tx>,
+      chainServerId,
+      (method, params) =>
+        apiProvider.requestETHRpc<string>(
+          { method, params },
+          chainServerId,
+          account,
+        ),
+    );
+    if (preparedTx !== tx) {
+      tx = preparedTx;
+      extra = { ...extra, preExecResult: undefined };
+    }
+  }
   const { address, ...currentAccount } = account;
   const shouldUseTempoCallsForGasAccount = (gasAccountEnabled?: boolean) =>
     !!gasAccountEnabled &&
@@ -343,6 +363,9 @@ export const sendTransaction = async ({
   // generate tx with gas
   const transaction: TxWithTempoExtras<Tx> = {
     from: tx.from,
+    ...((tx as WithAccessList<Tx>).accessList
+      ? { accessList: (tx as WithAccessList<Tx>).accessList }
+      : {}),
     to: tx.to,
     data: tx.data,
     nonce: recommendNonce,
@@ -714,6 +737,9 @@ export const sendTransactionByMiniSignV2 = async ({
 
   const transaction: TxWithTempoExtras<Tx> = {
     from: tx.from,
+    ...((tx as WithAccessList<Tx>).accessList
+      ? { accessList: (tx as WithAccessList<Tx>).accessList }
+      : {}),
     to: tx.to,
     data: tx.data,
     nonce: tx.nonce,

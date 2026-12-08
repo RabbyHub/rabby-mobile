@@ -810,6 +810,41 @@ describe('provider.ethSendTransaction EIP-1559 legacy fallback by network', () =
     expect(tx.gasPrice).toBe(1_000_000_000n);
   });
 
+  test.each([
+    { gasPrice: '0x3b9aca00' },
+    { maxFeePerGas: '0x3b9aca00', maxPriorityFeePerGas: '0x3b9aca00' },
+    { maxFeePerGas: '0x77359400', maxPriorityFeePerGas: '0x3b9aca00' },
+  ])(
+    'preserves an unwrap access list in the signing envelope: %j',
+    async fees => {
+      mockFindChain.mockReturnValue(ETH_CHAIN);
+      mockFindChainByEnum.mockReturnValue(ETH_CHAIN);
+      const accessList = [
+        { address: from, storageKeys: [`0x${'1'.padStart(64, '0')}`] },
+      ];
+      const txParams = {
+        ...request(1, fees as Record<string, string>),
+        gas: '0x186a0',
+        accessList,
+      };
+      await expect(
+        providerController.ethSendTransaction(
+          makeOptions({
+            data: { params: [txParams] },
+            account: { ...ACCOUNT, address: from },
+            approvalRes: { ...txParams },
+          }),
+        ),
+      ).rejects.toMatchObject({ message: stopAfterSigning.message });
+      const envelope = mockSignTransaction.mock.calls[0][1];
+      expect(envelope.type).toBe(fees.maxFeePerGas === '0x77359400' ? 2 : 1);
+      expect(envelope.toJSON().accessList).toEqual(accessList);
+      const signed = await keyring.signTransaction(from, envelope);
+      expect(signed.verifySignature()).toBe(true);
+      expect(signed.toJSON().accessList).toEqual(accessList);
+    },
+  );
+
   test('downgrades when the chain cannot be found', async () => {
     mockFindChain.mockReturnValue(null);
     mockFindChainByEnum.mockReturnValue(null);

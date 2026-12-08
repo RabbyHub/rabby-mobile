@@ -873,6 +873,15 @@ class ProviderController extends BaseController {
     if (is1559 && !isTempoTx) {
       txData.type = '0x2';
     }
+    if (
+      !is1559 &&
+      !isTempoTx &&
+      (txData as { accessList?: unknown[] }).accessList?.length
+    ) {
+      // Legacy envelopes cannot encode the warm addresses needed by unwraps.
+      txData.type = '0x1';
+      approvalRes.type = '0x1';
+    }
     if (isTempoTx) {
       txData.type = '0x76';
     }

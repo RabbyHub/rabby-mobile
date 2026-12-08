@@ -1,3 +1,7 @@
+import {
+  prepareUnwrapAccessList,
+  type WithAccessList,
+} from '@/utils/unwrapAccessList';
 import BigNumber from 'bignumber.js';
 import { findChain, isTestnet } from '@/utils/chain';
 import {
@@ -144,6 +148,9 @@ const buildMiniSignPreExecTx = (params: {
     to: tx.to,
     value: tx.value,
     gasPrice,
+    ...((tx as WithAccessList<Tx>).accessList
+      ? { accessList: (tx as WithAccessList<Tx>).accessList }
+      : {}),
     ...(shouldUseTempoTx ? pickTempoTxFields(tx) : {}),
   };
 
@@ -602,25 +609,40 @@ export class SignatureSteps {
       false,
     );
 
-    const tempTxs: TxWithTempoExtras<Tx>[] = txs.map((e, index) => {
-      const normalizedTx = normalizeTxParams(e);
-      return buildMiniSignPreExecTx({
-        tx: {
-          ...normalizedTx,
-          ...pickTempoTxFields(e as TxWithTempoExtras<Tx>),
-        } as TxWithTempoExtras<Tx>,
-        chainId,
-        chainServerId: chain.serverId,
-        gas: normalizedTx.gas || e.gasLimit || '',
-        nonce:
-          normalizedTx.nonce ||
-          intToHex(new BigNumber(baseRecommendNonce).plus(index).toNumber()),
-        gasPrice: intToHex(selectedGas.price),
-        is1559Capable,
-        maxPriorityFee,
-        accountType: account.type,
-      });
-    });
+    const tempTxs: TxWithTempoExtras<Tx>[] = await Promise.all(
+      txs.map(async (e, index) => {
+        const preparedTx =
+          resolvePreExecScope(config?.ga) === 'swap'
+            ? await prepareUnwrapAccessList(
+                e as WithAccessList<Tx>,
+                chain.serverId,
+                (method, params) =>
+                  requestETHRpc<string>(
+                    { method, params },
+                    chain.serverId,
+                    account,
+                  ),
+              )
+            : e;
+        const normalizedTx = normalizeTxParams(preparedTx);
+        return buildMiniSignPreExecTx({
+          tx: {
+            ...normalizedTx,
+            ...pickTempoTxFields(e as TxWithTempoExtras<Tx>),
+          } as TxWithTempoExtras<Tx>,
+          chainId,
+          chainServerId: chain.serverId,
+          gas: normalizedTx.gas || e.gasLimit || '',
+          nonce:
+            normalizedTx.nonce ||
+            intToHex(new BigNumber(baseRecommendNonce).plus(index).toNumber()),
+          gasPrice: intToHex(selectedGas.price),
+          is1559Capable,
+          maxPriorityFee,
+          accountType: account.type,
+        });
+      }),
+    );
 
     // Pending txs before the batch's first nonce simulate ahead of it; with a
     // preset nonce that is the caller's nonce, not the chain's.
