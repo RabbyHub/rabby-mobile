@@ -46,6 +46,15 @@ Use this note when working on any of these:
      `animatedCurrentIndex` / the detents change, and re-parking then jumps with
      `setToPosition` instead of animating — it silently killed the dynamic-sizing
      growth animation (gas account deposit: 立即充值 → 使用代币充值).
+     The target is derived from the height the sheet **covered** before the
+     change (`previous - animatedPosition`), not from absolute positions or
+     `animatedCurrentIndex`: a retained closed sheet can sit at another
+     posture's closed detent, and `animatedCurrentIndex` is only written when an
+     animation completes. Re-parking on either of those left the dapp browser
+     sheet at `index ≈ -0.68`, which lights its backdrop while `pointerEvents`
+     stays `auto` (open Home → open a dapp → close → rotate twice → dark
+     backdrop that swallows every tap). A sheet that covered nothing lands
+     exactly on the new closed position.
    - **`OnKeyboardStateChange` keys on `status:height:bottomInset`** so a new
      bottom inset re-computes `heightWithinContainer`.
    - **`Math.max(0, …)` instead of `Math.abs(…)`** for `heightWithinContainer`,
@@ -163,3 +172,34 @@ through the deep imports; removing them reproduces `TS2578`, `TS2554`,
 - A `@ts-expect-error` that becomes unused is a **hard error** under this
   repo's config, so those hunks cannot simply be dropped while the deep imports
   remain.
+
+## Retained-closed sheet drift (dapp browser)
+
+`BottomSheetBrowser` keeps its sheet mounted while the browser is closed
+(`enableDismissOnClose={false}`) so warm tabs survive. Rotating while a close
+animation is in flight exposes a gorhom/reanimated race: `stopAnimation` uses
+reanimated's `cancelAnimation` (a self-assignment) which does **not** fully stop
+the running `withTiming`; the leftover frames keep driving `animatedPosition`
+back toward the open detent even though `animatedAnimationState` already reads
+`STOPPED`. The closed sheet then peeks back in and swallows the Home page's
+lower-half touches.
+
+Evidence from the device probe: position drifted `669 → 190 → 82` with
+`status=STOPPED source=NONE` the whole way — no `animateToPosition`/`setToPosition`
+call logged, so it was a bare reanimated animation, invisible to the state
+machine. Declarative guards (no backdrop, `pointerEvents:'none'`, disabled
+handle/content gestures) cannot stop it, because the position is mutated below
+them.
+
+Fix, in `BottomSheetBrowser`:
+
+- `ClosedBrowserSheetClamp`: a `useAnimatedReaction` on `animatedIndex` that, when
+  the browser should be closed and the index drifts above `-1`, calls `close()`
+  once (`clampingValue` shared flag prevents a loop, and resets when the index
+  settles at `-1`). This is a defence, not a root-cause fix.
+- `isBrowserVisible = isShowBrowser || isShowSearch` drives the declarative side:
+  no backdrop, `pointerEvents:'none'` on the content, and
+  `enablePanDownToClose`/`enableHandlePanningGesture` disabled while closed.
+
+If a future gorhom/reanimated bump advertises a fix for cancelled-timing
+residuals, re-test the rotation scenario and consider removing the clamp.
