@@ -1,0 +1,123 @@
+diff --git a/harfrust/CMakeLists.txt b/harfrust/CMakeLists.txt
+index 1c18d1a..b94d34f 100644
+--- a/harfrust/CMakeLists.txt
++++ b/harfrust/CMakeLists.txt
+@@ -7,12 +7,23 @@ target_include_directories(harfrust PUBLIC
+   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/resvgcpp>
+   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/resvgcpp/harfrust/src>)
+ 
+-# The Rust `harfrust` crate states "Matches HarfBuzz 15.2.0", and UCRT64 ships
+-# exactly HarfBuzz 15.2.0, so shaping is linked rather than reimplemented -- the
+-# same precedent as linking zlib for svgz.
+-find_package(PkgConfig REQUIRED)
+-pkg_check_modules(HARFBUZZ REQUIRED IMPORTED_TARGET harfbuzz)
+-target_link_libraries(harfrust PUBLIC PkgConfig::HARFBUZZ)
++if(DEFINED HARFBUZZ_SOURCE_DIR)
++  set(HB_BUILD_UTILS OFF CACHE BOOL "" FORCE)
++  set(HB_BUILD_SUBSET OFF CACHE BOOL "" FORCE)
++  set(HB_BUILD_RASTER OFF CACHE BOOL "" FORCE)
++  set(HB_BUILD_VECTOR OFF CACHE BOOL "" FORCE)
++  set(HB_BUILD_GPU OFF CACHE BOOL "" FORCE)
++  set(HB_HAVE_GLIB OFF CACHE BOOL "" FORCE)
++  set(HB_HAVE_ICU OFF CACHE BOOL "" FORCE)
++  set(HB_HAVE_FREETYPE OFF CACHE BOOL "" FORCE)
++  set(HB_HAVE_CAIRO OFF CACHE BOOL "" FORCE)
++  add_subdirectory(${HARFBUZZ_SOURCE_DIR} ${CMAKE_BINARY_DIR}/harfbuzz EXCLUDE_FROM_ALL)
++  target_link_libraries(harfrust PUBLIC harfbuzz)
++else()
++  find_package(PkgConfig REQUIRED)
++  pkg_check_modules(HARFBUZZ REQUIRED IMPORTED_TARGET harfbuzz)
++  target_link_libraries(harfrust PUBLIC PkgConfig::HARFBUZZ)
++endif()
+ 
+ if(MSVC)
+   target_compile_options(harfrust PRIVATE /W4)
+diff --git a/tiny-skia/src/scan/hairline.hpp b/tiny-skia/src/scan/hairline.hpp
+index b4a3673..444a4c0 100644
+--- a/tiny-skia/src/scan/hairline.hpp
++++ b/tiny-skia/src/scan/hairline.hpp
+@@ -6,8 +6,6 @@
+ #include "geom.hpp"
+ #include "blitter.hpp"
+ 
+-namespace tiny_skia { struct Path; enum class LineCap; }
+-
+ namespace tiny_skia::scan::hairline {
+ 
+ using LineProc = void(*)(const Point* pts, size_t count, const ScreenIntRect* clip, Blitter* blitter);
+diff --git a/tiny-skia/src/scan/hairline_aa.hpp b/tiny-skia/src/scan/hairline_aa.hpp
+index c09eb9d..df1d679 100644
+--- a/tiny-skia/src/scan/hairline_aa.hpp
++++ b/tiny-skia/src/scan/hairline_aa.hpp
+@@ -6,8 +6,6 @@
+ #include "geom.hpp"
+ #include "blitter.hpp"
+ 
+-namespace tiny_skia { struct Path; enum class LineCap; }
+-
+ namespace tiny_skia::scan::hairline_aa {
+ 
+ void fill_rect(const Rect& rect, const ScreenIntRect& clip, Blitter* blitter);
+diff --git a/tiny-skia/src/scan/mod.hpp b/tiny-skia/src/scan/mod.hpp
+index 72d778d..146767c 100644
+--- a/tiny-skia/src/scan/mod.hpp
++++ b/tiny-skia/src/scan/mod.hpp
+@@ -6,8 +6,6 @@
+ #include "geom.hpp"
+ #include "blitter.hpp"
+ 
+-namespace tiny_skia { struct Path; enum class FillRule; }
+-
+ namespace tiny_skia::scan {
+ 
+ void fill_rect(const Rect& rect, const ScreenIntRect& clip, Blitter* blitter);
+diff --git a/tiny-skia/src/scan/path.hpp b/tiny-skia/src/scan/path.hpp
+index 7cec784..fbbae95 100644
+--- a/tiny-skia/src/scan/path.hpp
++++ b/tiny-skia/src/scan/path.hpp
+@@ -7,7 +7,7 @@
+ #include "blitter.hpp"
+ #include "painter.hpp"
+ 
+-namespace tiny_skia { struct Path; }
++
+ 
+ namespace tiny_skia::scan::path {
+ 
+diff --git a/tiny-skia/src/scan/path_aa.hpp b/tiny-skia/src/scan/path_aa.hpp
+index cba7085..8a738ff 100644
+--- a/tiny-skia/src/scan/path_aa.hpp
++++ b/tiny-skia/src/scan/path_aa.hpp
+@@ -7,7 +7,7 @@
+ #include "blitter.hpp"
+ #include "painter.hpp"
+ 
+-namespace tiny_skia { struct Path; }
++
+ 
+ namespace tiny_skia::scan::path_aa {
+ 
+diff --git a/unicode-bidi/src/level.hpp b/unicode-bidi/src/level.hpp
+index 7a8efbc..599b684 100644
+--- a/unicode-bidi/src/level.hpp
++++ b/unicode-bidi/src/level.hpp
+@@ -7,6 +7,7 @@
+ #pragma once
+ 
+ #include <cstdint>
++#include <cstddef>
+ 
+ namespace unicode_bidi {
+ 
+diff --git a/unicode-vo/src/lib.hpp b/unicode-vo/src/lib.hpp
+index ed2a592..09ca9c1 100644
+--- a/unicode-vo/src/lib.hpp
++++ b/unicode-vo/src/lib.hpp
+@@ -5,6 +5,7 @@
+ #pragma once
+ 
+ #include <cstdint>
++#include <cstddef>
+ 
+ namespace unicode_vo {
+ 

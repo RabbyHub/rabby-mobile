@@ -9978,6 +9978,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@rabby-wallet/react-native-resvg@workspace:^, @rabby-wallet/react-native-resvg@workspace:packages/react-native-resvg":
+  version: 0.0.0-use.local
+  resolution: "@rabby-wallet/react-native-resvg@workspace:packages/react-native-resvg"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  languageName: unknown
+  linkType: soft
+
 "@rabby-wallet/rn-collapsible-scene-view@workspace:packages/rn-collapsible-scene-view":
   version: 0.0.0-use.local
   resolution: "@rabby-wallet/rn-collapsible-scene-view@workspace:packages/rn-collapsible-scene-view"
@@ -37846,6 +37855,7 @@ __metadata:
     "@rabby-wallet/react-native-ios-context-menu": "workspace:^"
     "@rabby-wallet/react-native-keychain-9": "workspace:^"
     "@rabby-wallet/react-native-menu": "workspace:^"
+    "@rabby-wallet/react-native-resvg": "workspace:^"
     "@rabby-wallet/rn-webview-bridge": "workspace:^"
     "@rabby-wallet/rozenite-resource-flow-plugin": "workspace:^"
     "@rabby-wallet/service-address": "workspace:^"
