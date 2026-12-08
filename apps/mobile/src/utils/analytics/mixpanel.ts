@@ -1,14 +1,15 @@
 import { RABBY_MOBILE_MIXPANEL_TOKEN } from '@env';
 import type { Mixpanel } from 'mixpanel-react-native';
+import type { MixpanelNetwork as MixpanelNetworkModule } from 'mixpanel-react-native/javascript/mixpanel-network';
 import { MMKV } from 'react-native-mmkv';
 
 import { APP_RUNTIME_ENV, BUILD_CHANNEL } from '@/constant/env';
 import { MMKV_FILE_NAMES } from '@/core/storage/mmkvConstants';
 import { canTrackUserBehavior } from '@/utils/trackingOptOut';
 
-// The Mixpanel SDK client. Call sites use track() from '@/utils/analytics', which
-// checks event names and properties and redacts addresses before they get
-// here.
+// The Mixpanel SDK client. Call sites use track() from '@/utils/analytics',
+// which checks event names and properties and redacts addresses before they
+// get here.
 
 export type MixpanelEventProperties = Record<
   string,
@@ -45,17 +46,61 @@ function reportMixpanelError(error: unknown) {
   }
 }
 
+// sendRequest retries a failed upload itself, with backoff, by calling fetch
+// directly, which would bypass the consent check below. A retryCount past its
+// limit of 5 makes it try once; the failed batch stays queued, and the next
+// flush retries it through the check.
+const SKIP_SDK_RETRIES = Number.MAX_SAFE_INTEGER;
+
+const consentGatedNetworks = new WeakSet<object>();
+
+/**
+ * Every upload, including retries of queued events, checks consent again.
+ * The SDK uploads its queue every flush interval without consulting it. When
+ * the user opted out, the batch is dropped: resolving tells the SDK it was
+ * sent, so it leaves the queue.
+ */
+export function gateMixpanelUploadsOnConsent(
+  network: typeof MixpanelNetworkModule,
+) {
+  if (consentGatedNetworks.has(network)) {
+    return;
+  }
+  consentGatedNetworks.add(network);
+  const sendRequest = network.sendRequest;
+  network.sendRequest = async request => {
+    if (!canTrackUserBehavior()) {
+      return undefined;
+    }
+    return sendRequest({ ...request, retryCount: SKIP_SDK_RETRIES });
+  };
+}
+
 export function createMixpanelTracker(rawToken: string | undefined) {
   const token = (rawToken || '').trim();
-  let clientPromise: Promise<Mixpanel> | null = null;
+  let clientPromise: Promise<{
+    client: Mixpanel;
+    clearQueues: () => Promise<unknown>;
+  }> | null = null;
 
   const isConfigured = () => token.length > 0;
 
   const createClient = async () => {
-    const [{ Mixpanel: MixpanelClient }, { getVersion }] = await Promise.all([
+    const [
+      { Mixpanel: MixpanelClient },
+      { getVersion },
+      { MixpanelNetwork },
+      { MixpanelQueueManager },
+      { MixpanelType },
+    ] = await Promise.all([
       import('mixpanel-react-native'),
       import('react-native-device-info'),
+      import('mixpanel-react-native/javascript/mixpanel-network'),
+      import('mixpanel-react-native/javascript/mixpanel-queue'),
+      import('mixpanel-react-native/javascript/mixpanel-constants'),
     ]);
+    // Before the client exists: its constructor starts the upload loop.
+    gateMixpanelUploadsOnConsent(MixpanelNetwork);
     // JavaScript mode (useNative: false): no native Mixpanel SDK is linked,
     // and automatic events stay off so only events sent through track() go.
     const client = new MixpanelClient(
@@ -73,7 +118,13 @@ export function createMixpanelTracker(rawToken: string | undefined) {
       },
       MIXPANEL_SERVER_URL,
     );
-    return client;
+    const clearQueues = () =>
+      Promise.all(
+        Object.values(MixpanelType).map(type =>
+          MixpanelQueueManager.clearQueue(token, type),
+        ),
+      );
+    return { client, clearQueues };
   };
 
   const getClient = () => {
@@ -96,7 +147,7 @@ export function createMixpanelTracker(rawToken: string | undefined) {
     }
 
     getClient()
-      .then(client => {
+      .then(({ client }) => {
         // The user may opt out while the SDK loads.
         if (canTrackUserBehavior()) {
           client.track(event, properties);
@@ -107,10 +158,13 @@ export function createMixpanelTracker(rawToken: string | undefined) {
 
   /**
    * Called whenever the tracking opt-out preference is applied. Opting out
-   * gives the install a new anonymous ID, so opting back in never links to
-   * the old one; events queued before the opt-out still upload. The SDK's own
-   * opt-out flag is not used: in JavaScript mode it stops the upload loop
-   * until the next launch, so events after opting back in would only queue.
+   * discards every queued event and gives the install a new anonymous ID, so
+   * opting back in never links to the old one. Uploads check consent too
+   * (gateMixpanelUploadsOnConsent), so nothing queued before the opt-out
+   * leaves the device while this runs. The SDK's own opt-out flag is not
+   * used: in JavaScript mode it does not clear the queue, and it stops the
+   * upload loop until the next launch, so events after opting back in would
+   * never upload.
    */
   const syncWithOptOut = async () => {
     if (!isConfigured() || canTrackUserBehavior()) {
@@ -118,8 +172,11 @@ export function createMixpanelTracker(rawToken: string | undefined) {
     }
 
     try {
-      if (clientPromise) {
-        (await clientPromise).reset();
+      // A client that failed to load holds nothing in memory; clear storage.
+      const loaded = clientPromise && (await clientPromise.catch(() => null));
+      if (loaded) {
+        await loaded.clearQueues();
+        loaded.client.reset();
         return;
       }
       getMixpanelStorage().clearAll();

@@ -44,13 +44,22 @@ festats/Matomo: #2278 removed them on purpose.
   password setup. Users can opt out in Settings at any time
   (`userBehaviorTrackingOptOut`).
 - Opting out calls `syncMixpanelWithOptOut()` (from `PreferenceService` and the
-  `startupCoreLoader` preference subscriber). It resets a loaded client to a
-  new anonymous ID, or clears the MMKV file if the SDK never loaded.
+  `startupCoreLoader` preference subscriber). It discards every queued event
+  and resets a loaded client to a new anonymous ID, or clears the MMKV file if
+  the SDK never loaded.
+- Every upload checks `canTrackUserBehavior()` again: the SDK's
+  `MixpanelNetwork.sendRequest` is wrapped before the client exists, and a
+  batch sent while opted out is dropped. The wrapper also turns off the SDK's
+  own retries inside one request, so a failed batch waits for the next flush
+  and its consent check. `mixpanel.sdk.test.ts` covers this against the real
+  SDK queue; keep it passing when upgrading `mixpanel-react-native`, whose
+  internals the wrapper relies on (`src/types/mixpanel-react-native.d.ts`).
 - There is no `identify()`, no People profiles, and no `alias()`. A wallet
   address is not a user ID. Hashing one still links all of a wallet's activity,
   so do not add identity without a product and privacy decision.
 - Do not call the SDK's `optOutTracking()` / `optInTracking()`. In JavaScript
-  mode, opting out stops the upload loop until the next launch.
+  mode, opting out keeps the queued events and stops the upload loop until the
+  next launch.
 
 ## Adding an event
 
