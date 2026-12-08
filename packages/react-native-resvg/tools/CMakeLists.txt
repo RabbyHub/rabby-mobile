@@ -26,6 +26,7 @@ target_link_libraries(rabby-resvg-host-smoke PRIVATE rabby_resvg_core)
 add_executable(
   rabby-safe-svg-tests
   ../tests/safe_svg_tests.cpp
+  ../cpp/SafeSvgCAbi.cpp
 )
 
 target_link_libraries(rabby-safe-svg-tests PRIVATE rabby_resvg_core)
@@ -33,6 +34,7 @@ target_link_libraries(rabby-safe-svg-tests PRIVATE rabby_resvg_core)
 add_executable(
   rabby-resvg-safe-file
   safe_svg_file.cpp
+  ../cpp/SafeSvgCAbi.cpp
 )
 
 target_link_libraries(rabby-resvg-safe-file PRIVATE rabby_resvg_core)

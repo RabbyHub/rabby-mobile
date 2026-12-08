@@ -1,10 +1,6 @@
 #include "RabbySafeMedia.h"
 
-#if __has_include("SafeSvgCAbi.h")
-#include "SafeSvgCAbi.h"
-#else
-#include "../../react-native-resvg/cpp/SafeSvgCAbi.h"
-#endif
+#include "SafeSvgBridge.h"
 
 #include <algorithm>
 #include <array>
@@ -134,7 +130,7 @@ bool isRegularPng(const std::string& path) {
 
 std::string sha256Hex(const std::string& value) {
   std::array<char, 65> output{};
-  const int32_t code = rabby_safe_svg_sha256(
+  const int32_t code = safeSvgSha256(
       reinterpret_cast<const uint8_t*>(value.data()),
       value.size(),
       output.data(),
@@ -463,7 +459,7 @@ class SafeMediaService final
       snapshot = found->second;
     }
 
-    const RabbySafeSvgRenderResult rendered = rabby_safe_svg_render_file(
+    const RabbySafeSvgRenderResult rendered = renderSafeSvgFile(
         snapshot.inputPath.c_str(),
         snapshot.outputPath.c_str(),
         snapshot.policy.maxEdge,

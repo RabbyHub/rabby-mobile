@@ -14,7 +14,7 @@ add_library(
   SHARED
   cpp-adapter.cpp
   ../cpp/ResvgJsi.cpp
-  ../cpp/ResvgConverter.cpp
+  ../cpp/SafeSvgCAbi.cpp
 )
 
 target_include_directories(

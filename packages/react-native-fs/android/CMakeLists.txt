@@ -11,11 +11,7 @@ add_library(
   src/main/cpp/cpp-adapter.cpp
   ../cpp/RabbyNativeFS.cpp
   ../cpp/RabbySafeMedia.cpp
-)
-
-add_subdirectory(
-  "${CMAKE_CURRENT_LIST_DIR}/../../react-native-resvg"
-  "${CMAKE_CURRENT_BINARY_DIR}/rabby-resvg-core"
+  ../cpp/SafeSvgBridge.cpp
 )
 
 include_directories(
@@ -33,7 +29,7 @@ target_link_libraries(
   "-Wl,-z,max-page-size=16384"
   ${LOG_LIB}
   android
-  rabby_resvg_core
+  ${CMAKE_DL_LIBS}
   fbjni::fbjni
   ReactAndroid::jsi
 )

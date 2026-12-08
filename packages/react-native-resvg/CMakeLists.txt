@@ -25,13 +25,15 @@ add_library(
   cpp/ResvgConverter.cpp
   cpp/PngEncoder.cpp
   cpp/SafeSvg.cpp
-  cpp/SafeSvgCAbi.cpp
   cpp/Sha256.cpp
   cpp/BasicFontData.cpp
 )
 
 target_include_directories(rabby_resvg_core PUBLIC cpp)
 target_link_libraries(rabby_resvg_core PUBLIC resvgcpp)
+
+add_library(rabby_resvg_cabi STATIC cpp/SafeSvgCAbi.cpp)
+target_link_libraries(rabby_resvg_cabi PUBLIC rabby_resvg_core)
 
 if(MSVC)
   target_compile_options(rabby_resvg_core PRIVATE /W4)
