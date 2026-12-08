@@ -23,6 +23,12 @@ fi
 BUILD_ROOT="$(dirname "${OUTPUT}")/cmake-${PLATFORM}"
 mkdir -p "${BUILD_ROOT}" "$(dirname "${OUTPUT}")"
 
+# Xcode exports MACOSX_DEPLOYMENT_TARGET (the host macOS target) into script
+# phases. CMake then passes CMAKE_OSX_DEPLOYMENT_TARGET for iOS while clang
+# still sees the macOS minimum in the environment, which fails the compiler
+# check with "conflicting deployment targets". Keep only the iOS value.
+unset MACOSX_DEPLOYMENT_TARGET
+
 ARCHIVE_PATHS=()
 for ARCH in ${ARCHS}; do
   ARCH_BUILD="${BUILD_ROOT}/${ARCH}"
