@@ -277,9 +277,33 @@ Use both signals the audit reports:
   leaves. It is a diagnostic: after the migration the page probe can be 0 while
   this stays non-zero because quote/price leaves update.
 
+Use a small probe taxonomy so a low page number never hides a leaf storm:
+
+- `<page>.render` — acceptance probe; the `<= 2` target;
+- `<page>.quoteRows` / `<page>.preview` / `<page>.submit` — leaf health probes
+  that should keep counting while their data changes;
+- `<page>.<other>` — any other region whose render churn you need to attribute.
+
+If the page probe is low but a leaf probe is unexpectedly high, optimize that
+leaf next; do not treat "page 0" as the whole result.
+
 Attribute tooling (render counts, mount counts) is how we find the wrong
 owner. Frame timing (`App Deadline Missed`, dropped frames) remains the
 user-facing acceptance signal.
+
+### Attribution: why did the page render?
+
+The audit answers "how many"; when the page probe is high but the obvious
+values look unchanged, add a temporary render-reason probe:
+
+1. Log a small signature (active provider identity, token price/balance,
+   loading/request flags, build-tx length, button state) at the top of the page;
+2. Run one cycle and keep only the renders whose signature did not change;
+3. For those `<none>` renders, bisect the page-level setters/subscriptions:
+   `useRequest` loading/data, atom subscriptions (`useAtomValue`), debounced
+   setters, `useSceneActiveAsync`, and store snapshots are the usual sources;
+4. Remove the probe once the owner is found; record the finding in the PR or
+   the investigation notes.
 
 ### Measure without gestures
 
@@ -290,21 +314,67 @@ its own.
 1. Wrap the page with `RenderActivityAuditBoundary` (or
    `withScreenRenderActivityAudit` for a navigator screen). The audit is
    dev/non-production only and is a no-op elsewhere.
-2. Run one idle window. `settleMs` skips the first load; `durationMs` is how
-   long the page stays untouched:
+2. Run one idle window. Prefer **quiet settle** over a fixed delay: the window
+   opens only after no probe/cycle/scope counter changes for `quietMs`
+   (bounded by `maxSettleMs`), so a slow cold-start mount burst cannot leak into
+   the measurement. `durationMs` is how long the page stays untouched:
 
 ```
-rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=idle&label=swap.page&settleMs=8000&durationMs=60000
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=idle&label=swap.page&quietMs=2000&maxSettleMs=30000&requireCycles=1&durationMs=60000
+```
+
+On Android, quote the whole remote command so the device shell does not split
+the URL at `&`:
+
+```bash
+adb shell "am start -a android.intent.action.VIEW -d 'rabbygo-debug://...&quietMs=2000&requireCycles=1'"
+```
+
+On iOS, `devicectl --payload-url` only delivers the URL on a (re)launch; attach
+the audit link to the launch instead of sending it to an already running app.
+
+`settleMs` remains available as a fixed-delay fallback:
+
+```
+...&action=idle&label=swap.page&settleMs=8000&durationMs=60000
 ```
 
 The result is one log line:
 
 ```
-[render-audit] idle result: {"label":"swap.page","settleMs":8000,"durationMs":60000,
+[render-audit] idle result: {"label":"swap.page","settleMode":"quiet","settleMs":4200,
+  "settleTimedOut":false,"durationMs":60000,
   "scopes":[{"label":"swap.page","updateCommits":6,"activeUpdateCommits":6,
   "updateCommitsPerMinute":6.0,"activeUpdateCommitsPerMinute":6.0,...}],
-  "probes":[{"label":"swap.page.render","renders":2,"rendersPerMinute":2.0}]}
+  "probes":[{"label":"swap.page.render","renders":2,"rendersPerMinute":2.0,
+  "rendersPerCycle":2.0}],
+  "cycles":[{"label":"swap.quote","cycles":1}],
+  "summary":{"pageRenders":2,"subtreeCommits":6,"cycles":1,
+  "rendersPerCycle":2.0,"valid":true}}
 ```
+
+### Cycle health check (required for a valid result)
+
+An idle window is only meaningful when the page actually runs data cycles. A
+page can legitimately be at 0 page renders because its production polling
+stopped (for example, Swap stops refreshing once the best provider is stable).
+That 0 is **not** a pass.
+
+Record a cycle at the start of every real data request, using the same label
+from the scenario:
+
+```ts
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
+
+recordRenderActivityAuditCycle('swap.quote');
+```
+
+`summary.cycles` / `cycles[]` report the cycles that ran inside the window;
+`rendersPerCycle` is the per-cycle number the `<= 2` target refers to. Pass
+`requireCycles=1` (or `requireCycles: true` in code) so a window with
+`cycles: 0` returns `summary.valid: false, reason: "no-cycles"`. If the
+scenario's production polling can stop, drive it through a deterministic
+non-production entry point instead of idling forever.
 
 If a scenario needs precise manual boundaries instead, use an explicit window:
 
@@ -356,6 +426,19 @@ The ~30 commits per quote-request burst is the canonical symptom: quote
 batches, allowance results and gas refreshes still publish through page-level
 state, so every partial update reconciles the page. Split the quote-driven
 regions into leaves before touching the data path itself.
+
+Post-#2455 reference (Pixel 10 Pro debug, 2026-12-08, quiet-settled idle,
+one quote refresh per 20s):
+
+| Page                        | Page renders / 65s | Per cycle | Notes                                             |
+| --------------------------- | ------------------ | --------- | ------------------------------------------------- |
+| Bridge `bridge.page.render` | 2                  | 1         | quote rows/source/best moved to leaves            |
+| Swap `swap.page.render`     | 6                  | 2         | both are the selected-token balance/price refresh |
+| Hidden page                 | 0                  | 0         | scene activity pauses quote work                  |
+
+These are the expected shape after the leaf migration: a low page count plus
+live leaf probes. If a scenario still shows the old burst, do not start with
+the data layer; split the page-level subscriptions first.
 
 ### Migration recipe
 

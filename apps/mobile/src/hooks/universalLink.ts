@@ -176,6 +176,9 @@ type OnParseUrlAndProcessAction = (payload: {
   debugRenderAuditLabel?: string;
   debugRenderAuditSettleMs?: number;
   debugRenderAuditDurationMs?: number;
+  debugRenderAuditQuietMs?: number;
+  debugRenderAuditMaxSettleMs?: number;
+  debugRenderAuditRequireCycles?: boolean;
   /** Non-production only: `undefined` toggles the native pager-offset sampler. */
   pagerOffsetStrategy?: PagerOffsetStrategy;
   /** Non-production only: `undefined` toggles the home chrome sample bridge. */
@@ -606,6 +609,11 @@ function parseNonProductionMaintenanceLink(appLink: string) {
         urlInfo.searchParams.get('label') || 'render-audit',
       debugRenderAuditSettleMs: readMs('settleMs'),
       debugRenderAuditDurationMs: readMs('durationMs'),
+      debugRenderAuditQuietMs: readMs('quietMs'),
+      debugRenderAuditMaxSettleMs: readMs('maxSettleMs'),
+      debugRenderAuditRequireCycles:
+        urlInfo.searchParams.get('requireCycles') === '1' ||
+        urlInfo.searchParams.get('requireCycles') === 'true',
     } satisfies Parameters<OnParseUrlAndProcessAction>[0];
   }
 
@@ -1340,6 +1348,9 @@ const handleActions: OnParseUrlAndProcessAction = payload => {
               label: payload.debugRenderAuditLabel || 'render-audit',
               settleMs: payload.debugRenderAuditSettleMs,
               durationMs: payload.debugRenderAuditDurationMs,
+              quietMs: payload.debugRenderAuditQuietMs,
+              maxSettleMs: payload.debugRenderAuditMaxSettleMs,
+              requireCycles: payload.debugRenderAuditRequireCycles,
             })
             .then(result => {
               console.info(

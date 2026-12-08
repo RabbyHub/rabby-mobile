@@ -8,6 +8,7 @@ import {
   endRenderActivityAuditWindow,
   getRenderActivityAuditDiagnosticsSnapshot,
   recordRenderProbe,
+  recordRenderActivityAuditCycle,
   registerRenderActivityAuditScope,
   resetRenderActivityAuditDiagnostics,
   runRenderActivityAuditIdle,
@@ -136,6 +137,25 @@ describe('renderActivityAudit', () => {
     }
   });
 
+  it('counts data cycles as window deltas', () => {
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'swap.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      recordRenderActivityAuditCycle('swap.quote');
+      recordRenderActivityAuditCycle('swap.quote');
+      expect(beginRenderActivityAuditWindow('cycles')).toBe(true);
+      recordRenderActivityAuditCycle('swap.quote');
+      const result = endRenderActivityAuditWindow();
+      expect(result?.cycles).toEqual([{ label: 'swap.quote', cycles: 1 }]);
+    } finally {
+      unregister();
+    }
+  });
+
   it('keeps the page probe at zero when only a child commits', () => {
     const scope = createRenderActivityAuditScope({
       active: true,
@@ -192,6 +212,115 @@ describe('renderActivityAudit', () => {
         updateCommitsPerMinute: 2,
         activeUpdateCommitsPerMinute: 2,
       });
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('reports per-cycle metrics and rejects a window without a data cycle', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'swap.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'swap.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1);
+
+      recordRenderActivityAuditCycle('swap.quote');
+      recordRenderProbe('swap.page.render');
+      recordRenderProbe('swap.page.render');
+      jest.advanceTimersByTime(1_000);
+
+      const result = await pending;
+      expect(result?.cycles).toEqual([{ label: 'swap.quote', cycles: 1 }]);
+      expect(result?.summary).toMatchObject({
+        pageRenders: 2,
+        cycles: 1,
+        rendersPerCycle: 2,
+        valid: true,
+      });
+      expect(
+        result?.probes.find(probe => probe.label === 'swap.page.render'),
+      ).toMatchObject({ renders: 2, rendersPerCycle: 2 });
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('rejects an idle window when requireCycles sees no cycle', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'swap.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'swap.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1_001);
+
+      const result = await pending;
+      expect(result?.summary).toMatchObject({
+        cycles: 0,
+        valid: false,
+        reason: 'no-cycles',
+      });
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('waits for quiet activity before opening the window', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'bridge.page',
+        quietMs: 1_000,
+        maxSettleMs: 5_000,
+        durationMs: 1_000,
+        requireCycles: true,
+      });
+      // Mount activity keeps resetting the quiet window.
+      jest.advanceTimersByTime(600);
+      recordRenderProbe('bridge.page.render');
+      // 800ms resets the quiet timer; 1800ms opens the window; the 1000ms
+      // duration then ends at 2800ms.
+      jest.advanceTimersByTime(1_600);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      recordRenderActivityAuditCycle('bridge.quote');
+      jest.advanceTimersByTime(1_200);
+      const result = await pending;
+      expect(result?.settleMode).toBe('quiet');
+      expect(result?.settleTimedOut).toBe(false);
+      expect(result?.summary).toMatchObject({ cycles: 1, valid: true });
     } finally {
       unregister();
       jest.useRealTimers();
