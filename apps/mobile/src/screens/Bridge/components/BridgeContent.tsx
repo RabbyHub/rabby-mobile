@@ -12,6 +12,8 @@ import {
   runOnJS,
   useAnimatedReaction,
   useSharedValue,
+  withRepeat,
+  withTiming,
 } from 'react-native-reanimated';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { useTheme2024 } from '@/hooks/theme';
@@ -269,6 +271,13 @@ export const BridgeContent = ({
   // per-frame runOnJS hop, and a JS-thread scroll handler writing page state.
   const auditPagerOffset = useSharedValue(0);
   const [auditFrameOffset, setAuditFrameOffset] = useState(0);
+  useEffect(() => {
+    auditPagerOffset.value = withRepeat(
+      withTiming(1, { duration: 1_000 }),
+      -1,
+      true,
+    );
+  }, [auditPagerOffset]);
   useAnimatedReaction(
     () => auditPagerOffset.value,
     next => {
