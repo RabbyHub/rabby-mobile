@@ -62,6 +62,10 @@ for toolchain_dir in "${RUSTUP_HOME_DIR}"/toolchains/1.95.0-*; do
   [[ -d "${toolchain_dir}" ]] || continue
   REMAP_RUSTFLAGS+="${RUSTFLAGS_SEP}--remap-path-prefix=${toolchain_dir}=/rust-toolchain/1.95.0"
 done
+# One codegen unit keeps the LLVM partitioning identical on every host; the
+# default parallel partitioning can leave small text/relocation differences
+# between macOS and Linux builds that have the same source.
+REMAP_RUSTFLAGS+="${RUSTFLAGS_SEP}-Ccodegen-units=1"
 if [[ -n "${CARGO_ENCODED_RUSTFLAGS:-}" ]]; then
   ENCODED_RUSTFLAGS="${CARGO_ENCODED_RUSTFLAGS}${RUSTFLAGS_SEP}${REMAP_RUSTFLAGS}"
 else
