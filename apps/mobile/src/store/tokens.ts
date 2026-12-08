@@ -4420,37 +4420,18 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
   },
 }));
 
-export const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
+const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
   const normalizedAddress = normalizeAddress(address);
-  if (!normalizedAddress) {
-    return;
-  }
-
   const nextToken = tokenItemToITokenItem(token, normalizedAddress);
-  const hasPositiveAmount = (nextToken.amount || 0) > 0;
-  const currentState = tokenListStore.getState();
-  const hasAddressSnapshot = Object.prototype.hasOwnProperty.call(
-    currentState.tokenListMap,
-    normalizedAddress,
-  );
-  if (!hasAddressSnapshot) {
-    const tokenId = buildTokenEntityId(nextToken);
-    const hasExistingEntityResource = Boolean(
-      tokenEntityResourceStore.getValue(tokenId),
-    );
-    // 余额归零时也同步原地更新，避免首页冷启动投影继续显示旧的正余额
-    if (hasExistingEntityResource) {
-      tokenEntityResourceStore.upsertTokens([nextToken], 'remote');
-    }
-    return;
-  }
 
+  const currentState = tokenListStore.getState();
   const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
   const matchedIndex = currentTokens.findIndex(
     item =>
       item.chain.toLowerCase() === nextToken.chain.toLowerCase() &&
       isSameAddress(item.id, nextToken.id),
   );
+  const hasPositiveAmount = (nextToken.amount || 0) > 0;
   let nextTokens = currentTokens;
 
   if (matchedIndex > -1) {
