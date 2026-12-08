@@ -19,7 +19,8 @@
   ],
   "scripts": {
     "build:host-smoke": "bash scripts/build-host-smoke.sh",
-    "fetch:third-party": "bash scripts/fetch-third-party.sh"
+    "fetch:third-party": "bash scripts/fetch-third-party.sh",
+    "postinstall": "bash scripts/fetch-third-party.sh"
   },
   "peerDependencies": {
     "react": "*",
