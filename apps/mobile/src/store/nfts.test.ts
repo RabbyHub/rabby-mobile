@@ -47,6 +47,7 @@ jest.mock('./assetProjectionPersistence', () => ({
   subscribeAssetProjectionDatabaseCommits: jest.fn(),
 }));
 
+import PQueue from 'p-queue';
 import { syncNFTs } from '@/databases/hooks/assets';
 import { NFTItemEntity } from '@/databases/entities/nftItem';
 import { syncRemoteNFTs } from '@/databases/sync/assets';
@@ -730,5 +731,77 @@ describe('NFT list refresh semantics', () => {
     expect(nftListStore.getState().nftsMap[missingAddr]).toEqual([
       { ...cachedNft, id: 'missing-db', owner_addr: missingAddr },
     ]);
+  });
+
+  it('preempts superseded queued tasks with higher priority in batchGetNftQueue', async () => {
+    // Wait out any prior test's 1s rate-limit window on the shared queue.
+    await new Promise(resolve => setTimeout(resolve, 1050));
+
+    const addSpy = jest.spyOn(PQueue.prototype, 'add');
+    const oldDeferred = Array.from({ length: 4 }, () =>
+      createDeferred<{
+        status: 'snapshot';
+        nfts: DisplayNftItem[];
+        remoteNfts: DisplayNftItem[];
+      }>(),
+    );
+    const oldAddresses = [
+      '0xold-1',
+      '0xold-2',
+      '0xold-3',
+      '0xold-4',
+      '0xold-5',
+      '0xold-6',
+    ];
+    const newAddress = '0xnew-1';
+    let batch1Completed = false;
+    let batch2Completed = false;
+
+    mockedSyncNFTs.mockImplementation(
+      async (address, _force, _only, options) => {
+        options?.beforeRemote?.();
+        const oldIdx = oldAddresses.indexOf(address);
+        if (oldIdx >= 0 && oldIdx < 4) {
+          return oldDeferred[oldIdx]!.promise;
+        }
+        return { status: 'snapshot', nfts: [], remoteNfts: [] };
+      },
+    );
+
+    const batch1 = nftListStore
+      .getState()
+      .batchGetNFTList(true, { realTimeAddresses: oldAddresses })
+      .then(() => {
+        batch1Completed = true;
+      });
+    await waitFor(() => mockedSyncNFTs.mock.calls.length === 4);
+
+    const batch2 = nftListStore
+      .getState()
+      .batchGetNFTList(true, { realTimeAddresses: [newAddress] })
+      .then(() => {
+        batch2Completed = true;
+      });
+
+    const oldPriority = addSpy.mock.calls[0]?.[1]?.priority;
+    const newPriority = addSpy.mock.calls[6]?.[1]?.priority;
+    expect(typeof oldPriority).toBe('number');
+    expect(newPriority).toBeGreaterThan(oldPriority!);
+
+    oldDeferred.forEach(deferred =>
+      deferred.resolve({ status: 'snapshot', nfts: [], remoteNfts: [] }),
+    );
+    await batch2;
+    expect(batch2Completed).toBe(true);
+    expect(batch1Completed).toBe(false);
+    expect(mockedSyncNFTs).toHaveBeenCalledTimes(5);
+    expect(mockedSyncNFTs).toHaveBeenCalledWith(
+      newAddress,
+      true,
+      false,
+      expect.any(Object),
+    );
+    await batch1;
+    addSpy.mockRestore();
   });
 });
