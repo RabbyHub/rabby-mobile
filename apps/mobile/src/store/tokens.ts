@@ -43,10 +43,7 @@ import { uniqBy } from 'lodash';
 import { beginAssetDataLoadDiagnostic } from '@/core/utils/assetDataLoadDiagnostics';
 import { AddressBatchRefreshCoordinator } from '@/core/utils/addressBatchRefreshCoordinator';
 import { LatestAsyncRequest } from '@/core/utils/latestAsyncRequest';
-import {
-  LatestAddressRequest,
-  type LatestAddressRequestTicket,
-} from '@/core/utils/latestAddressRequest';
+import { LatestAddressRequest } from '@/core/utils/latestAddressRequest';
 import {
   createAddressListSnapshotHydrator,
   getAddressesWithoutListSnapshot,
@@ -1910,28 +1907,6 @@ const parsePersistedStringList = (value: unknown) => {
   return value.filter((item): item is string => typeof item === 'string');
 };
 
-// 校验视图涉及的所有地址是否都已有完整源数据（内存索引或当前版本的冷启动投影）
-const hasCompleteTokenProjectionSources = (
-  addresses: string[],
-  result?: TokenAssetsIndexResult,
-) => {
-  const addressTokenIds = useTokenIndexStore.getState().addressTokenIds;
-  const restoredByAddress =
-    result?.restoredAtSyncAbortVersion === getSyncAbortVersion()
-      ? result.restoredTokenIdsByAddress
-      : undefined;
-  return addresses.every(address => {
-    const normalized = normalizeAddress(address);
-    return (
-      Object.prototype.hasOwnProperty.call(addressTokenIds, normalized) ||
-      Boolean(
-        restoredByAddress &&
-          Object.prototype.hasOwnProperty.call(restoredByAddress, normalized),
-      )
-    );
-  });
-};
-
 const scheduleTokenAssetsProjectionPersistence = (
   key: string,
   scene: TokenProjectionScene,
@@ -1947,9 +1922,6 @@ const scheduleTokenAssetsProjectionPersistence = (
     return;
   }
   const addresses = 'address' in config ? [config.address] : config.addresses;
-  if (!hasCompleteTokenProjectionSources(addresses, result)) {
-    return;
-  }
   const isSourceSnapshotReady = hasConfirmedAssetProjectionSources(
     addresses,
     tokenListStore.getState().sourceSnapshotReadyByAddress,
@@ -2458,19 +2430,18 @@ const restoreTokenAssetsProjectionIfEmpty = (
   if (!startedConfig) {
     return Promise.resolve(false);
   }
-  const addresses =
-    'address' in startedConfig
-      ? [startedConfig.address]
-      : startedConfig.addresses;
   if (
     startedResult?.rows.length &&
-    hasCompleteTokenProjectionSources(addresses, startedResult) &&
     (startedResult.restoredAtSyncAbortVersion === undefined ||
       startedResult.restoredAtSyncAbortVersion === startedSyncAbortVersion)
   ) {
     return Promise.resolve(true);
   }
   const startedSourceMap = tokenListStore.getState().tokenListMap;
+  const addresses =
+    'address' in startedConfig
+      ? [startedConfig.address]
+      : startedConfig.addresses;
   if (
     addresses.every(address =>
       Object.prototype.hasOwnProperty.call(
@@ -3699,8 +3670,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       force,
       async ticket => {
         const requestId = multiAddressTokenRequests.next();
-        const invocationRevision = tokenAddressRequests.issueRevision();
-        let addressRequest: LatestAddressRequestTicket | undefined;
+        const addressRequest = tokenAddressRequests.reserve(lowerAddresses);
         const trace = beginAssetDataLoadDiagnostic(
           'multi-address-token',
           lowerAddresses.join('|'),
@@ -3712,7 +3682,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
         const isCurrentRequest = () =>
           multiAddressTokenRequests.isCurrent(requestId);
         const getCurrentAddresses = () =>
-          isCurrentRequest() && addressRequest
+          isCurrentRequest()
             ? tokenAddressRequests.getCurrentAddresses(addressRequest)
             : [];
         const isForceRequested = () => force || ticket.isForceRequested();
@@ -3740,19 +3710,16 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
         try {
           let confirmedLocalAddresses: string[] = [];
-          let expirationByAddress: Record<string, boolean> | undefined;
           if (!isForceRequested()) {
-            const [resolvedExpirationByAddress, projectionRestored] =
-              await Promise.all([
+            const [expirationByAddress, projectionRestored] = await Promise.all(
+              [
                 getDataExpirationByAddress(lowerAddresses),
                 projectionRestorePromise,
-              ]);
-            expirationByAddress = resolvedExpirationByAddress;
-            const isExpired = Object.values(resolvedExpirationByAddress).some(
-              Boolean,
+              ],
             );
+            const isExpired = Object.values(expirationByAddress).some(Boolean);
             confirmedLocalAddresses = lowerAddresses.filter(
-              address => !resolvedExpirationByAddress[address],
+              address => !expirationByAddress[address],
             );
             trace.mark('expiry-resolved', {
               isExpired,
@@ -3806,22 +3773,6 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             }
           }
 
-          const forceRequestedBeforeRemote = isForceRequested();
-          if (forceRequestedBeforeRemote) {
-            confirmedLocalAddresses = [];
-          }
-          const remoteTargetAddresses =
-            forceRequestedBeforeRemote || !expirationByAddress
-              ? lowerAddresses
-              : lowerAddresses.filter(
-                  address => expirationByAddress?.[address],
-                );
-
-          // 仅激活真正需要发远端请求的地址，避免把并发中的新鲜地址单地址强刷误顶掉
-          addressRequest = tokenAddressRequests.reserveAtRevision(
-            remoteTargetAddresses,
-            invocationRevision,
-          );
           if (
             !isCurrentRequest() ||
             !tokenAddressRequests.activate(addressRequest).length
@@ -3829,7 +3780,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             trace.finish({ path: 'stale-before-remote' });
             return;
           }
-          tokenCacheHydrator.invalidate(remoteTargetAddresses);
+          tokenCacheHydrator.invalidate(lowerAddresses);
 
           if (isCurrentRequest()) {
             set(() => ({ isLoading: true }));
@@ -3881,7 +3832,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
           const stateBeforeCache = get();
           const missingRemoteAddresses = getAddressesWithoutListSnapshot(
-            remoteTargetAddresses,
+            lowerAddresses,
             stateBeforeCache.tokenListMap,
           );
           const projectedRemoteAddresses = getRestoredTokenProjectionAddresses(
@@ -3926,22 +3877,6 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
               ),
             });
           }
-
-          const isPromotedToFullForce =
-            isForceRequested() &&
-            remoteTargetAddresses.length < lowerAddresses.length;
-          if (isPromotedToFullForce) {
-            addressRequest = tokenAddressRequests.reserve(lowerAddresses);
-            if (
-              !isCurrentRequest() ||
-              !tokenAddressRequests.activate(addressRequest).length
-            ) {
-              trace.finish({ path: 'stale-after-cache' });
-              return;
-            }
-            tokenCacheHydrator.invalidate(lowerAddresses);
-          }
-
           const currentAddressesAfterCache = getCurrentAddresses();
           if (!currentAddressesAfterCache.length) {
             trace.finish({ path: 'stale-after-cache' });
@@ -3997,109 +3932,82 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           });
           let usedChainListSucceededAddressCount = 0;
           let requestedChainCount = 0;
-          const remoteFetchAddresses = isForceRequested()
-            ? lowerAddresses
-            : remoteTargetAddresses;
-          const fetchRemoteAddress = async (address: string) => {
-            const chains = await openapi.usedChainList(address);
-            const chainIdList = chains.map(item => item.id);
-            usedChainListSucceededAddressCount += 1;
-            requestedChainCount += chainIdList.length;
-            const res = await Promise.allSettled(
-              chainIdList.map(async serverId => {
-                const tokens =
-                  (await realTimeTokenQueue.add(async () => {
-                    const chainTokensRes = await requestOpenApiWithChainId(
-                      ({ openapi: _openapi }) =>
-                        _openapi.listToken(address, serverId, true),
-                      {
-                        isTestnet: false,
-                      },
-                    );
-                    return filterInterfaceTokenList(
-                      chainTokensRes.map(item =>
-                        tokenItemToITokenItem(item, address),
-                      ),
-                    );
-                  })) || [];
-                return { serverId, tokens };
-              }),
-            );
-
-            const fulfilledChainSnapshots = res.flatMap(result =>
-              result.status === 'fulfilled' ? [result.value] : [],
-            );
-            const hasFailedChain = res.some(
-              result => result.status === 'rejected',
-            );
-
-            // A chain failure must not invalidate the other chains of this
-            // address. Keep the last usable snapshot for failed chains and only
-            // mark the address fresh when every requested chain succeeded.
-            if (!fulfilledChainSnapshots.length && hasFailedChain) {
-              return;
-            }
-
-            if (
-              hasFailedChain &&
-              (canRetainProjectionOnly ||
-                restoredProjectionAddresses.has(address)) &&
-              !hasMemorySnapshot
-            ) {
-              // Projection-first Home restores do not populate the complete
-              // address map. Hydrate only this failure case so successful
-              // chains can still merge with the last usable failed-chain data.
-              await tokenCacheHydrator.hydrate([address]);
-            }
-            const nextTokens = hasFailedChain
-              ? fulfilledChainSnapshots.reduce(
-                  (tokens, snapshot) =>
-                    replaceTokensByChain(
-                      tokens,
-                      snapshot.tokens,
-                      snapshot.serverId,
-                    ),
-                  get().tokenListMap[address] || [],
-                )
-              : fulfilledChainSnapshots.flatMap(snapshot => snapshot.tokens);
-
-            realTimeTokenMap[address] = nextTokens;
-            if (!hasFailedChain) {
-              completeRealTimeTokenMap[address] = nextTokens;
-            }
-          };
           trace.mark('remote-address-requests-dispatched', {
-            addressCount: remoteFetchAddresses.length,
+            addressCount: lowerAddresses.length,
             chainConcurrency: 15,
           });
           const remoteAddressResults = await Promise.allSettled(
-            remoteFetchAddresses.map(fetchRemoteAddress),
-          );
-
-          // 远端拉取在途若被强刷合并提升，仅补拉此前跳过的新鲜地址
-          let promotedRequest: LatestAddressRequestTicket | undefined;
-          const remainingForceAddresses = isForceRequested()
-            ? lowerAddresses.filter(
-                address => !remoteFetchAddresses.includes(address),
-              )
-            : [];
-          if (isCurrentRequest() && remainingForceAddresses.length) {
-            promotedRequest = tokenAddressRequests.reserve(
-              remainingForceAddresses,
-            );
-            const activePromoted =
-              tokenAddressRequests.activate(promotedRequest);
-            if (activePromoted.length) {
-              tokenCacheHydrator.invalidate(activePromoted);
-              remoteAddressResults.push(
-                ...(await Promise.allSettled(
-                  activePromoted.map(fetchRemoteAddress),
-                )),
+            lowerAddresses.map(async address => {
+              const chains = await openapi.usedChainList(address);
+              const chainIdList = chains.map(item => item.id);
+              usedChainListSucceededAddressCount += 1;
+              requestedChainCount += chainIdList.length;
+              const res = await Promise.allSettled(
+                chainIdList.map(async serverId => {
+                  const tokens =
+                    (await realTimeTokenQueue.add(async () => {
+                      const chainTokensRes = await requestOpenApiWithChainId(
+                        ({ openapi: _openapi }) =>
+                          _openapi.listToken(address, serverId, true),
+                        {
+                          isTestnet: false,
+                        },
+                      );
+                      return filterInterfaceTokenList(
+                        chainTokensRes.map(item =>
+                          tokenItemToITokenItem(item, address),
+                        ),
+                      );
+                    })) || [];
+                  return { serverId, tokens };
+                }),
               );
-            }
-          }
+
+              const fulfilledChainSnapshots = res.flatMap(result =>
+                result.status === 'fulfilled' ? [result.value] : [],
+              );
+              const hasFailedChain = res.some(
+                result => result.status === 'rejected',
+              );
+
+              // A chain failure must not invalidate the other chains of this
+              // address. Keep the last usable snapshot for failed chains and only
+              // mark the address fresh when every requested chain succeeded.
+              if (!fulfilledChainSnapshots.length && hasFailedChain) {
+                return;
+              }
+
+              if (
+                hasFailedChain &&
+                (canRetainProjectionOnly ||
+                  restoredProjectionAddresses.has(address)) &&
+                !hasMemorySnapshot
+              ) {
+                // Projection-first Home restores do not populate the complete
+                // address map. Hydrate only this failure case so successful
+                // chains can still merge with the last usable failed-chain data.
+                await tokenCacheHydrator.hydrate([address]);
+              }
+              const nextTokens = hasFailedChain
+                ? fulfilledChainSnapshots.reduce(
+                    (tokens, snapshot) =>
+                      replaceTokensByChain(
+                        tokens,
+                        snapshot.tokens,
+                        snapshot.serverId,
+                      ),
+                    get().tokenListMap[address] || [],
+                  )
+                : fulfilledChainSnapshots.flatMap(snapshot => snapshot.tokens);
+
+              realTimeTokenMap[address] = nextTokens;
+              if (!hasFailedChain) {
+                completeRealTimeTokenMap[address] = nextTokens;
+              }
+            }),
+          );
           trace.mark('remote-addresses-settled', {
-            addressCount: remoteAddressResults.length,
+            addressCount: lowerAddresses.length,
             succeededAddressCount: remoteAddressResults.filter(
               result => result.status === 'fulfilled',
             ).length,
@@ -4110,32 +4018,8 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             requestedChainCount,
           });
 
-          // 远端在途若合并进了完整快照请求（如选币页），补水合未走远端的新鲜地址
-          if (
-            isCurrentRequest() &&
-            ticket.isFullSnapshotRequested() &&
-            !promotedRequest
-          ) {
-            const missingFresh = getAddressesWithoutListSnapshot(
-              lowerAddresses.filter(
-                address => !remoteFetchAddresses.includes(address),
-              ),
-              get().tokenListMap,
-            );
-            if (missingFresh.length) {
-              await tokenCacheHydrator.hydrate(missingFresh);
-            }
-          }
-
-          const activeRemoteAddresses = new Set([
-            ...getCurrentAddresses(),
-            ...(promotedRequest && isCurrentRequest()
-              ? tokenAddressRequests.getCurrentAddresses(promotedRequest)
-              : []),
-          ]);
-          const remoteApplicableAddresses = lowerAddresses.filter(
+          const remoteApplicableAddresses = getCurrentAddresses().filter(
             address =>
-              activeRemoteAddresses.has(address) &&
               Object.prototype.hasOwnProperty.call(realTimeTokenMap, address),
           );
           const applicableRealTimeTokenMap = Object.fromEntries(
