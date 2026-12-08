@@ -10,7 +10,7 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
          if (closedDetentPosition === undefined) {
            return;
          }
-@@ -1568,12 +1568,37 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+@@ -1568,12 +1568,42 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
            nextIndex === -1
          ) {
            animateToPosition(closedDetentPosition, ANIMATION_SOURCE.GESTURE);
@@ -23,8 +23,13 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
 +         * it: a closed sheet ends up inside the container and peeks above the
 +         * bottom edge, an open one floats above its detent. Re-evaluate it for
 +         * the new container instead of waiting for the next gesture.
++         *
++         * Only an actual container height change qualifies: a content height
++         * change (dynamic sizing) has to keep animating to its new detent, and
++         * `setToPosition` would jump there instead.
 +         */
 +        if (
++          result !== previous &&
 +          animationStatus !== ANIMATION_STATUS.RUNNING &&
 +          !isInTemporaryPosition.value &&
 +          animatedKeyboardState.get().status !== KEYBOARD_STATUS.SHOWN
@@ -133,16 +138,18 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
    props: BottomSheetModalProps<T>,
    ref: React.ForwardedRef<BottomSheetModal<T>>
  ) {
-@@ -272,6 +272,15 @@ function BottomSheetModalComponent<T = never>(
+@@ -272,6 +272,17 @@ function BottomSheetModalComponent<T = never>(
          });
        }
  
 +      /**
-+       * if the modal has never been presented, then dismiss is a no-op.
-+       * otherwise the status would be left at `DISMISSING` while the sheet
-+       * is unmounted, and the first `present` would never render its portal.
++       * `INITIAL` means the modal holds no sheet: either it was never
++       * presented, or `unmount` already reset the status (it does so *before*
++       * firing `onDismiss`). Dismissing then is a no-op, as it was before the
++       * 5.2.14 rewrite; otherwise the status is left at `DISMISSING` and the
++       * sheet's own delayed teardown can unmount the next presentation.
 +       */
-+      if (statusRef.current === MODAL_STATUS.INITIAL && !mountRef.current) {
++      if (statusRef.current === MODAL_STATUS.INITIAL) {
 +        return;
 +      }
 +
@@ -442,11 +449,11 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      }
  
 +    /**
-+     * if the modal has never been presented, then dismiss is a no-op.
-+     * otherwise the status would be left at `DISMISSING` while the sheet
-+     * is unmounted, and the first `present` would never render its portal.
++     * `INITIAL` means the modal holds no sheet: never presented, or already
++     * unmounted (`unmount` resets the status before firing `onDismiss`).
++     * Dismissing then is a no-op, as it was before the 5.2.14 rewrite.
 +     */
-+    if (statusRef.current === _constants.MODAL_STATUS.INITIAL && !mountRef.current) {
++    if (statusRef.current === _constants.MODAL_STATUS.INITIAL) {
 +      return;
 +    }
 +
@@ -472,7 +479,7 @@ diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/c
        closedDetentPosition
      } = animatedDetentsState.get();
      if (closedDetentPosition === undefined) {
-@@ -1086,8 +1087,23 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
+@@ -1086,8 +1087,26 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
      } = animatedAnimationState.get();
      if (animationStatus === _constants.ANIMATION_STATUS.RUNNING && animationSource === _constants.ANIMATION_SOURCE.GESTURE && nextIndex === -1) {
        animateToPosition(closedDetentPosition, _constants.ANIMATION_SOURCE.GESTURE);
@@ -484,8 +491,11 @@ diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/c
 +     * closed sheet ends up inside the container and peeks above the bottom edge,
 +     * an open one floats above its detent. Re-evaluate it for the new container
 +     * instead of waiting for the next gesture.
++     *
++     * Only an actual container height change qualifies: a content height change
++     * (dynamic sizing) has to keep animating to its new detent.
 +     */
-+    if (animationStatus !== _constants.ANIMATION_STATUS.RUNNING && !isInTemporaryPosition.value && animatedKeyboardState.get().status !== _constants.KEYBOARD_STATUS.SHOWN) {
++    if (result !== previous && animationStatus !== _constants.ANIMATION_STATUS.RUNNING && !isInTemporaryPosition.value && animatedKeyboardState.get().status !== _constants.KEYBOARD_STATUS.SHOWN) {
 +      const currentIndex = animatedCurrentIndex.value;
 +      const proposedPosition = currentIndex === -1 ? closedDetentPosition : detents === null || detents === void 0 ? void 0 : detents[currentIndex];
 +      if (proposedPosition !== undefined) {

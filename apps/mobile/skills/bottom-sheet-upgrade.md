@@ -40,8 +40,12 @@ Use this note when working on any of these:
 1. `src/components/bottomSheet/BottomSheet.tsx`
    - **Re-park an idle sheet when the container height changes** (rotation, fold,
      split view). Upstream leaves the sheet at the previous posture's absolute
-     position. Guarded by `!isInTemporaryPosition` and "keyboard not shown", so
-     the keyboard-driven position is never fought.
+     position. Guarded by `result !== previous` (the container height actually
+     changed), `!isInTemporaryPosition` and "keyboard not shown".
+     The first guard is essential: the reaction also re-runs when
+     `animatedCurrentIndex` / the detents change, and re-parking then jumps with
+     `setToPosition` instead of animating — it silently killed the dynamic-sizing
+     growth animation (gas account deposit: 立即充值 → 使用代币充值).
    - **`OnKeyboardStateChange` keys on `status:height:bottomInset`** so a new
      bottom inset re-computes `heightWithinContainer`.
    - **`Math.max(0, …)` instead of `Math.abs(…)`** for `heightWithinContainer`,
@@ -64,9 +68,15 @@ Use this note when working on any of these:
    - Return the `Dimensions` subscription removal so dismissed sheets stop
      reacting to rotations and folds.
 4. `src/components/bottomSheetModal/BottomSheetModal.tsx`
-   - Restore "a `dismiss` on a never-presented modal is a no-op": the app mounts
-     sheets hidden and lets their `visible` effect dismiss them; without the
-     guard the status stays `DISMISSING` and the first `present` never renders.
+   - Restore "a `dismiss` while the modal holds no sheet is a no-op"
+     (`statusRef === INITIAL`). The app mounts sheets hidden and lets their
+     `visible` effect dismiss them, **and** sheet callbacks dismiss themselves
+     from `onDismiss`, which gorhom fires at the end of `unmount()` — after
+     `resetVariables()` has already put the status back to `INITIAL`. 5.2.8
+     ignored that call (its guard was `currentIndexRef === -1`); 5.2.14 turns it
+     into `statusRef = DISMISSING` + `willUnmountSheet()` + `forceClose()`, and
+     the teardown it leaves behind unmounts the _next_ presentation (the
+     approvals detail sheet opened blank, then worked on the second tap).
    - `destroy: unmount` plus the `MemoExoticComponent<any>` cast. **App code calls
      `destroy()`** (`TokenSelectorSheetModal`, `BridgeHistory`), so this is not a
      test-only API.
@@ -141,6 +151,15 @@ through the deep imports; removing them reproduces `TS2578`, `TS2554`,
   is the never-presented guard, the idle re-park and the layout listener.
 - `destroy` is part of the app's API surface. Removing it breaks
   `TokenSelectorSheetModal` and `BridgeHistory` (typecheck and runtime).
+- The `statusRef === INITIAL` guard has **no Jest coverage**: the reanimated
+  mock has no close animation, so `forceClose()` on an unmounted sheet is a
+  no-op and the regression only shows on a device. Verify it by opening a sheet
+  whose `onDismiss` dismisses itself (the approvals detail sheets), closing it,
+  and reopening immediately.
+- On every gorhom bump, re-read the app's sheet callbacks (`onDismiss`,
+  `onClose`, `onChange`) against the new modal state machine. 5.2.8 → 5.2.14
+  rewrote `BottomSheetModal` (482 → 592 lines) and silently changed what a
+  `dismiss` after `unmount` does.
 - A `@ts-expect-error` that becomes unused is a **hard error** under this
   repo's config, so those hunks cannot simply be dropped while the deep imports
   remain.
