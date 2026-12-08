@@ -69,8 +69,11 @@ type BridgeRegressionForm = Pick<
 >;
 type BridgeRegressionQuote = Pick<
   ReturnType<typeof useBridge>,
-  'quoteList' | 'quoteLoading' | 'selectedBridgeQuote'
->;
+  'quoteList' | 'selectedBridgeQuote'
+> & {
+  /** Snapshot of the quote store; the regression harness is not perf-critical. */
+  quoteLoading: boolean;
+};
 
 export function useBridgeRegressionAmount(
   {
