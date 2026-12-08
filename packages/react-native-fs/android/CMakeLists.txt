@@ -66,6 +66,8 @@ find_package(ReactAndroid REQUIRED CONFIG)
 target_link_libraries(
   ${PACKAGE_NAME}
   "-Wl,-z,max-page-size=16384"
+  "-Wl,--gc-sections"
+  "-Wl,--exclude-libs,ALL"
   ${LOG_LIB}
   android
   rabby_safe_svg
