@@ -34,6 +34,7 @@ export type RenderActivityAuditScopeDiagnostics = {
 export type RenderActivityAuditDiagnosticsSnapshot = {
   enabled: boolean;
   scopes: RenderActivityAuditScopeDiagnostics[];
+  probes: RenderActivityAuditProbeDelta[];
   /** In-progress measurement window, if one was started and not closed. */
   window: { label: string; startedAt: number } | null;
 };
@@ -50,6 +51,13 @@ export type RenderActivityAuditWindowResult = {
   startedAt: number;
   endedAt: number;
   scopes: RenderActivityAuditScopeDelta[];
+  /** Function-level page render counts registered with `recordRenderProbe`. */
+  probes: RenderActivityAuditProbeDelta[];
+};
+
+export type RenderActivityAuditProbeDelta = {
+  label: string;
+  renders: number;
 };
 
 export type RenderActivityAuditIdleOptions = {
@@ -73,6 +81,7 @@ export type RenderActivityAuditIdleResult = {
   startedAt: number;
   endedAt: number;
   scopes: RenderActivityAuditIdleScopeDelta[];
+  probes: Array<RenderActivityAuditProbeDelta & { rendersPerMinute: number }>;
 };
 
 export type RenderActivityAuditScope = {
@@ -99,7 +108,22 @@ const registrations = isNonProductionDiagnosticsEnabled
   ? new Map<number, ScopeRegistration>()
   : null;
 
+const probeCounters = isNonProductionDiagnosticsEnabled
+  ? new Map<string, number>()
+  : null;
+
 let nextRegistrationId = 0;
+
+/**
+ * Count one render of the component that owns `label`. Call this from the top
+ * of a page component; unlike the Profiler boundary it excludes leaf renders.
+ */
+export function recordRenderProbe(label: string) {
+  if (!probeCounters) {
+    return;
+  }
+  probeCounters.set(label, (probeCounters.get(label) ?? 0) + 1);
+}
 
 function appendRecentEvent(
   events: RenderActivityAuditEvent[],
@@ -238,6 +262,7 @@ let currentWindow: {
   label: string;
   startedAt: number;
   baselines: Map<RenderActivityAuditScope, RenderActivityAuditWindowBaseline>;
+  probeBaselines: Map<string, number>;
 } | null = null;
 
 export function beginRenderActivityAuditWindow(label: string) {
@@ -256,7 +281,12 @@ export function beginRenderActivityAuditWindow(label: string) {
       actualDuration: diagnostics.actualDuration,
     });
   }
-  currentWindow = { label, startedAt: Date.now(), baselines };
+  currentWindow = {
+    label,
+    startedAt: Date.now(),
+    baselines,
+    probeBaselines: new Map(probeCounters ?? []),
+  };
   return true;
 }
 
@@ -264,7 +294,7 @@ export function endRenderActivityAuditWindow(): RenderActivityAuditWindowResult 
   if (!registrations || !currentWindow) {
     return null;
   }
-  const { label, startedAt, baselines } = currentWindow;
+  const { label, startedAt, baselines, probeBaselines } = currentWindow;
   currentWindow = null;
   const scopes: RenderActivityAuditScopeDelta[] = [
     ...registrations.values(),
@@ -283,7 +313,13 @@ export function endRenderActivityAuditWindow(): RenderActivityAuditWindowResult 
       actualDuration: diagnostics.actualDuration - baseline.actualDuration,
     };
   });
-  return { label, startedAt, endedAt: Date.now(), scopes };
+  const probes: RenderActivityAuditProbeDelta[] = [
+    ...(probeCounters ?? []),
+  ].map(([probeLabel, renders]) => ({
+    label: probeLabel,
+    renders: renders - (probeBaselines.get(probeLabel) ?? 0),
+  }));
+  return { label, startedAt, endedAt: Date.now(), scopes, probes };
 }
 
 export function resetRenderActivityAuditDiagnostics() {
@@ -293,6 +329,7 @@ export function resetRenderActivityAuditDiagnostics() {
   for (const { scope } of registrations.values()) {
     scope.resetCounters();
   }
+  probeCounters?.clear();
   currentWindow = null;
   return true;
 }
@@ -333,6 +370,12 @@ export function runRenderActivityAuditIdle(
           ...result,
           settleMs,
           durationMs: actualDuration,
+          probes: result.probes.map(probe => ({
+            ...probe,
+            rendersPerMinute: Number(
+              ((probe.renders / actualDuration) * 60_000).toFixed(2),
+            ),
+          })),
           scopes: result.scopes.map(scope => ({
             ...scope,
             updateCommitsPerMinute: Number(
@@ -360,6 +403,7 @@ export function getRenderActivityAuditDiagnosticsSnapshot(
     return {
       enabled: false,
       scopes: [],
+      probes: [],
       window: null,
     };
   }
@@ -385,6 +429,10 @@ export function getRenderActivityAuditDiagnosticsSnapshot(
 
   return {
     enabled: true,
+    probes: [...(probeCounters ?? [])].map(([label, renders]) => ({
+      label,
+      renders,
+    })),
     window: currentWindow
       ? { label: currentWindow.label, startedAt: currentWindow.startedAt }
       : null,

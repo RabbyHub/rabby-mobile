@@ -23,6 +23,7 @@ import { TwpStepApproveModal } from '@/screens/Swap/components/TwoStepApproveMod
 import BigNumber from 'bignumber.js';
 import { QuoteList } from './BridgeQuotes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRenderActivityProbe } from '@/hooks/storeActivity/useRenderActivityProbe';
 import { openapi } from '@/core/request';
 import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
@@ -256,6 +257,7 @@ export const BridgeContent = ({
   sceneActive?: boolean;
   tabSelected?: boolean;
 }) => {
+  useRenderActivityProbe('bridge.page.render');
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const { styles } = useTheme2024({ getStyle });
