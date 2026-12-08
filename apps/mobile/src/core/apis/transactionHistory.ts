@@ -10,8 +10,7 @@ import { findChain } from '@/utils/chain';
 import { requestETHRpc } from './provider';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { Account } from '@/types/account';
-import type { PreExecScope } from '@/utils/preExecScope';
-import { isInternalTxGroupOfScope } from './scopedNonce';
+import { getScopedPendingTxs } from './scopedNonce';
 
 class ApisTransactionHistory {
   removeLocalPendingTx = async ({
@@ -60,47 +59,7 @@ class ApisTransactionHistory {
    * Each nonce contributes only the tx expected to land (the max-gas one),
    * not every speed-up / cancel attempt sharing that nonce.
    */
-  getPendingTxs = async ({
-    recommendNonce,
-    address,
-    chainId,
-    scope,
-  }: {
-    recommendNonce: string;
-    address: string;
-    chainId: number;
-    scope: PreExecScope | 'all' | null;
-  }) => {
-    if (!scope) {
-      return [];
-    }
-
-    const { pendings } = await transactionHistoryServiceApi.getList(address);
-
-    return pendings
-      .filter(
-        item =>
-          item.chainId === chainId &&
-          new BigNumber(item.nonce).lt(recommendNonce) &&
-          (scope === 'all' || isInternalTxGroupOfScope(item, scope)),
-      )
-      .sort((a, b) =>
-        new BigNumber(a.nonce).minus(new BigNumber(b.nonce)).toNumber(),
-      )
-      .map(item => item.maxGasTx.rawTx)
-      .map(item => ({
-        from: item.from,
-        to: item.to,
-        chainId: item.chainId,
-        data: item.data || '0x',
-        nonce: item.nonce,
-        value: item.value,
-        gasPrice: `0x${new BigNumber(
-          item.gasPrice || item.maxFeePerGas || 0,
-        ).toString(16)}`,
-        gas: item.gas || item.gasLimit || '0x0',
-      }));
-  };
+  getPendingTxs = getScopedPendingTxs;
 
   getSkipedTxs = async (address: string, account?: Account) => {
     const { pendings: pendingList } =

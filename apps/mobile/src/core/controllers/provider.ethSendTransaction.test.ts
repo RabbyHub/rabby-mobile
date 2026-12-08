@@ -7,6 +7,8 @@ import { buildTempoTransaction } from '@/utils/tempo';
 import type { TempoTxCall } from '@/utils/tempo';
 
 const mockSubmitTxV2 = jest.fn();
+const mockStrictPost = jest.fn();
+const mockPendingList = jest.fn();
 const mockIsBlockedAddress = jest.fn();
 const mockGetCustomTestnetClient = jest.fn();
 const mockHasCustomRPC = jest.fn();
@@ -80,6 +82,7 @@ jest.mock('@/constant', () => ({
 
 jest.mock('../request', () => ({
   openapi: {
+    request: { post: (...args: unknown[]) => mockStrictPost(...args) },
     submitTxV2: (...args: unknown[]) => mockSubmitTxV2(...args),
     isBlockedAddress: (...args: unknown[]) => mockIsBlockedAddress(...args),
   },
@@ -147,6 +150,7 @@ jest.mock('@/core/serviceApi/customTestnet', () => ({
 
 jest.mock('@/core/serviceApi/transactionHistory', () => ({
   transactionHistoryServiceApi: {
+    getList: (...args: unknown[]) => mockPendingList(...args),
     getSigningTx: (...args: unknown[]) => mockGetSigningTx(...args),
     updateSigningTx: (...args: unknown[]) => mockUpdateSigningTx(...args),
     addTx: (...args: unknown[]) => mockAddHistoryTx(...args),
@@ -355,6 +359,71 @@ describe('provider.ethSendTransaction broadcast chain pinning', () => {
     mockSubmitTxV2.mockResolvedValue({ tx_id: '0xabc' });
     mockIsBlockedAddress.mockResolvedValue({ is_blocked: false });
     clearBlockedAddressCache();
+  });
+
+  describe('internal final gas validation', () => {
+    const internalOptions = () =>
+      makeOptions({
+        session: { origin: 'rabby-internal-request' },
+        data: { params: [{ ...TX_PARAMS }], $ctx: { ga: { source: 'swap' } } },
+      });
+    beforeEach(() => {
+      mockPendingList.mockResolvedValue({ pendings: [] });
+      mockStrictPost.mockReset();
+    });
+    afterEach(() => jest.restoreAllMocks());
+    it('sends strict flag and preserves an already passing limit through signing', async () => {
+      mockStrictPost.mockResolvedValue({
+        data: { strict_gas_applied: true, pre_exec: { success: true } },
+      });
+      await providerController.ethSendTransaction(internalOptions());
+      expect(mockStrictPost.mock.calls[0][1]).toMatchObject({
+        strict_gas: true,
+        update_nonce: false,
+      });
+      expect(mockSignTransaction.mock.calls[0][1].gasLimit).toBe(
+        BigInt('0x5208'),
+      );
+    });
+    it('re-estimates a failing provider gas limit and signs only the revalidated limit', async () => {
+      mockStrictPost
+        .mockResolvedValueOnce({
+          data: { strict_gas_applied: true, pre_exec: { success: false } },
+        })
+        .mockResolvedValueOnce({
+          data: { strict_gas_applied: true, pre_exec: { success: true } },
+        });
+      const rpc = jest
+        .spyOn(providerController, 'ethRpc')
+        .mockResolvedValue('0xc350');
+      await providerController.ethSendTransaction(internalOptions());
+      expect(rpc.mock.calls[0][0].data.method).toBe('eth_estimateGas');
+      expect(rpc.mock.calls[0][0].data.params[0].gas).toBeUndefined();
+      expect(mockSignTransaction.mock.calls[0][1].gasLimit).toBe(BigInt(65000));
+      expect(mockStrictPost.mock.calls[1][1].tx.gas).toBe('0xfde8');
+    });
+    it('never signs or broadcasts if revalidation still fails', async () => {
+      mockStrictPost.mockResolvedValue({
+        data: { strict_gas_applied: true, pre_exec: { success: false } },
+      });
+      jest.spyOn(providerController, 'ethRpc').mockResolvedValue('0xc350');
+      await expect(
+        providerController.ethSendTransaction(internalOptions()),
+      ).rejects.toThrow();
+      expect(mockSignTransaction).not.toHaveBeenCalled();
+      expect(mockSubmitTxV2).not.toHaveBeenCalled();
+    });
+    it('continues normally on an old server without strict acknowledgment', async () => {
+      mockStrictPost.mockResolvedValue({
+        data: { pre_exec: { success: true } },
+      });
+      await providerController.ethSendTransaction(internalOptions());
+      expect(mockSignTransaction).toHaveBeenCalled();
+    });
+    it('does not add strict requests to external dapps', async () => {
+      await providerController.ethSendTransaction(makeOptions());
+      expect(mockStrictPost).not.toHaveBeenCalled();
+    });
   });
 
   it.each([

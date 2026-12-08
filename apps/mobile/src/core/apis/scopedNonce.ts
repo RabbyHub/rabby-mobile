@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js';
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant/internalRequest';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
@@ -54,4 +55,52 @@ export const getScopedLocalNextNonce = async ({
     }
   });
   return maxNonce === null ? null : maxNonce + 1;
+};
+
+export const getScopedPendingTxs = async ({
+  recommendNonce,
+  address,
+  chainId,
+  scope,
+}: {
+  recommendNonce: string;
+  address: string;
+  chainId: number;
+  scope: PreExecScope | 'all' | null;
+}) => {
+  if (!scope) {
+    return [];
+  }
+
+  const { pendings } = await transactionHistoryServiceApi.getList(address);
+
+  return pendings
+    .filter(
+      item =>
+        item.chainId === chainId &&
+        new BigNumber(item.nonce).lt(recommendNonce) &&
+        (scope === 'all' || isInternalTxGroupOfScope(item, scope)),
+    )
+    .sort((a, b) =>
+      new BigNumber(a.nonce).minus(new BigNumber(b.nonce)).toNumber(),
+    )
+    .map(item => item.maxGasTx.rawTx)
+    .map(item => ({
+      from: item.from,
+      to: item.to,
+      chainId: item.chainId,
+      data: item.data || '0x',
+      nonce: item.nonce,
+      value: item.value,
+      ...(item.maxFeePerGas
+        ? {
+            maxFeePerGas: item.maxFeePerGas,
+            maxPriorityFeePerGas: item.maxPriorityFeePerGas,
+          }
+        : { gasPrice: item.gasPrice || '0x0' }),
+      ...((item as { accessList?: unknown[] }).accessList
+        ? { accessList: (item as { accessList?: unknown[] }).accessList }
+        : {}),
+      gas: item.gas || item.gasLimit || '0x0',
+    }));
 };

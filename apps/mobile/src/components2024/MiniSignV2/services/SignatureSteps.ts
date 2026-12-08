@@ -1082,6 +1082,7 @@ export class SignatureSteps {
       const tx = txsCalc?.[i]?.tx;
       // Ledger lock and OneKey unplug are not nonce failures.
       if (
+        e?.code !== 'STRICT_GAS_FAILED' &&
         !isLedgerLockError(msg) &&
         !isOneKeyDisconnectError(e) &&
         !isOneKeyDisconnectError(msg)

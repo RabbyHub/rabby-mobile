@@ -1,3 +1,6 @@
+import { validateStrictGas } from '@/utils/strictGas';
+import { resolvePreExecScope } from '@/utils/preExecScope';
+import { getScopedPendingTxs } from '@/core/apis/scopedNonce';
 import type {
   AuthorizationList,
   AuthorizationListBytes,
@@ -864,6 +867,80 @@ class ProviderController extends BaseController {
       delete approvalRes.maxFeePerGas;
       delete approvalRes.maxPriorityFeePerGas;
       is1559 = false;
+    }
+    const internalScope =
+      origin === INTERNAL_REQUEST_ORIGIN
+        ? resolvePreExecScope(options.data.$ctx?.ga)
+        : null;
+    if (
+      chainForTx &&
+      (internalScope === 'swap' || internalScope === 'bridge') &&
+      !isSpeedUp &&
+      !isCancel &&
+      !isTempoTx &&
+      !is7702 &&
+      !isGasAccount &&
+      !isGasLess &&
+      !isCustomNetwork &&
+      currentAccount.type !== KEYRING_TYPE.GnosisKeyring
+    ) {
+      try {
+        const pending = await getScopedPendingTxs({
+          recommendNonce: approvalRes.nonce,
+          address: approvalRes.from,
+          chainId: Number(approvalRes.chainId),
+          scope: internalScope,
+        });
+        // The current SDK destructures known arguments and drops strict_gas.
+        const checked = await validateStrictGas(
+          approvalRes,
+          async candidate => {
+            const { data } = await openapi.request.post(
+              '/v1/wallet/pre_exec_tx',
+              {
+                tx: candidate,
+                user_addr: candidate.from,
+                origin,
+                update_nonce: false,
+                pending_tx_list: pending,
+                strict_gas: true,
+              },
+              { timeout: 15000 },
+            );
+            return data;
+          },
+          candidate =>
+            this.ethRpc(
+              {
+                data: {
+                  method: 'eth_estimateGas',
+                  params: [
+                    omitUndefined({
+                      from: candidate.from,
+                      to: candidate.to,
+                      data: candidate.data,
+                      value: candidate.value,
+                      nonce: candidate.nonce,
+                      gasPrice: candidate.gasPrice,
+                      maxFeePerGas: candidate.maxFeePerGas,
+                      maxPriorityFeePerGas: candidate.maxPriorityFeePerGas,
+                      accessList: (candidate as any).accessList,
+                    }),
+                    'pending',
+                  ],
+                },
+                session: options.session,
+                account: currentAccount,
+              } as any,
+              chainForTx!.serverId,
+            ),
+        );
+        approvalRes.gas = checked.gas;
+      } catch {
+        throw Object.assign(new Error(t('page.signTx.swap.simulationFailed')), {
+          code: 'STRICT_GAS_FAILED',
+        });
+      }
     }
     const common = Common.custom(
       { chainId: approvalRes.chainId },
