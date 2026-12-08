@@ -1,6 +1,8 @@
 import {
-  getRequiredTickerColumnCount,
+  areAnimatedTickerPropsEqual,
   getFittedTickerFontSize,
+  getRequiredTickerColumnCount,
+  getTickerFontSizeByLength,
 } from './AnimatedTickerText.utils';
 
 describe('getFittedTickerFontSize', () => {
@@ -36,5 +38,81 @@ describe('getRequiredTickerColumnCount', () => {
 
   it('clamps overflowing text to the configured maximum', () => {
     expect(getRequiredTickerColumnCount('$123456', 4)).toBe(4);
+  });
+});
+
+describe('getTickerFontSizeByLength', () => {
+  it('keeps maxFontSize at or below threshold', () => {
+    expect(getTickerFontSizeByLength(6, 38, 24, 9)).toBe(38);
+    expect(getTickerFontSizeByLength(9, 38, 24, 9)).toBe(38);
+  });
+
+  it('steps down above threshold and clamps to minFontSize', () => {
+    expect(getTickerFontSizeByLength(10, 38, 24, 9)).toBe(36);
+    expect(getTickerFontSizeByLength(12, 38, 24, 9, 3)).toBe(29);
+    expect(getTickerFontSizeByLength(25, 38, 24, 9)).toBe(24);
+  });
+
+  it('returns minFontSize when step is non-positive', () => {
+    expect(getTickerFontSizeByLength(10, 38, 24, 9, 0)).toBe(24);
+    expect(getTickerFontSizeByLength(10, 38, 24, 9, -2)).toBe(24);
+  });
+});
+
+describe('areAnimatedTickerPropsEqual', () => {
+  const sharedValue = { value: '$12.34' };
+  const sharedStyle = { color: '#111111' };
+
+  it('treats recreated inline fontSizeByLength, style arrays, and containerProps with identical values as equal', () => {
+    const prev = {
+      value: sharedValue,
+      lineHeight: 42,
+      style: [sharedStyle, undefined],
+      fontSizeByLength: { maxFontSize: 38, minFontSize: 24, threshold: 8 },
+      containerProps: { testID: 'ticker' },
+    };
+    const next = {
+      value: sharedValue,
+      lineHeight: 42,
+      style: [sharedStyle, undefined],
+      fontSizeByLength: {
+        maxFontSize: 38,
+        minFontSize: 24,
+        threshold: 8,
+        step: 2,
+      },
+      containerProps: { testID: 'ticker' },
+    };
+
+    expect(areAnimatedTickerPropsEqual(prev, next)).toBe(true);
+  });
+
+  it('detects changes in style references, fontSizeByLength values, or scalar props', () => {
+    const base = {
+      value: sharedValue,
+      lineHeight: 42,
+      active: true,
+      style: sharedStyle,
+      fontSizeByLength: { maxFontSize: 38, minFontSize: 24, threshold: 8 },
+    };
+
+    expect(
+      areAnimatedTickerPropsEqual(base, {
+        ...base,
+        style: { color: '#222222' },
+      }),
+    ).toBe(false);
+    expect(
+      areAnimatedTickerPropsEqual(base, {
+        ...base,
+        fontSizeByLength: { maxFontSize: 36, minFontSize: 24, threshold: 8 },
+      }),
+    ).toBe(false);
+    expect(
+      areAnimatedTickerPropsEqual(base, {
+        ...base,
+        active: false,
+      }),
+    ).toBe(false);
   });
 });
