@@ -88,12 +88,15 @@ export const BridgeSlippage = (props: SlippageProps) => {
   const slippageOpenRef = useRef(false);
   const skipNextBlurCommitRef = useRef(false);
 
-  const [minimumSlippage, maximumSlippage] = useMemo(() => {
-    if (type === 'swap') {
-      return [lowSlippageThreshold ?? 0.1, 10];
-    }
-    return [0.2, 3];
-  }, [lowSlippageThreshold, type]);
+  const parentOpenRef = useRef(false);
+
+  const [minimumSlippage, maximumSlippage, autoOpenMinimumSlippage] =
+    useMemo(() => {
+      if (type === 'swap') {
+        return [lowSlippageThreshold ?? 0.1, 10, 0.1];
+      }
+      return [0.2, 3, 0.2];
+    }, [lowSlippageThreshold, type]);
 
   const SLIPPAGE = useMemo(() => {
     if (type === 'swap') {
@@ -125,20 +128,31 @@ export const BridgeSlippage = (props: SlippageProps) => {
     }
   }, [SLIPPAGE, autoSlippage, isCustomSlippage, setIsCustomSlippage, value]);
 
-  const setSlippageOptionsOpen = useCallback(
+  const notifyOptionsOpenChange = useCallback(
     (open: boolean) => {
-      if (slippageOpenRef.current === open) {
+      if (parentOpenRef.current === open) {
         return;
       }
-
-      slippageOpenRef.current = open;
-      if (!open) {
-        customInputFocusedRef.current = false;
-      }
-      setSlippageOpen(open);
+      parentOpenRef.current = open;
       onOptionsOpenChange?.(open);
     },
     [onOptionsOpenChange],
+  );
+
+  const setSlippageOptionsOpen = useCallback(
+    (open: boolean, { notifyParent = true } = {}) => {
+      if (slippageOpenRef.current !== open) {
+        slippageOpenRef.current = open;
+        if (!open) {
+          customInputFocusedRef.current = false;
+        }
+        setSlippageOpen(open);
+      }
+      if (!open || notifyParent) {
+        notifyOptionsOpenChange(open);
+      }
+    },
+    [notifyOptionsOpenChange],
   );
 
   const setCustomInputFocused = useCallback((focused: boolean) => {
@@ -217,15 +231,21 @@ export const BridgeSlippage = (props: SlippageProps) => {
     [MAX_SLIPPAGE, setCustomInputValue, setIsCustomSlippage],
   );
 
+  // The parent pauses quote auto-refresh while the options are open. Opening
+  // them only to show the wider volatile-pair tip must not pause it; editing
+  // the custom input still does.
+  const isVolatileOnlyLow =
+    isLow && !isHigh && Number(value || 0) >= autoOpenMinimumSlippage;
+
   useEffect(() => {
     if (tips) {
-      setSlippageOptionsOpen(true);
+      setSlippageOptionsOpen(true, { notifyParent: !isVolatileOnlyLow });
     }
-  }, [setSlippageOptionsOpen, tips]);
+  }, [isVolatileOnlyLow, setSlippageOptionsOpen, tips]);
 
   useEffect(() => {
     return () => {
-      if (slippageOpenRef.current) {
+      if (parentOpenRef.current) {
         onOptionsOpenChange?.(false);
       }
     };
@@ -376,6 +396,7 @@ export const BridgeSlippage = (props: SlippageProps) => {
                   if (!customInputFocusedRef.current) {
                     setCustomInputValue(value);
                   }
+                  notifyOptionsOpenChange(true);
                   setCustomInputFocused(true);
                   setIsCustomSlippage(true);
                 }}

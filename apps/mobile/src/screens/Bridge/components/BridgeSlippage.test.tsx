@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { BridgeSlippage } from './BridgeSlippage';
 
@@ -65,8 +65,29 @@ describe('BridgeSlippage low slippage tip', () => {
     expect(onOptionsOpenChange).not.toHaveBeenCalled();
   });
 
-  it('shows the tip when swap slippage is below the overridden threshold', () => {
+  it('shows the tip below the overridden threshold without pausing refresh', () => {
     const { onOptionsOpenChange } = renderSlippage({
+      lowSlippageThreshold: 0.5,
+    });
+
+    expect(screen.getByText(LOW_SLIPPAGE_TIP)).toBeTruthy();
+    expect(onOptionsOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('pauses refresh once the user edits the custom slippage', () => {
+    const { onOptionsOpenChange } = renderSlippage({
+      lowSlippageThreshold: 0.5,
+    });
+
+    fireEvent(screen.getByPlaceholderText('0.1'), 'focus');
+
+    expect(onOptionsOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it('still pauses refresh below the default 0.1% threshold', () => {
+    const { onOptionsOpenChange } = renderSlippage({
+      value: '0.05',
+      displaySlippage: '0.05',
       lowSlippageThreshold: 0.5,
     });
 
