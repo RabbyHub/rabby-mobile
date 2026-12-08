@@ -11,7 +11,8 @@ import abiCoder from 'web3-eth-abi';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { swapServiceApi } from '@/core/serviceApi/swap';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import { sendRequest } from '@/core/apis/provider';
+import { requestETHRpc, sendRequest } from '@/core/apis/provider';
+import { resolveUnwrapAccessList } from '@/utils/eip7702AccessList';
 import { navigationRef } from '@/utils/navigation';
 import { StackActions } from '@react-navigation/native';
 import { RootNames } from '@/constant/layout';
@@ -125,6 +126,25 @@ export const approveToken = async ({
   await sequencer?.commit(res as string);
   return res;
 };
+
+const getSwapTxAccessList = ({
+  chain,
+  chainServerId,
+  quote,
+  account,
+}: {
+  chain: CHAINS_ENUM;
+  chainServerId: string;
+  quote: QuoteResult;
+  account: Account;
+}) =>
+  resolveUnwrapAccessList({
+    tx: quote.tx,
+    chainEnum: chain,
+    chainServerId,
+    account,
+    ethRpc: requestETHRpc,
+  });
 
 export const dexSwap = async (
   {
@@ -336,6 +356,12 @@ export const dexSwap = async (
       await swapServiceApi.addTx(chain, quote.tx.data, postSwapParams);
     }
 
+    const accessList = await getSwapTxAccessList({
+      chain,
+      chainServerId: chainObj.serverId,
+      quote,
+      account,
+    });
     const swapTx = {
       from: quote.tx.from,
       to: quote.tx.to,
@@ -347,6 +373,7 @@ export const dexSwap = async (
         : undefined,
       isSwap: true,
       swapPreferMEVGuarded,
+      ...(accessList ? { accessList } : {}),
     };
 
     await sendRequest({
@@ -498,6 +525,12 @@ export const buildDexSwap = async (
       await swapServiceApi.addTx(chain, quote.tx.data, postSwapParams);
     }
 
+    const accessList = await getSwapTxAccessList({
+      chain,
+      chainServerId: chainObj.serverId,
+      quote,
+      account,
+    });
     const res = await sendRequest(
       {
         data: {
@@ -523,6 +556,7 @@ export const buildDexSwap = async (
                 : undefined,
               isSwap: true,
               swapPreferMEVGuarded,
+              ...(accessList ? { accessList } : {}),
             },
           ],
         },
