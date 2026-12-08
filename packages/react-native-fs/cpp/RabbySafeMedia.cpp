@@ -1,6 +1,10 @@
 #include "RabbySafeMedia.h"
 
+#if __has_include("SafeSvgCAbi.h")
+#include "SafeSvgCAbi.h"
+#else
 #include "../../react-native-resvg/cpp/SafeSvgCAbi.h"
+#endif
 
 #include <algorithm>
 #include <array>
