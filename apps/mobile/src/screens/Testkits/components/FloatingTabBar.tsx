@@ -29,20 +29,21 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useFocusEffect } from '@react-navigation/native';
+import { BlurView } from '@react-native-community/blur';
 import { colord } from 'colord';
 
 import { Text } from '@/components/Typography';
+import { IS_IOS } from '@/core/native/utils';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
 /**
- * A floating tab bar drawn in JS, for Android, where the system bar (Material
- * `BottomNavigationView`) is pinned to the bottom edge and has no glass.
- *
- * Like Rainbow's Android bar it fakes the material with a solid capsule, a
- * shadow and a fade behind it rather than a live blur, which Android can only
- * do at a per-frame cost. Minimize-on-scroll and the bottom accessory follow
- * the iOS 26 system bar.
+ * A floating tab bar drawn in JS, after Rainbow's: a capsule over a fade that
+ * hides the content under it. On iOS the capsule is a blur under a white or
+ * grey tint; on Android it is solid, since a live blur there costs work on
+ * every scrolled frame. It does not use the system tab bar, so it looks the
+ * same whether or not the app opts out of Liquid Glass. Minimize-on-scroll
+ * and the bottom accessory follow the iOS 26 system bar.
  */
 
 export type FloatingTabIcon = 'home' | 'markets' | 'perps' | 'search';
@@ -72,6 +73,12 @@ const FADE_OVERHANG = 12;
 const SCROLL_DIRECTION_SLOP = 4;
 const MINIMIZE_TIMING = { duration: 260 };
 const INDICATOR_SPRING = { damping: 20, stiffness: 220, mass: 0.8 };
+/** Rainbow's tints over the blur, top to bottom. */
+const GLASS_TINT_LIGHT = [
+  'rgba(255, 255, 255, 0.72)',
+  'rgba(255, 255, 255, 0.52)',
+];
+const GLASS_TINT_DARK = ['rgba(57, 58, 64, 0.36)', 'rgba(57, 58, 64, 0.32)'];
 
 const ICON_PATHS: Record<FloatingTabIcon, string> = {
   home: 'M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z',
@@ -332,11 +339,18 @@ function FloatingTabBar<K extends string>({
           height: BAR_HEIGHT + (accessory ? ACCESSORY_HEIGHT + BAR_GAP : 0),
         },
       ]}>
-      <Animated.View style={[styles.surface, styles.capsule, capsuleStyle]}>
+      <FloatingSurface
+        radius={BAR_HEIGHT / 2}
+        style={[styles.capsule, capsuleStyle]}>
         <Animated.View
           style={[styles.row, { width: itemWidth * tabs.length }, rowStyle]}>
           <Animated.View
-            style={[styles.indicator, { width: itemWidth }, indicatorStyle]}
+            style={[
+              styles.indicator,
+              styles.highlight,
+              { width: itemWidth },
+              indicatorStyle,
+            ]}
           />
           {tabs.map((tab, index) => (
             <FloatingTabItem
@@ -351,26 +365,27 @@ function FloatingTabBar<K extends string>({
             />
           ))}
         </Animated.View>
-      </Animated.View>
+      </FloatingSurface>
 
       {searchTab ? (
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityLabel={searchTab.label}
-          accessibilityState={{ selected: searchSelected }}
-          onPress={() => onSelect(searchTab.key)}
-          style={({ pressed }) => [
-            styles.surface,
-            styles.searchButton,
-            (searchSelected || pressed) && styles.searchButtonActive,
-          ]}>
-          <TabGlyph name={searchTab.icon} color={searchColor} />
-          {showLabels ? (
-            <Text style={[styles.itemLabel, { color: searchColor }]}>
-              {searchTab.label}
-            </Text>
-          ) : null}
-        </Pressable>
+        <FloatingSurface radius={BAR_HEIGHT / 2} style={styles.searchButton}>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityLabel={searchTab.label}
+            accessibilityState={{ selected: searchSelected }}
+            onPress={() => onSelect(searchTab.key)}
+            style={({ pressed }) => [
+              styles.searchPressable,
+              (searchSelected || pressed) && styles.highlight,
+            ]}>
+            <TabGlyph name={searchTab.icon} color={searchColor} />
+            {showLabels ? (
+              <Text style={[styles.itemLabel, { color: searchColor }]}>
+                {searchTab.label}
+              </Text>
+            ) : null}
+          </Pressable>
+        </FloatingSurface>
       ) : null}
 
       {accessory ? (
@@ -468,7 +483,9 @@ function FloatingAccessory({
   const inlineStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   return (
-    <Animated.View style={[styles.surface, styles.accessory, accessoryStyle]}>
+    <FloatingSurface
+      radius={ACCESSORY_HEIGHT / 2}
+      style={[styles.accessory, accessoryStyle]}>
       <Animated.View style={[styles.accessoryLayer, regularStyle]}>
         {accessory.regular}
       </Animated.View>
@@ -477,6 +494,45 @@ function FloatingAccessory({
         style={[styles.accessoryLayer, inlineStyle]}>
         {accessory.inline}
       </Animated.View>
+    </FloatingSurface>
+  );
+}
+
+/**
+ * The capsule material. The shadow sits on the outer view and the fill on a
+ * clipped inner one: an outer `overflow: hidden` would clip an iOS shadow, and
+ * a blur ignores its own corner radius on iOS 27.
+ */
+function FloatingSurface({
+  radius,
+  style,
+  children,
+}: {
+  radius: number;
+  style?: React.ComponentProps<typeof Animated.View>['style'];
+  children: ReactNode;
+}) {
+  const { styles, isLight } = useTheme2024({ getStyle: getStyles });
+
+  return (
+    <Animated.View style={[styles.surface, { borderRadius: radius }, style]}>
+      <View style={[styles.surfaceFill, { borderRadius: radius }]}>
+        {IS_IOS ? (
+          <>
+            <BlurView
+              style={StyleSheet.absoluteFill}
+              blurType={isLight ? 'light' : 'dark'}
+              blurAmount={16}
+            />
+            <LinearGradient
+              pointerEvents="none"
+              colors={isLight ? GLASS_TINT_LIGHT : GLASS_TINT_DARK}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : null}
+        {children}
+      </View>
     </Animated.View>
   );
 }
@@ -572,23 +628,43 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) =>
       left: SIDE_MARGIN,
     },
     surface: {
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors2024['neutral-line'],
-      shadowColor: '#000000',
-      // A dark surface shows no shadow; its border and lighter fill carry it.
-      elevation: isLight ? 6 : 0,
+      borderCurve: 'continuous',
+      // Drawn outside the shape only, so it does not darken the glass.
+      boxShadow: IS_IOS
+        ? `0px 12px 36px rgba(0, 0, 0, ${isLight ? 0.16 : 0.6})`
+        : undefined,
+    },
+    surfaceFill: {
+      ...StyleSheet.absoluteFillObject,
+      borderCurve: 'continuous',
+      overflow: 'hidden',
+      borderWidth: IS_IOS ? 1 : StyleSheet.hairlineWidth,
+      borderColor:
+        IS_IOS && isLight
+          ? 'rgba(255, 255, 255, 0.64)'
+          : colors2024['neutral-line'],
+      ...(IS_IOS
+        ? null
+        : {
+            backgroundColor: isLight
+              ? colors2024['neutral-bg-1']
+              : colors2024['neutral-bg-2'],
+            shadowColor: '#000000',
+            // A dark surface shows no shadow; its border and lighter fill carry it.
+            elevation: isLight ? 6 : 0,
+          }),
+    },
+    // Translucent, so it reads on the glass and on the solid fill alike.
+    highlight: {
+      backgroundColor: colord(colors2024['neutral-title-1'])
+        .alpha(isLight ? 0.06 : 0.12)
+        .toRgbString(),
     },
     capsule: {
       position: 'absolute',
       left: 0,
       bottom: 0,
       height: BAR_HEIGHT,
-      borderRadius: BAR_HEIGHT / 2,
-      borderCurve: 'continuous',
-      overflow: 'hidden',
     },
     row: {
       position: 'absolute',
@@ -604,9 +680,6 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) =>
       bottom: BAR_PADDING,
       borderRadius: (BAR_HEIGHT - BAR_PADDING * 2) / 2,
       borderCurve: 'continuous',
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-4'],
     },
     item: {
       height: '100%',
@@ -627,25 +700,18 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) =>
       bottom: 0,
       width: BAR_HEIGHT,
       height: BAR_HEIGHT,
-      borderRadius: BAR_HEIGHT / 2,
-      borderCurve: 'continuous',
+    },
+    searchPressable: {
+      flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 2,
-    },
-    searchButtonActive: {
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-4'],
     },
     accessory: {
       position: 'absolute',
       left: 0,
       bottom: 0,
       height: ACCESSORY_HEIGHT,
-      borderRadius: ACCESSORY_HEIGHT / 2,
-      borderCurve: 'continuous',
-      overflow: 'hidden',
     },
     accessoryLayer: {
       ...StyleSheet.absoluteFillObject,

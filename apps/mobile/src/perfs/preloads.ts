@@ -93,7 +93,7 @@ export const TESTKITS_PRELOAD_SCREENS: { [P in AppRootName]?: P } = {
   [RootNames.DevUISafeSvgMedia]: 'DevUISafeSvgMedia',
   [RootNames.DevUIScreenContainerShowCase]: 'DevUIScreenContainerShowCase',
   [RootNames.DevUIToast]: 'DevUIToast',
-  [RootNames.DevUINativeTabs]: 'DevUINativeTabs',
+  [RootNames.DevUIFloatingTabs]: 'DevUIFloatingTabs',
   [RootNames.DevUINotifications]: 'DevUINotifications',
   [RootNames.DevUIDapps]: 'DevUIDapps',
   [RootNames.DevUIPermissions]: 'DevUIPermissions',

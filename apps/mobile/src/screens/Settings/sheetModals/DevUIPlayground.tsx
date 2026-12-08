@@ -158,7 +158,7 @@ export default function DevUIPlaygroundModal({
         onPress: () => {
           navigation.dispatch(
             StackActions.push(RootNames.StackTestkits, {
-              screen: RootNames.DevUINativeTabs,
+              screen: RootNames.DevUIFloatingTabs,
             }),
           );
         },

@@ -1,23 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import {
-  NativeSyntheticEvent,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import {
-  Tabs,
-  type NativeFocusChangeEvent,
-  type PlatformIcon,
-  type TabsAccessoryEnvironment,
-} from 'react-native-screens';
 
 import { Text } from '@/components/Typography';
 import TouchableView from '@/components/Touchable/TouchableView';
+import { IS_IOS } from '@/core/native/utils';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
@@ -27,20 +15,14 @@ import {
 } from './components/FloatingTabBar';
 
 /**
- * Playground for a floating tab bar.
- *
- * iOS uses the system bar (`UITabBarController`), drawn with Liquid Glass on
- * iOS 26+ as long as the app does not opt out with
- * `UIDesignRequiresCompatibility` in Info.plist. It drives react-native-screens'
- * `Tabs` directly: React Navigation's `createNativeBottomTabNavigator`
- * (bottom-tabs 7.21) targets screens 4.30+ and trips a native "exactly 1
- * focused tab" assertion on the pinned 4.22.
- *
- * Android's system bar is pinned to the bottom edge, so Android draws its own
- * floating bar in JS (see `FloatingTabsHost`).
+ * Playground for a floating tab bar drawn in JS on both platforms, after
+ * Rainbow's (see `FloatingTabsHost`). It does not use the system tab bar, so
+ * it keeps the app's `UIDesignRequiresCompatibility` opt-out.
  */
 
 type TabKey = 'home' | 'markets' | 'perps' | 'search';
+
+type AccessoryPlacement = 'regular' | 'inline';
 
 type DemoOptions = {
   showLabels: boolean;
@@ -54,18 +36,6 @@ type DemoRow = {
   price: string;
   change: number;
   color: string;
-};
-
-function sfSymbol(name: string): PlatformIcon {
-  return { ios: { type: 'sfSymbol', name } };
-}
-
-const ICONS = {
-  home: sfSymbol('house'),
-  homeSelected: sfSymbol('house.fill').ios,
-  markets: sfSymbol('chart.line.uptrend.xyaxis'),
-  perps: sfSymbol('infinity'),
-  search: sfSymbol('magnifyingglass'),
 };
 
 const FLOATING_TABS: FloatingTab<TabKey>[] = [
@@ -123,8 +93,8 @@ const TILE_COLORS = [
   '#74C0FC',
 ];
 
-export default function DevUINativeTabs(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+export default function DevUIFloatingTabs(): JSX.Element {
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const navigation = useNavigation();
   const [selectedTab, setSelectedTab] = useState<TabKey>('home');
   const [options, setOptions] = useState<DemoOptions>({
@@ -139,21 +109,14 @@ export default function DevUINativeTabs(): JSX.Element {
 
   const close = useCallback(() => navigation.goBack(), [navigation]);
 
-  const onNativeFocusChange = useCallback(
-    (event: NativeSyntheticEvent<NativeFocusChangeEvent>) => {
-      setSelectedTab(event.nativeEvent.tabKey as TabKey);
-    },
-    [],
-  );
-
   const renderAccessory = useCallback(
-    (environment: TabsAccessoryEnvironment) => (
+    (placement: AccessoryPlacement) => (
       <View style={styles.accessory}>
         <View style={[styles.tokenLogo, styles.accessoryLogo]}>
           <Text style={styles.accessoryLogoText}>B</Text>
         </View>
         <Text style={styles.accessoryTitle} numberOfLines={1}>
-          {environment === 'inline' ? 'BTC $91,482' : 'BTC-USD long · +$128.40'}
+          {placement === 'inline' ? 'BTC $91,482' : 'BTC-USD long · +$128.40'}
         </Text>
       </View>
     ),
@@ -178,101 +141,40 @@ export default function DevUINativeTabs(): JSX.Element {
     [options, toggle, close],
   );
 
-  if (Platform.OS === 'android') {
-    return (
-      <FloatingTabsHost
-        tabs={FLOATING_TABS}
-        searchTab={FLOATING_SEARCH_TAB}
-        selectedKey={selectedTab}
-        onSelect={setSelectedTab}
-        showLabels={options.showLabels}
-        minimizeOnScroll={options.minimizeOnScroll}
-        accessory={
-          options.showAccessory
-            ? {
-                regular: renderAccessory('regular'),
-                inline: renderAccessory('inline'),
-              }
-            : undefined
-        }
-        renderScene={renderScene}
-      />
-    );
-  }
-
-  // An undefined title leaves an icon-only item, like the reference design.
-  const label = (title: string) => (options.showLabels ? title : undefined);
-
   return (
-    <Tabs.Host
-      onNativeFocusChange={onNativeFocusChange}
-      tabBarTintColor={colors2024['neutral-title-1']}
-      tabBarMinimizeBehavior={
-        options.minimizeOnScroll ? 'onScrollDown' : 'never'
+    <FloatingTabsHost
+      tabs={FLOATING_TABS}
+      searchTab={FLOATING_SEARCH_TAB}
+      selectedKey={selectedTab}
+      onSelect={setSelectedTab}
+      showLabels={options.showLabels}
+      minimizeOnScroll={options.minimizeOnScroll}
+      accessory={
+        options.showAccessory
+          ? {
+              regular: renderAccessory('regular'),
+              inline: renderAccessory('inline'),
+            }
+          : undefined
       }
-      bottomAccessory={options.showAccessory ? renderAccessory : undefined}
-      nativeContainerStyle={{ backgroundColor: colors2024['neutral-bg-1'] }}>
-      <Tabs.Screen
-        tabKey="home"
-        isFocused={selectedTab === 'home'}
-        title={label('Home')}
-        icon={ICONS.home}
-        selectedIcon={ICONS.homeSelected}>
-        {renderScene('home')}
-      </Tabs.Screen>
-      <Tabs.Screen
-        tabKey="markets"
-        isFocused={selectedTab === 'markets'}
-        title={label('Markets')}
-        icon={ICONS.markets}>
-        {renderScene('markets')}
-      </Tabs.Screen>
-      <Tabs.Screen
-        tabKey="perps"
-        isFocused={selectedTab === 'perps'}
-        title={label('Perps')}
-        icon={ICONS.perps}>
-        {renderScene('perps')}
-      </Tabs.Screen>
-      <Tabs.Screen
-        tabKey="search"
-        isFocused={selectedTab === 'search'}
-        systemItem="search"
-        icon={ICONS.search}>
-        {renderScene('search')}
-      </Tabs.Screen>
-    </Tabs.Host>
+      renderScene={renderScene}
+    />
   );
 }
 
-/**
- * The ScrollView must be the first view of each tab so the navigator can
- * switch it to `contentInsetAdjustmentBehavior="automatic"`: the content then
- * scrolls under the translucent bar but can still scroll clear of it.
- */
 function DemoTabScroll({ children }: { children: React.ReactNode }) {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const insets = useSafeAreaInsets();
 
-  if (Platform.OS === 'android') {
-    return (
-      <FloatingTabScrollView
-        style={styles.tabScreen}
-        contentContainerStyle={[
-          styles.tabContent,
-          { paddingTop: insets.top + 12 },
-        ]}>
-        {children}
-      </FloatingTabScrollView>
-    );
-  }
-
   return (
-    <ScrollView
+    <FloatingTabScrollView
       style={styles.tabScreen}
-      contentContainerStyle={styles.tabContent}>
+      contentContainerStyle={[
+        styles.tabContent,
+        { paddingTop: insets.top + 12 },
+      ]}>
       {children}
-    </ScrollView>
+    </FloatingTabScrollView>
   );
 }
 
@@ -294,12 +196,10 @@ function DemoHomeTab({
           <Text style={styles.closeButtonText}>Close</Text>
         </TouchableView>
       </View>
-      <Text style={styles.heroTitle}>
-        {Platform.OS === 'ios' ? 'Native tabs' : 'Floating tabs'}
-      </Text>
+      <Text style={styles.heroTitle}>Floating tabs</Text>
       <Text style={styles.heroDesc}>
-        {Platform.OS === 'ios'
-          ? `UITabBarController · iOS ${String(Platform.Version)}`
+        {IS_IOS
+          ? 'Drawn in JS · blur under a tint'
           : 'Drawn in JS · solid surface, no live blur'}
       </Text>
 
@@ -337,8 +237,8 @@ function DemoMarketsTab() {
     <DemoTabScroll>
       <Text style={styles.heroTitle}>Markets</Text>
       <Text style={styles.heroDesc}>
-        {Platform.OS === 'ios'
-          ? 'Colorful content shows the glass refraction best.'
+        {IS_IOS
+          ? 'Scroll colorful content under the bar to see the blur.'
           : 'Colorful content shows the fade under the bar.'}
       </Text>
       <View style={styles.tileGrid}>
