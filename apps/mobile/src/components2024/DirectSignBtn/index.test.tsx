@@ -64,7 +64,7 @@ jest.mock('../AuthButton', () => {
   };
 });
 
-const account = { address: '0x123', type: 'test' } as Account;
+const account = { address: '0x123' } as Account;
 
 describe.each([
   ['software wallet', false, 'auth-button'],
