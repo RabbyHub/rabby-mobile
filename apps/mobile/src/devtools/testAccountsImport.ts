@@ -228,12 +228,15 @@ export async function runTestAccountsImport(options: {
         0,
         1,
       );
-      const importedAccounts = await requestKeyring(
+      // `HdKeyring.getAccounts` returns plain address strings. A fresh
+      // mnemonic has no active accounts until it is persisted, and an existing
+      // (duplicate) keyring already reports its active addresses here.
+      let importedAddresses = (await requestKeyring(
         KEYRING_TYPE.HdKeyring,
         'getAccounts',
         keyringId ?? null,
-      );
-      if (!importedAccounts || importedAccounts.length < 1) {
+      )) as string[] | undefined;
+      if (!importedAddresses || importedAddresses.length < 1) {
         await new Promise(resolve => setTimeout(resolve, 1));
         await activeAndPersistAccountsByMnemonics(
           entry.value,
@@ -241,10 +244,18 @@ export async function runTestAccountsImport(options: {
           firstAddress as any,
           true,
         );
+        // Activation updates the keyring membership; re-read it so the
+        // reported addresses are the ones the app will actually use.
+        importedAddresses = (await requestKeyring(
+          KEYRING_TYPE.HdKeyring,
+          'getAccounts',
+          keyringId ?? null,
+        )) as string[] | undefined;
       }
       addresses.push(
-        ...importedAccounts.map(
-          (account: { address: string }) => account.address,
+        ...(importedAddresses || []).filter(
+          (address): address is string =>
+            typeof address === 'string' && !!address,
         ),
       );
       imported += 1;
