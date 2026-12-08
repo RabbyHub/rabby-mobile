@@ -223,6 +223,16 @@ function SwapSubmitScope({
   return <>{children(quoteLoading)}</>;
 }
 
+/** Leaf-only refresh-id subscription: it is only used for a remount key. */
+function SwapRefreshKey({
+  children,
+}: {
+  children: (refreshId: number) => React.ReactNode;
+}) {
+  const refreshId = useAtomValue(refreshIdAtom);
+  return <>{children(refreshId)}</>;
+}
+
 const Swap = ({
   isForMultipleAddress = false,
   diagnosticActive = false,
@@ -395,7 +405,6 @@ const Swap = ({
     [_slippage, autoSlippage, autoSuggestSlippage],
   );
   const refresh = useSetAtom(refreshIdAtom);
-  const refreshId = useAtomValue(refreshIdAtom);
   const [
     {
       visible: isShowRabbyFeePopup,
@@ -1868,42 +1877,46 @@ const Swap = ({
                         />
                       ) : null}
                       {canShowDirectSubmit ? (
-                        <DirectSignBtn
-                          ref={directSignBtnRef}
-                          // refresh  risk check
-                          key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
-                          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                          loading={miniSignLoading}
-                          loadingType="circle"
-                          showTextOnLoading
-                          authTitle={t('page.whitelist.confirmPassword')}
-                          title={btnText}
-                          onFinished={() =>
-                            handleSwap({ ignoreGasFee: riskChecked })
-                          }
-                          disabled={
-                            swapBtnDisabledNow ||
-                            !canDirectSign ||
-                            miniSignLoading ||
-                            approveTxPending ||
-                            riskConfirmDisabledNow
-                          }
-                          type={'primary'}
-                          syncUnlockTime
-                          onBeforeAuth={() => {
-                            clearExpiredTimer();
-                            formValuesRef.current.save(buildFormSnapshot());
-                          }}
-                          onCancel={() => {
-                            formValuesRef.current.clear();
-                            refresh(e => e + 1);
-                          }}
-                          onAuthModalDismiss={() => {
-                            formValuesRef.current.clear();
-                          }}
-                          account={currentAccount}
-                          showHardWalletProcess
-                        />
+                        <SwapRefreshKey>
+                          {refreshId => (
+                            <DirectSignBtn
+                              ref={directSignBtnRef}
+                              // refresh  risk check
+                              key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
+                              height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                              loading={miniSignLoading}
+                              loadingType="circle"
+                              showTextOnLoading
+                              authTitle={t('page.whitelist.confirmPassword')}
+                              title={btnText}
+                              onFinished={() =>
+                                handleSwap({ ignoreGasFee: riskChecked })
+                              }
+                              disabled={
+                                swapBtnDisabledNow ||
+                                !canDirectSign ||
+                                miniSignLoading ||
+                                approveTxPending ||
+                                riskConfirmDisabledNow
+                              }
+                              type={'primary'}
+                              syncUnlockTime
+                              onBeforeAuth={() => {
+                                clearExpiredTimer();
+                                formValuesRef.current.save(buildFormSnapshot());
+                              }}
+                              onCancel={() => {
+                                formValuesRef.current.clear();
+                                refresh(e => e + 1);
+                              }}
+                              onAuthModalDismiss={() => {
+                                formValuesRef.current.clear();
+                              }}
+                              account={currentAccount}
+                              showHardWalletProcess
+                            />
+                          )}
+                        </SwapRefreshKey>
                       ) : (
                         <Button
                           height={BOTTOM_BUTTON_SINGLE_HEIGHT}
