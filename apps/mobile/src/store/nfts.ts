@@ -1643,30 +1643,34 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
 
       await Promise.all(
         remoteAddresses.map(address =>
-          batchGetNftQueue.add(async () => {
-            if (!isCurrentRequest()) {
-              return;
-            }
-            const ticket = addressTickets.get(address);
-            if (!ticket) {
-              return;
-            }
-            const result = await loadTaggedNfts(
-              address,
-              ticket,
-              force,
-              options?.updateReturn,
-              addressExpiredOverride,
-            );
-            if (
-              isCurrentRequest() &&
-              publishNftSnapshot(address, ticket, result)
-            ) {
-              trace.mark('remote-address-published', {
-                itemCount: get().nftsMap[address]?.length || 0,
-              });
-            }
-          }),
+          batchGetNftQueue.add(
+            async () => {
+              if (!isCurrentRequest()) {
+                return;
+              }
+              const ticket = addressTickets.get(address);
+              if (!ticket) {
+                return;
+              }
+              const result = await loadTaggedNfts(
+                address,
+                ticket,
+                force,
+                options?.updateReturn,
+                addressExpiredOverride,
+              );
+              if (
+                isCurrentRequest() &&
+                publishNftSnapshot(address, ticket, result)
+              ) {
+                trace.mark('remote-address-published', {
+                  itemCount: get().nftsMap[address]?.length || 0,
+                });
+              }
+            },
+            // 让新批次用更高的 requestId 插队执行，避免已作废的旧任务排队占满 5/s 配额
+            { priority: requestId },
+          ),
         ),
       );
       if (!isCurrentRequest()) {
