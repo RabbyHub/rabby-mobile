@@ -27,6 +27,7 @@ import { useFindChain } from '@/hooks/useFindChain';
 import { apiProvider } from '@/core/apis';
 import { sendRequest } from '@/core/apis/sendRequest';
 import { intToHex } from '@/utils/number';
+import { pickAccessList } from '@/utils/accessList';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { CancelTxPopup } from './CancelTxPopup';
 import { Button } from '@/components2024/Button';
@@ -265,6 +266,7 @@ export const TransactionPendingDetail = ({
               nonce: originTx.rawTx.nonce,
               chainId: originTx.rawTx.chainId,
               to: originTx.rawTx.to,
+              ...pickAccessList(originTx.rawTx),
               gasPrice: intToHex(
                 Math.round(Math.max(maxGasPrice * 2, maxGasMarketPrice)),
               ),

@@ -842,3 +842,189 @@ describe('provider.ethSendTransaction EIP-1559 legacy fallback by network', () =
     expect(mockSignTransaction).not.toHaveBeenCalled();
   });
 });
+
+// The transaction factory and software keyring are real, so the signed bytes
+// are what a node would receive; only the broadcast itself is mocked.
+describe('provider.ethSendTransaction access list', () => {
+  const from = '0x7e5f4552091a69125d5dfcb7b8c2659029395bdf';
+  const keyring = new SimpleKeyring(['1'.padStart(64, '0')]);
+  const implementation = '0x000100abaad02f1cfc8bbe32bd5a564817339e72';
+  const slot =
+    '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
+  const accessList = [
+    { address: from, storageKeys: [slot] },
+    { address: implementation, storageKeys: [] },
+  ];
+  const { customRPCServiceApi } = jest.requireMock(
+    '@/core/serviceApi/customRPC',
+  );
+
+  const send = (
+    chain: typeof ETH_CHAIN,
+    fees: Record<string, string>,
+    extra: Record<string, unknown> = {},
+  ) => {
+    const txParams = {
+      from,
+      to: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+      chainId: chain.id,
+      data: `0x2e1a7d4d${'1'.padStart(64, '0')}`,
+      value: '0x0',
+      gas: '0xb16c',
+      nonce: '0x0',
+      ...extra,
+      ...fees,
+    };
+    return providerController.ethSendTransaction(
+      makeOptions({
+        data: { params: [txParams] },
+        session: {
+          origin: 'rabby-internal-request',
+          name: 'Rabby',
+          icon: '',
+        },
+        account: { ...ACCOUNT, address: from },
+        approvalRes: {
+          ...txParams,
+          signingTxId: 'test-signing-tx-id',
+          extra: {},
+        },
+      }),
+    );
+  };
+
+  const signed = () => {
+    const tx = mockSignTransaction.mock.calls[0][1];
+    return { unsigned: tx, signedTx: tx.sign(keyring.wallets[0].privateKey) };
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockFindChain.mockImplementation(
+      ({ enum: chainEnum, id, serverId }: any = {}) =>
+        KNOWN_CHAINS.find(
+          chain =>
+            (id != null && chain.id === id) ||
+            (chainEnum != null && chain.enum === chainEnum) ||
+            (serverId != null && chain.serverId === serverId),
+        ) || null,
+    );
+    mockFindChainByEnum.mockImplementation(
+      (chainEnum: string) =>
+        KNOWN_CHAINS.find(chain => chain.enum === chainEnum) || null,
+    );
+    mockIsInternalDappSnapshot.mockReturnValue(true);
+    mockGetKeyringForAccount.mockResolvedValue(keyring);
+    mockSignTransaction.mockImplementation(
+      (signer: SimpleKeyring, tx: unknown, address: string) =>
+        signer.signTransaction(address, tx),
+    );
+    mockGetSigningTx.mockResolvedValue({
+      rawTx: {},
+      explain: { pre_exec: { success: true }, calcSuccess: true },
+    });
+    mockUpdateSigningTx.mockResolvedValue(undefined);
+    mockAddHistoryTx.mockResolvedValue(undefined);
+    mockRemoveSigningTx.mockResolvedValue(undefined);
+    mockWatcherAddTx.mockResolvedValue(undefined);
+    mockBroadcastWatcherAddTx.mockResolvedValue(undefined);
+    mockPostSwap.mockResolvedValue(undefined);
+    mockPostBridge.mockResolvedValue(undefined);
+    mockHasCustomRPC.mockResolvedValue(false);
+    mockGetDefaultRPC.mockResolvedValue(null);
+    mockProbeBestRPC.mockResolvedValue(undefined);
+    mockSubmitTxV2.mockResolvedValue({ tx_id: '0xabc' });
+    mockIsBlockedAddress.mockResolvedValue({ is_blocked: false });
+    clearBlockedAddressCache();
+  });
+
+  test('signs a legacy-fee tx as EIP-2930 instead of dropping the list', async () => {
+    await expect(
+      send(BSC_CHAIN, { gasPrice: '0x3b9aca00' }, { accessList }),
+    ).resolves.toBe('0xabc');
+
+    const { unsigned } = signed();
+    expect(unsigned.type).toBe(1);
+    expect(unsigned.gasPrice).toBe(1_000_000_000n);
+    expect(unsigned.AccessListJSON).toEqual(accessList);
+  });
+
+  test('keeps the list on an EIP-1559 tx', async () => {
+    await expect(
+      send(
+        ETH_CHAIN,
+        { maxFeePerGas: '0x77359400', maxPriorityFeePerGas: '0x3b9aca00' },
+        { accessList },
+      ),
+    ).resolves.toBe('0xabc');
+
+    const { unsigned } = signed();
+    expect(unsigned.type).toBe(2);
+    expect(unsigned.AccessListJSON).toEqual(accessList);
+  });
+
+  test('uses EIP-2930 when equal 1559 fees fall back to a gas price', async () => {
+    await expect(
+      send(
+        ETH_CHAIN,
+        { maxFeePerGas: '0x3b9aca00', maxPriorityFeePerGas: '0x3b9aca00' },
+        { accessList },
+      ),
+    ).resolves.toBe('0xabc');
+
+    const { unsigned } = signed();
+    expect(unsigned.type).toBe(1);
+    expect(unsigned.AccessListJSON).toEqual(accessList);
+  });
+
+  test('leaves a tx without a list as legacy', async () => {
+    await expect(send(BSC_CHAIN, { gasPrice: '0x3b9aca00' })).resolves.toBe(
+      '0xabc',
+    );
+
+    expect(signed().unsigned.type).toBe(0);
+    expect(mockSubmitTxV2.mock.calls[0][0].context.tx).not.toHaveProperty(
+      'accessList',
+    );
+  });
+
+  test('hands the list to the backend push together with the signature', async () => {
+    await send(BSC_CHAIN, { gasPrice: '0x3b9aca00' }, { accessList });
+
+    const pushed = mockSubmitTxV2.mock.calls[0][0].context.tx;
+    const { signedTx } = signed();
+    expect(pushed).toMatchObject({
+      accessList,
+      gasPrice: '0x3b9aca00',
+      chainId: BSC_CHAIN.id,
+    });
+    expect(pushed).not.toHaveProperty('maxFeePerGas');
+    expect(BigInt(pushed.r)).toBe(signedTx.r);
+    expect(BigInt(pushed.s)).toBe(signedTx.s);
+    expect(BigInt(pushed.v)).toBe(signedTx.v);
+  });
+
+  test('pushes raw bytes that carry the list and recover the signer', async () => {
+    mockGetDefaultRPC.mockResolvedValue({ txPushToRPC: true });
+    customRPCServiceApi.defaultRPCSubmitTxWithFallback.mockResolvedValue([
+      '0xfromrpc',
+      'https://rpc.example',
+    ]);
+
+    await expect(
+      send(BSC_CHAIN, { gasPrice: '0x3b9aca00' }, { accessList }),
+    ).resolves.toBe('0xfromrpc');
+
+    const [, method, [rawTx]] =
+      customRPCServiceApi.defaultRPCSubmitTxWithFallback.mock.calls[0];
+    const { signedTx } = signed();
+    expect(method).toBe('eth_sendRawTransaction');
+    expect(rawTx.startsWith('0x01')).toBe(true);
+    expect(rawTx).toContain(slot.slice(2));
+    expect(rawTx).toContain(implementation.slice(2));
+    expect(rawTx).toBe(
+      `0x${Buffer.from(signedTx.serialize()).toString('hex')}`,
+    );
+    expect(signedTx.getSenderAddress().toString()).toBe(from);
+  });
+});

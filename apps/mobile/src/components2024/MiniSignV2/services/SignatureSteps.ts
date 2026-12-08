@@ -94,6 +94,7 @@ import {
   toTempoCallsTx,
 } from '@/utils/tempo';
 import { resolveMiniSignSubmitGasMode } from '../state/gasPaymentState';
+import { pickAccessList } from '@/utils/accessList';
 import { shouldAutoSwitchToApprovalGasAccount } from '@/components/Approval/components/TxComponents/GasSelector/approvalGasDisplay';
 
 const pickTempoTxFields = (tx: TxWithTempoExtras<Tx>) => ({
@@ -144,6 +145,7 @@ const buildMiniSignPreExecTx = (params: {
     to: tx.to,
     value: tx.value,
     gasPrice,
+    ...pickAccessList(tx),
     ...(shouldUseTempoTx ? pickTempoTxFields(tx) : {}),
   };
 

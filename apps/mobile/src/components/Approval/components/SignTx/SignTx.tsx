@@ -9,6 +9,7 @@ import {
   is7702Tx,
 } from '@/utils/transaction';
 import { applySelectedGasToTx } from '@/utils/transactionGas';
+import { pickAccessList } from '@/utils/accessList';
 import type { Chain } from '@/constant/chains';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -456,6 +457,11 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     validAfter,
     authorizationList:
       params?.$ctx?.eip7702RevokeAuthorization || authorizationList,
+    // Built-in flows attach an access list only for signers verified to
+    // keep it; a dapp-supplied one is still ignored.
+    ...(origin === INTERNAL_REQUEST_ORIGIN
+      ? pickAccessList(params.data[0])
+      : {}),
   });
   // Preserve the gas bound supplied with the original signing request.
   const dappGasLimitRef = useRef(tx.gas);
@@ -1285,6 +1291,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       value: tx.value,
       chainId: tx.chainId,
       gas: '',
+      ...pickAccessList(tx),
       type: tx.type,
       calls: tx.calls,
       feeToken: tx.feeToken,

@@ -1,4 +1,8 @@
-import { applySelectedGasToTx } from './transactionGas';
+import {
+  applySelectedGasToTx,
+  convert1559ToLegacy,
+  convertLegacyTo1559,
+} from './transactionGas';
 
 const FROM = '0x0000000000000000000000000000000000000001';
 const RECIPIENT = '0x000000000000000000000000000000000000dEaD';
@@ -164,5 +168,53 @@ describe('applySelectedGasToTx', () => {
         enable7702: false,
       }),
     ).not.toHaveProperty('authorizationList');
+  });
+});
+
+describe('access list through gas conversion', () => {
+  const accessList = [
+    {
+      address: FROM,
+      storageKeys: [
+        '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc',
+      ],
+    },
+    {
+      address: '0x000100abaad02f1cfc8bbe32bd5a564817339e72',
+      storageKeys: [],
+    },
+  ];
+  const tx = {
+    chainId: 8453,
+    from: FROM,
+    to: RECIPIENT,
+    data: '0x',
+    value: '0x0',
+    gasPrice: '0x1',
+    accessList,
+  } as any;
+
+  it('survives the EIP-1559 whitelist conversion', () => {
+    expect(
+      applySelectedGasToTx({ tx, gasPrice: '0x64', support1559: true }),
+    ).toMatchObject({ accessList, maxFeePerGas: '0x64' });
+    expect(convertLegacyTo1559(tx)).toMatchObject({ accessList });
+  });
+
+  it('survives the legacy conversions', () => {
+    expect(
+      applySelectedGasToTx({ tx, gasPrice: '0x64', support1559: false }),
+    ).toMatchObject({ accessList, gasPrice: '0x64' });
+    expect(convert1559ToLegacy({ ...tx, maxFeePerGas: '0x64' })).toMatchObject({
+      accessList,
+      gasPrice: '0x64',
+    });
+  });
+
+  it('adds no accessList key to a tx without one', () => {
+    const plain = { ...tx, accessList: undefined };
+
+    expect(convertLegacyTo1559(plain)).not.toHaveProperty('accessList');
+    expect(convert1559ToLegacy(plain)).not.toHaveProperty('accessList');
   });
 });

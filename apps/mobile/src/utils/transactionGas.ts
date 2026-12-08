@@ -1,4 +1,5 @@
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
+import { pickAccessList } from './accessList';
 
 type TxWithAuthorizationList = Tx & {
   authorizationList?: unknown;
@@ -14,6 +15,7 @@ export const convert1559ToLegacy = (tx: Tx) => {
     gas: tx.gas,
     gasPrice: tx.maxFeePerGas,
     nonce: tx.nonce,
+    ...pickAccessList(tx),
   };
 };
 
@@ -28,6 +30,7 @@ export const convertLegacyTo1559 = (tx: Tx) => {
     maxFeePerGas: tx.gasPrice,
     maxPriorityFeePerGas: tx.gasPrice,
     nonce: tx.nonce,
+    ...pickAccessList(tx),
   };
 };
 

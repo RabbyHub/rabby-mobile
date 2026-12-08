@@ -34,6 +34,23 @@ describe('buildFingerprint', () => {
     ).not.toBe(buildFingerprint([tx()]));
   });
 
+  it('differs when only the access list changes', () => {
+    const accessList = [
+      {
+        address: '0x1111111111111111111111111111111111111111',
+        storageKeys: [
+          '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc',
+        ],
+      },
+    ];
+    const withList = buildFingerprint([tx({ accessList } as Partial<Tx>)]);
+
+    expect(withList).not.toBe(buildFingerprint([tx()]));
+    expect(withList).toBe(
+      buildFingerprint([tx({ accessList: [...accessList] } as Partial<Tx>)]),
+    );
+  });
+
   it('ignores address case', () => {
     expect(
       buildFingerprint([

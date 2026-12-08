@@ -7,6 +7,7 @@ import type {
 } from './types';
 import type { OpenApiService } from '@rabby-wallet/rabby-api';
 import BigNumber from 'bignumber.js';
+import { accessListFingerprint } from '@/utils/accessList';
 
 export type SignerCtx = {
   fingerprint: string;
@@ -61,6 +62,8 @@ export const buildFingerprint = (txs: Tx[]) =>
         // calldata is not lowercased: that copies it, and a case-only mismatch only re-prefetches
         `${t.chainId}|${(t.from || '').toLowerCase()}|${(
           t.to || ''
-        ).toLowerCase()}|${t.value || ''}|${t.data || ''}`,
+        ).toLowerCase()}|${t.value || ''}|${
+          t.data || ''
+        }|${accessListFingerprint(t)}`,
     )
     .join(';');

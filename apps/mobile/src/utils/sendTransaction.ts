@@ -19,6 +19,7 @@ import { apiKeyring, apiProvider } from '@/core/apis';
 import { openapi, testOpenapi } from '@/core/request';
 import { INTERNAL_REQUEST_ORIGIN, INTERNAL_REQUEST_SESSION } from '@/constant';
 import { intToHex } from './number';
+import { pickAccessList } from './accessList';
 
 import BigNumber from 'bignumber.js';
 import {
@@ -349,6 +350,7 @@ export const sendTransaction = async ({
     value: tx.value,
     chainId: tx.chainId,
     gas: gasLimit,
+    ...pickAccessList(tx),
     type: (tx as TxWithTempoExtras<Tx>).type,
     calls: (tx as TxWithTempoExtras<Tx>).calls,
     feeToken: (tx as TxWithTempoExtras<Tx>).feeToken,
@@ -720,6 +722,7 @@ export const sendTransactionByMiniSignV2 = async ({
     value: tx.value,
     chainId: tx.chainId,
     gas: tx.gas,
+    ...pickAccessList(tx),
     type: (tx as TxWithTempoExtras<Tx>).type,
     calls: (tx as TxWithTempoExtras<Tx>).calls,
     feeToken: (tx as TxWithTempoExtras<Tx>).feeToken,

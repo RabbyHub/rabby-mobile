@@ -89,6 +89,7 @@ import { getProviderRequestChain } from './requestContext';
 import { Transaction as ViemTempoTransaction } from 'viem/tempo';
 import { add0x } from '@/utils/address';
 import { removeLeadingZeroes } from '@/utils/7702';
+import { hasAccessList } from '@/utils/accessList';
 import type { TempoTxCall, TxWithTempoExtras } from '@/utils/tempo';
 import {
   buildTempoTransaction,
@@ -872,6 +873,10 @@ class ProviderController extends BaseController {
     const txData = { ...approvalRes, gasLimit: approvalRes.gas };
     if (is1559 && !isTempoTx) {
       txData.type = '0x2';
+    } else if (!isTempoTx && hasAccessList(approvalRes)) {
+      // A legacy tx cannot carry an access list; without the type the
+      // factory would build one and silently drop the list.
+      txData.type = '0x1';
     }
     if (isTempoTx) {
       txData.type = '0x76';
