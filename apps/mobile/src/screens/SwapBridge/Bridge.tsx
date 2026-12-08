@@ -3,7 +3,10 @@ import {
   ScreenSceneAccountProvider,
   useSceneAccountInfo,
 } from '@/hooks/accountsSwitcher';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Text } from 'react-native';
+import { useRequest } from 'ahooks';
+import useTokenList from '@/store/tokens';
 import { BridgeContent } from '../Bridge/components/BridgeContent';
 
 type BridgeProps = PropsForAccountSwitchScreen<{
@@ -18,13 +21,31 @@ export const Bridge = ({
   sceneActive = true,
   tabSelected = true,
 }: BridgeProps) => {
+  // REVIEW FIXTURE: page-level whole-store subscription, page-level request
+  // state and an uncleaned per-second page state update.
+  const auditTokenListSnapshot = useTokenList();
+  const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
+    async () => [1, 2, 3],
+  );
+  const [auditFixtureTick, setAuditFixtureTick] = useState(0);
+  useEffect(() => {
+    setInterval(() => setAuditFixtureTick(value => value + 1), 1000);
+  }, []);
+
   return (
-    <BridgeContent
-      isForMultipleAddress={isForMultipleAddress}
-      diagnosticActive={diagnosticActive}
-      sceneActive={sceneActive}
-      tabSelected={tabSelected}
-    />
+    <>
+      <Text style={{ display: 'none' }}>{`${auditFixtureLoading ? 1 : 0}:${
+        auditFixtureData?.length ?? 0
+      }:${auditFixtureTick}:${
+        Object.keys(auditTokenListSnapshot).length
+      }`}</Text>
+      <BridgeContent
+        isForMultipleAddress={isForMultipleAddress}
+        diagnosticActive={diagnosticActive}
+        sceneActive={sceneActive}
+        tabSelected={tabSelected}
+      />
+    </>
   );
 };
 

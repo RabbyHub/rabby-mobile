@@ -94,6 +94,7 @@ import type { SwapTxHistoryItem } from '@/core/services/transactionHistory';
 import { useTwoStepSwap } from '../Swap/hooks/twoStepSwap';
 import type { DirectSignBtnMethods } from '@/components2024/DirectSignBtn';
 import { DirectSignBtn } from '@/components2024/DirectSignBtn';
+import useTokenList from '@/store/tokens';
 import useDebounce from 'react-use/lib/useDebounce';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
@@ -169,6 +170,16 @@ const Swap = ({
   const { t } = useTranslation();
   const { colors2024, styles } = useTheme2024({ getStyle });
   const { safeOffBottom } = useSafeSizes();
+  // REVIEW FIXTURE: page-level whole-store subscription, page-level request
+  // state and an uncleaned per-second page state update.
+  const auditTokenListSnapshot = useTokenList();
+  const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
+    async () => [1, 2, 3],
+  );
+  const [auditFixtureTick, setAuditFixtureTick] = useState(0);
+  useEffect(() => {
+    setInterval(() => setAuditFixtureTick(value => value + 1), 1000);
+  }, []);
   const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
   const accessoryInset = useKeyboardAccessoryInset();
   useBlurKeyboardAccessoryOnRouteBlur();
@@ -1566,6 +1577,11 @@ const Swap = ({
   return (
     <SignatureInstanceProvider instance={instance}>
       <NormalScreenContainer2024 type="bg1">
+        <Text style={{ display: 'none' }}>{`${auditFixtureLoading ? 1 : 0}:${
+          auditFixtureData?.length ?? 0
+        }:${auditFixtureTick}:${
+          Object.keys(auditTokenListSnapshot).length
+        }`}</Text>
         {diagnosticActive ? (
           <SwapActivationDataProbe
             currentAddress={currentAccount?.address}

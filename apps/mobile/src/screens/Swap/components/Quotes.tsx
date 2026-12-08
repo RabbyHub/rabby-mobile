@@ -30,6 +30,7 @@ import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/ut
 import { IS_ANDROID } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
+import useTokenList from '@/store/tokens';
 
 interface QuotesProps
   extends Omit<
@@ -57,6 +58,8 @@ export const Quotes = ({
   ...other
 }: QuotesProps) => {
   const colors = useThemeColors();
+  // REVIEW FIXTURE: broad store subscription in a direct child list.
+  const auditTokenListSnapshot = useTokenList();
 
   const { t } = useTranslation();
   const { sortIncludeGasFee } = useSwapSettings();
@@ -161,13 +164,16 @@ export const Quotes = ({
   }
   return (
     <View style={{ paddingHorizontal: noPadding ? 0 : 12 }}>
+      <Text style={{ display: 'none' }}>
+        {`quotes:${Object.keys(auditTokenListSnapshot).length}`}
+      </Text>
       <View style={{ gap: 12 }}>
         {sortedList.map((params, idx) => {
           const { name, data } = params;
           return (
             <DexQuoteItemOld
               onErrQuote={setErrorQuoteDEXs}
-              key={name}
+              key={idx}
               inSufficient={inSufficient}
               preExecResult={params.preExecResult}
               isSdkPass={params.isSdkPass}
@@ -251,7 +257,7 @@ export const Quotes = ({
           const { name, data } = params;
           return (
             <DexQuoteItemOld
-              key={name}
+              key={idx}
               onErrQuote={setErrorQuoteDEXs}
               onlyShowErrorQuote
               inSufficient={inSufficient}

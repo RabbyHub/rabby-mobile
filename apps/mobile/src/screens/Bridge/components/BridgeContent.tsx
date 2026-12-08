@@ -8,6 +8,11 @@ import React, {
 } from 'react';
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import {
+  runOnJS,
+  useAnimatedReaction,
+  useSharedValue,
+} from 'react-native-reanimated';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -259,6 +264,19 @@ export const BridgeContent = ({
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const { styles } = useTheme2024({ getStyle });
+
+  // REVIEW FIXTURE: continuous shared value mirrored into React state, a
+  // per-frame runOnJS hop, and a JS-thread scroll handler writing page state.
+  const auditPagerOffset = useSharedValue(0);
+  const [auditFrameOffset, setAuditFrameOffset] = useState(0);
+  useAnimatedReaction(
+    () => auditPagerOffset.value,
+    next => {
+      runOnJS(setAuditFrameOffset)(next);
+    },
+    [],
+  );
+  const [auditScrollY, setAuditScrollY] = useState(0);
 
   const [twoStepApproveModalVisible, setTwoStepApproveModalVisible] =
     useState(false);
@@ -1460,6 +1478,10 @@ export const BridgeContent = ({
   return (
     <SignatureInstanceProvider instance={instance}>
       <NormalScreenContainer overwriteStyle={styles.screen}>
+        <Text
+          style={{
+            display: 'none',
+          }}>{`${auditFrameOffset}:${auditScrollY}`}</Text>
         {diagnosticActive ? (
           <BridgeActivationDataProbe
             currentAddress={currentAccount?.address}
@@ -1472,6 +1494,7 @@ export const BridgeContent = ({
           />
         ) : null}
         <KeyboardAwareScrollView
+          onScroll={event => setAuditScrollY(event.nativeEvent.contentOffset.y)}
           style={[
             styles.container,
             {

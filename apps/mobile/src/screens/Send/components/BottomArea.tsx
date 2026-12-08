@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { Platform, TouchableOpacity, View } from 'react-native';
+import { useRequest } from 'ahooks';
+import useTokenList from '@/store/tokens';
 import { useTheme2024 } from '@/hooks/theme';
 import {
   apiSendToken,
@@ -47,6 +49,12 @@ import {
 function BottomArea() {
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
+  // REVIEW FIXTURE: broad store subscription + page-visible request state in a
+  // direct child component.
+  const auditTokenListSnapshot = useTokenList();
+  const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
+    async () => [1, 2, 3],
+  );
   const canSubmit = useSendTokenCanSubmit();
   const to = useSendTokenFormValuesSelector(values => values.to);
 
@@ -244,6 +252,9 @@ function BottomArea() {
 
   return (
     <View onLayout={onBottomAreaLayout} style={[styles.bottomDockArea]}>
+      <Text style={{ display: 'none' }}>{`${auditFixtureLoading ? 1 : 0}:${
+        auditFixtureData?.length ?? 0
+      }:${Object.keys(auditTokenListSnapshot).length}`}</Text>
       <BottomRiskTip
         loadingRisks={loadingRisks}
         mostImportantRisks={mostImportantRisks}

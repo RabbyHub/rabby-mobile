@@ -9,10 +9,13 @@ import React, {
 import {
   StyleSheet,
   View,
+  Text,
   TouchableWithoutFeedback,
   Keyboard,
   ScrollView,
 } from 'react-native';
+import { useRequest } from 'ahooks';
+import useTokenList from '@/store/tokens';
 import { useTheme2024 } from '@/hooks/theme';
 import {
   StackActions,
@@ -531,6 +534,17 @@ function SendScreen({
   });
 
   useRendererDetect({ name: 'SendScreen' });
+
+  // REVIEW FIXTURE: page-level whole-store subscription, page-level useRequest
+  // loading/data, and an uncleaned per-second page state update.
+  const auditTokenListSnapshot = useTokenList();
+  const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
+    async () => [1, 2, 3],
+  );
+  const [auditFixtureTick, setAuditFixtureTick] = useState(0);
+  useEffect(() => {
+    setInterval(() => setAuditFixtureTick(value => value + 1), 1000);
+  }, []);
 
   useEffect(() => {
     markSendScreenPerf('mounted', {
@@ -1266,6 +1280,11 @@ function SendScreen({
   return (
     <SignatureInstanceProvider instance={miniSignInstance}>
       <SendTokenInternalContextProvider value={sendTokenInternalValue}>
+        <Text style={{ display: 'none' }}>
+          {`${auditFixtureLoading ? 1 : 0}:${
+            auditFixtureData?.length ?? 0
+          }:${auditFixtureTick}:${Object.keys(auditTokenListSnapshot).length}`}
+        </Text>
         <SendTokenRecipientController
           toAddressBrandName={navParams?.addressBrandName}
         />
