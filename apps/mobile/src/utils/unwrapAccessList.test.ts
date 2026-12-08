@@ -1,3 +1,4 @@
+import { assertSignedAccessList } from './unwrapAccessList';
 import {
   ERC1967_IMPLEMENTATION_SLOT as slot,
   prepareUnwrapAccessList,
@@ -73,4 +74,49 @@ test('does not silently proceed when the known proxy implementation cannot be re
   await expect(prepareUnwrapAccessList(tx, 'eth', request)).rejects.toThrow(
     'unavailable',
   );
+});
+
+describe('signed access list integrity', () => {
+  const accessList = [{ address: '0xABC', storageKeys: ['0xDEF'] }];
+  it('accepts identical lists regardless of hex case', () => {
+    expect(() =>
+      assertSignedAccessList(
+        { accessList },
+        {
+          toJSON: () => ({
+            accessList: [{ address: '0xabc', storageKeys: ['0xdef'] }],
+          }),
+        },
+      ),
+    ).not.toThrow();
+  });
+  it('refuses missing or modified access lists before broadcasting', () => {
+    expect(() => assertSignedAccessList({ accessList }, {})).toThrow();
+    expect(() =>
+      assertSignedAccessList(
+        { accessList },
+        {
+          toJSON: () => ({
+            accessList: [{ address: '0xabc', storageKeys: [] }],
+          }),
+        },
+      ),
+    ).toThrow();
+  });
+  it('does not impose an access list on ordinary transactions', () => {
+    expect(() => assertSignedAccessList({}, {})).not.toThrow();
+  });
+});
+
+it('refuses a device signature over different bytes even if the adapter restores the list', () => {
+  const accessList = [{ address: '0xabc', storageKeys: [] }];
+  expect(() =>
+    assertSignedAccessList(
+      { from: '0xabc', accessList },
+      {
+        toJSON: () => ({ accessList }),
+        getSenderAddress: () => ({ toString: () => '0xdef' }),
+      },
+    ),
+  ).toThrow('different transaction');
 });

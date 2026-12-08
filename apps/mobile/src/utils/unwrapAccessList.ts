@@ -76,3 +76,33 @@ export async function prepareUnwrapAccessList<T extends UnwrapTx>(
   }
   return { ...tx, accessList };
 }
+
+/** A device/SDK must sign the same access list that made pre-execution pass. */
+export function assertSignedAccessList(
+  expected: { accessList?: TxAccessList; from?: string },
+  signed: {
+    toJSON?: () => { accessList?: TxAccessList };
+    getSenderAddress?: () => { toString(): string };
+  },
+) {
+  if (!expected.accessList?.length) return;
+  if (
+    expected.from &&
+    !isSameAddress(expected.from, signed?.getSenderAddress?.().toString() || '')
+  ) {
+    throw new Error('Signing device signed a different transaction');
+  }
+  const normalize = (list?: TxAccessList) =>
+    (list || []).map(entry => ({
+      address: entry.address.toLowerCase(),
+      storageKeys: entry.storageKeys.map(key => key.toLowerCase()),
+    }));
+  if (
+    JSON.stringify(normalize(expected.accessList)) !==
+    JSON.stringify(normalize(signed?.toJSON?.().accessList))
+  ) {
+    throw new Error(
+      'Signing device did not preserve the transaction access list',
+    );
+  }
+}

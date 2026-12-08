@@ -374,6 +374,47 @@ describe('provider.ethSendTransaction broadcast chain pinning', () => {
     expect(mockSubmitTxV2).not.toHaveBeenCalled();
   });
 
+  it.each([{ isGasAccount: true }, { isGasLess: true }])(
+    'retains accessList in sponsored submission %j',
+    async sponsorship => {
+      const accessList = [
+        {
+          address: TX_PARAMS.from,
+          storageKeys: [`0x${'1'.padStart(64, '0')}`],
+        },
+      ];
+      mockSignTransaction.mockResolvedValue({
+        r: '0x01',
+        s: '0x02',
+        v: '0x1b',
+        toJSON: () => ({ accessList }),
+        getSenderAddress: () => ({ toString: () => TX_PARAMS.from }),
+      });
+      await providerController.ethSendTransaction(
+        makeOptions({
+          approvalRes: makeApprovalRes({ accessList, ...sponsorship }),
+        }),
+      );
+      expect(mockSubmitTxV2.mock.calls[0][0].context.tx.accessList).toEqual(
+        accessList,
+      );
+      expect(
+        mockSubmitTxV2.mock.calls[0][0].backend_push_require.gas_type,
+      ).toBe(sponsorship.isGasAccount ? 'gas_account' : 'gasless');
+    },
+  );
+  it('does not broadcast if a signing adapter drops the access list', async () => {
+    const accessList = [{ address: TX_PARAMS.from, storageKeys: [] }];
+    await expect(
+      providerController.ethSendTransaction(
+        makeOptions({
+          approvalRes: makeApprovalRes({ accessList }),
+        }),
+      ),
+    ).rejects.toThrow('different transaction');
+    expect(mockSubmitTxV2).not.toHaveBeenCalled();
+  });
+
   it('refuses to sign when the receiver is blocked', async () => {
     mockIsBlockedAddress.mockImplementation(async (address: string) => ({
       is_blocked: address === TX_PARAMS.to.toLowerCase(),
@@ -837,7 +878,7 @@ describe('provider.ethSendTransaction EIP-1559 legacy fallback by network', () =
         ),
       ).rejects.toMatchObject({ message: stopAfterSigning.message });
       const envelope = mockSignTransaction.mock.calls[0][1];
-      expect(envelope.type).toBe(fees.maxFeePerGas === '0x77359400' ? 2 : 1);
+      expect(envelope.type).toBe(fees.maxFeePerGas ? 2 : 1);
       expect(envelope.toJSON().accessList).toEqual(accessList);
       const signed = await keyring.signTransaction(from, envelope);
       expect(signed.verifySignature()).toBe(true);

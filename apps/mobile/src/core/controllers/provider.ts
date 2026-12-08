@@ -1,3 +1,7 @@
+import {
+  assertSignedAccessList,
+  type WithAccessList,
+} from '@/utils/unwrapAccessList';
 import type {
   AuthorizationList,
   AuthorizationListBytes,
@@ -857,7 +861,8 @@ class ProviderController extends BaseController {
       !eip7702Revoke &&
       !is7702 &&
       !isTempoTx &&
-      !isCustomNetwork
+      !isCustomNetwork &&
+      !(approvalRes as WithAccessList<typeof approvalRes>).accessList?.length
     ) {
       // fallback to legacy transaction if maxFeePerGas is equal to maxPriorityFeePerGas
       approvalRes.gasPrice = approvalRes.maxFeePerGas;
@@ -1091,6 +1096,11 @@ class ProviderController extends BaseController {
 
       throw errObj;
     }
+
+    assertSignedAccessList(
+      approvalRes as WithAccessList<typeof approvalRes>,
+      signedTx,
+    );
 
     const serializedSignedTx =
       typeof signedTx === 'object' && typeof signedTx.serialize === 'function'
