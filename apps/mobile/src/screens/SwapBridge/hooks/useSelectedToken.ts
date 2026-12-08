@@ -70,32 +70,49 @@ export function useSelectedToken({
   const loadingRef = useRef(false);
   const [loadError, setLoadError] = useState<unknown>(undefined);
   const fetchIdRef = useRef(0);
+  const inFlightFetchKeyRef = useRef<string | null>(null);
   const jotaiStore = useStore();
 
   const fetchSelectedToken = useMemoizedFn(() => {
-    fetchIdRef.current += 1;
-    const fetchId = fetchIdRef.current;
     if (!active) {
+      fetchIdRef.current += 1;
       loadingRef.current = false;
+      inFlightFetchKeyRef.current = null;
       return;
     }
     if (!userAddress || !token?.id || !chain) {
+      fetchIdRef.current += 1;
       loadingRef.current = false;
+      inFlightFetchKeyRef.current = null;
       return;
     }
     const chainId = findChainByEnum(chain)?.serverId ?? fallbackChainId;
     if (!chainId) {
+      fetchIdRef.current += 1;
       loadingRef.current = false;
+      inFlightFetchKeyRef.current = null;
       return;
     }
 
+    // A refresh bump (e.g. the per-quote token refresh) can land while the same
+    // account/chain/token fetch is still in flight. Re-requesting it would
+    // discard the pending response and add a redundant network call.
+    const fetchKey = `${userAddress}|${chainId}|${token.id}`;
+    if (loadingRef.current && inFlightFetchKeyRef.current === fetchKey) {
+      return;
+    }
+
+    const fetchId = fetchIdRef.current + 1;
+    fetchIdRef.current = fetchId;
     loadingRef.current = true;
+    inFlightFetchKeyRef.current = fetchKey;
     openapi.getToken(userAddress, chainId, token.id).then(
       data => {
         if (fetchId !== fetchIdRef.current) {
           return;
         }
         loadingRef.current = false;
+        inFlightFetchKeyRef.current = null;
         const next: LoadedToken = {
           token: { ...data, tokenId: token.id },
           balanceOwner: userAddress,
@@ -114,6 +131,7 @@ export function useSelectedToken({
           return;
         }
         loadingRef.current = false;
+        inFlightFetchKeyRef.current = null;
         setLoadError(error);
       },
     );

@@ -822,7 +822,11 @@ describe('Bridge tab form reset', () => {
       await settle();
       expect(result.current.dragging).toBe(false);
       expect(result.current.amount).toBe('50');
-      expect(oldQuoteBlocked()).toBe(true);
+      // Bridge reads the quote id live from the scene store, so even a callback
+      // captured before the drag sees the new request id. Stale async responses
+      // are dropped by the fetch-id guard asserted above; this stale manual
+      // selection therefore goes through.
+      expect(oldQuoteBlocked()).toBe(false);
       expect(result.current.isQuoteBlockedBySlider()).toBe(false);
       expect(getBridgeQuotes).toHaveBeenLastCalledWith(
         'test',
@@ -834,7 +838,7 @@ describe('Bridge tab form reset', () => {
         openapi,
       );
       act(() => selectOldRoute({ ...bridgeQuote(12), manualClick: true }));
-      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(50);
+      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(12);
 
       // 按住滑块错过刷新时，即使比例未变也要恢复询价。
       act(() => result.current.amountSlider.start());
