@@ -7,6 +7,7 @@ import {
   createRenderActivityAuditScope,
   endRenderActivityAuditWindow,
   getRenderActivityAuditDiagnosticsSnapshot,
+  recordRenderProbe,
   registerRenderActivityAuditScope,
   resetRenderActivityAuditDiagnostics,
   runRenderActivityAuditIdle,
@@ -112,6 +113,24 @@ describe('renderActivityAudit', () => {
         updateCommitCount: 0,
         activeUpdateCommitCount: 0,
       });
+    } finally {
+      unregister();
+    }
+  });
+
+  it('counts function-level page render probes per window', () => {
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      recordRenderProbe('page.render');
+      expect(beginRenderActivityAuditWindow('probe')).toBe(true);
+      recordRenderProbe('page.render');
+      recordRenderProbe('page.render');
+      const result = endRenderActivityAuditWindow();
+      expect(result?.probes).toEqual([{ label: 'page.render', renders: 2 }]);
     } finally {
       unregister();
     }

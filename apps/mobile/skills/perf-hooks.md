@@ -299,6 +299,15 @@ For one background data cycle (for example one 20s swap quote refresh):
 - quote/price leaves may render as often as their data changes;
 - a page that does not display the data must render **0** times.
 
+Use both signals the audit reports:
+
+- `probes[].renders` — function-level renders of the page component (call
+  `useRenderActivityProbe('<page>.render')` at the top of the page). **This is
+  the `<= 2` target.**
+- `scopes[].updateCommits` — every commit in the boundary subtree, including
+  leaves. It is a diagnostic: after the migration the page probe can be 0 while
+  this stays non-zero because quote/price leaves update.
+
 Attribute tooling (render counts, mount counts) is how we find the wrong
 owner. Frame timing (`App Deadline Missed`, dropped frames) remains the
 user-facing acceptance signal.
@@ -324,7 +333,8 @@ The result is one log line:
 ```
 [render-audit] idle result: {"label":"swap.page","settleMs":8000,"durationMs":60000,
   "scopes":[{"label":"swap.page","updateCommits":6,"activeUpdateCommits":6,
-  "updateCommitsPerMinute":6.0,"activeUpdateCommitsPerMinute":6.0,...}]}
+  "updateCommitsPerMinute":6.0,"activeUpdateCommitsPerMinute":6.0,...}],
+  "probes":[{"label":"swap.page.render","renders":2,"rendersPerMinute":2.0}]}
 ```
 
 If a scenario needs precise manual boundaries instead, use an explicit window:
@@ -365,17 +375,18 @@ activity (`sceneActive && tabSelected`), not from screen focus.
 
 First measured baseline (Pixel 10 Pro debug, develop `c1d1b5914c`, 2026-12-07):
 
-| Window                                           | Result                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------- |
-| `bridge.page` idle 60s, no amount                | 0 page commits                                                |
-| `bridge.page` idle 60s, amount set (quote shows) | **60 page commits/min (2 x 30s quote cycles, ~30 per cycle)** |
-| `swap.page` while Bridge is visible              | 0 commits                                                     |
-| `home-screen` behind the SwapBridge screen       | 12 inactive commits/min                                       |
+| Window                                                            | Result                                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `bridge.page` idle 60s, no amount                                 | 0 page commits                                                              |
+| `bridge.page` idle 60s, amount set, right after the quote request | **60 page commits/min (the quote-request burst, ~30 per cycle-equivalent)** |
+| same page fully settled, quote visible, no refresh running        | 0 page commits                                                              |
+| `swap.page` while Bridge is visible                               | 0 commits                                                                   |
+| `home-screen` behind the SwapBridge screen                        | 12 inactive commits/min                                                     |
 
-The ~30 commits per 30s cycle case is the canonical symptom: quote batches,
-allowance results and gas refreshes still publish through page-level state, so
-every partial update reconciles the page. Split the quote-driven regions into
-leaves before touching the data path itself.
+The ~30 commits per quote-request burst is the canonical symptom: quote
+batches, allowance results and gas refreshes still publish through page-level
+state, so every partial update reconciles the page. Split the quote-driven
+regions into leaves before touching the data path itself.
 
 ### Migration recipe
 

@@ -62,6 +62,7 @@ import {
   useSceneAccountInfo,
 } from '@/hooks/accountsSwitcher';
 import { useSafeSizes } from '@/hooks/useAppLayout';
+import { useRenderActivityProbe } from '@/hooks/storeActivity/useRenderActivityProbe';
 import {
   SwapPendingTransactionsController,
   type SwapPendingTransactionsControllerRef,
@@ -148,6 +149,7 @@ const Swap = ({
   sceneActive = true,
   tabSelected = true,
 }: SwapProps) => {
+  useRenderActivityProbe('swap.page.render');
   /** Swap form snapshot for validation during auth */
   interface SwapFormSnapshot {
     amount: string;
