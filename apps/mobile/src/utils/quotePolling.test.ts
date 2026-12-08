@@ -3,6 +3,7 @@ import {
   hasQuotePollingPauseReason,
   isQuoteStale,
   shouldScheduleQuotePolling,
+  SWAP_QUOTE_MAX_AGE_MS,
   updateQuotePollingPauseReason,
 } from './quotePolling';
 
@@ -42,20 +43,25 @@ describe('quotePolling', () => {
     ).toBeNull();
   });
 
-  it('treats a quote as stale only after it exceeds the max age', () => {
-    expect(isQuoteStale({ quotedAt: 1000, maxAge: 15000, now: 16000 })).toBe(
+  it('treats a quote as stale only after it exceeds 15s', () => {
+    expect(SWAP_QUOTE_MAX_AGE_MS).toBe(15000);
+    expect(isQuoteStale({ quotedAt: 1000, now: 16000 })).toBe(false);
+    expect(isQuoteStale({ quotedAt: 1000, now: 16001 })).toBe(true);
+  });
+
+  it('accepts a custom max age', () => {
+    expect(isQuoteStale({ quotedAt: 1000, maxAge: 5000, now: 6000 })).toBe(
       false,
     );
-    expect(isQuoteStale({ quotedAt: 1000, maxAge: 15000, now: 16001 })).toBe(
+    expect(isQuoteStale({ quotedAt: 1000, maxAge: 5000, now: 6001 })).toBe(
       true,
     );
   });
 
-  it('does not treat a quote without a timestamp as stale', () => {
-    expect(isQuoteStale({ maxAge: 15000, now: 60000 })).toBe(false);
-    expect(isQuoteStale({ quotedAt: null, maxAge: 15000, now: 60000 })).toBe(
-      false,
-    );
+  it('treats a quote without a timestamp as stale', () => {
+    expect(isQuoteStale({ now: 1000 })).toBe(true);
+    expect(isQuoteStale({ quotedAt: null, now: 1000 })).toBe(true);
+    expect(isQuoteStale({ quotedAt: 0, now: 1000 })).toBe(true);
   });
 
   it('keeps polling paused until all pause reasons are cleared', () => {

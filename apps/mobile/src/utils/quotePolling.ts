@@ -20,21 +20,20 @@ export const getQuotePollingResumeDelay = ({
   return Math.max(deadline - now, 0);
 };
 
+// Same value as SWAP_QUOTE_MAX_AGE_MS in the Rabby extension.
+export const SWAP_QUOTE_MAX_AGE_MS = 15 * 1000;
+
+// A quote with no known time counts as stale: refreshing once is cheaper than
+// signing a quote of unknown age.
 export const isQuoteStale = ({
   quotedAt,
-  maxAge,
+  maxAge = SWAP_QUOTE_MAX_AGE_MS,
   now = Date.now(),
 }: {
   quotedAt?: number | null;
-  maxAge: number;
+  maxAge?: number;
   now?: number;
-}) => {
-  if (!quotedAt) {
-    return false;
-  }
-
-  return now - quotedAt > maxAge;
-};
+}) => !quotedAt || now - quotedAt > maxAge;
 
 export type QuotePollingPauseReasonState = Record<string, true>;
 
