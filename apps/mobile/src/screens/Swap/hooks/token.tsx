@@ -1153,16 +1153,37 @@ export const useTokenPair = ({
     [cancelPendingQuoteFlush],
   );
 
+  // A background quote refresh should keep the previous selection visible
+  // while loading; only an actual input change invalidates it. Resetting on
+  // every refresh published an extra quote and re-rendered the page.
+  const quoteHardResetKey = [
+    active,
+    userAddress,
+    payToken?.id,
+    receiveToken?.id,
+    chain,
+    feeRate,
+    payAmount,
+    slippage,
+    autoSlippage,
+    canQuoteCommittedAmount,
+  ].join('|');
+  const lastQuoteHardResetKeyRef = useRef(quoteHardResetKey);
+
   useLayoutEffect(() => {
     if (!active) {
       setQuotesList([]);
       return;
     }
+    const hardReset = lastQuoteHardResetKeyRef.current !== quoteHardResetKey;
+    lastQuoteHardResetKeyRef.current = quoteHardResetKey;
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
     setQuoteRequestId(fetchIdRef.current);
     setQuotesList([]);
-    setActiveProvider(undefined);
+    if (hardReset) {
+      setActiveProvider(undefined);
+    }
     setBestQuoteDex('');
     setQuoteRequestFinished(!canRunQuoteRequest);
     setQuoteLoading(canRunQuoteRequest);
@@ -1195,6 +1216,7 @@ export const useTokenPair = ({
     setQuoteRequestFinished,
     setQuoteRequestId,
     setQuotesList,
+    quoteHardResetKey,
   ]);
 
   useEffect(() => {
@@ -1273,12 +1295,19 @@ export const useTokenPair = ({
           return;
         }
 
-        setActiveProvider(
-          createSwapQuoteProvider({
-            quote: best.quote,
-            receiveToken,
-          }),
-        );
+        // Publish at most twice per request: the first displayable quote and
+        // the final best. Intermediate batches stay leaf-only so the page does
+        // not reconcile on every aggregator response.
+        const canPublishAutoSelectedProvider =
+          !currentProvider || quoteRequestFinished;
+        if (canPublishAutoSelectedProvider) {
+          setActiveProvider(
+            createSwapQuoteProvider({
+              quote: best.quote,
+              receiveToken,
+            }),
+          );
+        }
       } finally {
         applying = false;
       }

@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import { useSyncExternalStore } from 'react';
+import { useStore } from 'zustand';
 
 import type { QuoteProvider, TDexQuoteData } from './quote';
 
@@ -56,4 +57,15 @@ export function updateQuoteList(
  */
 export function useSwapQuoteUiState(store: SwapQuoteUiStore) {
   return useSyncExternalStore(store.subscribe, store.getState, store.getState);
+}
+
+/**
+ * Narrow selector subscription. Prefer this over `useSwapQuoteUiState`: the
+ * full snapshot re-renders the caller on every quote batch.
+ */
+export function useSwapQuoteUiSelector<T>(
+  store: SwapQuoteUiStore,
+  selector: (state: SwapQuoteUiState) => T,
+) {
+  return useStore(store, selector);
 }
