@@ -14,12 +14,15 @@ normal app builds.
 
 - `src/`: the `Converter` API and the TurboModule installer spec.
 - `cpp/ResvgConverter.*`: JSI-independent C++ wrapper around `usvg`/`resvg`.
+- `cpp/SafeSvg.*`: C++ port of the `rabby-safe-svg` profile validator, renderer
+  and file/C ABI used by `react-native-fs`.
 - `cpp/ResvgJsi.*`: `globalThis.NativeResvgCpp` JSI host bindings.
 - `android/`: CMake/Gradle build for the JSI TurboModule.
 - `ios/`: ObjC++ TurboModule installer and a CocoaPods script phase that builds
   the C++ static library for each target architecture.
 - `tools/`: desktop host smoke target used to compare the C++ renderer with the
   Rust resvg reference.
+- `tests/safe_svg_tests.cpp`: focused port of the Rust safe-SVG tests.
 
 ## Third-party pinning
 
@@ -50,11 +53,20 @@ argument to exercise text shaping:
 ```sh
 packages/react-native-resvg/build/host-smoke/rabby-resvg-host-smoke \
   packages/react-native-resvg/build/host-smoke/text.png \
-  packages/react-native-fs/rust/safe-svg/assets/basic/Basic-Regular.ttf
+  packages/react-native-resvg/assets/basic/Basic-Regular.ttf
 ```
 
 On macOS, the checked outputs were pixel-identical to Rust `resvg 0.47.0` for
 both the gradient and the bundled-font text sample.
+
+The ported safe-SVG tests are the C++ counterparts of the Rust test module:
+
+```sh
+packages/react-native-resvg/build/safe-host/rabby-safe-svg-tests
+```
+
+The actual `react-native-fs` sample was also checked cold: its 512 and 2048
+outputs were byte-identical between the old Rust backend and the new C++ path.
 
 ## Android
 
@@ -77,11 +89,13 @@ The podspec has a `before_compile` script phase that builds a combined
 ## Known limitations
 
 - This is an experiment, not a hardened media path. The current
-  `react-native-fs` safe-SVG sanitizer is not ported here.
+  `react-native-fs` safe-SVG call path now points at `SafeSvg.cpp`;
+  `tests/safe_svg_tests.cpp` covers the Rust safety cases.
 - Text shaping currently uses HarfBuzz 14.6.0 from the pinned source tree.
 - `resvgcpp` still has a small Clang/mobile portability patch and has only had a
   limited amount of production exposure.
-- Runtime JSI execution on a physical device is not yet recorded in this PR.
+- Runtime JSI execution has been exercised on a Pixel 10 Pro, and the
+  `react-native-fs` cold-cache output matched the previous Rust output.
 - Cross-OS binary reproducibility is not proven by this package. The desktop
   renderer output is pixel-identical, but the native static libraries still need
   the same hash/size measurement as the Rust backend.

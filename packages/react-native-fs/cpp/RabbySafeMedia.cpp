@@ -1,6 +1,6 @@
 #include "RabbySafeMedia.h"
 
-#include "../rust/safe-svg/include/rabby_safe_svg.h"
+#include "../../react-native-resvg/cpp/SafeSvgCAbi.h"
 
 #include <algorithm>
 #include <array>

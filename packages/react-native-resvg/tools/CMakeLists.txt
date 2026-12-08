@@ -4,25 +4,14 @@ project(rabby_resvg_host_smoke LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(RESVGCPP_INSTALL OFF CACHE BOOL "" FORCE)
-set(RESVGCPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
-set(RESVGCPP_LIBRARY_TYPE STATIC CACHE STRING "" FORCE)
-set(
-  HARFBUZZ_SOURCE_DIR
-  "${CMAKE_CURRENT_LIST_DIR}/../third_party/harfbuzz"
-  CACHE PATH "" FORCE
-)
-
 add_subdirectory(
-  "${CMAKE_CURRENT_LIST_DIR}/../third_party/resvgcpp"
-  "${CMAKE_CURRENT_BINARY_DIR}/resvgcpp"
+  "${CMAKE_CURRENT_LIST_DIR}/.."
+  "${CMAKE_CURRENT_BINARY_DIR}/rabby-resvg-core"
 )
 
 add_executable(
   rabby-resvg-host-smoke
   host_smoke.cpp
-  ../cpp/ResvgConverter.cpp
 )
 
 target_include_directories(
@@ -32,7 +21,21 @@ target_include_directories(
   ../third_party
 )
 
-target_link_libraries(rabby-resvg-host-smoke PRIVATE resvgcpp)
+target_link_libraries(rabby-resvg-host-smoke PRIVATE rabby_resvg_core)
+
+add_executable(
+  rabby-safe-svg-tests
+  ../tests/safe_svg_tests.cpp
+)
+
+target_link_libraries(rabby-safe-svg-tests PRIVATE rabby_resvg_core)
+
+add_executable(
+  rabby-resvg-safe-file
+  safe_svg_file.cpp
+)
+
+target_link_libraries(rabby-resvg-safe-file PRIVATE rabby_resvg_core)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(
