@@ -12,6 +12,7 @@ Agent guidance for this repository:
 - When working in `apps/mobile` on debug export or local file sharing flows, read `apps/mobile/skills/file-share.md` and reuse `src/utils/shareLocalFile.ts` instead of duplicating platform-specific share code.
 - When working in `apps/mobile` on debug, probe, or migration-diagnostics screens, read `apps/mobile/skills/debug-pages.md` and keep the page focused on live state while moving instructions into help sheets and bulk actions into an actions sheet.
 - When patching, forking, or upgrading `react-native-keychain` in `apps/mobile`, read `apps/mobile/skills/keychain-upgrade.md` before changing Android behavior, fallback cipher selection, or package wiring.
+- When patching or upgrading `@gorhom/bottom-sheet` in `apps/mobile`, read `apps/mobile/skills/bottom-sheet-upgrade.md` before changing the Yarn patch, the sheet version, or a hunk's build target.
 - When working in `apps/mobile` on i18n locale files or translation backfills, read `apps/mobile/skills/i18n-translation.md` and respect `__skip_translation` markers before adding missing keys.
 - When working in `apps/mobile` on fonts, font weights, text styles, or typography compatibility, read `skills/rabby-mobile-typography/SKILL.md` and use the project font families and supported weight conventions.
 - When working in `apps/mobile` on fixed bottom buttons, bottom-sheet footer buttons, modal action rows, or footer spacing, read `apps/mobile/skills/bottom-buttons.md` and reuse the shared constants from `src/constant/layout.ts`.

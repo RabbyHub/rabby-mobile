@@ -1,7 +1,7 @@
 diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomSheet/BottomSheet.tsx
 --- a/src/components/bottomSheet/BottomSheet.tsx
 +++ b/src/components/bottomSheet/BottomSheet.tsx
-@@ -1544,7 +1544,7 @@
+@@ -1544,7 +1544,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
  
          animatedContainerHeightDidChange.value = result !== previous;
  
@@ -10,7 +10,7 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
          if (closedDetentPosition === undefined) {
            return;
          }
-@@ -1568,12 +1568,37 @@
+@@ -1568,12 +1568,37 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
            nextIndex === -1
          ) {
            animateToPosition(closedDetentPosition, ANIMATION_SOURCE.GESTURE);
@@ -48,10 +48,35 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
        ]
      );
  
+@@ -1627,7 +1652,9 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+      */
+     useAnimatedReaction(
+       () =>
+-        animatedKeyboardState.get().status + animatedKeyboardState.get().height,
++        // `bottomInset` feeds `heightWithinContainer`, so a new inset (fold,
++        // rotation) has to re-run this even when the keyboard is unchanged.
++        `${animatedKeyboardState.get().status}:${animatedKeyboardState.get().height}:${bottomInset}`,
+       (result, _previousResult) => {
+         /**
+          * if keyboard state is equal to the previous state, then exit the method
+@@ -1667,10 +1694,11 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+           height === 0
+             ? 0
+             : $modal
+-              ? Math.abs(
++              ? Math.max(
++                  0,
+                   height - Math.abs(bottomInset - containerOffset.bottom)
+                 )
+-              : Math.abs(height - containerOffset.bottom);
++              : Math.max(0, height - containerOffset.bottom);
+ 
+         if (__DEV__) {
+           runOnJS(print)({
 diff --git a/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx b/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
 --- a/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
 +++ b/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
-@@ -33,17 +33,21 @@
+@@ -33,17 +33,21 @@ const BottomSheetDraggableViewComponent = ({
      const refs = [];
  
      if (nativeGestureRef) {
@@ -76,7 +101,7 @@ diff --git a/src/components/bottomSheetDraggableView/BottomSheetDraggableView.ts
 diff --git a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx b/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
 --- a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
 +++ b/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
-@@ -43,13 +43,16 @@
+@@ -43,13 +43,16 @@ function BottomSheetHandleContainerComponent({
      const refs = [];
  
      if (_internalSimultaneousHandlers) {
@@ -96,7 +121,7 @@ diff --git a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx b/s
 diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/components/bottomSheetModal/BottomSheetModal.tsx
 --- a/src/components/bottomSheetModal/BottomSheetModal.tsx
 +++ b/src/components/bottomSheetModal/BottomSheetModal.tsx
-@@ -32,9 +32,9 @@
+@@ -32,9 +32,9 @@ const INITIAL_STATE: BottomSheetModalState = {
    data: undefined,
  };
  
@@ -108,7 +133,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
    props: BottomSheetModalProps<T>,
    ref: React.ForwardedRef<BottomSheetModal<T>>
  ) {
-@@ -272,6 +272,15 @@
+@@ -272,6 +272,15 @@ function BottomSheetModalComponent<T = never>(
          });
        }
  
@@ -124,7 +149,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
        /**
         * if the modal position is already in a closed position,
         * then we unmount the node and early exit.
-@@ -523,6 +532,7 @@
+@@ -523,6 +532,7 @@ function BottomSheetModalComponent<T = never>(
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
@@ -132,7 +157,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
      dismiss: handleDismiss,
      present: handlePresent,
      // internal
-@@ -557,7 +567,11 @@
+@@ -557,7 +567,11 @@ function BottomSheetModalComponent<T = never>(
            onAnimate={handleBottomSheetOnAnimate}
            $modal={true}
          >
@@ -145,7 +170,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
          </BottomSheet>
        </ContainerComponent>
      </Portal>
-@@ -565,16 +579,14 @@
+@@ -565,16 +579,14 @@ function BottomSheetModalComponent<T = never>(
  }
  
  const BottomSheetModal = memo(forwardRef(BottomSheetModalComponent)) as <
@@ -164,10 +189,92 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
  ).displayName = 'BottomSheetModal';
  
  export default BottomSheetModal;
+diff --git a/src/hooks/useAnimatedKeyboard.ts b/src/hooks/useAnimatedKeyboard.ts
+--- a/src/hooks/useAnimatedKeyboard.ts
++++ b/src/hooks/useAnimatedKeyboard.ts
+@@ -28,6 +28,15 @@ const KEYBOARD_EVENT_MAPPER = {
+   }) as KeyboardEventName,
+ };
+ 
++/**
++ * iOS reports an orientation or fold change of a visible keyboard only as a
++ * frame change. Without it the cached height keeps the previous posture's
++ * value, and `keyboardBehavior="extend"` keeps subtracting it from the content
++ * height, which leaves the sheet's footer behind the keyboard.
++ */
++const KEYBOARD_CHANGE_FRAME_EVENT: KeyboardEventName | undefined =
++  Platform.OS === 'ios' ? 'keyboardWillChangeFrame' : undefined;
++
+ const INITIAL_STATE: KeyboardState = {
+   status: KEYBOARD_STATUS.UNDETERMINED,
+   height: 0,
+@@ -107,16 +116,29 @@ export const useAnimatedKeyboard = () => {
+ 
+   //#region effects
+   useEffect(() => {
+-    const SCREEN_HEIGHT = Dimensions.get('screen').height;
++    /**
++     * The space below the keyboard depends on the size the app sees now, not on
++     * the size it had when this effect ran: iOS reports the main screen (678pt
++     * on the open iPhone Duo) while the sheet lays out against the 951pt
++     * window, and any fold or rotation changes both.
++     */
++    const getBottomOffset = (event: KeyboardEvent) => {
++      const { height: currentHeight } = Dimensions.get(
++        Platform.OS === 'ios' ? 'window' : 'screen'
++      );
++      return (
++        currentHeight -
++        event.endCoordinates.height -
++        event.endCoordinates.screenY
++      );
++    };
+     const handleOnKeyboardShow = (event: KeyboardEvent) => {
+       runOnUI(handleKeyboardEvent)(
+         KEYBOARD_STATUS.SHOWN,
+         event.endCoordinates.height,
+         event.duration,
+         event.easing,
+-        SCREEN_HEIGHT -
+-          event.endCoordinates.height -
+-          event.endCoordinates.screenY
++        getBottomOffset(event)
+       );
+     };
+     const handleOnKeyboardHide = (event: KeyboardEvent) => {
+@@ -138,9 +160,28 @@ export const useAnimatedKeyboard = () => {
+       handleOnKeyboardHide
+     );
+ 
++    const handleOnKeyboardChangeFrame = (event: KeyboardEvent) => {
++      const isShown = event.endCoordinates.height > 0;
++      runOnUI(handleKeyboardEvent)(
++        isShown ? KEYBOARD_STATUS.SHOWN : KEYBOARD_STATUS.HIDDEN,
++        event.endCoordinates.height,
++        event.duration,
++        event.easing,
++        isShown ? getBottomOffset(event) : undefined
++      );
++    };
++
++    const changeFrameSubscription = KEYBOARD_CHANGE_FRAME_EVENT
++      ? Keyboard.addListener(
++          KEYBOARD_CHANGE_FRAME_EVENT,
++          handleOnKeyboardChangeFrame
++        )
++      : undefined;
++
+     return () => {
+       showSubscription.remove();
+       hideSubscription.remove();
++      changeFrameSubscription?.remove();
+     };
+   }, [handleKeyboardEvent]);
+ 
 diff --git a/src/hooks/useAnimatedLayout.ts b/src/hooks/useAnimatedLayout.ts
 --- a/src/hooks/useAnimatedLayout.ts
 +++ b/src/hooks/useAnimatedLayout.ts
-@@ -106,13 +106,21 @@
+@@ -106,13 +106,21 @@ export function useAnimatedLayout(
      [state, verticalInset, modal]
    );
    useEffect(() => {
@@ -199,7 +306,7 @@ diff --git a/src/hooks/useAnimatedLayout.ts b/src/hooks/useAnimatedLayout.ts
 diff --git a/src/hooks/useReactiveSharedValue.ts b/src/hooks/useReactiveSharedValue.ts
 --- a/src/hooks/useReactiveSharedValue.ts
 +++ b/src/hooks/useReactiveSharedValue.ts
-@@ -15,7 +15,7 @@
+@@ -15,7 +15,7 @@ export const useReactiveSharedValue = <T>(
       * then we do not initialize another one.
       */
    } else if (valueRef.current === null) {
@@ -208,7 +315,7 @@ diff --git a/src/hooks/useReactiveSharedValue.ts b/src/hooks/useReactiveSharedVa
      initialValueRef.current = value;
      /**
       * if value is an object, then we need to
-@@ -25,7 +25,7 @@
+@@ -25,7 +25,7 @@ export const useReactiveSharedValue = <T>(
        // @ts-expect-error
        valueRef.current = makeMutable({ ...value });
      } else {
@@ -220,7 +327,7 @@ diff --git a/src/hooks/useReactiveSharedValue.ts b/src/hooks/useReactiveSharedVa
 diff --git a/src/hooks/useScrollable.ts b/src/hooks/useScrollable.ts
 --- a/src/hooks/useScrollable.ts
 +++ b/src/hooks/useScrollable.ts
-@@ -90,10 +90,10 @@
+@@ -90,10 +90,10 @@ export const useScrollable = (
  
      if (currentRefId !== ref.id) {
        if (scrollableRef.current) {
@@ -233,7 +340,7 @@ diff --git a/src/hooks/useScrollable.ts b/src/hooks/useScrollable.ts
        scrollableRef.current = ref;
      }
    }, []);
-@@ -116,7 +116,7 @@
+@@ -116,7 +116,7 @@ export const useScrollable = (
       * the current scrollable ref to the previous one.
       */
      if (id === currentRefId) {
@@ -245,7 +352,7 @@ diff --git a/src/hooks/useScrollable.ts b/src/hooks/useScrollable.ts
 diff --git a/src/hooks/useScrollHandler.ts b/src/hooks/useScrollHandler.ts
 --- a/src/hooks/useScrollHandler.ts
 +++ b/src/hooks/useScrollHandler.ts
-@@ -27,6 +27,7 @@
+@@ -27,6 +27,7 @@ export const useScrollHandler = (
      handleOnEndDrag = noop,
      handleOnMomentumEnd = noop,
      handleOnMomentumBegin = noop,
@@ -256,7 +363,7 @@ diff --git a/src/hooks/useScrollHandler.ts b/src/hooks/useScrollHandler.ts
 diff --git a/src/hooks/useStableCallback.ts b/src/hooks/useStableCallback.ts
 --- a/src/hooks/useStableCallback.ts
 +++ b/src/hooks/useStableCallback.ts
-@@ -8,6 +8,7 @@
+@@ -8,6 +8,7 @@ type Callback<T extends unknown[], R> = (...args: T) => R;
  export function useStableCallback<T extends unknown[], R>(
    callback: Callback<T, R>
  ) {
@@ -264,7 +371,7 @@ diff --git a/src/hooks/useStableCallback.ts b/src/hooks/useStableCallback.ts
    const callbackRef = useRef<Callback<T, R>>();
  
    useLayoutEffect(() => {
-@@ -16,6 +17,7 @@
+@@ -16,6 +17,7 @@ export function useStableCallback<T extends unknown[], R>(
  
    useEffect(() => {
      return () => {
@@ -286,31 +393,31 @@ diff --git a/src/utilities/isFabricInstalled.ts b/src/utilities/isFabricInstalle
 diff --git a/src/types.d.ts b/src/types.d.ts
 --- a/src/types.d.ts
 +++ b/src/types.d.ts
-@@ -101,6 +101,10 @@
+@@ -100,6 +100,10 @@ export interface BottomSheetModalMethods<T = any> extends BottomSheetMethods {
+    * @param data to be passed to the modal.
     */
    present: (data?: T) => void;
-   /**
++  /**
 +   * Immediately unmount the bottom sheet modal without a close animation.
 +   */
 +  destroy: () => void;
-+  /**
+   /**
     * Close and unmount the bottom sheet modal.
     * @param animationConfigs snap animation configs.
-    *
 diff --git a/lib/typescript/types.d.ts b/lib/typescript/types.d.ts
 --- a/lib/typescript/types.d.ts
 +++ b/lib/typescript/types.d.ts
-@@ -101,6 +101,10 @@
+@@ -100,6 +100,10 @@ export interface BottomSheetModalMethods<T = any> extends BottomSheetMethods {
+    * @param data to be passed to the modal.
     */
    present: (data?: T) => void;
-   /**
++  /**
 +   * Immediately unmount the bottom sheet modal without a close animation.
 +   */
 +  destroy: () => void;
-+  /**
+   /**
     * Close and unmount the bottom sheet modal.
     * @param animationConfigs snap animation configs.
-    *
 diff --git a/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts b/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts
 --- a/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts
 +++ b/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts
@@ -327,37 +434,10 @@ diff --git a/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts b/
      ref?: React.ForwardedRef<BottomSheetModal<T>>;
  }) => ReturnType<typeof BottomSheetModalComponent>;
  export default BottomSheetModal;
-diff --git a/lib/module/components/bottomSheetModal/BottomSheetModal.js b/lib/module/components/bottomSheetModal/BottomSheetModal.js
---- a/lib/module/components/bottomSheetModal/BottomSheetModal.js
-+++ b/lib/module/components/bottomSheetModal/BottomSheetModal.js
-@@ -184,6 +184,15 @@
-       });
-     }
- 
-+    /**
-+     * if the modal has never been presented, then dismiss is a no-op.
-+     * otherwise the status would be left at `DISMISSING` while the sheet
-+     * is unmounted, and the first `present` would never render its portal.
-+     */
-+    if (statusRef.current === MODAL_STATUS.INITIAL && !mountRef.current) {
-+      return;
-+    }
-+
-     /**
-      * if the modal position is already in a closed position,
-      * then we unmount the node and early exit.
-@@ -373,6 +382,7 @@
-     close: handleClose,
-     forceClose: handleForceClose,
-     // modal methods
-+    destroy: unmount,
-     dismiss: handleDismiss,
-     present: handlePresent,
-     // internal
 diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
 --- a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
 +++ b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
-@@ -191,6 +191,15 @@
+@@ -191,6 +191,15 @@ function BottomSheetModalComponent(props, ref) {
        });
      }
  
@@ -373,7 +453,7 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      /**
       * if the modal position is already in a closed position,
       * then we unmount the node and early exit.
-@@ -380,6 +389,7 @@
+@@ -380,6 +389,7 @@ function BottomSheetModalComponent(props, ref) {
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
@@ -381,46 +461,10 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      dismiss: handleDismiss,
      present: handlePresent,
      // internal
-diff --git a/lib/module/components/bottomSheet/BottomSheet.js b/lib/module/components/bottomSheet/BottomSheet.js
---- a/lib/module/components/bottomSheet/BottomSheet.js
-+++ b/lib/module/components/bottomSheet/BottomSheet.js
-@@ -1058,6 +1058,7 @@
-     }
-     animatedContainerHeightDidChange.value = result !== previous;
-     const {
-+      detents,
-       closedDetentPosition
-     } = animatedDetentsState.get();
-     if (closedDetentPosition === undefined) {
-@@ -1079,8 +1080,23 @@
-     } = animatedAnimationState.get();
-     if (animationStatus === ANIMATION_STATUS.RUNNING && animationSource === ANIMATION_SOURCE.GESTURE && nextIndex === -1) {
-       animateToPosition(closedDetentPosition, ANIMATION_SOURCE.GESTURE);
-+      return;
-+    }
-+    /**
-+     * An idle sheet holds an absolute position, so a container height change
-+     * (rotation, fold, split view) leaves it where the previous height put it: a
-+     * closed sheet ends up inside the container and peeks above the bottom edge,
-+     * an open one floats above its detent. Re-evaluate it for the new container
-+     * instead of waiting for the next gesture.
-+     */
-+    if (animationStatus !== ANIMATION_STATUS.RUNNING && !isInTemporaryPosition.value && animatedKeyboardState.get().status !== KEYBOARD_STATUS.SHOWN) {
-+      const currentIndex = animatedCurrentIndex.value;
-+      const proposedPosition = currentIndex === -1 ? closedDetentPosition : detents === null || detents === void 0 ? void 0 : detents[currentIndex];
-+      if (proposedPosition !== undefined) {
-+        setToPosition(proposedPosition);
-+      }
-     }
--  }, [animatedContainerHeightDidChange, animatedAnimationState, animatedDetentsState]);
-+  }, [animatedContainerHeightDidChange, animatedAnimationState, animatedCurrentIndex, animatedDetentsState, animatedKeyboardState, isInTemporaryPosition, setToPosition]);
- 
-   /**
-    * Reaction to the `snapPoints` change, to insure that the sheet position reflect
 diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/components/bottomSheet/BottomSheet.js
 --- a/lib/commonjs/components/bottomSheet/BottomSheet.js
 +++ b/lib/commonjs/components/bottomSheet/BottomSheet.js
-@@ -1065,6 +1065,7 @@
+@@ -1065,6 +1065,7 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
      }
      animatedContainerHeightDidChange.value = result !== previous;
      const {
@@ -428,7 +472,7 @@ diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/c
        closedDetentPosition
      } = animatedDetentsState.get();
      if (closedDetentPosition === undefined) {
-@@ -1086,8 +1087,23 @@
+@@ -1086,8 +1087,23 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
      } = animatedAnimationState.get();
      if (animationStatus === _constants.ANIMATION_STATUS.RUNNING && animationSource === _constants.ANIMATION_SOURCE.GESTURE && nextIndex === -1) {
        animateToPosition(closedDetentPosition, _constants.ANIMATION_SOURCE.GESTURE);
@@ -453,34 +497,10 @@ diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/c
  
    /**
     * Reaction to the `snapPoints` change, to insure that the sheet position reflect
-diff --git a/lib/module/hooks/useAnimatedLayout.js b/lib/module/hooks/useAnimatedLayout.js
---- a/lib/module/hooks/useAnimatedLayout.js
-+++ b/lib/module/hooks/useAnimatedLayout.js
-@@ -82,16 +82,17 @@
-     });
-   }, [state, verticalInset, modal]);
-   useEffect(() => {
--    Dimensions.addEventListener('change', ({
--      window
-+    const subscription = Dimensions.addEventListener('change', ({
-+      window: nextWindow
-     }) => {
-       state.modify(_state => {
-         'worklet';
- 
--        _state.window = window;
-+        _state.window = nextWindow;
-         return _state;
-       });
-     });
-+    return () => subscription.remove();
-   }, [state]);
-   //#endregion
- 
 diff --git a/lib/commonjs/hooks/useAnimatedLayout.js b/lib/commonjs/hooks/useAnimatedLayout.js
 --- a/lib/commonjs/hooks/useAnimatedLayout.js
 +++ b/lib/commonjs/hooks/useAnimatedLayout.js
-@@ -86,16 +86,17 @@
+@@ -86,16 +86,17 @@ function useAnimatedLayout(containerLayoutState, topInset, bottomInset, modal, s
      });
    }, [state, verticalInset, modal]);
    (0, _react.useEffect)(() => {
