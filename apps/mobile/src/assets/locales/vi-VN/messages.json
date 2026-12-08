@@ -490,6 +490,7 @@
         "title": "Chuyển quyền sở hữu tài sản"
       },
       "swap": {
+      "quoteExpired": "Báo giá đã hết hạn. Hãy lấy báo giá mới và xác nhận lại.",
         "valueDiff": "Hiệu số giá trị",
         "slippageTolerance": "Dung sai trượt giá",
         "receiveToken": "Nhận",

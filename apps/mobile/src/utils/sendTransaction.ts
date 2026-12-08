@@ -1,3 +1,4 @@
+import type { QuoteTimedTx } from './quoteExpiry';
 import {
   calcMaxPriorityFee,
   checkGasAndNonce,
@@ -341,7 +342,8 @@ export const sendTransaction = async ({
     : false;
 
   // generate tx with gas
-  const transaction: TxWithTempoExtras<Tx> = {
+  const transaction: TxWithTempoExtras<Tx> & QuoteTimedTx = {
+    quoteExpiresAt: (tx as QuoteTimedTx).quoteExpiresAt,
     from: tx.from,
     to: tx.to,
     data: tx.data,
@@ -712,7 +714,8 @@ export const sendTransactionByMiniSignV2 = async ({
   const signingTxId = await transactionHistoryServiceApi.addSigningTx(tx);
   onSigningTxCreated?.(signingTxId);
 
-  const transaction: TxWithTempoExtras<Tx> = {
+  const transaction: TxWithTempoExtras<Tx> & QuoteTimedTx = {
+    quoteExpiresAt: (tx as QuoteTimedTx).quoteExpiresAt,
     from: tx.from,
     to: tx.to,
     data: tx.data,

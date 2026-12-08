@@ -226,6 +226,7 @@
         "button": "Disable Custom RPC"
       },
       "swap": {
+      "quoteExpired": "Quote expired. Refresh the quote and confirm again.",
         "title": "Swap Token",
         "payToken": "Pay",
         "receiveToken": "Receive",

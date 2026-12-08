@@ -357,6 +357,51 @@ describe('provider.ethSendTransaction broadcast chain pinning', () => {
     clearBlockedAddressCache();
   });
 
+  describe('internal quote expiry', () => {
+    const options = (expires: number) =>
+      makeOptions({
+        session: { origin: 'rabby-internal-request' },
+        data: {
+          params: [{ ...TX_PARAMS, quoteExpiresAt: expires }],
+          $ctx: { ga: { source: 'bridge' } },
+        },
+      });
+    it('blocks a quote expired while approvals were queued, before signing', async () => {
+      await expect(
+        providerController.ethSendTransaction(options(Date.now() - 1)),
+      ).rejects.toThrow('page.swap.quoteExpired');
+      expect(mockSignTransaction).not.toHaveBeenCalled();
+      expect(mockSubmitTxV2).not.toHaveBeenCalled();
+    });
+    it('checks again after the hardware signing wait, before broadcast', async () => {
+      const now = Date.now();
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+      mockSignTransaction.mockImplementation(async () => {
+        clock.mockReturnValue(now + 120000);
+        return { r: '0x01', s: '0x02', v: '0x1b' };
+      });
+      try {
+        await expect(
+          providerController.ethSendTransaction(options(now + 60000)),
+        ).rejects.toThrow('page.swap.quoteExpired');
+        expect(mockSignTransaction).toHaveBeenCalledTimes(1);
+        expect(mockSubmitTxV2).not.toHaveBeenCalled();
+      } finally {
+        clock.mockRestore();
+      }
+    });
+    it('broadcasts a fresh quote', async () => {
+      await providerController.ethSendTransaction(options(Date.now() + 60000));
+      expect(mockSubmitTxV2).toHaveBeenCalled();
+    });
+    it('does not trust dapp-provided quote expiry metadata', async () => {
+      const opts = options(1);
+      opts.session.origin = DAPP_ORIGIN;
+      await providerController.ethSendTransaction(opts);
+      expect(mockSubmitTxV2).toHaveBeenCalled();
+    });
+  });
+
   it.each([
     ['from', { from: '0x3333333333333333333333333333333333333333' }],
     ['chainId', { chainId: BSC_CHAIN.id }],

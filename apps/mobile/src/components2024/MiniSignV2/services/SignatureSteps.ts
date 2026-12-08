@@ -1,3 +1,4 @@
+import type { QuoteTimedTx } from '@/utils/quoteExpiry';
 import BigNumber from 'bignumber.js';
 import { findChain, isTestnet } from '@/utils/chain';
 import {
@@ -135,7 +136,8 @@ const buildMiniSignPreExecTx = (params: {
     chainServerId,
     accountType,
   });
-  const buildTxBase: TxWithTempoExtras<Tx> = {
+  const buildTxBase: TxWithTempoExtras<Tx> & QuoteTimedTx = {
+    quoteExpiresAt: (tx as QuoteTimedTx).quoteExpiresAt,
     chainId,
     data: tx.data || '0x',
     from: tx.from,
@@ -1082,6 +1084,7 @@ export class SignatureSteps {
       const tx = txsCalc?.[i]?.tx;
       // Ledger lock and OneKey unplug are not nonce failures.
       if (
+        e?.code !== 'QUOTE_EXPIRED' &&
         !isLedgerLockError(msg) &&
         !isOneKeyDisconnectError(e) &&
         !isOneKeyDisconnectError(msg)

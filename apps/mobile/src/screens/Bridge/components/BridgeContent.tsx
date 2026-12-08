@@ -1,3 +1,4 @@
+import { withQuoteExpiry } from '@/utils/quoteExpiry';
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import React, {
   useCallback,
@@ -80,7 +81,8 @@ import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
 import { FormValuesOnSubmit, createAmountComparer } from '@/utils/form';
-import { buildTx as buildBridgeTx } from '@rabby-wallet/rabby-bridge';
+import { buildTx as buildBridgeTxRaw } from '@rabby-wallet/rabby-bridge';
+
 import {
   reportBridgeSdkError,
   reportBridgeSdkException,
@@ -110,6 +112,11 @@ export interface BridgeFormSnapshot {
   amount: string;
   amountMode?: FormAmountMode;
 }
+
+const buildBridgeTx = (
+  expiresAt: number | undefined,
+  ...args: Parameters<typeof buildBridgeTxRaw>
+) => withQuoteExpiry(() => buildBridgeTxRaw(...args), expiresAt);
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
 const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
@@ -435,6 +442,7 @@ export const BridgeContent = ({
         const tx = await pRetry(
           () =>
             buildBridgeTx(
+              selectedBridgeQuote.quoteExpiresAt,
               selectedBridgeQuote.aggregator.id,
               {
                 bridgeId: selectedBridgeQuote.bridge_id,
@@ -634,6 +642,7 @@ export const BridgeContent = ({
 
       try {
         const tx = await buildBridgeTx(
+          selectedBridgeQuote.quoteExpiresAt,
           selectedBridgeQuote.aggregator.id,
           {
             bridgeId: selectedBridgeQuote.bridge_id,

@@ -1,3 +1,4 @@
+import type { QuoteTimedTx } from '@/utils/quoteExpiry';
 import type { GasLevel, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type {
   CalcItem,
@@ -61,6 +62,8 @@ export const buildFingerprint = (txs: Tx[]) =>
         // calldata is not lowercased: that copies it, and a case-only mismatch only re-prefetches
         `${t.chainId}|${(t.from || '').toLowerCase()}|${(
           t.to || ''
-        ).toLowerCase()}|${t.value || ''}|${t.data || ''}`,
+        ).toLowerCase()}|${t.value || ''}|${t.data || ''}|${
+          (t as QuoteTimedTx).quoteExpiresAt || ''
+        }`,
     )
     .join(';');

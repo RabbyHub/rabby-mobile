@@ -615,6 +615,7 @@
         "title": "Submeter Transação Multisig"
       },
       "swap": {
+      "quoteExpired": "A cotação expirou. Atualize-a e confirme novamente.",
         "valueDiff": "Diferença de valor",
         "payToken": "Pagar",
         "title": "Trocar Token",

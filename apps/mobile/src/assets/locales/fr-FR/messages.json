@@ -281,6 +281,7 @@
       "deployTimeTitle": "Temps de déploiement",
       "canOnlyUseImportedAddress": "Vous ne pouvez pas signer de transactions avec une adresse en lecture seule.",
       "swap": {
+      "quoteExpired": "Le devis a expiré. Actualisez-le et confirmez à nouveau.",
         "payToken": "Payer",
         "valueDiff": "Différence de valeur",
         "receiver": "Destinataire",

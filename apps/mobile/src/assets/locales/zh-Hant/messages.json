@@ -631,6 +631,7 @@
         "safeWalletTitle": "Safe{Wallet}"
       },
       "swap": {
+      "quoteExpired": "報價已過期，請重新取得報價後確認。",
         "slippageFailToLoad": "未能載入",
         "unknownAddress": "未知地址",
         "receiver": "接收者",

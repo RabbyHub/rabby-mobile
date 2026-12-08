@@ -1,3 +1,4 @@
+import { QUOTE_MAX_AGE_MS } from '@/utils/quoteExpiry';
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant';
 import { DEX, ETH_USDT_CONTRACT, SWAP_FEE_ADDRESS } from '@/constant/swap';
 import { getERC20Allowance, getRecommendNonce } from '@/core/apis/provider';
@@ -391,7 +392,11 @@ export const useQuoteMethods = () => {
             walletOpenapi,
           );
 
+        const quoteExpiresAt = Date.now() + QUOTE_MAX_AGE_MS;
         const data = await getData();
+        if (data && !isSwapWrapToken(payToken.id, receiveToken.id, chain)) {
+          Object.assign(data.tx, { quoteExpiresAt });
+        }
 
         let preExecResult;
         if (data) {

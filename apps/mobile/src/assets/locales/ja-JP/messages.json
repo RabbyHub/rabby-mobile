@@ -329,6 +329,7 @@
         "title": "トークン送金"
       },
       "swap": {
+      "quoteExpired": "見積もりの有効期限が切れました。再取得して確認してください。",
         "slippageTolerance": "スリッページ許容度",
         "payToken": "支払う",
         "simulationFailed": "トランザクションシミュレーションに失敗しました。",

@@ -1,3 +1,4 @@
+import type { QuoteTimedTx } from '@/utils/quoteExpiry';
 import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import BigNumber from 'bignumber.js';
 import type { OpenApiService } from '@rabby-wallet/rabby-api';
@@ -223,6 +224,7 @@ export const dexSwap = async (
 
       const swapTx = {
         from: quote.tx.from,
+        quoteExpiresAt: (quote.tx as QuoteTimedTx).quoteExpiresAt,
         to: quote.tx.to,
         data: quote.tx.data || '0x',
         value: `0x${new BigNumber(quote.tx.value || '0').toString(16)}`,
@@ -338,6 +340,7 @@ export const dexSwap = async (
 
     const swapTx = {
       from: quote.tx.from,
+      quoteExpiresAt: (quote.tx as QuoteTimedTx).quoteExpiresAt,
       to: quote.tx.to,
       data: quote.tx.data || '0x',
       value: `0x${new BigNumber(quote.tx.value || '0').toString(16)}`,
@@ -514,6 +517,7 @@ export const buildDexSwap = async (
           params: [
             {
               from: quote.tx.from,
+              quoteExpiresAt: (quote.tx as QuoteTimedTx).quoteExpiresAt,
               to: quote.tx.to,
               data: quote.tx.data || '0x',
               value: `0x${new BigNumber(quote.tx.value || '0').toString(16)}`,

@@ -1,3 +1,4 @@
+import { QUOTE_MAX_AGE_MS } from '@/utils/quoteExpiry';
 import { CHAINS_ENUM } from '@/types/chain';
 import { formatTokenAmountInput, formatUsdValue } from '@/utils/number';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -761,6 +762,7 @@ export const useBridge = (
       }
       fetchIdRef.current += 1;
       const currentFetchId = fetchIdRef.current;
+      const quoteExpiresAt = Date.now() + QUOTE_MAX_AGE_MS;
       setQuoteRequestId(currentFetchId);
 
       if (canQuoteAmount) {
@@ -788,6 +790,7 @@ export const useBridge = (
 
           return {
             ...quote,
+            quoteExpiresAt,
             loading: false,
             ...approval,
           };
@@ -836,7 +839,11 @@ export const useBridge = (
               if (validData.length && currentFetchId === fetchIdRef.current) {
                 scheduleQuoteUpdates(
                   currentFetchId,
-                  validData.map(quote => ({ ...quote, loading: true })),
+                  validData.map(quote => ({
+                    ...quote,
+                    quoteExpiresAt,
+                    loading: true,
+                  })),
                 );
 
                 await Promise.allSettled(

@@ -423,6 +423,7 @@
       "nftCollection": "NFT 컬렉션",
       "sigCantDecode": "이 서명은 Rabby Wallet에서 디코딩할 수 없습니다.",
       "swap": {
+      "quoteExpired": "견적이 만료되었습니다. 새 견적을 받아 다시 확인하세요.",
         "receiver": "수신자",
         "failLoadReceiveToken": "로드 실패",
         "title": "토큰 스왑",

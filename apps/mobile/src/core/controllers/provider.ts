@@ -1,3 +1,5 @@
+import { isQuoteExpired, type QuoteTimedTx } from '@/utils/quoteExpiry';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import type {
   AuthorizationList,
   AuthorizationListBytes,
@@ -773,6 +775,27 @@ class ProviderController extends BaseController {
         'approved transaction does not match request',
       );
     }
+    const quoteScope =
+      origin === INTERNAL_REQUEST_ORIGIN
+        ? resolvePreExecScope(options.data.$ctx?.ga)
+        : null;
+    const assertFreshQuote = () => {
+      if (
+        (quoteScope === 'swap' || quoteScope === 'bridge') &&
+        !txParams.isCancel &&
+        !txParams.isSpeedUp &&
+        isQuoteExpired({
+          ...approvalRes,
+          quoteExpiresAt: txParams.quoteExpiresAt,
+        })
+      ) {
+        throw Object.assign(new Error(t('page.swap.quoteExpired')), {
+          code: 'QUOTE_EXPIRED',
+        });
+      }
+    };
+    assertFreshQuote();
+    delete (approvalRes as QuoteTimedTx).quoteExpiresAt;
     const keyring = await this._checkAddress(txParams.from, options);
     // Started now, awaited right before signing, so it overlaps the tx build.
     const isBlockedPromise = hasBlockedAddress([
@@ -1000,6 +1023,7 @@ class ProviderController extends BaseController {
           t('common.dialogs.blockedTransaction.content'),
         );
       }
+      assertFreshQuote();
       if (isTempoTx) {
         const typedApprovalRes = approvalRes as any;
         const shouldBackendSponsorTempo = isGasAccount || isGasLess;
@@ -1082,6 +1106,9 @@ class ProviderController extends BaseController {
 
       throw errObj;
     }
+
+    // Hardware signing may take minutes. Never broadcast a now-expired quote.
+    assertFreshQuote();
 
     const serializedSignedTx =
       typeof signedTx === 'object' && typeof signedTx.serialize === 'function'

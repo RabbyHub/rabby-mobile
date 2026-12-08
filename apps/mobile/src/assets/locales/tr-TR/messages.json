@@ -172,6 +172,7 @@
         "content": "Özel RPC'niz şu anda kullanılamıyor. Bunu devre dışı bırakabilir ve Rabby'nin resmi RPC'sini kullanarak imzalamaya devam edebilirsiniz."
       },
       "swap": {
+      "quoteExpired": "Teklifin süresi doldu. Teklifi yenileyip tekrar onaylayın.",
         "slippageTolerance": "Kayma toleransı",
         "valueDiff": "Değer farkı",
         "receiveToken": "Alınacak",

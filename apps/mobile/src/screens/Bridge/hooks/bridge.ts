@@ -1,3 +1,4 @@
+import type { QuoteTimedTx } from '@/utils/quoteExpiry';
 import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { RootNames } from '@/constant/layout';
@@ -114,6 +115,7 @@ export const bridgeToken = async (
       }
       txs.push({
         from: account.address,
+        quoteExpiresAt: (info?.tx as QuoteTimedTx | undefined)?.quoteExpiresAt,
         to,
         data: data || '0x',
         value: `0x${new BigNumber(value || '0').toString(16)}`,
@@ -212,6 +214,7 @@ export const bridgeToken = async (
     }
     const bridgeTx = {
       from: account.address,
+      quoteExpiresAt: (info?.tx as QuoteTimedTx | undefined)?.quoteExpiresAt,
       to: to,
       data: data || '0x',
       value: `0x${new BigNumber(value || '0').toString(16)}`,
@@ -363,6 +366,8 @@ export const buildBridgeToken = async (
           params: [
             {
               from: account.address,
+              quoteExpiresAt: (info?.tx as QuoteTimedTx | undefined)
+                ?.quoteExpiresAt,
               to: to,
               data: data || '0x',
               value: `0x${new BigNumber(value || '0').toString(16)}`,

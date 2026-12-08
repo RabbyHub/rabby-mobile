@@ -172,6 +172,7 @@
         "button": "Nonaktifkan RPC Kustom"
       },
       "swap": {
+      "quoteExpired": "Penawaran kedaluwarsa. Perbarui penawaran dan konfirmasi kembali.",
         "slippageFailToLoad": "Gagal memuat",
         "payToken": "Bayar",
         "valueDiff": "Selisih nilai",

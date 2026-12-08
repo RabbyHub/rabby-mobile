@@ -580,6 +580,7 @@
       "addressNote": "Nota de dirección",
       "interacted": "Interactuó antes",
       "swap": {
+      "quoteExpired": "La cotización ha caducado. Actualízala y confirma de nuevo.",
         "title": "Intercambiar Token",
         "simulationFailed": "Simulación de transacción fallida",
         "minReceive": "Recepción mínima",

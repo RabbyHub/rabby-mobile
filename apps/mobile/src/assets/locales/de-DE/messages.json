@@ -652,6 +652,7 @@
       "gasLimitLessThanGasUsed": "Das Gas-Limit ist zu niedrig. Die Transaktion kann mit einer Wahrscheinlichkeit von 95 % fehlschlagen.",
       "hardwareSupport1559Alert": "Stellen Sie sicher, dass die Firmware Ihres Hardware Wallets auf die Version aktualisiert wurde, die EIP 1559 unterstützt.",
       "swap": {
+      "quoteExpired": "Das Angebot ist abgelaufen. Aktualisiere es und bestätige erneut.",
         "valueDiff": "Wertunterschied",
         "unknownAddress": "Unbekannte Adresse",
         "slippageFailToLoad": "Fehler beim Laden",

@@ -430,6 +430,7 @@
         "content": "您自定义的 RPC 当前不可用。您可以禁用它并继续使用 Rabby 的官方 RPC 进行签名。"
       },
       "swap": {
+      "quoteExpired": "报价已过期，请重新获取报价后确认。",
         "receiver": "接收者",
         "unknownAddress": "未知地址",
         "slippageFailToLoad": "未能加载",
