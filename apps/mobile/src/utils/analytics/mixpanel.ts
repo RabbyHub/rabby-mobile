@@ -6,7 +6,7 @@ import { APP_RUNTIME_ENV, BUILD_CHANNEL } from '@/constant/env';
 import { MMKV_FILE_NAMES } from '@/core/storage/mmkvConstants';
 import { canTrackUserBehavior } from '@/utils/trackingOptOut';
 
-// The Mixpanel SDK client. Call sites use track() from '@/utils/track', which
+// The Mixpanel SDK client. Call sites use track() from '@/utils/analytics', which
 // checks event names and properties and redacts addresses before they get
 // here.
 

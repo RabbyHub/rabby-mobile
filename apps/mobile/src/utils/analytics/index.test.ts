@@ -1,7 +1,7 @@
-import { mixpanel } from './mixpanel';
-import { track } from './track';
+import { track } from '@/utils/analytics';
+import { mixpanel } from '@/utils/analytics/mixpanel';
 
-jest.mock('./mixpanel', () => ({
+jest.mock('@/utils/analytics/mixpanel', () => ({
   mixpanel: { track: jest.fn() },
 }));
 

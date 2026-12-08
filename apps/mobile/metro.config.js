@@ -129,7 +129,7 @@ const walletConnectKeyValueStorageShim = path.resolve(
 );
 const mixpanelAsyncStorageShim = path.resolve(
   projectRoot,
-  'src/utils/mixpanelAsyncStorageShim.js',
+  'src/utils/analytics/mixpanelAsyncStorageShim.js',
 );
 const nodeModulesRoots = [
   path.resolve(projectRoot, 'node_modules'),

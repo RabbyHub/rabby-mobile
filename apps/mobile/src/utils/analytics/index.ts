@@ -1,7 +1,7 @@
 // The entry point for Mixpanel event reporting. Call sites import track()
 // from here, never the SDK client in ./mixpanel, so every event gets checked
 // names and properties and the redaction below. GA is separate: its screen
-// views stay in ./analytics.
+// views stay in ./ga4, with their own event names.
 import { mixpanel, type MixpanelEventProperties } from './mixpanel';
 
 // Fails to compile if an event's properties are not MixpanelEventProperties.

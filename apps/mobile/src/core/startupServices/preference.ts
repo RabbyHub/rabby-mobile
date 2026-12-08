@@ -51,7 +51,7 @@ function capturePreferenceException(error: Error) {
 }
 
 function syncUserBehaviorTrackingSdkOptOut() {
-  void import('@/utils/analytics')
+  void import('@/utils/analytics/ga4')
     .then(({ syncFirebaseAnalyticsCollectionWithOptOut }) =>
       syncFirebaseAnalyticsCollectionWithOptOut(),
     )
@@ -64,7 +64,7 @@ function syncUserBehaviorTrackingSdkOptOut() {
       }
     });
 
-  void import('@/utils/mixpanel')
+  void import('@/utils/analytics/mixpanel')
     .then(({ syncMixpanelWithOptOut }) => syncMixpanelWithOptOut())
     .catch(error => {
       if (__DEV__) {

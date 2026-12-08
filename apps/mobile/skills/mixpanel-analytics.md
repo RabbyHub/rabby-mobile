@@ -1,36 +1,37 @@
 ---
 name: mobile-mixpanel-analytics
-description: When adding, changing, or reviewing Mixpanel product events in `apps/mobile`, send them through `track()` from `@/utils/track`, define each event and its properties in `AnalyticsEvents` first, keep the consent gate and the anonymous-only identity, and never send wallet addresses, hashes, amounts, or dapp URLs. GA screen views stay in `@/utils/analytics`.
+description: When adding, changing, or reviewing Mixpanel product events in `apps/mobile`, send them through `track()` from `@/utils/analytics`, define each event and its properties in `AnalyticsEvents` first, keep the consent gate and the anonymous-only identity, and never send wallet addresses, hashes, amounts, or dapp URLs. GA screen views stay in `@/utils/analytics/ga4`.
 ---
 
 # Mixpanel Analytics
 
 Rabby Mobile reports product events to Mixpanel through a typed `track()`
 entry point, the same shape the Rabby extension uses (RabbyHub/Rabby#4408).
-GA keeps its screen views in `src/utils/analytics.ts` with its own event
-names; nothing here changes GA. Do not add another analytics SDK or bring back
+Everything lives in `src/utils/analytics/`. GA keeps its screen views in
+`ga4.ts` there, with its own event names; nothing here changes GA. Do not add another analytics SDK or bring back
 festats/Matomo: #2278 removed them on purpose.
 
 ## Setup
 
-| Detail         | Value                                                                                                    |
-| -------------- | -------------------------------------------------------------------------------------------------------- |
-| Entry point    | `track(event, props)` in `src/utils/track.ts`                                                            |
-| SDK client     | `mixpanel` in `src/utils/mixpanel.ts` (`mixpanel-react-native`, exact pin in `apps/mobile/package.json`) |
-| Mode           | JavaScript mode (`useNative: false`). Native autolinking is off in `react-native.config.js`              |
-| Storage        | MMKV file `mmkv.mixpanel` (`MMKV_FILE_NAMES.MIXPANEL`)                                                   |
-| Data residency | US: `https://api.mixpanel.com` (`MIXPANEL_SERVER_URL`)                                                   |
-| Token          | `RABBY_MOBILE_MIXPANEL_TOKEN` from `@env`. Empty means Mixpanel is off                                   |
-| Consent        | Required: every event checks `canTrackUserBehavior()`                                                    |
-| Events         | None yet: `AnalyticsEvents` is empty                                                                     |
+| Detail         | Value                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Entry point    | `track(event, props)` from `@/utils/analytics` (`src/utils/analytics/index.ts`)                                    |
+| SDK client     | `mixpanel` in `src/utils/analytics/mixpanel.ts` (`mixpanel-react-native`, exact pin in `apps/mobile/package.json`) |
+| Mode           | JavaScript mode (`useNative: false`). Native autolinking is off in `react-native.config.js`                        |
+| Storage        | MMKV file `mmkv.mixpanel` (`MMKV_FILE_NAMES.MIXPANEL`)                                                             |
+| Data residency | US: `https://api.mixpanel.com` (`MIXPANEL_SERVER_URL`)                                                             |
+| Token          | `RABBY_MOBILE_MIXPANEL_TOKEN` from `@env`. Empty means Mixpanel is off                                             |
+| Consent        | Required: every event checks `canTrackUserBehavior()`                                                              |
+| Events         | None yet: `AnalyticsEvents` is empty                                                                               |
 
-- Call sites import `track` from `@/utils/track`, never `mixpanel` from
-  `@/utils/mixpanel` or `mixpanel-react-native` directly, so every event gets
+- Call sites import `track` from `@/utils/analytics`, never `mixpanel` from
+  `@/utils/analytics/mixpanel` or `mixpanel-react-native` directly, so every event gets
   type-checked names and properties and the address redaction.
 - The SDK loads lazily on the first allowed event, so builds without a token,
   and users who opted out, never load it.
 - `@react-native-async-storage/async-storage` is not installed. Metro maps the
-  SDK's fallback import to `src/utils/mixpanelAsyncStorageShim.js`.
+  SDK's fallback import to
+  `src/utils/analytics/mixpanelAsyncStorageShim.js`.
 - Every event carries the super properties `app_version`, `app_env` and
   `build_channel`. The SDK adds `$os`, `$os_version`, and device make and
   model.
@@ -53,8 +54,8 @@ festats/Matomo: #2278 removed them on purpose.
 
 ## Adding an event
 
-1. Add it to `AnalyticsEvents` in `src/utils/track.ts`, with a type for each
-   property. Unknown events, and missing, misspelled or extra properties, then
+1. Add it to `AnalyticsEvents` in `src/utils/analytics/index.ts`, with a type
+   for each property. Unknown events, and missing, misspelled or extra properties, then
    fail to compile.
 2. Names are `snake_case`, object plus past-tense verb (`home_entry_clicked`).
    Properties are `snake_case`. Put what varies in a property, never in the
