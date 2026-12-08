@@ -1,5 +1,5 @@
 const MESSAGE =
-  'Jotai is deprecated; use Zustand (zCreate) for new state. This is a warning during migration.';
+  'Jotai is deprecated; use Zustand (zCreate) for new state. See apps/mobile/skills/state-management.md. This is a warning during migration.';
 
 function isJotaiSource(value) {
   return (

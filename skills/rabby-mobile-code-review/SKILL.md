@@ -34,6 +34,10 @@ Specialist review is mandatory when the change directly or transitively affects:
   `skills/rabby-mobile-startup-governance/SKILL.md`;
 - Home, stores, hooks, selectors, lists, render fan-out, or inactive mounted
   Screens: read `apps/mobile/skills/perf-hooks.md`;
+- state, stores, atoms, or Jotai/Zustand usage: read
+  `apps/mobile/skills/state-management.md`; new Jotai imports/atoms are
+  deprecated and should become Zustand/`zCreate` or carry an explicit
+  exception;
 - database write scheduling or persistence: read
   `skills/db-sync-write-scheduler/SKILL.md`.
 

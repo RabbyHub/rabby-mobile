@@ -11,6 +11,10 @@ When changes involve the areas below, design hooks, selectors, and store APIs wi
 - `src/hooks/**`
 - `src/screens/Home/**`
 
+This guide owns subscription and render shape, not state-library choice.
+New state must use Zustand/`zCreate`; Jotai is deprecated. Read
+`apps/mobile/skills/state-management.md` before adding or migrating state.
+
 The goal is not to make store state easier to grab. The goal is to keep
 subscription boundaries small, place updates at the narrowest stable owner,
 pause React publication when a mounted scene is inactive, and keep render
