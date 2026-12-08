@@ -23,7 +23,6 @@ add_executable(
   rabby-resvg-host-smoke
   host_smoke.cpp
   ../cpp/ResvgConverter.cpp
-  ../cpp/StbImageWrite.cpp
 )
 
 target_include_directories(

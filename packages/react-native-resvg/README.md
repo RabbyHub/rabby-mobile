@@ -35,8 +35,8 @@ This fetches:
 - HarfBuzz `14.6.0`
 - applies `patches/resvgcpp-portability.patch`
 
-`stb_image_write.h` is committed in `third_party/` because the C++ port does not
-ship a PNG encoder.
+The package owns a small zlib-backed PNG encoder because the C++ port does not
+ship one.
 
 ## Host smoke
 

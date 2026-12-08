@@ -21,7 +21,6 @@ add_library(
   cpp-adapter.cpp
   ../cpp/ResvgJsi.cpp
   ../cpp/ResvgConverter.cpp
-  ../cpp/StbImageWrite.cpp
 )
 
 target_include_directories(
