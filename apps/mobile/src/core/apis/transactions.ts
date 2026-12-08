@@ -140,7 +140,7 @@ export async function calcGasLimit({
     .plus(sendNativeTokenRawAmount)
     .isGreaterThan(rawAmountToBn(nativeTokenBalance));
   if (gasNotEnough) {
-    ratio = explainTx.gas.gas_ratio;
+    ratio = Math.max(explainTx.gas.gas_ratio || 1, 1);
   }
   const recommendGasLimitRatio = needRatio ? ratio : 1;
   let recommendGasLimit = needRatio

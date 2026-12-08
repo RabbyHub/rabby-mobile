@@ -117,6 +117,7 @@ import { apisKeyring } from '@/core/apis/keyring';
 import { adjustV } from '@/utils/gnosis';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { calcGasLimit, type BlockInfo } from '@/core/apis/transactions';
+import { shouldPreserveExactInternalGas } from '@/utils/eip7702Unwrap';
 import { isHyperEvmChain } from '@/utils/hyperEvm';
 import { getEIP7702MiniGasLimit } from '@/utils/7702';
 import { resolvePreExecScope } from '@/utils/preExecScope';
@@ -866,7 +867,13 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         chainId,
       });
       const estimate =
-        gasTx.gas && origin === INTERNAL_REQUEST_ORIGIN
+        origin === INTERNAL_REQUEST_ORIGIN &&
+        shouldPreserveExactInternalGas({
+          tx: gasTx as any,
+          isSend: !!(tx as any)?.isSend,
+          isCancel: !!(tx as any)?.isCancel,
+          isSpeedUp: !!(tx as any)?.isSpeedUp,
+        })
           ? { gasLimit: intToHex(Number(gasTx.gas)), recommendGasLimitRatio: 1 }
           : await calcGasLimit({
               chain,

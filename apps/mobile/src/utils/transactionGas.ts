@@ -1,7 +1,9 @@
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
+import { hasNonEmptyAccessList } from './eip7702Unwrap';
 
 type TxWithAuthorizationList = Tx & {
   authorizationList?: unknown;
+  accessList?: unknown;
 };
 
 export const convert1559ToLegacy = (tx: Tx) => {
@@ -14,6 +16,9 @@ export const convert1559ToLegacy = (tx: Tx) => {
     gas: tx.gas,
     gasPrice: tx.maxFeePerGas,
     nonce: tx.nonce,
+    ...(hasNonEmptyAccessList(tx as any)
+      ? { accessList: (tx as any).accessList }
+      : {}),
   };
 };
 
@@ -28,6 +33,9 @@ export const convertLegacyTo1559 = (tx: Tx) => {
     maxFeePerGas: tx.gasPrice,
     maxPriorityFeePerGas: tx.gasPrice,
     nonce: tx.nonce,
+    ...(hasNonEmptyAccessList(tx as any)
+      ? { accessList: (tx as any).accessList }
+      : {}),
   };
 };
 

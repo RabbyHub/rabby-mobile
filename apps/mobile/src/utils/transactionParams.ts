@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/react-native';
 import { intToHex } from '@/utils/number';
 import { addHexPrefix, isHexPrefixed } from 'ethereumjs-util';
 import { stringUtils } from '@rabby-wallet/base-utils';
+import { normalizeAccessList } from './eip7702Unwrap';
 
 const { isStringOrNumber } = stringUtils;
 
@@ -62,6 +63,14 @@ export const normalizeTxParams = (tx, throwOnError = false) => {
       copy.authorizationList = copy.authorizationList.map(item => {
         return normalizeHex(item);
       });
+    }
+    if ('accessList' in copy && Array.isArray(copy.accessList)) {
+      const normalized = normalizeAccessList(copy.accessList);
+      if (normalized) {
+        copy.accessList = normalized;
+      } else {
+        delete copy.accessList;
+      }
     }
   } catch (e) {
     if (throwOnError) {

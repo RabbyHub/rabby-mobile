@@ -450,14 +450,19 @@ export const useBridge = (
 
   const setSelectedBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
-      if (!quote?.manualClick) {
-        clearExpiredTimer();
-      }
+      clearExpiredTimer();
 
-      if (!quote?.manualClick && quote) {
+      if (quote) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
-      setOriSelectedBridgeQuote(quote);
+      setOriSelectedBridgeQuote(
+        quote
+          ? {
+              ...quote,
+              fetchedAt: quote.fetchedAt || Date.now(),
+            }
+          : undefined,
+      );
     },
     [clearExpiredTimer, scheduleQuoteRefresh],
   );
@@ -789,6 +794,7 @@ export const useBridge = (
           return {
             ...quote,
             loading: false,
+            fetchedAt: Date.now(),
             ...approval,
           };
         };
@@ -993,21 +999,31 @@ export const useBridge = (
         aggregatorId: bestQuote.aggregator.id,
       });
 
-      const selectedQuoteLoaded = quoteList.some(
+      const refreshedSelectedQuote = quoteList.find(
         quote =>
           !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
       );
-      if (selectedQuoteLoaded && selectedBridgeQuote?.manualClick) {
+      const selectedQuoteLoaded = !!refreshedSelectedQuote;
+      if (refreshedSelectedQuote && selectedBridgeQuote?.manualClick) {
         const canDisplaySelectedQuote =
           bridgeQuoteRequestFinished ||
           canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-            quote: selectedBridgeQuote,
+            quote: refreshedSelectedQuote,
             fromToken,
             toToken,
             amount,
           });
 
         if (canDisplaySelectedQuote) {
+          if (
+            refreshedSelectedQuote.fetchedAt &&
+            refreshedSelectedQuote.fetchedAt !== selectedBridgeQuote.fetchedAt
+          ) {
+            setSelectedBridgeQuote({
+              ...refreshedSelectedQuote,
+              manualClick: true,
+            });
+          }
           return;
         }
       }

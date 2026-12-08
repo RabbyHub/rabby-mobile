@@ -3,6 +3,9 @@ import BigNumber from 'bignumber.js';
 import type { OpenApiService } from '@rabby-wallet/rabby-api';
 import type { CHAINS_ENUM } from '@/types/chain';
 import type { QuoteResult } from '@rabby-wallet/rabby-swap/dist/quote';
+import { WrapTokenAddressMap } from '@rabby-wallet/rabby-swap';
+import { requestETHRpc } from '@/core/apis/provider';
+import { resolveEip7702UnwrapAccessList } from '@/utils/eip7702Unwrap';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { findChain, findChainByEnum } from '@/utils/chain';
 import i18n from '@/utils/i18n';
@@ -221,6 +224,14 @@ export const dexSwap = async (
         await swapServiceApi.addTx(chain, quote.tx.data, postSwapParams);
       }
 
+      const unwrapAccessList = await resolveEip7702UnwrapAccessList({
+        from: quote.tx.from || account.address,
+        to: quote.tx.to,
+        data: quote.tx.data,
+        chainServerId: chainObj.serverId,
+        wrapTokenAddress: WrapTokenAddressMap[chainObj.enum],
+        requestETHRpc: (req, serverId) => requestETHRpc(req, serverId, account),
+      });
       const swapTx = {
         from: quote.tx.from,
         to: quote.tx.to,
@@ -230,6 +241,7 @@ export const dexSwap = async (
         gasPrice: gasPrice
           ? `0x${new BigNumber(gasPrice).toString(16)}`
           : undefined,
+        ...(unwrapAccessList?.length ? { accessList: unwrapAccessList } : {}),
         isSwap: true,
         swapPreferMEVGuarded,
       } as unknown as Tx;
@@ -336,6 +348,14 @@ export const dexSwap = async (
       await swapServiceApi.addTx(chain, quote.tx.data, postSwapParams);
     }
 
+    const unwrapAccessList = await resolveEip7702UnwrapAccessList({
+      from: quote.tx.from || account.address,
+      to: quote.tx.to,
+      data: quote.tx.data,
+      chainServerId: chainObj.serverId,
+      wrapTokenAddress: WrapTokenAddressMap[chainObj.enum],
+      requestETHRpc: (req, serverId) => requestETHRpc(req, serverId, account),
+    });
     const swapTx = {
       from: quote.tx.from,
       to: quote.tx.to,
@@ -345,6 +365,7 @@ export const dexSwap = async (
       gasPrice: gasPrice
         ? `0x${new BigNumber(gasPrice).toString(16)}`
         : undefined,
+      ...(unwrapAccessList?.length ? { accessList: unwrapAccessList } : {}),
       isSwap: true,
       swapPreferMEVGuarded,
     };
@@ -498,6 +519,14 @@ export const buildDexSwap = async (
       await swapServiceApi.addTx(chain, quote.tx.data, postSwapParams);
     }
 
+    const unwrapAccessList = await resolveEip7702UnwrapAccessList({
+      from: quote.tx.from || account.address,
+      to: quote.tx.to,
+      data: quote.tx.data,
+      chainServerId: chainObj.serverId,
+      wrapTokenAddress: WrapTokenAddressMap[chainObj.enum],
+      requestETHRpc: (req, serverId) => requestETHRpc(req, serverId, account),
+    });
     const res = await sendRequest(
       {
         data: {
@@ -521,6 +550,9 @@ export const buildDexSwap = async (
               gasPrice: gasPrice
                 ? `0x${new BigNumber(gasPrice).toString(16)}`
                 : undefined,
+              ...(unwrapAccessList?.length
+                ? { accessList: unwrapAccessList }
+                : {}),
               isSwap: true,
               swapPreferMEVGuarded,
             },

@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openapi } from '@/core/request';
 import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
+import { isBridgeQuoteExpired } from '@/utils/eip7702Unwrap';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import { useRoute } from '@react-navigation/native';
@@ -429,6 +430,10 @@ export const BridgeContent = ({
       selectedBridgeQuote?.bridge_id &&
       currentAccount?.address
     ) {
+      if (isBridgeQuoteExpired({ fetchedAt: selectedBridgeQuote.fetchedAt })) {
+        refresh(e => e + 1);
+        return;
+      }
       try {
         setReloadTxRefreshPaused(true);
         setFetchingBridgeQuote(true);
@@ -958,6 +963,15 @@ export const BridgeContent = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
     if (isQuoteBlockedBySlider()) {
+      return;
+    }
+    if (isBridgeQuoteExpired({ fetchedAt: selectedBridgeQuote?.fetchedAt })) {
+      builtBridgeTxsKeyRef.current = '';
+      prefetchedBridgeTxsKeyRef.current = '';
+      runBuildBridgeTxsRef.current = undefined;
+      runBuildBridgeTxsKeyRef.current = '';
+      mutateTxs([]);
+      refresh(e => e + 1);
       return;
     }
 

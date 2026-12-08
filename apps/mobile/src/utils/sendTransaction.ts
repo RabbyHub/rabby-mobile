@@ -52,6 +52,10 @@ import {
   shouldUseTempoTransaction,
   toTempoCallsTx,
 } from './tempo';
+import {
+  hasNonEmptyAccessList,
+  shouldPreserveExactInternalGas,
+} from './eip7702Unwrap';
 
 // fail code
 export enum FailedCode {
@@ -264,8 +268,11 @@ export const sendTransaction = async ({
   const gas = new BigNumber(gasRaw);
   let gasLimit = tx.gas || tx.gasLimit;
   let recommendGasLimitRatio = 1;
+  const shouldRecalcInternalGas =
+    !!((tx as any).isSwap || (tx as any).isBridge) &&
+    !shouldPreserveExactInternalGas({ tx: tx as any });
 
-  if (!gasLimit) {
+  if (!gasLimit || shouldRecalcInternalGas) {
     const {
       gasLimit: _gasLimit,
       recommendGasLimitRatio: _recommendGasLimitRatio,
@@ -358,6 +365,9 @@ export const sendTransaction = async ({
     keyAuthorization: (tx as TxWithTempoExtras<Tx>).keyAuthorization,
     validBefore: (tx as TxWithTempoExtras<Tx>).validBefore,
     validAfter: (tx as TxWithTempoExtras<Tx>).validAfter,
+    ...(hasNonEmptyAccessList(tx as any)
+      ? { accessList: (tx as any).accessList }
+      : {}),
   };
 
   let failedCode;
@@ -729,6 +739,9 @@ export const sendTransactionByMiniSignV2 = async ({
     keyAuthorization: (tx as TxWithTempoExtras<Tx>).keyAuthorization,
     validBefore: (tx as TxWithTempoExtras<Tx>).validBefore,
     validAfter: (tx as TxWithTempoExtras<Tx>).validAfter,
+    ...(hasNonEmptyAccessList(tx as any)
+      ? { accessList: (tx as any).accessList }
+      : {}),
   };
 
   const maxPriorityFee = +(tx.maxPriorityFeePerGas || '');

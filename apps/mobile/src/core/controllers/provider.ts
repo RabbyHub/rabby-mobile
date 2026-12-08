@@ -6,6 +6,7 @@ import type {
 import { Common, Hardfork } from '@ethereumjs/common';
 import type { FeeMarketEIP1559TxData } from '@ethereumjs/tx';
 import { TransactionFactory } from '@ethereumjs/tx';
+import { hasNonEmptyAccessList } from '@/utils/eip7702Unwrap';
 import {
   bufferToHex,
   isHexString,
@@ -851,13 +852,15 @@ class ProviderController extends BaseController {
     // so an equal maxFee and tip stays type-2 there. Integrated chains keep
     // the legacy fallback; a chain we cannot find is treated as integrated.
     const isCustomNetwork = !!chainForTx?.isTestnet;
+    const hasAccessList = hasNonEmptyAccessList(approvalRes as any);
     if (
       is1559 &&
       approvalRes.maxFeePerGas === approvalRes.maxPriorityFeePerGas &&
       !eip7702Revoke &&
       !is7702 &&
       !isTempoTx &&
-      !isCustomNetwork
+      !isCustomNetwork &&
+      !hasAccessList
     ) {
       // fallback to legacy transaction if maxFeePerGas is equal to maxPriorityFeePerGas
       approvalRes.gasPrice = approvalRes.maxFeePerGas;
@@ -872,6 +875,8 @@ class ProviderController extends BaseController {
     const txData = { ...approvalRes, gasLimit: approvalRes.gas };
     if (is1559 && !isTempoTx) {
       txData.type = '0x2';
+    } else if (hasAccessList && !isTempoTx && !is7702) {
+      txData.type = '0x1';
     }
     if (isTempoTx) {
       txData.type = '0x76';
@@ -1307,6 +1312,13 @@ class ProviderController extends BaseController {
               context: {
                 tx: (tempoSubmitTx || {
                   ...approvalRes,
+                  ...(!is1559 &&
+                  hasAccessList &&
+                  !isTempoTx &&
+                  !is7702 &&
+                  (approvalRes as any).type === undefined
+                    ? { type: 1 }
+                    : {}),
                   r: covertToHex(signedTx.r),
                   s: covertToHex(signedTx.s),
                   v: covertToHex(signedTx.v),

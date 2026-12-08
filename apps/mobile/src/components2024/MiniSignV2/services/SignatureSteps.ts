@@ -95,6 +95,10 @@ import {
 } from '@/utils/tempo';
 import { resolveMiniSignSubmitGasMode } from '../state/gasPaymentState';
 import { shouldAutoSwitchToApprovalGasAccount } from '@/components/Approval/components/TxComponents/GasSelector/approvalGasDisplay';
+import {
+  hasNonEmptyAccessList,
+  shouldPreserveExactInternalGas,
+} from '@/utils/eip7702Unwrap';
 
 const pickTempoTxFields = (tx: TxWithTempoExtras<Tx>) => ({
   type: tx.type,
@@ -144,6 +148,9 @@ const buildMiniSignPreExecTx = (params: {
     to: tx.to,
     value: tx.value,
     gasPrice,
+    ...(hasNonEmptyAccessList(tx as any)
+      ? { accessList: (tx as any).accessList }
+      : {}),
     ...(shouldUseTempoTx ? pickTempoTxFields(tx) : {}),
   };
 
@@ -668,9 +675,13 @@ export class SignatureSteps {
       });
       const gas = new BigNumber(gasRaw);
 
+      const originTx = txs[index] as any;
       let gasLimit = (buildTx as any).gas || (buildTx as any).gasLimit;
       let recommendGasLimitRatio = 1;
-      if (!gasLimit) {
+      const shouldRecalcInternalGas =
+        !!(originTx?.isSwap || originTx?.isBridge) &&
+        !shouldPreserveExactInternalGas({ tx: originTx });
+      if (!gasLimit || shouldRecalcInternalGas) {
         const { gasLimit: _gl, recommendGasLimitRatio: _ratio } =
           await calcGasLimit({
             chain,
