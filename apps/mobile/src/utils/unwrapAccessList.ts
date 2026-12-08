@@ -5,6 +5,7 @@ export type WithAccessList<T> = T & { accessList?: TxAccessList };
 
 export const ERC1967_IMPLEMENTATION_SLOT =
   '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
+export const UNWRAP_RPC_TIMEOUT_MS = 3000;
 const PROXY = '0x7702cb554e6bfb442cb743a7df23154544a7176c';
 const WRAPPED_NATIVE: Record<string, string> = {
   eth: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
@@ -21,11 +22,34 @@ type UnwrapTx = {
   accessList?: TxAccessList;
 };
 
+function requestWithTimeout(
+  request: (method: string, params: unknown[]) => Promise<string>,
+  timeoutMs: number,
+) {
+  return (method: string, params: unknown[]): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error(`RPC ${method} timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+      request(method, params).then(
+        value => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        err => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      );
+    });
+}
+
 /** Only internal direct unwraps use this preparation, before gas estimation. */
 export async function prepareUnwrapAccessList<T extends UnwrapTx>(
   tx: T,
   chain: string,
   request: (method: string, params: unknown[]) => Promise<string>,
+  timeoutMs = UNWRAP_RPC_TIMEOUT_MS,
 ): Promise<WithAccessList<T>> {
   if (
     !isSameAddress(tx.to || '', WRAPPED_NATIVE[chain] || '') ||
@@ -35,14 +59,16 @@ export async function prepareUnwrapAccessList<T extends UnwrapTx>(
     return tx;
   }
 
+  const boundedRequest = requestWithTimeout(request, timeoutMs);
+
   // Pin both reads to one state; do not assume every delegated account uses
   // ERC-1967 or that its implementation remains the one seen in an old quote.
-  const block = await request('eth_blockNumber', []);
-  const code = await request('eth_getCode', [tx.from, block]);
+  const block = await boundedRequest('eth_blockNumber', []);
+  const code = await boundedRequest('eth_getCode', [tx.from, block]);
   if (code.toLowerCase() !== `0xef0100${PROXY.slice(2)}`) {
     return tx;
   }
-  const word = await request('eth_getStorageAt', [
+  const word = await boundedRequest('eth_getStorageAt', [
     tx.from,
     ERC1967_IMPLEMENTATION_SLOT,
     block,

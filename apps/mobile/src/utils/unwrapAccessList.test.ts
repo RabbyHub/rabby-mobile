@@ -76,6 +76,15 @@ test('does not silently proceed when the known proxy implementation cannot be re
   );
 });
 
+test('bounds stalled custom RPC lookups with a fast timeout', async () => {
+  const stalledRequest = jest.fn(
+    () => new Promise<string>(() => {}),
+  );
+  await expect(
+    prepareUnwrapAccessList(tx, 'eth', stalledRequest, 25),
+  ).rejects.toThrow('timed out after 25ms');
+});
+
 describe('signed access list integrity', () => {
   const accessList = [{ address: '0xABC', storageKeys: ['0xDEF'] }];
   it('accepts identical lists regardless of hex case', () => {
