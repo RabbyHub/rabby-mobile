@@ -25,6 +25,8 @@ type TabKey = 'home' | 'markets' | 'perps' | 'search';
 type AccessoryPlacement = 'regular' | 'inline';
 
 type DemoOptions = {
+  /** iOS: the system chrome material instead of Rainbow's tinted blur. */
+  systemMaterial: boolean;
   showLabels: boolean;
   minimizeOnScroll: boolean;
   showAccessory: boolean;
@@ -98,6 +100,7 @@ export default function DevUIFloatingTabs(): JSX.Element {
   const navigation = useNavigation();
   const [selectedTab, setSelectedTab] = useState<TabKey>('home');
   const [options, setOptions] = useState<DemoOptions>({
+    systemMaterial: true,
     showLabels: false,
     minimizeOnScroll: false,
     showAccessory: false,
@@ -149,6 +152,7 @@ export default function DevUIFloatingTabs(): JSX.Element {
       onSelect={setSelectedTab}
       showLabels={options.showLabels}
       minimizeOnScroll={options.minimizeOnScroll}
+      material={options.systemMaterial ? 'system' : 'tinted'}
       accessory={
         options.showAccessory
           ? {
@@ -198,12 +202,21 @@ function DemoHomeTab({
       </View>
       <Text style={styles.heroTitle}>Floating tabs</Text>
       <Text style={styles.heroDesc}>
-        {IS_IOS
-          ? 'Drawn in JS · blur under a tint'
-          : 'Drawn in JS · solid surface, no live blur'}
+        {!IS_IOS
+          ? 'Drawn in JS · solid surface, no live blur'
+          : options.systemMaterial
+          ? 'Drawn in JS · system chrome material'
+          : "Drawn in JS · Rainbow's blur under a tint"}
       </Text>
 
       <View style={styles.card}>
+        {IS_IOS ? (
+          <OptionRow
+            label="System blur material"
+            value={options.systemMaterial}
+            onToggle={() => onToggle('systemMaterial')}
+          />
+        ) : null}
         <OptionRow
           label="Show labels"
           value={options.showLabels}

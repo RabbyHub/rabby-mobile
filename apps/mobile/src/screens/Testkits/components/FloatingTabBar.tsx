@@ -39,11 +39,11 @@ import { createGetStyles2024 } from '@/utils/styles';
 
 /**
  * A floating tab bar drawn in JS, after Rainbow's: a capsule over a fade that
- * hides the content under it. On iOS the capsule is a blur under a white or
- * grey tint; on Android it is solid, since a live blur there costs work on
- * every scrolled frame. It does not use the system tab bar, so it looks the
- * same whether or not the app opts out of Liquid Glass. Minimize-on-scroll
- * and the bottom accessory follow the iOS 26 system bar.
+ * hides the content under it. On iOS the capsule is blurred (see
+ * `FloatingTabMaterial`); on Android it is solid, since a live blur there
+ * costs work on every scrolled frame. It does not use the system tab bar, so
+ * it looks the same whether or not the app opts out of Liquid Glass.
+ * Minimize-on-scroll and the bottom accessory follow the iOS 26 system bar.
  */
 
 export type FloatingTabIcon = 'home' | 'markets' | 'perps' | 'search';
@@ -53,6 +53,13 @@ export type FloatingTab<K extends string> = {
   label: string;
   icon: FloatingTabIcon;
 };
+
+/**
+ * The iOS capsule. `system`: the system chrome material, the frosted blur of
+ * the classic `UITabBar`. `tinted`: Rainbow's lighter blur under a white or
+ * grey tint, with a white rim.
+ */
+export type FloatingTabMaterial = 'system' | 'tinted';
 
 export type FloatingTabAccessory = {
   /** Shown above the bar while it is expanded. */
@@ -96,6 +103,7 @@ type FloatingTabBarState = {
   minimizeEnabled: SharedValue<boolean>;
   /** Bottom padding that lets the last row scroll clear of the bar. */
   clearance: number;
+  material: FloatingTabMaterial;
 };
 
 const FloatingTabBarContext = createContext<FloatingTabBarState | null>(null);
@@ -103,7 +111,7 @@ const FloatingTabBarContext = createContext<FloatingTabBarState | null>(null);
 function useFloatingTabBarState() {
   const state = useContext(FloatingTabBarContext);
   if (!state) {
-    throw new Error('FloatingTabScrollView must be inside FloatingTabsHost');
+    throw new Error('Floating tab bar parts must be inside FloatingTabsHost');
   }
   return state;
 }
@@ -128,6 +136,7 @@ export function FloatingTabsHost<K extends string>({
   onSelect,
   showLabels,
   minimizeOnScroll,
+  material = 'system',
   accessory,
   renderScene,
 }: {
@@ -137,6 +146,8 @@ export function FloatingTabsHost<K extends string>({
   onSelect: (key: K) => void;
   showLabels: boolean;
   minimizeOnScroll: boolean;
+  /** iOS only. */
+  material?: FloatingTabMaterial;
   accessory?: FloatingTabAccessory;
   renderScene: (key: K) => ReactNode;
 }) {
@@ -186,8 +197,8 @@ export function FloatingTabsHost<K extends string>({
   const clearance = barBlock + CONTENT_GAP;
 
   const contextValue = useMemo<FloatingTabBarState>(
-    () => ({ progress, target, minimizeEnabled, clearance }),
-    [progress, target, minimizeEnabled, clearance],
+    () => ({ progress, target, minimizeEnabled, clearance, material }),
+    [progress, target, minimizeEnabled, clearance, material],
   );
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
@@ -513,11 +524,26 @@ function FloatingSurface({
   children: ReactNode;
 }) {
   const { styles, isLight } = useTheme2024({ getStyle: getStyles });
+  const { material } = useFloatingTabBarState();
+  const tinted = IS_IOS && material === 'tinted';
 
   return (
     <Animated.View style={[styles.surface, { borderRadius: radius }, style]}>
-      <View style={[styles.surfaceFill, { borderRadius: radius }]}>
-        {IS_IOS ? (
+      <View
+        style={[
+          styles.surfaceFill,
+          tinted && styles.tintedRim,
+          { borderRadius: radius },
+        ]}>
+        {IS_IOS && material === 'system' ? (
+          // A system material keeps its own blur radius: `blurAmount` only
+          // changes the legacy `light` / `dark` styles.
+          <BlurView
+            style={StyleSheet.absoluteFill}
+            blurType={isLight ? 'chromeMaterialLight' : 'chromeMaterialDark'}
+          />
+        ) : null}
+        {tinted ? (
           <>
             <BlurView
               style={StyleSheet.absoluteFill}
@@ -638,11 +664,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) =>
       ...StyleSheet.absoluteFillObject,
       borderCurve: 'continuous',
       overflow: 'hidden',
-      borderWidth: IS_IOS ? 1 : StyleSheet.hairlineWidth,
-      borderColor:
-        IS_IOS && isLight
-          ? 'rgba(255, 255, 255, 0.64)'
-          : colors2024['neutral-line'],
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors2024['neutral-line'],
       ...(IS_IOS
         ? null
         : {
@@ -653,6 +676,12 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) =>
             // A dark surface shows no shadow; its border and lighter fill carry it.
             elevation: isLight ? 6 : 0,
           }),
+    },
+    tintedRim: {
+      borderWidth: 1,
+      borderColor: isLight
+        ? 'rgba(255, 255, 255, 0.64)'
+        : colors2024['neutral-line'],
     },
     // Translucent, so it reads on the glass and on the solid fill alike.
     highlight: {
