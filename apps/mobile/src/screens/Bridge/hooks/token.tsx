@@ -1293,7 +1293,15 @@ export const useBridge = (
   const quoteDisplayLoading =
     !selectedBridgeQuoteCanDisplay && hasPendingBridgeQuote;
 
+  const invalidateQuotes = useCallback(() => {
+    fetchIdRef.current += 1;
+    cancelPendingQuoteFlush();
+    setQuotesList([]);
+    setSelectedBridgeQuote(undefined);
+  }, [cancelPendingQuoteFlush, setSelectedBridgeQuote]);
+
   return {
+    invalidateQuotes,
     clearExpiredTimer,
 
     fromChain,

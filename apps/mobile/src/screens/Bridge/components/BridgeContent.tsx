@@ -1,3 +1,4 @@
+import { recoverExpiredQuote } from '@/utils/quoteExpiry';
 import { withQuoteExpiry } from '@/utils/quoteExpiry';
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import React, {
@@ -317,6 +318,7 @@ export const BridgeContent = ({
     allQuotesLoaded,
     quoteRequestId,
     quoteList,
+    invalidateQuotes,
     setQuotesList,
 
     bestQuoteId,
@@ -436,6 +438,7 @@ export const BridgeContent = ({
       selectedBridgeQuote?.bridge_id &&
       currentAccount?.address
     ) {
+      let quoteExpired = false;
       try {
         setReloadTxRefreshPaused(true);
         setFetchingBridgeQuote(true);
@@ -538,6 +541,8 @@ export const BridgeContent = ({
         );
         handleAmountChange('');
       } catch (error) {
+        quoteExpired = recoverQuoteExpiry(error);
+        if (quoteExpired) return;
         if (isQuoteBlockedBySlider()) {
           return;
         }
@@ -554,7 +559,7 @@ export const BridgeContent = ({
         console.log(error);
       } finally {
         setReloadTxRefreshPaused(false);
-        if (!isQuoteBlockedBySlider()) {
+        if (!quoteExpired && !isQuoteBlockedBySlider()) {
           refresh(e => e + 1);
         }
         setFetchingBridgeQuote(false);
@@ -589,6 +594,7 @@ export const BridgeContent = ({
       selectedBridgeQuote.tx?.to || '',
       selectedBridgeQuote.tx?.value || '',
       selectedBridgeQuote.tx?.data || '',
+      selectedBridgeQuote.quoteExpiresAt || '',
       JSON.stringify(selectedBridgeQuote.quote_key || {}),
       gasPrice || '',
     ].join('|');
@@ -931,6 +937,23 @@ export const BridgeContent = ({
     [closeMiniSigner],
   );
 
+  const recoverQuoteExpiry = useMemoizedFn((error: unknown) =>
+    recoverExpiredQuote(
+      error,
+      () => {
+        invalidateQuotes();
+        builtBridgeTxsKeyRef.current = '';
+        prefetchedBridgeTxsKeyRef.current = '';
+        runBuildBridgeTxsRef.current = undefined;
+        runBuildBridgeTxsKeyRef.current = '';
+        mutateTxs([]);
+        closeMiniSigner();
+        toast.info(t('page.swap.quoteExpired'));
+      },
+      () => refresh(e => e + 1),
+    ),
+  );
+
   const handleBridge = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
     if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
       const snapshot = formValuesRef.current.getSnapshot();
@@ -1044,6 +1067,7 @@ export const BridgeContent = ({
         handleAmountChange('');
       } catch (error: any) {
         console.log('bridge mini sign error', error);
+        if (recoverQuoteExpiry(error)) return;
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
           refresh(e => e + 1);
           builtBridgeTxsKeyRef.current = '';

@@ -1363,7 +1363,15 @@ export const useTokenPair = ({
     [isQuoteBlockedBySlider, setActiveProvider],
   );
 
+  const invalidateQuotes = useCallback(() => {
+    fetchIdRef.current += 1;
+    cancelPendingQuoteFlush();
+    setQuotesList([]);
+    setActiveProvider(undefined);
+  }, [cancelPendingQuoteFlush, setActiveProvider]);
+
   return {
+    invalidateQuotes,
     bestQuoteDex,
     chain,
     markExplicitSwapSelection,

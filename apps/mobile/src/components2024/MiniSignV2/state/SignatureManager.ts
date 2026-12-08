@@ -562,6 +562,12 @@ export class SignatureManager {
         return hashes;
       }
       if (res.error) {
+        if (res.error.code === 'QUOTE_EXPIRED') {
+          this.rejectPending(Object.assign(new Error(res.error.description), {
+            code: res.error.code,
+          }));
+          return res;
+        }
         if (isHideErrorUI) {
           this.rejectPending(res.error.description);
           return res;
@@ -923,7 +929,7 @@ export class SignatureManager {
     this.dispatch({ type: 'RESET' });
   }
 
-  private rejectPending(message: string) {
+  private rejectPending(message: string | Error) {
     if (this.pendingResult) {
       this.pendingResult.reject(message);
       this.pendingResult = null;

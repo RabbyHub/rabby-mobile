@@ -178,3 +178,11 @@ describe('SignatureSteps OneKey disconnect nonce', () => {
     expect(setRetryTxRecommendNonce).toHaveBeenCalledTimes(1);
   });
 });
+
+
+it('preserves quote expiry code without advancing the retry nonce', async () => {
+  (setRetryTxRecommendNonce as jest.Mock).mockClear();
+  mockSend.mockRejectedValue(Object.assign(new Error('expired'), { code: 'QUOTE_EXPIRED' }));
+  expect(await sendBatch()).toMatchObject({ error: { code: 'QUOTE_EXPIRED', description: 'expired' } });
+  expect(setRetryTxRecommendNonce).not.toHaveBeenCalled();
+});

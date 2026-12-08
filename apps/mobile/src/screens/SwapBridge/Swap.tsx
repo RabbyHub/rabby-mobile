@@ -1,3 +1,4 @@
+import { recoverExpiredQuote, type QuoteTimedTx } from '@/utils/quoteExpiry';
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
@@ -222,6 +223,7 @@ const Swap = ({
     allQuotesLoaded,
     quoteRequestId,
     quoteList,
+    invalidateQuotes,
 
     currentProvider: activeProvider,
     setActiveProvider,
@@ -560,6 +562,7 @@ const Swap = ({
       receiveToken &&
       activeProvider?.quote
     ) {
+      let quoteExpired = false;
       try {
         setIsSubmitting(true);
         setReloadTxRefreshPaused(true);
@@ -628,11 +631,13 @@ const Swap = ({
         }
         pendingTransactionsRef.current?.refreshLocal();
       } catch (error) {
+        quoteExpired = recoverQuoteExpiry(error);
+        if (quoteExpired) return;
         console.error(error);
       } finally {
         setIsSubmitting(false);
         setReloadTxRefreshPaused(false);
-        if (!isQuoteBlockedBySlider()) {
+        if (!quoteExpired && !isQuoteBlockedBySlider()) {
           refresh(e => e + 1);
         }
       }
@@ -665,6 +670,7 @@ const Swap = ({
       activeProvider.quote.tx?.to || '',
       activeProvider.quote.tx?.value || '',
       activeProvider.quote.tx?.data || '',
+      (activeProvider.quote.tx as QuoteTimedTx)?.quoteExpiresAt || '',
       gasPrice || '',
     ].join('|');
   }, [
@@ -1030,6 +1036,23 @@ const Swap = ({
     (payload: SwapFundedBroadcastSuccessPayload) => void
   >(() => undefined);
 
+  const recoverQuoteExpiry = useMemoizedFn((error: unknown) =>
+    recoverExpiredQuote(
+      error,
+      () => {
+        invalidateQuotes();
+        builtSwapTxsKeyRef.current = '';
+        prefetchedSwapTxsKeyRef.current = '';
+        runBuildSwapTxsRef.current = undefined;
+        runBuildSwapTxsKeyRef.current = '';
+        mutateTxs([]);
+        closeMiniSigner();
+        toast.info(t('page.swap.quoteExpired'));
+      },
+      () => refresh(e => e + 1),
+    ),
+  );
+
   const handleSwap = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
     if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
       const snapshot = formValuesRef.current.getSnapshot();
@@ -1162,6 +1185,7 @@ const Swap = ({
         }
       } catch (error: any) {
         console.log('swap mini sign error', error);
+        if (recoverQuoteExpiry(error)) return;
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
           refresh(e => e + 1);
           builtSwapTxsKeyRef.current = '';

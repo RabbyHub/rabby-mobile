@@ -1,3 +1,4 @@
+import { recoverExpiredQuote } from './quoteExpiry';
 import { utils } from 'ethers';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
 import {
@@ -88,4 +89,21 @@ it('building a bridge transaction never renews an older quote TTL', async () => 
   } finally {
     clock.mockRestore();
   }
+});
+
+
+describe('expired quote recovery', () => {
+  it('invalidates cached quotes before requesting a fresh quote', () => {
+    const order: string[] = [];
+    expect(recoverExpiredQuote({ code: 'QUOTE_EXPIRED' },
+      () => order.push('invalidate'), () => order.push('refresh'))).toBe(true);
+    expect(order).toEqual(['invalidate', 'refresh']);
+  });
+  it('does not refresh or discard quotes for unrelated errors', () => {
+    const invalidate = jest.fn();
+    const refresh = jest.fn();
+    expect(recoverExpiredQuote(new Error('offline'), invalidate, refresh)).toBe(false);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });

@@ -505,3 +505,13 @@ describe('SignatureManager Perps deposit gas payment', () => {
     },
   );
 });
+
+
+it.each([true, false])('returns expiry to the caller for quote refresh, hidden UI=%s', async isHideErrorUI => {
+  prepare.mockResolvedValue(preparedCtx);
+  send.mockResolvedValue({ error: { code: 'QUOTE_EXPIRED', status: 'FAILED', description: 'expired' } });
+  const manager = new SignatureManager();
+  await manager.prefetch(request);
+  await expect(manager.openDirect(request, { isHideErrorUI })).rejects.toMatchObject({ code: 'QUOTE_EXPIRED' });
+  expect(getDirectOverlayPhase(manager.getState())).toBeNull();
+});

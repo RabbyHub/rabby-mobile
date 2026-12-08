@@ -89,3 +89,15 @@ export function isQuoteExpired(
     (deadline !== undefined && now >= deadline)
   );
 }
+
+
+export function recoverExpiredQuote(
+  error: unknown,
+  invalidate: () => void,
+  refresh: () => void,
+): boolean {
+  if ((error as { code?: string })?.code !== 'QUOTE_EXPIRED') return false;
+  invalidate();
+  refresh();
+  return true;
+}

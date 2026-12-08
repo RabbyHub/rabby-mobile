@@ -980,6 +980,7 @@ export class SignatureSteps {
           status: 'REJECTED' | 'FAILED';
           content: string;
           description: string;
+          code?: string;
         };
       }
   > {
@@ -1108,6 +1109,7 @@ export class SignatureSteps {
               ? t('page.signFooterBar.ledger.txRejected')
               : t('page.signFooterBar.qrcode.txFailed'),
           description: msg,
+          code: e?.code === 'QUOTE_EXPIRED' ? e.code : undefined,
         },
       };
     }
@@ -1270,6 +1272,7 @@ export class SignatureSteps {
           status: 'REJECTED' | 'FAILED';
           content: string;
           description: string;
+          code?: string;
         };
       }
   > {
