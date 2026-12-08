@@ -1051,23 +1051,32 @@ export function useSendTokenForm({
     ],
   );
 
-  const submitForm = useMemoizedFn(async () => {
-    const values = {
-      ...getLatestFormValues(),
-      amount: formatSpeicalAmount(getLatestFormValues().amount),
-    };
+  const submitFormWithOptions = useMemoizedFn(
+    async (options?: { forceConfirmation?: boolean }) => {
+      const values = {
+        ...getLatestFormValues(),
+        amount: formatSpeicalAmount(getLatestFormValues().amount),
+      };
 
-    try {
-      await validationSchema.validate(values, { abortEarly: false });
-    } catch (error) {
-      if (__DEV__) {
-        console.warn('[SendToken] submit validation failed', error);
+      try {
+        await validationSchema.validate(values, { abortEarly: false });
+      } catch (error) {
+        if (__DEV__) {
+          console.warn('[SendToken] submit validation failed', error);
+        }
+        return;
       }
-      return;
-    }
 
-    handleSubmit(values);
-  });
+      handleSubmit({
+        ...values,
+        isForceSignTx: options?.forceConfirmation === true,
+      });
+    },
+  );
+  const submitForm = useMemoizedFn(() => submitFormWithOptions());
+  const submitFormForConfirmation = useMemoizedFn(() =>
+    submitFormWithOptions({ forceConfirmation: true }),
+  );
 
   useEffect(() => {
     if (!externalFormPatch.patch || !externalFormPatch.nonce) {
@@ -2316,6 +2325,7 @@ export function useSendTokenForm({
 
     sendTokenEvents: sendTokenEventsRef.current,
     submitForm,
+    submitFormForConfirmation,
     formValues,
     resetFormValues,
     handleFieldChange,
@@ -2363,6 +2373,7 @@ type InternalContext = {
     handleCurrentTokenChange: (token: TokenItem) => void;
     checkCexSupport: (token: TokenItem) => void;
     submitForm: () => void;
+    submitFormForConfirmation: () => void;
     handleFieldChange: <T extends keyof FormSendToken>(
       f: T,
       value: FormSendToken[T],
@@ -2421,6 +2432,7 @@ const DEFAULT_SEND_TOKEN_INTERNAL_CONTEXT: InternalContext = {
     handleCurrentTokenChange: () => {},
     checkCexSupport: () => {},
     submitForm: () => {},
+    submitFormForConfirmation: () => {},
     handleFieldChange: () => {},
     handleGasLevelChanged: () => {},
     handleClickMaxButton: () => {},
