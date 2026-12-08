@@ -7,7 +7,6 @@ import {
 } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useFindAccountByAddress } from '@/screens/Address/components/MultiAssets/hooks/share';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import type { Account } from '@/core/startupServices/preference';
 import type { AssetPosition } from '@rabby-wallet/hyperliquid-sdk';
@@ -31,6 +30,7 @@ import {
   selectHomePerpsPositionAddresses,
   selectHomePerpsPositions,
 } from './positionSelector';
+import { useFindHomePositionAccount } from './useHomePositionAccounts';
 
 /** The Hyperliquid mark beside "Hyperliquid Position", as in the design. */
 const HYPERLIQUID_ICON_WIDTH = 9.74;
@@ -236,7 +236,7 @@ export function useHasHomePerpsPositions() {
     Object.is,
     { storeLabel: 'home-overview-perps-position-presence' },
   );
-  const getAccountByAddress = useFindAccountByAddress();
+  const getAccountByAddress = useFindHomePositionAccount();
 
   return useMemo(
     () =>
@@ -256,7 +256,7 @@ export function useHasHomePerpsPositions() {
 export const PerpsMultiAssetPosition: React.FC<{
   style?: StyleProp<ViewStyle>;
 }> = ({ style }) => {
-  const getAccountByAddress = useFindAccountByAddress();
+  const getAccountByAddress = useFindHomePositionAccount();
   const { clearinghouseStateMap, marketMetadataByCoin } = useActivityStore(
     perpsStore,
     selectHomePerpsPositions,

@@ -28,7 +28,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { currencyServiceApi } from '@/core/serviceApi/currency';
-import { storeApiAccounts, useMyAccounts } from '@/hooks/account';
+import { storeApiAccounts } from '@/hooks/account';
 import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
 import {
   refreshMemeHoldings,
@@ -74,6 +74,7 @@ import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { apisLending } from '../../Lending/hooks';
 import { PerpsMultiAssetPosition } from '../../Perps/components/PerpsMultiAssetPosition';
+import { useHomePositionAccounts } from '../../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { HomeCenterArea } from '../components/HomeCenterArea';
 import { HomeDappDrawer } from '../components/HomeDappDrawer';
 import {
@@ -1307,7 +1308,7 @@ function HomeOverviewPostStartupGate({
 // Deliberately outside the startup gates: every ms this waits behind
 // postReady is added to the position card's blank time.
 function HomeOverviewPerpsPositionSubscription() {
-  const { accounts } = useMyAccounts();
+  const accounts = useHomePositionAccounts();
   const sortedAccounts = useSortAddressList(accounts);
 
   useSubscribePosition(sortedAccounts);
