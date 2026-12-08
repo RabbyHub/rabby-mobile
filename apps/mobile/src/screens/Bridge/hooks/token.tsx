@@ -562,16 +562,31 @@ export const useBridge = (
       ],
     );
 
-  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
+  const { value: gasMarketState, loading: isGasMarketLoading } =
+    useSceneActiveAsync(
+      async () => {
+        const chainServerId = chainInfo.serverId;
+        const list = await apiProvider.gasMarketV2(
+          {
+            chainId: chainServerId,
+          },
+          currentAccount!,
+        );
+        return {
+          chainServerId,
+          list,
+        };
+      },
+      active,
+      [chainInfo.serverId, currentAccount],
+    );
+
+  const gasList = useMemo(
     () =>
-      apiProvider.gasMarketV2(
-        {
-          chainId: chainInfo.serverId,
-        },
-        currentAccount!,
-      ),
-    active,
-    [chainInfo.serverId, currentAccount],
+      gasMarketState?.chainServerId === chainInfo.serverId
+        ? gasMarketState.list
+        : undefined,
+    [chainInfo.serverId, gasMarketState],
   );
 
   const normalGasPrice = useMemo(
@@ -658,7 +673,9 @@ export const useBridge = (
       limit: gasLimit,
       normalPrice: normalGasPrice,
       ready:
-        !isGasMarketLoading && (!isTempoBridgeChain || !isTempoGasTokenLoading),
+        !isGasMarketLoading &&
+        gasMarketState?.chainServerId === chainInfo.serverId &&
+        (!isTempoBridgeChain || !isTempoGasTokenLoading),
     },
     setAmount,
     quoteIdRef: fetchIdRef,
