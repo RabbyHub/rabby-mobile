@@ -211,6 +211,7 @@ const Swap = ({
     payTokenIsNativeToken,
     isSlippageHigh,
     isSlippageLow,
+    lowSlippageThreshold,
 
     feeRate,
     feeTier,
@@ -1258,6 +1259,7 @@ const Swap = ({
           ? undefined
           : slippageValidInfo?.suggest_slippage
       }
+      lowSlippageThreshold={lowSlippageThreshold}
       onDepositPopupVisibleChange={setDepositQuoteRefreshPaused}
       onSlippageOptionsOpenChange={setSlippageOptionsQuoteRefreshPaused}
       onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}

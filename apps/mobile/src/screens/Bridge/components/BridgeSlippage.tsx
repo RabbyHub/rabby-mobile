@@ -45,6 +45,8 @@ interface SlippageProps {
   autoSuggestSlippage?: string;
   loading?: boolean;
   onOptionsOpenChange?: (open: boolean) => void;
+  /** swap only, overrides the default low slippage threshold (%) */
+  lowSlippageThreshold?: number;
 }
 
 const SlippageItem = (props: TouchableOpacityProps & { active?: boolean }) => {
@@ -78,6 +80,7 @@ export const BridgeSlippage = (props: SlippageProps) => {
     autoSuggestSlippage,
     loading,
     onOptionsOpenChange,
+    lowSlippageThreshold,
   } = props;
   const [slippageOpen, setSlippageOpen] = useState(false);
   const [customInputValue, setCustomInputValue] = useState(value);
@@ -87,10 +90,10 @@ export const BridgeSlippage = (props: SlippageProps) => {
 
   const [minimumSlippage, maximumSlippage] = useMemo(() => {
     if (type === 'swap') {
-      return [0.1, 10];
+      return [lowSlippageThreshold ?? 0.1, 10];
     }
     return [0.2, 3];
-  }, [type]);
+  }, [lowSlippageThreshold, type]);
 
   const SLIPPAGE = useMemo(() => {
     if (type === 'swap') {

@@ -103,6 +103,7 @@ const BridgeShowMore = ({
   originPreferMEVGuarded,
   switchPreferMEV,
   recommendValue,
+  lowSlippageThreshold,
   openFeePopup,
   supportDirectSign,
   autoSuggestSlippage,
@@ -146,6 +147,7 @@ const BridgeShowMore = ({
   originPreferMEVGuarded?: boolean;
   switchPreferMEV?: (b: boolean) => void;
   recommendValue?: number;
+  lowSlippageThreshold?: number;
   supportDirectSign: boolean;
   autoSuggestSlippage?: string;
   isRabbyFeeFree?: boolean;
@@ -408,6 +410,7 @@ const BridgeShowMore = ({
           type={type}
           isWrapToken={isWrapToken}
           recommendValue={recommendValue}
+          lowSlippageThreshold={lowSlippageThreshold}
           loading={quoteLoading}
           onOptionsOpenChange={onSlippageOptionsOpenChange}
         />

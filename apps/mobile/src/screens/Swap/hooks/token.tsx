@@ -58,6 +58,7 @@ import { mergeSwapQuoteBatch } from './quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
 import { resolveSwapChainTokens } from './swapChainTokens';
+import { getSwapLowSlippageThreshold } from './lowSlippage';
 
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
@@ -899,6 +900,26 @@ export const useTokenPair = ({
 
   const autoSlippageValue = getSwapAutoSlippageValue(isStableCoin);
 
+  const slippagePairKey = [
+    chain,
+    payToken?.id?.toLowerCase(),
+    receiveToken?.id?.toLowerCase(),
+  ].join(':');
+  const [manualSlippagePairKey, setManualSlippagePairKey] = useState('');
+  const setManualSlippage = useCallback(
+    (value: string) => {
+      setManualSlippagePairKey(slippagePairKey);
+      return setSlippage(value);
+    },
+    [setSlippage, slippagePairKey],
+  );
+  // 切币对后滑点会异步重置为 Auto，只对当前币对上手动设置的滑点提高提示阈值。
+  const lowSlippageThreshold = getSwapLowSlippageThreshold({
+    isStableCoin,
+    isManualSlippage:
+      !autoSlippage && manualSlippagePairKey === slippagePairKey,
+  });
+
   const isWrapToken = useMemo(
     () =>
       !!payToken?.id &&
@@ -1387,11 +1408,12 @@ export const useTokenPair = ({
     setSlippageChanged,
     slippageState,
     slippage,
-    setSlippage,
+    setSlippage: setManualSlippage,
     feeRate,
     feeTier,
     isSlippageHigh,
     isSlippageLow,
+    lowSlippageThreshold,
 
     //quote
     openQuotesList,

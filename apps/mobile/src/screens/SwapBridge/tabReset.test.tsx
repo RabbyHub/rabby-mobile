@@ -653,6 +653,37 @@ describe('Swap tab form reset', () => {
   });
 });
 
+describe('Swap low slippage threshold', () => {
+  function setup() {
+    return renderHook(() => useTokenPair({ account: mockAccount }), {
+      wrapper: Wrapper,
+    });
+  }
+
+  it('raises the threshold only for manual slippage on the current volatile pair', async () => {
+    const { result } = setup();
+    await settle();
+    expect(result.current.lowSlippageThreshold).toBe(0.1);
+
+    act(() => result.current.setSlippage('0.3'));
+    expect(result.current.lowSlippageThreshold).toBe(0.5);
+
+    // 切币对后，旧币对上手动设置的滑点不再触发更高的阈值。
+    act(() => result.current.setReceiveToken({ ...mockToToken, id: 'dai' }));
+    expect(result.current.lowSlippageThreshold).toBe(0.1);
+    await settle();
+  });
+
+  it('keeps the 0.1% threshold for manual slippage on a stable pair', async () => {
+    const { result } = setup();
+    await settle();
+    act(() => result.current.setPayToken({ ...mockToToken, id: 'dai' }));
+    act(() => result.current.setSlippage('0.05'));
+    expect(result.current.lowSlippageThreshold).toBe(0.1);
+    await settle();
+  });
+});
+
 describe('Bridge tab form reset', () => {
   function setup() {
     return renderHook(
