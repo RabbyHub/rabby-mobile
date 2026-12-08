@@ -9,10 +9,14 @@ import type { SelectedBridgeQuote } from '../types';
  */
 export type BridgeQuoteListState = {
   quoteList: SelectedBridgeQuote[];
+  countdown: { startedAt: number; deadline: number } | null;
 };
 
 export function createBridgeQuoteListStore() {
-  return createStore<BridgeQuoteListState>()(() => ({ quoteList: [] }));
+  return createStore<BridgeQuoteListState>()(() => ({
+    quoteList: [],
+    countdown: null,
+  }));
 }
 
 export type BridgeQuoteListStore = ReturnType<

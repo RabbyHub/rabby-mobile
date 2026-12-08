@@ -267,10 +267,6 @@ export const useBridge = (
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
-  const [quoteRefreshCountdown, setQuoteRefreshCountdown] = useState<{
-    startedAt: number;
-    deadline: number;
-  } | null>(null);
   const autoQuoteRefreshPausedRef = useRef(false);
   const reloadTxRefreshPausedRef = useRef(false);
 
@@ -401,6 +397,12 @@ export const useBridge = (
     },
   );
   const quoteList = quoteListStore.getState().quoteList;
+  const quoteRefreshCountdown = quoteListStore.getState().countdown;
+  const setQuoteRefreshCountdown = useMemoizedFn(
+    (next: { startedAt: number; deadline: number } | null) => {
+      quoteListStore.setState({ countdown: next });
+    },
+  );
   // Only the row count changes trigger a page render; the rows themselves are
   // consumed by the quote-list leaf.
   const [hasQuoteList, setHasQuoteList] = useState(false);
@@ -424,7 +426,7 @@ export const useBridge = (
     stopExpiredTimer();
     autoQuoteRefreshDeadlineRef.current = null;
     setQuoteRefreshCountdown(null);
-  }, [stopExpiredTimer]);
+  }, [setQuoteRefreshCountdown, stopExpiredTimer]);
 
   const runScheduledQuoteRefresh = useCallback(() => {
     expiredTimer.current = undefined;
@@ -436,7 +438,7 @@ export const useBridge = (
     autoQuoteRefreshDeadlineRef.current = null;
     setQuoteRefreshCountdown(null);
     setRefreshId(e => e + 1);
-  }, [setRefreshId]);
+  }, [setQuoteRefreshCountdown, setRefreshId]);
 
   const scheduleQuoteRefresh = useCallback(
     (delay: number) => {
@@ -452,7 +454,7 @@ export const useBridge = (
 
       expiredTimer.current = setTimeout(runScheduledQuoteRefresh, delay);
     },
-    [runScheduledQuoteRefresh, stopExpiredTimer],
+    [runScheduledQuoteRefresh, setQuoteRefreshCountdown, stopExpiredTimer],
   );
 
   const resumeQuoteRefresh = useCallback(() => {

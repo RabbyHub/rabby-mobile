@@ -258,6 +258,25 @@ const BridgeQuoteListSheet = React.memo(function BridgeQuoteListSheet({
   return <QuoteList {...props} list={quoteList} />;
 });
 
+const BridgeSwitchBtnWithCountdown = React.memo(
+  function BridgeSwitchBtnWithCountdown({
+    store,
+    enabled,
+    ...props
+  }: Omit<React.ComponentProps<typeof BridgeSwitchBtn>, 'refreshCountdown'> & {
+    store: BridgeQuoteListStore;
+    enabled: boolean;
+  }) {
+    const countdown = useStore(store, state => state.countdown);
+    return (
+      <BridgeSwitchBtn
+        {...props}
+        refreshCountdown={enabled ? countdown : null}
+      />
+    );
+  },
+);
+
 export const BridgeContent = ({
   isForMultipleAddress = false,
   diagnosticActive = false,
@@ -348,7 +367,6 @@ export const BridgeContent = ({
     clearExpiredTimer,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
-    quoteRefreshCountdown,
 
     gasList,
     passGasPrice,
@@ -1539,15 +1557,12 @@ export const BridgeContent = ({
                 excludeChains={toTokenExcludeChains}
                 noQuote={noQuote}
               />
-              <BridgeSwitchBtn
+              <BridgeSwitchBtnWithCountdown
+                store={quoteListStore}
+                enabled={sceneActive && !!selectedBridgeQuote}
                 style={styles.switchButtonContainer}
                 onPress={switchToken}
                 loading={quoteLoading}
-                refreshCountdown={
-                  sceneActive && selectedBridgeQuote
-                    ? quoteRefreshCountdown
-                    : null
-                }
               />
             </View>
           </View>
