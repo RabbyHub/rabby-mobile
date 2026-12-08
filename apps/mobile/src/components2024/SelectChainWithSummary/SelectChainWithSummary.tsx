@@ -251,13 +251,8 @@ export default function SelectChainWithSummary({
   }, [onTabChange, value]);
 
   const handleToggleSearch = () => {
-    if (!canSearch) {
-      setSearch('');
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-    } else {
-      setSearch('');
+    setSearch('');
+    if (canSearch) {
       setTimeout(() => {
         inputRef.current?.blur();
       }, 50);
@@ -293,6 +288,7 @@ export default function SelectChainWithSummary({
         {canSearch && (
           <View style={styles.titleView}>
             <NextSearchBar
+              autoFocus
               alwaysShowCancel={true}
               onCancel={handleToggleSearch}
               style={styles.searchBar}
