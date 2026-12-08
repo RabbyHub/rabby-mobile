@@ -1046,7 +1046,13 @@ export const useBridge = (
         !selectedQuoteLoaded ||
         best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
 
-      if (shouldUpdateSelectedQuote) {
+      // Publish at most twice per request: the first displayable quote and the
+      // final best. Intermediate batches keep the page still; the quote list
+      // leaf still shows every row as it arrives.
+      const canPublishAutoSelectedQuote =
+        !selectedBridgeQuote || bridgeQuoteRequestFinished;
+
+      if (shouldUpdateSelectedQuote && canPublishAutoSelectedQuote) {
         setSelectedBridgeQuote(bestQuote);
       }
     }
