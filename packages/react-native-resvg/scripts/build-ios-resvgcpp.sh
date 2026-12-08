@@ -23,23 +23,28 @@ fi
 BUILD_ROOT="$(dirname "${OUTPUT}")/cmake-${PLATFORM}"
 mkdir -p "${BUILD_ROOT}" "$(dirname "${OUTPUT}")"
 
-# Xcode exports MACOSX_DEPLOYMENT_TARGET (the host macOS target) into script
-# phases. CMake then passes CMAKE_OSX_DEPLOYMENT_TARGET for iOS while clang
-# still sees the macOS minimum in the environment, which fails the compiler
-# check with "conflicting deployment targets". Keep only the iOS value.
-unset MACOSX_DEPLOYMENT_TARGET
+# Xcode exports host and target deployment minimums into script phases. CMake
+# passes CMAKE_OSX_DEPLOYMENT_TARGET for iOS while clang still sees those
+# environment values, which fails the compiler check with "conflicting
+# deployment targets". Capture the iOS value once and remove both variables
+# from the compiler environment.
+ios_deployment_target="${IPHONEOS_DEPLOYMENT_TARGET:-15.1}"
+unset MACOSX_DEPLOYMENT_TARGET IPHONEOS_DEPLOYMENT_TARGET
 
 ARCHIVE_PATHS=()
 for ARCH in ${ARCHS}; do
   ARCH_BUILD="${BUILD_ROOT}/${ARCH}"
   ARCH_ARCHIVE="${BUILD_ROOT}/libresvgcpp-${ARCH}.a"
   rm -f "${ARCH_ARCHIVE}"
+  # A prior configure may have cached a failed compiler check under a different
+  # deployment-target environment; always start from a clean CMake tree.
+  rm -rf "${ARCH_BUILD}"
 
   cmake -S "${RESVGCPP_DIR}" -B "${ARCH_BUILD}" \
     -DCMAKE_SYSTEM_NAME=iOS \
     -DCMAKE_OSX_SYSROOT="${PLATFORM}" \
     -DCMAKE_OSX_ARCHITECTURES="${ARCH}" \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-15.1}" \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET="${ios_deployment_target}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DRESVGCPP_INSTALL=OFF \
     -DRESVGCPP_BUILD_TOOLS=OFF \
