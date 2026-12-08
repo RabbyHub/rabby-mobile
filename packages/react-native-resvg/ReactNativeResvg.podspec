@@ -26,7 +26,6 @@ Pod::Spec.new do |s|
     "HEADER_SEARCH_PATHS" => [
       "$(inherited)",
       "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp\"",
-      "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp/resvg/src\"",
       "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp/tiny-skia/src\"",
       "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp/tiny-skia-path/src\"",
       "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp/usvg/src\"",
