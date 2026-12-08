@@ -12,6 +12,12 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 project_dir="$(cd "$script_dir/../.." && pwd)"
 out_dir="${1:-$project_dir/dist/unsigned/ios}"
+# The script cds into $project_dir before archiving, so resolve a relative
+# output directory against the invocation cwd first.
+case "$out_dir" in
+  /*) ;;
+  *) out_dir="$PWD/$out_dir" ;;
+esac
 archive="$out_dir/RabbyMobile.xcarchive"
 app="$archive/Products/Applications/RabbyMobile.app"
 
@@ -129,7 +135,6 @@ export RUSTFLAGS="$rabby_rustflags"
 # silently override the bundle environment, so always write a canonical one.
 cat > "$project_dir/ios/.xcode.env.local" <<XCODE_ENV
 export APP_ENV=$unsigned_app_env
-export RABBY_MOBILE_FE_SERVICE_URL=""
 XCODE_ENV
 
 unsigned_prepare_ios_artifacts || exit $?

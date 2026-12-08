@@ -24,7 +24,7 @@ export const mergeBridgeSourceStatus = (
 };
 
 /** from_tx.time_at 与 create_at 一样是秒。 */
-export const bridgeFromTxTimeMs = (timeAt?: number) => {
+const bridgeFromTxTimeMs = (timeAt?: number) => {
   if (!timeAt) {
     return 0;
   }

@@ -16,6 +16,8 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import { GasAccountBridgeQuote, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { ITokenItem } from '@/types/assets';
 import { validateGasAccountDepositBridgeQuote } from '@/core/depositBridgeValidation';
+import { readSentTxNonce } from '@/utils/txNonceSequencer';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 
 type GasAccountBridgeToken = Pick<
   ITokenItem,
@@ -174,6 +176,7 @@ export const topUpGasAccount = async ({
     rawAmount,
     $ctx: {
       gasAccountTopUp: true,
+      ga: { preExecScope: PRE_EXEC_SCOPE.GasAccount },
     },
     account,
   });
@@ -216,10 +219,19 @@ export const afterTopUpGasAccount = async ({
     throw new Error('please login first');
   }
 
-  const nonce = await transactionHistoryServiceApi.getNonceByChain(
-    account.address,
-    chain!.id,
-  );
+  // Report the nonce the deposit tx was really sent with; the local next
+  // nonce minus one is only a fallback when the tx is not in history yet.
+  const sentNonce = await readSentTxNonce({
+    account,
+    chainId: chain!.id,
+    hash: tx,
+  });
+  const nonce = sentNonce
+    ? sentNonce.toNumber() + 1
+    : await transactionHistoryServiceApi.getNonceByChain(
+        account.address,
+        chain!.id,
+      );
 
   if (tx) {
     await setGasAccountLastDepositAccount(account);

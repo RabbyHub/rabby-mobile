@@ -28,6 +28,7 @@ const result = spawnSync(
     JSON.stringify({
       'no-runtime-service-imports': 'error',
       'no-floating-deferred-service-api-calls': 'error',
+      'no-module-scope-registration-bindings': 'error',
     }),
     '--ignore-pattern',
     '**/*.integration.test.*',

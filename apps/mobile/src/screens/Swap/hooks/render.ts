@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
@@ -7,7 +7,7 @@ import { isAccountSupportMiniApproval } from '@/utils/account';
 import type { QuoteProvider } from './quote';
 
 export const isMEVProtectionSupported = (chain: CHAINS_ENUM) =>
-  [CHAINS_ENUM.ETH, CHAINS_ENUM.BSC].includes(chain);
+  chain === CHAINS_ENUM.ETH || chain === CHAINS_ENUM.BSC;
 
 export type SwapScreenRenderStateInput = {
   form: {
@@ -15,7 +15,6 @@ export type SwapScreenRenderStateInput = {
     payToken?: TokenItem;
     receiveToken?: TokenItem;
     inSufficient: boolean;
-    inSufficientCanGetQuote: boolean;
     quoteBlockedByClosedMarket: boolean;
   };
   quote: {
@@ -48,7 +47,7 @@ export type SwapScreenRenderStateInput = {
   };
 };
 
-export const computeSwapScreenRenderState = ({
+const computeSwapScreenRenderState = ({
   form,
   quote,
   page,
@@ -76,7 +75,6 @@ export const computeSwapScreenRenderState = ({
   // 有输入但无可用报价
   const noQuoteOrigin =
     hasUserInputAmount &&
-    form.inSufficientCanGetQuote &&
     !form.quoteBlockedByClosedMarket &&
     hasPayTokenBalance &&
     !quote.loading &&

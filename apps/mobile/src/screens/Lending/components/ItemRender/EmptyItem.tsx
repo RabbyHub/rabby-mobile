@@ -11,7 +11,7 @@ import { formatApy } from '../../utils/format';
 import { formatUsdValueKMB } from '@/screens/Home/utils/price';
 import { DisplayPoolReserveInfo } from '../../type';
 import { openLendingActionPopup } from '../../utils/actionPopup';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { useSelectedMarket } from '../../hooks';
 import { API_ETH_MOCK_ADDRESS } from '@aave/contract-helpers';
 import { CustomMarket } from '../../config/market';

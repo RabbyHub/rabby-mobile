@@ -1,6 +1,6 @@
 import { DEX_ENUM, DEX_SUPPORT_CHAINS } from '@rabby-wallet/rabby-swap';
 
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { findChainByEnum } from '@/utils/chain';
 import {
@@ -117,7 +117,7 @@ export const DEX_WITH_WRAP = {
 };
 
 export const getChainDefaultToken = (chain: CHAINS_ENUM) => {
-  const chainInfo = findChainByEnum(chain) || CHAINS[chain];
+  const chainInfo = findChainByEnum(chain)!;
 
   if ((chainInfo.serverId || '').toLowerCase() === TEMPO_CHAIN_SERVER_ID) {
     return {
@@ -164,9 +164,9 @@ export const defaultGasFee = {
   estimated_seconds: 0,
 };
 
-export const SWAP_SUPPORT_CHAINS = Array.from(
+export const SWAP_SUPPORT_CHAINS: CHAINS_ENUM[] = Array.from(
   new Set(Object.values(DEX_SUPPORT_CHAINS).flat()),
-);
+) as CHAINS_ENUM[];
 
 /**
  *

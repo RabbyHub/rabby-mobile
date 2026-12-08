@@ -136,8 +136,9 @@ export const enum SendTokenEvents {
 }
 
 function getDefaultChainToken() {
+  const chainEnum: CHAINS_ENUM = CHAINS_ENUM.ETH;
   return {
-    chainEnum: CHAINS_ENUM.ETH,
+    chainEnum,
     currentToken: makeDefaultToken(),
   };
 }

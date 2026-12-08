@@ -1,7 +1,7 @@
 import { useThemeColors } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { createGetStyles } from '@/utils/styles';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import type { SafeTransactionItem } from '@rabby-wallet/gnosis-sdk/dist/api';
 import dayjs from 'dayjs';

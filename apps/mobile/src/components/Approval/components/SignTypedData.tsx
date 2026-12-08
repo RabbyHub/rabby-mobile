@@ -14,7 +14,7 @@ import {
   formatSecurityEngineContext,
   fetchActionRequiredData,
 } from '@rabby-wallet/rabby-action';
-import { findChain, isTestnetChainId } from '@/utils/chain';
+import { findChain, getEthChain, isTestnetChainId } from '@/utils/chain';
 import type { Account } from '@/core/startupServices/preference';
 import { INTERNAL_REQUEST_ORIGIN, isNonPublicProductionEnv } from '@/constant';
 import {
@@ -58,7 +58,6 @@ import {
   getNormalizeTypeDataVersion,
   normalizeTypeData,
 } from './TypedDataActions/utils';
-import { CHAINS } from '@debank/common';
 import { ALIAS_ADDRESS } from '@/constant/gas';
 import { getTimeSpan } from '@/utils/time';
 import { useGetCurrentSafeInfo } from '@/hooks/gnosis/useGetCurrentSafeInfo';
@@ -263,7 +262,7 @@ export const SignTypedData = ({
   const resolvedAddressChain =
     chain ||
     (currentChainId ? findChain({ id: currentChainId }) : undefined) ||
-    CHAINS.ETH;
+    getEthChain();
   const addressData = useSignMessageAddressData({
     tokens: messageTokens,
     chain: resolvedAddressChain,
@@ -540,7 +539,7 @@ export const SignTypedData = ({
       type: 'typed_data',
       actionData: data,
       sender: currentAccount.address,
-      chainId: chainServerId || CHAINS.ETH.serverId,
+      chainId: chainServerId || getEthChain().serverId,
       walletProvider: {
         ethRpc: apiProvider.requestETHRpc,
         hasPrivateKeyInWallet: apiKeyring.hasPrivateKeyInWallet,
@@ -576,7 +575,7 @@ export const SignTypedData = ({
       type: 'typed_data',
       actionData: data,
       requireData,
-      chainId: chainServerId || CHAINS.ETH.serverId,
+      chainId: chainServerId || getEthChain().serverId,
       isTestnet: isTestnetChainId(data.chainId),
       provider: {
         getTimeSpan,
@@ -802,7 +801,7 @@ export const SignTypedData = ({
               account={currentAccount}
               data={parsedActionData}
               requireData={actionRequireData}
-              chain={resolvedAddressChain || CHAINS.ETH}
+              chain={resolvedAddressChain}
               engineResults={engineResults}
               raw={isSignTypedDataV1 ? data[0] : signTypedData || data[1]}
               copyMessage={

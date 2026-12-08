@@ -86,6 +86,7 @@ export const GasAccountDepositSelect: React.FC<{
           title={
             <Tip
               placement="top"
+              childContentSpacing={20}
               isVisible={showDisabledTip}
               onClose={() => setShowDisabledTip(false)}
               content={

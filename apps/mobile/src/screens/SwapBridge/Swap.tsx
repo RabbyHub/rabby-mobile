@@ -1,4 +1,10 @@
+import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
+import {
+  KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
@@ -14,7 +20,7 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import { useTheme2024 } from '@/hooks/theme';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { DEX_ENUM, DEX_SPENDER_WHITELIST } from '@rabby-wallet/rabby-swap';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -33,7 +39,6 @@ import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
-import { SwapHeader } from '../Swap/components/Header';
 import { LowCreditModal } from '../Swap/components/LowCreditModal';
 import { QuoteList, Quotes } from '../Swap/components/Quotes';
 import { TwpStepApproveModal } from '../Swap/components/TwoStepApproveModal';
@@ -60,7 +65,10 @@ import {
   SwapPendingTransactionsController,
   type SwapPendingTransactionsControllerRef,
 } from '../Swap/components/SwapPendingTransactionsController';
-import { SwapTokenItem } from '../Swap/components/Token';
+import {
+  SwapTokenItem,
+  SWAP_AMOUNT_ACCESSORY_ID,
+} from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
@@ -117,15 +125,12 @@ import {
   updateQuotePollingPauseReason,
 } from '@/utils/quotePolling';
 import ArrowDownSVG from '@/assets/icons/common/arrow-down-cc.svg';
-import {
-  ensureFeatureActivation,
-  markFeatureActivation,
-} from '@/core/utils/featureActivationDiagnostics';
 import { shouldClearConsumedSwapNavigationParams } from './navigationParams';
+import { SwapActivationDataProbe } from './diagnostics/activation';
 import {
   useSwapFundedRegression,
   type SwapFundedBroadcastSuccessPayload,
-} from './hooks/useSwapFundedRegression';
+} from './diagnostics/useSwapFundedRegression';
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
 const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
@@ -140,52 +145,13 @@ type SwapRouteProps = CompositeScreenProps<
 >;
 
 type SwapProps = PropsForAccountSwitchScreen<{
-  disableHeaderRight?: boolean;
-  disableAccountSwitcherModal?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
   tabSelected?: boolean;
 }>;
 
-function SwapActivationDataProbe({
-  currentAddress,
-  payTokenChain,
-  payTokenId,
-  receiveTokenChain,
-  receiveTokenId,
-}: {
-  currentAddress?: string;
-  payTokenChain?: string;
-  payTokenId?: string;
-  receiveTokenChain?: string;
-  receiveTokenId?: string;
-}) {
-  useEffect(() => {
-    if (!currentAddress || !payTokenId || !receiveTokenId) {
-      return;
-    }
-
-    const cycleId = ensureFeatureActivation('swap', 'swap_data_probe');
-    markFeatureActivation('swap', 'data-ready', {
-      cycleId,
-      reason: 'swap_token_pair_ready',
-      detail: `${payTokenChain}:${payTokenId}->${receiveTokenChain}:${receiveTokenId}`,
-    });
-  }, [
-    currentAddress,
-    payTokenChain,
-    payTokenId,
-    receiveTokenChain,
-    receiveTokenId,
-  ]);
-
-  return null;
-}
-
 const Swap = ({
   isForMultipleAddress = false,
-  disableHeaderRight = false,
-  disableAccountSwitcherModal = false,
   diagnosticActive = false,
   sceneActive = true,
   tabSelected = true,
@@ -213,6 +179,8 @@ const Swap = ({
   const { colors2024, styles } = useTheme2024({ getStyle });
   const { safeOffBottom } = useSafeSizes();
   const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
+  const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
   const pendingTransactionsRef =
     useRef<SwapPendingTransactionsControllerRef>(null);
   const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
@@ -270,9 +238,8 @@ const Swap = ({
 
     gasList,
     passGasPrice,
-    slider,
-    onChangeSlider,
-    clearPendingSlider,
+    amountSlider,
+    isQuoteBlockedBySlider,
 
     lowCreditToken: _lowCreditToken,
     lowCreditVisible,
@@ -284,7 +251,6 @@ const Swap = ({
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
     quoteRefreshCountdown,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
 
     autoSuggestSlippage,
@@ -340,7 +306,7 @@ const Swap = ({
   }, [sceneActive, setQuotePollingPauseReason]);
 
   const chainServerId = useMemo(() => {
-    return findChainByEnum(chain)?.serverId || CHAINS[chain].serverId;
+    return findChainByEnum(chain)!.serverId;
   }, [chain]);
   const {
     autoSlippage,
@@ -515,15 +481,13 @@ const Swap = ({
     handleAmountChange(value);
   });
   const handlePayTokenChange = useMemoizedFn((token: TokenItem) => {
-    // An explicit token selection invalidates a deferred slider gesture.
-    clearPendingSlider();
     const chainItem = findChainByServerID(token.chain);
     const normalSetChainToken = () => {
       if (chainItem?.enum !== chain) {
         switchChain(chainItem?.enum || CHAINS_ENUM.ETH);
         setReceiveToken(undefined);
       }
-      setPayToken(token);
+      setPayToken(token, token.amount ? userAddress : undefined);
     };
 
     if (!isForMultipleAddress) {
@@ -561,9 +525,9 @@ const Swap = ({
   const buildFormSnapshot = useCallback(
     (): SwapFormSnapshot => ({
       amount: payAmount || '',
-      amountMode: slider === 100 ? 'max' : 'exact',
+      amountMode: amountSlider.percent === 100 ? 'max' : 'exact',
     }),
-    [payAmount, slider],
+    [payAmount, amountSlider.percent],
   );
 
   // ===== 签名与提交 =====
@@ -598,8 +562,15 @@ const Swap = ({
 
   // ===== 交易构建 =====
   const gotoSwap = useMemoizedFn(async () => {
-    if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
+    if (
+      !isQuoteBlockedBySlider() &&
+      !inSufficient &&
+      payToken &&
+      receiveToken &&
+      activeProvider?.quote
+    ) {
       try {
+        setIsSubmitting(true);
         setReloadTxRefreshPaused(true);
         const receive_token_amount = new BigNumber(
           activeProvider?.quote.toTokenAmount,
@@ -661,16 +632,18 @@ const Swap = ({
           },
           addSwapTxHistoryObj,
         );
-        handleAmountChange('');
+        if (!isQuoteBlockedBySlider()) {
+          handleAmountChange('');
+        }
         pendingTransactionsRef.current?.refreshLocal();
-        setTimeout(() => {
-          pendingTransactionsRef.current?.refreshRemote();
-        }, 500);
       } catch (error) {
         console.error(error);
       } finally {
+        setIsSubmitting(false);
         setReloadTxRefreshPaused(false);
-        refresh(e => e + 1);
+        if (!isQuoteBlockedBySlider()) {
+          refresh(e => e + 1);
+        }
       }
     }
   });
@@ -736,7 +709,10 @@ const Swap = ({
   const buildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
       const buildKey = expectedBuildKey || activeProviderBuildKeyRef.current;
-      if (expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current) {
+      const buildIsStale = () =>
+        isQuoteBlockedBySlider() ||
+        (!!expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current);
+      if (buildIsStale()) {
         return;
       }
 
@@ -788,10 +764,7 @@ const Swap = ({
             },
           },
         );
-        if (
-          expectedBuildKey &&
-          buildKey !== activeProviderBuildKeyRef.current
-        ) {
+        if (buildIsStale()) {
           return;
         }
         builtSwapTxsKeyRef.current = buildKey;
@@ -882,8 +855,13 @@ const Swap = ({
       !!currentAccount?.type &&
       isAccountSupportMiniApproval(currentAccount?.type),
     type: 'approveSwap',
-    // onApprovePending,
   });
+  const sliderDisabled = !userAddress || isSubmitting || miniSignLoading;
+  const sliderInput = useAmountSliderInput(
+    amountSlider,
+    sliderDisabled,
+    () => !directSignBtnRef.current?.isAuthInProgress(),
+  );
 
   const miniSignNextStep = async (hash: string) => {
     if (isApprove) {
@@ -971,11 +949,10 @@ const Swap = ({
       payToken,
       receiveToken,
       inSufficient,
-      inSufficientCanGetQuote,
       quoteBlockedByClosedMarket,
     },
     quote: {
-      loading: quoteLoading,
+      loading: quoteLoading || amountSlider.pending,
       activeProvider,
       isSubmitting,
     },
@@ -1099,7 +1076,7 @@ const Swap = ({
       // Clear snapshot after validation
       formValuesRef.current.clear();
 
-      if (isSubmitting) {
+      if (isSubmitting || isQuoteBlockedBySlider()) {
         return;
       }
       if (receiveToken) {
@@ -1137,6 +1114,9 @@ const Swap = ({
             }
           }
 
+          if (isQuoteBlockedBySlider()) {
+            return;
+          }
           if (!txsForSigning?.length) {
             toast.info('please retry');
             throw new Error('no txs');
@@ -1190,9 +1170,6 @@ const Swap = ({
               provider: activeProvider?.name,
             });
             handleAmountChange('');
-            setTimeout(() => {
-              pendingTransactionsRef.current?.refreshRemote();
-            }, 1000);
             pendingTransactionsRef.current?.refreshLocal();
           }
         } catch (error: any) {
@@ -1208,7 +1185,7 @@ const Swap = ({
               MINI_SIGN_ERROR.CANT_PROCESS,
             ].includes(error)
           ) {
-          } else {
+          } else if (!isQuoteBlockedBySlider()) {
             await gotoSwap();
           }
         } finally {
@@ -1457,21 +1434,14 @@ const Swap = ({
         userAddress && payToken && receiveToken && chain ? (
           <Quotes
             list={quoteList}
-            activeName={activeProvider?.name}
-            loading={quoteLoading}
-            visible
             onClose={() => undefined}
-            userAddress={userAddress}
             chain={chain}
-            slippage={slippage}
             payToken={payToken}
             payAmount={payAmount}
             receiveToken={receiveToken}
-            fee={feeRate}
             inSufficient={inSufficient}
             setActiveProvider={setActiveProvider}
             currentProvider={activeProvider}
-            sortIncludeGasFee
             onSelect={onSelect}
             noPadding
           />
@@ -1774,9 +1744,6 @@ const Swap = ({
             receiveTokenId={receiveToken?.id}
           />
         ) : null}
-        {isForMultipleAddress && !disableAccountSwitcherModal && (
-          <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
-        )}
         <KeyboardAwareScrollView
           style={[
             styles.container,
@@ -1784,6 +1751,7 @@ const Swap = ({
               marginBottom: footerReserveHeight,
             },
           ]}
+          contentContainerStyle={{ paddingBottom: accessoryInset }}
           ref={keyboardAwareRef}
           // contentContainerStyle={styles.container}
           enableOnAndroid
@@ -1820,8 +1788,7 @@ const Swap = ({
                   disabled={!isSupportedChain}
                   sceneActive={sceneActive}
                   inSufficient={inSufficient}
-                  slider={slider}
-                  onChangeSlider={onChangeSlider}
+                  slider={sliderInput}
                   value={payAmount}
                   onValueChange={handlePayAmountChange}
                   token={payToken}
@@ -1892,7 +1859,6 @@ const Swap = ({
 
             <SwapPendingTransactionsController
               ref={pendingTransactionsRef}
-              disableHeaderRight={disableHeaderRight}
               enabled={sceneActive}
               isForMultipleAddress={isForMultipleAddress}
               showPendingTransaction={showPendingSwapProgress}
@@ -1916,6 +1882,7 @@ const Swap = ({
             ) : null}
           </View>
         </KeyboardAwareScrollView>
+        <KeyboardAccessoryOverlay />
         <View
           style={[
             styles.buttonContainer,
@@ -2019,20 +1986,15 @@ const Swap = ({
         {userAddress && payToken && receiveToken && chain ? (
           <QuoteList
             list={quoteList}
-            loading={quoteLoading}
             visible={quotesListVisible}
             onClose={closeQuotesList}
-            userAddress={userAddress}
             chain={chain}
-            slippage={slippage}
             payToken={payToken}
             payAmount={payAmount}
             receiveToken={receiveToken}
-            fee={feeRate}
             inSufficient={inSufficient}
             setActiveProvider={setActiveProvider}
             currentProvider={activeProvider}
-            sortIncludeGasFee
           />
         ) : null}
         <RabbyFeePopup
@@ -2071,8 +2033,6 @@ const Swap = ({
     </SignatureInstanceProvider>
   );
 };
-
-Swap.SwapHeader = SwapHeader;
 
 const ForMultipleAddress = (
   props: Omit<

@@ -1,18 +1,10 @@
-import type { IManageToken } from '@/core/startupServices/preference';
 import type { TokenDetailWithPriceCurve } from '@rabby-wallet/rabby-api/dist/types';
 import { openapi } from '@/core/request';
 import { atom, useAtom } from 'jotai';
+import chunk from 'lodash/chunk';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { getWatchlistTopCache } from '../cache';
 import { getDisplayUserTokenSettings } from '@/hooks/useTokenSettings';
-
-const chunkArray = (arr: IManageToken[], size: number): IManageToken[][] => {
-  const chunks: IManageToken[][] = [];
-  for (let i = 0; i < arr.length; i += size) {
-    chunks.push(arr.slice(i, i + size));
-  }
-  return chunks;
-};
 
 export const watchlistTokensAtom = atom<TokenDetailWithPriceCurve[]>(
   getWatchlistTopCache(),
@@ -20,25 +12,20 @@ export const watchlistTokensAtom = atom<TokenDetailWithPriceCurve[]>(
 
 export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   const [data, setData] = useAtom(watchlistTokensAtom);
-  const [hasData, setHasData] = useState(false);
   const [loading, setLoading] = useState(false);
   // token级别缓存，key为chainId:tokenId
   const cacheRef = useRef<Map<string, TokenDetailWithPriceCurve>>(new Map());
   const noData = useMemo(() => data.length === 0, [data]);
 
   const getWatchlistTokens = useCallback(
-    async (force = false, chainId?: string) => {
+    async (force = false) => {
       try {
-        if (noData) {
+        const { pinedQueue = [] } = await getDisplayUserTokenSettings();
+        if (noData && pinedQueue.length > 0) {
           setLoading(true);
         }
-        const { pinedQueue = [] } = await getDisplayUserTokenSettings();
-        setHasData(pinedQueue.length > 0);
         // 生成所有token的key
         const allKeys = pinedQueue
-          .filter(t =>
-            chainId ? t.chainId.toLowerCase() === chainId.toLowerCase() : true,
-          )
           .filter(t => t.chainId && t.tokenId)
           .map(i => `${i.chainId}:${i.tokenId}`);
         let needFetchKeys = allKeys;
@@ -50,17 +37,7 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
         }
         // 分批请求未缓存的token
         let newTokenDetails: TokenDetailWithPriceCurve[] = [];
-        const batches = chunkArray(
-          pinedQueue.filter(t =>
-            needFetchKeys.includes(`${t.chainId}:${t.tokenId}`),
-          ),
-          50,
-        );
-        for (const batch of batches) {
-          const batchKeys = batch.map(i => `${i.chainId}:${i.tokenId}`);
-          if (batchKeys.length === 0) {
-            continue;
-          }
+        for (const batchKeys of chunk(needFetchKeys, 50)) {
           const batchDetails = await openapi.getTokensDetailByUuids(batchKeys);
           // 更新缓存
           batchDetails.forEach(token => {
@@ -93,8 +70,8 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   );
 
   const handleFetchTokens = useCallback(
-    (force = false, chainId?: string) => {
-      return getWatchlistTokens(force, chainId).then(setData);
+    (force = false) => {
+      return getWatchlistTokens(force).then(setData);
     },
     [getWatchlistTokens, setData],
   );
@@ -102,7 +79,6 @@ export const useWatchlistTokens = (onBeforeRefresh?: () => void) => {
   return {
     data,
     handleFetchTokens,
-    hasData,
     loading,
   };
 };

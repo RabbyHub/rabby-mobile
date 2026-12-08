@@ -10,7 +10,7 @@ import { AutoShrinkAmountTextInput } from '@/components/AutoShrinkAmountTextInpu
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import LinearGradient from 'react-native-linear-gradient';
 import TokenIcon from '../TokenIcon';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { RcIconSwapBottomArrow } from '@/assets/icons/swap';
 import { Text } from '@/components/Typography';
 

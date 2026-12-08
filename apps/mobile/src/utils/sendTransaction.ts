@@ -37,6 +37,7 @@ import { ALIAS_ADDRESS } from '@/constant/gas';
 import { calcGasLimit } from '@/core/apis/transactions';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import { getCexInfo } from '@/hooks/useCexSupportList';
 import { isNonPublicProductionEnv } from '@/constant';
 import { getDefaultStore } from 'jotai';
@@ -183,6 +184,7 @@ export const sendTransaction = async ({
       from: tx.from,
       chainId: chain.id,
       account,
+      scope: resolvePreExecScope(ga),
       nonceKey: (tx as TxWithTempoExtras<Tx>).nonceKey as
         | string
         | number
@@ -234,6 +236,7 @@ export const sendTransaction = async ({
         recommendNonce,
         address,
         chainId: tx.chainId,
+        scope: resolvePreExecScope(ga),
       }),
     }));
 

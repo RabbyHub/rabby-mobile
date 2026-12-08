@@ -57,6 +57,12 @@ import { formatSendTokenBalanceText } from './utils';
 import { createGetStyles2024 } from '@/utils/styles';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { toastLoading } from '@/components2024/Toast';
+import {
+  KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
+import { SEND_AMOUNT_ACCESSORY_ID } from './components/SendAmountInput';
 import { sleep } from '@/utils/async';
 import { useBizMockAction } from '@/devtools/bizMock/useBizMockAction';
 import { setBizMockScreenSnapshot } from '@/devtools/bizMock/screenSnapshots';
@@ -75,8 +81,6 @@ import { BlockedAddressDialog } from '@/components/Dialogs/BlockedAddressDialog'
 import { hasBlockedAddress } from '@/core/utils/blockedAddress';
 import FromAddressControl2024 from './components/FromAddressControl';
 import { getAddrDescWithCexLocalCacheSync } from '@/databases/hooks/cex';
-import { SendHeaderRight } from './SubScreens/SelectPolyScreen/HeaderRight';
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import { getRecommendToken } from '@/utils/addressSupport';
 import { lowcaseSame } from '@/utils/common';
 import { ShowMoreOnSend } from './components/ShowMoreOnSend';
@@ -505,9 +509,15 @@ const SendScreenBody = React.memo(function SendScreenBody({
     [],
   );
 
+  const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
   const mainContentStyle = useMemo(
-    () => [styles.mainContent, scrollViewStyle],
-    [scrollViewStyle, styles.mainContent],
+    () => [
+      styles.mainContent,
+      scrollViewStyle,
+      { paddingBottom: accessoryInset },
+    ],
+    [accessoryInset, scrollViewStyle, styles.mainContent],
   );
 
   const handlePressDismiss = useCallback(() => {
@@ -561,6 +571,7 @@ const SendScreenBody = React.memo(function SendScreenBody({
             <BottomArea />
           </ScrollView>
         </TouchableWithoutFeedback>
+        <KeyboardAccessoryOverlay />
         <TokenInfoPopup />
         <BlockedAddressDialog
           visible={isShowBlockedTransactionDialog}
@@ -598,7 +609,6 @@ function SendScreen({
 
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
   const [isShowBlockedTransactionDialog, setIsShowBlockedTransactionDialog] =
     useState(false);
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
@@ -702,16 +712,6 @@ function SendScreen({
     apiSendToken.putScreenState({ inited: true });
     markSendScreenPerf('screen_inited_set');
   }, [currentAccount, isFocused, route.key, screenState.inited]);
-
-  const Header = useCallback(
-    () => <SendHeaderRight isForMultipleAddress={isForMultipleAddress} />,
-    [isForMultipleAddress],
-  );
-  useEffect(() => {
-    setNavigationOptions({
-      headerRight: Header,
-    });
-  }, [Header, setNavigationOptions]);
 
   const disableItemCheck = useCallback<ITokenCheck>(
     (token: TokenItemWithEntity) => {

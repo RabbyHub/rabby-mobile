@@ -151,9 +151,8 @@ export type HomeNavigatorParamsList = {
 
 export type HomeNonTabNavigatorParamsList = {
   [RootNames.Search]?: {};
-  [RootNames.Market]?: {};
+  [RootNames.Stocks]: undefined;
   [RootNames.Watchlist]?: {};
-  [RootNames.Meme]?: {};
 };
 
 export type DappsNavigatorParamsList = {
@@ -196,10 +195,6 @@ type TestKitsNavigatorParamsList = {
     appLaunchLock?: boolean;
   };
   [RootNames.DevScreenInjectionProbe]?: {};
-  [RootNames.DevTabsHost]?: {
-    screenId?: string;
-    params?: Record<string, unknown>;
-  };
   [RootNames.DevPerf]?: {};
   [RootNames.DebugLogViewer]?: {};
   [RootNames.StartupPerformanceLogViewer]?: {};
@@ -326,13 +321,28 @@ export type SingleAddressNavigatorParamList = {
 };
 
 export type TransactionNavigatorParamList = {
-  [RootNames.BridgeDetail]: import('./screens/Bridge/utils/statusTypes').BridgeRecordData;
-  [RootNames.History]?: {};
+  [RootNames.BridgeDetail]: import('./screens/Bridge/utils/statusTypes').BridgeRecordData & {
+    headerTitle?: string;
+    headerAccountType?: string;
+  };
+  [RootNames.History]?: {
+    isForMultipleAddress?: boolean;
+    isInTokenDetail?: boolean;
+    tokenItem?: AbstractPortfolioToken;
+    /** Filter switch value, owned by the route-level header. */
+    isShowAll?: boolean;
+    /** Whether the account supports the scam/small-tx filter switch. */
+    headerIsSupportAccount?: boolean;
+  };
   [RootNames.MultiAddressHistory]?: {
     isInTokenDetail?: boolean;
     isMultiAddress?: boolean;
     tokenItem?: AbstractPortfolioToken;
     currentAddress?: string;
+    /** Filter switch value, owned by the route-level header. */
+    isShowAll?: boolean;
+    /** Whether the account supports the scam/small-tx filter switch. */
+    headerIsSupportAccount?: boolean;
   };
   [RootNames.LendingHistory]?: {};
   [RootNames.HistoryDetail]: {
@@ -385,11 +395,15 @@ export type TransactionNavigatorParamList = {
   [RootNames.MultiSwapBridge]?: SwapBridgeParams & object;
   [RootNames.GnosisTransactionQueue]: {
     account: Account;
+    /** Pending transaction + message count, published by the screen for the header title. */
+    headerTotal?: number;
   };
   [RootNames.Receive]: {
     account: Account;
     tokenSymbol?: string;
     chainEnum?: CHAINS_ENUM;
+    /** Eye toggle state for the route-level header. */
+    showName?: boolean;
   };
   [RootNames.Approvals]: {
     account: Account;
@@ -415,7 +429,10 @@ export type TransactionNavigatorParamList = {
     /** tokenKey -> logo url, display only */
     tokenLogos: Record<string, string>;
   };
-  [RootNames.GasAccount]?: {};
+  [RootNames.GasAccount]?: {
+    /** Timestamp bumped by the route-level header's withdraw action. */
+    openWithdrawAt?: number;
+  };
   [RootNames.BatchRevoke]: {
     revokeList: ApprovalSpenderItemToBeRevoked[];
     dataSource: AssetApprovalSpender[];
@@ -428,6 +445,8 @@ export type TransactionNavigatorParamList = {
     dappId?: string;
     market?: string;
     marketCandidates?: string[];
+    initialViewMode?: 'pro';
+    requireExactMarket?: boolean;
   };
   [RootNames.PerpsMarketList]?: {};
   [RootNames.PerpsHistory]?: {

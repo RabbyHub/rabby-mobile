@@ -185,9 +185,8 @@ export const RootNames = {
   Dapps: 'Dapps',
   FavoriteDapps: 'FavoriteDapps',
   Search: 'Search',
-  Market: 'Market',
+  Stocks: 'Stocks',
   Watchlist: 'Watchlist',
-  Meme: 'Meme',
   Lending: 'Lending',
 
   StackSettings: 'StackSettings',
@@ -227,7 +226,6 @@ export const RootNames = {
   DevCapabilityFile: 'DevCapabilityFile',
   DevSwitches: 'DevSwitches',
   DevScreenInjectionProbe: 'DevScreenInjectionProbe',
-  DevTabsHost: 'DevTabsHost',
   DevPerf: 'DevPerf',
   DebugLogViewer: 'DebugLogViewer',
   StartupPerformanceLogViewer: 'StartupPerformanceLogViewer',
@@ -440,9 +438,8 @@ function makeScreenSpecConfig() {
       [RootNames.Dapps]: bg1Default2024Conf,
       [RootNames.FavoriteDapps]: bg1Default2024Conf,
       [RootNames.Search]: bg1Default2024Conf,
-      [RootNames.Market]: bg1Default2024Conf,
+      [RootNames.Stocks]: bg1Default2024Conf,
       [RootNames.Watchlist]: bg1Default2024Conf,
-      [RootNames.Meme]: bg1Default2024Conf,
       [RootNames.Lending]: transparentDefault2024Conf,
 
       // StackSettings
@@ -478,7 +475,6 @@ function makeScreenSpecConfig() {
       [RootNames.DevCapabilityFile]: bg1Default2024Conf,
       [RootNames.DevSwitches]: bg1Default2024Conf,
       [RootNames.DevScreenInjectionProbe]: bg1Default2024Conf,
-      [RootNames.DevTabsHost]: bg1Default2024Conf,
       [RootNames.DevPerf]: bg1Default2024Conf,
       [RootNames.DebugLogViewer]: bg1Default2024Conf,
       [RootNames.StartupPerformanceLogViewer]: bg1Default2024Conf,

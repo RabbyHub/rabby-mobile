@@ -18,7 +18,6 @@ interface DynamicCustomMaterialTabBarProps {
   indicatorStyle: AnimatedStyle;
   initialTabItemsLayout: ItemLayout[];
   initPaddingLeft: number;
-  getTabItemStyle?: (index: number) => StyleProp<ViewStyle>;
   externalContent?: React.ReactNode;
 }
 export const DynamicCustomMaterialTabBar = (
@@ -59,10 +58,9 @@ export const DynamicCustomMaterialTabBar = (
         pressOpacity={1}
         inactiveOpacity={1}
         pressColor="transparent"
-        style={[_props.style, props.getTabItemStyle?.(_props.index)]}
       />
     ),
-    [handleTabItemLayout, props],
+    [handleTabItemLayout],
   );
   return (
     <View style={props.containerStyle}>

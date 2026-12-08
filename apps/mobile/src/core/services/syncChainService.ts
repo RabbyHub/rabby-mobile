@@ -5,7 +5,7 @@ import {
 } from '@rabby-wallet/persist-store';
 import dayjs from 'dayjs';
 import axios from 'axios';
-import { Chain } from '@debank/common';
+import { Chain } from '@/types/chain';
 import { SupportedChain } from '@rabby-wallet/rabby-api/dist/types';
 import { supportedChainToChain } from '@/isomorphic/chain';
 import { CHAINS_ENUM, updateChainStore } from '@/constant/chains';

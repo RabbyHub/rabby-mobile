@@ -38,10 +38,7 @@ import { snapPerpsProTabIndicator } from '../common/PerpsProTabIndicator';
 import { usePerpsProPagerPreviewSession } from '../common/usePerpsProPagerPreviewSession';
 
 import { PERPS_PRO_INFO_TABS } from './perpsProInfoTabOrder';
-import {
-  PerpsProInfoPageTabContext,
-  PerpsProInfoStickyHeader,
-} from './PerpsProInfoStickyHeader';
+import { PerpsProInfoStickyHeader } from './PerpsProInfoStickyHeader';
 import { getPerpsProInfoPagerPreviewPosition } from './perpsProInfoPagerPreview';
 import {
   getPerpsProInfoScrollTarget,
@@ -50,6 +47,7 @@ import {
   scrollPerpsProInfoBridgeTarget,
   type PerpsProInfoScrollBridgeController,
 } from './usePerpsProInfoScrollBridge';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
 export { PERPS_PRO_INFO_TABS } from './perpsProInfoTabOrder';
 
@@ -140,6 +138,7 @@ type PerpsProInfoPagerProps<Row> = {
   onPageSelected: (tab: PerpsProInfoTab, requestId: number) => void;
   renderItem: ListRenderItem<Row>;
   renderListHeader: (tab: PerpsProInfoTab, active: boolean) => ReactElement;
+  renderPageOverlay?: (tab: PerpsProInfoTab) => ReactElement | null;
   requestedTab: PerpsProInfoTab | null;
   scrollBridge?: PerpsProInfoScrollBridgeController;
   /** FlatList sticky indices per page (0 is the list header). */
@@ -188,6 +187,7 @@ const PerpsProInfoPagerInner = <Row,>(
     onPageSelected,
     renderItem,
     renderListHeader,
+    renderPageOverlay,
     requestedTab,
     scrollBridge,
     stickyHeaderIndices,
@@ -1312,7 +1312,7 @@ const PerpsProInfoPagerInner = <Row,>(
             style={styles.page}
             testID={`perps-pro-info-page-${tab}`}>
             {preparedTabs.has(tab) ? (
-              <PerpsProInfoPageTabContext.Provider value={tab}>
+              <>
                 <Animated.FlatList
                   ListHeaderComponent={renderListHeader(tab, active)}
                   StickyHeaderComponent={
@@ -1361,14 +1361,20 @@ const PerpsProInfoPagerInner = <Row,>(
                   renderItem={renderItem}
                   scrollEnabled={active && nativeVerticalScrollEnabled}
                   scrollEventThrottle={16}
-                  scrollsToTop={active}
+                  // The tab lists share one screen; the policy keeps the iOS
+                  // status-bar gesture off here (QA 1487) instead of letting
+                  // only the active list opt in.
+                  scrollsToTop={
+                    SCROLL_TO_TOP_POLICY['perps.pro.info'].statusBar
+                  }
                   showsVerticalScrollIndicator={false}
                   style={styles.list}
                   testID={
                     active ? 'perps-pro-scroll' : `perps-pro-scroll-${tab}`
                   }
                 />
-              </PerpsProInfoPageTabContext.Provider>
+                {renderPageOverlay?.(tab)}
+              </>
             ) : null}
           </View>
         );
