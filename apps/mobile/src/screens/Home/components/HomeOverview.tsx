@@ -227,6 +227,13 @@ const SWIPE_UP_HINT_PEEK = 42;
  * this far from there.
  */
 const SWIPE_UP_HINT_LINE_FADE_DISTANCE = 20;
+/**
+ * Let go past where the swipe-up hint rests, the list goes back there once
+ * its offset has held this long (ms): whatever fling it was given is over.
+ */
+const HINT_SETTLE_STILL_MS = 50;
+/** A list still moving this long (ms) after it was let go is left alone. */
+const HINT_SETTLE_WAIT_MAX_MS = 4000;
 
 /**
  * Bottom padding the swipe-up hint's box gets in edit mode. With the scroll
@@ -295,6 +302,24 @@ function getIsAtBottom(scrollY: number) {
   const scrollOffset = Math.max(0, contentHeight - layoutHeight);
   const restScrollOffset = clamp(scrollOffset - scrollY, 0, scrollOffset);
   return restScrollOffset <= OFFSETS.atBottomThreshold;
+}
+
+/**
+ * Outside edit mode, the list's offset where the swipe-up hint rests with only
+ * its arrow showing (`SWIPE_UP_HINT_PEEK`); -1 until it is measured. Past it
+ * the rest of the hint is in view.
+ */
+function getHintPeekScrollOffset() {
+  'worklet';
+  const contentEnd = firstFloorContentEnd.value;
+  const layoutHeight = scrollViewLayoutHeight.value;
+  if (contentEnd <= 0 || layoutHeight <= 0) {
+    return -1;
+  }
+  return Math.max(
+    0,
+    contentEnd - layoutHeight - (SWIPE_UP_HINT_HEIGHT - SWIPE_UP_HINT_PEEK),
+  );
 }
 
 function hasOverThreshold() {
@@ -812,6 +837,54 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     [scrollToEnd],
   );
 
+  // The rest of the swipe-up hint is only seen while the list is pushed up.
+  // Let go further on than where the hint rests with its arrow showing, the
+  // list goes back there. Editing keeps its own place for the hint.
+  //
+  // A fling goes on after the finger is gone, so the list is watched frame by
+  // frame until its offset holds still. The scroll view's own events cannot
+  // tell: iOS reports a momentum end for every `scrollTo` too, the ones that
+  // take the list back included. The scroll back is the list's own
+  // frame-by-frame scroll, which the next drag takes over.
+  /** Bumped to call off the watch in progress. */
+  const hintSettleWatch = useSharedValue(0);
+  const cancelHintSettle = useCallback(() => {
+    'worklet';
+    hintSettleWatch.value += 1;
+  }, [hintSettleWatch]);
+  const settleToHintPeekWhenStill = useCallback(() => {
+    'worklet';
+    const watch = hintSettleWatch.value + 1;
+    hintSettleWatch.value = watch;
+    const startedAt = performance.now();
+    let lastY = scrollY.value;
+    let stillSince = startedAt;
+    const check = () => {
+      if (hintSettleWatch.value !== watch) {
+        return;
+      }
+      const now = performance.now();
+      const y = scrollY.value;
+      if (y !== lastY) {
+        lastY = y;
+        stillSince = now;
+      } else if (now - stillSince >= HINT_SETTLE_STILL_MS) {
+        if (editingFloorTravel.value > 0) {
+          return;
+        }
+        const peekOffset = getHintPeekScrollOffset();
+        if (peekOffset >= 0 && y > peekOffset + 1) {
+          startAutoScroll(peekOffset);
+        }
+        return;
+      }
+      if (now - startedAt < HINT_SETTLE_WAIT_MAX_MS) {
+        requestAnimationFrame(check);
+      }
+    };
+    requestAnimationFrame(check);
+  }, [hintSettleWatch, scrollY, startAutoScroll]);
+
   const onScrollHandlers = {
     onAnimatedScrollBeginDrag: useCallback<
       ScrollHandlerProps['onAnimatedScrollBeginDrag'] & object
@@ -849,6 +922,12 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     pullOriginY: 0,
     hasImpactOnPandown: false,
     hasImpactOnPanup: false,
+    /**
+     * Whether the list is taken back to where the swipe-up hint rests when
+     * the finger lets go: not when the second floor is on its way up, which
+     * keeps the list at its end.
+     */
+    settlesOnRelease: true,
   });
 
   const panGestureRef = useRef(
@@ -867,6 +946,8 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         if (touch) {
           beginHomeGesture(touch.absoluteX, touch.absoluteY);
         }
+        cancelHintSettle();
+        startValues.value.settlesOnRelease = true;
       })
       .onTouchesMove((event, stateManager) => {
         'worklet';
@@ -989,6 +1070,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
               },
             );
             !hasImpactOnPandown && impactOnFloorSwitch();
+            startValues.value.settlesOnRelease = false;
           } else {
             translateY.value = withTiming(0, undefined, () => {
               scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
@@ -1029,6 +1111,13 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
             }
             startValues.value.hasImpactOnPanup = false;
           }
+        }
+      })
+      // Every touch that ends here, whether or not it got to drag: a tap can
+      // stop a fling past where the hint rests, too.
+      .onFinalize(() => {
+        if (startValues.value.settlesOnRelease) {
+          settleToHintPeekWhenStill();
         }
       }),
   );
