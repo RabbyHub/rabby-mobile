@@ -24,6 +24,8 @@ import BigNumber from 'bignumber.js';
 import { QuoteList } from './BridgeQuotes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRenderActivityProbe } from '@/hooks/storeActivity/useRenderActivityProbe';
+import { useStore } from 'zustand';
+import type { BridgeQuoteListStore } from '../state/quoteListStore';
 import { openapi } from '@/core/request';
 import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
@@ -246,6 +248,16 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   },
 }));
 
+const BridgeQuoteListSheet = React.memo(function BridgeQuoteListSheet({
+  store,
+  ...props
+}: Omit<React.ComponentProps<typeof QuoteList>, 'list'> & {
+  store: BridgeQuoteListStore;
+}) {
+  const quoteList = useStore(store, state => state.quoteList);
+  return <QuoteList {...props} list={quoteList} />;
+});
+
 export const BridgeContent = ({
   isForMultipleAddress = false,
   diagnosticActive = false,
@@ -312,6 +324,8 @@ export const BridgeContent = ({
     allQuotesLoaded,
     quoteRequestId,
     quoteList,
+    quoteListStore,
+    quoteListLength,
     setQuotesList,
 
     bestQuoteId,
@@ -1073,7 +1087,7 @@ export const BridgeContent = ({
     !!toToken &&
     Number(amount) > 0 &&
     !quoteLoading &&
-    !quoteList?.length;
+    !quoteListLength;
   const showStickyInfo = !!fromToken && !!toToken && !noQuote;
   const hideBridgeProgress = amountAvailable || !!selectedBridgeQuote;
   const showClosedMarketTip =
@@ -1086,7 +1100,7 @@ export const BridgeContent = ({
     !amountAvailable ||
     !selectedBridgeQuote ||
     quoteLoading ||
-    !quoteList?.length;
+    !quoteListLength;
 
   useBridgeRegressionQuote(regressionContext, {
     amount,
@@ -1116,7 +1130,7 @@ export const BridgeContent = ({
       !canShowDirectSubmit ||
       !amountAvailable ||
       quoteBlockedByClosedMarket ||
-      !quoteList?.length ||
+      !quoteListLength ||
       !selectedBridgeQuoteBuildKey ||
       !selectedBridgeQuoteCanAutoPreExec
     ) {
@@ -1202,7 +1216,7 @@ export const BridgeContent = ({
     canUseMiniTx,
     mutateTxs,
     quoteBlockedByClosedMarket,
-    quoteList?.length,
+    quoteListLength,
     quoteRequestId,
     runBuildBridgeTxsForKey,
     selectedBridgeQuoteBuildKey,
@@ -1676,8 +1690,8 @@ export const BridgeContent = ({
         />
 
         {fromToken && toToken && Number(amount) > 0 ? (
-          <QuoteList
-            list={quoteList}
+          <BridgeQuoteListSheet
+            store={quoteListStore}
             loading={quoteLoading}
             visible={quoteVisible}
             onClose={() => {

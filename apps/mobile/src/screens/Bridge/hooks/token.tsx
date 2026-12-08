@@ -43,6 +43,7 @@ import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import { eventBus, EVENTS } from '@/utils/events';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
+import { createBridgeQuoteListStore } from '../state/quoteListStore';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { getQuotePollingResumeDelay } from '@/utils/quotePolling';
 import { isTokenMarketClosed } from '@/utils/token';
@@ -386,7 +387,31 @@ export const useBridge = (
     fromChain,
   ]);
 
-  const [quoteList, setQuotesList] = useState<SelectedBridgeQuote[]>([]);
+  const [quoteListStore] = useState(createBridgeQuoteListStore);
+  const setQuotesList = useMemoizedFn(
+    (
+      next:
+        | SelectedBridgeQuote[]
+        | ((current: SelectedBridgeQuote[]) => SelectedBridgeQuote[]),
+    ) => {
+      const state = quoteListStore.getState();
+      quoteListStore.setState({
+        quoteList: typeof next === 'function' ? next(state.quoteList) : next,
+      });
+    },
+  );
+  const quoteList = quoteListStore.getState().quoteList;
+  // Only the row count changes trigger a page render; the rows themselves are
+  // consumed by the quote-list leaf.
+  const [quoteListLength, setQuoteListLength] = useState(0);
+  useEffect(() => {
+    const update = () => {
+      const nextLength = quoteListStore.getState().quoteList.length;
+      setQuoteListLength(prev => (prev === nextLength ? prev : nextLength));
+    };
+    update();
+    return quoteListStore.subscribe(update);
+  }, [quoteListStore]);
 
   const stopExpiredTimer = useCallback(() => {
     if (expiredTimer.current) {
@@ -703,22 +728,25 @@ export const useBridge = (
     pendingQuoteUpdatesRef.current.clear();
   }, []);
 
-  const flushPendingQuoteUpdates = useCallback((id: number) => {
-    if (quoteFlushFrameRef.current !== null) {
-      cancelAnimationFrame(quoteFlushFrameRef.current);
-      quoteFlushFrameRef.current = null;
-    }
-    if (id !== fetchIdRef.current) {
-      pendingQuoteUpdatesRef.current.clear();
-      return;
-    }
+  const flushPendingQuoteUpdates = useCallback(
+    (id: number) => {
+      if (quoteFlushFrameRef.current !== null) {
+        cancelAnimationFrame(quoteFlushFrameRef.current);
+        quoteFlushFrameRef.current = null;
+      }
+      if (id !== fetchIdRef.current) {
+        pendingQuoteUpdatesRef.current.clear();
+        return;
+      }
 
-    const updates = Array.from(pendingQuoteUpdatesRef.current.values());
-    pendingQuoteUpdatesRef.current.clear();
-    if (updates.length) {
-      setQuotesList(current => mergeBridgeQuoteBatch(current, updates));
-    }
-  }, []);
+      const updates = Array.from(pendingQuoteUpdatesRef.current.values());
+      pendingQuoteUpdatesRef.current.clear();
+      if (updates.length) {
+        setQuotesList(current => mergeBridgeQuoteBatch(current, updates));
+      }
+    },
+    [setQuotesList],
+  );
 
   const scheduleQuoteUpdates = useCallback(
     (id: number, quotes: SelectedBridgeQuote[]) => {
@@ -917,6 +945,7 @@ export const useBridge = (
     slippageObj.slippage,
     cancelPendingQuoteFlush,
     sliderPending,
+    setQuotesList,
     setSelectedBridgeQuote,
   ]);
 
@@ -1026,7 +1055,7 @@ export const useBridge = (
   }, [
     active,
     sliderPending,
-    quoteList,
+    quoteListLength,
     bridgeQuoteRequestFinished,
     fromToken,
     amount,
@@ -1212,21 +1241,28 @@ export const useBridge = (
   useEffect(() => {
     setQuotesList([]);
     setSelectedBridgeQuote(undefined);
-  }, [fromToken?.id, toToken?.id, fromChain, toChain, setSelectedBridgeQuote]);
+  }, [
+    fromToken?.id,
+    toToken?.id,
+    fromChain,
+    toChain,
+    setQuotesList,
+    setSelectedBridgeQuote,
+  ]);
 
   useEffect(() => {
     if (active && !canRequestQuote) {
       setQuotesList([]);
       setSelectedBridgeQuote(undefined);
     }
-  }, [active, canRequestQuote, setSelectedBridgeQuote]);
+  }, [active, canRequestQuote, setQuotesList, setSelectedBridgeQuote]);
 
   useEffect(() => {
     if (!amount || Number(amount) === 0) {
       setQuotesList([]);
       setSelectedBridgeQuote(undefined);
     }
-  }, [amount, setSelectedBridgeQuote]);
+  }, [amount, setQuotesList, setSelectedBridgeQuote]);
 
   useEffect(() => {
     resetAmount();
@@ -1312,6 +1348,8 @@ export const useBridge = (
     allQuotesLoaded: bridgeQuoteRequestFinished,
     quoteRequestId,
     quoteList,
+    quoteListLength,
+    quoteListStore,
     setQuotesList,
 
     bestQuoteId,
