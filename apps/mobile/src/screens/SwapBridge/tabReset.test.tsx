@@ -28,6 +28,7 @@ const defaultBridgeRoute = {
   toTokenId: 'usdc',
 };
 let mockBridgeRoute: Partial<typeof defaultBridgeRoute> = defaultBridgeRoute;
+let mockIsWrapPair = false;
 const mockBridgeAggregators: { id: string }[] = [];
 const mockFromToken = {
   id: 'eth',
@@ -152,7 +153,7 @@ jest.mock('@rabby-wallet/rabby-bridge', () => ({
 }));
 jest.mock('@rabby-wallet/rabby-swap', () => ({
   WrapTokenAddressMap: {},
-  isSwapWrapToken: () => false,
+  isSwapWrapToken: () => mockIsWrapPair,
   isStableTokenPair: () => false,
   isNativeAndDerivativeTokenPair: () => false,
 }));
@@ -204,6 +205,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockBridgeAccount = mockAccount;
   mockBridgeRoute = defaultBridgeRoute;
+  mockIsWrapPair = false;
   mockBridgeAggregators.length = 0;
   jest.mocked(getBridgeQuotes).mockClear();
 });
@@ -731,6 +733,52 @@ describe('Swap stale quote before sign', () => {
     expect(result.current.pair.isCurrentQuoteStale()).toBe(false);
     await settle();
     expect(getAllQuotes).toHaveBeenCalledTimes(1);
+  });
+
+  async function selectQuote(quotedAt: number | undefined) {
+    const { result } = renderHook(
+      () => useTokenPair({ account: mockAccount }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+
+    const request = jest.mocked(getAllQuotes).mock.lastCall![0];
+    act(() =>
+      request.setQuote({
+        name: 'dex',
+        isDex: true,
+        quotedAt,
+        data: { toTokenAmount: '2000000000', toTokenDecimals: 6 },
+        preExecResult: { isSdkPass: true, gasUsdValue: '0' },
+      } as never),
+    );
+    await settle();
+    expect(result.current.currentProvider?.name).toBe('dex');
+    return result;
+  }
+
+  it('reports a quote that was already older than 15s when selected', async () => {
+    const result = await selectQuote(Date.now() - 60_000);
+
+    expect(result.current.isCurrentQuoteStale()).toBe(true);
+  });
+
+  it('reports a quote with no known time as stale', async () => {
+    const result = await selectQuote(undefined);
+
+    expect(result.current.isCurrentQuoteStale()).toBe(true);
+  });
+
+  it('never reports a wrap quote as stale', async () => {
+    mockIsWrapPair = true;
+    const result = await selectQuote(Date.now() - 60_000);
+
+    expect(result.current.isWrapToken).toBe(true);
+    expect(result.current.isCurrentQuoteStale()).toBe(false);
   });
 });
 
