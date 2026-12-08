@@ -22,8 +22,8 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
     marketDataMap: {},
   })),
 }));
-jest.mock('@/screens/Address/components/MultiAssets/hooks/share', () => ({
-  useFindAccountByAddress: () => {
+jest.mock('./useHomePositionAccounts', () => ({
+  useFindHomePositionAccount: () => {
     const ReactModule = require('react');
     const account = ReactModule.useSyncExternalStore(
       (listener: () => void) => {
