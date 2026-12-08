@@ -57,6 +57,13 @@ export const DevUIToast = registerAppScreen<
   name: TESTKITS_PRELOAD_SCREENS.DevUIToast,
 });
 
+export const DevUINativeTabs = registerAppScreen<
+  typeof import('@/screens/Testkits/DevUINativeTabs').default
+>({
+  loader: () => import('@/screens/Testkits/DevUINativeTabs'),
+  name: TESTKITS_PRELOAD_SCREENS.DevUINativeTabs,
+});
+
 export const DevUINotifications = registerAppScreen<
   typeof import('@/screens/Testkits/DevUINotifications').default
 >({

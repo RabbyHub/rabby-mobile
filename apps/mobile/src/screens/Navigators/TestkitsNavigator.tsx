@@ -32,6 +32,7 @@ import {
   DevUISafeSvgMedia,
   DevUIScreenContainerShowCase,
   DevUIToast,
+  DevUINativeTabs,
 } from '@/perfs/loadables/testkitsNavigatorScreens';
 
 const Stack = createNativeStackNavigator();
@@ -102,6 +103,10 @@ export function TestkitsNavigator() {
       <Stack.Screen
         name={RootNames.DevUIToast}
         component={withScreenPropsInjection(DevUIToast)}
+      />
+      <Stack.Screen
+        name={RootNames.DevUINativeTabs}
+        component={withScreenPropsInjection(DevUINativeTabs)}
       />
       <Stack.Screen
         name={RootNames.DevUINotifications}
