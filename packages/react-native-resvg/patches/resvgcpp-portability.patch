@@ -32,6 +32,77 @@ index 1c18d1a..b94d34f 100644
  
  if(MSVC)
    target_compile_options(harfrust PRIVATE /W4)
+diff --git a/imagesize/src/lib.hpp b/imagesize/src/lib.hpp
+index 781a1a1..e61a4f4 100644
+--- a/imagesize/src/lib.hpp
++++ b/imagesize/src/lib.hpp
+@@ -23,6 +23,66 @@ namespace imagesize {
+ // Rust `u128` (used by `util::read_bits` for the JPEG XL header).
+ #if defined(__SIZEOF_INT128__)
+ __extension__ typedef unsigned __int128 uint128_t;
++#else
++struct uint128_t {
++    uint64_t lo = 0;
++    uint64_t hi = 0;
++
++    constexpr uint128_t() = default;
++    constexpr uint128_t(uint64_t value) : lo(value) {}
++
++    uint128_t& operator<<=(unsigned bits) {
++        if (bits == 0) return *this;
++        if (bits >= 128) {
++            lo = hi = 0;
++        } else if (bits >= 64) {
++            hi = lo << (bits - 64);
++            lo = 0;
++        } else {
++            hi = (hi << bits) | (lo >> (64 - bits));
++            lo <<= bits;
++        }
++        return *this;
++    }
++
++    friend uint128_t operator<<(uint128_t value, unsigned bits) {
++        value <<= bits;
++        return value;
++    }
++
++    friend uint128_t operator>>(uint128_t value, unsigned bits) {
++        if (bits == 0) return value;
++        if (bits >= 128) {
++            value.lo = value.hi = 0;
++        } else if (bits >= 64) {
++            value.lo = value.hi >> (bits - 64);
++            value.hi = 0;
++        } else {
++            value.lo = (value.lo >> bits) | (value.hi << (64 - bits));
++            value.hi >>= bits;
++        }
++        return value;
++    }
++
++    friend uint128_t operator|(uint128_t value, uint64_t bits) {
++        value.lo |= bits;
++        return value;
++    }
++
++    friend uint128_t operator&(uint128_t left, uint128_t right) {
++        left.lo &= right.lo;
++        left.hi &= right.hi;
++        return left;
++    }
++
++    friend uint128_t operator-(uint128_t value, uint64_t amount) {
++        if (value.lo < amount) --value.hi;
++        value.lo -= amount;
++        return value;
++    }
++
++    explicit operator size_t() const { return static_cast<size_t>(lo); }
++};
+ #endif
+ 
+ /// An Error type used in failure cases.
 diff --git a/tiny-skia/src/scan/hairline.hpp b/tiny-skia/src/scan/hairline.hpp
 index b4a3673..444a4c0 100644
 --- a/tiny-skia/src/scan/hairline.hpp
