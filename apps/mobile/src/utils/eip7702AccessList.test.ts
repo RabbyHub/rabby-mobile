@@ -11,6 +11,7 @@ jest.mock('@rabby-wallet/rabby-swap', () => ({
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import {
   ERC1967_IMPLEMENTATION_SLOT,
+  UNWRAP_ACCESS_LIST_TIMEOUT_MS,
   isErc1967ProxyCode,
   isUnwrapNativeTokenTx,
   parseEip7702Delegate,
@@ -209,6 +210,25 @@ describe('resolveDelegatedReceiveAccessList', () => {
       }),
     ).resolves.toHaveLength(2);
   });
+
+  it('re-checks a delegate whose bytecode came back empty', async () => {
+    const chainServerId = nextChain();
+
+    await expect(
+      resolveDelegatedReceiveAccessList({
+        address: USER,
+        chainServerId,
+        ethRpc: makeRpc({ delegateCode: '0x' }),
+      }),
+    ).resolves.toBeUndefined();
+    await expect(
+      resolveDelegatedReceiveAccessList({
+        address: USER,
+        chainServerId,
+        ethRpc: makeRpc(),
+      }),
+    ).resolves.toHaveLength(2);
+  });
 });
 
 describe('isUnwrapNativeTokenTx', () => {
@@ -306,5 +326,24 @@ describe('resolveUnwrapAccessList', () => {
     expect(warn).toHaveBeenCalled();
 
     warn.mockRestore();
+  });
+
+  it('falls back to no list when the RPC hangs', async () => {
+    jest.useFakeTimers();
+    try {
+      const pending = resolveUnwrapAccessList({
+        tx: unwrapTx,
+        chainEnum: 'BASE',
+        chainServerId: nextChain(),
+        account: account(),
+        ethRpc: jest.fn(() => new Promise<never>(() => {})),
+      });
+
+      jest.advanceTimersByTime(UNWRAP_ACCESS_LIST_TIMEOUT_MS);
+
+      await expect(pending).resolves.toBeUndefined();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

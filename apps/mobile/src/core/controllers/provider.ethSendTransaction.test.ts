@@ -986,6 +986,22 @@ describe('provider.ethSendTransaction access list', () => {
     expect(mockSubmitTxV2.mock.calls[0][0].context.tx).not.toHaveProperty(
       'accessList',
     );
+    expect(mockSubmitTxV2.mock.calls[0][0].context.tx).not.toHaveProperty(
+      'type',
+    );
+  });
+
+  test('tells the backend push that a 1559 tx with a list is type 2', async () => {
+    await send(
+      ETH_CHAIN,
+      { maxFeePerGas: '0x77359400', maxPriorityFeePerGas: '0x3b9aca00' },
+      { accessList },
+    );
+
+    expect(mockSubmitTxV2.mock.calls[0][0].context.tx).toMatchObject({
+      accessList,
+      type: '0x2',
+    });
   });
 
   test('hands the list to the backend push together with the signature', async () => {
@@ -995,6 +1011,7 @@ describe('provider.ethSendTransaction access list', () => {
     const { signedTx } = signed();
     expect(pushed).toMatchObject({
       accessList,
+      type: '0x1',
       gasPrice: '0x3b9aca00',
       chainId: BSC_CHAIN.id,
     });

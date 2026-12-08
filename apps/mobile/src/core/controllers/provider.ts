@@ -1308,10 +1308,19 @@ class ProviderController extends BaseController {
                   v: covertToHex(signedTx.v),
                 }) as any)
               : undefined;
+            // The backend rebuilds the tx from these fields to recover the
+            // signer, so it must not have to guess the type of a tx that
+            // carries an access list.
+            const signedAccessListType =
+              hasAccessList(approvalRes) &&
+              (txData.type === '0x1' || txData.type === '0x2')
+                ? { type: txData.type }
+                : {};
             const params: Parameters<typeof openapi.submitTxV2>[0] = {
               context: {
                 tx: (tempoSubmitTx || {
                   ...approvalRes,
+                  ...signedAccessListType,
                   r: covertToHex(signedTx.r),
                   s: covertToHex(signedTx.s),
                   v: covertToHex(signedTx.v),
