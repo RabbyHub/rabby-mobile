@@ -75,6 +75,7 @@ export const E2E_ID = {
     safeSvgResolve: 'e2e.playground.safe-svg.resolve',
     safeSvgClearCache: 'e2e.playground.safe-svg.clear-cache',
     safeSvgStatus: 'e2e.playground.safe-svg.status',
+    safeSvgResvgCppProbe: 'e2e.playground.safe-svg.resvg-cpp-probe',
     components2024Entry: 'e2e.playground.components2024.entry',
     components2024Screen: 'e2e.playground.components2024.screen',
     components2024ButtonPrimary: 'e2e.playground.components2024.button.primary',
