@@ -29,7 +29,9 @@ mkdir -p "${BUILD_ROOT}" "$(dirname "${OUTPUT}")"
 # deployment targets". Capture the iOS value once and remove both variables
 # from the compiler environment.
 ios_deployment_target="${IPHONEOS_DEPLOYMENT_TARGET:-15.1}"
-unset MACOSX_DEPLOYMENT_TARGET IPHONEOS_DEPLOYMENT_TARGET
+unset MACOSX_DEPLOYMENT_TARGET IPHONEOS_DEPLOYMENT_TARGET \
+  TVOS_DEPLOYMENT_TARGET WATCHOS_DEPLOYMENT_TARGET \
+  DRIVERKIT_DEPLOYMENT_TARGET XROS_DEPLOYMENT_TARGET
 
 ARCHIVE_PATHS=()
 for ARCH in ${ARCHS}; do
