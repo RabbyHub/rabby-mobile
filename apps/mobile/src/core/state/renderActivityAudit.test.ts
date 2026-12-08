@@ -136,6 +136,27 @@ describe('renderActivityAudit', () => {
     }
   });
 
+  it('keeps the page probe at zero when only a child commits', () => {
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      recordRenderProbe('page.render');
+      expect(beginRenderActivityAuditWindow('child-only')).toBe(true);
+      commit(scope, 'update');
+      commit(scope, 'update');
+      const result = endRenderActivityAuditWindow();
+      expect(result?.probes).toEqual([{ label: 'page.render', renders: 0 }]);
+      expect(
+        result?.scopes.find(scope => scope.label === 'page'),
+      ).toMatchObject({ updateCommits: 2 });
+    } finally {
+      unregister();
+    }
+  });
+
   it('runs an idle window after settle and reports per-minute rates', async () => {
     jest.useFakeTimers();
     const scope = createRenderActivityAuditScope({
