@@ -403,11 +403,11 @@ export const useBridge = (
   const quoteList = quoteListStore.getState().quoteList;
   // Only the row count changes trigger a page render; the rows themselves are
   // consumed by the quote-list leaf.
-  const [quoteListLength, setQuoteListLength] = useState(0);
+  const [hasQuoteList, setHasQuoteList] = useState(false);
   useEffect(() => {
     const update = () => {
-      const nextLength = quoteListStore.getState().quoteList.length;
-      setQuoteListLength(prev => (prev === nextLength ? prev : nextLength));
+      const hasRows = quoteListStore.getState().quoteList.length > 0;
+      setHasQuoteList(prev => (prev === hasRows ? prev : hasRows));
     };
     update();
     return quoteListStore.subscribe(update);
@@ -1061,7 +1061,7 @@ export const useBridge = (
   }, [
     active,
     sliderPending,
-    quoteListLength,
+    hasQuoteList,
     bridgeQuoteRequestFinished,
     fromToken,
     amount,
@@ -1354,7 +1354,7 @@ export const useBridge = (
     allQuotesLoaded: bridgeQuoteRequestFinished,
     quoteRequestId,
     quoteList,
-    quoteListLength,
+    hasQuoteList,
     quoteListStore,
     setQuotesList,
 

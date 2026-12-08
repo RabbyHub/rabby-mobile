@@ -325,7 +325,7 @@ export const BridgeContent = ({
     quoteRequestId,
     quoteList,
     quoteListStore,
-    quoteListLength,
+    hasQuoteList,
     setQuotesList,
 
     bestQuoteId,
@@ -1087,7 +1087,7 @@ export const BridgeContent = ({
     !!toToken &&
     Number(amount) > 0 &&
     !quoteLoading &&
-    !quoteListLength;
+    !hasQuoteList;
   const showStickyInfo = !!fromToken && !!toToken && !noQuote;
   const hideBridgeProgress = amountAvailable || !!selectedBridgeQuote;
   const showClosedMarketTip =
@@ -1100,7 +1100,7 @@ export const BridgeContent = ({
     !amountAvailable ||
     !selectedBridgeQuote ||
     quoteLoading ||
-    !quoteListLength;
+    !hasQuoteList;
 
   useBridgeRegressionQuote(regressionContext, {
     amount,
@@ -1130,7 +1130,7 @@ export const BridgeContent = ({
       !canShowDirectSubmit ||
       !amountAvailable ||
       quoteBlockedByClosedMarket ||
-      !quoteListLength ||
+      !hasQuoteList ||
       !selectedBridgeQuoteBuildKey ||
       !selectedBridgeQuoteCanAutoPreExec
     ) {
@@ -1216,7 +1216,7 @@ export const BridgeContent = ({
     canUseMiniTx,
     mutateTxs,
     quoteBlockedByClosedMarket,
-    quoteListLength,
+    hasQuoteList,
     quoteRequestId,
     runBuildBridgeTxsForKey,
     selectedBridgeQuoteBuildKey,
