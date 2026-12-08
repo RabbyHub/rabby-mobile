@@ -796,6 +796,7 @@
       "security-verification-failed": "セキュリティ検証に失敗しました",
       "gas-fee-too-high": "ガス料金が高すぎる",
       "no-quote-found": "見積もりが見つかりませんでした。",
+      "quote-expired-refreshing": "見積もりの有効期限が切れました。最新の見積もりを取得しています。もう一度確認してください。",
       "gas-fee": "ガス代: {{gasUsed}}",
       "Auto": "オート",
       "wrap-contract": "ラップ用コントラクト",

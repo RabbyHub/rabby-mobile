@@ -863,6 +863,7 @@
       "wrap-contract": "Kontrak Wrap",
       "recommend-slippage": "Untuk mencegah front-running, kami rekomendasikan slippage kurang dari <2>{{ slippage }}</2>%",
       "no-quote-found": "Penawaran tidak ditemukan",
+      "quote-expired-refreshing": "Penawaran kedaluwarsa. Mengambil penawaran terbaru, silakan konfirmasi lagi.",
       "directlySwap": "Membungkus token {{symbol}} secara langsung dengan kontrak pintar",
       "no-fees-for-wrap": "Tidak ada biaya Rabby untuk Wrap",
       "security-verification-failed": "Verifikasi keamanan gagal",

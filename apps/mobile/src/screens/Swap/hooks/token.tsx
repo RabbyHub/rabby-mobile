@@ -40,6 +40,7 @@ import { useAutoSlippageEffect } from './autoSlippageEffect';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
 import {
   getQuotePollingResumeDelay,
+  isQuoteStale,
   shouldScheduleQuotePolling,
 } from '@/utils/quotePolling';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
@@ -61,6 +62,8 @@ import { resolveSwapChainTokens } from './swapChainTokens';
 import { getSwapLowSlippageThreshold } from './lowSlippage';
 
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
+// 签名前报价超过该时长则先刷新报价，避免用旧报价的最低到账提交。
+const SWAP_QUOTE_MAX_AGE_BEFORE_SIGN = 1000 * 15;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
 const { isSameAddress } = addressUtils;
@@ -1384,6 +1387,19 @@ export const useTokenPair = ({
     [isQuoteBlockedBySlider, setActiveProvider],
   );
 
+  const isCurrentQuoteStale = useMemoizedFn(() => {
+    // Wrap/Unwrap 没有价格波动，无需因报价过旧而刷新。
+    if (!currentProvider || isWrapToken) {
+      return false;
+    }
+
+    return isQuoteStale({
+      quotedAt: quoteList.find(quote => quote.name === currentProvider.name)
+        ?.quotedAt,
+      maxAge: SWAP_QUOTE_MAX_AGE_BEFORE_SIGN,
+    });
+  });
+
   return {
     bestQuoteDex,
     chain,
@@ -1425,6 +1441,7 @@ export const useTokenPair = ({
     quoteList,
     currentProvider,
     setActiveProvider: selectCurrentActiveProvider,
+    isCurrentQuoteStale,
 
     slippageValidInfo,
 

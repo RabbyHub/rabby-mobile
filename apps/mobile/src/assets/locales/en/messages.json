@@ -862,6 +862,7 @@
       "no-fees-for-wrap": "No Rabby fee for Wrap",
       "Auto": "Auto",
       "no-quote-found": "No quote found",
+      "quote-expired-refreshing": "Quote expired. Fetching the latest quote, please confirm again.",
       "market-closed": "Market not open: Order placement is not supported.",
       "source": "Source",
       "token": "Token",

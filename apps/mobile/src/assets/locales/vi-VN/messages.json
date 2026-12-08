@@ -895,6 +895,7 @@
       "slippage-tolerance": "Dung sai trượt giá",
       "wrap-contract": "Hợp đồng bọc token",
       "no-quote-found": "Không tìm thấy báo giá",
+      "quote-expired-refreshing": "Báo giá đã hết hạn. Đang lấy báo giá mới nhất, vui lòng xác nhận lại.",
       "insufficient": "Số dư không đủ:",
       "gas-fee": "Phí gas: {{gasUsed}}",
       "transaction-might-be-frontrun-because-of-high-slippage-tolerance": "Giao dịch có thể bị frontrun do độ dung sai trượt giá cao",

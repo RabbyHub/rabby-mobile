@@ -18,7 +18,8 @@ export type IAuthButtonProps = Omit<ButtonProps, 'onPress'> & {
   onFinished?: () => void;
   onCancel?: () => void;
   onAuthModalDismiss?: () => void;
-  onBeforeAuth?: () => void;
+  /** return `false` to skip this auth attempt */
+  onBeforeAuth?: () => void | boolean;
   authTitle?: string;
   syncUnlockTime?: boolean;
   iconColor?: string;
@@ -56,7 +57,10 @@ const AuthButton: React.FC<IAuthButtonProps> = ({
     if (isProcessingRef.current) return;
     isProcessingRef.current = true;
 
-    onBeforeAuth?.();
+    if (onBeforeAuth?.() === false) {
+      isProcessingRef.current = false;
+      return;
+    }
 
     let settled = false;
 

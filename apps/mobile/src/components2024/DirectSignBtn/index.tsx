@@ -98,11 +98,17 @@ export const DirectSignBtn = React.forwardRef<DirectSignBtnMethods, Props>(
 
     const onBeforeAuth = useCallback(() => {
       authIsInProgressRef.current = true;
-      _onBeforeAuth?.();
+      if (_onBeforeAuth?.() === false) {
+        authIsInProgressRef.current = false;
+        return false;
+      }
+      return true;
     }, [_onBeforeAuth]);
 
     const hardwareWalletOnPress = useCallback(() => {
-      onBeforeAuth?.();
+      if (!onBeforeAuth()) {
+        return;
+      }
       onFinished?.();
     }, [onBeforeAuth, onFinished]);
 

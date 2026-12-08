@@ -670,6 +670,7 @@
       "no-slippage-for-wrap": "랩에 대한 슬리피지 없음",
       "usd-after-fees": "≈ {{usd}}",
       "no-quote-found": "견적을 찾을 수 없습니다.",
+      "quote-expired-refreshing": "견적이 만료되었습니다. 최신 견적을 가져오는 중이니 다시 확인해 주세요.",
       "recommend-slippage": "프런트 러닝을 방지하기 위해 <2>{{ slippage }}</2>%의 슬리피지를 권장합니다.",
       "transaction-might-be-frontrun-because-of-high-slippage-tolerance": "슬리피지 허용 범위가 높기 때문에 트랜잭션이 선취될 수 있습니다.",
       "lowCreditModal": {

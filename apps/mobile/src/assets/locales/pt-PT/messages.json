@@ -1199,6 +1199,7 @@
       "directlySwap": "Fazer wrap dos tokens {{symbol}} diretamente através do smart contract",
       "usd-after-fees": "≈ {{usd}} ",
       "no-quote-found": "Nenhuma cotação encontrada",
+      "quote-expired-refreshing": "A cotação expirou. A obter a cotação mais recente, confirme novamente.",
       "select-token": "Selecionar Token",
       "lowCreditModal": {
         "title": "Este token tem um baixo valor de crédito",

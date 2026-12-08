@@ -20,6 +20,22 @@ export const getQuotePollingResumeDelay = ({
   return Math.max(deadline - now, 0);
 };
 
+export const isQuoteStale = ({
+  quotedAt,
+  maxAge,
+  now = Date.now(),
+}: {
+  quotedAt?: number | null;
+  maxAge: number;
+  now?: number;
+}) => {
+  if (!quotedAt) {
+    return false;
+  }
+
+  return now - quotedAt > maxAge;
+};
+
 export type QuotePollingPauseReasonState = Record<string, true>;
 
 export const updateQuotePollingPauseReason = ({

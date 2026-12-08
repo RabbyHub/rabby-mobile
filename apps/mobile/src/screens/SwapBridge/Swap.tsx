@@ -226,6 +226,7 @@ const Swap = ({
 
     currentProvider: activeProvider,
     setActiveProvider,
+    isCurrentQuoteStale,
     slippageValidInfo,
 
     gasList,
@@ -312,6 +313,15 @@ const Swap = ({
   );
   const refresh = useSetAtom(refreshIdAtom);
   const refreshId = useAtomValue(refreshIdAtom);
+  // 报价过旧时不直接签名：先刷新报价，由用户基于新报价再次确认。
+  const refreshStaleQuoteBeforeSign = useMemoizedFn(() => {
+    if (!isCurrentQuoteStale()) {
+      return false;
+    }
+    toast.info(t('page.swap.quote-expired-refreshing'));
+    refresh(e => e + 1);
+    return true;
+  });
   const [
     {
       visible: isShowRabbyFeePopup,
@@ -1759,6 +1769,9 @@ const Swap = ({
                   type={'primary'}
                   syncUnlockTime
                   onBeforeAuth={() => {
+                    if (refreshStaleQuoteBeforeSign()) {
+                      return false;
+                    }
                     clearExpiredTimer();
                     formValuesRef.current.save(buildFormSnapshot());
                   }}
@@ -1786,6 +1799,9 @@ const Swap = ({
                     if (!activeProvider || slippageChanged) {
                       refresh(e => e + 1);
 
+                      return;
+                    }
+                    if (refreshStaleQuoteBeforeSign()) {
                       return;
                     }
                     if (activeProvider?.shouldTwoStepApprove) {

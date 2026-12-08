@@ -1061,6 +1061,7 @@
       "usd-after-fees": "≈ {{usd}} ",
       "Completed": "Completado",
       "no-quote-found": "No se encontró ninguna cotización",
+      "quote-expired-refreshing": "La cotización ha caducado. Obteniendo la cotización más reciente, confirma de nuevo.",
       "from": "Desde",
       "search-by-name-address": "Buscar por nombre/dirección",
       "no-slippage-for-wrap": "Sin deslizamiento para Wrap",

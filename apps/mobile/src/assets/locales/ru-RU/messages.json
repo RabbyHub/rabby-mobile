@@ -1081,6 +1081,7 @@
       "no-fees-for-wrap": "Без комиссии Rabby за обёртывание",
       "security-verification-failed": "Проверка безопасности не удалась",
       "no-quote-found": "Котировка не найдена",
+      "quote-expired-refreshing": "Котировка устарела. Получаем актуальную котировку, подтвердите ещё раз.",
       "chain": "Цепочка",
       "usd-after-fees": "≈ {{usd}}",
       "gas-fee-too-high": "Комиссия за газ слишком высокая",

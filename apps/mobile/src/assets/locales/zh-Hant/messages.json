@@ -1135,6 +1135,7 @@
       "title": "兌換",
       "unable-to-fetch-the-price": "無法取得價格",
       "no-quote-found": "未找到報價",
+      "quote-expired-refreshing": "報價已過期，正在取得最新報價，請重新確認",
       "chain": "鏈",
       "hidden-no-quote-rates_other": "{{count}} 匯率不可用",
       "preferMEV": "MEV 防護",

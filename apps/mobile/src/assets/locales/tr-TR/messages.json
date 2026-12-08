@@ -856,6 +856,7 @@
       "gas-fee": "Gas ücreti: {{gasUsed}}",
       "source": "Kaynak",
       "no-quote-found": "Teklif bulunamadı",
+      "quote-expired-refreshing": "Teklifin süresi doldu. En güncel teklif alınıyor, lütfen tekrar onaylayın.",
       "by-transaction-simulation-the-quote-is-valid": "İşlem simülasyonu ile, teklif geçerlidir.",
       "low-slippage-may-cause-failed-transactions-due-to-high-volatility": "Düşük kayma, yüksek volatilite nedeniyle başarısız işlemlere neden olabilir.",
       "transaction-might-be-frontrun-because-of-high-slippage-tolerance": "İşlem, yüksek kayma toleransı nedeniyle öne alınabilir.",

@@ -1146,6 +1146,7 @@
       "gas-fee": "Gas-Gebühr: {{gasUsed}}",
       "wrap-contract": "Wrap-Vertrag",
       "no-quote-found": "Kein Angebot gefunden",
+      "quote-expired-refreshing": "Angebot abgelaufen. Das aktuelle Angebot wird abgerufen, bitte erneut bestätigen.",
       "token": "Token",
       "recommend-slippage": "Um Front-Running zu verhindern, empfehlen wir einen Slippage von <2>{{ slippage }}</2>%.",
       "transaction-might-be-frontrun-because-of-high-slippage-tolerance": "Die Transaktion könnte aufgrund der hohen Slippage-Toleranz durch Front-Running vorweggenommen werden.",

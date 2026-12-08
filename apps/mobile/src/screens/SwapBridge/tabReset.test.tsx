@@ -684,6 +684,56 @@ describe('Swap low slippage threshold', () => {
   });
 });
 
+describe('Swap stale quote before sign', () => {
+  it('reports the selected quote as stale after 15s and clears it on refresh', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.pair.isCurrentQuoteStale()).toBe(false);
+
+    const request = jest.mocked(getAllQuotes).mock.lastCall![0];
+    act(() =>
+      request.setQuote({
+        name: 'dex',
+        isDex: true,
+        quotedAt: Date.now(),
+        data: { toTokenAmount: '2000000000', toTokenDecimals: 6 },
+        preExecResult: { isSdkPass: true, gasUsdValue: '0' },
+      } as never),
+    );
+    await settle();
+    expect(result.current.pair.currentProvider?.name).toBe('dex');
+    expect(result.current.pair.isCurrentQuoteStale()).toBe(false);
+
+    // 报价返回至此已过去 350ms，推进到刚好 15s。
+    await act(async () => {
+      jest.advanceTimersByTime(14_650);
+    });
+    expect(result.current.pair.isCurrentQuoteStale()).toBe(false);
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(result.current.pair.currentProvider?.name).toBe('dex');
+    expect(result.current.pair.isCurrentQuoteStale()).toBe(true);
+
+    jest.mocked(getAllQuotes).mockClear();
+    act(() => result.current.refreshQuotes(n => n + 1));
+    expect(result.current.pair.currentProvider).toBeUndefined();
+    expect(result.current.pair.isCurrentQuoteStale()).toBe(false);
+    await settle();
+    expect(getAllQuotes).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Bridge tab form reset', () => {
   function setup() {
     return renderHook(

@@ -392,6 +392,7 @@ export const useQuoteMethods = () => {
           );
 
         const data = await getData();
+        const quotedAt = Date.now();
 
         let preExecResult;
         if (data) {
@@ -421,6 +422,7 @@ export const useQuoteMethods = () => {
               data,
               name: dexId,
               isDex: true,
+              quotedAt,
               preExecResult: {
                 gasUsd: '0',
                 gasPrice: 0,
@@ -506,6 +508,7 @@ export const useQuoteMethods = () => {
               data,
               name: dexId,
               isDex: true,
+              quotedAt,
               preExecResult: null,
               isSdkPass: effectiveSdkPass,
             };
@@ -517,6 +520,7 @@ export const useQuoteMethods = () => {
           data,
           name: dexId,
           isDex: true,
+          quotedAt,
           preExecResult,
         };
         setQuote?.(quote);
@@ -707,6 +711,8 @@ export type TDexQuoteData = {
   data: null | QuoteResult;
   name: string;
   isDex: true;
+  // Time the DEX returned this quote; used to detect stale quotes before signing.
+  quotedAt?: number;
   preExecResult: QuotePreExecResultInfo;
   // Keeps the SDK result when pre-execution fails and preExecResult is null.
   isSdkPass?: boolean;

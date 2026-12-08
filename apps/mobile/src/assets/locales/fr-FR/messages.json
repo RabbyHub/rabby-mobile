@@ -782,6 +782,7 @@
       "select-token": "Sélectionner le Token",
       "no-transaction-records": "Aucun enregistrement de transaction",
       "no-quote-found": "Aucun devis trouvé",
+      "quote-expired-refreshing": "Le devis a expiré. Récupération du dernier devis, veuillez confirmer à nouveau.",
       "source": "Source",
       "no-slippage-for-wrap": "Aucun glissement pour Wrap",
       "hidden-no-quote-rates_other": "{{count}} tarifs non disponibles",

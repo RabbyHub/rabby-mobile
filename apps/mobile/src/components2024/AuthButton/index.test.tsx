@@ -181,4 +181,33 @@ describe('AuthButton', () => {
     expect(mockShowAuthModal).not.toHaveBeenCalled();
     expect(onFinished).not.toHaveBeenCalled();
   });
+
+  it('skips auth when onBeforeAuth returns false and allows the next attempt', async () => {
+    const onFinished = jest.fn();
+    const onCancel = jest.fn();
+    const onBeforeAuth = jest.fn<void | boolean, []>(() => false);
+
+    render(
+      <AuthButton
+        title="Swap"
+        onBeforeAuth={onBeforeAuth}
+        onFinished={onFinished}
+        onCancel={onCancel}
+      />,
+    );
+
+    fireEvent.press(screen.getByTestId('auth-button'));
+    await act(async () => {});
+
+    expect(onBeforeAuth).toHaveBeenCalledTimes(1);
+    expect(mockRequestGenericPassword).not.toHaveBeenCalled();
+    expect(mockShowAuthModal).not.toHaveBeenCalled();
+    expect(onFinished).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    onBeforeAuth.mockReturnValue(undefined);
+    fireEvent.press(screen.getByTestId('auth-button'));
+    await waitFor(() => expect(mockShowAuthModal).toHaveBeenCalledTimes(1));
+    expect(onBeforeAuth).toHaveBeenCalledTimes(2);
+  });
 });
