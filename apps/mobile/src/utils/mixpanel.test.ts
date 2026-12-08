@@ -43,7 +43,7 @@ describe('mixpanel tracker', () => {
   it('stays off without a project token', async () => {
     const tracker = createMixpanelTracker('  ');
 
-    tracker.track('screen_viewed', { screen_name: 'Home' });
+    tracker.track('first_event', { source: 'home' });
     await flushPromises();
 
     expect(tracker.isConfigured()).toBe(false);
@@ -54,7 +54,7 @@ describe('mixpanel tracker', () => {
     mockCanTrackUserBehavior.mockReturnValue(false);
     const tracker = createMixpanelTracker('token');
 
-    tracker.track('screen_viewed', { screen_name: 'Home' });
+    tracker.track('first_event', { source: 'home' });
     await flushPromises();
 
     expect(mockMixpanelConstructor).not.toHaveBeenCalled();
@@ -63,8 +63,8 @@ describe('mixpanel tracker', () => {
   it('loads the SDK once in JavaScript mode and sends each event', async () => {
     const tracker = createMixpanelTracker(' token ');
 
-    tracker.track('screen_viewed', { screen_name: 'Home' });
-    tracker.track('wallet_added', { wallet_type: 'Ledger', address_count: 2 });
+    tracker.track('first_event', { source: 'home' });
+    tracker.track('second_event', { count: 2, is_new: true });
     await flushPromises();
 
     expect(mockMixpanelConstructor).toHaveBeenCalledTimes(1);
@@ -84,15 +84,15 @@ describe('mixpanel tracker', () => {
       MIXPANEL_SERVER_URL,
     );
     expect(mockClient.track.mock.calls).toEqual([
-      ['screen_viewed', { screen_name: 'Home' }],
-      ['wallet_added', { wallet_type: 'Ledger', address_count: 2 }],
+      ['first_event', { source: 'home' }],
+      ['second_event', { count: 2, is_new: true }],
     ]);
   });
 
   it('drops an event when the user opts out while the SDK loads', async () => {
     const tracker = createMixpanelTracker('token');
 
-    tracker.track('screen_viewed', { screen_name: 'Home' });
+    tracker.track('first_event', { source: 'home' });
     mockCanTrackUserBehavior.mockReturnValue(false);
     await flushPromises();
 
@@ -101,7 +101,7 @@ describe('mixpanel tracker', () => {
 
   it('gives a loaded client a new anonymous ID on opt-out', async () => {
     const tracker = createMixpanelTracker('token');
-    tracker.track('screen_viewed', { screen_name: 'Home' });
+    tracker.track('first_event', { source: 'home' });
     await flushPromises();
 
     mockCanTrackUserBehavior.mockReturnValue(false);

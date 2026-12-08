@@ -36,7 +36,6 @@ import { NoNewAddressesModal } from './components/NoNewAddresses';
 import { Text } from '@/components/Typography';
 import { mergeWhitelistAddresses } from '@/utils/whitelist';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
-import { trackMixpanelEvent } from '@/utils/mixpanel';
 import type { RegressionScenarioEventName } from '@/devtools/regressionScenarios/contracts';
 
 export type SyncExtensionPasswordRegressionScenarioProps = {
@@ -202,20 +201,6 @@ export const SyncExtensionPasswordScreen = ({
     >;
   }) => {
     clear();
-    // Extension sync skips ImportSuccess2024, where single imports report.
-    const addressCountByWalletType = new Map<string, number>();
-    newAccounts.forEach(account => {
-      addressCountByWalletType.set(
-        account.type,
-        (addressCountByWalletType.get(account.type) || 0) + 1,
-      );
-    });
-    addressCountByWalletType.forEach((addressCount, walletType) => {
-      trackMixpanelEvent('wallet_added', {
-        wallet_type: walletType,
-        address_count: addressCount,
-      });
-    });
     navigation.reset({
       index: 0,
       routes: [

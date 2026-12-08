@@ -1,35 +1,41 @@
 ---
 name: mobile-mixpanel-analytics
-description: When adding, changing, or reviewing product analytics events in `apps/mobile`, send them through `@/utils/mixpanel` (`trackMixpanelEvent`), add each event to its typed tracking plan, and keep the consent gate and the anonymous-only identity. Never send wallet addresses, hashes, amounts, or dapp origins.
+description: When adding, changing, or reviewing Mixpanel product events in `apps/mobile`, send them through `track()` from `@/utils/track`, define each event and its properties in `AnalyticsEvents` first, keep the consent gate and the anonymous-only identity, and never send wallet addresses, hashes, amounts, or dapp URLs. GA screen views stay in `@/utils/analytics`.
 ---
 
 # Mixpanel Analytics
 
-Product events in Rabby Mobile go to Mixpanel. Firebase Analytics stays only
-for GA screen views (`src/utils/analytics.ts`). Do not add another analytics
-SDK or bring back festats/Matomo: #2278 removed them on purpose.
+Rabby Mobile reports product events to Mixpanel through a typed `track()`
+entry point, the same shape the Rabby extension uses (RabbyHub/Rabby#4408).
+GA keeps its screen views in `src/utils/analytics.ts` with its own event
+names; nothing here changes GA. Do not add another analytics SDK or bring back
+festats/Matomo: #2278 removed them on purpose.
 
 ## Setup
 
-| Detail         | Value                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------- |
-| SDK            | `mixpanel-react-native` (exact pin in `apps/mobile/package.json`)                           |
-| Mode           | JavaScript mode (`useNative: false`). Native autolinking is off in `react-native.config.js` |
-| Storage        | MMKV file `mmkv.mixpanel` (`MMKV_FILE_NAMES.MIXPANEL`)                                      |
-| Data residency | US: `https://api.mixpanel.com` (`MIXPANEL_SERVER_URL`)                                      |
-| Token          | `RABBY_MOBILE_MIXPANEL_TOKEN` from `@env`. Empty means Mixpanel is off                      |
-| CDP            | none                                                                                        |
-| Consent        | required: everything is gated by `canTrackUserBehavior()`                                   |
+| Detail         | Value                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Entry point    | `track(event, props)` in `src/utils/track.ts`                                                            |
+| SDK client     | `mixpanel` in `src/utils/mixpanel.ts` (`mixpanel-react-native`, exact pin in `apps/mobile/package.json`) |
+| Mode           | JavaScript mode (`useNative: false`). Native autolinking is off in `react-native.config.js`              |
+| Storage        | MMKV file `mmkv.mixpanel` (`MMKV_FILE_NAMES.MIXPANEL`)                                                   |
+| Data residency | US: `https://api.mixpanel.com` (`MIXPANEL_SERVER_URL`)                                                   |
+| Token          | `RABBY_MOBILE_MIXPANEL_TOKEN` from `@env`. Empty means Mixpanel is off                                   |
+| Consent        | Required: every event checks `canTrackUserBehavior()`                                                    |
+| Events         | None yet: `AnalyticsEvents` is empty                                                                     |
 
-- The only client lives in `src/utils/mixpanel.ts`. Feature code imports
-  `trackMixpanelEvent`, never `mixpanel-react-native`.
+- Call sites import `track` from `@/utils/track`, never `mixpanel` from
+  `@/utils/mixpanel` or `mixpanel-react-native` directly, so every event gets
+  type-checked names and properties and the address redaction.
 - The SDK loads lazily on the first allowed event, so builds without a token,
   and users who opted out, never load it.
 - `@react-native-async-storage/async-storage` is not installed. Metro maps the
   SDK's fallback import to `src/utils/mixpanelAsyncStorageShim.js`.
+- Every event carries the super properties `app_version`, `app_env` and
+  `build_channel`. The SDK adds `$os`, `$os_version`, and device make and
+  model.
 - Use a dev Mixpanel project for local and regression builds: put its token in
-  `.env.local` (git-ignored) or the CI environment. Every event carries the
-  `app_env` and `build_channel` super properties.
+  `.env.local` (git-ignored) or the CI environment.
 
 ## Consent and identity
 
@@ -45,36 +51,24 @@ SDK or bring back festats/Matomo: #2278 removed them on purpose.
 - Do not call the SDK's `optOutTracking()` / `optInTracking()`. In JavaScript
   mode, opting out stops the upload loop until the next launch.
 
-## Tracking plan
+## Adding an event
 
-Events and properties are typed in `MixpanelEventProperties`
-(`src/utils/mixpanel.ts`). Add new events there first.
-
-| Event                   | Trigger                                                                                                     | Properties                                                                                                                                                                                                  | Where                                                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `screen_viewed`         | A navigation route becomes current                                                                          | `screen_name`                                                                                                                                                                                               | `src/utils/analytics.ts` (`analytics.logScreenView`, called from `AppNavigation.tsx`)                          |
-| `wallet_added`          | The import success screen opens for created or imported addresses; extension sync sends one per wallet type | `wallet_type` (keyring type), `address_count`                                                                                                                                                               | `src/screens/Address/ImportSuccessScreen2024.tsx`, `src/screens/SyncExtension/SyncExtensionPasswordScreen.tsx` |
-| `transaction_submitted` | A signed transaction is broadcast, or accepted by Rabby's push service                                      | `source` (`rabby` / `dapp`), `feature` (built-in only, from `resolvePreExecScope`), `chain_id`, `wallet_type`, `gas_payment` (`native` / `gas_account` / `gasless`), `kind` (`new` / `speed_up` / `cancel`) | `src/core/controllers/provider.ts` (`onTransactionCreated`)                                                    |
-
-Super properties on every event: `app_version`, `app_env`, `build_channel`.
-The SDK adds `$os`, `$os_version`, and device make and model.
-
-Not covered: Safe (Gnosis) transactions return before broadcast, so a Safe
-proposal sends no `transaction_submitted`.
-
-## Rules for new events
-
-1. Names are `snake_case`, past-tense verb plus noun; properties are
-   `snake_case`; booleans start with `is_`. Never build a name at runtime.
-2. Fire after the action succeeds, at the place that knows it happened
-   (a broadcast, a persisted write), not on a button press.
-3. No wallet or contract addresses, transaction hashes, amounts or balances,
-   dapp origins or URLs, seed or key material, or free text. Prefer enums,
-   numbers, and booleans. Send numbers as numbers.
-4. Omit a property that has no value. Never send `null`, `''`, `'unknown'`,
+1. Add it to `AnalyticsEvents` in `src/utils/track.ts`, with a type for each
+   property. Unknown events, and missing, misspelled or extra properties, then
+   fail to compile.
+2. Names are `snake_case`, object plus past-tense verb (`home_entry_clicked`).
+   Properties are `snake_case`. Put what varies in a property, never in the
+   event name.
+3. Fire it where the action happens, once per user action, and only when the
+   action does something.
+4. No wallet or contract addresses, transaction hashes, amounts or balances,
+   full dapp URLs or paths, seed or key material, or free text. `track()`
+   redacts anything shaped like `0x` plus 40 or more hex digits, but that is a
+   safety net, not permission. Prefer enums, numbers and booleans, and send
+   numbers as numbers.
+5. Omit a property that has no value. Never send `null`, `''`, `'unknown'`,
    or `0` as a placeholder.
-5. Dapp transactions never get a `feature`: their `$ctx` comes from the dapp.
-6. Keep hot paths cheap: `trackMixpanelEvent` returns at once, and the SDK
-   loads lazily. Do not call it in render or inside loops.
-7. Update the table above, add a test, and check the event in Mixpanel Live
-   View on a dev project before calling it done.
+6. Keep hot paths cheap: `track()` returns at once. Do not call it during
+   render or inside loops.
+7. Add a test, and check the event in Mixpanel Live View on the dev project
+   before calling it done.

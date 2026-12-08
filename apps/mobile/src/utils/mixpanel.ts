@@ -4,37 +4,16 @@ import { MMKV } from 'react-native-mmkv';
 
 import { APP_RUNTIME_ENV, BUILD_CHANNEL } from '@/constant/env';
 import { MMKV_FILE_NAMES } from '@/core/storage/mmkvConstants';
-import type { PreExecScope } from '@/utils/preExecScope';
 import { canTrackUserBehavior } from '@/utils/trackingOptOut';
 
-/**
- * The tracking plan. Event and property names are fixed here so that no call
- * site can build one at runtime. Events carry no wallet address, transaction
- * hash, amount or dapp origin; the user stays an anonymous per-install ID.
- */
-export type MixpanelEventProperties = {
-  /** A navigation route became the current route. */
-  screen_viewed: {
-    screen_name: string;
-  };
-  /** The import success screen opened for newly created or imported addresses. */
-  wallet_added: {
-    wallet_type: string;
-    address_count: number;
-  };
-  /** A signed transaction was broadcast, or handed to Rabby's push service. */
-  transaction_submitted: {
-    source: 'rabby' | 'dapp';
-    /** The built-in feature that sent it; dapp transactions have none. */
-    feature?: PreExecScope;
-    chain_id: number;
-    wallet_type: string;
-    gas_payment: 'native' | 'gas_account' | 'gasless';
-    kind: 'new' | 'speed_up' | 'cancel';
-  };
-};
+// The Mixpanel SDK client. Call sites use track() from '@/utils/track', which
+// checks event names and properties and redacts addresses before they get
+// here.
 
-export type MixpanelEventName = keyof MixpanelEventProperties;
+export type MixpanelEventProperties = Record<
+  string,
+  string | number | boolean | undefined
+>;
 
 /** The project's data residency is US. Another region needs its own host. */
 export const MIXPANEL_SERVER_URL = 'https://api.mixpanel.com';
@@ -78,7 +57,7 @@ export function createMixpanelTracker(rawToken: string | undefined) {
       import('react-native-device-info'),
     ]);
     // JavaScript mode (useNative: false): no native Mixpanel SDK is linked,
-    // and automatic events stay off so only the events above are sent.
+    // and automatic events stay off so only events sent through track() go.
     const client = new MixpanelClient(
       token,
       false,
@@ -111,10 +90,7 @@ export function createMixpanelTracker(rawToken: string | undefined) {
    * Sends one event when a project token is configured and the user allows
    * behavior tracking. The SDK loads on the first allowed event.
    */
-  const track = <E extends MixpanelEventName>(
-    event: E,
-    properties: MixpanelEventProperties[E],
-  ) => {
+  const track = (event: string, properties: MixpanelEventProperties = {}) => {
     if (!isConfigured() || !canTrackUserBehavior()) {
       return;
     }
@@ -155,8 +131,6 @@ export function createMixpanelTracker(rawToken: string | undefined) {
   return { isConfigured, track, syncWithOptOut };
 }
 
-const mixpanelTracker = createMixpanelTracker(RABBY_MOBILE_MIXPANEL_TOKEN);
+export const mixpanel = createMixpanelTracker(RABBY_MOBILE_MIXPANEL_TOKEN);
 
-export const isMixpanelConfigured = mixpanelTracker.isConfigured;
-export const trackMixpanelEvent = mixpanelTracker.track;
-export const syncMixpanelWithOptOut = mixpanelTracker.syncWithOptOut;
+export const syncMixpanelWithOptOut = mixpanel.syncWithOptOut;

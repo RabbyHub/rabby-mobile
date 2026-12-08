@@ -28,11 +28,6 @@ function loadAnalytics(preference: Record<string, unknown>) {
     default: analyticsFactoryMock,
   }));
 
-  const trackMixpanelEventMock = jest.fn();
-  jest.doMock('@/utils/mixpanel', () => ({
-    trackMixpanelEvent: trackMixpanelEventMock,
-  }));
-
   const { appStorage } =
     require('@/core/storage/mmkv') as typeof import('@/core/storage/mmkv');
   const { APP_STORE_NAMES } =
@@ -48,7 +43,6 @@ function loadAnalytics(preference: Record<string, unknown>) {
     analyticsModule,
     logScreenViewMock,
     setAnalyticsCollectionEnabledMock,
-    trackMixpanelEventMock,
   };
 }
 
@@ -56,7 +50,6 @@ describe('analytics', () => {
   afterEach(() => {
     jest.resetModules();
     jest.dontMock('@react-native-firebase/analytics');
-    jest.dontMock('@/utils/mixpanel');
     jest.dontMock('@/core/native/RNHelpers');
     jest.dontMock('react-native-haptic-feedback');
   });
@@ -98,38 +91,6 @@ describe('analytics', () => {
       screen_name: 'Home',
       screen_class: 'Home',
     });
-  });
-
-  it('sends screen views to Mixpanel only when tracking is allowed', async () => {
-    const allowed = loadAnalytics({ userBehaviorTrackingOptOut: false });
-    await allowed.analyticsModule.analytics.logScreenView({
-      screen_name: 'Home',
-      screen_class: 'Home',
-    });
-    expect(allowed.trackMixpanelEventMock).toHaveBeenCalledWith(
-      'screen_viewed',
-      { screen_name: 'Home' },
-    );
-
-    const optedOut = loadAnalytics({ userBehaviorTrackingOptOut: true });
-    await optedOut.analyticsModule.analytics.logScreenView({
-      screen_name: 'Home',
-      screen_class: 'Home',
-    });
-    expect(optedOut.trackMixpanelEventMock).not.toHaveBeenCalled();
-  });
-
-  it('skips Mixpanel for a screen view without a name', async () => {
-    const { analyticsModule, trackMixpanelEventMock } = loadAnalytics({
-      userBehaviorTrackingOptOut: false,
-    });
-
-    await analyticsModule.analytics.logScreenView({
-      screen_name: '',
-      screen_class: '',
-    });
-
-    expect(trackMixpanelEventMock).not.toHaveBeenCalled();
   });
 
   it('only exposes screen view reporting', () => {

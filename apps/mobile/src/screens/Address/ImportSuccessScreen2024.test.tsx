@@ -21,7 +21,6 @@ const mockButton = jest.fn((_props: any) => null);
 const mockFetchAccounts = jest.fn();
 const mockCreateModal = jest.fn();
 const mockRemoveModal = jest.fn();
-const mockTrackMixpanelEvent = jest.fn();
 const mockT = (key: string) => key;
 jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => true,
@@ -87,9 +86,6 @@ jest.mock('@/core/apis/account', () => ({
   accountEvents: { emit: jest.fn() },
 }));
 jest.mock('@/core/utils/secretVault', () => ({}));
-jest.mock('@/utils/mixpanel', () => ({
-  trackMixpanelEvent: (...args: unknown[]) => mockTrackMixpanelEvent(...args),
-}));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -131,30 +127,6 @@ it.each([
     }
   },
 );
-
-it('reports wallet_added once with the keyring type and address count', () => {
-  mockParams.type = KEYRING_TYPE.HdKeyring;
-  mockParams.brandName = KEYRING_TYPE.HdKeyring;
-  mockParams.address = [
-    '0x0000000000000000000000000000000000000001',
-    '0x0000000000000000000000000000000000000002',
-  ];
-  jest.useFakeTimers();
-  try {
-    const view = render(<ImportSuccessScreen2024 />);
-    view.rerender(<ImportSuccessScreen2024 />);
-
-    expect(mockTrackMixpanelEvent.mock.calls).toEqual([
-      [
-        'wallet_added',
-        { wallet_type: KEYRING_TYPE.HdKeyring, address_count: 2 },
-      ],
-    ]);
-  } finally {
-    mockParams.address = ['0x0000000000000000000000000000000000000001'];
-    jest.useRealTimers();
-  }
-});
 
 it.each([undefined, false, true])(
   'maps skipSuccessAnimation=%s to the success-card animation policy',

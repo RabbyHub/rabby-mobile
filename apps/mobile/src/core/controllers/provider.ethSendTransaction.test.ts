@@ -211,11 +211,6 @@ jest.mock('@/core/serviceApi/gasAccount', () => ({
   },
 }));
 
-const mockTrackMixpanelEvent = jest.fn();
-jest.mock('@/utils/mixpanel', () => ({
-  trackMixpanelEvent: (...args: unknown[]) => mockTrackMixpanelEvent(...args),
-}));
-
 import providerController from './provider';
 import { clearBlockedAddressCache } from '../utils/blockedAddress';
 import { isOneKeyDisconnectError, toSubmitTxError } from '@/utils/onekeyError';
@@ -391,72 +386,6 @@ describe('provider.ethSendTransaction broadcast chain pinning', () => {
     });
     expect(mockSignTransaction).not.toHaveBeenCalled();
     expect(mockSubmitTxV2).not.toHaveBeenCalled();
-    expect(mockTrackMixpanelEvent).not.toHaveBeenCalled();
-  });
-
-  it('reports a submitted dapp transaction without a feature', async () => {
-    await expect(
-      providerController.ethSendTransaction(makeOptions()),
-    ).resolves.toBe('0xabc');
-
-    expect(mockTrackMixpanelEvent).toHaveBeenCalledTimes(1);
-    expect(mockTrackMixpanelEvent).toHaveBeenCalledWith(
-      'transaction_submitted',
-      {
-        source: 'dapp',
-        chain_id: 1,
-        wallet_type: KEYRING_TYPE.SimpleKeyring,
-        gas_payment: 'native',
-        kind: 'new',
-      },
-    );
-  });
-
-  it('reports the feature of a submitted built-in transaction', async () => {
-    await expect(
-      providerController.ethSendTransaction(
-        makeOptions({
-          data: {
-            params: [{ ...TX_PARAMS }],
-            $ctx: { ga: { category: 'Swap', source: 'swap' } },
-          },
-          session: {
-            origin: 'rabby-internal-request',
-            name: 'Rabby',
-            icon: '',
-          },
-        }),
-      ),
-    ).resolves.toBe('0xabc');
-
-    expect(mockTrackMixpanelEvent).toHaveBeenCalledWith(
-      'transaction_submitted',
-      {
-        source: 'rabby',
-        feature: 'swap',
-        chain_id: 1,
-        wallet_type: KEYRING_TYPE.SimpleKeyring,
-        gas_payment: 'native',
-        kind: 'new',
-      },
-    );
-  });
-
-  it('never reports a feature a dapp claims for itself', async () => {
-    await expect(
-      providerController.ethSendTransaction(
-        makeOptions({
-          data: {
-            params: [{ ...TX_PARAMS }],
-            $ctx: { ga: { category: 'Swap', source: 'swap' } },
-          },
-        }),
-      ),
-    ).resolves.toBe('0xabc');
-
-    expect(mockTrackMixpanelEvent.mock.calls[0][1]).not.toHaveProperty(
-      'feature',
-    );
   });
 
   it('refuses an ERC-20 transfer whose calldata receiver is blocked', async () => {
