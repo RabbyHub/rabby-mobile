@@ -22,7 +22,7 @@ import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
 import { DEX_ENUM, DEX_SPENDER_WHITELIST } from '@rabby-wallet/rabby-swap';
-import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
+import type { TokenItem, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useMemoizedFn, useRequest } from 'ahooks';
@@ -856,12 +856,29 @@ const Swap = ({
     }
   });
 
-  const {
-    data: txs,
-    runAsync: runBuildSwapTxs,
-    mutate: mutateTxs,
-  } = useRequest(buildSwapTxs, {
-    manual: true,
+  // `useRequest` kept `loading`/`data` in page state, so every auto pre-exec
+  // re-rendered the whole screen (loading start/end + data). Keep only the
+  // built array and commit it only when it actually changes.
+  const [txs, setTxsState] = useState<Tx[] | undefined>(undefined);
+  const txsRef = useRef<Tx[] | undefined>(undefined);
+  const setTxsIfChanged = useMemoizedFn((next: Tx[] | undefined) => {
+    const previous = txsRef.current;
+    if (previous === next) {
+      return;
+    }
+    if (previous?.length === 0 && next?.length === 0) {
+      return;
+    }
+    txsRef.current = next;
+    setTxsState(next);
+  });
+  const clearTxs = useMemoizedFn(() => setTxsIfChanged(undefined));
+  const runBuildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
+    const result = await buildSwapTxs(expectedBuildKey);
+    if (result?.length) {
+      setTxsIfChanged(result);
+    }
+    return result;
   });
   const runBuildSwapTxsRef = useRef<
     ReturnType<typeof runBuildSwapTxs> | undefined
@@ -891,7 +908,7 @@ const Swap = ({
       };
       builtSwapTxsKeyRef.current = '';
       prefetchedSwapTxsKeyRef.current = '';
-      mutateTxs([]);
+      clearTxs();
       runBuildSwapTxsRef.current = undefined;
       runBuildSwapTxsKeyRef.current = '';
       if (buildSwapTxsTimerRef.current) {
@@ -899,7 +916,7 @@ const Swap = ({
         buildSwapTxsTimerRef.current = null;
       }
     });
-  }, [mutateTxs, quoteUiStore]);
+  }, [clearTxs, quoteUiStore]);
 
   const runBuildSwapTxsForKey = useMemoizedFn((buildKey: string) => {
     const buildPromise = runBuildSwapTxs(buildKey);
@@ -1146,7 +1163,7 @@ const Swap = ({
         prefetchedSwapTxsKeyRef.current = '';
         runBuildSwapTxsRef.current = undefined;
         runBuildSwapTxsKeyRef.current = '';
-        mutateTxs([]);
+        clearTxs();
         return;
       }
     }
@@ -1216,7 +1233,7 @@ const Swap = ({
         if (!isApprove) {
           builtSwapTxsKeyRef.current = '';
           prefetchedSwapTxsKeyRef.current = '';
-          mutateTxs([]);
+          clearTxs();
           const createdAt = Date.now();
           await transactionHistoryServiceApi.addSwapTxHistory({
             hash: txHash,
@@ -1254,7 +1271,7 @@ const Swap = ({
           refresh(e => e + 1);
           builtSwapTxsKeyRef.current = '';
           prefetchedSwapTxsKeyRef.current = '';
-          mutateTxs([]);
+          clearTxs();
         } else if (
           [
             MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
@@ -1462,9 +1479,9 @@ const Swap = ({
       prefetchedSwapTxsKeyRef.current = '';
       runBuildSwapTxsRef.current = undefined;
       runBuildSwapTxsKeyRef.current = '';
-      mutateTxs([]);
+      clearTxs();
     }
-  }, [activeProvider, mutateTxs, shouldPauseMiniSignerEffects]);
+  }, [activeProvider, clearTxs, shouldPauseMiniSignerEffects]);
 
   const clearBuildTimer = useMemoizedFn(() => {
     if (buildSwapTxsTimerRef.current) {
@@ -1527,7 +1544,7 @@ const Swap = ({
 
     builtSwapTxsKeyRef.current = '';
     prefetchedSwapTxsKeyRef.current = '';
-    mutateTxs([]);
+    clearTxs();
     runBuildSwapTxsRef.current = undefined;
     runBuildSwapTxsKeyRef.current = '';
 

@@ -2,6 +2,7 @@ import type { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { useMemoizedFn } from 'ahooks';
+import { type Atom, useStore } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import useDebounce from 'react-use/lib/useDebounce';
 import { openapi } from '@/core/request';
@@ -14,6 +15,12 @@ export type SelectedTokenOptions = {
   fallbackChainId?: string;
   active: boolean;
   refreshId: number;
+  /**
+   * Imperative refresh source. When provided, the hook refetches on every atom
+   * bump without subscribing the component tree to the atom, so quote-cycle
+   * token refreshes do not re-render the whole page.
+   */
+  refreshIdAtom?: Atom<number>;
   initialToken?: TokenItem;
 };
 
@@ -50,6 +57,7 @@ export function useSelectedToken({
   fallbackChainId,
   active,
   refreshId,
+  refreshIdAtom,
   initialToken,
 }: SelectedTokenOptions) {
   const [{ token, balanceOwner }, setSelection] = useState<{
@@ -62,8 +70,9 @@ export function useSelectedToken({
   const loadingRef = useRef(false);
   const [loadError, setLoadError] = useState<unknown>(undefined);
   const fetchIdRef = useRef(0);
+  const jotaiStore = useStore();
 
-  useEffect(() => {
+  const fetchSelectedToken = useMemoizedFn(() => {
     fetchIdRef.current += 1;
     const fetchId = fetchIdRef.current;
     if (!active) {
@@ -108,10 +117,28 @@ export function useSelectedToken({
         setLoadError(error);
       },
     );
-    // `token?.id` identifies the selection; merging the loaded value back keeps
-    // the id stable so this does not loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, refreshId, userAddress, token?.id, chain, fallbackChainId]);
+  });
+
+  const reactiveRefreshId = refreshIdAtom ? 0 : refreshId;
+  useEffect(() => {
+    fetchSelectedToken();
+    if (!refreshIdAtom) {
+      return;
+    }
+    return jotaiStore.sub(refreshIdAtom, () => {
+      fetchSelectedToken();
+    });
+  }, [
+    active,
+    reactiveRefreshId,
+    refreshIdAtom,
+    jotaiStore,
+    fetchSelectedToken,
+    userAddress,
+    token?.id,
+    chain,
+    fallbackChainId,
+  ]);
 
   // 账户、链和代币仍匹配时才回填余额。
   const canReuseLoadedBalance = (target?: TokenItem & { tokenId?: string }) =>

@@ -1,7 +1,7 @@
 import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import BigNumber from 'bignumber.js';
-import { atom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useSetAtom, useStore } from 'jotai';
 import {
   useCallback,
   useEffect,
@@ -24,7 +24,7 @@ import type { QuoteProvider, TDexQuoteData } from './quote';
 import { useQuoteMethods } from './quote';
 import { formatTokenAmountInput } from '@/utils/number';
 import { isTokenMarketClosed } from '@/utils/token';
-import { useDebounceFn, useMemoizedFn, useRequest } from 'ahooks';
+import { useDebounceFn, useMemoizedFn } from 'ahooks';
 import { findChainByEnum } from '@/utils/chain';
 import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
 import { useLowCreditState } from '../components/LowCreditModal';
@@ -66,7 +66,6 @@ const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 const { isSameAddress } = addressUtils;
 
 const tokenRefreshIdAtom = atom(0);
-const useTokenRefreshId = () => useAtomValue(tokenRefreshIdAtom);
 const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
 
 export const getSwapQuoteScore = ({
@@ -340,7 +339,7 @@ export const useTokenPair = ({
     resetSlider();
     setPayAmount('');
   });
-  const refreshId = useAtomValue(refreshIdAtom);
+  const jotaiStore = useStore();
   const setTokenRefreshId = useSetTokenRefreshId();
   const setRefreshId = useSetAtom(refreshIdAtom);
 
@@ -553,12 +552,14 @@ export const useTokenPair = ({
     ],
   );
 
-  const tokenRefreshId = useTokenRefreshId();
   const tokenOptions = {
     userAddress,
     chain,
     active,
-    refreshId: tokenRefreshId,
+    // Refresh imperatively through the atom so a quote-cycle token refresh does
+    // not subscribe the page component to the atom.
+    refreshId: 0,
+    refreshIdAtom: tokenRefreshIdAtom,
   };
   const pay = useSwapToken({
     ...tokenOptions,
@@ -795,8 +796,10 @@ export const useTokenPair = ({
           chainId: chainInfo.id,
         });
       },
-      active,
-      [account, userAddress, chainInfo.id, refreshId, isTempoSwapChain],
+      // Only tempo chains use this query; keep the hook idle elsewhere so a
+      // refresh id bump does not commit a loading/null pair on ETH & co.
+      active && isTempoSwapChain,
+      [account, userAddress, chainInfo.id, isTempoSwapChain],
     );
 
   const payTokenIsTempoFeeToken = useMemo(() => {
@@ -1052,86 +1055,96 @@ export const useTokenPair = ({
     rateLimitStateRef.current = next;
   });
 
-  const { error: quotesError, runAsync: _runGetAllQuotes } = useRequest(
+  // Manual controller instead of `useRequest`: ahooks keeps `loading`/`data`
+  // in React state and would re-render the whole page on every quote request
+  // even though the page never reads them.
+  const runGetAllQuotesRequest = useMemoizedFn(
     async (currentFetchId: number) => {
-      if (canQuoteCommittedAmount) {
-        setTokenRefreshId(e => e + 1);
-        const limit = rateLimitRef.current?.checkRateLimit();
-        setRateLimit(!!limit);
+      let result:
+        | { skipped: true }
+        | Awaited<ReturnType<typeof getAllQuotes>>
+        | undefined;
+      try {
+        if (canQuoteCommittedAmount) {
+          setTokenRefreshId(e => e + 1);
+          const limit = rateLimitRef.current?.checkRateLimit();
+          setRateLimit(!!limit);
 
-        setQuotesList(e =>
-          e.map(q => ({ ...q, loading: true, isBest: false })),
-        );
+          setQuotesList(e =>
+            e.map(q => ({ ...q, loading: true, isBest: false })),
+          );
 
-        let realSlippage = slippage;
-        if (autoSlippage) {
-          try {
-            const suggestSlippage = await openapi.suggestSlippage({
-              chain_id: findChainByEnum(chain)!.serverId,
-              slippage: Number(slippage || '0.1') / 100 + '',
-              from_token_id: payToken.id,
-              to_token_id: receiveToken.id,
-              from_token_amount: payAmount,
-            });
+          let realSlippage = slippage;
+          if (autoSlippage) {
+            try {
+              const suggestSlippage = await openapi.suggestSlippage({
+                chain_id: findChainByEnum(chain)!.serverId,
+                slippage: Number(slippage || '0.1') / 100 + '',
+                from_token_id: payToken.id,
+                to_token_id: receiveToken.id,
+                from_token_amount: payAmount,
+              });
 
-            console.debug('suggest_slippage', {
-              suggestSlippage,
-              current: slippage || '0.1',
-            });
+              console.debug('suggest_slippage', {
+                suggestSlippage,
+                current: slippage || '0.1',
+              });
 
-            realSlippage = suggestSlippage.suggest_slippage
-              ? new BigNumber(suggestSlippage.suggest_slippage)
-                  .times(100)
-                  .toFixed()
-              : slippage || '0.1';
-            if (currentFetchId === fetchIdRef.current) {
-              setAutoSuggestSlippage(realSlippage);
+              realSlippage = suggestSlippage.suggest_slippage
+                ? new BigNumber(suggestSlippage.suggest_slippage)
+                    .times(100)
+                    .toFixed()
+                : slippage || '0.1';
+              if (currentFetchId === fetchIdRef.current) {
+                setAutoSuggestSlippage(realSlippage);
+              }
+            } catch (error) {
+              console.log('suggest_slippage error', error);
             }
-          } catch (error) {
-            console.log('suggest_slippage error', error);
           }
-        }
 
-        if (currentFetchId !== fetchIdRef.current) {
-          return { skipped: true as const };
+          if (currentFetchId !== fetchIdRef.current) {
+            result = { skipped: true };
+          } else {
+            result = await getAllQuotes({
+              userAddress,
+              payToken,
+              receiveToken,
+              slippage: realSlippage || '0.1',
+              chain,
+              payAmount,
+              fee: feeRate,
+              setQuote: setQuote(currentFetchId),
+              onFinishedQuote: () => undefined,
+              inSufficient,
+              account,
+            });
+          }
+        } else {
+          result = { skipped: true };
         }
-        return getAllQuotes({
-          userAddress,
-          payToken,
-          receiveToken,
-          slippage: realSlippage || '0.1',
-          chain,
-          payAmount,
-          fee: feeRate,
-          setQuote: setQuote(currentFetchId),
-          onFinishedQuote: () => undefined,
-          inSufficient,
-          account,
-        });
-      }
-      return { skipped: true as const };
-    },
-    {
-      manual: true,
-      onFinally(params, data) {
+      } catch (error) {
+        console.error('quotesError', error);
+      } finally {
         // wait for progress animation finish
         setTimeout(() => {
           if (
-            params[0] !== fetchIdRef.current ||
-            (data != null && 'skipped' in data && data.skipped)
+            currentFetchId !== fetchIdRef.current ||
+            (result != null && 'skipped' in result && result.skipped)
           ) {
             return;
           }
-          flushPendingQuoteUpdates(params[0]);
+          flushPendingQuoteUpdates(currentFetchId);
           setQuoteRequestFinished(true);
           setQuoteLoading(false);
         }, 300);
-      },
+      }
+      return result;
     },
   );
 
   const { run: runGetAllQuotes, cancel: cancelGetAllQuotes } = useDebounceFn(
-    _runGetAllQuotes,
+    runGetAllQuotesRequest,
     {
       wait: rateLimitStateRef.current ? 5000 : 300,
     },
@@ -1170,7 +1183,7 @@ export const useTokenPair = ({
   ].join('|');
   const lastQuoteHardResetKeyRef = useRef(quoteHardResetKey);
 
-  useLayoutEffect(() => {
+  const restartQuoteRequest = useMemoizedFn(() => {
     if (!active) {
       setQuotesList([]);
       return;
@@ -1192,11 +1205,14 @@ export const useTokenPair = ({
     } else {
       cancelGetAllQuotes();
     }
+  });
+
+  useLayoutEffect(() => {
+    restartQuoteRequest();
   }, [
     active,
     canRunQuoteRequest,
     canRequestQuote,
-    refreshId,
     userAddress,
     payToken?.id,
     receiveToken?.id,
@@ -1204,20 +1220,21 @@ export const useTokenPair = ({
     feeRate,
     payAmount,
     canQuoteCommittedAmount,
-    runGetAllQuotes,
-    cancelGetAllQuotes,
-    setActiveProvider,
     // auto slippage
     slippage,
     autoSlippage,
-    cancelPendingQuoteFlush,
-    setBestQuoteDex,
-    setQuoteLoading,
-    setQuoteRequestFinished,
-    setQuoteRequestId,
-    setQuotesList,
     quoteHardResetKey,
+    restartQuoteRequest,
   ]);
+
+  // Quote refresh bumps (auto 20s timer, manual refresh, reload-tx) restart the
+  // round imperatively. Subscribing the page to `refreshIdAtom` re-rendered the
+  // whole screen once per bump even when no visible state changed.
+  useEffect(() => {
+    return jotaiStore.sub(refreshIdAtom, () => {
+      restartQuoteRequest();
+    });
+  }, [jotaiStore, restartQuoteRequest]);
 
   useEffect(() => {
     if (!receiveToken?.id || !canQuoteCommittedAmount) {
@@ -1329,12 +1346,6 @@ export const useTokenPair = ({
     receiveToken?.decimals,
   ]);
 
-  useEffect(() => {
-    if (quotesError) {
-      console.error('quotesError', quotesError);
-    }
-  }, [quotesError]);
-
   const { value: slippageValidInfo } = useSceneActiveAsync(
     async () => {
       if (chain && Number(slippage) && payToken?.id && receiveToken?.id) {
@@ -1347,7 +1358,9 @@ export const useTokenPair = ({
       }
     },
     active,
-    [slippage, chain, payToken?.id, receiveToken?.id, refreshId],
+    // `validSlippage` depends only on the slippage value and the token pair;
+    // re-validating on every quote refresh was pure page churn.
+    [slippage, chain, payToken?.id, receiveToken?.id],
   );
 
   const { setSwapSortIncludeGasFee } = useSwapSettings();
