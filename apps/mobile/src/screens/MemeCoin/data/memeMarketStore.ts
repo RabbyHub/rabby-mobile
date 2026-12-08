@@ -113,6 +113,22 @@ export const setMemeMarketChain = (chainId: string | null) => {
   refreshMemeMarket();
 };
 
+/** Clears an active chain filter when leaving MemeCoin so re-entry starts unfiltered. */
+export const resetMemeMarketChain = () => {
+  if (isCurrentChain(null)) {
+    return;
+  }
+  useMemeMarketStore.setState({
+    chainId: null,
+    items: [],
+    page: 0,
+    hasMore: false,
+    loading: true,
+    loadingMore: false,
+    error: false,
+  });
+};
+
 /** kept for the session; a failure leaves the filter hidden until the next call */
 export const loadMemeMarketChains = async () => {
   if (useMemeMarketStore.getState().chains.length) {

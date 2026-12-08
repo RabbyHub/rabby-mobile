@@ -9,6 +9,7 @@ import {
   loadMoreMemeMarket,
   MEME_MARKET_PAGE_SIZE,
   refreshMemeMarket,
+  resetMemeMarketChain,
   setMemeMarketChain,
   useMemeMarketStore,
 } from './memeMarketStore';
@@ -226,6 +227,56 @@ describe('setMemeMarketChain', () => {
     expect(useMemeMarketStore.getState()).toMatchObject({
       chainId: 'bsc',
       hasMore: false,
+      loading: false,
+    });
+  });
+});
+
+describe('resetMemeMarketChain', () => {
+  it('clears the active chain filter and stale list without fetching', () => {
+    useMemeMarketStore.setState({
+      chainId: 'bsc',
+      chains: ['hood', 'bsc'],
+      items: [toMemeMarketItem(raw('bnb', 'bsc'))],
+      page: 2,
+      hasMore: true,
+      loading: false,
+      loadingMore: true,
+      error: true,
+    });
+
+    resetMemeMarketChain();
+
+    expect(fetchList).not.toHaveBeenCalled();
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: null,
+      chains: ['hood', 'bsc'],
+      items: [],
+      page: 0,
+      hasMore: false,
+      loading: true,
+      loadingMore: false,
+      error: false,
+    });
+  });
+
+  it('keeps cached items when no chain filter is active', () => {
+    const cached = [toMemeMarketItem(raw('a'))];
+    useMemeMarketStore.setState({
+      chainId: null,
+      items: cached,
+      page: 1,
+      hasMore: true,
+      loading: false,
+    });
+
+    resetMemeMarketChain();
+
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: null,
+      items: cached,
+      page: 1,
+      hasMore: true,
       loading: false,
     });
   });

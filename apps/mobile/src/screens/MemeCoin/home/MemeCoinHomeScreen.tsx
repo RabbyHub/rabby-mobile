@@ -45,6 +45,7 @@ import {
   loadMemeMarketChains,
   loadMoreMemeMarket,
   refreshMemeMarket,
+  resetMemeMarketChain,
   setMemeMarketChain,
   useMemeMarketStore,
 } from '../data/memeMarketStore';
@@ -156,6 +157,9 @@ export const MemeCoinHomeScreen = () => {
   useEffect(() => {
     refreshMemeMarket();
     loadMemeMarketChains();
+    return () => {
+      resetMemeMarketChain();
+    };
   }, []);
 
   const refreshHoldings = useCallback(
