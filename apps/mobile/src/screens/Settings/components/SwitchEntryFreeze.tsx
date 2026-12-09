@@ -4,7 +4,7 @@ import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import {
   setEntryFreezeEnabled,
   useEntryFreezeEnabled,
-} from '@/hooks/appSettings';
+} from '@/store/entryFreeze';
 
 export function SwitchEntryFreeze(
   props: React.ComponentProps<typeof AppSwitch2024>,

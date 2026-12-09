@@ -1,7 +1,6 @@
 import DeviceUtils from '@/core/utils/device';
 import { zustandByMMKV } from '@/core/storage/mmkv';
-import { APP_VERSIONS, isNonPublicProductionEnv } from '@/constant';
-import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
+import { isNonPublicProductionEnv } from '@/constant';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -136,38 +135,7 @@ type ScreenshotSettings = {
   homeAssetTopN: HomeAssetTopN;
   includeWatchAddressesInHomeAssetSelection: boolean;
   screenE2EEnabled: boolean;
-  entryFreeze: EntryFreezeSetting;
 };
-
-type EntryFreezeSetting = {
-  appVersion: string;
-  enabled: boolean;
-};
-
-function getDefaultEntryFreezeSetting(): EntryFreezeSetting {
-  return {
-    appVersion: APP_VERSIONS.fromJs,
-    enabled: isNonProductionDiagnosticsEnabled,
-  };
-}
-
-function resolveEntryFreezeSetting(value: unknown): EntryFreezeSetting {
-  const fallback = getDefaultEntryFreezeSetting();
-
-  if (!value || typeof value !== 'object') {
-    return fallback;
-  }
-
-  const raw = value as Partial<EntryFreezeSetting>;
-  if (raw.appVersion !== APP_VERSIONS.fromJs) {
-    return fallback;
-  }
-
-  return {
-    appVersion: APP_VERSIONS.fromJs,
-    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : fallback.enabled,
-  };
-}
 const experimentalSettingsStore = zustandByMMKV<ScreenshotSettings>(
   '@ExperimentalSettings',
   {
@@ -195,7 +163,6 @@ const experimentalSettingsStore = zustandByMMKV<ScreenshotSettings>(
     homeAssetTopN: DEFAULT_HOME_ASSET_TOP_N,
     includeWatchAddressesInHomeAssetSelection: false,
     screenE2EEnabled: false,
-    entryFreeze: getDefaultEntryFreezeSetting(),
   },
 );
 
@@ -1042,44 +1009,4 @@ export function useDebugKeychainStorage() {
       KEYCHAIN_STORAGE_TYPES.KC,
     ] as KeychainStorageType[],
   };
-}
-
-/**
- * Route-entry freeze is non-production only. The persisted setting carries the
- * app version so a new app version starts from the non-production default
- * instead of inheriting an old manual A/B choice.
- */
-export function getEntryFreezeEnabled() {
-  if (!isNonProductionDiagnosticsEnabled) {
-    return false;
-  }
-
-  return resolveEntryFreezeSetting(
-    experimentalSettingsStore.getState().entryFreeze,
-  ).enabled;
-}
-
-export function setEntryFreezeEnabled(enabled: boolean) {
-  if (!isNonProductionDiagnosticsEnabled) {
-    return false;
-  }
-
-  experimentalSettingsStore.setState({
-    entryFreeze: {
-      appVersion: APP_VERSIONS.fromJs,
-      enabled,
-    },
-  });
-
-  return enabled;
-}
-
-export function useEntryFreezeEnabled() {
-  const setting = experimentalSettingsStore(s => s.entryFreeze);
-
-  if (!isNonProductionDiagnosticsEnabled) {
-    return false;
-  }
-
-  return resolveEntryFreezeSetting(setting).enabled;
 }
