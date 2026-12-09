@@ -208,12 +208,11 @@ describe('usePerpsFundingHistoryJournal', () => {
     jest.setSystemTime(now);
     mockState.localLoadingHistory = [
       {
-        hash: `hl-nonce:${now}`,
-        operationId: 'withdraw-operation',
-        settlementNonce: now,
+        hash: '0xsource',
+        operationId: 'receive-operation',
         status: 'pending',
         time: now,
-        type: 'withdraw',
+        type: 'receive',
         usdValue: '4',
       },
     ];

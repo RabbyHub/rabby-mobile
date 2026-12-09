@@ -16,7 +16,7 @@ import {
   updatePerpsFundingJournalStatus,
 } from './fundingJournal';
 import { mapPerpsFundingJournalEntryToHistory } from './fundingHistory';
-import { PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS } from './fundingHistoryReconciliation';
+import { getPerpsFundingPendingPresentationExpiresAt } from './fundingHistoryReconciliation';
 import { startPerpsFundingLedgerPolling } from './fundingHistoryPolling';
 import type { AccountHistoryItem } from './types';
 
@@ -52,10 +52,10 @@ export const usePerpsFundingHistoryJournal = ({
   const nextPendingVisibilityExpirationAt = perpsStore(state => {
     let earliest: number | null = null;
     state.localLoadingHistory.forEach(item => {
-      if (item.status !== 'pending' || !Number.isFinite(item.time)) {
+      const expirationAt = getPerpsFundingPendingPresentationExpiresAt(item);
+      if (expirationAt === null) {
         return;
       }
-      const expirationAt = item.time + PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS;
       earliest =
         earliest === null ? expirationAt : Math.min(earliest, expirationAt);
     });
