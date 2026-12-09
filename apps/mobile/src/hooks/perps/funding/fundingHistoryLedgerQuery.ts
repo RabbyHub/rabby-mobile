@@ -1,12 +1,60 @@
-export const createPerpsFundingLedgerQuery = <Scope, LedgerItem>({
+/** Hyperliquid returns at most this many ledger rows, oldest first. */
+export const PERPS_FUNDING_LEDGER_PAGE_LIMIT = 2_000;
+const PERPS_FUNDING_LEDGER_RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1_000;
+const PERPS_FUNDING_LEDGER_MAX_ATTEMPTS = 24;
+
+export type PerpsFundingLedgerResult<LedgerItem> = {
+  items: readonly LedgerItem[];
+  /** Ledger start time the items cover; `0` means the full history. */
+  startTime: number;
+};
+
+/**
+ * Loads the full ledger when it fits in one response. A full response holds
+ * only the oldest rows, so narrow the start toward `now` until the newest
+ * window fits; recent settlements must never fall outside the result.
+ */
+export const fetchLatestPerpsFundingLedger = async <
+  LedgerItem extends { time: number },
+>({
+  fetchPage,
+  now,
+}: {
+  fetchPage: (startTime: number) => Promise<readonly LedgerItem[]>;
+  now: number;
+}): Promise<PerpsFundingLedgerResult<LedgerItem>> => {
+  let startTime = 0;
+  let items: readonly LedgerItem[] = [];
+  for (
+    let attempt = 0;
+    attempt < PERPS_FUNDING_LEDGER_MAX_ATTEMPTS;
+    attempt += 1
+  ) {
+    items = await fetchPage(startTime);
+    if (items.length < PERPS_FUNDING_LEDGER_PAGE_LIMIT) {
+      break;
+    }
+    const nextStart =
+      startTime === 0
+        ? now - PERPS_FUNDING_LEDGER_RECENT_WINDOW_MS
+        : startTime + Math.floor((now - startTime) / 2);
+    if (nextStart <= startTime || nextStart >= now) {
+      break;
+    }
+    startTime = nextStart;
+  }
+  return { items, startTime };
+};
+
+export const createPerpsFundingLedgerQuery = <Scope, LedgerResult>({
   applyLedger,
   fetchLedger,
   getScope,
   getScopeKey,
   onError,
 }: {
-  applyLedger: (items: readonly LedgerItem[], scope: Scope) => void;
-  fetchLedger: (scope: Scope) => Promise<readonly LedgerItem[]>;
+  applyLedger: (result: LedgerResult, scope: Scope) => void;
+  fetchLedger: (scope: Scope) => Promise<LedgerResult>;
   getScope: () => Scope | null;
   getScopeKey: (scope: Scope) => string;
   onError?: (error: unknown) => void;
@@ -26,7 +74,7 @@ export const createPerpsFundingLedgerQuery = <Scope, LedgerItem>({
 
     const flight = (async () => {
       try {
-        const items = await fetchLedger(expectedScope);
+        const result = await fetchLedger(expectedScope);
         const activeScope = getScope();
         if (
           !activeScope ||
@@ -34,7 +82,7 @@ export const createPerpsFundingLedgerQuery = <Scope, LedgerItem>({
         ) {
           return false;
         }
-        applyLedger(items, expectedScope);
+        applyLedger(result, expectedScope);
         return true;
       } catch (error) {
         onError?.(error);

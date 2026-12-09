@@ -68,7 +68,11 @@ import {
   getSimpleWithdrawalKey,
   mergeSimpleWithdrawalHistory,
 } from './funding/simpleWithdrawalHistory';
-import { createPerpsFundingLedgerQuery } from './funding/fundingHistoryLedgerQuery';
+import {
+  createPerpsFundingLedgerQuery,
+  fetchLatestPerpsFundingLedger,
+  type PerpsFundingLedgerResult,
+} from './funding/fundingHistoryLedgerQuery';
 import {
   reconcilePerpsFundingHistory,
   type PerpsFundingHistoryObservation,
@@ -1812,11 +1816,14 @@ export const reconcilePerpsFundingHistoryObservation = ({
   confirmedHistory,
   localHistory,
   observation,
+  remoteReplaceFrom,
   remoteWrite = 'preserve',
 }: {
   confirmedHistory: readonly AccountHistoryItem[];
   localHistory?: readonly AccountHistoryItem[];
   observation: PerpsFundingHistoryObservation;
+  /** Ledger start time a `replace` observed; defaults to its oldest row. */
+  remoteReplaceFrom?: number;
   remoteWrite?: PerpsFundingRemoteWrite;
 }) => {
   let confirmations: PerpsFundingConfirmation[] = [];
@@ -1841,6 +1848,7 @@ export const reconcilePerpsFundingHistoryObservation = ({
             reconciled.history,
             prev.userAccountHistory,
             remoteWrite,
+            remoteReplaceFrom,
           );
     return {
       ...prev,
@@ -1875,20 +1883,28 @@ const getPerpsFundingLedgerQueryScopeKey = (
 
 export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
   PerpsFundingLedgerQueryScope,
-  UserNonFundingLedgerUpdates
+  PerpsFundingLedgerResult<UserNonFundingLedgerUpdates>
 >({
-  applyLedger: (items, scope) => {
+  applyLedger: ({ items, startTime }, scope) => {
     const list = mapLedgerUpdatesToHistory([...items], scope.account.address);
     reconcilePerpsFundingHistoryObservation({
       confirmedHistory: list,
       observation: 'baseline',
+      remoteReplaceFrom: startTime,
       remoteWrite: 'replace',
     });
   },
   fetchLedger: scope =>
-    apisPerps
-      .getPerpsSDK()
-      .info.getUserNonFundingLedgerUpdates(scope.account.address),
+    fetchLatestPerpsFundingLedger({
+      fetchPage: startTime =>
+        apisPerps
+          .getPerpsSDK()
+          .info.getUserNonFundingLedgerUpdates(
+            scope.account.address,
+            startTime,
+          ),
+      now: Date.now(),
+    }),
   getScope: getPerpsFundingLedgerQueryScope,
   getScopeKey: getPerpsFundingLedgerQueryScopeKey,
   onError: error => {

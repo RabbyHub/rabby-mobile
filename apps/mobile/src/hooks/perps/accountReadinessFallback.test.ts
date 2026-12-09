@@ -489,6 +489,32 @@ describe('simple account history ledger deliveries', () => {
     ).toEqual(['spot', '']);
   });
 
+  it('keeps a WS settlement newer than an HTTP snapshot that resolves later', async () => {
+    const older: UserNonFundingLedgerUpdates = {
+      time: withdrawal.time - 60_000,
+      hash: '0x' + 'b'.repeat(64),
+      delta: { ...withdrawal.delta, nonce: (nonce - 1) * 1000 },
+    };
+    let resolve!: (items: UserNonFundingLedgerUpdates[]) => void;
+    mockGetLedger.mockReturnValueOnce(
+      new Promise(done => {
+        resolve = done;
+      }),
+    );
+    const request = fetchUserNonFundingLedgerUpdates();
+    push([withdrawal]);
+    resolve([older]);
+    await expect(request).resolves.toBe(true);
+    expect(perpsStore.getState().userAccountHistory).toEqual([
+      expect.objectContaining({ settlementNonce: nonce - 1 }),
+      expect.objectContaining({
+        operationId: 'withdrawal-1',
+        settlementNonce: nonce,
+        status: 'success',
+      }),
+    ]);
+  });
+
   it('drops late HTTP and WS withdrawals after an account switch', async () => {
     let resolve!: (items: UserNonFundingLedgerUpdates[]) => void;
     mockGetLedger.mockReturnValueOnce(
