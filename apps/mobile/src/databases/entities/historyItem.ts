@@ -635,6 +635,8 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
       cursor?: HistoryPageCursor | null; // page cursor
       maxTimeAt?: number;
       filterScamAndSmallTx?: boolean;
+      /** Signers whose small txs `filterScamAndSmallTx` keeps. */
+      trustedSigners?: readonly string[];
       filterScamTx?: boolean;
       filterLendingHistory?: boolean;
     } = {},
@@ -666,11 +668,23 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
     }
 
     if (options.filterScamAndSmallTx) {
+      // Only the tx signer counts: a token contract can emit a transfer whose
+      // from_addr is any address, but it cannot forge tx.from_addr.
+      const trustedSigners = [
+        ...new Set(options.trustedSigners?.map(addr => addr.toLowerCase())),
+      ];
       queryBuilder = queryBuilder.andWhere(
-        'historyitem.is_small_tx = :is_small_tx',
-        {
-          is_small_tx: false,
-        },
+        new Brackets(qb => {
+          qb.where('historyitem.is_small_tx = :is_small_tx', {
+            is_small_tx: false,
+          });
+          if (trustedSigners.length) {
+            qb.orWhere(
+              'LOWER(historyitem.tx_from_address) IN (:...trustedSigners)',
+              { trustedSigners },
+            );
+          }
+        }),
       );
     }
 

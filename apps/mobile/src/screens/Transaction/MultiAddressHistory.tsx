@@ -57,6 +57,7 @@ import { useAccountInfo } from '../Address/components/MultiAssets/hooks';
 import type { HistoryDisplayItem } from '@/types/history';
 import { isSupportDBAccount } from '@/utils/account';
 import { useSyncSafeHistoryOnFocus } from './hooks/useSyncSafeHistoryOnFocus';
+import { getHistoryTrustedSigners } from './utils/historyTrustedSigners';
 
 export type { HistoryDisplayItem } from '@/types/history';
 
@@ -76,7 +77,11 @@ function HistoryContent({
   isTestnet?: boolean;
   isForMultipleAddress: boolean;
 }): JSX.Element {
-  const { myTop10Addresses, list: accountList } = useAccountInfo();
+  const {
+    myTop10Addresses,
+    list: accountList,
+    rawAllAccounts,
+  } = useAccountInfo();
   const route =
     useRoute<
       GetNestedScreenRouteProp<
@@ -156,6 +161,9 @@ function HistoryContent({
       const addresses = isSceneUsingAllAccounts
         ? myTop10Addresses.map(i => i.toLowerCase())
         : [finalSceneCurrentAccount?.address.toLowerCase() || ''];
+      const trustedSigners = isFilter
+        ? await getHistoryTrustedSigners(rawAllAccounts)
+        : undefined;
       const {
         items: historyList,
         hasMore,
@@ -164,6 +172,7 @@ function HistoryContent({
         pageSize: 20,
         cursor: dbLastCursorRef.current,
         filterScamAndSmallTx: isFilter,
+        trustedSigners,
       });
 
       const list = historyList.map(item => {

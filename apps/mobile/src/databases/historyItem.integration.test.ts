@@ -21,6 +21,9 @@ const makeHistoryItem = (input: {
   status?: number;
   tx_from_address?: string;
   receiveTokenId?: string;
+  receiveFromAddress?: string;
+  is_scam?: boolean;
+  is_small_tx?: boolean;
 }) => {
   const item = new HistoryItemEntity();
   item.owner_addr = input.owner;
@@ -30,12 +33,14 @@ const makeHistoryItem = (input: {
   item.cate_id = input.cate_id ?? 'send';
   item.status = input.status ?? 1;
   item.tx_from_address = input.tx_from_address ?? input.owner;
+  item.is_scam = input.is_scam ?? false;
+  item.is_small_tx = input.is_small_tx ?? false;
   if (input.receiveTokenId) {
     item.receives = [
       {
         token_id: input.receiveTokenId,
         amount: 1,
-        from_addr: OTHER,
+        from_addr: input.receiveFromAddress ?? OTHER,
       } as HistoryItemEntity['receives'][number],
     ];
   }
@@ -204,6 +209,78 @@ describe('HistoryItemEntity queries', () => {
     expect(new Set(collected)).toEqual(
       new Set(tokenItems.map(item => item._db_id)),
     );
+  });
+
+  it('keeps small txs signed by a trusted address when hiding scam txs', async () => {
+    const CONTACT = '0x00000000000000000000000000000000000000cd';
+    const recent = nowSec() - 60;
+    const regular = makeHistoryItem({
+      owner: OWNER_A,
+      txHash: '0xregular',
+      time_at: recent,
+      tx_from_address: OTHER,
+    });
+    const fromContact = makeHistoryItem({
+      owner: OWNER_A,
+      txHash: '0xcontact',
+      time_at: recent - 1,
+      cate_id: 'receive',
+      // the stored signer and the trusted set may differ in case
+      tx_from_address: CONTACT.toUpperCase().replace('0X', '0x'),
+      is_small_tx: true,
+    });
+    const fromStranger = makeHistoryItem({
+      owner: OWNER_A,
+      txHash: '0xstranger',
+      time_at: recent - 2,
+      cate_id: 'receive',
+      tx_from_address: OTHER,
+      is_small_tx: true,
+    });
+    // a token contract can emit a transfer "from" the contact in a tx a
+    // stranger signed
+    const spoofed = makeHistoryItem({
+      owner: OWNER_A,
+      txHash: '0xspoofed',
+      time_at: recent - 3,
+      cate_id: 'receive',
+      tx_from_address: OTHER,
+      receiveTokenId: '0xfake',
+      receiveFromAddress: CONTACT,
+      is_small_tx: true,
+    });
+    const scamFromContact = makeHistoryItem({
+      owner: OWNER_A,
+      txHash: '0xscam',
+      time_at: recent - 4,
+      cate_id: 'receive',
+      tx_from_address: CONTACT,
+      is_scam: true,
+      is_small_tx: true,
+    });
+    const source = await saveItems([
+      regular,
+      fromContact,
+      fromStranger,
+      spoofed,
+      scamFromContact,
+    ]);
+
+    const shownIds = async (trustedSigners?: string[]) => {
+      const { items } = await HistoryItemEntity.getHistoryItemsPaginated(
+        [OWNER_A],
+        { pageSize: 100, filterScamAndSmallTx: true, trustedSigners },
+        source,
+      );
+      return items.map(item => item.txHash);
+    };
+
+    await expect(shownIds([CONTACT])).resolves.toEqual([
+      '0xregular',
+      '0xcontact',
+    ]);
+    await expect(shownIds([])).resolves.toEqual(['0xregular']);
+    await expect(shownIds()).resolves.toEqual(['0xregular']);
   });
 
   it('counts rows of one owner inside an inclusive time range', async () => {
