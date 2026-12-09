@@ -5,6 +5,7 @@ import { NavigationContext } from '@react-navigation/native';
 import AnimatedTickerText from './AnimatedTickerText';
 
 const mockNewSharedValue = jest.fn();
+const mockWithTiming = jest.fn((value: unknown) => value);
 
 jest.mock('@/components/Typography', () => {
   const ReactModule = require('react');
@@ -45,7 +46,7 @@ jest.mock('react-native-reanimated', () => {
     },
     runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
     runOnUI: (fn: (...args: unknown[]) => unknown) => fn,
-    withTiming: (value: unknown) => value,
+    withTiming: (value: unknown) => mockWithTiming(value),
     useSharedValue: (value: unknown) => {
       const ref = ReactModule.useRef();
       if (!ref.current) {
@@ -101,11 +102,10 @@ const getStaticGlyphString = (view: ReturnType<typeof render>) =>
     .map(node => node.props.animatedProps?.text || '')
     .join('');
 
-// Reanimated is a native boundary. These tests cover JS render/mount contracts,
-// lazy strip hydration, and sizing calculations; native frame scheduling still
-// requires device validation.
+// These tests cover mounting and sizing with a synchronous Reanimated mock.
+// Native frame timing requires device validation.
 it.each([160, 190])(
-  'fits Home ticker glyphs into %s after layout without mounting rolling strips upfront',
+  'fits Home ticker glyphs into %s after layout',
   availableWidth => {
     const onLayout = jest.fn();
     const props = {
@@ -124,15 +124,11 @@ it.each([160, 190])(
     view.rerender(<AnimatedTickerText {...props} value={{ ...props.value }} />);
     expect(onLayout).toHaveBeenCalledTimes(1);
 
-    // Initial render stays lightweight: zero 10-digit rolling strips mounted.
-    expect(getRollingContainers(view)).toHaveLength(0);
-    expect(view.queryAllByText('0')).toHaveLength(0);
-
     const staticStyles = getStaticGlyphNodes(view).map(node =>
       StyleSheet.flatten(node.props.style),
     );
     expect(staticStyles.every(style => style.fontSize < 30)).toBe(true);
-    expect(getStaticGlyphString(view)).toBe(props.value.value);
+    expect(getStaticGlyphString(view)).toBe('₦,,.');
 
     const columns = getColumnViews(view, 42);
     expect(columns).toHaveLength(props.value.value.length);
@@ -150,45 +146,28 @@ it.each([160, 190])(
   },
 );
 
-it('hydrates rolling strips lazily only for digit slots that change from one digit to another', () => {
-  const sharedValue = { value: '$12.34' };
+it('mounts rolling strips before the first digit change and animates only changed digits', () => {
   const props = {
-    value: sharedValue,
     lineHeight: 42,
     maxLength: 16,
     animateWidth: false,
     fitWidth: true,
     fontSizeByLength: { maxFontSize: 38, minFontSize: 24, threshold: 9 },
-    containerProps: { testID: 'ticker' },
   };
-  const view = render(<AnimatedTickerText {...props} />);
-  expect(getRollingContainers(view)).toHaveLength(0);
-  expect(getStaticGlyphString(view)).toBe('$12.34');
+  const view = render(
+    <AnimatedTickerText {...props} value={{ value: '$12.34' }} />,
+  );
+  expect(getRollingContainers(view)).toHaveLength(6);
+  expect(view.UNSAFE_getAllByType(MockAnimatedText)).toHaveLength(60);
 
-  // Change only the last two digits: '1' and '2' stay unhydrated; '$' and '.' stay unhydrated.
-  sharedValue.value = '$12.89';
-  view.rerender(<AnimatedTickerText {...props} value={{ value: '$12.89' }} />);
-  // Flush JS test tree after useDigitStripHandoff updates SharedValues in useLayoutEffect.
+  mockWithTiming.mockClear();
   view.rerender(<AnimatedTickerText {...props} value={{ value: '$12.89' }} />);
 
-  const rolling = getRollingContainers(view);
-  expect(rolling).toHaveLength(2);
-  expect(view.getAllByText('0')).toHaveLength(2);
-  expect(view.UNSAFE_getAllByType(MockAnimatedText)).toHaveLength(20);
-  expect(rolling.map(node => StyleSheet.flatten(node.props.style))).toEqual([
-    expect.objectContaining({
-      opacity: 1,
-      transform: [{ translateY: -8 * 42 }],
-    }),
-    expect.objectContaining({
-      opacity: 1,
-      transform: [{ translateY: -9 * 42 }],
-    }),
+  expect(getRollingContainers(view)).toHaveLength(6);
+  expect(mockWithTiming.mock.calls.map(([position]) => position)).toEqual([
+    -8 * 42,
+    -9 * 42,
   ]);
-
-  // Changing an already-hydrated digit reuses its mounted strip without adding more.
-  view.rerender(<AnimatedTickerText {...props} value={{ value: '$12.80' }} />);
-  expect(getRollingContainers(view)).toHaveLength(2);
 });
 
 it('uses plain Text instead of AnimatedText inside rolling strips when fontSize is fixed', () => {
@@ -200,10 +179,8 @@ it('uses plain Text instead of AnimatedText inside rolling strips when fontSize 
     fontSizeByLength: { maxFontSize: 18, minFontSize: 18, threshold: 16 },
   };
   const view = render(<AnimatedTickerText {...props} />);
-  view.rerender(<AnimatedTickerText {...props} value={{ value: '$12.39' }} />);
-
-  expect(getRollingContainers(view)).toHaveLength(1);
-  expect(view.UNSAFE_getAllByType(MockPlainText)).toHaveLength(10);
+  expect(getRollingContainers(view)).toHaveLength(6);
+  expect(view.UNSAFE_getAllByType(MockPlainText)).toHaveLength(60);
   expect(view.UNSAFE_queryAllByType(MockAnimatedText)).toHaveLength(0);
   expect(
     StyleSheet.flatten(view.UNSAFE_getAllByType(MockPlainText)[0]?.props.style),
@@ -311,7 +288,7 @@ it.each([
         .slice(inactiveValue.length)
         .every(style => style.opacity === 0),
     ).toBe(true);
-    expect(getStaticGlyphString(view)).toBe(inactiveValue);
+    expect(getStaticGlyphString(view)).toBe(inactiveValue.replace(/\d/g, ''));
     expect(view.getByTestId('ticker')).toBe(ticker);
     expect(onLayout).toHaveBeenCalledTimes(1);
   },
@@ -350,7 +327,7 @@ it.each([
   ['****', '$1,149.05'],
   ['$1,149.05', '****'],
 ])(
-  'preserves column geometry while paused, releases hydrated strips, and avoids eager rebuild from %s to %s',
+  'preserves column geometry while paused and restores rolling strips from %s to %s',
   (initialValue, inactiveValue) => {
     const props = {
       lineHeight: 42,
@@ -385,15 +362,6 @@ it.each([
       getStaticGlyphNodes(view)[0]?.props.style,
     ).fontSize;
 
-    // Trigger at least one rolling strip if initialValue contains digits before pausing.
-    const bumpedValue = initialValue.replace(/\d/, d =>
-      d === '9' ? '0' : String(Number(d) + 1),
-    );
-    view.rerender(renderTicker(true, bumpedValue));
-    if (bumpedValue !== initialValue) {
-      expect(getRollingContainers(view).length).toBeGreaterThan(0);
-    }
-
     // Pausing releases all rolling strips while keeping column geometry intact.
     view.rerender(renderTicker(false, initialValue));
     expect(geometry()).toEqual(initialGeometry);
@@ -425,11 +393,21 @@ it.each([
 
     mockNewSharedValue.mockClear();
     view.rerender(renderTicker(true, inactiveValue));
-    // Resuming stays lazy without rebuilding rolling strips or allocating new SharedValues.
-    expect(getRollingContainers(view)).toHaveLength(0);
-    expect(mockNewSharedValue).not.toHaveBeenCalled();
+    expect(getRollingContainers(view)).toHaveLength(pausedGeometry.length);
+    // Resuming only allocates one aligned digitPosition SharedValue per active column.
+    expect(mockNewSharedValue).toHaveBeenCalledTimes(pausedGeometry.length);
+    const rollingStyles = getRollingContainers(view).map(node =>
+      StyleSheet.flatten(node.props.style),
+    );
+    rollingStyles.forEach((style, index) => {
+      const char = inactiveValue.charAt(index);
+      const isDigit = /^\d$/.test(char);
+      expect(style.opacity).toBe(isDigit ? 1 : 0);
+      if (isDigit) {
+        expect(style.transform).toEqual([{ translateY: -Number(char) * 42 }]);
+      }
+    });
     expect(geometry()).toEqual(pausedGeometry);
-    expect(getStaticGlyphString(view)).toBe(inactiveValue);
     expect(view.getByTestId('ticker')).toBe(ticker);
   },
 );
@@ -460,8 +438,7 @@ it('automatically pauses and releases rolling strips when the screen loses navig
   );
 
   const view = render(tree('$12.34'));
-  view.rerender(tree('$12.39'));
-  expect(getRollingContainers(view)).toHaveLength(1);
+  expect(getRollingContainers(view)).toHaveLength(6);
 
   act(() => {
     focused = false;
@@ -473,15 +450,18 @@ it('automatically pauses and releases rolling strips when the screen loses navig
   view.rerender(tree('$12.88'));
   expect(getRollingContainers(view)).toHaveLength(0);
 
+  mockWithTiming.mockClear();
   act(() => {
     focused = true;
     listeners.focus?.forEach(cb => cb());
   });
-  expect(getRollingContainers(view)).toHaveLength(0);
+  expect(getRollingContainers(view)).toHaveLength(6);
 
-  // First digit change after refocus hydrates only that slot.
   view.rerender(tree('$12.89'));
-  expect(getRollingContainers(view)).toHaveLength(1);
+  expect(getRollingContainers(view)).toHaveLength(6);
+  expect(mockWithTiming.mock.calls.map(([position]) => position)).toEqual([
+    -9 * 42,
+  ]);
 });
 
 it.each(['د.إ12.34', '$123456789'])(
