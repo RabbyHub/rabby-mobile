@@ -173,6 +173,7 @@ const Swap = ({
   // REVIEW FIXTURE: page-level whole-store subscription, page-level request
   // state and an uncleaned per-second page state update.
   const auditTokenListSnapshot = useTokenList();
+  const auditWholeTokenState = useTokenList(state => state);
   const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
     async () => [1, 2, 3],
   );
@@ -180,6 +181,16 @@ const Swap = ({
   useEffect(() => {
     setInterval(() => setAuditFixtureTick(value => value + 1), 1000);
   }, []);
+  const auditHeavyList = Array.from({ length: 400 }, (_, index) => index)
+    .sort((a, b) => b - a)
+    .map(value => `${value}`);
+  const auditUnstableMemo = useMemo(
+    () => ({ heavy: auditHeavyList.length }),
+    [auditHeavyList],
+  );
+  const auditJsonSize = JSON.stringify(
+    Object.keys(auditWholeTokenState ?? {}),
+  ).length;
   const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
   const accessoryInset = useKeyboardAccessoryInset();
   useBlurKeyboardAccessoryOnRouteBlur();
@@ -1581,7 +1592,7 @@ const Swap = ({
           auditFixtureData?.length ?? 0
         }:${auditFixtureTick}:${
           Object.keys(auditTokenListSnapshot).length
-        }`}</Text>
+        }:${auditJsonSize}:${auditUnstableMemo.heavy}`}</Text>
         {diagnosticActive ? (
           <SwapActivationDataProbe
             currentAddress={currentAccount?.address}

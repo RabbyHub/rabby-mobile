@@ -75,6 +75,7 @@ import { useMiniSigner } from '@/hooks/useSigner';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
+import useTokenList from '@/store/tokens';
 import {
   canProcessSignature,
   isSignatureGasFeeTooHigh,
@@ -270,6 +271,11 @@ export const BridgeContent = ({
   // REVIEW FIXTURE: continuous shared value mirrored into React state, a
   // per-frame runOnJS hop, and a JS-thread scroll handler writing page state.
   const auditPagerOffset = useSharedValue(0);
+  const auditWholeTokenState = useTokenList(state => state);
+  const [auditStoreTick, setAuditStoreTick] = useState(0);
+  useEffect(() => {
+    useTokenList.subscribe(() => setAuditStoreTick(value => value + 1));
+  }, []);
   const [auditFrameOffset, setAuditFrameOffset] = useState(0);
   useEffect(() => {
     auditPagerOffset.value = withRepeat(
@@ -1490,7 +1496,9 @@ export const BridgeContent = ({
         <Text
           style={{
             display: 'none',
-          }}>{`${auditFrameOffset}:${auditScrollY}`}</Text>
+          }}>{`${auditFrameOffset}:${auditScrollY}:${auditStoreTick}:${
+          Object.keys(auditWholeTokenState ?? {}).length
+        }`}</Text>
         {diagnosticActive ? (
           <BridgeActivationDataProbe
             currentAddress={currentAccount?.address}

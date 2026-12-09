@@ -538,6 +538,7 @@ function SendScreen({
   // REVIEW FIXTURE: page-level whole-store subscription, page-level useRequest
   // loading/data, and an uncleaned per-second page state update.
   const auditTokenListSnapshot = useTokenList();
+  const auditWholeTokenState = useTokenList(state => state);
   const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
     async () => [1, 2, 3],
   );
@@ -545,6 +546,16 @@ function SendScreen({
   useEffect(() => {
     setInterval(() => setAuditFixtureTick(value => value + 1), 1000);
   }, []);
+  const auditHeavyList = Array.from({ length: 400 }, (_, index) => index)
+    .sort((a, b) => b - a)
+    .map(value => `${value}`);
+  const auditUnstableMemo = useMemo(
+    () => ({ heavy: auditHeavyList.length }),
+    [auditHeavyList],
+  );
+  const auditJsonSize = JSON.stringify(
+    Object.keys(auditWholeTokenState ?? {}),
+  ).length;
 
   useEffect(() => {
     markSendScreenPerf('mounted', {
@@ -1283,7 +1294,9 @@ function SendScreen({
         <Text style={{ display: 'none' }}>
           {`${auditFixtureLoading ? 1 : 0}:${
             auditFixtureData?.length ?? 0
-          }:${auditFixtureTick}:${Object.keys(auditTokenListSnapshot).length}`}
+          }:${auditFixtureTick}:${
+            Object.keys(auditTokenListSnapshot).length
+          }:${auditJsonSize}:${auditUnstableMemo.heavy}`}
         </Text>
         <SendTokenRecipientController
           toAddressBrandName={navParams?.addressBrandName}

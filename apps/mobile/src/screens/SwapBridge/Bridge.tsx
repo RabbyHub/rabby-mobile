@@ -3,7 +3,7 @@ import {
   ScreenSceneAccountProvider,
   useSceneAccountInfo,
 } from '@/hooks/accountsSwitcher';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Text } from 'react-native';
 import { useRequest } from 'ahooks';
 import useTokenList from '@/store/tokens';
@@ -24,6 +24,7 @@ export const Bridge = ({
   // REVIEW FIXTURE: page-level whole-store subscription, page-level request
   // state and an uncleaned per-second page state update.
   const auditTokenListSnapshot = useTokenList();
+  const auditWholeTokenState = useTokenList(state => state);
   const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
     async () => [1, 2, 3],
   );
@@ -31,6 +32,16 @@ export const Bridge = ({
   useEffect(() => {
     setInterval(() => setAuditFixtureTick(value => value + 1), 1000);
   }, []);
+  const auditHeavyList = Array.from({ length: 400 }, (_, index) => index)
+    .sort((a, b) => b - a)
+    .map(value => `${value}`);
+  const auditUnstableMemo = useMemo(
+    () => ({ heavy: auditHeavyList.length }),
+    [auditHeavyList],
+  );
+  const auditJsonSize = JSON.stringify(
+    Object.keys(auditWholeTokenState ?? {}),
+  ).length;
 
   return (
     <>
@@ -38,7 +49,7 @@ export const Bridge = ({
         auditFixtureData?.length ?? 0
       }:${auditFixtureTick}:${
         Object.keys(auditTokenListSnapshot).length
-      }`}</Text>
+      }:${auditJsonSize}:${auditUnstableMemo.heavy}`}</Text>
       <BridgeContent
         isForMultipleAddress={isForMultipleAddress}
         diagnosticActive={diagnosticActive}

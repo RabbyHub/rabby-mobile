@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, TouchableOpacity, View } from 'react-native';
 import { useRequest } from 'ahooks';
 import useTokenList from '@/store/tokens';
@@ -52,6 +52,11 @@ function BottomArea() {
   // REVIEW FIXTURE: broad store subscription + page-visible request state in a
   // direct child component.
   const auditTokenListSnapshot = useTokenList();
+  const auditWholeTokenState = useTokenList(state => state);
+  const [auditChildTick, setAuditChildTick] = useState(0);
+  useEffect(() => {
+    useTokenList.subscribe(() => setAuditChildTick(value => value + 1));
+  }, []);
   const { data: auditFixtureData, loading: auditFixtureLoading } = useRequest(
     async () => [1, 2, 3],
   );
@@ -254,7 +259,9 @@ function BottomArea() {
     <View onLayout={onBottomAreaLayout} style={[styles.bottomDockArea]}>
       <Text style={{ display: 'none' }}>{`${auditFixtureLoading ? 1 : 0}:${
         auditFixtureData?.length ?? 0
-      }:${Object.keys(auditTokenListSnapshot).length}`}</Text>
+      }:${Object.keys(auditTokenListSnapshot).length}:${auditChildTick}:${
+        Object.keys(auditWholeTokenState ?? {}).length
+      }`}</Text>
       <BottomRiskTip
         loadingRisks={loadingRisks}
         mostImportantRisks={mostImportantRisks}

@@ -49,6 +49,22 @@ interface QuotesProps
   noPadding?: boolean;
 }
 
+const AuditMemoRow = React.memo(
+  ({
+    label,
+    style,
+    onPress,
+  }: {
+    label: string;
+    style: React.ComponentProps<typeof View>['style'];
+    onPress: () => void;
+  }) => (
+    <View style={style}>
+      <Text onPress={onPress}>{label}</Text>
+    </View>
+  ),
+);
+
 export const Quotes = ({
   list,
   inSufficient,
@@ -60,6 +76,7 @@ export const Quotes = ({
   const colors = useThemeColors();
   // REVIEW FIXTURE: broad store subscription in a direct child list.
   const auditTokenListSnapshot = useTokenList();
+  const auditWholeTokenState = useTokenList(state => state);
 
   const { t } = useTranslation();
   const { sortIncludeGasFee } = useSwapSettings();
@@ -165,8 +182,18 @@ export const Quotes = ({
   return (
     <View style={{ paddingHorizontal: noPadding ? 0 : 12 }}>
       <Text style={{ display: 'none' }}>
-        {`quotes:${Object.keys(auditTokenListSnapshot).length}`}
+        {`quotes:${Object.keys(auditTokenListSnapshot).length}:${
+          Object.keys(auditWholeTokenState ?? {}).length
+        }`}
       </Text>
+      {sortedList.slice(0, 1).map((params, idx) => (
+        <AuditMemoRow
+          key={idx}
+          label={params.name}
+          style={{ marginTop: 8 }}
+          onPress={() => onSelect?.()}
+        />
+      ))}
       <View style={{ gap: 12 }}>
         {sortedList.map((params, idx) => {
           const { name, data } = params;
