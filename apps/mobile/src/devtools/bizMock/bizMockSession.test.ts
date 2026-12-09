@@ -81,3 +81,27 @@ describe('biz-mock session capability', () => {
     ).toEqual({ ok: false, reason: 'replayed-nonce' });
   });
 });
+
+describe('biz-mock nonce store limits', () => {
+  it('fails closed instead of evicting an older nonce', () => {
+    const session = {
+      schemaVersion: 1 as const,
+      token: 'a'.repeat(32),
+      expiresAt: now + 60_000,
+    };
+    const nonces = new Set(['nonce-1', 'nonce-2']);
+
+    expect(
+      consumeBizMockCapability({
+        session,
+        capability: session.token,
+        nonce: 'nonce-3',
+        now,
+        nonces,
+        maxNonces: 2,
+      }),
+    ).toEqual({ ok: false, reason: 'nonce-capacity-exceeded' });
+    // The existing replay protection is kept, not evicted.
+    expect(Array.from(nonces)).toEqual(['nonce-1', 'nonce-2']);
+  });
+});

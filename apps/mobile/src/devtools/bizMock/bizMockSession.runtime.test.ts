@@ -4,12 +4,17 @@ jest.mock('@rabby-wallet/react-native-fs', () => ({
     DocumentDirectoryPath: '/docs',
     ExternalDirectoryPath: '/ext',
     readFile: jest.fn(),
+    writeFile: jest.fn(async () => undefined),
+    mkdir: jest.fn(async () => undefined),
   },
 }));
 
 import RNFS from '@rabby-wallet/react-native-fs';
 
-import { validateBizMockLinkCapability } from './bizMockSession';
+import {
+  resetBizMockNonceStoreForTests,
+  validateBizMockLinkCapability,
+} from './bizMockSession';
 
 const token = 'b'.repeat(32);
 const mockReadFile = RNFS.readFile as jest.Mock;
@@ -26,6 +31,7 @@ function link(nonce: string) {
 describe('biz-mock deeplink gate', () => {
   beforeEach(() => {
     mockReadFile.mockReset();
+    resetBizMockNonceStoreForTests();
   });
 
   it('rejects an unarmed app', async () => {
