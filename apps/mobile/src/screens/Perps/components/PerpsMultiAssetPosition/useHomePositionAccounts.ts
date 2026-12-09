@@ -15,11 +15,28 @@ const NO_ACCOUNTS: KeyringAccountWithAlias[] = [];
 const selectHasFetchedAccounts = (state: AccountStoreState) =>
   state.hasFetchedAccounts;
 
+/**
+ * One read of the snapshot for every Home position hook until the store has
+ * fetched: the cards, the presence check and the subscription each ask for it
+ * during the same cold start. An empty read is not kept, so a snapshot
+ * written later still gets read.
+ */
+let snapshotAccounts: KeyringAccountWithAlias[] | null = null;
+
 function readSnapshotAccounts(): KeyringAccountWithAlias[] {
-  return filterMyAccounts(getPublicAccountSnapshotAccounts()).map(account => ({
-    ...account,
-    aliasName: getContactAliasSnapshot(account.address)?.alias || '',
-  }));
+  if (snapshotAccounts) {
+    return snapshotAccounts;
+  }
+  const accounts = filterMyAccounts(getPublicAccountSnapshotAccounts()).map(
+    account => ({
+      ...account,
+      aliasName: getContactAliasSnapshot(account.address)?.alias || '',
+    }),
+  );
+  if (accounts.length) {
+    snapshotAccounts = accounts;
+  }
+  return accounts;
 }
 
 /**
@@ -37,12 +54,16 @@ export function useHomePositionAccounts(): KeyringAccountWithAlias[] {
     Object.is,
     { storeLabel: 'home-perps-position-accounts' },
   );
-  const snapshotAccounts = useMemo(
-    () => (hasFetchedAccounts ? NO_ACCOUNTS : readSnapshotAccounts()),
-    [hasFetchedAccounts],
-  );
+  const accountsBeforeFetch = useMemo(() => {
+    if (hasFetchedAccounts) {
+      // The store's accounts take over for good: let the snapshot go.
+      snapshotAccounts = null;
+      return NO_ACCOUNTS;
+    }
+    return readSnapshotAccounts();
+  }, [hasFetchedAccounts]);
 
-  return hasFetchedAccounts ? accounts : snapshotAccounts;
+  return hasFetchedAccounts ? accounts : accountsBeforeFetch;
 }
 
 /** The account a Home position card belongs to, if it is one of the wallet's. */

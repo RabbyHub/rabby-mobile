@@ -76,6 +76,14 @@ describe('useHomePositionAccounts', () => {
     ]);
   });
 
+  afterEach(() => {
+    // Let go of the snapshot the module keeps between hooks.
+    act(() => {
+      store.setState({ hasFetchedAccounts: true });
+    });
+    renderHook(() => useHomePositionAccounts()).unmount();
+  });
+
   it('reads the own accounts from the keyring snapshot until the store has fetched', () => {
     const view = renderHook(() => useHomePositionAccounts());
 
@@ -103,6 +111,32 @@ describe('useHomePositionAccounts', () => {
     expect(view.result.current).toEqual([]);
     finishAccountFetch();
     expect(view.result.current).toBe(fetchedAccounts);
+  });
+
+  it('reads the snapshot once for every Home hook until the store has fetched', () => {
+    const first = renderHook(() => useHomePositionAccounts());
+    const second = renderHook(() => useHomePositionAccounts());
+
+    expect(second.result.current).toBe(first.result.current);
+    expect(mockGetSnapshotAccounts).toHaveBeenCalledTimes(1);
+
+    finishAccountFetch();
+    act(() => {
+      store.setState({ hasFetchedAccounts: false });
+    });
+    renderHook(() => useHomePositionAccounts());
+    expect(mockGetSnapshotAccounts).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the snapshot again after an empty read', () => {
+    mockGetSnapshotAccounts.mockReturnValueOnce([]);
+    const first = renderHook(() => useHomePositionAccounts());
+    const second = renderHook(() => useHomePositionAccounts());
+
+    expect(first.result.current).toEqual([]);
+    expect(second.result.current).toEqual([
+      { ...ownSnapshotAccount, aliasName: 'Main wallet' },
+    ]);
   });
 
   it('finds the account of a position address, ignoring case', () => {

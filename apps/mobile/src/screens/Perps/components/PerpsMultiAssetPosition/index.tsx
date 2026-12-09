@@ -215,11 +215,40 @@ const AssetPositionItemInner = ({
   );
 };
 
+/**
+ * Whether a card shows the same of two snapshots of its position. Every push
+ * parses the positions anew, so a push that leaves what the card shows as it
+ * was would otherwise still render it.
+ */
+function showsSamePosition(
+  previous: AssetPosition['position'],
+  next: AssetPosition['position'],
+) {
+  return (
+    previous === next ||
+    (previous.coin === next.coin &&
+      previous.szi === next.szi &&
+      previous.entryPx === next.entryPx &&
+      previous.positionValue === next.positionValue &&
+      previous.liquidationPx === next.liquidationPx &&
+      previous.marginUsed === next.marginUsed &&
+      previous.unrealizedPnl === next.unrealizedPnl &&
+      previous.leverage.type === next.leverage.type &&
+      previous.leverage.value === next.leverage.value)
+  );
+}
+
+// The card's handlers only read the account and the coin, and the risk popup
+// reads the latest position from the store, so a skipped render keeps no
+// stale value in reach.
 const AssetPositionItem = React.memo(
   AssetPositionItemInner,
   (previous, next) =>
     previous.item.account === next.item.account &&
-    previous.item.assetPositions === next.item.assetPositions &&
+    showsSamePosition(
+      previous.item.assetPositions.position,
+      next.item.assetPositions.position,
+    ) &&
     previous.item.logoUrl === next.item.logoUrl &&
     previous.item.quoteAsset === next.item.quoteAsset &&
     previous.item.displayName === next.item.displayName &&
