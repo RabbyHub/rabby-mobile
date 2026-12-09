@@ -5,9 +5,8 @@ describe('getPerpsProAndroidScenePresentationGeometry', () => {
     infoTabsAnchorY: 536,
     marketBarHeight: 40,
     marketNaturalAnchorY: 56,
-    regionAlertExtent: 0,
-    restricted: false,
     sceneLeadInHeight: 96,
+    warningAlertNaturalTop: 96,
   };
 
   it('keeps every overlay on the same offset at the top', () => {
@@ -22,7 +21,7 @@ describe('getPerpsProAndroidScenePresentationGeometry', () => {
       headerTranslateY: 0,
       infoTabsTranslateY: 536,
       marketTranslateY: 56,
-      regionAlertTranslateY: 56,
+      regionAlertTranslateY: 96,
       tradeTranslateY: 96,
     });
   });
@@ -39,28 +38,28 @@ describe('getPerpsProAndroidScenePresentationGeometry', () => {
       headerTranslateY: -56,
       infoTabsTranslateY: 40,
       marketTranslateY: 0,
-      regionAlertTranslateY: 0,
+      regionAlertTranslateY: -404,
       tradeTranslateY: -404,
     });
   });
 
-  it('keeps the restricted market below the moving alert surface', () => {
+  it('scrolls the region alert away and lets the market stick under it', () => {
     expect(
       getPerpsProAndroidScenePresentationGeometry({
         ...base,
         infoTabsAnchorY: 600,
+        marketNaturalAnchorY: 120,
         rawOffset: 500,
-        regionAlertExtent: 64,
-        restricted: true,
         sceneLeadInHeight: 160,
         visibilityProgress: 0,
+        warningAlertNaturalTop: 56,
       }),
     ).toEqual({
       headerOpacity: 0,
       headerTranslateY: -56,
-      infoTabsTranslateY: 104,
-      marketTranslateY: 64,
-      regionAlertTranslateY: 0,
+      infoTabsTranslateY: 100,
+      marketTranslateY: 0,
+      regionAlertTranslateY: -444,
       tradeTranslateY: -340,
     });
   });
