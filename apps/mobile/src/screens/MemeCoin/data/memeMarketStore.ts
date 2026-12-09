@@ -29,22 +29,27 @@ export const useMemeMarketStore = zCreate<MemeMarketState>(() => ({
   error: false,
 }));
 
-let inflight: { chainId: string | null; promise: Promise<void> } | null = null;
+let chainGeneration = 0;
+let inflight: { generation: number; promise: Promise<void> } | null = null;
 
 const isCurrentChain = (chainId: string | null) =>
   useMemeMarketStore.getState().chainId === chainId;
 
+const isCurrentGeneration = (generation: number) =>
+  generation === chainGeneration;
+
 export const refreshMemeMarket = () => {
+  const generation = chainGeneration;
   const { chainId } = useMemeMarketStore.getState();
-  if (inflight?.chainId === chainId) {
+  if (inflight?.generation === generation) {
     return inflight.promise;
   }
   useMemeMarketStore.setState({ loading: true, error: false });
   const promise = chaintable
     .getMemeTokenList({ page: 1, pageSize: MEME_MARKET_PAGE_SIZE, chainId })
     .then(res => {
-      // the chain was switched meanwhile: this page belongs to the old one
-      if (!isCurrentChain(chainId)) {
+      // the chain was switched meanwhile: this page belongs to an earlier generation
+      if (!isCurrentGeneration(generation)) {
         return;
       }
       useMemeMarketStore.setState({
@@ -56,20 +61,21 @@ export const refreshMemeMarket = () => {
       });
     })
     .catch(() => {
-      if (isCurrentChain(chainId)) {
+      if (isCurrentGeneration(generation)) {
         useMemeMarketStore.setState({ loading: false, error: true });
       }
     })
     .finally(() => {
-      if (inflight?.chainId === chainId) {
+      if (inflight?.promise === promise) {
         inflight = null;
       }
     });
-  inflight = { chainId, promise };
+  inflight = { generation, promise };
   return promise;
 };
 
 export const loadMoreMemeMarket = async () => {
+  const generation = chainGeneration;
   const { chainId, loading, loadingMore, hasMore, error, page } =
     useMemeMarketStore.getState();
   if (loading || loadingMore || !hasMore || error) {
@@ -82,7 +88,7 @@ export const loadMoreMemeMarket = async () => {
       pageSize: MEME_MARKET_PAGE_SIZE,
       chainId,
     });
-    if (!isCurrentChain(chainId)) {
+    if (!isCurrentGeneration(generation)) {
       return;
     }
     useMemeMarketStore.setState(state => ({
@@ -92,7 +98,7 @@ export const loadMoreMemeMarket = async () => {
       loadingMore: false,
     }));
   } catch {
-    if (isCurrentChain(chainId)) {
+    if (isCurrentGeneration(generation)) {
       useMemeMarketStore.setState({ loadingMore: false });
     }
   }
@@ -103,6 +109,8 @@ export const setMemeMarketChain = (chainId: string | null) => {
   if (isCurrentChain(chainId)) {
     return;
   }
+  chainGeneration += 1;
+  inflight = null;
   useMemeMarketStore.setState({
     chainId,
     items: [],
@@ -118,6 +126,8 @@ export const resetMemeMarketChain = () => {
   if (isCurrentChain(null)) {
     return;
   }
+  chainGeneration += 1;
+  inflight = null;
   useMemeMarketStore.setState({
     chainId: null,
     items: [],
