@@ -230,6 +230,95 @@ describe('setMemeMarketChain', () => {
       loading: false,
     });
   });
+
+  it('drops stale pagination after switching A -> B -> A', async () => {
+    let resolveOldPage3: (value: MemeTokenListResult) => void = () => {};
+    useMemeMarketStore.setState({
+      chainId: 'eth',
+      items: [toMemeMarketItem(raw('a1', 'eth'))],
+      page: 2,
+      hasMore: true,
+      loading: false,
+    });
+    fetchList
+      .mockReturnValueOnce(
+        new Promise<MemeTokenListResult>(resolve => {
+          resolveOldPage3 = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(result(1, ['b1'], false))
+      .mockResolvedValueOnce(result(1, ['a1-fresh'], true));
+
+    const oldLoadMore = loadMoreMemeMarket();
+    setMemeMarketChain('bsc');
+    setMemeMarketChain('eth');
+    await refreshMemeMarket();
+
+    expect(ids()).toEqual(['a1-fresh']);
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: 'eth',
+      page: 1,
+      hasMore: true,
+      loading: false,
+    });
+
+    resolveOldPage3(result(3, ['a3-stale'], false));
+    await oldLoadMore;
+
+    expect(ids()).toEqual(['a1-fresh']);
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: 'eth',
+      page: 1,
+      hasMore: true,
+      loadingMore: false,
+    });
+  });
+
+  it('drops stale refresh and preserves newer same-chain inflight after A -> B -> A', async () => {
+    let resolveOldA: (value: MemeTokenListResult) => void = () => {};
+    let resolveNewA: (value: MemeTokenListResult) => void = () => {};
+    useMemeMarketStore.setState({ chainId: 'eth' });
+    fetchList
+      .mockReturnValueOnce(
+        new Promise<MemeTokenListResult>(resolve => {
+          resolveOldA = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(result(1, ['b1'], false))
+      .mockReturnValueOnce(
+        new Promise<MemeTokenListResult>(resolve => {
+          resolveNewA = resolve;
+        }),
+      );
+
+    const oldA = refreshMemeMarket();
+    setMemeMarketChain('bsc');
+    setMemeMarketChain('eth');
+
+    resolveOldA(result(1, ['a-stale'], false));
+    await oldA;
+
+    expect(ids()).toEqual([]);
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: 'eth',
+      loading: true,
+    });
+
+    // new A refresh is still inflight, so another refresh reuses it
+    const sharedNewA = refreshMemeMarket();
+    expect(fetchList).toHaveBeenCalledTimes(3);
+
+    resolveNewA(result(1, ['a-fresh'], true));
+    await sharedNewA;
+
+    expect(ids()).toEqual(['a-fresh']);
+    expect(useMemeMarketStore.getState()).toMatchObject({
+      chainId: 'eth',
+      page: 1,
+      hasMore: true,
+      loading: false,
+    });
+  });
 });
 
 describe('resetMemeMarketChain', () => {

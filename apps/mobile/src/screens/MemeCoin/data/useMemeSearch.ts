@@ -108,8 +108,10 @@ export const useMemeSearch = (
       });
   });
 
-  // While the next keyword is debounced / loading, keep showing the previous results.
-  const shown = symbol && result.symbol ? result : null;
+  // While the next keyword is debounced / loading, keep showing the previous results
+  // only if they belong to the active chain filter.
+  const shown =
+    symbol && result.symbol && result.chainId === chainId ? result : null;
 
   return {
     items: shown ? shown.items : EMPTY_ITEMS,
