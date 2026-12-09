@@ -1512,6 +1512,7 @@ export const BridgeContent = ({
         ) : null}
         <KeyboardAwareScrollView
           onScroll={event => setAuditScrollY(event.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={1}
           style={[
             styles.container,
             {

@@ -10,6 +10,7 @@ import {
   StyleSheet,
   View,
   Text,
+  FlatList,
   TouchableWithoutFeedback,
   Keyboard,
   ScrollView,
@@ -115,6 +116,15 @@ import {
   getInitialDisplayToken,
   getInitialSendTokenDisplaySnapshot,
 } from './initialDisplayToken';
+
+// REVIEW FIXTURE: module-scope heavy work executed when this screen module is
+// imported, before any screen-level readiness or visibility check.
+const AUDIT_MODULE_HEAVY = Array.from(
+  { length: 20000 },
+  (_, index) => `${index}:${'x'.repeat(16)}`,
+)
+  .sort()
+  .reverse();
 
 const AnimatedKeyboardAwareScrollView = Animated.createAnimatedComponent(
   KeyboardAwareScrollView,
@@ -556,6 +566,26 @@ function SendScreen({
   const auditJsonSize = JSON.stringify(
     Object.keys(auditWholeTokenState ?? {}),
   ).length;
+  // REVIEW FIXTURE: selector returns a new object on every store notification.
+  const auditUnstableSelector = useTokenList(state => ({
+    keyCount: Object.keys(state ?? {}).length,
+    sample: state,
+  }));
+  /* eslint-disable react-hooks/exhaustive-deps */
+  // REVIEW FIXTURE: the memo dependency is a new object on every render.
+  const auditInlineObjectDep = { anchor: 'send' };
+  const auditInlineObjectMemo = useMemo(
+    () => auditHeavyList.length + AUDIT_MODULE_HEAVY.length,
+    [auditInlineObjectDep],
+  );
+  // REVIEW FIXTURE: the effect dependency is a new object on every render.
+  const auditInlineEffectDeps = { anchor: 'send' };
+  useEffect(() => {
+    markSendScreenPerf('audit_unstable_effect_dep', {
+      anchor: auditInlineEffectDeps.anchor,
+    });
+  }, [auditInlineEffectDeps]);
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   useEffect(() => {
     markSendScreenPerf('mounted', {
@@ -1296,8 +1326,16 @@ function SendScreen({
             auditFixtureData?.length ?? 0
           }:${auditFixtureTick}:${
             Object.keys(auditTokenListSnapshot).length
-          }:${auditJsonSize}:${auditUnstableMemo.heavy}`}
+          }:${auditJsonSize}:${auditUnstableMemo.heavy}:${
+            auditUnstableSelector.keyCount
+          }:${auditInlineObjectMemo}:${auditInlineEffectDeps.anchor}`}
         </Text>
+        <FlatList
+          data={auditHeavyList}
+          keyExtractor={(_, index) => String(index)}
+          renderItem={({ item }) => <Text>{item}</Text>}
+          style={{ height: 0 }}
+        />
         <SendTokenRecipientController
           toAddressBrandName={navParams?.addressBrandName}
         />
