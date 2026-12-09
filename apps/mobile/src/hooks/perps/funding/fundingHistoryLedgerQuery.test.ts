@@ -1,4 +1,8 @@
-import { createPerpsFundingLedgerQuery } from './fundingHistoryLedgerQuery';
+import {
+  createPerpsFundingLedgerQuery,
+  fetchLatestPerpsFundingLedger,
+  PERPS_FUNDING_LEDGER_PAGE_LIMIT,
+} from './fundingHistoryLedgerQuery';
 
 type Scope = Readonly<{ account: string; generation: number }>;
 
@@ -77,5 +81,27 @@ describe('funding history ledger query', () => {
     expect(fetchLedger).toHaveBeenCalledTimes(2);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(applyLedger).toHaveBeenCalledWith(['ledger'], scope);
+  });
+
+  it('narrows a full ledger response until the newest rows fit', async () => {
+    const day = 24 * 60 * 60 * 1_000;
+    const now = 100 * day;
+    const full = Array.from(
+      { length: PERPS_FUNDING_LEDGER_PAGE_LIMIT },
+      (_, time) => ({ time }),
+    );
+    const latest = [{ time: now - 1 }];
+    const fetchPage = jest.fn(async (startTime: number) =>
+      startTime < now - 30 * day + 1 ? full : latest,
+    );
+
+    await expect(
+      fetchLatestPerpsFundingLedger({ fetchPage, now }),
+    ).resolves.toEqual({ items: latest, startTime: now - 15 * day });
+    expect(fetchPage.mock.calls.map(([startTime]) => startTime)).toEqual([
+      0,
+      now - 30 * day,
+      now - 15 * day,
+    ]);
   });
 });
