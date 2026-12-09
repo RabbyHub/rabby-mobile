@@ -176,7 +176,17 @@ const putChainToken = (valOrFunc: UpdaterOrPartials<SendChainTokenState>) => {
   };
   if (isEqual(prev, nextVal)) return prev;
 
-  putScreenState(nextVal);
+  if (prev.currentToken.chain !== nextVal.currentToken.chain) {
+    // Gas levels belong to the previous chain and must not price this one.
+    putScreenState({
+      ...nextVal,
+      gasList: [],
+      selectedGasLevel: null,
+      showGasReserved: false,
+    });
+  } else {
+    putScreenState(nextVal);
+  }
   return nextVal;
 };
 
@@ -884,6 +894,8 @@ export function useSendTokenForm({
       active = false;
     };
   }, [
+    // Refetch on chain switch; the cleanup drops a late previous-chain result.
+    chainItem?.serverId,
     formValues.to,
     isFocused,
     loadGasListAndResolve,
