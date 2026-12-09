@@ -26,7 +26,10 @@ type BizMockModalEntry = {
   id?: string;
   name?: string;
   testID?: string;
+  /** Registration order (mount order). */
   seq: number;
+  /** Latest change to the active state; 0 while inactive. */
+  activeSeq: number;
   active: boolean;
   instance: BottomSheetModalMethods | null;
   waiters: Set<() => void>;
@@ -34,6 +37,7 @@ type BizMockModalEntry = {
 
 const entries = new Map<string, BizMockModalEntry>();
 let nextSeq = 1;
+let nextActiveSeq = 1;
 
 function normalize(value: string | undefined) {
   return (value || '').trim();
@@ -122,6 +126,7 @@ function hasSelector(query: BizMockModalQuery) {
 export function registerBizMockModal(descriptor: BizMockModalDescriptor = {}) {
   const seq = nextSeq++;
   const registryId = `bizmock-modal-${seq}`;
+  const active = Boolean(descriptor.active);
   const entry: BizMockModalEntry = {
     registryId,
     kind: descriptor.kind || 'standalone',
@@ -129,7 +134,8 @@ export function registerBizMockModal(descriptor: BizMockModalDescriptor = {}) {
     name: normalize(descriptor.name) || undefined,
     testID: normalize(descriptor.testID) || undefined,
     seq,
-    active: Boolean(descriptor.active),
+    activeSeq: active ? nextActiveSeq++ : 0,
+    active,
     instance: descriptor.instance || null,
     waiters: new Set(),
   };
@@ -156,6 +162,7 @@ export function updateBizMockModalInstance(
   entry.instance = instance;
   if (!instance) {
     entry.active = false;
+    entry.activeSeq = 0;
     notifyInactive(entry);
   }
 }
@@ -164,6 +171,13 @@ export function setBizMockModalActive(registryId: string, active: boolean) {
   const entry = entries.get(registryId);
   if (!entry) {
     return;
+  }
+  if (active && !entry.active) {
+    // Presentation order, not mount order: a long-lived sheet that is
+    // re-presented later becomes the topmost candidate.
+    entry.activeSeq = nextActiveSeq++;
+  } else if (!active) {
+    entry.activeSeq = 0;
   }
   entry.active = active;
   if (!active) {
@@ -177,18 +191,29 @@ export function listBizMockModals() {
     .map(describe);
 }
 
+function byPresentationOrder(
+  left: BizMockModalEntry,
+  right: BizMockModalEntry,
+) {
+  if (left.active !== right.active) {
+    return left.active ? -1 : 1;
+  }
+  if (left.activeSeq !== right.activeSeq) {
+    return right.activeSeq - left.activeSeq;
+  }
+  return right.seq - left.seq;
+}
+
 export function findBizMockModal(query: BizMockModalQuery = {}) {
   const candidates = Array.from(entries.values()).filter(entry =>
     matches(entry, query),
   );
 
   if (hasSelector(query)) {
-    return candidates.sort((left, right) => right.seq - left.seq)[0];
+    return candidates.sort(byPresentationOrder)[0];
   }
 
-  return candidates
-    .filter(entry => entry.active)
-    .sort((left, right) => right.seq - left.seq)[0];
+  return candidates.filter(entry => entry.active).sort(byPresentationOrder)[0];
 }
 
 export async function dismissBizMockModal(
@@ -248,4 +273,5 @@ export async function dismissAllBizMockModals(timeoutMs = 3000) {
 export function resetBizMockModalsForTests() {
   entries.clear();
   nextSeq = 1;
+  nextActiveSeq = 1;
 }

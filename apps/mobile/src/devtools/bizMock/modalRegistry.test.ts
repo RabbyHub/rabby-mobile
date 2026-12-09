@@ -106,4 +106,31 @@ describe('biz-mock modal registry', () => {
       ]),
     );
   });
+
+  it('dismisses the latest presented modal, not the latest mounted one', async () => {
+    // Mount order: long-lived A first, then B.
+    const a = registerBizMockModal({ kind: 'global-legacy', name: 'A' });
+    const b = registerBizMockModal({ kind: 'global-legacy', name: 'B' });
+    const aInstance = makeInstance(() =>
+      setBizMockModalActive(a.registryId, false),
+    );
+    const bInstance = makeInstance(() =>
+      setBizMockModalActive(b.registryId, false),
+    );
+    updateBizMockModalInstance(a.registryId, aInstance);
+    updateBizMockModalInstance(b.registryId, bInstance);
+
+    // Presentation order is the reverse of the mount order.
+    setBizMockModalActive(b.registryId, true);
+    setBizMockModalActive(a.registryId, true);
+
+    const result = await dismissBizMockModal({ top: true, timeoutMs: 50 });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { name: 'A', active: false },
+    });
+    expect(aInstance.dismiss).toHaveBeenCalledTimes(1);
+    expect(bInstance.dismiss).not.toHaveBeenCalled();
+  });
 });

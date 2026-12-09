@@ -87,6 +87,7 @@ import { useExternalSwapBridgeDapps } from '@/components/ExternalSwapBridgeDappP
 import { Tip } from '@/components';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { useBizMockAction } from '@/devtools/bizMock/useBizMockAction';
+import { isNonPublicProductionEnv } from '@/constant';
 import {
   clearBizMockTokenBalances,
   setBizMockTokenBalance,
@@ -1347,6 +1348,11 @@ const Swap = ({
     },
   });
   React.useEffect(() => {
+    // Keep the test-only projection (and its quote mapping) off the
+    // production update path entirely.
+    if (!isNonPublicProductionEnv) {
+      return;
+    }
     setBizMockScreenSnapshot('swap', {
       chain: chain ? findChainByEnum(chain)?.serverId || chain : null,
       payTokenId: payToken?.id || null,

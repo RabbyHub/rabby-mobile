@@ -16,10 +16,21 @@ export type BizMockCapabilityFailure =
   | 'missing-capability'
   | 'capability-mismatch'
   | 'missing-nonce'
-  | 'replayed-nonce';
+  | 'replayed-nonce'
+  | 'nonce-capacity-exceeded'
+  | 'nonce-store-unavailable';
 
 const usedNonces = new Set<string>();
-const MAX_USED_NONCES = 2_000;
+const MAX_USED_NONCES = 4_096;
+
+type BizMockNonceState = {
+  token: string;
+  expiresAt: number;
+  nonces: Set<string>;
+};
+
+let nonceState: BizMockNonceState | null = null;
+let nonceLoad: Promise<BizMockNonceState | null> | null = null;
 
 function bizMockBaseDir() {
   return Platform.OS === 'android'
@@ -57,12 +68,14 @@ export function consumeBizMockCapability({
   nonce,
   now = Date.now(),
   nonces = usedNonces,
+  maxNonces = MAX_USED_NONCES,
 }: {
   session: BizMockSession | null;
   capability: string | null;
   nonce: string | null;
   now?: number;
   nonces?: Set<string>;
+  maxNonces?: number;
 }): { ok: true } | { ok: false; reason: BizMockCapabilityFailure } {
   if (!session) {
     return { ok: false, reason: 'missing-session' };
@@ -83,13 +96,13 @@ export function consumeBizMockCapability({
     return { ok: false, reason: 'replayed-nonce' };
   }
 
-  nonces.add(nonce);
-  if (nonces.size > MAX_USED_NONCES) {
-    const oldest = nonces.values().next().value;
-    if (oldest) {
-      nonces.delete(oldest);
-    }
+  // Never evict replay protection: a full store fails closed instead of
+  // letting an older capability be replayed.
+  if (nonces.size >= maxNonces) {
+    return { ok: false, reason: 'nonce-capacity-exceeded' };
   }
+
+  nonces.add(nonce);
   return { ok: true };
 }
 
@@ -105,6 +118,75 @@ async function readBizMockSession() {
   }
 }
 
+function nonceStorePath() {
+  return `${bizMockBaseDir()}/biz-mock/consumed-nonces.json`;
+}
+
+async function loadNonceState(): Promise<BizMockNonceState | null> {
+  if (nonceState) {
+    return nonceState;
+  }
+  if (!nonceLoad) {
+    nonceLoad = (async () => {
+      try {
+        const raw = await RNFS.readFile(nonceStorePath(), 'utf8');
+        const parsed = JSON.parse(raw);
+        if (
+          parsed?.schemaVersion === 1 &&
+          typeof parsed.token === 'string' &&
+          typeof parsed.expiresAt === 'number' &&
+          Array.isArray(parsed.nonces)
+        ) {
+          const nonces = (parsed.nonces as unknown[]).filter(
+            (value: unknown): value is string => typeof value === 'string',
+          );
+          return {
+            token: String(parsed.token),
+            expiresAt: Number(parsed.expiresAt),
+            nonces: new Set<string>(nonces),
+          };
+        }
+      } catch {
+        // No durable replay store yet (first run, or a fresh install).
+      }
+      return null;
+    })().finally(() => {
+      nonceLoad = null;
+    });
+  }
+
+  const loaded = await nonceLoad;
+  if (loaded && !nonceState) {
+    nonceState = loaded;
+  }
+  return nonceState;
+}
+
+async function persistNonceState(state: BizMockNonceState) {
+  const dir = `${bizMockBaseDir()}/biz-mock`;
+  try {
+    await RNFS.mkdir(dir);
+  } catch {
+    // Already exists.
+  }
+  await RNFS.writeFile(
+    nonceStorePath(),
+    JSON.stringify({
+      schemaVersion: 1,
+      token: state.token,
+      expiresAt: state.expiresAt,
+      nonces: Array.from(state.nonces),
+    }),
+    'utf8',
+  );
+  nonceState = state;
+}
+
+export function resetBizMockNonceStoreForTests() {
+  nonceState = null;
+  nonceLoad = null;
+}
+
 export async function validateBizMockLinkCapability(
   appLink: string,
 ): Promise<{ ok: true } | { ok: false; reason: BizMockCapabilityFailure }> {
@@ -114,9 +196,37 @@ export async function validateBizMockLinkCapability(
   }
 
   const session = await readBizMockSession();
-  return consumeBizMockCapability({
+  const stored = await loadNonceState();
+  const nonces =
+    stored &&
+    session &&
+    stored.token === session.token &&
+    stored.expiresAt === session.expiresAt
+      ? stored.nonces
+      : new Set<string>();
+
+  const result = consumeBizMockCapability({
     session,
     capability: urlInfo.searchParams.get('cap'),
     nonce: urlInfo.searchParams.get('nonce'),
+    nonces,
   });
+  if (!result.ok || !session) {
+    return result;
+  }
+
+  // Replay protection must survive an app restart while the capability is
+  // still valid; a failed write rejects the command instead of accepting an
+  // unpersisted nonce.
+  try {
+    await persistNonceState({
+      token: session.token,
+      expiresAt: session.expiresAt,
+      nonces,
+    });
+  } catch {
+    return { ok: false, reason: 'nonce-store-unavailable' };
+  }
+
+  return result;
 }
