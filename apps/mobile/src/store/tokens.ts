@@ -89,8 +89,6 @@ const multiAddressTokenBatchRefreshes = new AddressBatchRefreshCoordinator();
 const tokenAddressRequests = new LatestAddressRequest();
 const tokenProjectionPersistenceGate = new TokenProjectionPersistenceGate();
 
-registerSyncAbortHandler(() => tokenProjectionPersistenceGate.clear());
-
 const buildTokenListMapFromEntities = (
   addresses: string[],
   tokens: TokenItemEntity[],
@@ -1907,6 +1905,23 @@ const parsePersistedStringList = (value: unknown) => {
   return value.filter((item): item is string => typeof item === 'string');
 };
 
+// 校验视图是否具备完整源数据：从本地恢复的当期投影本身已覆盖全部地址（含空钱包/单地址），新拼视图需全部地址均已建立内存索引
+const hasCompleteTokenProjectionSources = (
+  addresses: string[],
+  result?: TokenAssetsIndexResult,
+) => {
+  if (result?.restoredAtSyncAbortVersion === getSyncAbortVersion()) {
+    return true;
+  }
+  const addressTokenIds = useTokenIndexStore.getState().addressTokenIds;
+  return addresses.every(address =>
+    Object.prototype.hasOwnProperty.call(
+      addressTokenIds,
+      normalizeAddress(address),
+    ),
+  );
+};
+
 const scheduleTokenAssetsProjectionPersistence = (
   key: string,
   scene: TokenProjectionScene,
@@ -1922,6 +1937,9 @@ const scheduleTokenAssetsProjectionPersistence = (
     return;
   }
   const addresses = 'address' in config ? [config.address] : config.addresses;
+  if (!hasCompleteTokenProjectionSources(addresses, result)) {
+    return;
+  }
   const isSourceSnapshotReady = hasConfirmedAssetProjectionSources(
     addresses,
     tokenListStore.getState().sourceSnapshotReadyByAddress,
@@ -2430,18 +2448,19 @@ const restoreTokenAssetsProjectionIfEmpty = (
   if (!startedConfig) {
     return Promise.resolve(false);
   }
+  const addresses =
+    'address' in startedConfig
+      ? [startedConfig.address]
+      : startedConfig.addresses;
   if (
     startedResult?.rows.length &&
+    hasCompleteTokenProjectionSources(addresses, startedResult) &&
     (startedResult.restoredAtSyncAbortVersion === undefined ||
       startedResult.restoredAtSyncAbortVersion === startedSyncAbortVersion)
   ) {
     return Promise.resolve(true);
   }
   const startedSourceMap = tokenListStore.getState().tokenListMap;
-  const addresses =
-    'address' in startedConfig
-      ? [startedConfig.address]
-      : startedConfig.addresses;
   if (
     addresses.every(address =>
       Object.prototype.hasOwnProperty.call(
@@ -3558,6 +3577,20 @@ const settleTokenProjectionPersistence = (
     });
 };
 
+// 暂存地址全量快照尚未水合期间收到的单币更新，待本地 DB 水合完成时一次性合并
+const pendingTokenPatches = new Map<string, ITokenItem[]>();
+const activeSingleTokenPatchHydrations = new Map<string, number>();
+
+// 仅在没有单币水合在途时清理暂存队列，避免远端全量覆盖后滞留历史零余额补丁
+const clearIdlePendingTokenPatches = (addresses: string[]) => {
+  addresses.forEach(address => {
+    const normalized = normalizeAddress(address);
+    if (!activeSingleTokenPatchHydrations.get(normalized)) {
+      pendingTokenPatches.delete(normalized);
+    }
+  });
+};
+
 const tokenCacheHydrator = createAddressListSnapshotHydrator<ITokenItem>({
   load: async addresses => {
     const tokens = await TokenItemEntity.batchMultiAddressTokens(addresses);
@@ -3567,6 +3600,17 @@ const tokenCacheHydrator = createAddressListSnapshotHydrator<ITokenItem>({
     );
   },
   apply: (snapshots, addresses) => {
+    // 水合写入内存前，先叠加期间暂存的单币更新，并立即移除队列防止重复消费
+    for (const address of addresses) {
+      const patches = pendingTokenPatches.get(address);
+      if (patches) {
+        pendingTokenPatches.delete(address);
+        snapshots[address] = patches.reduce(
+          applyTokenPatch,
+          snapshots[address] || [],
+        );
+      }
+    }
     const nextTokenListMap = mergeAddressListSnapshots(
       tokenListStore.getState().tokenListMap,
       addresses,
@@ -3582,6 +3626,13 @@ const tokenCacheHydrator = createAddressListSnapshotHydrator<ITokenItem>({
     );
     tokenListStore.setState({ tokenListMap: nextTokenListMap });
   },
+});
+
+// 清缓存或重置同步时，作废所有在途水合并清空待合并单币更新，防止旧数据回写
+registerSyncAbortHandler(() => {
+  tokenProjectionPersistenceGate.clear();
+  tokenCacheHydrator.invalidateAll();
+  pendingTokenPatches.clear();
 });
 
 const tokenListStore = zCreate<TokenListState>((set, get) => ({
@@ -3698,6 +3749,9 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           set(() => ({ isLoading: true }));
           await new Promise(resolve => setTimeout(resolve, 0));
           if (isCurrentRequest()) {
+            clearIdlePendingTokenPatches(
+              Array.from(pendingTokenPatches.keys()),
+            );
             set(() => ({
               tokenListMap: {},
               sourceSnapshotReadyByAddress: {},
@@ -4054,6 +4108,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             },
           );
           tokenCacheHydrator.invalidate(remoteApplicableAddresses);
+          clearIdlePendingTokenPatches(remoteApplicableAddresses);
           const completeApplicableAddresses = remoteApplicableAddresses.filter(
             address =>
               Object.prototype.hasOwnProperty.call(
@@ -4384,6 +4439,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           },
         );
         tokenCacheHydrator.invalidate([normalizedAddress]);
+        clearIdlePendingTokenPatches([normalizedAddress]);
         set(state => ({
           tokenListMap: nextTokenListMap,
           sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
@@ -4414,35 +4470,29 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
   },
 }));
 
-const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
-  const normalizedAddress = normalizeAddress(address);
-  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
-
-  const currentState = tokenListStore.getState();
-  const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
+function applyTokenPatch(currentTokens: ITokenItem[], nextToken: ITokenItem) {
   const matchedIndex = currentTokens.findIndex(
     item =>
       item.chain.toLowerCase() === nextToken.chain.toLowerCase() &&
       isSameAddress(item.id, nextToken.id),
   );
   const hasPositiveAmount = (nextToken.amount || 0) > 0;
-  let nextTokens = currentTokens;
-
   if (matchedIndex > -1) {
     if (hasPositiveAmount) {
-      nextTokens = currentTokens.slice();
+      const nextTokens = currentTokens.slice();
       nextTokens[matchedIndex] = nextToken;
-    } else {
-      nextTokens = currentTokens.filter((_, index) => index !== matchedIndex);
+      return nextTokens;
     }
-  } else if (hasPositiveAmount) {
-    nextTokens = [...currentTokens, nextToken];
+    return currentTokens.filter((_, index) => index !== matchedIndex);
   }
+  return hasPositiveAmount ? [...currentTokens, nextToken] : currentTokens;
+}
 
-  if (nextTokens === currentTokens) {
-    return;
-  }
-
+const commitPatchedTokens = (
+  normalizedAddress: string,
+  currentState: TokenListState,
+  nextTokens: ITokenItem[],
+) => {
   const nextTokenListMap = {
     ...currentState.tokenListMap,
     [normalizedAddress]: nextTokens,
@@ -4461,11 +4511,93 @@ const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
   });
 };
 
-eventBus.on(EVENT_PATCH_SINGLE_TOKEN, detail => {
-  patchSingleTokenInStore(
-    detail.address,
-    tokenItemToITokenItem(detail.token, detail.address),
+export const patchSingleTokenInStore = async (
+  address: string,
+  token: Parameters<typeof tokenItemToITokenItem>[0],
+) => {
+  const normalizedAddress = normalizeAddress(address);
+  if (!normalizedAddress) {
+    return;
+  }
+  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
+  const hasPositiveAmount = (nextToken.amount || 0) > 0;
+  const currentState = tokenListStore.getState();
+  const hasAddressSnapshot = Object.prototype.hasOwnProperty.call(
+    currentState.tokenListMap,
+    normalizedAddress,
   );
+
+  if (!hasAddressSnapshot) {
+    const existingEntity = tokenEntityResourceStore.getValue(
+      buildTokenEntityId(nextToken),
+    );
+    // 冷启动投影已展示该币时，先原地刷新实体让页面无闪烁（含余额归零）
+    if (existingEntity) {
+      tokenEntityResourceStore.upsertTokens([nextToken], 'remote');
+    }
+    const patches = pendingTokenPatches.get(normalizedAddress) || [];
+    patches.push(nextToken);
+    pendingTokenPatches.set(normalizedAddress, patches);
+    // 未展示的零余额补丁只暂存不触发读库，避免无意义 IO 并防止后续水合读出旧正余额复活
+    if (!existingEntity && !hasPositiveAmount) {
+      return;
+    }
+
+    const startedAbortVersion = getSyncAbortVersion();
+    const activeCount =
+      activeSingleTokenPatchHydrations.get(normalizedAddress) || 0;
+    activeSingleTokenPatchHydrations.set(normalizedAddress, activeCount + 1);
+    try {
+      await tokenCacheHydrator.hydrate([normalizedAddress]);
+    } finally {
+      const remainingCount =
+        (activeSingleTokenPatchHydrations.get(normalizedAddress) || 1) - 1;
+      if (remainingCount > 0) {
+        activeSingleTokenPatchHydrations.set(normalizedAddress, remainingCount);
+      } else {
+        activeSingleTokenPatchHydrations.delete(normalizedAddress);
+      }
+      if (pendingTokenPatches.get(normalizedAddress) === patches) {
+        pendingTokenPatches.delete(normalizedAddress);
+        const latestState = tokenListStore.getState();
+        // 若等待期间并发远端写好了快照并将本次水合作废，将剩余单币补丁直接合并进内存快照
+        if (
+          getSyncAbortVersion() === startedAbortVersion &&
+          Object.prototype.hasOwnProperty.call(
+            latestState.tokenListMap,
+            normalizedAddress,
+          )
+        ) {
+          const currentLatestTokens =
+            latestState.tokenListMap[normalizedAddress] || [];
+          const nextLatestTokens = patches.reduce(
+            applyTokenPatch,
+            currentLatestTokens,
+          );
+          if (nextLatestTokens !== currentLatestTokens) {
+            commitPatchedTokens(
+              normalizedAddress,
+              latestState,
+              nextLatestTokens,
+            );
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
+  clearIdlePendingTokenPatches([normalizedAddress]);
+  const nextTokens = applyTokenPatch(currentTokens, nextToken);
+  if (nextTokens === currentTokens) {
+    return;
+  }
+  commitPatchedTokens(normalizedAddress, currentState, nextTokens);
+};
+
+eventBus.on(EVENT_PATCH_SINGLE_TOKEN, detail => {
+  patchSingleTokenInStore(detail.address, detail.token).catch(console.error);
 });
 
 const getTokenListMapChangedAddresses = (
