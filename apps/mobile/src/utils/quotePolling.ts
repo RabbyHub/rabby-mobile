@@ -22,6 +22,7 @@ export const getQuotePollingResumeDelay = ({
 
 // Same value as SWAP_QUOTE_MAX_AGE_MS in the Rabby extension.
 export const SWAP_QUOTE_MAX_AGE_MS = 15 * 1000;
+export const BRIDGE_QUOTE_MAX_AGE_MS = 30 * 1000;
 
 // A quote with no known time counts as stale: refreshing once is cheaper than
 // signing a quote of unknown age.

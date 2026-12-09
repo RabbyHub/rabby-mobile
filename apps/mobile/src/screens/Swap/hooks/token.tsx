@@ -42,6 +42,7 @@ import {
   getQuotePollingResumeDelay,
   isQuoteStale,
   shouldScheduleQuotePolling,
+  SWAP_QUOTE_MAX_AGE_MS,
 } from '@/utils/quotePolling';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
 import { isTempoChain } from '@/utils/tempo';
@@ -61,7 +62,7 @@ import { getRabbyFeeInfo } from './fee';
 import { resolveSwapChainTokens } from './swapChainTokens';
 import { getSwapLowSlippageThreshold } from './lowSlippage';
 
-const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
+const SWAP_QUOTE_REFRESH_INTERVAL = SWAP_QUOTE_MAX_AGE_MS;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
 const { isSameAddress } = addressUtils;

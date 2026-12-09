@@ -6,4 +6,5 @@ export interface SelectedBridgeQuote extends Omit<BridgeQuote, 'tx'> {
   loading?: boolean;
   tx?: BridgeQuote['tx'];
   manualClick?: boolean;
+  fetchedAt?: number;
 }

@@ -44,7 +44,10 @@ import { eventBus, EVENTS } from '@/utils/events';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
-import { getQuotePollingResumeDelay } from '@/utils/quotePolling';
+import {
+  BRIDGE_QUOTE_MAX_AGE_MS,
+  getQuotePollingResumeDelay,
+} from '@/utils/quotePolling';
 import { isTokenMarketClosed } from '@/utils/token';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
 import { getQuoteList as getBridgeQuoteList } from '@rabby-wallet/rabby-bridge';
@@ -60,7 +63,7 @@ import { mergeBridgeQuoteBatch } from '../utils/quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
 
-const BRIDGE_QUOTE_REFRESH_INTERVAL = 1000 * 30;
+const BRIDGE_QUOTE_REFRESH_INTERVAL = BRIDGE_QUOTE_MAX_AGE_MS;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
 export const tokenPriceImpact = (
@@ -450,14 +453,19 @@ export const useBridge = (
 
   const setSelectedBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
-      if (!quote?.manualClick) {
-        clearExpiredTimer();
-      }
+      clearExpiredTimer();
 
-      if (!quote?.manualClick && quote) {
+      if (quote) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
-      setOriSelectedBridgeQuote(quote);
+      setOriSelectedBridgeQuote(
+        quote
+          ? {
+              ...quote,
+              fetchedAt: quote.fetchedAt || Date.now(),
+            }
+          : undefined,
+      );
     },
     [clearExpiredTimer, scheduleQuoteRefresh],
   );
@@ -789,6 +797,7 @@ export const useBridge = (
           return {
             ...quote,
             loading: false,
+            fetchedAt: Date.now(),
             ...approval,
           };
         };
@@ -993,21 +1002,31 @@ export const useBridge = (
         aggregatorId: bestQuote.aggregator.id,
       });
 
-      const selectedQuoteLoaded = quoteList.some(
+      const refreshedSelectedQuote = quoteList.find(
         quote =>
           !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
       );
-      if (selectedQuoteLoaded && selectedBridgeQuote?.manualClick) {
+      const selectedQuoteLoaded = !!refreshedSelectedQuote;
+      if (refreshedSelectedQuote && selectedBridgeQuote?.manualClick) {
         const canDisplaySelectedQuote =
           bridgeQuoteRequestFinished ||
           canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-            quote: selectedBridgeQuote,
+            quote: refreshedSelectedQuote,
             fromToken,
             toToken,
             amount,
           });
 
         if (canDisplaySelectedQuote) {
+          if (
+            refreshedSelectedQuote.fetchedAt &&
+            refreshedSelectedQuote.fetchedAt !== selectedBridgeQuote.fetchedAt
+          ) {
+            setSelectedBridgeQuote({
+              ...refreshedSelectedQuote,
+              manualClick: true,
+            });
+          }
           return;
         }
       }

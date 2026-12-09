@@ -1,4 +1,5 @@
 import {
+  BRIDGE_QUOTE_MAX_AGE_MS,
   getQuotePollingResumeDelay,
   hasQuotePollingPauseReason,
   isQuoteStale,
@@ -43,10 +44,25 @@ describe('quotePolling', () => {
     ).toBeNull();
   });
 
-  it('treats a quote as stale only after it exceeds 15s', () => {
+  it('treats a quote as stale only after it exceeds 15s (Swap) or 30s (Bridge)', () => {
     expect(SWAP_QUOTE_MAX_AGE_MS).toBe(15000);
+    expect(BRIDGE_QUOTE_MAX_AGE_MS).toBe(30000);
     expect(isQuoteStale({ quotedAt: 1000, now: 16000 })).toBe(false);
     expect(isQuoteStale({ quotedAt: 1000, now: 16001 })).toBe(true);
+    expect(
+      isQuoteStale({
+        quotedAt: 1000,
+        maxAge: BRIDGE_QUOTE_MAX_AGE_MS,
+        now: 31000,
+      }),
+    ).toBe(false);
+    expect(
+      isQuoteStale({
+        quotedAt: 1000,
+        maxAge: BRIDGE_QUOTE_MAX_AGE_MS,
+        now: 31001,
+      }),
+    ).toBe(true);
   });
 
   it('accepts a custom max age', () => {
