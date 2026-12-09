@@ -2653,11 +2653,21 @@ const restoreTokenAssetsProjectionIfEmpty = (
       path: stagedMetadata ? 'staged' : 'legacy-full',
     });
 
-    if (!stagedMetadata) {
-      return true;
-    }
+    const hasPartialAddressSources = () =>
+      scene === 'multi-address' &&
+      addresses.some(address =>
+        Object.prototype.hasOwnProperty.call(
+          useTokenIndexStore.getState().addressTokenIds,
+          address,
+        ),
+      );
 
-    if (!remainingTokenIds.length) {
+    if (!stagedMetadata || !remainingTokenIds.length) {
+      if (hasPartialAddressSources()) {
+        useTokenAssetsIndexStore
+          .getState()
+          .syncMultiAssetsResultsForAddresses(addresses);
+      }
       return true;
     }
 
@@ -2690,14 +2700,6 @@ const restoreTokenAssetsProjectionIfEmpty = (
             tokenListStore.getState().tokenListMap === startedSourceMap)
       );
     };
-    const hasPartialAddressSources = () =>
-      scene === 'multi-address' &&
-      addresses.some(address =>
-        Object.prototype.hasOwnProperty.call(
-          useTokenIndexStore.getState().addressTokenIds,
-          address,
-        ),
-      );
 
     (async () => {
       await yieldTokenProjectionEntityRestore();
@@ -3589,6 +3591,28 @@ const clearIdlePendingTokenPatches = (addresses: string[]) => {
       pendingTokenPatches.delete(normalized);
     }
   });
+};
+
+// 已直接落到内存快照的新单币更新，从在途暂存队列里原地剔除同币旧补丁，避免旧水合 finally 回放将其覆盖
+const dropSupersededPendingTokenPatch = (
+  normalizedAddress: string,
+  nextToken: ITokenItem,
+) => {
+  const pendingPatches = pendingTokenPatches.get(normalizedAddress);
+  if (!pendingPatches) {
+    return;
+  }
+  const nextChain = nextToken.chain.toLowerCase();
+  for (let i = pendingPatches.length - 1; i >= 0; i -= 1) {
+    const queued = pendingPatches[i];
+    if (
+      queued &&
+      queued.chain.toLowerCase() === nextChain &&
+      isSameAddress(queued.id, nextToken.id)
+    ) {
+      pendingPatches.splice(i, 1);
+    }
+  }
 };
 
 const tokenCacheHydrator = createAddressListSnapshotHydrator<ITokenItem>({
@@ -4589,6 +4613,7 @@ export const patchSingleTokenInStore = async (
 
   const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
   clearIdlePendingTokenPatches([normalizedAddress]);
+  dropSupersededPendingTokenPatch(normalizedAddress, nextToken);
   const nextTokens = applyTokenPatch(currentTokens, nextToken);
   if (nextTokens === currentTokens) {
     return;
