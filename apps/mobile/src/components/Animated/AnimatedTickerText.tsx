@@ -4,7 +4,6 @@ import React, {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import {
@@ -22,7 +21,6 @@ import Animated, {
   SharedValue,
   Easing,
   runOnJS,
-  runOnUI,
   useAnimatedProps,
   useDerivedValue,
   useAnimatedReaction,
@@ -67,8 +65,6 @@ type GlyphTextProps = {
   slotIndex: number;
   maxLength: number;
   active: boolean;
-  isRollingVisible: SharedValue<boolean>;
-  pendingFromDigit: SharedValue<number>;
   fontSizeValue: SharedValue<number>;
   staticFontSizeStyle?: TextStyle;
   lineHeightStyle: TextStyle;
@@ -76,26 +72,18 @@ type GlyphTextProps = {
   textProps?: TextProps;
 };
 
-type DigitRollingHandoffProps = {
+type DigitRollingProps = {
   value: AnimatedStringValue;
   slotIndex: number;
   maxLength: number;
   lineHeight: number;
   durationSv: SharedValue<number>;
-  digitPosition: SharedValue<number>;
-  isRollingVisible: SharedValue<boolean>;
-  stripMounted: SharedValue<boolean>;
-  pendingFromDigit: SharedValue<number>;
 };
 
-type DigitRollingStripBaseProps = DigitRollingHandoffProps & {
+type DigitRollingStripBaseProps = DigitRollingProps & {
   lineHeightStyle: TextStyle;
   style?: StyleProp<TextStyle>;
   textProps?: TextProps;
-};
-
-type DigitRollingTriggerProps = DigitRollingHandoffProps & {
-  onHydrateRolling: () => void;
 };
 
 type ColumnWidthAnimatorProps = {
@@ -291,35 +279,13 @@ const useStaticGlyphTextProps = ({
   slotIndex,
   maxLength,
   active,
-  isRollingVisible,
-  pendingFromDigit,
-}: Pick<
-  GlyphTextProps,
-  | 'value'
-  | 'slotIndex'
-  | 'maxLength'
-  | 'active'
-  | 'isRollingVisible'
-  | 'pendingFromDigit'
->) =>
+}: Pick<GlyphTextProps, 'value' | 'slotIndex' | 'maxLength' | 'active'>) =>
   useAnimatedProps(() => {
-    if (active) {
-      const pendingDigit = pendingFromDigit.value;
-      if (pendingDigit >= 0) {
-        return {
-          text: DIGITS[pendingDigit],
-        };
-      }
-      if (isRollingVisible.value) {
-        return {
-          text: '',
-        };
-      }
-    }
+    const char = getSlotChar(value.value || '', slotIndex, maxLength);
     return {
-      text: getSlotChar(value.value || '', slotIndex, maxLength),
+      text: active && getDigitIndex(char) >= 0 ? '' : char,
     };
-  }, [active, isRollingVisible, maxLength, pendingFromDigit, slotIndex, value]);
+  }, [active, maxLength, slotIndex, value]);
 
 const StaticGlyphText = memo(
   ({
@@ -327,26 +293,23 @@ const StaticGlyphText = memo(
     slotIndex,
     maxLength,
     active,
-    isRollingVisible,
-    pendingFromDigit,
     staticFontSizeStyle,
     lineHeightStyle,
     style,
     textProps,
   }: Omit<GlyphTextProps, 'fontSizeValue'>) => {
     const staticOpacityStyle = useAnimatedStyle(() => {
+      const char = getSlotChar(value.value || '', slotIndex, maxLength);
       return {
-        opacity: !active || !isRollingVisible.value ? 1 : 0,
+        opacity: active && getDigitIndex(char) >= 0 ? 0 : 1,
       };
-    }, [active, isRollingVisible]);
+    }, [active, maxLength, slotIndex, value]);
 
     const staticTextProps = useStaticGlyphTextProps({
       value,
       slotIndex,
       maxLength,
       active,
-      isRollingVisible,
-      pendingFromDigit,
     });
 
     return (
@@ -371,8 +334,6 @@ const DynamicGlyphText = memo(
     slotIndex,
     maxLength,
     active,
-    isRollingVisible,
-    pendingFromDigit,
     fontSizeValue,
     lineHeightStyle,
     style,
@@ -380,17 +341,16 @@ const DynamicGlyphText = memo(
   }: Omit<GlyphTextProps, 'staticFontSizeStyle'>) => {
     const staticGlyphStyle = useAnimatedStyle(() => {
       const fontSize = fontSizeValue.value;
-      const opacity = !active || !isRollingVisible.value ? 1 : 0;
+      const char = getSlotChar(value.value || '', slotIndex, maxLength);
+      const opacity = active && getDigitIndex(char) >= 0 ? 0 : 1;
       return fontSize > 0 ? { fontSize, opacity } : { opacity };
-    }, [active, fontSizeValue, isRollingVisible]);
+    }, [active, fontSizeValue, maxLength, slotIndex, value]);
 
     const staticTextProps = useStaticGlyphTextProps({
       value,
       slotIndex,
       maxLength,
       active,
-      isRollingVisible,
-      pendingFromDigit,
     });
 
     return (
@@ -403,70 +363,48 @@ const DynamicGlyphText = memo(
   },
 );
 
-const useDigitStripHandoff = ({
+const useDigitRollingStyle = ({
   value,
   slotIndex,
   maxLength,
   lineHeight,
   durationSv,
-  digitPosition,
-  isRollingVisible,
-  stripMounted,
-  pendingFromDigit,
-}: DigitRollingHandoffProps) => {
-  useLayoutEffect(() => {
-    runOnUI(() => {
-      'worklet';
-      const latestDigit = getDigitIndex(
-        getSlotChar(value.value || '', slotIndex, maxLength),
-      );
-      const startDigit = pendingFromDigit.value;
-      pendingFromDigit.value = -1;
-      stripMounted.value = true;
+}: DigitRollingProps) => {
+  const initialDigit = getDigitIndex(
+    getSlotChar(value.value || '', slotIndex, maxLength),
+  );
+  const digitPosition = useSharedValue(
+    initialDigit >= 0 ? -initialDigit * lineHeight : 0,
+  );
 
-      if (latestDigit < 0) {
-        isRollingVisible.value = false;
+  useAnimatedReaction(
+    () => getDigitIndex(getSlotChar(value.value || '', slotIndex, maxLength)),
+    (nextDigit, previousDigit) => {
+      if (nextDigit < 0 || nextDigit === previousDigit) {
         return;
       }
 
-      isRollingVisible.value = true;
-      if (startDigit >= 0 && startDigit !== latestDigit) {
-        digitPosition.value = -startDigit * lineHeight;
-        digitPosition.value = withTiming(-latestDigit * lineHeight, {
-          duration: durationSv.value,
-          easing: TICKER_ROLL_EASING,
-        });
-      } else {
-        digitPosition.value = -latestDigit * lineHeight;
+      if (previousDigit == null || previousDigit < 0) {
+        digitPosition.value = -nextDigit * lineHeight;
+        return;
       }
-    })();
 
-    return () => {
-      runOnUI(() => {
-        'worklet';
-        stripMounted.value = false;
-        isRollingVisible.value = false;
-        pendingFromDigit.value = -1;
-      })();
-    };
-  }, [
-    digitPosition,
-    durationSv,
-    isRollingVisible,
-    lineHeight,
-    maxLength,
-    pendingFromDigit,
-    slotIndex,
-    stripMounted,
-    value,
-  ]);
+      digitPosition.value = withTiming(-nextDigit * lineHeight, {
+        duration: durationSv.value,
+        easing: TICKER_ROLL_EASING,
+      });
+    },
+    [digitPosition, durationSv, lineHeight, maxLength, slotIndex, value],
+  );
 
   return useAnimatedStyle(() => {
+    const isDigit =
+      getDigitIndex(getSlotChar(value.value || '', slotIndex, maxLength)) >= 0;
     return {
       transform: [{ translateY: digitPosition.value }],
-      opacity: isRollingVisible.value ? 1 : 0,
+      opacity: isDigit ? 1 : 0,
     };
-  }, [digitPosition, isRollingVisible]);
+  }, [digitPosition, maxLength, slotIndex, value]);
 };
 
 const StaticDigitRollingStrip = memo(
@@ -475,9 +413,9 @@ const StaticDigitRollingStrip = memo(
     style,
     textProps,
     staticFontSizeStyle,
-    ...handoffProps
+    ...rollingProps
   }: DigitRollingStripBaseProps & { staticFontSizeStyle?: TextStyle }) => {
-    const rollingStyle = useDigitStripHandoff(handoffProps);
+    const rollingStyle = useDigitRollingStyle(rollingProps);
 
     return (
       <Animated.View style={[styles.rollingColumn, rollingStyle]}>
@@ -505,12 +443,10 @@ const DynamicDigitRollingStrip = memo(
     style,
     textProps,
     fontSizeValue,
-    ...handoffProps
+    ...rollingProps
   }: DigitRollingStripBaseProps & { fontSizeValue: SharedValue<number> }) => {
-    const rollingStyle = useDigitStripHandoff(handoffProps);
+    const rollingStyle = useDigitRollingStyle(rollingProps);
 
-    // Must live inside the lazily-mounted strip so initial.value reads the
-    // current fontSizeValue when this strip mounts after initial render.
     const stripTextSizeStyle = useAnimatedStyle(() => {
       const fontSize = fontSizeValue.value;
       return fontSize > 0 ? { fontSize } : {};
@@ -533,73 +469,6 @@ const DynamicDigitRollingStrip = memo(
         ))}
       </Animated.View>
     );
-  },
-);
-
-const DigitRollingTrigger = memo(
-  ({
-    value,
-    slotIndex,
-    maxLength,
-    lineHeight,
-    durationSv,
-    digitPosition,
-    isRollingVisible,
-    stripMounted,
-    pendingFromDigit,
-    onHydrateRolling,
-  }: DigitRollingTriggerProps) => {
-    useAnimatedReaction(
-      () => getDigitIndex(getSlotChar(value.value || '', slotIndex, maxLength)),
-      (nextDigit, previousDigit) => {
-        if (nextDigit < 0) {
-          pendingFromDigit.value = -1;
-          isRollingVisible.value = false;
-          return;
-        }
-
-        if (previousDigit == null || previousDigit < 0) {
-          if (stripMounted.value) {
-            digitPosition.value = -nextDigit * lineHeight;
-            isRollingVisible.value = true;
-          }
-          return;
-        }
-
-        if (nextDigit === previousDigit) {
-          return;
-        }
-
-        if (stripMounted.value) {
-          isRollingVisible.value = true;
-          digitPosition.value = withTiming(-nextDigit * lineHeight, {
-            duration: durationSv.value,
-            easing: TICKER_ROLL_EASING,
-          });
-          return;
-        }
-
-        if (pendingFromDigit.value < 0) {
-          pendingFromDigit.value = previousDigit;
-          digitPosition.value = -previousDigit * lineHeight;
-          runOnJS(onHydrateRolling)();
-        }
-      },
-      [
-        digitPosition,
-        durationSv,
-        isRollingVisible,
-        lineHeight,
-        maxLength,
-        onHydrateRolling,
-        pendingFromDigit,
-        slotIndex,
-        stripMounted,
-        value,
-      ],
-    );
-
-    return null;
   },
 );
 
@@ -673,10 +542,6 @@ const TickerColumn = memo(
     animateWidth,
     active,
   }: TickerColumnProps) => {
-    const digitPosition = useSharedValue(0);
-    const isRollingVisible = useSharedValue(false);
-    const stripMounted = useSharedValue(false);
-    const pendingFromDigit = useSharedValue(-1);
     const columnWidth = useSharedValue(
       animateWidth
         ? getColumnWidth(
@@ -689,31 +554,6 @@ const TickerColumn = memo(
           )
         : 0,
     );
-
-    const [isRollingHydrated, setIsRollingHydrated] = useState(false);
-    const activeRef = useRef(active);
-    activeRef.current = active;
-    const wasActiveRef = useRef(active);
-
-    useLayoutEffect(() => {
-      const wasActive = wasActiveRef.current;
-      wasActiveRef.current = active;
-      if (wasActive && !active) {
-        setIsRollingHydrated(prev => (prev ? false : prev));
-        runOnUI(() => {
-          'worklet';
-          stripMounted.value = false;
-          isRollingVisible.value = false;
-          pendingFromDigit.value = -1;
-        })();
-      }
-    }, [active, isRollingVisible, pendingFromDigit, stripMounted]);
-
-    const handleHydrateRolling = useCallback(() => {
-      if (activeRef.current) {
-        setIsRollingHydrated(true);
-      }
-    }, []);
 
     const columnStyle = useAnimatedStyle(() => {
       if (animateWidth) {
@@ -768,20 +608,6 @@ const TickerColumn = memo(
           />
         ) : null}
         {active ? (
-          <DigitRollingTrigger
-            value={value}
-            slotIndex={slotIndex}
-            maxLength={maxLength}
-            lineHeight={lineHeight}
-            durationSv={durationSv}
-            digitPosition={digitPosition}
-            isRollingVisible={isRollingVisible}
-            stripMounted={stripMounted}
-            pendingFromDigit={pendingFromDigit}
-            onHydrateRolling={handleHydrateRolling}
-          />
-        ) : null}
-        {active && isRollingHydrated ? (
           hasDynamicFontSize ? (
             <DynamicDigitRollingStrip
               value={value}
@@ -793,10 +619,6 @@ const TickerColumn = memo(
               textProps={textProps}
               fontSizeValue={fontSizeValue}
               durationSv={durationSv}
-              digitPosition={digitPosition}
-              isRollingVisible={isRollingVisible}
-              stripMounted={stripMounted}
-              pendingFromDigit={pendingFromDigit}
             />
           ) : (
             <StaticDigitRollingStrip
@@ -809,10 +631,6 @@ const TickerColumn = memo(
               textProps={textProps}
               staticFontSizeStyle={staticFontSizeStyle}
               durationSv={durationSv}
-              digitPosition={digitPosition}
-              isRollingVisible={isRollingVisible}
-              stripMounted={stripMounted}
-              pendingFromDigit={pendingFromDigit}
             />
           )
         ) : null}
@@ -822,8 +640,6 @@ const TickerColumn = memo(
             slotIndex={slotIndex}
             maxLength={maxLength}
             active={active}
-            isRollingVisible={isRollingVisible}
-            pendingFromDigit={pendingFromDigit}
             fontSizeValue={fontSizeValue}
             lineHeightStyle={lineHeightStyle}
             style={style}
@@ -835,8 +651,6 @@ const TickerColumn = memo(
             slotIndex={slotIndex}
             maxLength={maxLength}
             active={active}
-            isRollingVisible={isRollingVisible}
-            pendingFromDigit={pendingFromDigit}
             staticFontSizeStyle={staticFontSizeStyle}
             lineHeightStyle={lineHeightStyle}
             style={style}
