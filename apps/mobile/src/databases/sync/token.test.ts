@@ -1,4 +1,5 @@
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
+import { EVENT_PATCH_SINGLE_TOKEN, eventBus } from '@/utils/events';
 import { TokenItemEntity } from '../entities/tokenitem';
 import { batchSaveWithPQueueAndTransaction } from './_task';
 import { patchSingleToken } from './token';
@@ -33,6 +34,7 @@ const write = jest.mocked(batchSaveWithPQueueAndTransaction);
 describe('patchSingleToken cache timestamps', () => {
   beforeEach(() => {
     write.mockClear();
+    jest.mocked(eventBus.emit).mockClear();
     jest.spyOn(TokenItemEntity, 'getOldestUpdatedAt').mockResolvedValue(OLDEST);
   });
 
@@ -55,5 +57,21 @@ describe('patchSingleToken cache timestamps', () => {
 
     const rows = write.mock.calls[0]?.[1] as TokenItemEntity[];
     expect(rows[0]?._local_updated_at).toBe(0);
+  });
+
+  it('still emits EVENT_PATCH_SINGLE_TOKEN when SQLite timestamp lookup throws', async () => {
+    const token = makeToken('eth');
+    jest
+      .mocked(TokenItemEntity.getOldestUpdatedAt)
+      .mockRejectedValueOnce(new Error('sqlite failed'));
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await patchSingleToken('0xAbCd', token);
+
+    expect(write).not.toHaveBeenCalled();
+    expect(eventBus.emit).toHaveBeenCalledWith(EVENT_PATCH_SINGLE_TOKEN, {
+      address: '0xAbCd',
+      token,
+    });
   });
 });

@@ -3545,4 +3545,129 @@ describe('single-address token assets projection', () => {
       reimportedToken,
     ]);
   });
+
+  it('evicts superseded queued patch when a newer zero-balance patch applies after full refresh', async () => {
+    const staleToken = createToken('stale-db', { usd_value: 1 });
+    const ethToken = createToken('eth', {
+      chain: 'eth',
+      amount: 2,
+      usd_value: 4000,
+    });
+    const tokenAPositive = createToken('token-a', {
+      chain: 'eth',
+      amount: 10,
+      usd_value: 100,
+    });
+    const tokenAZero = createToken('token-a', {
+      chain: 'eth',
+      amount: 0,
+      usd_value: 0,
+    });
+    const baseToken = createToken('base-usdc', {
+      chain: 'base',
+      amount: 25,
+      usd_value: 25,
+    });
+    const pendingHydrate = deferred<ITokenItem[]>();
+    mockedTokenItemEntity.batchMultiAddressTokens.mockReturnValueOnce(
+      pendingHydrate.promise as never,
+    );
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId.mockResolvedValueOnce([
+      ethToken,
+      tokenAPositive,
+    ]);
+
+    const patchAPromise = patchSingleTokenInStore(ADDRESS, tokenAPositive);
+    const basePromise = patchSingleTokenInStore(ADDRESS, baseToken);
+    await waitFor(
+      () => mockedTokenItemEntity.batchMultiAddressTokens.mock.calls.length > 0,
+    );
+
+    await tokenListStore.getState().getTokenList(ADDRESS, true);
+    await patchSingleTokenInStore(ADDRESS, tokenAZero);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      ethToken,
+    ]);
+
+    pendingHydrate.resolve([staleToken]);
+    await Promise.all([patchAPromise, basePromise]);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      ethToken,
+      baseToken,
+    ]);
+  });
+
+  it('preserves live tokens of an already-indexed address when restoring a partial multi-address projection', async () => {
+    const tokenA = createToken('token-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+    });
+    const newTokenA = createToken('new-token-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 50,
+    });
+    const tokenB = createToken('token-b', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 15,
+    });
+    const tokenIdA = buildTokenEntityId(tokenA);
+    const newTokenIdA = buildTokenEntityId(newTokenA);
+    const tokenIdB = buildTokenEntityId(tokenB);
+
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId.mockResolvedValueOnce([tokenA, newTokenA]);
+    await tokenListStore.getState().getTokenList(ADDRESS, true);
+
+    mockedRestoreAssetProjection.mockResolvedValueOnce({
+      rows: [
+        { type: 'token', id: tokenIdA },
+        { type: 'token', id: tokenIdB },
+      ],
+      groups: [],
+      metadata: {
+        additionalCoreUsdValue: 0,
+        additionalTokenCount: 0,
+        defaultVisibleTokenCount: 2,
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        lowValueTokenCount: 0,
+        segmentRowCounts: {
+          additionalDefault: 0,
+          additionalLp: 0,
+          lowValueDefault: 0,
+          lowValueLp: 0,
+          primary: 2,
+        },
+        selectedSegmentMode: 'default',
+      },
+    } as never);
+    mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mockResolvedValueOnce(
+      [tokenB] as never,
+    );
+    const multiKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS],
+      tokenDisplayMode: 'byAddress',
+    });
+
+    mockedTokenItemEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [NORMALIZED_ADDRESS]: false,
+      [NORMALIZED_SECOND_ADDRESS]: false,
+    });
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false, {
+        preferredMultiAssetsProjectionKey: multiKey,
+      });
+
+    const tokenIds =
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[multiKey]
+        ?.tokenIds;
+    expect(tokenIds).toHaveLength(3);
+    expect(tokenIds).toEqual(
+      expect.arrayContaining([tokenIdA, newTokenIdA, tokenIdB]),
+    );
+  });
 });
