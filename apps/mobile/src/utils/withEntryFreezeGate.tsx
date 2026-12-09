@@ -5,8 +5,8 @@ import React, {
   useState,
   type ComponentType,
 } from 'react';
-import { Freeze } from 'react-freeze';
 
+import { Freeze } from '@/components/Freeze';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { useEntryFreezeEnabled } from '@/hooks/appSettings';
 import { useRouteEntered, useScreenEntryStore } from '@/store/screenEntry';
@@ -96,7 +96,7 @@ function GatedScreen<Props extends object>({
   }, [isFocused, entered, revealed, route.key, fallbackMs]);
 
   return (
-    <Freeze freeze={!revealed}>
+    <Freeze frozen={!revealed} freezeKey={route.key} reason="route-entry">
       <EntryMountedProbe screenName={screenName} routeKey={route.key}>
         <Screen {...props} />
       </EntryMountedProbe>
