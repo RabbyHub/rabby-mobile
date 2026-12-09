@@ -19,77 +19,7 @@ import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
 
-function ChainItemBalanceSummary({
-  chainServerId,
-  needAllAddresses,
-  tokens,
-}: {
-  chainServerId: string;
-  needAllAddresses?: boolean;
-  tokens?: TokenItem[];
-}) {
-  const { styles } = useTheme2024({ getStyle });
-  const {
-    matteredChainBalances: _matteredChainBalances,
-    testnetMatteredChainBalances,
-  } = useChainBalances();
-  const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
-
-  const matteredChainBalances = useMemo(
-    () =>
-      needAllAddresses ? matteredChainBalancesAll : _matteredChainBalances,
-    [matteredChainBalancesAll, _matteredChainBalances, needAllAddresses],
-  );
-
-  const chainBalanceItem = useMemo(() => {
-    return (
-      matteredChainBalances?.[chainServerId] ||
-      testnetMatteredChainBalances?.[chainServerId]
-    );
-  }, [chainServerId, matteredChainBalances, testnetMatteredChainBalances]);
-
-  if (!chainBalanceItem?.usd_value) {
-    return null;
-  }
-
-  return (
-    <View style={styles.chainSummary}>
-      <View style={styles.selectChainItemBalance}>
-        <RcWalletCC style={styles.walletIcon} />
-        <Text style={styles.usdValueText}>
-          {formatUsdValue(chainBalanceItem.usd_value)}
-        </Text>
-      </View>
-      {tokens && tokens.length > 0 && (
-        <>
-          <View style={styles.divide} />
-          <View style={styles.chainLogos}>
-            {tokens.map(item => (
-              <AssetAvatar
-                key={`${item.chain}-${item.id}`}
-                logo={item.logo_url}
-                size={14}
-                logoStyle={styles.chainLogoItem}
-              />
-            ))}
-          </View>
-        </>
-      )}
-    </View>
-  );
-}
-
-export default function ChainItem({
-  data,
-  value,
-  style,
-  onPress,
-  disabled = false,
-  disabledTips = 'Coming soon',
-  needAllAddresses,
-  tokens = [],
-  hideBalance,
-}: RNViewProps & {
+type ChainItemProps = RNViewProps & {
   data: Chain;
   needAllAddresses?: boolean;
   hideBalance?: boolean;
@@ -98,6 +28,20 @@ export default function ChainItem({
   disabled?: boolean;
   disabledTips?: string | ((ctx: { chain: Chain }) => string);
   tokens?: TokenItem[];
+};
+
+function ChainItemView({
+  data,
+  value,
+  style,
+  onPress,
+  disabled = false,
+  disabledTips = 'Coming soon',
+  tokens = [],
+  hideBalance,
+  chainBalanceItem,
+}: ChainItemProps & {
+  chainBalanceItem?: { usd_value?: number };
 }) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const isDark = useGetBinaryMode() === 'dark';
@@ -166,12 +110,30 @@ export default function ChainItem({
               ellipsizeMode="tail">
               {data?.name}
             </Text>
-            {!hideBalance && (
-              <ChainItemBalanceSummary
-                chainServerId={data.serverId}
-                needAllAddresses={needAllAddresses}
-                tokens={tokens}
-              />
+            {!hideBalance && !!chainBalanceItem?.usd_value && (
+              <View style={styles.chainSummary}>
+                <View style={styles.selectChainItemBalance}>
+                  <RcWalletCC style={styles.walletIcon} />
+                  <Text style={styles.usdValueText}>
+                    {formatUsdValue(chainBalanceItem?.usd_value || 0)}
+                  </Text>
+                </View>
+                {tokens && tokens.length > 0 && (
+                  <>
+                    <View style={styles.divide} />
+                    <View style={styles.chainLogos}>
+                      {tokens.map(item => (
+                        <AssetAvatar
+                          key={`${item.chain}-${item.id}`}
+                          logo={item.logo_url}
+                          size={14}
+                          logoStyle={styles.chainLogoItem}
+                        />
+                      ))}
+                    </View>
+                  </>
+                )}
+              </View>
             )}
           </View>
           <View style={styles.rightArea}>
@@ -181,6 +143,37 @@ export default function ChainItem({
       </TouchableView>
     </Tip>
   );
+}
+
+function ChainItemWithBalance(props: ChainItemProps) {
+  const { data, needAllAddresses } = props;
+  const {
+    matteredChainBalances: _matteredChainBalances,
+    testnetMatteredChainBalances,
+  } = useChainBalances();
+  const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
+
+  const matteredChainBalances = useMemo(
+    () =>
+      needAllAddresses ? matteredChainBalancesAll : _matteredChainBalances,
+    [matteredChainBalancesAll, _matteredChainBalances, needAllAddresses],
+  );
+
+  const chainBalanceItem = useMemo(() => {
+    return (
+      matteredChainBalances?.[data.serverId] ||
+      testnetMatteredChainBalances?.[data.serverId]
+    );
+  }, [data.serverId, matteredChainBalances, testnetMatteredChainBalances]);
+
+  return <ChainItemView {...props} chainBalanceItem={chainBalanceItem} />;
+}
+
+export default function ChainItem(props: ChainItemProps) {
+  if (props.hideBalance) {
+    return <ChainItemView {...props} />;
+  }
+  return <ChainItemWithBalance {...props} />;
 }
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({

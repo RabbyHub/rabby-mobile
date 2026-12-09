@@ -162,6 +162,10 @@ jest.mock('@/assets/icons/address', () => ({
 jest.mock('@/assets/icons/dapp/dapp-history-empty.svg', () => () => null);
 jest.mock('@/assets/icons/dapp/dapp-history-empty-dark.svg', () => () => null);
 jest.mock('@/assets/icons/select-chain/icon-checked.svg', () => () => null);
+jest.mock('@/utils/number', () => ({
+  formatUsdValue: (v: number) => `$${v}`,
+  formatAssetUsdValue: (v: number) => `$${v}`,
+}));
 jest.mock('@/utils/navigation', () => ({
   navigateDeprecated: jest.fn(),
 }));
