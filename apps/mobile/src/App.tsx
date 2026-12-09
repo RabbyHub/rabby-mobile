@@ -1,4 +1,5 @@
 import 'react-native-gesture-handler';
+import '@/store/entryFreezePersistence';
 /**
  * Sample React Native App
  * https://github.com/facebook/react-native

@@ -170,11 +170,11 @@ import type { SwitchToggleType } from '@/components/customized/Switch2024';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import { Text } from '@/components/Typography';
 import { useAppSecurityChain } from '@/hooks/global';
+import { useToggleShowUnlockStatusBar } from '@/hooks/appSettings';
 import {
   getEntryFreezeEnabled,
   setEntryFreezeEnabled,
-  useToggleShowUnlockStatusBar,
-} from '@/hooks/appSettings';
+} from '@/store/entryFreeze';
 import { SwitchShowFloatingUnlockStatusBar } from './components/SwitchFloatingView';
 import {
   SwitchDataAnalysis,

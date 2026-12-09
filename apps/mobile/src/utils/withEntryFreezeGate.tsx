@@ -8,7 +8,7 @@ import React, {
 
 import { Freeze } from '@/components/Freeze';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
-import { useEntryFreezeEnabled } from '@/hooks/appSettings';
+import { useEntryFreezeEnabled } from '@/store/entryFreeze';
 import { useRouteEntered, useScreenEntryStore } from '@/store/screenEntry';
 import { logger } from '@/utils/logger';
 
