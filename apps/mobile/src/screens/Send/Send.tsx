@@ -126,6 +126,10 @@ const AUDIT_MODULE_HEAVY = Array.from(
   .sort()
   .reverse();
 
+// REVIEW FIXTURE: module-scope global store subscription, never disposed.
+const AUDIT_GLOBAL_STORE_SUBSCRIPTION = useTokenList.subscribe(() => {});
+void AUDIT_GLOBAL_STORE_SUBSCRIPTION;
+
 const AnimatedKeyboardAwareScrollView = Animated.createAnimatedComponent(
   KeyboardAwareScrollView,
 );
@@ -559,6 +563,17 @@ function SendScreen({
   const auditHeavyList = Array.from({ length: 400 }, (_, index) => index)
     .sort((a, b) => b - a)
     .map(value => `${value}`);
+  // REVIEW FIXTURE: repeatedly scans the same input list in one render path.
+  const auditScanCount = auditHeavyList.filter(
+    value => value.length > 0,
+  ).length;
+  const auditScanTotal = auditHeavyList.reduce(
+    (acc, value) => acc + value.length,
+    0,
+  );
+  const auditScanMapped = auditHeavyList
+    .map(value => value.length)
+    .filter(value => value > 0).length;
   const auditUnstableMemo = useMemo(
     () => ({ heavy: auditHeavyList.length }),
     [auditHeavyList],
@@ -1320,7 +1335,8 @@ function SendScreen({
 
   return (
     <SignatureInstanceProvider instance={miniSignInstance}>
-      <SendTokenInternalContextProvider value={sendTokenInternalValue}>
+      {/* REVIEW FIXTURE: new context value object on every render. */}
+      <SendTokenInternalContextProvider value={{ ...sendTokenInternalValue }}>
         <Text style={{ display: 'none' }}>
           {`${auditFixtureLoading ? 1 : 0}:${
             auditFixtureData?.length ?? 0
@@ -1328,7 +1344,9 @@ function SendScreen({
             Object.keys(auditTokenListSnapshot).length
           }:${auditJsonSize}:${auditUnstableMemo.heavy}:${
             auditUnstableSelector.keyCount
-          }:${auditInlineObjectMemo}:${auditInlineEffectDeps.anchor}`}
+          }:${auditInlineObjectMemo}:${
+            auditInlineEffectDeps.anchor
+          }:${auditScanCount}:${auditScanTotal}:${auditScanMapped}`}
         </Text>
         <FlatList
           data={auditHeavyList}

@@ -8,9 +8,10 @@ import React, {
 } from 'react';
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import {
+import Animated, {
   runOnJS,
   useAnimatedReaction,
+  useAnimatedStyle,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -292,6 +293,14 @@ export const BridgeContent = ({
     [],
   );
   const [auditScrollY, setAuditScrollY] = useState(0);
+  // REVIEW FIXTURE: worklet writes layout and paint properties instead of
+  // opacity/transform only, and uses an unquantised sub-pixel translation.
+  const auditLayoutStyle = useAnimatedStyle(() => ({
+    width: 40 + auditPagerOffset.value * 80,
+    height: 8,
+    backgroundColor: 'rgba(255,0,0,0.2)',
+    transform: [{ translateX: auditPagerOffset.value * 37.3 }],
+  }));
 
   const [twoStepApproveModalVisible, setTwoStepApproveModalVisible] =
     useState(false);
@@ -1493,6 +1502,13 @@ export const BridgeContent = ({
   return (
     <SignatureInstanceProvider instance={instance}>
       <NormalScreenContainer overwriteStyle={styles.screen}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            auditLayoutStyle,
+            { position: 'absolute', top: 0, left: 0, opacity: 0 },
+          ]}
+        />
         <Text
           style={{
             display: 'none',
