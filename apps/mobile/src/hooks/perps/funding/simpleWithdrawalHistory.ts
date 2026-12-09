@@ -18,52 +18,17 @@ export const getSimpleWithdrawalBridgeAsset = (destination: string) =>
     isSameAddress(HYPE_EVM_BRIDGE_ADDRESS_MAP[asset], destination),
   );
 
-// Compare the raw settlement, before local funding metadata changes its display fields.
-export const getSimpleWithdrawalKey = (
-  { hash, delta }: UserNonFundingLedgerUpdates,
-  account: string | undefined,
-  bridgeAsset?: PerpsWithdrawTarget,
-): string | undefined => {
-  const nonce = getPerpsFundingLedgerSettlementNonce(delta);
-  if (
-    !account ||
-    !nonce ||
-    !/^0x[0-9a-f]{64}$/i.test(hash) ||
-    /^0x0+$/i.test(hash)
-  ) {
-    return undefined;
-  }
-  const source = delta.source ?? delta.user;
-  let token = delta.token ?? 'USDC';
-  if (delta.type === 'send') {
-    if (
-      !bridgeAsset ||
-      !source ||
-      !isSameAddress(source, account) ||
-      (delta.user != null && !isSameAddress(delta.user, account)) ||
-      (delta.amount == null && delta.usdcValue == null)
-    ) {
-      return undefined;
-    }
-    const bridgeToken = HYPE_SEND_ASSET_TOKEN_MAP[bridgeAsset];
-    if (
-      delta.token !== bridgeToken &&
-      delta.token !== bridgeToken.split(':')[0]
-    ) {
-      return undefined;
-    }
-    token = bridgeToken;
-  } else if (delta.type !== 'withdraw' || delta.usdc == null) {
-    return undefined;
-  }
+// A deposit row has no nonce, and one batched L1 transaction can settle
+// identical deposits with the same hash and time. Such keys pair by occurrence.
+const OCCURRENCE_KEY_PREFIX = 'deposit:';
 
-  const amounts = [
-    delta.usdc,
-    delta.amount,
-    delta.usdcValue,
-    delta.fee,
-    delta.nativeTokenFee,
-  ].map(raw => {
+const isOccurrenceKey = (key: string) => key.startsWith(OCCURRENCE_KEY_PREFIX);
+
+const isSettlementHash = (hash: string) =>
+  /^0x[0-9a-f]{64}$/i.test(hash) && !/^0x0+$/i.test(hash);
+
+const normalizeAmounts = (values: unknown[]) => {
+  const amounts = values.map(raw => {
     if (raw == null) {
       return null;
     }
@@ -76,7 +41,73 @@ export const getSimpleWithdrawalKey = (
     const amount = new BigNumber(raw);
     return amount.isFinite() ? amount.toString() : undefined;
   });
-  if (amounts.includes(undefined)) {
+  return amounts.includes(undefined) ? undefined : amounts;
+};
+
+// Compare the raw settlement, before local funding metadata changes its display fields.
+export const getSimpleLedgerKey = (
+  { hash, time, delta }: UserNonFundingLedgerUpdates,
+  account: string | undefined,
+  bridgeAsset?: PerpsWithdrawTarget,
+): string | undefined => {
+  if (!account || !isSettlementHash(hash)) {
+    return undefined;
+  }
+  if (delta.type === 'deposit') {
+    const usdc = normalizeAmounts([delta.usdc])?.[0];
+    return usdc
+      ? OCCURRENCE_KEY_PREFIX +
+          JSON.stringify([
+            account.toLowerCase(),
+            hash.toLowerCase(),
+            time,
+            usdc,
+          ])
+      : undefined;
+  }
+  const nonce = getPerpsFundingLedgerSettlementNonce(delta);
+  if (!nonce) {
+    return undefined;
+  }
+  const source = delta.source ?? delta.user;
+  let token = delta.token ?? 'USDC';
+  if (delta.type === 'send') {
+    if (!source || (delta.amount == null && delta.usdcValue == null)) {
+      return undefined;
+    }
+    if (bridgeAsset) {
+      const bridgeToken = HYPE_SEND_ASSET_TOKEN_MAP[bridgeAsset];
+      if (
+        !isSameAddress(source, account) ||
+        (delta.user != null && !isSameAddress(delta.user, account)) ||
+        (delta.token !== bridgeToken &&
+          delta.token !== bridgeToken.split(':')[0])
+      ) {
+        return undefined;
+      }
+      token = bridgeToken;
+    } else if (
+      delta.token &&
+      delta.destination &&
+      isSameAddress(delta.destination, account)
+    ) {
+      // Credited by HyperEVM, a provider, or a spot/Perps transfer.
+      token = delta.token.split(':')[0];
+    } else {
+      return undefined;
+    }
+  } else if (delta.type !== 'withdraw' || delta.usdc == null) {
+    return undefined;
+  }
+
+  const amounts = normalizeAmounts([
+    delta.usdc,
+    delta.amount,
+    delta.usdcValue,
+    delta.fee,
+    delta.nativeTokenFee,
+  ]);
+  if (!amounts) {
     return undefined;
   }
   return JSON.stringify([
@@ -94,42 +125,59 @@ export const getSimpleWithdrawalKey = (
   ]);
 };
 
-export const mergeSimpleWithdrawalHistory = (
+export const mergeSimpleLedgerHistory = (
   incoming: AccountHistoryItem[],
   previous: AccountHistoryItem[],
   write: 'prepend' | 'replace',
 ): AccountHistoryItem[] => {
-  if (!incoming.some(row => row.withdrawalKey)) {
+  if (!incoming.some(row => row.ledgerKey)) {
     return write === 'replace' ? incoming : [...incoming, ...previous];
   }
 
-  const linked = new Map<string, AccountHistoryItem>();
+  const previousByKey = new Map<string, AccountHistoryItem[]>();
   for (const row of previous) {
-    if (row.withdrawalKey && row.operationId) {
-      linked.set(row.withdrawalKey, row);
+    if (row.ledgerKey) {
+      const rows = previousByKey.get(row.ledgerKey);
+      if (rows) {
+        rows.push(row);
+      } else {
+        previousByKey.set(row.ledgerKey, [row]);
+      }
     }
   }
   const seen = new Set<string>();
+  const replayed = new Set<AccountHistoryItem>();
   const rows: AccountHistoryItem[] = [];
   for (const row of incoming) {
-    const key = row.withdrawalKey;
-    if (key) {
+    const key = row.ledgerKey;
+    let match: AccountHistoryItem | undefined;
+    if (key && isOccurrenceKey(key)) {
+      // Each previous row absorbs one replay; extra occurrences are new facts.
+      match = previousByKey.get(key)?.shift();
+      if (match) {
+        replayed.add(match);
+      }
+    } else if (key) {
       if (seen.has(key)) {
         continue;
       }
       seen.add(key);
+      match = previousByKey.get(key)?.find(item => item.operationId);
     }
     // Only a verified replay can inherit a previous local confirmation.
-    const cached = key && !row.operationId ? linked.get(key) : undefined;
     rows.push(
-      cached
-        ? { ...cached, hash: row.hash, time: row.time, usdValue: row.usdValue }
+      match?.operationId && !row.operationId
+        ? { ...match, hash: row.hash, time: row.time, usdValue: row.usdValue }
         : row,
     );
   }
   if (write === 'prepend') {
     for (const row of previous) {
-      if (!row.withdrawalKey || !seen.has(row.withdrawalKey)) {
+      const key = row.ledgerKey;
+      if (
+        !key ||
+        (isOccurrenceKey(key) ? !replayed.has(row) : !seen.has(key))
+      ) {
         rows.push(row);
       }
     }
