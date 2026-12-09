@@ -1212,7 +1212,7 @@ export const useTokenPair = ({
     restartQuoteRequest,
   ]);
 
-  // Quote refresh bumps (auto 20s timer, manual refresh, reload-tx) restart the
+  // Quote refresh bumps (auto 20s timer, manual refresh) restart the
   // round imperatively. Subscribing the page to `refreshIdAtom` re-rendered the
   // whole screen once per bump even when no visible state changed.
   useEffect(() => {
@@ -1354,7 +1354,6 @@ export const useTokenPair = ({
 
     applyBestQuote();
     return quoteUiStore.subscribe(applyBestQuote);
-    // ignore receiveToken price update
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     inSufficient,

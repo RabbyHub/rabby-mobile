@@ -281,14 +281,6 @@ export const useBridge = (
     account: currentAccount!,
   });
   const supportedChains = useBridgeSupportedChains();
-  // the most worth chain is the first
-  // useAsyncInitializeChainList({
-  //   supportChains: supportedChains,
-  //   onChainInitializedAsync: firstEnum => {
-  //     switchFromChain(firstEnum);
-  //     getRecommendToChain(firstEnum);
-  //   },
-  // });
 
   const route =
     useRoute<

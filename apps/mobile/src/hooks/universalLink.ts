@@ -21,10 +21,7 @@ import {
 } from '@/core/apis/lock';
 import { getPwdStatus } from './useLock';
 import {
-  UL_HOSTNAME,
   UL_MATCH_PREFIX,
-  UL_PATH_PREFIX,
-  UL_PROTOCOL,
   WALLETCONNECT_REDIRECT_PATH,
 } from '@/constant/universalLink';
 import type { RefLikeObject } from '@/utils/type';
@@ -577,7 +574,7 @@ function parseNonProductionMaintenanceLink(appLink: string) {
   }
 
   // Non-production only: drive the page-level render audit without gestures.
-  // `?_cmd=debug-render-audit&action=reset|dump|window-start|window-end&label=swap.page`
+  // `?_cmd=debug-render-audit&action=reset|idle|dump|window-start|window-end&label=swap.page`
   if (rabbyGoCmd === 'debug-render-audit' || target === 'debug-render-audit') {
     const rawAction = (
       urlInfo.searchParams.get('action') || 'dump'

@@ -326,9 +326,6 @@ export const ApprovePendingTxItem = ({
   if (!data || data.hash !== hash) {
     return null;
   }
-  if (!data || data.hash !== hash) {
-    return null;
-  }
 
   return (
     <PendingTxItem

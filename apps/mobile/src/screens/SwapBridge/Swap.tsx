@@ -2093,29 +2093,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
       ? 'rgba(0, 0, 0, 0.1)'
       : colors2024['neutral-line'],
   },
-  balanceText: {
-    color: colors2024['neutral-foot'],
-    fontSize: 14,
-    fontWeight: '400',
-    lineHeight: 18,
-    fontFamily: 'SF Pro Rounded',
-  },
   errorTip: {
     marginTop: 16,
     color: colors2024['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
-  },
-  rowView: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
-  },
-  flexRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   swapContainer: {
     flexDirection: 'row',
@@ -2144,89 +2126,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     zIndex: 1,
     transform: [{ translateX: -18 }, { translateY: -18 }],
   },
-  amountInContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    marginTop: 20,
-    marginBottom: 8,
-    justifyContent: 'space-between',
-  },
-
-  inputContainer: {
-    flexDirection: 'column',
-    height: 98,
-    paddingLeft: 13,
-    paddingTop: 4,
-    paddingBottom: 16,
-    borderRadius: 30,
-    borderCurve: 'continuous',
-    justifyContent: 'space-between',
-    backgroundColor: colors2024['neutral-bg-2'],
-  },
-  inputWrapper: {
-    height: 60,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingVertical: 0,
-  },
-  input: {
-    flex: 1,
-    fontSize: 28,
-    lineHeight: 36,
-    paddingVertical: 0,
-    paddingBottom: 0,
-    textAlignVertical: 'center',
-    justifyContent: 'center',
-    fontWeight: '700',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
-  },
-  inputUsdValue: {
-    fontSize: 14,
-    lineHeight: 18,
-    height: 18,
-    fontWeight: '400',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-info'],
-  },
-  loadingQuoteContainer: {
-    borderWidth: 1,
-    paddingBottom: 16,
-    borderColor: colors2024['neutral-line'],
-    borderRadius: 24,
-    borderCurve: 'continuous',
-    marginTop: 24,
-    backgroundColor: colors2024['neutral-bg-1'],
-  },
-
-  afterWrapper: {
-    marginTop: 20,
-    gap: 20,
-  },
-  afterLabel: {
-    fontSize: 14,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
-  },
-  afterValue: {
-    fontSize: 14,
-    fontWeight: '500',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
-  },
-  inSufficient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 26,
-    marginHorizontal: 20,
-  },
-  inSufficientText: {
-    color: colors2024['red-default'],
-    fontSize: 15,
-    fontWeight: '500',
-  },
-
   buttonContainer: {
     position: 'absolute',
     left: 0,
@@ -2238,36 +2137,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   riskWarning: {
     marginTop: 12,
     marginBottom: 12,
-  },
-  approveContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  approveSwitchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  unlimitedText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors2024['neutral-foot'],
-  },
-  maxBtn: {
-    marginLeft: 12,
-    padding: 4,
-    backgroundColor: colors2024['brand-light-1'],
-    borderRadius: 8,
-    borderCurve: 'continuous',
-  },
-  maxButtonText: {
-    color: colors2024['brand-default'],
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 18,
-    fontFamily: 'SF Pro Rounded',
   },
 }));
 

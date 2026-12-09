@@ -47,10 +47,6 @@ export type BridgeQuoteListStore = ReturnType<
   typeof createBridgeQuoteListStore
 >;
 
-/** Whether a quote request is still loading (used by leaf subscribers). */
-export const selectBridgeQuoteLoading = (state: BridgeQuoteListState) =>
-  state.quoteLoading || state.pending;
-
 /** Whether the quote list has at least one row. */
 export const selectHasQuoteList = (state: BridgeQuoteListState) =>
   state.quoteList.length > 0;

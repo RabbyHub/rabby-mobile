@@ -31,7 +31,6 @@ import {
   KeyboardAccessoryHost,
   useKeyboardAccessoryInput,
 } from '@/components/KeyboardAccessory';
-import usePrevious from 'react-use/lib/usePrevious';
 import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,

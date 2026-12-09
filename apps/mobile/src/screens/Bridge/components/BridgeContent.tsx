@@ -164,15 +164,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
   },
-  innerContainer: {
-    flex: 1,
-  },
-  pb130: {
-    paddingBottom: 130,
-  },
-  pb110: {
-    paddingBottom: 110,
-  },
   card: {
     // backgroundColor: colors['neutral-card-1'],
     borderRadius: 6,
@@ -180,60 +171,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     padding: 12,
     paddingTop: 0,
     marginHorizontal: 10,
-  },
-  subTitle: {
-    fontSize: 14,
-    color: colors['neutral-body'],
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  chainSelector: {
-    height: 52,
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  flexRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  tipsContainer: {
-    justifyContent: 'space-between',
-  },
-  balanceContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  hidden: {
-    display: 'none',
-  },
-  maxBtn: {
-    marginLeft: 6,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    height: 52,
-    borderRadius: 4,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: colors['neutral-line'],
-    paddingHorizontal: 12,
-    alignItems: 'center',
-  },
-  input: {
-    paddingRight: 10,
-    fontSize: 20,
-    fontWeight: '500',
-    position: 'relative',
-    flex: 1,
-    color: colors['neutral-title-1'],
-    backgroundColor: 'transparent',
-  },
-  inputUsdValue: {
-    fontSize: 12,
-    fontWeight: '400',
-    color: colors['neutral-foot'],
   },
   buttonContainer: {
     position: 'absolute',
