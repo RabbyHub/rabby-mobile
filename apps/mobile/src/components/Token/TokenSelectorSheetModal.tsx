@@ -600,7 +600,7 @@ const TokenSelectorSheetModalContent = ({
   const { isLight, styles, colors2024 } = useTheme2024({ getStyle });
 
   const rawDebouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
-  const debouncedQuery = query ? rawDebouncedQuery : '';
+  const debouncedQuery = query.trim() ? rawDebouncedQuery.trim() : '';
   const [isInputActive, setIsInputActive] = useState(false);
 
   const [swapToTokenDetail, setSwapToTokenDetail] = useState(false);
