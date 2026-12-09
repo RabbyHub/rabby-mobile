@@ -57,6 +57,10 @@ The trigger is semantic, not path-only. A shared account selector, service,
 storage adapter, or package change still requires the specialist review when it
 can affect startup or Home transitively.
 
+This routing is mandatory for automated review as well. If a required guide
+cannot be read in the reviewer runtime, report that as a reviewer
+configuration error; do not substitute a generic performance checklist.
+
 ## Evidence
 
 Use the least expensive evidence that can answer the question:
@@ -77,6 +81,8 @@ measurements, and remove a probe when its expected signal does not change.
 
 - Report only actionable regressions introduced or made newly reachable by the
   change. Do not publish a performance checklist or clean-pass comment.
+- Cite the specialist guide used (or the unresolved invariant/evidence needed)
+  in each finding so the author can verify the rule was applied.
 - Explain the repeated work or critical-path expansion and the user-visible
   consequence; avoid speculative "might be slower" comments.
 - For startup/unlock/account-state or Home performance changes, if code and
