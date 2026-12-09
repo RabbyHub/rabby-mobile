@@ -3412,6 +3412,7 @@
         "orYouCanCreateNewWallet": "Ou vous pouvez <clickable>créer un nouveau portefeuille</clickable>"
       },
       "importSecret": {
+        "placeholder": "Entrez votre phrase secrète ou votre clé privée",
         "privateKeyPlaceholder": "Saisissez votre clé privée",
         "seedPhrasePlaceholder": "Entrez votre phrase secrète"
       },

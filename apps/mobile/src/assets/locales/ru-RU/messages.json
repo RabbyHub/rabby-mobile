@@ -3522,6 +3522,7 @@
         "orYouCanCreateNewWallet": "Или вы можете <clickable>создать новый кошелек</clickable>"
       },
       "importSecret": {
+        "placeholder": "Введите вашу сид-фразу или приватный ключ",
         "privateKeyPlaceholder": "Введите приватный ключ",
         "seedPhrasePlaceholder": "Введите вашу сид-фразу"
       },

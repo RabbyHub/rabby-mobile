@@ -99,7 +99,10 @@ export type RootStackParamsList = {
     flow?: 'onboarding' | 'in_app';
   };
   [RootNames.ImportSecret]?: {
-    initialTab?: 'seedPhrase' | 'privateKey';
+    /** The secret the entry card promised. When set, the screen is a dedicated
+     * page that only accepts that secret; when omitted, the merged page detects
+     * the secret from the input. */
+    entryType?: 'seedPhrase' | 'privateKey';
     flow?: 'onboarding' | 'in_app';
   };
   [RootNames.SelectAddMethod]?: {};

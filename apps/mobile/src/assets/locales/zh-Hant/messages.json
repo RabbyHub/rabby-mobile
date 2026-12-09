@@ -3575,6 +3575,7 @@
         "orYouCanCreateNewWallet": "或者，你也可以<clickable>建立新錢包</clickable>"
       },
       "importSecret": {
+        "placeholder": "輸入你的助記詞或私鑰",
         "privateKeyPlaceholder": "輸入你的私鑰",
         "seedPhrasePlaceholder": "輸入你的助記詞"
       },

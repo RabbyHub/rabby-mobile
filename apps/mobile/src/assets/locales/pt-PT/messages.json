@@ -3690,6 +3690,7 @@
         "orYouCanCreateNewWallet": "Ou pode <clickable>criar uma nova carteira</clickable>"
       },
       "importSecret": {
+        "placeholder": "Introduza a sua frase-semente ou chave privada",
         "seedPhrasePlaceholder": "Introduza a sua frase-semente",
         "privateKeyPlaceholder": "Insira a sua chave privada"
       },

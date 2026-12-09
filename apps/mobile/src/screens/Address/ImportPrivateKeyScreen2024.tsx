@@ -175,7 +175,7 @@ export const ImportPrivateKeyScreen2024 = () => {
                 inputStyle={styles.textArea}
                 tipText={error}
                 hasError={!!error}
-                fieldErrorTextStyle={styles.error}
+                fieldErrorContainerStyle={styles.errorContainer}
                 containerStyle={Object.assign(
                   {},
                   error
@@ -324,8 +324,9 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 20,
     backgroundColor: ctx.colors['neutral-card-1'],
   },
-  error: {
-    textAlign: 'left',
+  errorContainer: {
+    alignSelf: 'flex-start',
+    paddingLeft: 0,
   },
   pasteButton: {
     marginTop: 58,

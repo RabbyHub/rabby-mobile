@@ -110,6 +110,7 @@
         "orYouCanCreateNewWallet": "Or you can <clickable>create a new wallet</clickable>"
       },
       "importSecret": {
+        "placeholder": "Enter your seed phrase or private key",
         "seedPhrasePlaceholder": "Enter your seed phrase",
         "privateKeyPlaceholder": "Enter your private key"
       },
