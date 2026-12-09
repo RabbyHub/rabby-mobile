@@ -487,6 +487,7 @@ const TokenSelectorSheetModalContent = ({
     [blurSearchInput, onActivityVisibleChange, toggleNativeSheetModal],
   );
   const isSheetMountedRef = useRef(false);
+  const needsCancelRef = useRef(visible);
   const listRef = useRef<BottomSheetFlatListMethods>(null);
   const [isFromBack, setIsFromBack] = useAtom(isFromBackAtom);
   const { list: cexList } = useCexSupportList();
@@ -496,12 +497,19 @@ const TokenSelectorSheetModalContent = ({
     [testnetList],
   );
 
+  useEffect(() => {
+    if (visible) {
+      needsCancelRef.current = true;
+    }
+  }, [visible]);
+
   useImperativeHandle(
     ref,
     () => {
       return {
         toggleShow: nextShown => {
           if (nextShown === true) {
+            needsCancelRef.current = true;
             onActivityVisibleChange(true);
             if (isSheetMountedRef.current) {
               tokenSelectorModalRef.current?.snapToIndex(0);
@@ -572,14 +580,18 @@ const TokenSelectorSheetModalContent = ({
     [_onFavoriteFilterChange, _onLpTokenChange],
   );
 
+  const resetSheetSearchState = useCallback(() => {
+    setIsInputActive(false);
+    onLpTokenChange?.(false);
+    onFavoriteFilterChange?.('all');
+    clearSearchInput();
+  }, [clearSearchInput, onFavoriteFilterChange, onLpTokenChange]);
+
   useEffect(() => {
     if (!visible) {
-      setIsInputActive(false);
-      onLpTokenChange?.(false);
-      onFavoriteFilterChange?.('all');
-      clearSearchInput();
+      resetSheetSearchState();
     }
-  }, [clearSearchInput, onFavoriteFilterChange, onLpTokenChange, visible]);
+  }, [resetSheetSearchState, visible]);
 
   const { bottom } = useSafeAreaInsets();
 
@@ -587,7 +599,8 @@ const TokenSelectorSheetModalContent = ({
 
   const { isLight, styles, colors2024 } = useTheme2024({ getStyle });
 
-  const debouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
+  const rawDebouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
+  const debouncedQuery = query.trim() ? rawDebouncedQuery.trim() : '';
   const [isInputActive, setIsInputActive] = useState(false);
 
   const [swapToTokenDetail, setSwapToTokenDetail] = useState(false);
@@ -1371,6 +1384,12 @@ const TokenSelectorSheetModalContent = ({
       onDismiss={() => {
         isSheetMountedRef.current = false;
         onActivityVisibleChange(false);
+        if (needsCancelRef.current) {
+          needsCancelRef.current = false;
+          blurSearchInput();
+          resetSheetSearchState();
+          onCancel();
+        }
         onClosed?.();
       }}
       onChange={idx => {
@@ -1378,10 +1397,14 @@ const TokenSelectorSheetModalContent = ({
           // Backstop for closes that bypass toggleShowSheetModal.
           blurSearchInput();
           onActivityVisibleChange(false);
-          onCancel();
-          onClosed?.();
+          if (needsCancelRef.current) {
+            needsCancelRef.current = false;
+            onCancel();
+            onClosed?.();
+          }
           return;
         }
+        needsCancelRef.current = true;
         onActivityVisibleChange(true);
         onOpened?.();
       }}

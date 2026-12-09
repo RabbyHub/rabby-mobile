@@ -1095,7 +1095,7 @@ export const selectTokenIdsForTokenSelector = (
   const tokenIds = normalizeAddresses(addresses).flatMap(
     address => state.addressTokenIds[address] || EMPTY_TOKEN_ENTITY_IDS,
   );
-  const normalizedKeyword = keyword?.toLowerCase();
+  const normalizedKeyword = keyword?.trim().toLowerCase();
   const seen = new Set<TokenEntityId>();
   const matchedIds: TokenEntityId[] = [];
 
@@ -1245,7 +1245,7 @@ const getTokenSelectIndexCacheKey = ({
   isLpTokenEnabled?: boolean;
 }) =>
   `${getOrderedAddressesKey(addresses)}::${chainServerId ?? ''}::${
-    keyword?.toLowerCase() ?? ''
+    keyword?.trim().toLowerCase() ?? ''
   }::${isLpTokenEnabled ? '1' : '0'}`;
 
 const getTokenIndexAddressVersionKey = (
