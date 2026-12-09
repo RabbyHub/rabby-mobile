@@ -71,6 +71,7 @@ import {
   buildTokenEntityId,
   getMultiAssetsCacheKey,
   getSingleAssetsCacheKey,
+  patchSingleTokenInStore,
   prepareMultiAddressTokenAssetsProjection,
   prepareSingleAddressTokenAssetsProjection,
   tokenEntityResourceStore,
@@ -3005,5 +3006,543 @@ describe('single-address token assets projection', () => {
     expect(
       useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows,
     ).toEqual(expectedRows);
+  });
+
+  it('preserves other address tokens and multi-address projection during cold-start single-token update', async () => {
+    const token1 = createToken('token-1', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 1,
+      usd_value: 20,
+    });
+    const token2 = createToken('token-2', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 2,
+      usd_value: 15,
+    });
+    const secondToken = createToken('second-token', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      amount: 1,
+      usd_value: 30,
+    });
+    const tokenId1 = buildTokenEntityId(token1);
+    const tokenId2 = buildTokenEntityId(token2);
+    const secondTokenId = buildTokenEntityId(secondToken);
+    mockedRestoreAssetProjection.mockResolvedValueOnce({
+      rows: [
+        { type: 'token', id: secondTokenId },
+        { type: 'token', id: tokenId1 },
+        { type: 'token', id: tokenId2 },
+      ],
+      groups: [],
+      metadata: {
+        additionalCoreUsdValue: 0,
+        additionalTokenCount: 0,
+        defaultVisibleTokenCount: 3,
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        lowValueTokenCount: 0,
+        segmentRowCounts: {
+          additionalDefault: 0,
+          additionalLp: 0,
+          lowValueDefault: 0,
+          lowValueLp: 0,
+          primary: 3,
+        },
+        selectedSegmentMode: 'default',
+      },
+    } as never);
+    mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mockResolvedValueOnce(
+      [token1, token2, secondToken] as never,
+    );
+    const byAddressKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS],
+      tokenDisplayMode: 'byAddress',
+    });
+    await waitFor(
+      () =>
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[byAddressKey]
+          ?.rows.length === 3,
+    );
+
+    const pendingHydrate = deferred<ITokenItem[]>();
+    mockedTokenItemEntity.batchMultiAddressTokens.mockReturnValueOnce(
+      pendingHydrate.promise as never,
+    );
+    const updatedToken1 = createToken('token-1', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 5,
+      usd_value: 100,
+    });
+
+    const patchPromise = patchSingleTokenInStore(ADDRESS, updatedToken1);
+    expect(tokenEntityResourceStore.getValue(tokenId1)?.amount).toBe(5);
+
+    pendingHydrate.resolve([token1, token2]);
+    await patchPromise;
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      updatedToken1,
+      token2,
+    ]);
+    expect(
+      tokenListStore.getState().tokenListMap[NORMALIZED_SECOND_ADDRESS],
+    ).toBeUndefined();
+    expect(
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[byAddressKey]
+        ?.tokenIds,
+    ).toEqual(expect.arrayContaining([tokenId1, tokenId2, secondTokenId]));
+
+    mockedScheduleAssetProjectionPersistence.mockClear();
+    prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS],
+      tokenDisplayMode: 'byAsset',
+    });
+    expect(mockedScheduleAssetProjectionPersistence).not.toHaveBeenCalled();
+  });
+
+  it('retains existing tokens when receiving a brand-new token on cold start', async () => {
+    const { visibleToken } = await restoreHomeProjection();
+    const brandNewToken = createToken('brand-new', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 10,
+      usd_value: 50,
+    });
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      visibleToken,
+    ] as never);
+
+    await patchSingleTokenInStore(ADDRESS, brandNewToken);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      visibleToken,
+      brandNewToken,
+    ]);
+  });
+
+  it('does not resurrect a sold-out unprojected token when a subsequent token triggers hydration', async () => {
+    const { visibleToken } = await restoreHomeProjection();
+    const soldOutToken = createToken('folded-token', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 0,
+      usd_value: 0,
+    });
+    const staleFoldedToken = createToken('folded-token', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 50,
+      usd_value: 50,
+    });
+    const usdcToken = createToken('usdc', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 100,
+      usd_value: 100,
+    });
+
+    await patchSingleTokenInStore(ADDRESS, soldOutToken);
+    expect(
+      mockedTokenItemEntity.batchMultiAddressTokens,
+    ).not.toHaveBeenCalled();
+
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      visibleToken,
+      staleFoldedToken,
+    ] as never);
+    await patchSingleTokenInStore(ADDRESS, usdcToken);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      visibleToken,
+      usdcToken,
+    ]);
+  });
+
+  it('merges pending single-token patch into concurrent remote snapshot if hydration was invalidated', async () => {
+    const staleToken = createToken('stale-db', { usd_value: 1 });
+    const ethToken = createToken('eth', {
+      chain: 'eth',
+      amount: 2,
+      usd_value: 4000,
+    });
+    const baseToken = createToken('base-usdc', {
+      chain: 'base',
+      amount: 25,
+      usd_value: 25,
+    });
+    const pendingHydrate = deferred<ITokenItem[]>();
+    mockedTokenItemEntity.batchMultiAddressTokens.mockReturnValueOnce(
+      pendingHydrate.promise as never,
+    );
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId.mockResolvedValueOnce([ethToken]);
+
+    const patchPromise = patchSingleTokenInStore(ADDRESS, baseToken);
+    await waitFor(
+      () => mockedTokenItemEntity.batchMultiAddressTokens.mock.calls.length > 0,
+    );
+
+    await tokenListStore.getState().getTokenList(ADDRESS, true);
+    pendingHydrate.resolve([staleToken]);
+    await patchPromise;
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      ethToken,
+      baseToken,
+    ]);
+  });
+
+  it('clears stale idle zero-balance pending patch after remote refresh so later hydration preserves new balance', async () => {
+    await restoreHomeProjection();
+    const zeroPatch = createToken('new-buy', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 0,
+      usd_value: 0,
+    });
+    const boughtToken = createToken('new-buy', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 100,
+      usd_value: 100,
+    });
+
+    await patchSingleTokenInStore(ADDRESS, zeroPatch);
+    expect(
+      mockedTokenItemEntity.batchMultiAddressTokens,
+    ).not.toHaveBeenCalled();
+
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId.mockResolvedValueOnce([boughtToken]);
+    await tokenListStore.getState().getTokenList(ADDRESS, true);
+
+    tokenListStore.setState({ tokenListMap: {} });
+    mockedTokenItemEntity.isExpired.mockResolvedValueOnce(false);
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      boughtToken,
+    ] as never);
+    await tokenListStore.getState().getTokenList(ADDRESS, false);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      boughtToken,
+    ]);
+  });
+
+  it('reuses and persists restored multi-address projection when another address has zero tokens', async () => {
+    const token1 = createToken('token-1', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+    });
+    const token2 = createToken('token-2', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 10,
+    });
+    const tokenId1 = buildTokenEntityId(token1);
+    const tokenId2 = buildTokenEntityId(token2);
+    mockedRestoreAssetProjection.mockResolvedValueOnce({
+      rows: [
+        { type: 'token', id: tokenId1 },
+        { type: 'token', id: tokenId2 },
+      ],
+      groups: [],
+      metadata: {
+        additionalCoreUsdValue: 0,
+        additionalTokenCount: 0,
+        defaultVisibleTokenCount: 2,
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        lowValueTokenCount: 0,
+        segmentRowCounts: {
+          additionalDefault: 0,
+          additionalLp: 0,
+          lowValueDefault: 0,
+          lowValueLp: 0,
+          primary: 2,
+        },
+        selectedSegmentMode: 'default',
+      },
+    } as never);
+    mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mockResolvedValueOnce(
+      [token1, token2] as never,
+    );
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS],
+      tokenDisplayMode: 'byAddress',
+    });
+    await waitFor(
+      () =>
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows
+          .length === 2,
+    );
+
+    mockedTokenItemEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [NORMALIZED_ADDRESS]: false,
+      [NORMALIZED_SECOND_ADDRESS]: false,
+    });
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false, {
+        preferredMultiAssetsProjectionKey: key,
+      });
+    expect(mockedRestoreAssetProjection).toHaveBeenCalledTimes(1);
+
+    mockedScheduleAssetProjectionPersistence.mockClear();
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      token1,
+      token2,
+    ] as never);
+    const boostedToken2 = createToken('token-2', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 100,
+      usd_value: 100,
+    });
+    await patchSingleTokenInStore(ADDRESS, boostedToken2);
+
+    expect(mockedScheduleAssetProjectionPersistence).toHaveBeenCalledWith(
+      expect.objectContaining({
+        runtimeKey: key,
+        rows: [
+          { type: 'token', id: tokenId2 },
+          { type: 'token', id: tokenId1 },
+        ],
+      }),
+    );
+  });
+
+  it('reuses a restored single-address projection without redundant SQLite reads', async () => {
+    const token1 = createToken('single-1', { usd_value: 20 });
+    const tokenId1 = buildTokenEntityId(token1);
+    mockedRestoreAssetProjection.mockResolvedValueOnce(
+      createPersistedHomeProjection(tokenId1) as never,
+    );
+    mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mockResolvedValueOnce(
+      [token1] as never,
+    );
+
+    const singleKey = prepareSingleAddressTokenAssetsProjection({
+      address: ADDRESS,
+    });
+    await waitFor(
+      () =>
+        useTokenAssetsIndexStore.getState().singleAssetsResultByKey[singleKey]
+          ?.rows.length === 1,
+    );
+
+    prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    await waitForNextTask();
+
+    expect(mockedRestoreAssetProjection).toHaveBeenCalledTimes(1);
+    expect(
+      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[singleKey]
+        ?.rows,
+    ).toEqual([{ type: 'token', tokenId: tokenId1 }]);
+  });
+
+  it('hydrates missing projected addresses without partial persistence when adding a new address', async () => {
+    const thirdAddress = '0x3333333333333333333333333333333333333333';
+    const tokenA = createToken('token-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+    });
+    const tokenB = createToken('token-b', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 15,
+    });
+    const tokenC = createToken('token-c', {
+      owner_addr: thirdAddress,
+      usd_value: 30,
+    });
+    const tokenIdA = buildTokenEntityId(tokenA);
+    const tokenIdB = buildTokenEntityId(tokenB);
+    const tokenIdC = buildTokenEntityId(tokenC);
+    mockedRestoreAssetProjection.mockResolvedValueOnce({
+      rows: [
+        { type: 'token', id: tokenIdA },
+        { type: 'token', id: tokenIdB },
+      ],
+      groups: [],
+      metadata: {
+        additionalCoreUsdValue: 0,
+        additionalTokenCount: 0,
+        defaultVisibleTokenCount: 2,
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        lowValueTokenCount: 0,
+        segmentRowCounts: {
+          additionalDefault: 0,
+          additionalLp: 0,
+          lowValueDefault: 0,
+          lowValueLp: 0,
+          primary: 2,
+        },
+        selectedSegmentMode: 'default',
+      },
+    } as never);
+    mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mockResolvedValueOnce(
+      [tokenA, tokenB] as never,
+    );
+    prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS],
+      tokenDisplayMode: 'byAddress',
+    });
+
+    mockedQueryTokensCache.mockResolvedValueOnce([]);
+    mockedRequestOpenApiWithChainId.mockResolvedValueOnce([tokenC]);
+    await tokenListStore.getState().getTokenList(thirdAddress, true);
+
+    mockedScheduleAssetProjectionPersistence.mockClear();
+    const threeKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS, thirdAddress],
+      tokenDisplayMode: 'byAddress',
+    });
+    expect(mockedScheduleAssetProjectionPersistence).not.toHaveBeenCalled();
+
+    mockedTokenItemEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [NORMALIZED_ADDRESS]: false,
+      [NORMALIZED_SECOND_ADDRESS]: false,
+      [thirdAddress]: false,
+    });
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      tokenA,
+      tokenB,
+    ] as never);
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS, thirdAddress], false, {
+        preferredMultiAssetsProjectionKey: threeKey,
+      });
+
+    expect(mockedTokenItemEntity.batchMultiAddressTokens).toHaveBeenCalledWith([
+      NORMALIZED_ADDRESS,
+      NORMALIZED_SECOND_ADDRESS,
+    ]);
+    expect(
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[threeKey]
+        ?.tokenIds,
+    ).toEqual(expect.arrayContaining([tokenIdA, tokenIdB, tokenIdC]));
+    expect(mockedScheduleAssetProjectionPersistence).toHaveBeenCalledWith(
+      expect.objectContaining({
+        runtimeKey: threeKey,
+        rows: expect.arrayContaining([
+          { type: 'token', id: tokenIdA },
+          { type: 'token', id: tokenIdB },
+          { type: 'token', id: tokenIdC },
+        ]),
+      }),
+    );
+  });
+
+  it('keeps remaining addresses complete after deleting one address and clears idle patches when deleting all', async () => {
+    const thirdAddress = '0x3333333333333333333333333333333333333333';
+    const tokenA = createToken('token-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+    });
+    const tokenB = createToken('token-b', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 15,
+    });
+    const tokenC = createToken('token-c', {
+      owner_addr: thirdAddress,
+      usd_value: 30,
+    });
+    const tokenIdA = buildTokenEntityId(tokenA);
+    const tokenIdB = buildTokenEntityId(tokenB);
+    const tokenIdC = buildTokenEntityId(tokenC);
+    mockedRestoreAssetProjection.mockResolvedValueOnce({
+      rows: [
+        { type: 'token', id: tokenIdC },
+        { type: 'token', id: tokenIdA },
+        { type: 'token', id: tokenIdB },
+      ],
+      groups: [],
+      metadata: {
+        additionalCoreUsdValue: 0,
+        additionalTokenCount: 0,
+        defaultVisibleTokenCount: 3,
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        lowValueTokenCount: 0,
+        segmentRowCounts: {
+          additionalDefault: 0,
+          additionalLp: 0,
+          lowValueDefault: 0,
+          lowValueLp: 0,
+          primary: 3,
+        },
+        selectedSegmentMode: 'default',
+      },
+    } as never);
+    mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mockResolvedValueOnce(
+      [tokenA, tokenB, tokenC] as never,
+    );
+    const threeKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS, thirdAddress],
+      tokenDisplayMode: 'byAddress',
+    });
+    await waitFor(
+      () =>
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[threeKey]
+          ?.rows.length === 3,
+    );
+
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      tokenA,
+    ] as never);
+    await patchSingleTokenInStore(ADDRESS, tokenA);
+
+    mockedScheduleAssetProjectionPersistence.mockClear();
+    const twoKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS],
+      tokenDisplayMode: 'byAddress',
+    });
+    expect(mockedScheduleAssetProjectionPersistence).not.toHaveBeenCalled();
+
+    mockedTokenItemEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [NORMALIZED_ADDRESS]: false,
+      [NORMALIZED_SECOND_ADDRESS]: false,
+    });
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      tokenB,
+    ] as never);
+    await tokenListStore
+      .getState()
+      .batchGetTokenList([ADDRESS, SECOND_ADDRESS], false, {
+        preferredMultiAssetsProjectionKey: twoKey,
+      });
+
+    expect(
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[twoKey]
+        ?.tokenIds,
+    ).toEqual(expect.arrayContaining([tokenIdA, tokenIdB]));
+    expect(mockedScheduleAssetProjectionPersistence).toHaveBeenCalledWith(
+      expect.objectContaining({
+        runtimeKey: twoKey,
+        rows: expect.arrayContaining([
+          { type: 'token', id: tokenIdA },
+          { type: 'token', id: tokenIdB },
+        ]),
+      }),
+    );
+
+    const reimportedToken = createToken('reimported-token', {
+      owner_addr: NORMALIZED_ADDRESS,
+      amount: 50,
+      usd_value: 50,
+    });
+    tokenListStore.setState({ tokenListMap: {} });
+    await patchSingleTokenInStore(
+      ADDRESS,
+      createToken('reimported-token', {
+        owner_addr: NORMALIZED_ADDRESS,
+        amount: 0,
+        usd_value: 0,
+      }),
+    );
+    await tokenListStore.getState().batchGetTokenList([], false);
+
+    mockedTokenItemEntity.isExpired.mockResolvedValueOnce(false);
+    mockedTokenItemEntity.batchMultiAddressTokens.mockResolvedValueOnce([
+      reimportedToken,
+    ] as never);
+    await tokenListStore.getState().getTokenList(ADDRESS, false);
+
+    expect(tokenListStore.getState().tokenListMap[NORMALIZED_ADDRESS]).toEqual([
+      reimportedToken,
+    ]);
   });
 });
