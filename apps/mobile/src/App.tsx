@@ -1,5 +1,11 @@
 import 'react-native-gesture-handler';
-import '@/store/entryFreezePersistence';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
+
+// Keep the persisted diagnostics setting out of the production startup path.
+if (isNonProductionDiagnosticsEnabled) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require('@/store/entryFreezePersistence');
+}
 /**
  * Sample React Native App
  * https://github.com/facebook/react-native
