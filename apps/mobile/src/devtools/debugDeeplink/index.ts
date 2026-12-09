@@ -23,10 +23,14 @@ export async function handleDebugDeeplink(
   appLink: string,
   ctx: DebugDeeplinkContext,
 ): Promise<boolean> {
+  // Gate 1: the non-production build flag. Gate 2 is the scheme check below
+  // (production never registers a `rabbymock-*` scheme). Keep both.
   if (!isNonPublicProductionEnv) {
     return false;
   }
 
+  // Gate 2: debug commands are not accepted on the production-visible
+  // `rabbygo-*` scheme.
   if (!isDebugDeeplinkProtocol(appLink)) {
     return false;
   }
