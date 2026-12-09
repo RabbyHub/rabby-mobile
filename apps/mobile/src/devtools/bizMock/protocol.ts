@@ -205,6 +205,18 @@ export function parseBizMockAction(
     };
   }
 
+  // Legacy debug commands share the mock scheme but are owned by
+  // devtools/debugDeeplink; do not report them as unsupported biz-mock actions.
+  if (
+    command.startsWith('debug-') ||
+    command.startsWith('toggle-') ||
+    command === 'open-testkit' ||
+    command === 'clear-app-cache' ||
+    command === 'regression-scenario'
+  ) {
+    return { matched: false };
+  }
+
   if (command === 'screen.open') {
     const screen = readString(urlInfo.searchParams.get('screen'), 128);
     if (!screen) {

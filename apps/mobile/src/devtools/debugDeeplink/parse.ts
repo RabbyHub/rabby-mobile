@@ -818,9 +818,23 @@ function parseNonProductionMaintenanceLink(appLink: string) {
   return null;
 }
 
+/**
+ * Debug commands are only accepted on the non-production `rabbymock-*`
+ * protocol. The legacy `rabbygo-*` scheme stays registered in production for
+ * normal wallet links, so debug commands must never be reachable through it.
+ */
+export function isDebugDeeplinkProtocol(appLink: string) {
+  const urlInfo = urlUtils.safeParseURL(appLink);
+  return !!urlInfo && urlInfo.protocol.startsWith('rabbymock-');
+}
+
 export function parseDebugDeeplink(
   appLink: string,
 ): DebugDeeplinkAction | null {
+  if (!isDebugDeeplinkProtocol(appLink)) {
+    return null;
+  }
+
   return (
     parseNonProductionMaintenanceLink(appLink) ||
     parseNonProductionTestkitLink(appLink)
