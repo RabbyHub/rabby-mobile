@@ -247,7 +247,8 @@ it('polls pending Swap history without restarting the current quote', async () =
   expect(getAllQuotes).toHaveBeenCalledWith(
     expect.objectContaining({ payAmount: '1' }),
   );
-  const quoteId = result.current.pair.quoteRequestId;
+  const quoteId = result.current.pair.quoteUiStore.getState().quoteRequestId;
+  expect(quoteId).toBeGreaterThan(0);
   jest.mocked(getAllQuotes).mockClear();
   mockGetSwapTradeList.mockClear();
   mockGetSwapTradeList.mockResolvedValueOnce({
@@ -262,7 +263,9 @@ it('polls pending Swap history without restarting the current quote', async () =
   expect(mockGetSwapTradeList).toHaveBeenCalledTimes(1);
   expect(result.current.history.txList?.list?.[0].status).toBe('Finished');
   expect(getAllQuotes).not.toHaveBeenCalled();
-  expect(result.current.pair.quoteRequestId).toBe(quoteId);
+  expect(result.current.pair.quoteUiStore.getState().quoteRequestId).toBe(
+    quoteId,
+  );
   await act(async () => {
     jest.advanceTimersByTime(2000);
   });
@@ -449,6 +452,77 @@ describe('Swap tab form reset', () => {
     expect(
       result.current.pair.quoteUiStore.getState().activeProvider,
     ).toBeUndefined();
+  });
+
+  it('switches to a better DEX on a lower-price soft refresh and keeps 20s countdown alive on equal-price refresh', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (toAmount: string, name = 'TestSwap') =>
+      ({
+        name,
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${name}${toAmount}` },
+        },
+        preExecResult: {
+          isSdkPass: true,
+          gasUsdValue: 0,
+          gasPrice: 1,
+          shouldApproveToken: false,
+          shouldTwoStepApprove: false,
+        },
+        isBest: false,
+      } as never);
+    const useQuotes = (quotes: Array<{ amount: string; name?: string }>) => {
+      jest.mocked(getAllQuotes).mockImplementation((async (params: {
+        setQuote: (quote: unknown) => void;
+      }) => {
+        quotes.forEach(q => params.setQuote(makeQuote(q.amount, q.name)));
+        return [];
+      }) as never);
+    };
+
+    useQuotes([{ amount: '12000000', name: 'TestSwap' }]);
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider?.name,
+    ).toBe('TestSwap');
+
+    // Market dips and AltSwap beats TestSwap, even though 11500000 <= prior 12000000.
+    useQuotes([
+      { amount: '10000000', name: 'TestSwap' },
+      { amount: '11500000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider,
+    ).toMatchObject({
+      name: 'AltSwap',
+      quote: { toTokenAmount: '11500000' },
+    });
+
+    // Equal-price soft refresh must still reschedule the 20s refresh countdown.
+    const prevCountdown = result.current.pair.quoteUiStore.getState().countdown;
+    await act(async () => {
+      jest.advanceTimersByTime(21_000);
+    });
+    await settle();
+    await settle();
+    const nextCountdown = result.current.pair.quoteUiStore.getState().countdown;
+    expect(nextCountdown).not.toBeNull();
+    expect(nextCountdown?.deadline).not.toBe(prevCountdown?.deadline);
   });
 
   it('rejects SDK-ineligible retained routes and falls back to an eligible quote', async () => {

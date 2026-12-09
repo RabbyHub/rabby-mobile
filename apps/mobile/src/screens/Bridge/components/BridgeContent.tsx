@@ -40,14 +40,12 @@ import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn } from 'ahooks';
-import { useRoute } from '@react-navigation/native';
-import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
   useBlurKeyboardAccessoryOnRouteBlur,
   useKeyboardAccessoryInset,
 } from '@/components/KeyboardAccessory';
-import BridgeToken, { BRIDGE_AMOUNT_ACCESSORY_ID } from './BridgeToken';
+import BridgeToken from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
@@ -255,7 +253,16 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   marketClosedTip: {
     marginHorizontal: 24,
   },
+  externalDappTipsWrapper: {
+    marginHorizontal: 22,
+  },
+  noQuoteSlippageContainer: {
+    marginHorizontal: 24,
+    marginTop: 12,
+  },
 }));
+
+const EMPTY_BRIDGE_QUOTES: React.ComponentProps<typeof QuoteList>['list'] = [];
 
 const BridgeQuoteListSheet = React.memo(function BridgeQuoteListSheet({
   store,
@@ -263,7 +270,9 @@ const BridgeQuoteListSheet = React.memo(function BridgeQuoteListSheet({
 }: Omit<React.ComponentProps<typeof QuoteList>, 'list'> & {
   store: BridgeQuoteListStore;
 }) {
-  const quoteList = useStore(store, state => state.quoteList);
+  const quoteList = useStore(store, state =>
+    props.visible ? state.quoteList : EMPTY_BRIDGE_QUOTES,
+  );
   return <QuoteList {...props} list={quoteList} />;
 });
 
@@ -323,12 +332,14 @@ function StickyInfoScope({
   buildTxStore,
   args,
   visible,
+  noQuoteEnabled,
   children,
 }: {
   store: BridgeQuoteListStore;
   buildTxStore: BridgeBuildTxStore;
   args: QuoteDisplayArgs;
   visible: boolean;
+  noQuoteEnabled: boolean;
   children: (state: {
     quoteLoading: boolean;
     isBestQuote: boolean;
@@ -345,7 +356,7 @@ function StickyInfoScope({
     return null;
   }
   // Same "no quote" switch the page used to compute inline.
-  if (!quoteLoading && !hasQuoteList) {
+  if (noQuoteEnabled && !quoteLoading && !hasQuoteList) {
     return null;
   }
   const isBestQuote =
@@ -885,23 +896,27 @@ export const BridgeContent = ({
   // auto pre-exec (loading start/end + data). Only the prefetch effect and the
   // submit path read them now.
   const [buildTxStore] = useState(createBridgeBuildTxStore);
+  const buildTxRunIdRef = useRef(0);
   const clearBuiltTxs = useMemoizedFn(() => {
     if (buildTxStore.getState().txs !== undefined) {
       buildTxStore.setState({ txs: undefined });
     }
   });
   const runBuildTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
+    const runId = ++buildTxRunIdRef.current;
     if (!buildTxStore.getState().loading) {
       buildTxStore.setState({ loading: true });
     }
     try {
       const result = await buildTxs(expectedBuildKey);
-      if (result && result.length) {
+      if (runId === buildTxRunIdRef.current && result && result.length) {
         buildTxStore.setState({ txs: result });
       }
       return result;
     } finally {
-      buildTxStore.setState({ loading: false });
+      if (runId === buildTxRunIdRef.current) {
+        buildTxStore.setState({ loading: false });
+      }
     }
   });
 
@@ -1243,15 +1258,26 @@ export const BridgeContent = ({
 
   const amountAvailable = useMemo(() => Number(amount) > 0, [amount]);
 
-  const quoteDisplayArgs: QuoteDisplayArgs = {
-    sliderPending,
-    fromToken,
-    toToken,
-    amount,
-    selectedBridgeQuote,
-    canUseMiniTx,
-    inSufficient,
-  };
+  const quoteDisplayArgs = useMemo<QuoteDisplayArgs>(
+    () => ({
+      sliderPending,
+      fromToken,
+      toToken,
+      amount,
+      selectedBridgeQuote,
+      canUseMiniTx,
+      inSufficient,
+    }),
+    [
+      sliderPending,
+      fromToken,
+      toToken,
+      amount,
+      selectedBridgeQuote,
+      canUseMiniTx,
+      inSufficient,
+    ],
+  );
   const noQuoteEnabled =
     !quoteBlockedByClosedMarket &&
     !!fromToken &&
@@ -1616,7 +1642,8 @@ export const BridgeContent = ({
       store={quoteListStore}
       buildTxStore={buildTxStore}
       args={quoteDisplayArgs}
-      visible={showStickyInfo}>
+      visible={showStickyInfo}
+      noQuoteEnabled={noQuoteEnabled}>
       {({ quoteLoading, isBestQuote }) => (
         <BridgeShowMore
           insufficient={inSufficient}
@@ -1758,7 +1785,7 @@ export const BridgeContent = ({
           </View>
 
           {!isSupportedChain && fromChain && toChain ? (
-            <View style={{ marginHorizontal: 22 }}>
+            <View style={styles.externalDappTipsWrapper}>
               <ExternalSwapBridgeDappTips
                 dappsAvailable={externalDapps?.length > 0}
               />
@@ -1794,7 +1821,7 @@ export const BridgeContent = ({
                         <Text style={styles.noRecoomedTokenText}>
                           {t('page.bridge.no-quote-found')}
                         </Text>
-                        <View style={{ marginHorizontal: 24, marginTop: 12 }}>
+                        <View style={styles.noQuoteSlippageContainer}>
                           <BridgeSlippage
                             value={slippage}
                             displaySlippage={slippage}

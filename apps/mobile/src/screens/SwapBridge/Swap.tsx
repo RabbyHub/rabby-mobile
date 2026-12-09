@@ -1,5 +1,4 @@
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
-import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
   useBlurKeyboardAccessoryOnRouteBlur,
@@ -46,8 +45,6 @@ import {
   type SwapQuoteUiStore,
 } from '../Swap/hooks/quoteUiStore';
 import type { TDexQuoteData } from '../Swap/hooks/quote';
-import { createSwapBuildTxStore } from '../Swap/state/buildTxStore';
-import type { SwapBuildTxStore } from '../Swap/state/buildTxStore';
 import { useStore } from 'zustand';
 import { TwpStepApproveModal } from '../Swap/components/TwoStepApproveModal';
 import {
@@ -74,10 +71,7 @@ import {
   SwapPendingTransactionsController,
   type SwapPendingTransactionsControllerRef,
 } from '../Swap/components/SwapPendingTransactionsController';
-import {
-  SwapTokenItem,
-  SWAP_AMOUNT_ACCESSORY_ID,
-} from '../Swap/components/Token';
+import { SwapTokenItem } from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';

@@ -1,5 +1,4 @@
 import { createStore } from 'zustand/vanilla';
-import { useSyncExternalStore } from 'react';
 import { useStore } from 'zustand';
 
 import type { QuoteProvider, TDexQuoteData } from './quote';
@@ -19,10 +18,10 @@ export type SwapQuoteUiState = {
   quoteRequestFinished: boolean;
   quoteRequestId: number;
   activeProvider?: QuoteProvider;
+  activeProviderRequestId: number;
   bestQuoteDex: string;
   countdown: { startedAt: number; deadline: number } | null;
   autoSuggestSlippage: string;
-  latestQuoteBtnText: string;
 };
 
 export function createSwapQuoteUiStore() {
@@ -32,10 +31,10 @@ export function createSwapQuoteUiStore() {
     quoteRequestFinished: true,
     quoteRequestId: 0,
     activeProvider: undefined,
+    activeProviderRequestId: 0,
     bestQuoteDex: '',
     countdown: null,
     autoSuggestSlippage: '',
-    latestQuoteBtnText: '',
   }));
 }
 
@@ -45,23 +44,17 @@ export function updateQuoteList(
   store: SwapQuoteUiStore,
   next: TDexQuoteData[] | ((current: TDexQuoteData[]) => TDexQuoteData[]),
 ) {
-  store.setState(state => ({
-    quoteList: typeof next === 'function' ? next(state.quoteList) : next,
-  }));
+  store.setState(state => {
+    const nextList = typeof next === 'function' ? next(state.quoteList) : next;
+    if (state.quoteList.length === 0 && nextList.length === 0) {
+      return state;
+    }
+    return { quoteList: nextList };
+  });
 }
 
 /**
- * Full snapshot subscription. Used only as the temporary bridge while the
- * quote-driven UI is moved into leaves; new consumers should subscribe to the
- * narrow selector they actually render.
- */
-export function useSwapQuoteUiState(store: SwapQuoteUiStore) {
-  return useSyncExternalStore(store.subscribe, store.getState, store.getState);
-}
-
-/**
- * Narrow selector subscription. Prefer this over `useSwapQuoteUiState`: the
- * full snapshot re-renders the caller on every quote batch.
+ * Narrow selector subscription.
  */
 export function useSwapQuoteUiSelector<T>(
   store: SwapQuoteUiStore,

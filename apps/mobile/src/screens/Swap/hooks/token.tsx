@@ -154,26 +154,6 @@ const getSwapQuoteToTokenUsdValue = ({
     .times(receiveToken.price || 0);
 };
 
-const getSwapProviderToTokenUsdValue = ({
-  provider,
-  receiveToken,
-}: {
-  provider: QuoteProvider;
-  receiveToken: TokenItem;
-}) => {
-  if (!provider.quote?.toTokenAmount) {
-    return new BigNumber(0);
-  }
-
-  return new BigNumber(provider.quote.toTokenAmount)
-    .div(
-      new BigNumber(10).pow(
-        provider.quote.toTokenDecimals || receiveToken.decimals,
-      ),
-    )
-    .times(receiveToken.price || 0);
-};
-
 const canDisplayEarlyQuoteByUsdValue = ({
   fromToken,
   fromAmount,
@@ -212,23 +192,6 @@ const canDisplaySwapQuoteBeforeAllQuotesLoaded = ({
     fromToken: payToken,
     fromAmount: payAmount,
     toUsdValue: getSwapQuoteToTokenUsdValue({ quote, receiveToken }),
-  });
-
-const canDisplaySwapProviderBeforeAllQuotesLoaded = ({
-  provider,
-  payToken,
-  payAmount,
-  receiveToken,
-}: {
-  provider: QuoteProvider;
-  payToken?: TokenItem;
-  payAmount: string;
-  receiveToken: TokenItem;
-}) =>
-  canDisplayEarlyQuoteByUsdValue({
-    fromToken: payToken,
-    fromAmount: payAmount,
-    toUsdValue: getSwapProviderToTokenUsdValue({ provider, receiveToken }),
   });
 
 const getBestSwapQuote = ({
@@ -418,10 +381,17 @@ export const useTokenPair = ({
       const state = quoteUiStore.getState();
       const value =
         typeof next === 'function' ? next(state.activeProvider) : next;
-      if (value === state.activeProvider) {
+      const nextRequestId = value ? state.quoteRequestId : 0;
+      if (
+        value === state.activeProvider &&
+        state.activeProviderRequestId === nextRequestId
+      ) {
         return;
       }
-      quoteUiStore.setState({ activeProvider: value });
+      quoteUiStore.setState({
+        activeProvider: value,
+        activeProviderRequestId: nextRequestId,
+      });
     },
   );
 
@@ -534,10 +504,14 @@ export const useTokenPair = ({
     React.SetStateAction<QuoteProvider | undefined>
   > = useCallback(
     p => {
-      const current = quoteUiStore.getState().activeProvider;
+      const state = quoteUiStore.getState();
+      const current = state.activeProvider;
       const next = typeof p === 'function' ? p(current) : p;
       enableRefreshRef.current = !!next;
-      if (next === current) {
+      if (
+        next === current &&
+        (!next || state.activeProviderRequestId === state.quoteRequestId)
+      ) {
         return;
       }
       clearExpiredTimer();
@@ -870,6 +844,10 @@ export const useTokenPair = ({
     payToken?.id?.toLowerCase(),
     receiveToken?.id?.toLowerCase(),
   ].join(':');
+  const getQuoteRequestId = useCallback(
+    () => quoteUiStore.getState().quoteRequestId,
+    [quoteUiStore],
+  );
   const {
     amountSlider,
     usingSlider: swapUseSlider,
@@ -898,7 +876,7 @@ export const useTokenPair = ({
     },
     setAmount: setPayAmount,
     quoteIdRef: fetchIdRef,
-    getQuoteRequestId: () => quoteUiStore.getState().quoteRequestId,
+    getQuoteRequestId,
   });
   const sliderPending = amountSlider.pending;
 
@@ -1136,8 +1114,10 @@ export const useTokenPair = ({
             return;
           }
           flushPendingQuoteUpdates(currentFetchId);
-          setQuoteRequestFinished(true);
-          setQuoteLoading(false);
+          quoteUiStore.setState({
+            quoteRequestFinished: true,
+            quoteLoading: false,
+          });
         }, 300);
       }
       return result;
@@ -1186,6 +1166,7 @@ export const useTokenPair = ({
 
   const restartQuoteRequest = useMemoizedFn(() => {
     if (!active) {
+      lastQuoteHardResetKeyRef.current = quoteHardResetKey;
       setQuotesList([]);
       return;
     }
@@ -1253,8 +1234,10 @@ export const useTokenPair = ({
       applying = true;
       try {
         const state = quoteUiStore.getState();
-        const { quoteList, quoteRequestFinished } = state;
+        const { quoteList, quoteRequestFinished, quoteRequestId } = state;
         const currentProvider = state.activeProvider;
+        const isCurrentRoundProvider =
+          !!currentProvider && state.activeProviderRequestId === quoteRequestId;
 
         const selectableQuoteList = quoteRequestFinished
           ? quoteList
@@ -1267,10 +1250,6 @@ export const useTokenPair = ({
               }),
             );
 
-        // A retained provider may only be reconciled with a route that passes
-        // the same eligibility predicate as best-quote selection. `data` can
-        // survive a failed SDK validation or gas estimate, so matching on
-        // `data` alone would make a rejected route signable.
         const getEligibleQuoteForProvider = (provider: QuoteProvider) =>
           selectableQuoteList.find(
             quote =>
@@ -1281,41 +1260,6 @@ export const useTokenPair = ({
                 inSufficient,
               }) != null,
           );
-
-        // The retained provider is only a loading display snapshot. Once the
-        // round has settled, reconcile it with this round's matching eligible
-        // route, otherwise its old amount/approval/calldata can still be
-        // displayed and submitted after a decreasing/equal/failed refresh.
-        const reconcileFinishedRoundProvider = (provider: QuoteProvider) => {
-          const matchingQuote = getEligibleQuoteForProvider(provider);
-          if (!matchingQuote) {
-            return false;
-          }
-          const nextProvider = createSwapQuoteProvider({
-            quote: matchingQuote,
-            receiveToken,
-          });
-          if (provider.manualClick) {
-            nextProvider.manualClick = true;
-          }
-          const sameQuote =
-            provider.quote?.toTokenAmount ===
-              nextProvider.quote?.toTokenAmount &&
-            (provider.quote?.toTokenDecimals ?? '') ===
-              (nextProvider.quote?.toTokenDecimals ?? '') &&
-            (provider.quote?.tx?.to ?? '') ===
-              (nextProvider.quote?.tx?.to ?? '') &&
-            (provider.quote?.tx?.value ?? '') ===
-              (nextProvider.quote?.tx?.value ?? '') &&
-            (provider.quote?.tx?.data ?? '') ===
-              (nextProvider.quote?.tx?.data ?? '') &&
-            provider.shouldApproveToken === nextProvider.shouldApproveToken &&
-            provider.shouldTwoStepApprove === nextProvider.shouldTwoStepApprove;
-          if (!sameQuote) {
-            setActiveProvider(nextProvider);
-          }
-          return true;
-        };
 
         const best = getBestSwapQuote({
           quoteList: selectableQuoteList,
@@ -1330,70 +1274,67 @@ export const useTokenPair = ({
           return;
         }
 
-        setQuoteLoading(false);
-        setBestQuoteDex(best.quote.name);
+        if (
+          !currentProvider ||
+          isCurrentRoundProvider ||
+          quoteRequestFinished
+        ) {
+          quoteUiStore.setState({
+            quoteLoading: false,
+            bestQuoteDex: best.quote.name,
+          });
+        } else {
+          setBestQuoteDex(best.quote.name);
+        }
 
-        const currentProviderScore = currentProvider
-          ? getSwapProviderScore({
-              provider: currentProvider,
-              receiveToken,
-              inSufficient,
-            })
-          : null;
-        const currentProviderLoaded =
-          !!currentProvider && !!getEligibleQuoteForProvider(currentProvider);
-
-        if (currentProviderLoaded && currentProvider.manualClick) {
-          const canDisplayCurrentProvider =
-            quoteRequestFinished ||
-            canDisplaySwapProviderBeforeAllQuotesLoaded({
-              provider: currentProvider,
-              payToken,
-              payAmount,
-              receiveToken,
-            });
-
-          if (canDisplayCurrentProvider) {
-            if (quoteRequestFinished) {
-              if (!reconcileFinishedRoundProvider(currentProvider)) {
-                // The manually selected route is no longer eligible in this
-                // round; fall back to the current best eligible quote.
-                setActiveProvider(
-                  createSwapQuoteProvider({
-                    quote: best.quote,
-                    receiveToken,
-                  }),
-                );
-              }
+        if (currentProvider?.manualClick) {
+          const matchingManual = getEligibleQuoteForProvider(currentProvider);
+          if (matchingManual) {
+            if (
+              !isCurrentRoundProvider &&
+              (quoteRequestFinished ||
+                canDisplaySwapQuoteBeforeAllQuotesLoaded({
+                  quote: matchingManual,
+                  payToken,
+                  payAmount,
+                  receiveToken,
+                }))
+            ) {
+              const nextProvider = createSwapQuoteProvider({
+                quote: matchingManual,
+                receiveToken,
+              });
+              nextProvider.manualClick = true;
+              setActiveProvider(nextProvider);
             }
+            return;
+          }
+          if (!quoteRequestFinished) {
             return;
           }
         }
 
-        if (
-          currentProviderLoaded &&
-          currentProviderScore &&
-          !best.score.gt(currentProviderScore)
-        ) {
-          if (quoteRequestFinished) {
-            if (!reconcileFinishedRoundProvider(currentProvider)) {
-              setActiveProvider(
-                createSwapQuoteProvider({
-                  quote: best.quote,
-                  receiveToken,
-                }),
-              );
-            }
+        if (isCurrentRoundProvider) {
+          const currentProviderScore = getSwapProviderScore({
+            provider: currentProvider,
+            receiveToken,
+            inSufficient,
+          });
+          const currentProviderLoaded =
+            !!getEligibleQuoteForProvider(currentProvider);
+          if (
+            currentProviderLoaded &&
+            currentProviderScore &&
+            !best.score.gt(currentProviderScore)
+          ) {
+            return;
           }
-          return;
         }
 
         // Publish at most twice per request: the first displayable quote and
         // the final best. Intermediate batches stay leaf-only so the page does
         // not reconcile on every aggregator response.
-        const canPublishAutoSelectedProvider =
-          !currentProvider || quoteRequestFinished;
-        if (canPublishAutoSelectedProvider) {
+        if (!currentProvider || quoteRequestFinished) {
           const nextProvider = createSwapQuoteProvider({
             quote: best.quote,
             receiveToken,

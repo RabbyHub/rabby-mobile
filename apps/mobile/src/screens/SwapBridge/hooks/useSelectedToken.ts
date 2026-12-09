@@ -29,7 +29,10 @@ type LoadedToken = {
   balanceOwner?: string;
 };
 
-/** 账户、链、代币、余额、价格都没变时跳过 state 更新，避免刷新时整页重渲染。 */
+const isSameOptionalAddress = (left?: string, right?: string) =>
+  left && right ? isSameAddress(left, right) : left === right;
+
+/** 账户、链、代币、余额、价格与市场状态都没变时跳过 state 更新，避免刷新时整页重渲染。 */
 function isSameLoadedToken(left: LoadedToken | undefined, right: LoadedToken) {
   if (!left) {
     return false;
@@ -37,16 +40,16 @@ function isSameLoadedToken(left: LoadedToken | undefined, right: LoadedToken) {
   const a = left.token;
   const b = right.token;
   return (
-    (left.balanceOwner && right.balanceOwner
-      ? isSameAddress(left.balanceOwner, right.balanceOwner)
-      : left.balanceOwner === right.balanceOwner) &&
-    a.id === b.id &&
+    isSameOptionalAddress(left.balanceOwner, right.balanceOwner) &&
+    isSameOptionalAddress(a.id, b.id) &&
     a.chain === b.chain &&
-    a.tokenId === b.tokenId &&
+    isSameOptionalAddress(a.tokenId, b.tokenId) &&
     a.amount === b.amount &&
     a.raw_amount_hex_str === b.raw_amount_hex_str &&
     a.price === b.price &&
-    a.usd_value === b.usd_value
+    a.usd_value === b.usd_value &&
+    a.market_status === b.market_status &&
+    a.low_credit_score === b.low_credit_score
   );
 }
 
@@ -75,7 +78,7 @@ export function useSelectedToken({
   const selectionRef = useRef({ token, balanceOwner });
   selectionRef.current = { token, balanceOwner };
 
-  const fetchSelectedToken = useMemoizedFn(() => {
+  const fetchSelectedToken = useMemoizedFn((force = false) => {
     if (!active) {
       fetchIdRef.current += 1;
       loadingRef.current = false;
@@ -96,11 +99,12 @@ export function useSelectedToken({
       return;
     }
 
-    // A refresh bump (e.g. the per-quote token refresh) can land while the same
-    // account/chain/token fetch is still in flight. Re-requesting it would
-    // discard the pending response and add a redundant network call.
-    const fetchKey = `${userAddress}|${chainId}|${token.id}`;
-    if (loadingRef.current && inFlightFetchKeyRef.current === fetchKey) {
+    const fetchKey = `${userAddress.toLowerCase()}|${chainId}|${token.id.toLowerCase()}`;
+    if (
+      !force &&
+      loadingRef.current &&
+      inFlightFetchKeyRef.current === fetchKey
+    ) {
       return;
     }
 
@@ -115,36 +119,28 @@ export function useSelectedToken({
         }
         loadingRef.current = false;
         inFlightFetchKeyRef.current = null;
+        setLoadError(prev => (prev === undefined ? prev : undefined));
         const next: LoadedToken = {
           token: { ...data, tokenId: token.id },
           balanceOwner: userAddress,
         };
-        if (isSameLoadedToken(loadedRef.current, next)) {
-          // A previous identical result must not leave a stale load error
-          // behind: after success -> failure -> identical success, the cached
-          // balance is valid again and the slider must be able to reuse it.
-          if (loadError !== undefined) {
-            setLoadError(undefined);
-          }
-          const current = selectionRef.current;
-          const cached = loadedRef.current!;
-          const canApplyCached =
-            !!current.token &&
-            current.token.chain === cached.token.chain &&
-            !!cached.token.tokenId &&
-            isSameAddress(current.token.id, cached.token.tokenId) &&
-            (!current.balanceOwner ||
-              !cached.balanceOwner ||
-              !isSameAddress(current.balanceOwner, cached.balanceOwner));
-          if (canApplyCached) {
-            setSelection(cached);
-          }
+        if (!isSameLoadedToken(loadedRef.current, next)) {
+          loadedRef.current = next;
+          setLoaded(next);
           return;
         }
-        loadedRef.current = next;
-        setLoaded(next);
-        if (loadError !== undefined) {
-          setLoadError(undefined);
+        const current = selectionRef.current;
+        const cached = loadedRef.current!;
+        if (
+          current.token &&
+          current.token.chain === cached.token.chain &&
+          isSameOptionalAddress(current.token.id, cached.token.tokenId) &&
+          !isSameLoadedToken(
+            { token: current.token, balanceOwner: current.balanceOwner },
+            cached,
+          )
+        ) {
+          setSelection(cached);
         }
       },
       error => {
@@ -165,7 +161,7 @@ export function useSelectedToken({
       return;
     }
     return jotaiStore.sub(refreshIdAtom, () => {
-      fetchSelectedToken();
+      fetchSelectedToken(true);
     });
   }, [
     active,

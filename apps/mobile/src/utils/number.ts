@@ -8,7 +8,7 @@ import { coerceNumber } from './coerce';
 export const truncateAmountToDecimals = (
   inputValue: string,
   tokenDecimals?: number | null,
-) => {
+): string => {
   if (tokenDecimals === undefined || tokenDecimals === null) {
     return inputValue;
   }
@@ -17,7 +17,7 @@ export const truncateAmountToDecimals = (
     Number.isFinite(tokenDecimals) && tokenDecimals > 0
       ? Math.floor(tokenDecimals)
       : 0;
-  const [whole, decimals] = inputValue.split('.');
+  const [whole = '', decimals] = inputValue.split('.');
 
   if (decimals === undefined) {
     return inputValue;

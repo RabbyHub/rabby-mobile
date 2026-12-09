@@ -238,6 +238,11 @@ export function useAmountSlider({
     ],
   );
 
+  const getQuoteDragGeneration = useCallback(
+    () => lastQuoteIdBeforeDrag.current,
+    [],
+  );
+
   return {
     amountSlider,
     dragging: sliderGesture?.releasedPercent === null,
@@ -252,6 +257,6 @@ export function useAmountSlider({
      * when its callback was created can detect a newer drag and must then
      * reject the stale quote selection.
      */
-    getQuoteDragGeneration: () => lastQuoteIdBeforeDrag.current,
+    getQuoteDragGeneration,
   };
 }

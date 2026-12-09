@@ -225,6 +225,7 @@ export const useBridge = (
   const [selectedBridgeQuote, setOriSelectedBridgeQuote] = useState<
     SelectedBridgeQuote | undefined
   >();
+  const selectedQuoteRequestIdRef = useRef(0);
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
@@ -433,9 +434,12 @@ export const useBridge = (
       if (!quote?.manualClick && quote) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
+      selectedQuoteRequestIdRef.current = quote
+        ? quoteListStore.getState().requestId
+        : 0;
       setOriSelectedBridgeQuote(quote);
     },
-    [clearExpiredTimer, scheduleQuoteRefresh],
+    [clearExpiredTimer, quoteListStore, scheduleQuoteRefresh],
   );
 
   const setAutoQuoteRefreshPaused = useCallback(
@@ -610,11 +614,6 @@ export const useBridge = (
   ]);
 
   const fetchIdRef = useRef(0);
-  // Request id and quote loading live in the quote store: they change twice per
-  // request and must not re-render the whole page.
-  const setQuoteRequestId = useMemoizedFn((id: number) => {
-    quoteListStore.setState({ requestId: id });
-  });
   const setPending = useMemoizedFn((pending: boolean) => {
     quoteListStore.setState({ pending });
   });
@@ -770,35 +769,15 @@ export const useBridge = (
       Number(amount) > 0 &&
       aggregatorsList.length
     );
-  // The request lifecycle lives in the quote store: `quoteLoading` used to be a
-  // `useAsyncFn` state inside the page hook, so every request re-rendered the
-  // whole page twice (start + settle). A counter handles overlapping requests.
-  const quoteLoadingCountRef = useRef(0);
-  const beginQuoteLoading = useMemoizedFn(() => {
-    quoteLoadingCountRef.current += 1;
-    if (!quoteListStore.getState().quoteLoading) {
-      quoteListStore.setState({ quoteLoading: true });
-    }
-  });
-  const endQuoteLoading = useMemoizedFn(() => {
-    quoteLoadingCountRef.current = Math.max(
-      0,
-      quoteLoadingCountRef.current - 1,
-    );
-    if (quoteLoadingCountRef.current === 0) {
-      quoteListStore.setState({ quoteLoading: false });
-    }
-  });
   const getQuoteList = useMemoizedFn(() => {
-    beginQuoteLoading();
-    const run = async () => {
-      if (!active) {
-        return;
-      }
-      fetchIdRef.current += 1;
-      const currentFetchId = fetchIdRef.current;
-      setQuoteRequestId(currentFetchId);
+    if (!active) {
+      return Promise.resolve();
+    }
+    fetchIdRef.current += 1;
+    const currentFetchId = fetchIdRef.current;
+    quoteListStore.setState({ requestId: currentFetchId, quoteLoading: true });
 
+    const run = async () => {
       if (canQuoteAmount) {
         setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
 
@@ -911,13 +890,15 @@ export const useBridge = (
         }
       }
     };
-    const promise = run();
-    promise
+    return run()
       .catch(error => {
         console.error('quotesError', error);
       })
-      .finally(endQuoteLoading);
-    return promise;
+      .finally(() => {
+        if (currentFetchId === fetchIdRef.current) {
+          quoteListStore.setState({ quoteLoading: false });
+        }
+      });
   });
 
   useLayoutEffect(() => {
@@ -926,10 +907,13 @@ export const useBridge = (
     }
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
-    setQuoteRequestId(fetchIdRef.current);
-    setQuotesList([]);
+    quoteListStore.setState({
+      requestId: fetchIdRef.current,
+      quoteList: [],
+      quoteLoading: false,
+      pending: false,
+    });
     setSelectedBridgeQuote(undefined);
-    setPending(false);
   }, [
     active,
     userAddress,
@@ -942,10 +926,8 @@ export const useBridge = (
     slippageObj.slippage,
     cancelPendingQuoteFlush,
     sliderPending,
-    setQuotesList,
+    quoteListStore,
     setSelectedBridgeQuote,
-    setQuoteRequestId,
-    setPending,
   ]);
 
   useEffect(() => {
@@ -999,7 +981,8 @@ export const useBridge = (
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
     cancelDebounce();
-  }, [active, cancelDebounce, cancelPendingQuoteFlush]);
+    quoteListStore.setState({ quoteLoading: false, pending: false });
+  }, [active, cancelDebounce, cancelPendingQuoteFlush, quoteListStore]);
 
   useEffect(
     () => () => {
@@ -1056,37 +1039,45 @@ export const useBridge = (
           aggregatorId: bestQuote.aggregator.id,
         });
 
-        const selectedQuoteLoaded = currentQuoteList.some(
-          quote =>
-            !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
-        );
-        if (selectedQuoteLoaded && selectedBridgeQuote?.manualClick) {
-          const canDisplaySelectedQuote =
-            bridgeQuoteRequestFinished ||
-            canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-              quote: selectedBridgeQuote,
-              fromToken,
-              toToken,
-              amount,
-            });
+        const isCurrentRoundSelected =
+          !!selectedBridgeQuote &&
+          selectedQuoteRequestIdRef.current === state.requestId;
 
-          if (canDisplaySelectedQuote) {
+        if (selectedBridgeQuote?.manualClick) {
+          const matchingManual = selectableQuoteList.find(
+            quote =>
+              !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
+          );
+          if (matchingManual) {
+            if (!isCurrentRoundSelected && bridgeQuoteRequestFinished) {
+              setSelectedBridgeQuote({
+                ...matchingManual,
+                manualClick: true,
+              });
+            }
+            return;
+          }
+          if (!bridgeQuoteRequestFinished) {
             return;
           }
         }
 
-        const shouldUpdateSelectedQuote =
-          !selectedBridgeQuote ||
-          !selectedQuoteLoaded ||
-          best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
+        if (!isCurrentRoundSelected) {
+          if (!selectedBridgeQuote || bridgeQuoteRequestFinished) {
+            setSelectedBridgeQuote(bestQuote);
+          }
+          return;
+        }
 
-        // Publish at most twice per request: the first displayable quote and
-        // the final best. Intermediate batches keep the page still; the quote
-        // list leaf still shows every row as it arrives.
-        const canPublishAutoSelectedQuote =
-          !selectedBridgeQuote || bridgeQuoteRequestFinished;
-
-        if (shouldUpdateSelectedQuote && canPublishAutoSelectedQuote) {
+        const selectedQuoteLoaded = currentQuoteList.some(
+          quote =>
+            !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
+        );
+        if (
+          bridgeQuoteRequestFinished &&
+          (!selectedQuoteLoaded ||
+            best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken)))
+        ) {
           setSelectedBridgeQuote(bestQuote);
         }
       }
@@ -1097,7 +1088,6 @@ export const useBridge = (
 
   useEffect(() => {
     autoSelectBestQuote();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     active,
     sliderPending,
