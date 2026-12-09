@@ -60,6 +60,7 @@ import {
 } from './HomeDrawerTabBar';
 import { HomeDrawerCategoryChip } from './HomeDrawerCategoryChip';
 import { HomeMoreFeatures } from './HomeMoreFeatures';
+import { trackHomeControlClick } from '../../utils/homeEntryAnalytics';
 
 const TAB_BAR_HEIGHT = DRAWER_CATEGORY_BAR_HEIGHT;
 
@@ -458,6 +459,7 @@ export const HomeDappDrawerContent: React.FC<{
   }, [completeEditing, isEditing, startEditing]);
 
   const handleStartFeatureEditing = useCallback(() => {
+    trackHomeControlClick('header_edit');
     triggerImpact();
     homeFeatureLayoutApi.startEditing();
   }, []);

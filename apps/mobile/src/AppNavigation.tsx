@@ -24,7 +24,7 @@ import {
   UnlockUIManager,
   useStackScreenConfig,
 } from './hooks/navigation';
-import { analytics } from './utils/analytics';
+import { analytics } from './utils/analytics/ga4';
 
 import { AppStatusBar } from './components/AppStatusBar';
 import AutoLockView from './components/AutoLockView';

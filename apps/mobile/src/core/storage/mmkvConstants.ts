@@ -10,6 +10,7 @@ export enum MMKV_FILE_NAMES {
   BALANCE_24H = 'mmkv.balance24h',
   TESTNET_BALANCE = 'mmkv.testnetBalance',
   WALLETCONNECT = 'mmkv.walletconnect',
+  MIXPANEL = 'mmkv.mixpanel',
 
   LENDING_DATA_CACHE = 'mmkv.lendingDataCache',
 }
