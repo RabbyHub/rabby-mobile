@@ -381,7 +381,9 @@ export const PerpsMultiAssetPosition: React.FC<{
   const handleShowRiskPopup = useCallback(
     (item: AssetPositionWithAccount) => {
       setSelectedPositionKey({
-        address: item.account.address,
+        // The positions map is keyed by lowercase address; the account keeps
+        // its own spelling.
+        address: item.account.address.toLowerCase(),
         coin: item.assetPositions.position.coin,
       });
     },
