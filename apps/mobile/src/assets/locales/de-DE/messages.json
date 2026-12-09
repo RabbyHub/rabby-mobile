@@ -3666,6 +3666,7 @@
         "orYouCanCreateNewWallet": "Oder Sie können <clickable>ein neues Wallet erstellen</clickable>"
       },
       "importSecret": {
+        "placeholder": "Geben Sie Ihre Seed-Phrase oder Ihren privaten Schlüssel ein",
         "seedPhrasePlaceholder": "Geben Sie Ihre Seed-Phrase ein",
         "privateKeyPlaceholder": "Geben Sie Ihren privaten Schlüssel ein"
       },

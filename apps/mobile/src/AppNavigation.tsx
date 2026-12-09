@@ -56,10 +56,7 @@ import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
 import SetupWallet from '@/screens/Address/SetupWallet';
 import SelectImportMethod from '@/screens/Address/SelectImportMethod';
 import ImportRabbyWallet from '@/screens/Address/ImportRabbyWallet';
-import {
-  ImportSecret,
-  ImportSecretHeader,
-} from '@/screens/Address/ImportSecret';
+import { ImportSecret } from '@/screens/Address/ImportSecret';
 import MoreImportMethods from '@/screens/Address/MoreImportMethods';
 import SelectAddMethod from '@/screens/Address/SelectAddMethod';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
@@ -700,14 +697,23 @@ export default function AppNavigation() {
                   <RootStack.Screen
                     name={RootNames.ImportSecret}
                     component={withScreenPropsInjection(ImportSecret)}
-                    options={mergeScreenOptions2024([
-                      {
-                        headerShown: true,
-                        // Fully custom header: fixed leading/trailing slots keep
-                        // the segmented toggle centred on every device (QA 1344).
-                        header: () => <ImportSecretHeader />,
-                      },
-                    ])}
+                    options={({ route }) =>
+                      mergeScreenOptions2024([
+                        {
+                          headerShown: true,
+                          // The entry card picks the copy only; the input is
+                          // always auto-detected, so this screen never swaps
+                          // headers (QA 1344 contract).
+                          headerTitle: t(
+                            route.params?.entryType === 'privateKey'
+                              ? 'screens.addressStackTitle.ImportPrivateKey'
+                              : route.params?.entryType === 'seedPhrase'
+                              ? 'screens.addressStackTitle.ImportMnemonic'
+                              : 'page.nextComponent.addAddress.importAddress',
+                          ),
+                        },
+                      ])
+                    }
                   />
                   <RootStack.Screen
                     name={RootNames.MoreImportMethods}
