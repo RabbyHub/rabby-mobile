@@ -1,44 +1,19 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { Keyboard } from 'react-native';
+import { useCallback } from 'react';
 
+import { dismissKeyboard } from '@/utils/keyboard';
+
+/**
+ * Dismiss the keyboard, then run `action` once it is gone.
+ *
+ * A bottom sheet presented while another input still owns the keyboard never
+ * receives its own keyboard show event, so it would stay under that keyboard.
+ * `dismissKeyboard` waits for the hide (with a timeout for a missed event — a
+ * rotation can drop `keyboardDidHide`), and the frame keeps the action out of
+ * the dismissal's own batch.
+ */
 export const usePerpsProDismissKeyboard = () => {
-  const keyboardVisibleRef = useRef(false);
-  const pendingActionRef = useRef<(() => void) | null>(null);
-  const mountedRef = useRef(true);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
-      keyboardVisibleRef.current = true;
-    });
-    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
-      keyboardVisibleRef.current = false;
-      const action = pendingActionRef.current;
-      pendingActionRef.current = null;
-      if (action && mountedRef.current) {
-        requestAnimationFrame(action);
-      }
-    });
-
-    return () => {
-      mountedRef.current = false;
-      pendingActionRef.current = null;
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
-
-  return useCallback((action: () => void) => {
-    if (keyboardVisibleRef.current) {
-      pendingActionRef.current = action;
-      Keyboard.dismiss();
-      return;
-    }
-    Keyboard.dismiss();
-    requestAnimationFrame(() => {
-      if (mountedRef.current) {
-        action();
-      }
-    });
+  return useCallback(async (action: () => void) => {
+    await dismissKeyboard();
+    requestAnimationFrame(action);
   }, []);
 };

@@ -1,20 +1,16 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { Keyboard } from 'react-native';
 
 import { usePerpsProDismissKeyboard } from './usePerpsProDismissKeyboard';
 
-describe('usePerpsProDismissKeyboard', () => {
-  const listeners = new Map<string, () => void>();
+const mockDismissKeyboard = jest.fn();
 
+jest.mock('@/utils/keyboard', () => ({
+  dismissKeyboard: () => mockDismissKeyboard(),
+}));
+
+describe('usePerpsProDismissKeyboard', () => {
   beforeEach(() => {
-    listeners.clear();
-    jest
-      .spyOn(Keyboard, 'addListener')
-      .mockImplementation((event, listener) => {
-        listeners.set(event, listener as () => void);
-        return { remove: jest.fn() } as never;
-      });
-    jest.spyOn(Keyboard, 'dismiss').mockImplementation(jest.fn());
+    jest.clearAllMocks();
     jest.spyOn(global, 'requestAnimationFrame').mockImplementation(callback => {
       callback(0);
       return 1;
@@ -25,25 +21,39 @@ describe('usePerpsProDismissKeyboard', () => {
     jest.restoreAllMocks();
   });
 
-  it('runs immediately on the next frame when the keyboard is hidden', () => {
+  it('runs the action only after the keyboard is gone', async () => {
     const action = jest.fn();
+    let releaseKeyboard: () => void = () => {};
+    mockDismissKeyboard.mockReturnValue(
+      new Promise<void>(resolve => {
+        releaseKeyboard = resolve;
+      }),
+    );
     const { result } = renderHook(() => usePerpsProDismissKeyboard());
 
-    act(() => result.current(action));
+    await act(async () => {
+      void result.current(action);
+      await Promise.resolve();
+    });
+    expect(action).not.toHaveBeenCalled();
 
-    expect(Keyboard.dismiss).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      releaseKeyboard();
+      await Promise.resolve();
+    });
     expect(action).toHaveBeenCalledTimes(1);
   });
 
-  it('waits for keyboardDidHide before running the action', () => {
+  it('runs the action when the keyboard dismissal resolves immediately', async () => {
+    mockDismissKeyboard.mockResolvedValue(undefined);
     const action = jest.fn();
     const { result } = renderHook(() => usePerpsProDismissKeyboard());
 
-    act(() => listeners.get('keyboardDidShow')?.());
-    act(() => result.current(action));
-    expect(action).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current(action);
+    });
 
-    act(() => listeners.get('keyboardDidHide')?.());
+    expect(mockDismissKeyboard).toHaveBeenCalledTimes(1);
     expect(action).toHaveBeenCalledTimes(1);
   });
 });
