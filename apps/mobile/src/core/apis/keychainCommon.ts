@@ -105,6 +105,12 @@ export const ANDROID_AUTH_PROMPT_POLICIES = {
 
 export const ANDROID_KEYCHAIN_AUTH_PROFILES = {
   BIOMETRIC_STRONG: 'biometric-strong-v1',
+  /**
+   * The auth-bound key accepts strong biometrics or the device credential, so
+   * the passcode is a fallback and a fingerprint change does not break it.
+   */
+  AUTH_BOUND_BIOMETRIC_OR_DEVICE_CREDENTIAL:
+    'auth-bound-biometric-or-device-credential-v2',
   DEVICE_CREDENTIAL: 'device-credential-v1',
   BIOMETRIC_OR_DEVICE_CREDENTIAL: 'biometric-or-device-credential-v1',
 } as const;
@@ -684,6 +690,20 @@ const KEY_PERMANENTLY_INVALIDATED_PATTERN =
  */
 function isKeyPermanentlyInvalidatedMessage(error: unknown) {
   return KEY_PERMANENTLY_INVALIDATED_PATTERN.test(getErrorMessage(error));
+}
+
+const USER_NOT_AUTHENTICATED_PATTERN =
+  /UserNotAuthenticated|User not authenticated|Key user not authenticated/i;
+
+/**
+ * A read of an auth-bound key only reaches JS with this error after the
+ * system prompt succeeded. An auth-bound key created for strong biometrics
+ * alone is tied to the enrolled set, and once fingerprints are added or
+ * removed some devices (Huawei, Xiaomi) report this instead of
+ * KeyPermanentlyInvalidatedException; the key never decrypts again.
+ */
+function isAuthBoundKeyRejectedAfterPrompt(error: unknown) {
+  return USER_NOT_AUTHENTICATED_PATTERN.test(getErrorMessage(error));
 }
 
 function getPasscodeCapableAuthType(type: KEYCHAIN_AUTH_TYPES) {
@@ -1266,7 +1286,9 @@ export function createBusinessKeychainApi({
     if (
       isAndroid &&
       isAuthenticatedByBiometrics() &&
-      isKeyPermanentlyInvalidatedMessage(error)
+      (isKeyPermanentlyInvalidatedMessage(error) ||
+        (usesAndroidAuthBoundKey(getAuthenticationType()) &&
+          isAuthBoundKeyRejectedAfterPrompt(error)))
     ) {
       // The key cannot come back, so drop the entry: unlock falls back to the
       // password until biometrics is turned on again with a fresh key.
@@ -1322,7 +1344,18 @@ export function createBusinessKeychainApi({
       accessible: keychainModule.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     };
 
-    if (type === KEYCHAIN_AUTH_TYPES.BIOMETRICS) {
+    if (
+      type === KEYCHAIN_AUTH_TYPES.BIOMETRICS &&
+      usesAndroidAuthBoundKey(type)
+    ) {
+      // The auth-bound key accepts the device credential too, so the prompt
+      // offers it as the fallback for a failed biometric. Reads still always
+      // need a system authentication: the key itself requires one.
+      authOptions.accessControl =
+        keychainModule.ACCESS_CONTROL.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE;
+      authOptions.androidKeychainAuthProfile =
+        ANDROID_KEYCHAIN_AUTH_PROFILES.AUTH_BOUND_BIOMETRIC_OR_DEVICE_CREDENTIAL;
+    } else if (type === KEYCHAIN_AUTH_TYPES.BIOMETRICS) {
       authOptions.accessControl =
         keychainModule.ACCESS_CONTROL.BIOMETRY_CURRENT_SET;
       authOptions.androidKeychainAuthProfile =
@@ -1831,6 +1864,8 @@ export function createBusinessKeychainApi({
     authType: KEYCHAIN_AUTH_TYPES;
     /** Moves an unauthenticated entry behind an auth-bound key. */
     migratesToAuthBoundKey: boolean;
+    /** Replaces the auth-bound key the entry was read with. */
+    replacesAuthBoundKey: boolean;
   };
 
   /**
@@ -1841,11 +1876,14 @@ export function createBusinessKeychainApi({
    */
   function planStoredCredentialsRewrite({
     storage,
+    authProfile,
     usedFallbackRabbitCode,
     hasEmbeddedVaultKeyString,
     skipBiometricsPasscodeUpgrade,
   }: {
     storage?: string;
+    /** The auth profile written into the entry's payload. */
+    authProfile?: unknown;
     usedFallbackRabbitCode: boolean;
     hasEmbeddedVaultKeyString: boolean;
     skipBiometricsPasscodeUpgrade: boolean;
@@ -1860,14 +1898,17 @@ export function createBusinessKeychainApi({
     const targetAuthType = isBiometricAuthType
       ? getDefaultBiometricsAuthenticationType()
       : authType;
+    const targetUsesAuthBoundKey = usesAndroidAuthBoundKey(targetAuthType);
+    const readFromAuthBoundKey =
+      isAndroid && storage === KEYCHAIN_STORAGE_TYPES.AES_GCM;
     const migratesToAuthBoundKey =
-      usesAndroidAuthBoundKey(targetAuthType) &&
-      storage !== KEYCHAIN_STORAGE_TYPES.AES_GCM;
+      targetUsesAuthBoundKey && !readFromAuthBoundKey;
 
     const rewrite = (reason: StoredCredentialsRewrite['reason']) => ({
       reason,
       authType: targetAuthType,
       migratesToAuthBoundKey,
+      replacesAuthBoundKey: readFromAuthBoundKey,
     });
 
     if (usedFallbackRabbitCode) {
@@ -1887,7 +1928,16 @@ export function createBusinessKeychainApi({
       !storage ||
       storage === getAndroidStorageForAuthType(targetAuthType);
 
-    return authType === targetAuthType && storageMatches
+    // An auth-bound entry written before the key accepted the device
+    // credential is still behind a strong-biometric-only key: rewrite it so
+    // the write replaces that key, while this read's authentication is fresh.
+    const authProfileMatches =
+      !targetUsesAuthBoundKey ||
+      !readFromAuthBoundKey ||
+      authProfile ===
+        getAuthOptionsForType(targetAuthType)?.androidKeychainAuthProfile;
+
+    return authType === targetAuthType && storageMatches && authProfileMatches
       ? null
       : rewrite('auth-profile');
   }
@@ -1927,6 +1977,16 @@ export function createBusinessKeychainApi({
 
       if (rewrite.migratesToAuthBoundKey) {
         await restoreUnauthenticatedEntry(plainPassword, vaultKeyString);
+      } else if (rewrite.replacesAuthBoundKey) {
+        // The write dropped the key the entry was encrypted with before it
+        // failed, so nothing decrypts the entry any more. Turn biometrics off
+        // rather than keep it, and never fall back to an unauthenticated key.
+        await resetGenericPassword().catch(resetError => {
+          logger.warn('[keychain] failed to reset the unreadable entry', {
+            sourceLabel,
+            error: getErrorMessage(resetError),
+          });
+        });
       }
     }
   }
@@ -2142,6 +2202,7 @@ export function createBusinessKeychainApi({
                 typeof keychainObject.storage === 'string'
                   ? keychainObject.storage
                   : undefined,
+              authProfile: decrypted.androidKeychainAuthProfile,
               usedFallbackRabbitCode,
               hasEmbeddedVaultKeyString: !!decrypted.vaultKeyString,
               skipBiometricsPasscodeUpgrade,
