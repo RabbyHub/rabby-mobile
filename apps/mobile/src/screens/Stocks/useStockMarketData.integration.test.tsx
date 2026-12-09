@@ -1,4 +1,8 @@
-import { useFreshStockResponse } from './useStockFreshness';
+import {
+  reusableAfterResume,
+  useFreshStockResponse,
+  useResumeGrace,
+} from './useStockFreshness';
 import { stockDirectoryStorage } from './stockDirectory';
 import { createStockListResource } from './stockListResource';
 import { useStockListResource } from './useStockListResource';
@@ -437,4 +441,44 @@ it('expires an unrefreshed quote at 15 seconds and requires a post-reconnect res
   expect(result.current).toBe(true);
   act(() => jest.advanceTimersByTime(15001));
   expect(result.current).toBe(false);
+});
+
+it('bridges a resumed screen with same-session data only until the grace ends', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(1000000);
+  const { result, rerender } = renderHook(
+    ({ active }) => useResumeGrace(active),
+    { initialProps: { active: true } },
+  );
+  expect(result.current).toBe(false);
+  rerender({ active: false });
+  expect(result.current).toBe(false);
+  rerender({ active: true });
+  expect(result.current).toBe(true);
+  act(() => jest.advanceTimersByTime(12001));
+  expect(result.current).toBe(false);
+
+  const market = {
+    session: 'regular' as const,
+    session_start_at: 900,
+    session_end_at: 2000,
+    next_regular_open_at: null,
+    closed_reason: null,
+  };
+  const now = Date.now() / 1000;
+  expect(
+    reusableAfterResume({ session: 'regular', server_time: now - 60 }, market),
+  ).toBe(true);
+  expect(
+    reusableAfterResume({ session: 'regular', server_time: now - 301 }, market),
+  ).toBe(false);
+  expect(
+    reusableAfterResume({ session: 'pre', server_time: now - 60 }, market),
+  ).toBe(false);
+  expect(
+    reusableAfterResume(
+      { session: 'closed', server_time: 950 },
+      { ...market, session: 'closed' },
+    ),
+  ).toBe(true);
 });
