@@ -18,6 +18,29 @@ import {
 import { mapPerpsFundingJournalEntryToHistory } from './fundingHistory';
 import { PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS } from './fundingHistoryReconciliation';
 import { startPerpsFundingLedgerPolling } from './fundingHistoryPolling';
+import type { AccountHistoryItem } from './types';
+
+// A settlement's ledger time follows its local time; the margin only absorbs
+// device clock skew.
+const PENDING_FUNDING_LEDGER_LOOKBACK_MS = 10 * 60 * 1000;
+
+/**
+ * Pending operations settle only through ledger rows newer than themselves,
+ * so polling fetches from the oldest one instead of the whole ledger.
+ */
+const getPendingFundingLedgerRequest = (
+  items: readonly AccountHistoryItem[],
+) => {
+  let oldest = Infinity;
+  items.forEach(item => {
+    if (item.status === 'pending' && Number.isFinite(item.time)) {
+      oldest = Math.min(oldest, item.time);
+    }
+  });
+  return Number.isFinite(oldest)
+    ? { startTime: Math.max(0, oldest - PENDING_FUNDING_LEDGER_LOOKBACK_MS) }
+    : {};
+};
 
 export const usePerpsFundingHistoryJournal = ({
   enabled = true,
@@ -206,7 +229,12 @@ export const usePerpsFundingHistoryJournal = ({
     }
     const normalizedAddress = accountAddress.toLowerCase();
     return startPerpsFundingLedgerPolling({
-      fetchLedger: fetchUserNonFundingLedgerUpdates,
+      fetchLedger: () =>
+        fetchUserNonFundingLedgerUpdates(
+          getPendingFundingLedgerRequest(
+            perpsStore.getState().localLoadingHistory,
+          ),
+        ),
       shouldContinue: () => {
         const state = perpsStore.getState();
         const activeAccount = state.currentPerpsAccount;

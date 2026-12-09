@@ -1881,6 +1881,9 @@ const getPerpsFundingLedgerQueryScopeKey = (
     scope.generation
   }`;
 
+// Scopes whose full ledger exceeds one response; their oldest page is useless.
+const overflowingFundingLedgerScopes = new Set<string>();
+
 export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
   PerpsFundingLedgerQueryScope,
   PerpsFundingLedgerResult<UserNonFundingLedgerUpdates>
@@ -1894,17 +1897,28 @@ export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
       remoteWrite: 'replace',
     });
   },
-  fetchLedger: scope =>
-    fetchLatestPerpsFundingLedger({
-      fetchPage: startTime =>
-        apisPerps
-          .getPerpsSDK()
-          .info.getUserNonFundingLedgerUpdates(
-            scope.account.address,
-            startTime,
-          ),
+  fetchLedger: async (scope, request) => {
+    const fetchPage = (startTime: number) =>
+      apisPerps
+        .getPerpsSDK()
+        .info.getUserNonFundingLedgerUpdates(scope.account.address, startTime);
+    if (request.startTime !== undefined) {
+      return {
+        items: await fetchPage(request.startTime),
+        startTime: request.startTime,
+      };
+    }
+    const scopeKey = getPerpsFundingLedgerQueryScopeKey(scope);
+    const result = await fetchLatestPerpsFundingLedger({
+      fetchPage,
       now: Date.now(),
-    }),
+      skipFullHistory: overflowingFundingLedgerScopes.has(scopeKey),
+    });
+    if (result.startTime > 0) {
+      overflowingFundingLedgerScopes.add(scopeKey);
+    }
+    return result;
+  },
   getScope: getPerpsFundingLedgerQueryScope,
   getScopeKey: getPerpsFundingLedgerQueryScopeKey,
   onError: error => {

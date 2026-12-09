@@ -13,17 +13,23 @@ export type PerpsFundingLedgerResult<LedgerItem> = {
  * Loads the full ledger when it fits in one response. A full response holds
  * only the oldest rows, so narrow the start toward `now` until the newest
  * window fits; recent settlements must never fall outside the result.
+ * `skipFullHistory` starts from the recent window for a ledger already known
+ * to overflow, instead of downloading its oldest page again.
  */
 export const fetchLatestPerpsFundingLedger = async <
   LedgerItem extends { time: number },
 >({
   fetchPage,
   now,
+  skipFullHistory = false,
 }: {
   fetchPage: (startTime: number) => Promise<readonly LedgerItem[]>;
   now: number;
+  skipFullHistory?: boolean;
 }): Promise<PerpsFundingLedgerResult<LedgerItem>> => {
-  let startTime = 0;
+  let startTime = skipFullHistory
+    ? now - PERPS_FUNDING_LEDGER_RECENT_WINDOW_MS
+    : 0;
   let items: readonly LedgerItem[] = [];
   for (
     let attempt = 0;
@@ -46,6 +52,11 @@ export const fetchLatestPerpsFundingLedger = async <
   return { items, startTime };
 };
 
+export type PerpsFundingLedgerRequest = {
+  /** Fetch only rows from this time on; omit to load the latest ledger. */
+  startTime?: number;
+};
+
 export const createPerpsFundingLedgerQuery = <Scope, LedgerResult>({
   applyLedger,
   fetchLedger,
@@ -54,19 +65,24 @@ export const createPerpsFundingLedgerQuery = <Scope, LedgerResult>({
   onError,
 }: {
   applyLedger: (result: LedgerResult, scope: Scope) => void;
-  fetchLedger: (scope: Scope) => Promise<LedgerResult>;
+  fetchLedger: (
+    scope: Scope,
+    request: PerpsFundingLedgerRequest,
+  ) => Promise<LedgerResult>;
   getScope: () => Scope | null;
   getScopeKey: (scope: Scope) => string;
   onError?: (error: unknown) => void;
 }) => {
   const flights = new Map<string, Promise<boolean>>();
 
-  return (): Promise<boolean> => {
+  return (request: PerpsFundingLedgerRequest = {}): Promise<boolean> => {
     const expectedScope = getScope();
     if (!expectedScope) {
       return Promise.resolve(false);
     }
-    const requestKey = getScopeKey(expectedScope);
+    const requestKey = `${getScopeKey(expectedScope)}::${
+      request.startTime ?? 'latest'
+    }`;
     const existingFlight = flights.get(requestKey);
     if (existingFlight) {
       return existingFlight;
@@ -74,7 +90,7 @@ export const createPerpsFundingLedgerQuery = <Scope, LedgerResult>({
 
     const flight = (async () => {
       try {
-        const result = await fetchLedger(expectedScope);
+        const result = await fetchLedger(expectedScope, request);
         const activeScope = getScope();
         if (
           !activeScope ||

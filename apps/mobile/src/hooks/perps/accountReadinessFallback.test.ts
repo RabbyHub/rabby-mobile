@@ -80,6 +80,7 @@ jest.mock('@/utils/events', () => ({
   EVENTS: { PERPS: {} },
 }));
 
+import { PERPS_FUNDING_LEDGER_PAGE_LIMIT } from './funding/fundingHistoryLedgerQuery';
 import {
   fetchUserNonFundingLedgerUpdates,
   initialState,
@@ -512,6 +513,38 @@ describe('simple account history ledger deliveries', () => {
         settlementNonce: nonce,
         status: 'success',
       }),
+    ]);
+  });
+
+  it('replaces only the polled range and skips a known overflowing oldest page', async () => {
+    const older: UserNonFundingLedgerUpdates = {
+      time: withdrawal.time - 60_000,
+      hash: '0x' + 'b'.repeat(64),
+      delta: { ...withdrawal.delta, nonce: (nonce - 1) * 1000 },
+    };
+    push([older]);
+    mockGetLedger.mockResolvedValueOnce([withdrawal]);
+    await fetchUserNonFundingLedgerUpdates({ startTime: withdrawal.time });
+    expect(mockGetLedger).toHaveBeenLastCalledWith(
+      ACCOUNT_A.address,
+      withdrawal.time,
+    );
+    expect(
+      perpsStore.getState().userAccountHistory.map(row => row.settlementNonce),
+    ).toEqual([nonce, nonce - 1]);
+
+    mockGetLedger.mockResolvedValueOnce(
+      Array.from({ length: PERPS_FUNDING_LEDGER_PAGE_LIMIT }, () => older),
+    );
+    mockGetLedger.mockResolvedValue([withdrawal]);
+    await fetchUserNonFundingLedgerUpdates();
+    await fetchUserNonFundingLedgerUpdates();
+    expect(
+      mockGetLedger.mock.calls.slice(-3).map(([, start]) => start),
+    ).toEqual([
+      0,
+      withdrawal.time - 30 * 24 * 60 * 60 * 1000,
+      withdrawal.time - 30 * 24 * 60 * 60 * 1000,
     ]);
   });
 
