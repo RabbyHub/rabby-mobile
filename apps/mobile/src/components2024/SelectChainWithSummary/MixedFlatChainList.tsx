@@ -141,20 +141,7 @@ const useChainSelectorTokenIndexStore = zCreate(
   })),
 );
 
-export default function MixedFlatChainList({
-  style,
-  value,
-  onChange,
-  needAllAddresses,
-  onScrollBeginDrag,
-  matteredList = [],
-  unmatteredList = [],
-  supportChains,
-  unsupportedChainMode = 'disabled',
-  disabledTips = 'Not supported',
-  account: currentAccount,
-  hideBalance,
-}: RNViewProps & {
+type MixedFlatChainListProps = RNViewProps & {
   value?: CHAINS_ENUM;
   hideBalance?: boolean;
   onChange?(value: CHAINS_ENUM): void;
@@ -168,7 +155,83 @@ export default function MixedFlatChainList({
     | undefined;
   disabledTips?: string | ((ctx: { chain: Chain }) => string);
   account?: Account | null;
+};
+
+function MixedFlatChainListView({
+  style,
+  value,
+  onChange,
+  needAllAddresses,
+  onScrollBeginDrag,
+  matteredList = [],
+  unmatteredList = [],
+  supportChains,
+  unsupportedChainMode = 'disabled',
+  disabledTips = 'Not supported',
+  hideBalance,
+  getChainTokens,
+}: MixedFlatChainListProps & {
+  getChainTokens?: (chainServerId: string) => ITokenItem[];
 }) {
+  const { styles } = useTheme2024({ getStyle });
+
+  const sections = React.useMemo(() => {
+    return [
+      {
+        title: 'Mattered',
+        data: matteredList,
+      },
+      {
+        title: 'Unmattered',
+        data: unmatteredList,
+      },
+    ];
+  }, [matteredList, unmatteredList]);
+
+  return (
+    <BottomSheetSectionList<Chain>
+      sections={sections}
+      onScrollBeginDrag={onScrollBeginDrag}
+      style={style}
+      ListFooterComponent={<View style={{ height: 32 }} />}
+      keyExtractor={(item, idx) => `${item.enum}-${idx}`}
+      renderItem={({ item, index, section }) => {
+        const unsupported = supportChains
+          ? !supportChains.includes(item.enum)
+          : false;
+        if (unsupportedChainMode === 'hidden' && unsupported) {
+          return null;
+        }
+
+        const isSectionFirst = index === 0;
+        const isSectionLast = index === section.data.length - 1;
+        return (
+          <View
+            style={[
+              isSectionFirst && styles.sectionFirst,
+              isSectionLast && styles.sectionLast,
+            ]}>
+            <ChainItem
+              needAllAddresses={needAllAddresses}
+              data={item}
+              value={value}
+              onPress={onChange}
+              disabled={unsupported}
+              disabledTips={disabledTips}
+              tokens={
+                getChainTokens ? getChainTokens(item.serverId) : undefined
+              }
+              hideBalance={hideBalance}
+            />
+          </View>
+        );
+      }}
+    />
+  );
+}
+
+function MixedFlatChainListWithBalances(props: MixedFlatChainListProps) {
+  const { needAllAddresses, account: currentAccount } = props;
   const { myTop10Addresses } = useAccountInfo();
   const selectedAddresses = useMemo(() => {
     if (needAllAddresses) {
@@ -221,7 +284,6 @@ export default function MixedFlatChainList({
     ),
   );
 
-  const { styles } = useTheme2024({ getStyle });
   const { matteredChainBalances } = useChainBalances();
   const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
   const chainBalanceMap = needAllAddresses
@@ -251,57 +313,14 @@ export default function MixedFlatChainList({
     [chainTokenIdsByChain],
   );
 
-  const sections = React.useMemo(() => {
-    return [
-      {
-        title: 'Mattered',
-        data: matteredList,
-      },
-      {
-        title: 'Unmattered',
-        data: unmatteredList,
-      },
-    ];
-  }, [matteredList, unmatteredList]);
+  return <MixedFlatChainListView {...props} getChainTokens={getChainTokens} />;
+}
 
-  return (
-    <BottomSheetSectionList<Chain>
-      sections={sections}
-      onScrollBeginDrag={onScrollBeginDrag}
-      style={style}
-      ListFooterComponent={<View style={{ height: 32 }} />}
-      keyExtractor={(item, idx) => `${item.enum}-${idx}`}
-      renderItem={({ item, index, section }) => {
-        const unsupported = supportChains
-          ? !supportChains.includes(item.enum)
-          : false;
-        if (unsupportedChainMode === 'hidden' && unsupported) {
-          return null;
-        }
-
-        const isSectionFirst = index === 0;
-        const isSectionLast = index === section.data.length - 1;
-        return (
-          <View
-            style={[
-              isSectionFirst && styles.sectionFirst,
-              isSectionLast && styles.sectionLast,
-            ]}>
-            <ChainItem
-              needAllAddresses={needAllAddresses}
-              data={item}
-              value={value}
-              onPress={onChange}
-              disabled={unsupported}
-              disabledTips={disabledTips}
-              tokens={getChainTokens(item.serverId)}
-              hideBalance={hideBalance}
-            />
-          </View>
-        );
-      }}
-    />
-  );
+export default function MixedFlatChainList(props: MixedFlatChainListProps) {
+  if (props.hideBalance) {
+    return <MixedFlatChainListView {...props} />;
+  }
+  return <MixedFlatChainListWithBalances {...props} />;
 }
 
 const RADIUS_VALUE = 24;

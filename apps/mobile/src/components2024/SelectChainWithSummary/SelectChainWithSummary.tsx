@@ -37,21 +37,9 @@ import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import type { TextInput } from '@/components/Typography';
 import { Text } from '@/components/Typography';
 import { ensureCustomTestnetStoreHydrated } from '@/core/serviceApi/customTestnet';
-const useChainSelectorList = ({
-  supportChains,
-  netTabKey,
-  needAllAddresses,
-  account,
-  hideBalance,
-}: {
-  supportChains?: Chain['enum'][];
-  netTabKey?: NetSwitchTabsKey;
-  needAllAddresses?: boolean;
-  account?: Account;
-  hideBalance?: boolean;
-}) => {
-  const [search, setSearch] = useState('');
+const EMPTY_CHAIN_BALANCES = {};
 
+const useHydrateCustomTestnets = () => {
   useEffect(() => {
     try {
       ensureCustomTestnetStoreHydrated();
@@ -62,6 +50,76 @@ const useChainSelectorList = ({
       );
     }
   }, []);
+};
+
+const usePlainChainSelectorList = ({
+  supportChains,
+  netTabKey,
+}: {
+  supportChains?: Chain['enum'][];
+  netTabKey?: NetSwitchTabsKey;
+}) => {
+  const [search, setSearch] = useState('');
+
+  useHydrateCustomTestnets();
+  useRendererDetect({ name: 'SelectChainWithSummary' });
+
+  const { mainnetList, testnetList } = useChainList();
+
+  const { pinned, allSearched, matteredList, unmatteredList } = useMemo(() => {
+    const searchKw = search?.trim().toLowerCase();
+    const pinned: Chain['enum'][] = [];
+
+    const result = varyAndSortChainItems({
+      supportChains,
+      searchKeyword: searchKw,
+      matteredChainBalances: EMPTY_CHAIN_BALANCES,
+      pinned,
+      netTabKey,
+      mainnetList,
+      testnetList,
+    });
+
+    return {
+      pinned,
+      allSearched: result.allSearched,
+      matteredList: searchKw
+        ? []
+        : supportChains
+        ? sortChainsByOrder(
+            [...result.matteredList, ...result.unmatteredList],
+            supportChains,
+          )
+        : result.matteredList,
+      unmatteredList: searchKw || supportChains ? [] : result.unmatteredList,
+    };
+  }, [search, supportChains, netTabKey, mainnetList, testnetList]);
+
+  return {
+    matteredList,
+    unmatteredList: search?.trim() ? allSearched : unmatteredList,
+    allSearched,
+    testnetList,
+    search,
+    setSearch,
+    pinned,
+  };
+};
+
+const useChainSelectorList = ({
+  supportChains,
+  netTabKey,
+  needAllAddresses,
+  account,
+}: {
+  supportChains?: Chain['enum'][];
+  netTabKey?: NetSwitchTabsKey;
+  needAllAddresses?: boolean;
+  account?: Account;
+}) => {
+  const [search, setSearch] = useState('');
+
+  useHydrateCustomTestnets();
 
   const {
     testnetMatteredChainBalances,
@@ -78,14 +136,10 @@ const useChainSelectorList = ({
   const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
 
   useEffect(() => {
-    if (hideBalance) {
-      return;
-    }
     needAllAddresses
       ? fetchAllAddressesChainBalance()
       : fetchMatteredChainBalance();
   }, [
-    hideBalance,
     needAllAddresses,
     fetchAllAddressesChainBalance,
     fetchMatteredChainBalance,
@@ -112,26 +166,16 @@ const useChainSelectorList = ({
       mainnetList,
       testnetList,
     });
-    // nothing to sort by without balances: one list in the caller's order
-    const order = hideBalance ? supportChains : undefined;
 
     return {
       // TODO: not supported now
       pinned,
       chainBalances,
       allSearched: result.allSearched,
-      matteredList: searchKw
-        ? []
-        : order
-        ? sortChainsByOrder(
-            [...result.matteredList, ...result.unmatteredList],
-            order,
-          )
-        : result.matteredList,
-      unmatteredList: searchKw || order ? [] : result.unmatteredList,
+      matteredList: searchKw ? [] : result.matteredList,
+      unmatteredList: searchKw ? [] : result.unmatteredList,
     };
   }, [
-    hideBalance,
     search,
     supportChains,
     netTabKey,
@@ -173,13 +217,24 @@ export type SelectSortedChainProps = {
   /** no chain balances; the list then keeps the order of supportChains */
   hideBalance?: boolean;
 };
-export default function SelectChainWithSummary({
+type SelectChainWithSummaryViewProps = RNViewProps &
+  SelectSortedChainProps & {
+    isShowTestnet: boolean;
+    selectedTab: NetSwitchTabsKey;
+    onTabChange: (tab: NetSwitchTabsKey) => void;
+    search: string;
+    setSearch: (v: string) => void;
+    matteredList: Chain[];
+    unmatteredList: Chain[];
+    testnetList: Chain[];
+  };
+
+function SelectChainWithSummaryView({
   value,
   onChange,
   supportChains,
   unsupportedChainMode = 'disabled',
   disabledTips,
-  hideTestnetTab = false,
   hideMainnetTab = false,
   onClose,
   excludeChains,
@@ -187,30 +242,21 @@ export default function SelectChainWithSummary({
   needAllAddresses,
   account,
   hideBalance,
-}: RNViewProps & SelectSortedChainProps) {
+  isShowTestnet,
+  selectedTab,
+  onTabChange,
+  search,
+  setSearch,
+  matteredList: _matteredList,
+  unmatteredList: _unmatteredList,
+  testnetList,
+}: SelectChainWithSummaryViewProps) {
   const { t } = useTranslation();
   const [canSearch, setCanSearch] = useState(false);
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
 
   const isDark = useGetBinaryMode() === 'dark';
-  const { isShowTestnet, selectedTab, onTabChange } = useSwitchNetTab({
-    hideTestnetTab,
-  });
   const inputRef = useRef<TextInput | null>(null);
-  const {
-    search,
-    setSearch,
-    matteredList: _matteredList,
-    unmatteredList: _unmatteredList,
-    testnetList,
-  } = useChainSelectorList({
-    // set undefined to allow all main chains
-    supportChains: supportChains,
-    needAllAddresses,
-    netTabKey: !hideMainnetTab ? selectedTab : 'testnet',
-    account,
-    hideBalance,
-  });
   // Do not offer a Custom Network tab when the runtime has no custom networks.
   const showTestnetTab = isShowTestnet && testnetList.length > 0;
 
@@ -368,6 +414,70 @@ export default function SelectChainWithSummary({
       ) : null}
     </AutoLockView>
   );
+}
+
+function SelectChainWithSummaryWithoutBalance(
+  props: RNViewProps & SelectSortedChainProps,
+) {
+  const { isShowTestnet, selectedTab, onTabChange } = useSwitchNetTab({
+    hideTestnetTab: props.hideTestnetTab ?? false,
+  });
+  const list = usePlainChainSelectorList({
+    supportChains: props.supportChains,
+    netTabKey: !props.hideMainnetTab ? selectedTab : 'testnet',
+  });
+
+  return (
+    <SelectChainWithSummaryView
+      {...props}
+      isShowTestnet={isShowTestnet}
+      selectedTab={selectedTab}
+      onTabChange={onTabChange}
+      search={list.search}
+      setSearch={list.setSearch}
+      matteredList={list.matteredList}
+      unmatteredList={list.unmatteredList}
+      testnetList={list.testnetList}
+    />
+  );
+}
+
+function SelectChainWithSummaryWithBalance(
+  props: RNViewProps & SelectSortedChainProps,
+) {
+  const { isShowTestnet, selectedTab, onTabChange } = useSwitchNetTab({
+    hideTestnetTab: props.hideTestnetTab ?? false,
+  });
+  const list = useChainSelectorList({
+    // set undefined to allow all main chains
+    supportChains: props.supportChains,
+    needAllAddresses: props.needAllAddresses,
+    netTabKey: !props.hideMainnetTab ? selectedTab : 'testnet',
+    account: props.account,
+  });
+
+  return (
+    <SelectChainWithSummaryView
+      {...props}
+      isShowTestnet={isShowTestnet}
+      selectedTab={selectedTab}
+      onTabChange={onTabChange}
+      search={list.search}
+      setSearch={list.setSearch}
+      matteredList={list.matteredList}
+      unmatteredList={list.unmatteredList}
+      testnetList={list.testnetList}
+    />
+  );
+}
+
+export default function SelectChainWithSummary(
+  props: RNViewProps & SelectSortedChainProps,
+) {
+  if (props.hideBalance) {
+    return <SelectChainWithSummaryWithoutBalance {...props} />;
+  }
+  return <SelectChainWithSummaryWithBalance {...props} />;
 }
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
