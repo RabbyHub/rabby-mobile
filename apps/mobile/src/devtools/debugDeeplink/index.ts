@@ -3,12 +3,15 @@ import { validateBizMockLinkCapability } from '@/devtools/bizMock/bizMockSession
 import { parseRegressionScenarioLink } from '@/devtools/regressionScenarios/runtime';
 
 import { handleDebugActions } from './handlers';
-import { parseDebugDeeplink } from './parse';
+import { isDebugDeeplinkProtocol, parseDebugDeeplink } from './parse';
 import type { DebugDeeplinkContext } from './types';
 
 /**
- * Non-production universal-link entry for the legacy `_cmd` / testkit /
- * regression debug protocol.
+ * Non-production entry for the `_cmd` / testkit / regression debug commands.
+ *
+ * Debug commands are only accepted on the `rabbymock-*` scheme, which is
+ * compiled into Debug/Regression builds only; the `rabbygo-*` scheme that
+ * production keeps for normal wallet links can never reach them.
  *
  * Kept behind a dynamic import from `universalLink.ts` so production bundles
  * never load the handlers. Every action still passes the same locally-armed,
@@ -21,6 +24,10 @@ export async function handleDebugDeeplink(
   ctx: DebugDeeplinkContext,
 ): Promise<boolean> {
   if (!isNonPublicProductionEnv) {
+    return false;
+  }
+
+  if (!isDebugDeeplinkProtocol(appLink)) {
     return false;
   }
 

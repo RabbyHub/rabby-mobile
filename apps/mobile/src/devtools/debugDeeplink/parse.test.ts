@@ -1,11 +1,11 @@
 import { parseDebugDeeplink } from './parse';
 
-const base = 'rabbygo-debug://go.rabby.io/mobile-debug/';
+const base = 'rabbymock-debug://go.rabby.io/mobile-mock/';
 
 describe('parseDebugDeeplink', () => {
   it('parses a screen.open target path', () => {
     const action = parseDebugDeeplink(
-      `${base}debug-open-screen?screen=Home&params=${encodeURIComponent(
+      `${base}?_cmd=debug-open-screen&screen=Home&params=${encodeURIComponent(
         '{"tab":"assets"}',
       )}`,
     );
@@ -17,7 +17,7 @@ describe('parseDebugDeeplink', () => {
 
   it('parses the same command through ?_cmd=', () => {
     const action = parseDebugDeeplink(
-      `rabbygo-debug://go.rabby.io/?_cmd=debug-dump-route&name=home`,
+      `${base}?_cmd=debug-dump-route&name=home`,
     );
     expect(action).toMatchObject({
       type: 'debug-dump-route',
@@ -27,7 +27,7 @@ describe('parseDebugDeeplink', () => {
 
   it('parses an injected approval component', () => {
     const action = parseDebugDeeplink(
-      `${base}debug-inject-approval?component=SignTx&origin=dapp.example`,
+      `${base}?_cmd=debug-inject-approval&component=SignTx&origin=dapp.example`,
     );
     expect(action).toMatchObject({
       type: 'debug-inject-approval',
@@ -40,7 +40,7 @@ describe('parseDebugDeeplink', () => {
 
   it('parses a testkit screen', () => {
     const action = parseDebugDeeplink(
-      `${base}testkit?screen=DevSwitches&tab=debug`,
+      `${base}?_cmd=open-testkit&screen=DevSwitches&tab=debug`,
     );
     expect(action).toMatchObject({
       type: 'open-testkit-screen',
@@ -49,7 +49,9 @@ describe('parseDebugDeeplink', () => {
   });
 
   it('parses a pager-offset sampling toggle', () => {
-    const action = parseDebugDeeplink(`${base}toggle-pager-offset-sampling`);
+    const action = parseDebugDeeplink(
+      `${base}?_cmd=toggle-pager-offset-sampling`,
+    );
     expect(action).toMatchObject({
       type: 'toggle-pager-offset-sampling',
     });
@@ -57,7 +59,18 @@ describe('parseDebugDeeplink', () => {
 
   it('ignores links that are not part of the debug protocol', () => {
     expect(parseDebugDeeplink('https://example.com/whatever')).toBeNull();
-    expect(parseDebugDeeplink(`${base}not-a-command`)).toBeNull();
+    expect(parseDebugDeeplink(`${base}?_cmd=not-a-command`)).toBeNull();
     expect(parseDebugDeeplink('not a url')).toBeNull();
+  });
+
+  it('rejects debug commands on the legacy rabbygo scheme', () => {
+    expect(
+      parseDebugDeeplink(
+        'rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-open-screen&screen=Home',
+      ),
+    ).toBeNull();
+    expect(
+      parseDebugDeeplink('rabbygo-regression://go.rabby.io/?_cmd=open-testkit'),
+    ).toBeNull();
   });
 });
