@@ -50,6 +50,7 @@ import {
   beginHomeGesture,
   resolveHomeGestureAxis,
 } from '@/screens/Home/gesture/homeGestureAuthority';
+import { trackHomeControlClick } from '../../utils/homeEntryAnalytics';
 
 const DRAWER_GESTURE_ACTIVE_OFFSET_Y = 8;
 const DRAWER_GESTURE_FAIL_OFFSET_X = 12;
@@ -160,6 +161,7 @@ export const HomeDappDrawer: React.FC<{
     SCROLLABLE_STATUS.UNLOCKED,
   );
   const onPressHome = useCallback(() => {
+    trackHomeControlClick('bottom_home');
     translateY.value = withTiming(0, undefined, () => {
       scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
     });
@@ -487,6 +489,7 @@ export const HomeDappDrawer: React.FC<{
 
   const contentRef = useRef<HomeDappDrawerContentHandle>(null);
   const handlePressSearch = useCallback(() => {
+    trackHomeControlClick('search_website');
     const openSearch = () => {
       setPartialBrowserState({
         isShowBrowser: true,

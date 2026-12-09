@@ -1,7 +1,9 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
+import { E2E_ID } from '@/constant/e2e';
+import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import { TabsTopHeader } from './OverviewTopHeader';
 import type { HomeRefreshProjection } from '@/store/homePortfolio/refresh';
 
@@ -17,6 +19,8 @@ let mockChangeRefreshing = false;
 let mockCurveRefreshing = false;
 let mockChangePercent = '';
 let mockThemeColor = '#123456';
+let mockFeedbackPress: (() => void) | undefined;
+const mockAddPresses: Array<(() => void) | undefined> = [];
 
 // Exercise the real parent responder handler. Native RNGH/RN bubbling and
 // Fabric screen retention are separately verified on devices, not by Jest.
@@ -43,7 +47,13 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/assets2024/icons/common/IconSetting.svg', () => () => null);
-jest.mock('@/assets2024/icons/home/eye-cc.svg', () => () => null);
+jest.mock(
+  '@/assets2024/icons/home/eye-cc.svg',
+  () =>
+    function MockEyeIcon() {
+      return null;
+    },
+);
 jest.mock('@/assets2024/icons/home/eye-close-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/perps/icon-switch-mode.svg', () => () => null);
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true }));
@@ -150,10 +160,19 @@ jest.mock('../MultiHeaderRightHistory', () => ({
   MultiHeaderRightHistory: () => null,
 }));
 jest.mock('@/components/Screenshot/FeedbackHistory/HeaderEntry', () => ({
-  FeedbackHistoryHeaderEntry: () => null,
+  FeedbackHistoryHeaderEntry: ({ onPress }: { onPress?: () => void }) => {
+    mockFeedbackPress = onPress;
+    return null;
+  },
 }));
 jest.mock('@/screens/Address/AddressListScreenButton', () => ({
-  AddressListScreenButton: () => null,
+  AddressListScreenButton: ({ onPress }: { onPress?: () => void }) => {
+    mockAddPresses.push(onPress);
+    return null;
+  },
+}));
+jest.mock('../utils/homeEntryAnalytics', () => ({
+  trackHomeControlClick: jest.fn(),
 }));
 
 function getHeaderArea() {
@@ -174,6 +193,57 @@ beforeEach(() => {
   mockCurveRefreshing = false;
   mockChangePercent = '';
   mockThemeColor = '#123456';
+  mockFeedbackPress = undefined;
+  mockAddPresses.length = 0;
+});
+
+describe('Home header clicks', () => {
+  it('reports the balance visibility after a tap on the eye', () => {
+    render(<TabsTopHeader />);
+    const MockEyeIcon = jest.requireMock(
+      '@/assets2024/icons/home/eye-cc.svg',
+    ) as React.FC;
+    let eyeButton = screen.UNSAFE_getByType(MockEyeIcon).parent;
+    while (eyeButton && typeof eyeButton.props.onPress !== 'function') {
+      eyeButton = eyeButton.parent;
+    }
+    eyeButton!.props.onPress({ stopPropagation: jest.fn() });
+    // The balance was shown, so the tap hides it.
+    expect(trackHomeControlClick).toHaveBeenCalledWith('balance_visibility', {
+      balance_visibility_after: 'hidden',
+    });
+  });
+
+  // Only the form of the current pager page takes taps.
+  it.each([
+    [E2E_ID.home.settingsButton, 0],
+    [E2E_ID.home.settingsButtonAssets, 2],
+  ])('reports a tap on the settings entry %s', (testID, pagerIndex) => {
+    apisHomeTabIndex.svTabIndexDecimal.value = pagerIndex;
+    try {
+      render(<TabsTopHeader />);
+      fireEvent.press(screen.getByTestId(testID), {
+        stopPropagation: jest.fn(),
+      });
+      expect(trackHomeControlClick).toHaveBeenCalledWith('header_settings');
+    } finally {
+      apisHomeTabIndex.svTabIndexDecimal.value = 0;
+    }
+  });
+
+  it('reports taps on Feedback and on both Add buttons', () => {
+    render(<TabsTopHeader />);
+    mockFeedbackPress?.();
+    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_feedback');
+    // One Add button per right-hand form: the overview and the asset tabs.
+    expect(mockAddPresses.length).toBeGreaterThanOrEqual(2);
+    mockAddPresses.forEach(press => press?.());
+    expect(
+      jest
+        .mocked(trackHomeControlClick)
+        .mock.calls.filter(([id]) => id === 'header_add'),
+    ).toHaveLength(mockAddPresses.length);
+  });
 });
 
 it('does not switch Home to assets when a nested button press bubbles', () => {

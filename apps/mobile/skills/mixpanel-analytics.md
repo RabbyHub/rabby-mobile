@@ -22,7 +22,7 @@ festats/Matomo: #2278 removed them on purpose.
 | Data residency | US: `https://api.mixpanel.com` (`MIXPANEL_SERVER_URL`)                                                             |
 | Token          | `RABBY_MOBILE_MIXPANEL_TOKEN` from `@env`. Empty means Mixpanel is off                                             |
 | Consent        | Required: every event checks `canTrackUserBehavior()`                                                              |
-| Events         | None yet: `AnalyticsEvents` is empty                                                                               |
+| Events         | `home_entry_clicked` (Home taps, `src/screens/Home/utils/homeEntryAnalytics.ts`)                                   |
 
 - Call sites import `track` from `@/utils/analytics`, never `mixpanel` from
   `@/utils/analytics/mixpanel` or `mixpanel-react-native` directly, so every event gets

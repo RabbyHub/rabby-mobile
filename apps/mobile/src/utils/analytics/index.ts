@@ -7,10 +7,56 @@ import { mixpanel, type MixpanelEventProperties } from './mixpanel';
 // Fails to compile if an event's properties are not MixpanelEventProperties.
 type EventMap<T extends Record<string, MixpanelEventProperties>> = T;
 
+/**
+ * Ids of the Home's controls and feature cards. An id stays the same when the
+ * entry is renamed, so its history carries on; `entry_name` follows the name.
+ */
+export type HomeEntryId =
+  | 'balance_visibility'
+  | 'header_feedback'
+  | 'header_add'
+  | 'header_settings'
+  | 'header_edit'
+  | 'portfolio_expand'
+  | 'balance_change_24h'
+  | 'wallet_selector'
+  | 'swap'
+  | 'bridge'
+  | 'send'
+  | 'receive'
+  | 'perps'
+  | 'transactions'
+  | 'stocks'
+  | 'approvals'
+  | 'memecoin'
+  | 'watchlist'
+  | 'lending'
+  | 'gas_deposit'
+  | 'convert_dust'
+  | 'rabby_points'
+  | 'bottom_home'
+  | 'search_website';
+
+export type HomeEntryClickedProperties = {
+  /** `home` is the Home's first floor, `home_more_features` the second. */
+  screen_id: 'home' | 'home_more_features';
+  entry_section: 'header' | 'balance_card' | 'features' | 'bottom_bar';
+  entry_id: HomeEntryId;
+  /** The entry's English name. */
+  entry_name: string;
+  /** `balance_visibility` only: whether the balance shows after the click. */
+  balance_visibility_after?: 'visible' | 'hidden';
+  /** `balance_change_24h` only: whether the 24h chart is open after the click. */
+  balance_change_24h_after?: 'expanded' | 'collapsed';
+};
+
 // Every event track() accepts, with the properties it must carry. Add new
 // events here; a missing, misspelled or extra property fails to compile. Put
 // what varies in a property, not the event name.
-export type AnalyticsEvents = EventMap<Record<never, never>>;
+export type AnalyticsEvents = EventMap<{
+  /** A tap on a Home control or feature card (`src/screens/Home/utils/homeEntryAnalytics.ts`). */
+  home_entry_clicked: HomeEntryClickedProperties;
+}>;
 
 export type AnalyticsEvent = keyof AnalyticsEvents;
 

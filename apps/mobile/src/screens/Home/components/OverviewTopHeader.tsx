@@ -50,6 +50,7 @@ import { Text } from '@/components/Typography';
 import { makeTestIDProps, type E2ETestID } from '@/utils/makeTestIDProps';
 import { useShallow } from 'zustand/react/shallow';
 import { MultiHeaderRightHistory } from '../MultiHeaderRightHistory';
+import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import RefreshNudgedTickerText from '@/components/Animated/RefreshNudgedTickerText';
 import {
   isHomeProjectionWaitingForValue,
@@ -136,6 +137,14 @@ function formSlideX(p: number, index: number) {
   return (d < 0 ? 1 : -1) * away * FORM_SLIDE;
 }
 
+function trackFeedbackPress() {
+  trackHomeControlClick('header_feedback');
+}
+
+function trackAddPress() {
+  trackHomeControlClick('header_add');
+}
+
 export function TabsTopHeader(): JSX.Element {
   const { balanceAvailability, totalBalance } = useHomeBalanceProjection(
     useShallow(state => ({
@@ -171,7 +180,12 @@ export function TabsTopHeader(): JSX.Element {
   const handleHideTypeChange = useMemoizedFn(
     (event?: GestureResponderEvent) => {
       event?.stopPropagation?.();
-      setHideType(hideType === 'HIDE' ? 'SHOW' : 'HIDE');
+      const nextHideType = hideType === 'HIDE' ? 'SHOW' : 'HIDE';
+      setHideType(nextHideType);
+      trackHomeControlClick('balance_visibility', {
+        balance_visibility_after:
+          nextHideType === 'HIDE' ? 'hidden' : 'visible',
+      });
     },
   );
   const { currency } = useCurrency();
@@ -326,6 +340,7 @@ export function TabsTopHeader(): JSX.Element {
       {...makeTestIDProps(testID)}
       onPress={event => {
         event?.stopPropagation?.();
+        trackHomeControlClick('header_settings');
         navigation.navigateDeprecated(RootNames.StackSettings, {
           screen: RootNames.Settings,
           params: {},
@@ -442,8 +457,11 @@ export function TabsTopHeader(): JSX.Element {
           <MultiHeaderRightHistory />
         </Animated.View>
         <Animated.View style={[styles.rightFormSlot, overviewFormStyle]}>
-          <FeedbackHistoryHeaderEntry style={styles.feedbackEntry} />
-          <AddressListScreenButton type="address" />
+          <FeedbackHistoryHeaderEntry
+            style={styles.feedbackEntry}
+            onPress={trackFeedbackPress}
+          />
+          <AddressListScreenButton type="address" onPress={trackAddPress} />
           {renderSettingsEntry(E2E_ID.home.settingsButton)}
         </Animated.View>
         <Animated.View
@@ -467,7 +485,7 @@ export function TabsTopHeader(): JSX.Element {
             styles.rightFormSlotAnchored,
             assetsFormStyle,
           ]}>
-          <AddressListScreenButton type="address" />
+          <AddressListScreenButton type="address" onPress={trackAddPress} />
           {renderSettingsEntry(E2E_ID.home.settingsButtonAssets)}
         </Animated.View>
       </Pressable>
