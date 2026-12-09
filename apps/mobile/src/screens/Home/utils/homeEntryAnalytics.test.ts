@@ -23,6 +23,7 @@ describe('controls', () => {
     ['header_edit', 'home_more_features', 'header', 'Edit'],
     ['portfolio_expand', 'home', 'balance_card', 'Portfolio Expand'],
     ['wallet_selector', 'home', 'balance_card', 'Wallet Selector'],
+    ['deposit_assets_card', 'home', 'balance_card', 'Deposit Assets Card'],
     ['perps_card', 'home', 'perps_card', 'Perps Card'],
     ['bottom_home', 'home_more_features', 'bottom_bar', 'Bottom Home'],
     ['search_website', 'home_more_features', 'bottom_bar', 'Search Website'],

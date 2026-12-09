@@ -20,6 +20,7 @@ export type HomeEntryId =
   | 'portfolio_expand'
   | 'balance_change_24h'
   | 'wallet_selector'
+  | 'deposit_assets_card'
   | 'swap'
   | 'bridge'
   | 'send'

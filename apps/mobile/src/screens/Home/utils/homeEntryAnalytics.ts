@@ -73,6 +73,12 @@ const HOME_CONTROLS: Record<HomeControlId, HomeEntryPlacement> = {
     entry_section: 'balance_card',
     entry_name: 'Wallet Selector',
   },
+  // The new-user card under the balance, on the Home's first floor.
+  deposit_assets_card: {
+    screen_id: 'home',
+    entry_section: 'balance_card',
+    entry_name: 'Deposit Assets Card',
+  },
   // One card per open Perps position, on the Home's first floor.
   perps_card: {
     screen_id: 'home',
