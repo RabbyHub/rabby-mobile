@@ -1196,7 +1196,7 @@ const handleActions: OnParseUrlAndProcessAction = payload => {
         }
         if (target === 'importSecret') {
           navigateDeprecated(RootNames.ImportSecret, {
-            initialTab: payload.debugOpenTargetTab,
+            entryType: payload.debugOpenTargetTab,
           } as any);
           return;
         }

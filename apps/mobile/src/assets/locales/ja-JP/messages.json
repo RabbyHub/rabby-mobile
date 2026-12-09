@@ -3427,6 +3427,7 @@
         "orYouCanCreateNewWallet": "または、<clickable>新しいウォレットを作成</clickable>できます。"
       },
       "importSecret": {
+        "placeholder": "シードフレーズまたは秘密鍵を入力してください",
         "seedPhrasePlaceholder": "シードフレーズを入力してください",
         "privateKeyPlaceholder": "秘密鍵を入力"
       },

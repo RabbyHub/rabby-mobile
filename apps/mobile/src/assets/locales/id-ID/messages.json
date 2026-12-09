@@ -3377,6 +3377,7 @@
         "orYouCanCreateNewWallet": "Atau Anda bisa <clickable>membuat dompet baru</clickable>"
       },
       "importSecret": {
+        "placeholder": "Masukkan frasa benih atau kunci pribadi Anda",
         "privateKeyPlaceholder": "Masukkan kunci pribadi Anda",
         "seedPhrasePlaceholder": "Masukkan frasa benih Anda"
       },

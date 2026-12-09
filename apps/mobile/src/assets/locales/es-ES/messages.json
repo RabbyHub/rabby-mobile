@@ -3562,6 +3562,7 @@
         "orYouCanCreateNewWallet": "O puedes <clickable>crear una cartera nueva</clickable>"
       },
       "importSecret": {
+        "placeholder": "Introduce tu frase semilla o clave privada",
         "privateKeyPlaceholder": "Introduce tu clave privada",
         "seedPhrasePlaceholder": "Introduce tu frase semilla"
       },
