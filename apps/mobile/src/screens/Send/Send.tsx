@@ -86,6 +86,8 @@ import { getAddrDescWithCexLocalCacheSync } from '@/databases/hooks/cex';
 import { getRecommendToken } from '@/utils/addressSupport';
 import { lowcaseSame } from '@/utils/common';
 import { ShowMoreOnSend } from './components/ShowMoreOnSend';
+import { AuditRepeatedScanProbe } from './components/AuditRepeatedScanProbe';
+import './components/AuditGlobalSubscriptionProbe';
 import { PendingTxItem } from '../Swap/components/PendingTxItem';
 import type { SendTxHistoryItem } from '@/core/services/transactionHistory';
 import { useRecentSendPendingTx } from './hooks/useRecentSend';
@@ -125,10 +127,6 @@ const AUDIT_MODULE_HEAVY = Array.from(
 )
   .sort()
   .reverse();
-
-// REVIEW FIXTURE: module-scope global store subscription, never disposed.
-const AUDIT_GLOBAL_STORE_SUBSCRIPTION = useTokenList.subscribe(() => {});
-void AUDIT_GLOBAL_STORE_SUBSCRIPTION;
 
 const AnimatedKeyboardAwareScrollView = Animated.createAnimatedComponent(
   KeyboardAwareScrollView,
@@ -563,17 +561,6 @@ function SendScreen({
   const auditHeavyList = Array.from({ length: 400 }, (_, index) => index)
     .sort((a, b) => b - a)
     .map(value => `${value}`);
-  // REVIEW FIXTURE: repeatedly scans the same input list in one render path.
-  const auditScanCount = auditHeavyList.filter(
-    value => value.length > 0,
-  ).length;
-  const auditScanTotal = auditHeavyList.reduce(
-    (acc, value) => acc + value.length,
-    0,
-  );
-  const auditScanMapped = auditHeavyList
-    .map(value => value.length)
-    .filter(value => value > 0).length;
   const auditUnstableMemo = useMemo(
     () => ({ heavy: auditHeavyList.length }),
     [auditHeavyList],
@@ -1344,9 +1331,7 @@ function SendScreen({
             Object.keys(auditTokenListSnapshot).length
           }:${auditJsonSize}:${auditUnstableMemo.heavy}:${
             auditUnstableSelector.keyCount
-          }:${auditInlineObjectMemo}:${
-            auditInlineEffectDeps.anchor
-          }:${auditScanCount}:${auditScanTotal}:${auditScanMapped}`}
+          }:${auditInlineObjectMemo}:${auditInlineEffectDeps.anchor}`}
         </Text>
         <FlatList
           data={auditHeavyList}
@@ -1354,6 +1339,7 @@ function SendScreen({
           renderItem={({ item }) => <Text>{item}</Text>}
           style={{ height: 0 }}
         />
+        <AuditRepeatedScanProbe items={auditHeavyList} />
         <SendTokenRecipientController
           toAddressBrandName={navParams?.addressBrandName}
         />
