@@ -3,6 +3,7 @@
 Agent guidance for this repository:
 
 - Read `CLAUDE.md` for the main repo workflow and architecture notes.
+- For the full skill/playbook map (root `skills/` vs `apps/mobile/skills/`), start from `skills/README.md`.
 - When adding, changing, or reviewing address comparisons or address-keyed business storage outside account management in `apps/mobile` or `packages`, read `apps/mobile/skills/address-handling.md`; use `isSameAddress` for business address equality and lowercase business keys consistently across writes, reads, updates, and deletes. Exclude account objects and identity management, keyring internals, EIP-55 validation and checksum format contracts, and SDK/contract call parameters; preserve their existing identity and address-format conventions.
 - When adding or changing a built-in feature that sends transactions in `apps/mobile` (`sendTransaction`, MiniSign, internal SignTx requests, `txNonceSequencer` nonce presets), a transaction's `ga`, or `PRE_EXEC_SCOPE`, read `apps/mobile/skills/tx-scope.md`; every built-in transaction must declare its feature scope through a `ga` that `resolvePreExecScope` resolves, and nonce presets must pass the same scope. Dapp requests never claim a scope.
 - When reviewing a Rabby Mobile pull request and publishing outbound findings, read `skills/rabby-mobile-code-review/SKILL.md`; use `skills/mobile-pr-ready-watch/SKILL.md` instead for making a PR ready or handling incoming review feedback.
