@@ -34,13 +34,19 @@ export type HomeEntryId =
   | 'gas_deposit'
   | 'convert_dust'
   | 'rabby_points'
+  | 'perps_card'
   | 'bottom_home'
   | 'search_website';
 
 export type HomeEntryClickedProperties = {
   /** `home` is the Home's first floor, `home_more_features` the second. */
   screen_id: 'home' | 'home_more_features';
-  entry_section: 'header' | 'balance_card' | 'features' | 'bottom_bar';
+  entry_section:
+    | 'header'
+    | 'balance_card'
+    | 'features'
+    | 'perps_card'
+    | 'bottom_bar';
   entry_id: HomeEntryId;
   /** The entry's English name. */
   entry_name: string;
