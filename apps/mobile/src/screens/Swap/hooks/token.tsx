@@ -1256,18 +1256,40 @@ export const useTokenPair = ({
         const { quoteList, quoteRequestFinished } = state;
         const currentProvider = state.activeProvider;
 
-        // The retained provider is only a loading display snapshot. Once the
-        // round has settled, reconcile it with this round's matching route or
-        // invalidate it, otherwise its old amount/approval/calldata can still
-        // be displayed and submitted after a decreasing/equal/failed refresh.
-        const reconcileFinishedRoundProvider = (provider: QuoteProvider) => {
-          const matchingQuote = quoteList.find(
+        const selectableQuoteList = quoteRequestFinished
+          ? quoteList
+          : quoteList.filter(quote =>
+              canDisplaySwapQuoteBeforeAllQuotesLoaded({
+                quote,
+                payToken,
+                payAmount,
+                receiveToken,
+              }),
+            );
+
+        // A retained provider may only be reconciled with a route that passes
+        // the same eligibility predicate as best-quote selection. `data` can
+        // survive a failed SDK validation or gas estimate, so matching on
+        // `data` alone would make a rejected route signable.
+        const getEligibleQuoteForProvider = (provider: QuoteProvider) =>
+          selectableQuoteList.find(
             quote =>
-              !quote.loading && quote.name === provider.name && !!quote.data,
+              quote.name === provider.name &&
+              getSwapQuoteScore({
+                quote,
+                receiveToken,
+                inSufficient,
+              }) != null,
           );
+
+        // The retained provider is only a loading display snapshot. Once the
+        // round has settled, reconcile it with this round's matching eligible
+        // route, otherwise its old amount/approval/calldata can still be
+        // displayed and submitted after a decreasing/equal/failed refresh.
+        const reconcileFinishedRoundProvider = (provider: QuoteProvider) => {
+          const matchingQuote = getEligibleQuoteForProvider(provider);
           if (!matchingQuote) {
-            setActiveProvider(undefined);
-            return;
+            return false;
           }
           const nextProvider = createSwapQuoteProvider({
             quote: matchingQuote,
@@ -1292,18 +1314,8 @@ export const useTokenPair = ({
           if (!sameQuote) {
             setActiveProvider(nextProvider);
           }
+          return true;
         };
-
-        const selectableQuoteList = quoteRequestFinished
-          ? quoteList
-          : quoteList.filter(quote =>
-              canDisplaySwapQuoteBeforeAllQuotesLoaded({
-                quote,
-                payToken,
-                payAmount,
-                receiveToken,
-              }),
-            );
 
         const best = getBestSwapQuote({
           quoteList: selectableQuoteList,
@@ -1313,7 +1325,7 @@ export const useTokenPair = ({
 
         if (!best) {
           if (quoteRequestFinished && currentProvider) {
-            reconcileFinishedRoundProvider(currentProvider);
+            setActiveProvider(undefined);
           }
           return;
         }
@@ -1329,10 +1341,7 @@ export const useTokenPair = ({
             })
           : null;
         const currentProviderLoaded =
-          !!currentProvider &&
-          quoteList.some(
-            quote => !quote.loading && quote.name === currentProvider.name,
-          );
+          !!currentProvider && !!getEligibleQuoteForProvider(currentProvider);
 
         if (currentProviderLoaded && currentProvider.manualClick) {
           const canDisplayCurrentProvider =
@@ -1346,7 +1355,16 @@ export const useTokenPair = ({
 
           if (canDisplayCurrentProvider) {
             if (quoteRequestFinished) {
-              reconcileFinishedRoundProvider(currentProvider);
+              if (!reconcileFinishedRoundProvider(currentProvider)) {
+                // The manually selected route is no longer eligible in this
+                // round; fall back to the current best eligible quote.
+                setActiveProvider(
+                  createSwapQuoteProvider({
+                    quote: best.quote,
+                    receiveToken,
+                  }),
+                );
+              }
             }
             return;
           }
@@ -1358,7 +1376,14 @@ export const useTokenPair = ({
           !best.score.gt(currentProviderScore)
         ) {
           if (quoteRequestFinished) {
-            reconcileFinishedRoundProvider(currentProvider);
+            if (!reconcileFinishedRoundProvider(currentProvider)) {
+              setActiveProvider(
+                createSwapQuoteProvider({
+                  quote: best.quote,
+                  receiveToken,
+                }),
+              );
+            }
           }
           return;
         }

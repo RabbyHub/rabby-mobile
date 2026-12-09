@@ -451,6 +451,117 @@ describe('Swap tab form reset', () => {
     ).toBeUndefined();
   });
 
+  it('rejects SDK-ineligible retained routes and falls back to an eligible quote', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (
+      toAmount: string,
+      options: {
+        name?: string;
+        isSdkPass?: boolean;
+        missingPreExec?: boolean;
+      } = {},
+    ) =>
+      ({
+        name: options.name ?? 'TestSwap',
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${toAmount}` },
+        },
+        preExecResult: options.missingPreExec
+          ? undefined
+          : {
+              isSdkPass: options.isSdkPass ?? true,
+              gasUsdValue: 0,
+              gasPrice: 1,
+              shouldApproveToken: false,
+              shouldTwoStepApprove: false,
+            },
+        isBest: false,
+      } as never);
+    const useQuotes = (
+      quotes: Array<{
+        amount: string;
+        name?: string;
+        isSdkPass?: boolean;
+        missingPreExec?: boolean;
+      }>,
+    ) => {
+      jest.mocked(getAllQuotes).mockImplementation((async (params: {
+        setQuote: (quote: unknown) => void;
+      }) => {
+        quotes.forEach(quote =>
+          params.setQuote(makeQuote(quote.amount, quote)),
+        );
+        return [];
+      }) as never);
+    };
+
+    useQuotes([
+      { amount: '12000000' },
+      { amount: '11000000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider,
+    ).toMatchObject({
+      name: 'TestSwap',
+      quote: { toTokenAmount: '12000000' },
+    });
+
+    // Same route fails SDK validation, but another route is eligible: fall back.
+    useQuotes([
+      { amount: '11000000', isSdkPass: false },
+      { amount: '10000000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider,
+    ).toMatchObject({
+      name: 'AltSwap',
+      quote: { toTokenAmount: '10000000' },
+    });
+
+    // Missing pre-execution result is also ineligible.
+    useQuotes([
+      { amount: '9000000', missingPreExec: true },
+      { amount: '8000000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider,
+    ).toMatchObject({
+      name: 'AltSwap',
+      quote: { toTokenAmount: '8000000' },
+    });
+
+    // No eligible route remains: the retained provider must be invalidated.
+    useQuotes([
+      { amount: '7000000', isSdkPass: false },
+      { amount: '6000000', name: 'AltSwap', isSdkPass: false },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProvider,
+    ).toBeUndefined();
+  });
+
   it('invalidates the old quote on touch and requests only the released amount', async () => {
     const { result } = setup();
     const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
