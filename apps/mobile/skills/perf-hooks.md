@@ -5,6 +5,9 @@ description: When editing stores, hooks, lists, Home-path logic, or mounted-but-
 
 # Mobile Perf Hooks
 
+> Implementation playbook. For the review taxonomy and specialist routing, read
+> [`skills/rabby-mobile-performance-review/SKILL.md`](../../../skills/rabby-mobile-performance-review/SKILL.md).
+
 When changes involve the areas below, design hooks, selectors, and store APIs with this guide in mind:
 
 - `src/store/**`

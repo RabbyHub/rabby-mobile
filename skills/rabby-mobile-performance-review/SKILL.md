@@ -9,6 +9,8 @@ Consider performance for every change. The required first step is a reasoned
 impact classification, not a benchmark for every diff and not a public comment
 when no actionable issue exists.
 
+Implementation playbook for Home/stores/hooks/lists/render fan-out: `apps/mobile/skills/perf-hooks.md`.
+
 ## Review The Runtime Change
 
 Inspect the diff, surrounding implementation, and affected call sites. Compare
