@@ -73,6 +73,12 @@ const HOME_CONTROLS: Record<HomeControlId, HomeEntryPlacement> = {
     entry_section: 'balance_card',
     entry_name: 'Wallet Selector',
   },
+  // One card per open Perps position, on the Home's first floor.
+  perps_card: {
+    screen_id: 'home',
+    entry_section: 'perps_card',
+    entry_name: 'Perps Card',
+  },
   bottom_home: {
     screen_id: 'home_more_features',
     entry_section: 'bottom_bar',
