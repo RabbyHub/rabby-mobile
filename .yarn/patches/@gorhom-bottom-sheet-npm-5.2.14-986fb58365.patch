@@ -1,17 +1,16 @@
 diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomSheet/BottomSheet.tsx
 --- a/src/components/bottomSheet/BottomSheet.tsx
 +++ b/src/components/bottomSheet/BottomSheet.tsx
-@@ -1544,7 +1544,8 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+@@ -1544,7 +1544,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
  
          animatedContainerHeightDidChange.value = result !== previous;
  
 -        const { closedDetentPosition } = animatedDetentsState.get();
-+        const { detents, highestDetentPosition, closedDetentPosition } =
-+          animatedDetentsState.get();
++        const { detents, closedDetentPosition } = animatedDetentsState.get();
          if (closedDetentPosition === undefined) {
            return;
          }
-@@ -1568,12 +1568,58 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+@@ -1568,12 +1568,42 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
            nextIndex === -1
          ) {
            animateToPosition(closedDetentPosition, ANIMATION_SOURCE.GESTURE);
@@ -35,25 +34,9 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
 +          !isInTemporaryPosition.value &&
 +          animatedKeyboardState.get().status !== KEYBOARD_STATUS.SHOWN
 +        ) {
-+          /**
-+           * Keep the height the sheet covers instead of its absolute position:
-+           * the old position belongs to the old container. This also survives a
-+           * position left at another posture's closed detent, and a stale
-+           * `animatedCurrentIndex` (only written when an animation completes).
-+           * A closed sheet covers nothing, so it lands exactly on the new
-+           * closed position instead of peeking behind its backdrop.
-+           */
-+          const coveredHeight = Math.max(
-+            0,
-+            (previous ?? result) - animatedPosition.value,
-+          );
++          const currentIndex = animatedCurrentIndex.value;
 +          const proposedPosition =
-+            previous == null
-+              ? detents?.[animatedCurrentIndex.value]
-+              : Math.min(
-+                  closedDetentPosition,
-+                  Math.max(highestDetentPosition ?? 0, result - coveredHeight),
-+                );
++            currentIndex === -1 ? closedDetentPosition : detents?.[currentIndex];
 +          if (proposedPosition !== undefined) {
 +            setToPosition(proposedPosition);
 +          }
@@ -543,16 +526,15 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
 diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/components/bottomSheet/BottomSheet.js
 --- a/lib/commonjs/components/bottomSheet/BottomSheet.js
 +++ b/lib/commonjs/components/bottomSheet/BottomSheet.js
-@@ -1065,6 +1065,8 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
+@@ -1065,6 +1065,7 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
      }
      animatedContainerHeightDidChange.value = result !== previous;
      const {
 +      detents,
-+      highestDetentPosition,
        closedDetentPosition
      } = animatedDetentsState.get();
      if (closedDetentPosition === undefined) {
-@@ -1086,8 +1087,30 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
+@@ -1086,8 +1087,26 @@ const BottomSheetComponent = /*#__PURE__*/(0, _react.forwardRef)(function Bottom
      } = animatedAnimationState.get();
      if (animationStatus === _constants.ANIMATION_STATUS.RUNNING && animationSource === _constants.ANIMATION_SOURCE.GESTURE && nextIndex === -1) {
        animateToPosition(closedDetentPosition, _constants.ANIMATION_SOURCE.GESTURE);
@@ -569,12 +551,8 @@ diff --git a/lib/commonjs/components/bottomSheet/BottomSheet.js b/lib/commonjs/c
 +     * (dynamic sizing) has to keep animating to its new detent.
 +     */
 +    if (result !== previous && animationStatus !== _constants.ANIMATION_STATUS.RUNNING && !isInTemporaryPosition.value && animatedKeyboardState.get().status !== _constants.KEYBOARD_STATUS.SHOWN) {
-+      /**
-+       * Keep the height the sheet covers instead of its absolute position: the
-+       * old position belongs to the old container.
-+       */
-+      const coveredHeight = Math.max(0, previous - animatedPosition.value);
-+      const proposedPosition = previous == null ? detents === null || detents === void 0 ? void 0 : detents[animatedCurrentIndex.value] : Math.min(closedDetentPosition, Math.max(highestDetentPosition !== null && highestDetentPosition !== void 0 ? highestDetentPosition : 0, result - coveredHeight));
++      const currentIndex = animatedCurrentIndex.value;
++      const proposedPosition = currentIndex === -1 ? closedDetentPosition : detents === null || detents === void 0 ? void 0 : detents[currentIndex];
 +      if (proposedPosition !== undefined) {
 +        setToPosition(proposedPosition);
 +      }

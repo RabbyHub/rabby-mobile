@@ -46,15 +46,13 @@ Use this note when working on any of these:
      `animatedCurrentIndex` / the detents change, and re-parking then jumps with
      `setToPosition` instead of animating — it silently killed the dynamic-sizing
      growth animation (gas account deposit: 立即充值 → 使用代币充值).
-     The target is derived from the height the sheet **covered** before the
-     change (`previous - animatedPosition`), not from absolute positions or
-     `animatedCurrentIndex`: a retained closed sheet can sit at another
-     posture's closed detent, and `animatedCurrentIndex` is only written when an
-     animation completes. Re-parking on either of those left the dapp browser
-     sheet at `index ≈ -0.68`, which lights its backdrop while `pointerEvents`
-     stays `auto` (open Home → open a dapp → close → rotate twice → dark
-     backdrop that swallows every tap). A sheet that covered nothing lands
-     exactly on the new closed position.
+     The target is `detents[currentIndex]` (or `closedDetentPosition` when
+     `currentIndex === -1`). An earlier `coveredHeight` variant kept the sheet's
+     covered height across a rotation, which is wrong for full-height sheets
+     (their snap point is `windowHeight - topOffset`, so the detent equals
+     `topOffset` and must not move); it parked the Perps Pro market selector at
+     `364` instead of `82` after rotating. The dapp browser drift it was
+     introduced for is handled by `ClosedBrowserSheetClamp` instead.
    - **`OnKeyboardStateChange` keys on `status:height:bottomInset`** so a new
      bottom inset re-computes `heightWithinContainer`.
    - **`Math.max(0, …)` instead of `Math.abs(…)`** for `heightWithinContainer`,
