@@ -1,12 +1,20 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { stockApi } from '@/core/apis/stocks';
+import { openApiStore } from '@/core/storage/openapiStore';
 import type { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { navigateToSimpleMarketDetail } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
-import { STOCK_LIST_MAX_AGE } from './stockListResource';
+import { getStockListResource, STOCK_LIST_MAX_AGE } from './stockListResource';
+import { stockMarketStorage } from './stockPersistence';
 import { useStockListResource } from './useStockListResource';
 import { getStockDetailResource } from './stockDetailResource';
 import { getStockKlineResource } from './stockKlineResource';
@@ -27,19 +35,24 @@ import {
   type QuoteStore,
 } from './useStockMarketData';
 import {
+  reusableAfterResume,
   useBeforeDeadline,
   useFreshStockResponse,
+  useResumeGrace,
   useStockNetwork,
   DIRECTORY_MAX_AGE,
   QUOTE_MAX_AGE,
 } from './useStockFreshness';
-import type { Company, Session } from './types';
+import type { Company, Market, Session } from './types';
 
 type QuoteFeedStatus = 'loading' | Session | undefined;
 
 function QuoteFeed({
   book,
   active,
+  paused,
+  resumed,
+  market,
   session,
   onTransition,
   since,
@@ -47,6 +60,9 @@ function QuoteFeed({
 }: {
   book: QuoteStore;
   active: boolean;
+  paused: boolean;
+  resumed: boolean;
+  market?: Market;
   session?: Session;
   onTransition: () => void;
   since: number;
@@ -59,10 +75,19 @@ function QuoteFeed({
     active,
     since,
   );
+  // After a pause the retained packet bridges the first refresh instead of
+  // blanking every row; a failed refresh or another session drops it.
+  const usable =
+    fresh ||
+    (active &&
+      resumed &&
+      !quotes.error &&
+      (quotes.received ?? -Infinity) >= since &&
+      reusableAfterResume(quotes.data, market));
   const status =
     !quotes.data && !quotes.error
       ? 'loading'
-      : fresh
+      : usable
       ? quotes.data?.session
       : undefined;
   useEffect(() => {
@@ -70,7 +95,9 @@ function QuoteFeed({
   }, [status, onStatus]);
   const mismatch = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!fresh) {
+    // A paused screen keeps its rows; they are revalidated when it resumes.
+    if (paused) return;
+    if (!usable) {
       if (Object.keys(book.getState().rows).length) book.setState({ rows: {} });
       return;
     }
@@ -83,7 +110,7 @@ function QuoteFeed({
       if (next && next !== mismatch.current) onTransition();
       mismatch.current = next;
     }
-  }, [quotes.data, book, session, onTransition, fresh]);
+  }, [quotes.data, book, session, onTransition, usable, paused]);
   return null;
 }
 function StocksScreen({
@@ -99,9 +126,30 @@ function StocksScreen({
   const network = useStockNetwork(active);
   const online = active && !network.offline;
   const [feedStatus, setFeedStatus] = useState<QuoteFeedStatus>('loading');
-  const market = useStockResource('market', online, stockApi.market, v =>
-    Math.min(45000, Math.max(5000, (v.session_end_at - v.server_time) * 1000)),
+  const marketStorage = useMemo(
+    () => stockMarketStorage(openApiStore.host),
+    [],
   );
+  const market = useStockResource(
+    'market',
+    online,
+    stockApi.market,
+    v =>
+      Math.min(
+        45000,
+        Math.max(5000, (v.session_end_at - v.server_time) * 1000),
+      ),
+    marketStorage.read,
+  );
+  // Persist only when the session window or its notices change.
+  const persistedMarket = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!market.data) return;
+    const window = JSON.stringify({ ...market.data, server_time: 0 });
+    if (window === persistedMarket.current) return;
+    persistedMarket.current = window;
+    marketStorage.write(market.data);
+  }, [market.data, marketStorage]);
   const observing = !!observation;
   const previouslyObserving = useRef(observing);
   const { retry: refreshMarket } = market;
@@ -125,14 +173,33 @@ function StocksScreen({
     asOf * 1000 + STOCK_LIST_MAX_AGE + QUOTE_MAX_AGE,
     active,
   );
-  const displayList = directoryValid
-    ? (listCurrent && list.data) || list.directory
-    : undefined;
   const marketValid =
     useBeforeDeadline((market.data?.session_end_at ?? 0) * 1000, online) &&
     online &&
     (market.received ?? -Infinity) >= network.since;
   const marketData = marketValid ? market.data : undefined;
+  // A list persisted outside regular trading is still current until its
+  // session ends, unless a fresh market response reports another session.
+  const listRestored =
+    useBeforeDeadline(list.restoredUntil ?? 0, online) &&
+    !!list.data &&
+    (!marketData ||
+      (marketData.session === list.data.session &&
+        list.data.server_time >= marketData.session_start_at));
+  useEffect(() => {
+    if (list.data && marketData) getStockListResource().retain(marketData);
+  }, [list.data, marketData]);
+  const resumed = useResumeGrace(active);
+  const listReused =
+    resumed &&
+    !list.error &&
+    list.received >= network.since &&
+    reusableAfterResume(list.data, marketData);
+  const listUsable = listFresh || listReused || listRestored;
+  const displayList = directoryValid
+    ? ((listCurrent || listReused || listRestored) && list.data) ||
+      list.directory
+    : undefined;
   const { retry: refreshList } = list;
   const previousConnection = useRef<number | undefined>(network.since);
   useEffect(() => {
@@ -188,7 +255,7 @@ function StocksScreen({
   const session = online
     ? marketData?.session ??
       (feedStatus === 'loading' ? undefined : feedStatus) ??
-      (listFresh ? list.data?.session : undefined)
+      (listUsable ? list.data?.session : undefined)
     : undefined;
   const sessionKey = `${
     market.data?.session ?? list.data?.session ?? 'unknown'
@@ -257,6 +324,9 @@ function StocksScreen({
       <QuoteFeed
         book={book}
         active={online && !!displayList}
+        paused={!active}
+        resumed={resumed}
+        market={marketData}
         since={network.since}
         onStatus={setFeedStatus}
         session={session}
@@ -266,10 +336,14 @@ function StocksScreen({
         <StockList
           data={displayList}
           directory={list.directory}
-          listFresh={listFresh && asOf >= (marketData?.session_start_at ?? 0)}
+          listFresh={listUsable && asOf >= (marketData?.session_start_at ?? 0)}
           initialQuotesPending={
-            online && !list.data && !list.error && feedStatus === 'loading'
+            online &&
+            (!list.data || listRestored) &&
+            !list.error &&
+            feedStatus === 'loading'
           }
+          restored={listRestored}
           sessionStart={marketData?.session_start_at}
           online={online}
           session={session}

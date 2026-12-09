@@ -212,3 +212,12 @@ it('retains the directory and cap offline and never restores an omitted price fr
   );
   expect(screen.getByText('1532.92')).toBeTruthy();
 });
+
+it('shows a restored regular close but waits for a live extended quote', () => {
+  const { props, rerender } = setup('overnight');
+  expect(screen.getByText('+0.75%')).toBeTruthy();
+  rerender(<StockRow {...props} restored initialQuotesPending />);
+  expect(screen.getByText('1532.92')).toBeTruthy();
+  expect(screen.queryByText('+0.75%')).toBeNull();
+  expect(screen.getByTestId('stock-extended-placeholder')).toBeTruthy();
+});
