@@ -88,10 +88,16 @@ measurements, and remove a probe when its expected signal does not change.
   in each finding so the author can verify the rule was applied.
 - Explain the repeated work or critical-path expansion and the user-visible
   consequence; avoid speculative "might be slower" comments.
-- For startup/unlock/account-state or Home performance changes, if code and
-  available evidence cannot establish safety, request `richardo2016x` as a
-  reviewer and leave one concise inline note mentioning `@richardo2016x` on the
-  most relevant changed line.
+- Any change that reaches Home page performance - the Home Screen, its stores,
+  hooks, selectors, lists, render fan-out, gesture or shared-value chrome, and
+  any shared code that runs while Home is visible - requires `richardo2016x` as
+  a reviewer, even when the code and available evidence look safe. Leave one
+  concise inline note mentioning `@richardo2016x` on the most relevant changed
+  line and state what makes the change reach Home, so the routing does not
+  depend on the author's judgement.
+- For startup/unlock/account-state changes, if code and available evidence
+  cannot establish safety, request `richardo2016x` as the reviewer in the same
+  way.
 - State the unresolved invariant or measurement needed in that note. Do not
   duplicate the escalation across files.
 - Uncertainty alone is not `REQUEST_CHANGES`; use the severity rules in

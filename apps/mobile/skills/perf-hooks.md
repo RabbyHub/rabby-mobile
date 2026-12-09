@@ -23,6 +23,14 @@ subscription boundaries small, place updates at the narrowest stable owner,
 pause React publication when a mounted scene is inactive, and keep render
 impact predictable.
 
+## Review Routing
+
+Home page performance is owned by `richardo2016x`: any change that reaches the
+Home Screen, its stores, hooks, selectors, lists, render fan-out, or shared code
+that runs while Home is visible must request `@richardo2016x` as a reviewer,
+even when the code looks safe. See
+`skills/rabby-mobile-performance-review/SKILL.md`.
+
 ## Core Principle
 
 Do not expose large raw store state directly to React hooks, contexts, or high-level components.
