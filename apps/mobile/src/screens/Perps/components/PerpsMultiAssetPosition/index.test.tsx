@@ -220,6 +220,24 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     });
   });
 
+  it('leaves a card alone for a push that shows the same position', () => {
+    const view = render(<PerpsMultiAssetPosition />);
+    const initialRenders = mockAvatarRender.mock.calls.length;
+
+    // A fresh parse of the same position, then a field the card does not show.
+    updatePosition({});
+    updatePosition({
+      returnOnEquity: '0.2',
+    } as Partial<AssetPosition['position']>);
+    expect(mockAvatarRender).toHaveBeenCalledTimes(initialRenders);
+
+    updatePosition({ unrealizedPnl: '300', positionValue: '2300' });
+    expect(mockAvatarRender).toHaveBeenCalledTimes(initialRenders + 1);
+    expect(view.getByText('+$300')).toBeTruthy();
+    fireEvent.press(view.getByTestId('risk-trigger'));
+    expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2300);
+  });
+
   it('keeps the selected risk popup and account alias live across updates', () => {
     const view = render(<PerpsMultiAssetPosition />);
     fireEvent.press(view.getByTestId('risk-trigger'));
