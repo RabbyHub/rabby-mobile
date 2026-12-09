@@ -5,6 +5,7 @@ import {
 } from './useStockFreshness';
 import { stockDirectoryStorage } from './stockDirectory';
 import { createStockListResource } from './stockListResource';
+import { stockListSnapshotStorage } from './stockPersistence';
 import { useStockListResource } from './useStockListResource';
 import type { StockListData } from './types';
 import { act, renderHook } from '@testing-library/react-native';
@@ -481,4 +482,68 @@ it('bridges a resumed screen with same-session data only until the grace ends', 
       { ...market, session: 'closed' },
     ),
   ).toBe(true);
+});
+
+it('restores a non-regular list until its session ends and never persists a live one', async () => {
+  const frozen = stockListSnapshotStorage('https://frozen.example', 'en');
+  const now = Math.floor(Date.now() / 1000);
+  const item = {
+    name: 'Strategy',
+    symbol: 'MSTR',
+    siblings: [],
+    tags: [],
+    class_name: null,
+    perps: null,
+    price: '84.00',
+    market_cap: 123,
+    change: null,
+    change_pct: null,
+    ext: null,
+    updated_at: null,
+    sparkline: {
+      points: [],
+      interval: 120,
+      trade_date: null,
+      session_open_at: null,
+      session_close_at: null,
+      prev_close: null,
+      is_live: false,
+    },
+  };
+  const list: StockListData = {
+    session: 'post',
+    tags: [],
+    items: [item],
+    server_time: now,
+  };
+  const market = {
+    session: 'post' as const,
+    session_start_at: now - 60,
+    session_end_at: now + 600,
+    next_regular_open_at: null,
+    closed_reason: null,
+    notices: [],
+    server_time: now,
+  };
+  const resource = createStockListResource(
+    jest.fn().mockResolvedValue(list),
+    undefined,
+    undefined,
+    frozen,
+  );
+  await resource.load();
+  resource.retain({ ...market, session: 'regular' });
+  expect(frozen.read()).toBeUndefined();
+  resource.retain(market);
+  const cold = createStockListResource(
+    jest.fn(),
+    undefined,
+    undefined,
+    frozen,
+  ).getSnapshot();
+  expect(cold.data?.items[0].price).toBe('84.00');
+  expect(cold.restoredUntil).toBe((now + 600) * 1000);
+  jest.useFakeTimers();
+  jest.setSystemTime((now + 600) * 1000);
+  expect(frozen.read()).toBeUndefined();
 });
