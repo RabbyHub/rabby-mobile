@@ -33,11 +33,14 @@ jest.mock('./useHomePositionAccounts', () => ({
       () => mockAccount,
       () => mockAccount,
     );
+    const {
+      isSameAddress,
+    } = require('@rabby-wallet/base-utils/dist/isomorphic/address');
     return ReactModule.useCallback(
       (address: string) =>
-        address === account.address
+        isSameAddress(address, account.address)
           ? account
-          : address === mockOtherAccount.address
+          : isSameAddress(address, mockOtherAccount.address)
           ? mockOtherAccount
           : undefined,
       [account],
@@ -166,7 +169,11 @@ function updatePosition(change: Partial<AssetPosition['position']>) {
 // covered by positionSelector.integration.test.tsx. No native timing claim.
 describe('PerpsMultiAssetPosition metadata subscription', () => {
   beforeEach(() => {
-    mockAccount = { ...mockAccount, aliasName: 'First wallet' };
+    mockAccount = {
+      ...mockAccount,
+      address: '0xabc',
+      aliasName: 'First wallet',
+    };
     mockAvatarRender.mockClear();
     perpsStore.setState({
       clearinghouseStateMap: {
@@ -307,6 +314,17 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2600);
     view.unmount();
     expect(mockAccountListeners.size).toBe(0);
+  });
+
+  it('opens the risk popup of a checksummed account from its lowercase position key', () => {
+    mockAccount = { ...mockAccount, address: '0xAbC' };
+    const view = render(<PerpsMultiAssetPosition />);
+    expect(view.getByText('Ether')).toBeTruthy();
+
+    fireEvent.press(view.getByTestId('risk-trigger'));
+    expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2100);
+    updatePosition({ positionValue: '2400' });
+    expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2400);
   });
 
   it('removes a closed position and its selected risk popup', () => {
