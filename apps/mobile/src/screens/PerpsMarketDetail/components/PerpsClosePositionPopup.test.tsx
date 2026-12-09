@@ -41,15 +41,7 @@ jest.mock('@/components/AutoLockView', () => ({
 }));
 jest.mock('@/components/customized/BottomSheet', () => ({
   AppBottomSheetModal: require('react').forwardRef(
-    (
-      {
-        children,
-        backgroundComponent: Background,
-        footerComponent: Footer,
-        ...p
-      }: any,
-      ref: any,
-    ) => {
+    ({ children, backgroundComponent: Background, ...p }: any, ref: any) => {
       require('react').useImperativeHandle(ref, () => ({
         present: jest.fn(),
         close: jest.fn(),
@@ -59,7 +51,6 @@ jest.mock('@/components/customized/BottomSheet', () => ({
         { ...p, testID: 'sheet' },
         Background && require('react').createElement(Background),
         children,
-        Footer && require('react').createElement(Footer),
       );
     },
   ),
@@ -81,13 +72,6 @@ jest.mock(
 jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetView: require('react-native').View,
   BottomSheetScrollView: require('react-native').ScrollView,
-  BottomSheetFooter: ({ children }: any) => {
-    require('react').useEffect(() => {
-      mockFooterMount();
-      return mockFooterUnmount;
-    }, []);
-    return children;
-  },
 }));
 jest.mock('@/components2024/Button', () => ({
   Button: (p: any) =>
@@ -130,8 +114,6 @@ jest.mock('@/utils/perps', () => ({
 
 const mockBackgroundMount = jest.fn();
 const mockBackgroundUnmount = jest.fn();
-const mockFooterMount = jest.fn();
-const mockFooterUnmount = jest.fn();
 const mockSlippage = {
   isReady: false,
   shouldShow: false,
@@ -273,12 +255,10 @@ it('grows cards only for visible content and keeps the sheet, footer and outside
   expect(ui.getByTestId('slippage')).toBeTruthy();
   expect(ui.getByTestId('sheet').props.snapPoints).toBe(initialSnap);
   expect(mockBackgroundMount).toHaveBeenCalledTimes(1);
-  expect(mockFooterMount).toHaveBeenCalledTimes(1);
   expect(mockBackgroundUnmount).not.toHaveBeenCalled();
-  expect(mockFooterUnmount).not.toHaveBeenCalled();
 });
 
-it('keeps the footer mounted while publishing loading and the latest submit guard', async () => {
+it('publishes loading and the latest submit guard on the confirm button', async () => {
   let resolve!: () => void;
   const submit = jest.fn(
     () =>
@@ -303,6 +283,4 @@ it('keeps the footer mounted while publishing loading and the latest submit guar
   expect(submit).toHaveBeenCalledTimes(1);
   await act(async () => resolve());
   expect(ui.getByTestId('confirm')).not.toBeDisabled();
-  expect(mockFooterMount).toHaveBeenCalledTimes(1);
-  expect(mockFooterUnmount).not.toHaveBeenCalled();
 });

@@ -5,11 +5,18 @@ description: When editing stores, hooks, lists, Home-path logic, or mounted-but-
 
 # Mobile Perf Hooks
 
+> Implementation playbook. For the review taxonomy and specialist routing, read
+> [`skills/rabby-mobile-performance-review/SKILL.md`](../../../skills/rabby-mobile-performance-review/SKILL.md).
+
 When changes involve the areas below, design hooks, selectors, and store APIs with this guide in mind:
 
 - `src/store/**`
 - `src/hooks/**`
 - `src/screens/Home/**`
+
+This guide owns subscription and render shape, not state-library choice.
+New state must use Zustand/`zCreate`; Jotai is deprecated. Read
+`apps/mobile/skills/state-management.md` before adding or migrating state.
 
 The goal is not to make store state easier to grab. The goal is to keep
 subscription boundaries small, place updates at the narrowest stable owner,

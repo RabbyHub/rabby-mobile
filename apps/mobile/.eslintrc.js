@@ -25,6 +25,7 @@ module.exports = {
     'no-persist-store-direct-mutation': 'error',
     'no-module-scope-registration-bindings': 'error',
     'no-module-scope-dimensions': 'error',
+    'no-jotai-atom': 'warn',
     'no-dynamic-header-options': [
       'error',
       {

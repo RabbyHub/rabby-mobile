@@ -11,7 +11,7 @@ import { useShowPerpsTradeFeeExplanation } from '@/screens/PerpsShared/component
 import { formatPerpsNumber, splitNumberByStep } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { sinceTime } from '@/utils/time';
-import { BottomSheetView } from '@gorhom/bottom-sheet';
+import { BottomSheetScrollView, BottomSheetView } from '@gorhom/bottom-sheet';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -114,9 +114,12 @@ export const PerpsHistoryDetailPopup: React.FC<{
   ]);
 
   const { height } = useWindowDimensions();
-  const maxHeight = useMemo(() => {
-    return height - 120;
-  }, [height]);
+  // Cap the measured content, not the whole sheet: the rows scroll inside this
+  // height and the button below them stays visible on short screens.
+  const contentMaxHeightStyle = useMemo(
+    () => ({ maxHeight: height - 120 }),
+    [height],
+  );
 
   useEffect(() => {
     if (visible) {
@@ -136,185 +139,165 @@ export const PerpsHistoryDetailPopup: React.FC<{
           linearGradientType: isLight ? 'bg2' : 'bg1',
         })}
         onDismiss={onClose}
-        enableDynamicSizing
-        // snapPoints={[568]}
-        maxDynamicContentSize={maxHeight}>
-        <BottomSheetView>
+        enableDynamicSizing>
+        <BottomSheetView style={contentMaxHeightStyle}>
           <AutoLockView style={[styles.container]}>
             <View>
               <Text style={styles.title}>{titleString}</Text>
             </View>
-            <View style={styles.list}>
-              {isStableCoinTrade ? (
-                <>
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.action')}
-                      </Text>
-                    </View>
-                    <Text style={styles.value}>{dir}</Text>
-                  </View>
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.asset')}
-                      </Text>
-                    </View>
-                    <Text style={styles.value}>{stableCoinName}</Text>
-                  </View>
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.amount')}
-                      </Text>
-                    </View>
-                    <Text style={styles.value}>
-                      {sz} {stableCoinName}
-                    </Text>
-                  </View>
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.price')}
-                      </Text>
-                    </View>
-                    <Text style={styles.value}>
-                      {formatPerpsNumber(px || 0, 4)} USDC
-                    </Text>
-                  </View>
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.fee')}
-                      </Text>
-                    </View>
-                    <Text style={styles.value}>
-                      {formatPerpsNumber(fee || '0', 4)} {stableCoinName}
-                    </Text>
-                  </View>
-                  {time ? (
+            <BottomSheetScrollView
+              style={styles.listScroll}
+              showsVerticalScrollIndicator={false}>
+              <View style={styles.list}>
+                {isStableCoinTrade ? (
+                  <>
                     <View style={styles.listItem}>
                       <View style={styles.listItemMain}>
                         <Text style={styles.label}>
-                          {t('page.perps.historyDetail.date')}
+                          {t('page.perps.historyDetail.action')}
                         </Text>
                       </View>
-                      <Text style={styles.value}>{sinceTime(time / 1000)}</Text>
+                      <Text style={styles.value}>{dir}</Text>
                     </View>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.perps')}
-                      </Text>
+                    <View style={styles.listItem}>
+                      <View style={styles.listItemMain}>
+                        <Text style={styles.label}>
+                          {t('page.perps.historyDetail.asset')}
+                        </Text>
+                      </View>
+                      <Text style={styles.value}>{stableCoinName}</Text>
                     </View>
-                    <View style={styles.coinContainer}>
-                      <AssetAvatar
-                        size={24}
-                        logo={logoUrl}
-                        logoStyle={styles.coinIcon}
-                      />
+                    <View style={styles.listItem}>
+                      <View style={styles.listItemMain}>
+                        <Text style={styles.label}>
+                          {t('page.perps.historyDetail.amount')}
+                        </Text>
+                      </View>
                       <Text style={styles.value}>
-                        {formatPerpsCoin(coin || '')} - {quoteAsset}
+                        {sz} {stableCoinName}
                       </Text>
                     </View>
-                  </View>
-                  {time ? (
                     <View style={styles.listItem}>
                       <View style={styles.listItemMain}>
                         <Text style={styles.label}>
-                          {t('page.perps.historyDetail.date')}
+                          {t('page.perps.historyDetail.price')}
                         </Text>
                       </View>
-                      <View>
+                      <Text style={styles.value}>
+                        {formatPerpsNumber(px || 0, 4)} USDC
+                      </Text>
+                    </View>
+                    <View style={styles.listItem}>
+                      <View style={styles.listItemMain}>
+                        <Text style={styles.label}>
+                          {t('page.perps.historyDetail.fee')}
+                        </Text>
+                      </View>
+                      <Text style={styles.value}>
+                        {formatPerpsNumber(fee || '0', 4)} {stableCoinName}
+                      </Text>
+                    </View>
+                    {time ? (
+                      <View style={styles.listItem}>
+                        <View style={styles.listItemMain}>
+                          <Text style={styles.label}>
+                            {t('page.perps.historyDetail.date')}
+                          </Text>
+                        </View>
                         <Text style={styles.value}>
                           {sinceTime(time / 1000)}
                         </Text>
                       </View>
-                    </View>
-                  ) : null}
-                  {showClosedPnl ? (
+                    ) : null}
+                  </>
+                ) : (
+                  <>
                     <View style={styles.listItem}>
                       <View style={styles.listItemMain}>
                         <Text style={styles.label}>
-                          {t('page.perps.historyDetail.closedPnl')}
+                          {t('page.perps.historyDetail.perps')}
+                        </Text>
+                      </View>
+                      <View style={styles.coinContainer}>
+                        <AssetAvatar
+                          size={24}
+                          logo={logoUrl}
+                          logoStyle={styles.coinIcon}
+                        />
+                        <Text style={styles.value}>
+                          {formatPerpsCoin(coin || '')} - {quoteAsset}
+                        </Text>
+                      </View>
+                    </View>
+                    {time ? (
+                      <View style={styles.listItem}>
+                        <View style={styles.listItemMain}>
+                          <Text style={styles.label}>
+                            {t('page.perps.historyDetail.date')}
+                          </Text>
+                        </View>
+                        <View>
+                          <Text style={styles.value}>
+                            {sinceTime(time / 1000)}
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    {showClosedPnl ? (
+                      <View style={styles.listItem}>
+                        <View style={styles.listItemMain}>
+                          <Text style={styles.label}>
+                            {t('page.perps.historyDetail.closedPnl')}
+                          </Text>
+                        </View>
+                        <View>
+                          <Text
+                            style={[
+                              styles.value,
+                              pnlValue > 0 ? styles.green : styles.red,
+                            ]}>
+                            {pnlValue > 0 ? '+' : '-'}$
+                            {splitNumberByStep(Math.abs(pnlValue).toFixed(2))}
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    <View style={styles.listItem}>
+                      <View style={styles.listItemMain}>
+                        <Text style={styles.label}>
+                          {t('page.perps.historyDetail.price')}
                         </Text>
                       </View>
                       <View>
-                        <Text
-                          style={[
-                            styles.value,
-                            pnlValue > 0 ? styles.green : styles.red,
-                          ]}>
-                          {pnlValue > 0 ? '+' : '-'}$
-                          {splitNumberByStep(Math.abs(pnlValue).toFixed(2))}
+                        <Text style={styles.value}>
+                          ${splitNumberByStep(px || 0)}
                         </Text>
                       </View>
                     </View>
-                  ) : null}
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.price')}
-                      </Text>
-                    </View>
-                    <View>
-                      <Text style={styles.value}>
-                        ${splitNumberByStep(px || 0)}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.size')}
-                      </Text>
-                    </View>
-                    <View>
-                      <Text style={styles.value}>
-                        {sz} {formatPerpsCoin(coin || '')}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.listItem}>
-                    <TouchableOpacity
-                      onPress={() => {
-                        showTipsPopup({
-                          title: t('page.perps.historyDetail.tradeValue'),
-                          desc: t('page.perps.historyDetail.sizeTips'),
-                          buttonType: 'hyperliquid',
-                        });
-                      }}>
+                    <View style={styles.listItem}>
                       <View style={styles.listItemMain}>
                         <Text style={styles.label}>
-                          {t('page.perps.historyDetail.tradeValue')}
+                          {t('page.perps.historyDetail.size')}
                         </Text>
-                        <RcIconInfoCC
-                          width={18}
-                          height={18}
-                          color={colors2024['neutral-info']}
-                        />
                       </View>
-                    </TouchableOpacity>
-                    <View>
-                      <Text style={styles.value}>
-                        {splitNumberByStep(tradeValue.toFixed(2))} {quoteAsset}
-                      </Text>
+                      <View>
+                        <Text style={styles.value}>
+                          {sz} {formatPerpsCoin(coin || '')}
+                        </Text>
+                      </View>
                     </View>
-                  </View>
-                  {fee ? (
                     <View style={styles.listItem}>
                       <TouchableOpacity
-                        onPress={() =>
-                          showTradeFeeExplanation(isLiquidation, fill)
-                        }>
+                        onPress={() => {
+                          showTipsPopup({
+                            title: t('page.perps.historyDetail.tradeValue'),
+                            desc: t('page.perps.historyDetail.sizeTips'),
+                            buttonType: 'hyperliquid',
+                          });
+                        }}>
                         <View style={styles.listItemMain}>
                           <Text style={styles.label}>
-                            {t('page.perps.historyDetail.fee')}
+                            {t('page.perps.historyDetail.tradeValue')}
                           </Text>
                           <RcIconInfoCC
                             width={18}
@@ -325,24 +308,49 @@ export const PerpsHistoryDetailPopup: React.FC<{
                       </TouchableOpacity>
                       <View>
                         <Text style={styles.value}>
-                          ${splitNumberByStep(Number(fee).toFixed(4))}
+                          {splitNumberByStep(tradeValue.toFixed(2))}{' '}
+                          {quoteAsset}
                         </Text>
                       </View>
                     </View>
-                  ) : null}
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t('page.perps.historyDetail.provider')}
-                      </Text>
+                    {fee ? (
+                      <View style={styles.listItem}>
+                        <TouchableOpacity
+                          onPress={() =>
+                            showTradeFeeExplanation(isLiquidation, fill)
+                          }>
+                          <View style={styles.listItemMain}>
+                            <Text style={styles.label}>
+                              {t('page.perps.historyDetail.fee')}
+                            </Text>
+                            <RcIconInfoCC
+                              width={18}
+                              height={18}
+                              color={colors2024['neutral-info']}
+                            />
+                          </View>
+                        </TouchableOpacity>
+                        <View>
+                          <Text style={styles.value}>
+                            ${splitNumberByStep(Number(fee).toFixed(4))}
+                          </Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    <View style={styles.listItem}>
+                      <View style={styles.listItemMain}>
+                        <Text style={styles.label}>
+                          {t('page.perps.historyDetail.provider')}
+                        </Text>
+                      </View>
+                      <View>
+                        <Text style={styles.value}>Hyperliquid</Text>
+                      </View>
                     </View>
-                    <View>
-                      <Text style={styles.value}>Hyperliquid</Text>
-                    </View>
-                  </View>
-                </>
-              )}
-            </View>
+                  </>
+                )}
+              </View>
+            </BottomSheetScrollView>
 
             <Button
               type="hyperliquid"
@@ -368,6 +376,12 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 20,
       display: 'flex',
       flexDirection: 'column',
+      flexShrink: 1,
+    },
+    listScroll: {
+      flexGrow: 0,
+      flexShrink: 1,
+      marginBottom: 52,
     },
 
     title: {
@@ -385,7 +399,6 @@ const getStyle = createGetStyles2024(ctx => {
       backgroundColor: isLight
         ? colors2024['neutral-bg-1']
         : colors2024['neutral-bg-2'],
-      marginBottom: 52,
     },
     listItemContainer: {
       padding: 16,

@@ -34,6 +34,7 @@
     "lint:commit:fix": "eslint ./src --rulesdir ./eslint-rules --quiet --fix --ext .js,.jsx,.ts,.tsx --max-warnings=-1",
     "lint:cycles": "madge --circular --extensions ts,tsx --ts-config ./tsconfig.json --exclude '(^\\.\\./\\.\\./packages/.*/dist|\\.d\\.ts$)' ./index.js",
     "lint:cycles:eslint": "eslint ./src --rulesdir ./eslint-rules --ext .js,.jsx,.ts,.tsx --quiet --rule '{\"import/no-cycle\":[\"error\",{\"maxDepth\":12,\"ignoreExternal\":true}]}'",
+    "lint:jotai-rule": "node ./scripts/test-jotai-eslint-rule.cjs",
     "lint:fix": "eslint ./src --rulesdir ./eslint-rules --fix --ext .js,.jsx,.ts,.tsx",
     "lint:service-api-boundaries": "node ./scripts/test-service-api-eslint-rules.cjs && node ./scripts/check-service-api-boundaries.cjs",
     "loadables:check": "node ./scripts/generate-loadables.cjs --check",
