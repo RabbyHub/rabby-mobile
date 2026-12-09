@@ -156,5 +156,15 @@ describe('Mixpanel uploads through the real SDK', () => {
     expect(events[1].properties.distinct_id).not.toBe(
       first.properties.distinct_id,
     );
+    // reset() on opt-out clears the SDK's super properties.
+    for (const { properties } of events) {
+      expect(properties).toEqual(
+        expect.objectContaining({
+          app_version: expect.any(String),
+          app_env: expect.any(String),
+          build_channel: expect.any(String),
+        }),
+      );
+    }
   });
 });

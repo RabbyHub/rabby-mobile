@@ -76,16 +76,17 @@ describe('mixpanel tracker', () => {
     );
     expect(mockClient.init).toHaveBeenCalledWith(
       false,
-      {
-        app_version: '9.9.9',
-        app_env: expect.any(String),
-        build_channel: expect.any(String),
-      },
+      {},
       MIXPANEL_SERVER_URL,
     );
+    const appProperties = {
+      app_version: '9.9.9',
+      app_env: expect.any(String),
+      build_channel: expect.any(String),
+    };
     expect(mockClient.track.mock.calls).toEqual([
-      ['first_event', { source: 'home' }],
-      ['second_event', { count: 2, is_new: true }],
+      ['first_event', { source: 'home', ...appProperties }],
+      ['second_event', { count: 2, is_new: true, ...appProperties }],
     ]);
   });
 

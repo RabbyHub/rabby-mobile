@@ -81,6 +81,7 @@ export function createMixpanelTracker(rawToken: string | undefined) {
   let clientPromise: Promise<{
     client: Mixpanel;
     clearQueues: () => Promise<unknown>;
+    appProperties: MixpanelEventProperties;
   }> | null = null;
 
   const isConfigured = () => token.length > 0;
@@ -109,22 +110,21 @@ export function createMixpanelTracker(rawToken: string | undefined) {
       false,
       createMixpanelStorageAdapter(getMixpanelStorage()),
     );
-    await client.init(
-      false,
-      {
-        app_version: getVersion(),
-        app_env: APP_RUNTIME_ENV,
-        build_channel: BUILD_CHANNEL,
-      },
-      MIXPANEL_SERVER_URL,
-    );
+    await client.init(false, {}, MIXPANEL_SERVER_URL);
+    // Sent with each event instead of as SDK super properties, which reset()
+    // clears when the user opts out.
+    const appProperties = {
+      app_version: getVersion(),
+      app_env: APP_RUNTIME_ENV,
+      build_channel: BUILD_CHANNEL,
+    };
     const clearQueues = () =>
       Promise.all(
         Object.values(MixpanelType).map(type =>
           MixpanelQueueManager.clearQueue(token, type),
         ),
       );
-    return { client, clearQueues };
+    return { client, clearQueues, appProperties };
   };
 
   const getClient = () => {
@@ -147,10 +147,10 @@ export function createMixpanelTracker(rawToken: string | undefined) {
     }
 
     getClient()
-      .then(({ client }) => {
+      .then(({ client, appProperties }) => {
         // The user may opt out while the SDK loads.
         if (canTrackUserBehavior()) {
-          client.track(event, properties);
+          client.track(event, { ...properties, ...appProperties });
         }
       })
       .catch(reportMixpanelError);

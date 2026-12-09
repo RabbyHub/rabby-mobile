@@ -32,9 +32,10 @@ festats/Matomo: #2278 removed them on purpose.
 - `@react-native-async-storage/async-storage` is not installed. Metro maps the
   SDK's fallback import to
   `src/utils/analytics/mixpanelAsyncStorageShim.js`.
-- Every event carries the super properties `app_version`, `app_env` and
-  `build_channel`. The SDK adds `$os`, `$os_version`, and device make and
-  model.
+- Every event carries `app_version`, `app_env` and `build_channel`, added by
+  the client to each event. Don't move them to SDK super properties: the
+  opt-out `reset()` clears those. The SDK adds `$os`, `$os_version`, and device
+  make and model.
 - Use a dev Mixpanel project for local and regression builds: put its token in
   `.env.local` (git-ignored) or the CI environment.
 
