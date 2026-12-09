@@ -179,6 +179,7 @@ type OnParseUrlAndProcessAction = (payload: {
   debugRenderAuditQuietMs?: number;
   debugRenderAuditMaxSettleMs?: number;
   debugRenderAuditRequireCycles?: boolean;
+  debugRenderAuditCycleLabel?: string;
   /** Non-production only: `undefined` toggles the native pager-offset sampler. */
   pagerOffsetStrategy?: PagerOffsetStrategy;
   /** Non-production only: `undefined` toggles the home chrome sample bridge. */
@@ -580,7 +581,7 @@ function parseNonProductionMaintenanceLink(appLink: string) {
   }
 
   // Non-production only: drive the page-level render audit without gestures.
-  // `?_cmd=debug-render-audit&action=reset|dump|window-start|window-end&label=swap.page`
+  // `?_cmd=debug-render-audit&action=reset|dump|window-start|window-end|idle&label=swap.page&cycle=swap.quote`
   if (rabbyGoCmd === 'debug-render-audit' || target === 'debug-render-audit') {
     const rawAction = (
       urlInfo.searchParams.get('action') || 'dump'
@@ -614,6 +615,10 @@ function parseNonProductionMaintenanceLink(appLink: string) {
       debugRenderAuditRequireCycles:
         urlInfo.searchParams.get('requireCycles') === '1' ||
         urlInfo.searchParams.get('requireCycles') === 'true',
+      debugRenderAuditCycleLabel:
+        urlInfo.searchParams.get('cycle') ||
+        urlInfo.searchParams.get('cycleLabel') ||
+        undefined,
     } satisfies Parameters<OnParseUrlAndProcessAction>[0];
   }
 
@@ -1351,6 +1356,7 @@ const handleActions: OnParseUrlAndProcessAction = payload => {
               quietMs: payload.debugRenderAuditQuietMs,
               maxSettleMs: payload.debugRenderAuditMaxSettleMs,
               requireCycles: payload.debugRenderAuditRequireCycles,
+              cycleLabel: payload.debugRenderAuditCycleLabel,
             })
             .then(result => {
               console.info(

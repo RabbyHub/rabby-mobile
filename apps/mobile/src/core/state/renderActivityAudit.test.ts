@@ -290,6 +290,89 @@ describe('renderActivityAudit', () => {
     }
   });
 
+  it('ignores unrelated cycles when requireCycles targets a label', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'bridge.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
+        cycleLabel: 'bridge.quote',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1);
+
+      recordRenderActivityAuditCycle('swap.quote');
+      jest.advanceTimersByTime(1_000);
+
+      const result = await pending;
+      expect(result?.summary).toMatchObject({
+        cycles: 0,
+        valid: false,
+        reason: 'no-cycles',
+      });
+      expect(result?.cycles).toEqual([{ label: 'swap.quote', cycles: 1 }]);
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses only the target cycle label for per-cycle metrics', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'bridge.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
+        cycleLabel: 'bridge.quote',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1);
+
+      recordRenderProbe('bridge.page.render');
+      recordRenderProbe('bridge.page.render');
+      recordRenderActivityAuditCycle('bridge.quote');
+      recordRenderActivityAuditCycle('swap.quote');
+      jest.advanceTimersByTime(1_000);
+
+      const result = await pending;
+      expect(result?.summary).toMatchObject({
+        pageRenders: 2,
+        cycles: 1,
+        rendersPerCycle: 2,
+        valid: true,
+      });
+      expect(result?.cycles).toContainEqual({
+        label: 'bridge.quote',
+        cycles: 1,
+      });
+      expect(result?.cycles).toContainEqual({
+        label: 'swap.quote',
+        cycles: 1,
+      });
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
   it('waits for quiet activity before opening the window', async () => {
     jest.useFakeTimers();
     resetRenderActivityAuditDiagnostics();

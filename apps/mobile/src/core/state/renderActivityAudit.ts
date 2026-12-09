@@ -85,6 +85,11 @@ export type RenderActivityAuditIdleOptions = {
   maxSettleMs?: number;
   /** Mark the result invalid when no data cycle ran during the window. */
   requireCycles?: boolean;
+  /**
+   * Optional data-cycle label used for validity and the per-cycle denominator.
+   * The full cycle list is still returned as diagnostic output.
+   */
+  cycleLabel?: string;
 };
 
 export type RenderActivityAuditIdleScopeDelta =
@@ -453,7 +458,10 @@ export function runRenderActivityAuditIdle(
           return;
         }
         const actualDuration = Math.max(1, result.endedAt - result.startedAt);
-        const totalCycles = result.cycles.reduce(
+        const targetCycles = options.cycleLabel
+          ? result.cycles.filter(cycle => cycle.label === options.cycleLabel)
+          : result.cycles;
+        const totalCycles = targetCycles.reduce(
           (sum, cycle) => sum + cycle.cycles,
           0,
         );
