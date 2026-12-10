@@ -52,9 +52,51 @@ export const fetchLatestPerpsFundingLedger = async <
   return { items, startTime };
 };
 
+const PERPS_FUNDING_PENDING_LEDGER_MAX_REQUESTS = 3;
+
+/**
+ * Covers every pending start with the ledger rows that follow it. A full page
+ * stops short of `now`: continue from its newest row while it holds a newer
+ * pending start, otherwise jump to the next start beyond it. The rows that
+ * follow the oldest start's own page are left to WS updates, so polling never
+ * downloads an unbounded range.
+ */
+export const fetchPendingPerpsFundingLedger = async <
+  LedgerItem extends { time: number },
+>({
+  fetchPage,
+  startTimes,
+}: {
+  fetchPage: (startTime: number) => Promise<readonly LedgerItem[]>;
+  startTimes: readonly number[];
+}): Promise<PerpsFundingLedgerResult<LedgerItem>[]> => {
+  const starts = [...new Set(startTimes)].sort((a, b) => a - b);
+  const segments: PerpsFundingLedgerResult<LedgerItem>[] = [];
+  let cursor: number | undefined = starts[0];
+  while (
+    cursor !== undefined &&
+    segments.length < PERPS_FUNDING_PENDING_LEDGER_MAX_REQUESTS
+  ) {
+    const startTime: number = cursor;
+    const items = await fetchPage(startTime);
+    segments.push({ items, startTime });
+    if (items.length < PERPS_FUNDING_LEDGER_PAGE_LIMIT) {
+      break;
+    }
+    const newest = items.reduce((max, row) => Math.max(max, row.time), 0);
+    cursor = starts.some(start => start > startTime && start <= newest)
+      ? newest
+      : starts.find(start => start > newest);
+    if (cursor !== undefined && cursor <= startTime) {
+      break;
+    }
+  }
+  return segments;
+};
+
 export type PerpsFundingLedgerRequest = {
-  /** Fetch only rows from this time on; omit to load the latest ledger. */
-  startTime?: number;
+  /** Fetch rows following these pending starts; omit to load the latest ledger. */
+  startTimes?: readonly number[];
 };
 
 export const createPerpsFundingLedgerQuery = <Scope, LedgerResult>({
@@ -81,7 +123,7 @@ export const createPerpsFundingLedgerQuery = <Scope, LedgerResult>({
       return Promise.resolve(false);
     }
     const requestKey = `${getScopeKey(expectedScope)}::${
-      request.startTime ?? 'latest'
+      request.startTimes?.join(',') ?? 'latest'
     }`;
     const existingFlight = flights.get(requestKey);
     if (existingFlight) {

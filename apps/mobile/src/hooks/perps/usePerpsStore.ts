@@ -71,6 +71,7 @@ import {
 import {
   createPerpsFundingLedgerQuery,
   fetchLatestPerpsFundingLedger,
+  fetchPendingPerpsFundingLedger,
   type PerpsFundingLedgerResult,
 } from './funding/fundingHistoryLedgerQuery';
 import {
@@ -1885,15 +1886,20 @@ const overflowingFundingLedgerScopes = new Set<string>();
 
 export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
   PerpsFundingLedgerQueryScope,
-  PerpsFundingLedgerResult<UserNonFundingLedgerUpdates>
+  readonly PerpsFundingLedgerResult<UserNonFundingLedgerUpdates>[]
 >({
-  applyLedger: ({ items, startTime }, scope) => {
-    const list = mapLedgerUpdatesToHistory([...items], scope.account.address);
-    reconcilePerpsFundingHistoryObservation({
-      confirmedHistory: list,
-      observation: 'baseline',
-      remoteReplaceFrom: startTime,
-      remoteWrite: 'replace',
+  // Each segment replaces only its own observed range, oldest first.
+  applyLedger: (segments, scope) => {
+    segments.forEach(({ items, startTime }) => {
+      reconcilePerpsFundingHistoryObservation({
+        confirmedHistory: mapLedgerUpdatesToHistory(
+          [...items],
+          scope.account.address,
+        ),
+        observation: 'baseline',
+        remoteReplaceFrom: startTime,
+        remoteWrite: 'replace',
+      });
     });
   },
   fetchLedger: async (scope, request) => {
@@ -1901,11 +1907,11 @@ export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
       apisPerps
         .getPerpsSDK()
         .info.getUserNonFundingLedgerUpdates(scope.account.address, startTime);
-    if (request.startTime !== undefined) {
-      return {
-        items: await fetchPage(request.startTime),
-        startTime: request.startTime,
-      };
+    if (request.startTimes) {
+      return fetchPendingPerpsFundingLedger({
+        fetchPage,
+        startTimes: request.startTimes,
+      });
     }
     const scopeKey = getPerpsFundingLedgerQueryScopeKey(scope);
     const result = await fetchLatestPerpsFundingLedger({
@@ -1916,7 +1922,7 @@ export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
     if (result.startTime > 0) {
       overflowingFundingLedgerScopes.add(scopeKey);
     }
-    return result;
+    return [result];
   },
   getScope: getPerpsFundingLedgerQueryScope,
   getScopeKey: getPerpsFundingLedgerQueryScopeKey,

@@ -26,20 +26,17 @@ const PENDING_FUNDING_LEDGER_LOOKBACK_MS = 10 * 60 * 1000;
 
 /**
  * Pending operations settle only through ledger rows newer than themselves,
- * so polling fetches from the oldest one instead of the whole ledger.
+ * so polling fetches the rows following each one instead of the whole ledger.
  */
 const getPendingFundingLedgerRequest = (
   items: readonly AccountHistoryItem[],
 ) => {
-  let oldest = Infinity;
-  items.forEach(item => {
-    if (item.status === 'pending' && Number.isFinite(item.time)) {
-      oldest = Math.min(oldest, item.time);
-    }
-  });
-  return Number.isFinite(oldest)
-    ? { startTime: Math.max(0, oldest - PENDING_FUNDING_LEDGER_LOOKBACK_MS) }
-    : {};
+  const startTimes = items.flatMap(item =>
+    item.status === 'pending' && Number.isFinite(item.time)
+      ? [Math.max(0, item.time - PENDING_FUNDING_LEDGER_LOOKBACK_MS)]
+      : [],
+  );
+  return startTimes.length ? { startTimes } : {};
 };
 
 export const usePerpsFundingHistoryJournal = ({

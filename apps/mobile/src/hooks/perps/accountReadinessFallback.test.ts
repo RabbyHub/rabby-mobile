@@ -523,7 +523,9 @@ describe('simple account history ledger deliveries', () => {
     };
     push([older]);
     mockGetLedger.mockResolvedValueOnce([withdrawal]);
-    await fetchUserNonFundingLedgerUpdates({ startTime: withdrawal.time });
+    await fetchUserNonFundingLedgerUpdates({
+      startTimes: [withdrawal.time],
+    });
     expect(mockGetLedger).toHaveBeenLastCalledWith(
       ACCOUNT_A.address,
       withdrawal.time,
