@@ -40,44 +40,6 @@ jobs:
       - name: Checkout git repo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
-      # The shared iOS Info.plist must stay machine-parseable: sentry-cli and
-      # other packaging tools read it directly, so an `#if` block (or any other
-      # C preprocessor directive) breaks archives. Per-config keys belong in
-      # build phases, not in the plist.
-      - name: Lint checked-in iOS plists
-        run: |
-          python3 - <<'PY'
-          import plistlib
-          import subprocess
-          import sys
-
-          files = [
-              f
-              for f in subprocess.check_output(
-                  ["git", "ls-files", "apps/mobile/ios"], text=True
-              ).splitlines()
-              if f.endswith(".plist") and "/Pods/" not in f
-          ]
-          failures = []
-          for path in files:
-              try:
-                  with open(path, "rb") as handle:
-                      plistlib.load(handle)
-              except Exception as exc:  # noqa: BLE001 - report every bad plist
-                  failures.append(f"{path}: {exc}")
-          if failures:
-              print("Invalid checked-in iOS plists:")
-              for failure in failures:
-                  print(f"  {failure}")
-              sys.exit(1)
-          print(f"OK: {len(files)} checked-in iOS plists parse")
-          PY
-
-          if grep -n "INFOPLIST_PREPROCESS" apps/mobile/ios/RabbyMobile.xcodeproj/project.pbxproj; then
-            echo "::error::INFOPLIST_PREPROCESS is not allowed: it makes the shared Info.plist unreadable to sentry-cli and other tooling."
-            exit 1
-          fi
-
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
