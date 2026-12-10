@@ -26,6 +26,7 @@ const FocusedTickerText = ({
     <RefreshNudgedTickerText
       {...props}
       active={active && isScreenFocused && focusedTab === tabName}
+      trackScreenFocus={false}
     />
   );
 };

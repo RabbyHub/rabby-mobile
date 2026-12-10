@@ -187,5 +187,6 @@ describe('TabFocusedTickerText', () => {
     updateFocus({ screenFocused: false });
     updateFocus({ screenFocused: true });
     expect(ticker.props.active).toBe(false);
+    expect(ticker.props.trackScreenFocus).toBe(false);
   });
 });

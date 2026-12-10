@@ -38,7 +38,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import { apisHomeTabIndex } from '@/hooks/navigation';
+import { apisHomeTabIndex, useIsHomeAssetTab } from '@/hooks/navigation';
 import IconPerpEdit from '@/assets2024/icons/perps/icon-switch-mode.svg';
 import useTokenList from '@/store/tokens';
 import { useHomeDrawerOpacityStyle } from '../hooks/useHomeDrawerAnimate';
@@ -73,6 +73,29 @@ const HeaderHeight = 30;
 const handleSwitchToTokenTab = (index: number, source: string) => {
   apisHomeTabIndex.setTabIndex(index, true, source);
 };
+
+const HeaderNetWorthTicker = React.memo(function HeaderNetWorthTicker({
+  value,
+  style,
+}: {
+  value: { value: string };
+  style: React.ComponentProps<typeof RefreshNudgedTickerText>['style'];
+}) {
+  const isAssetTab = useIsHomeAssetTab();
+
+  return (
+    <RefreshNudgedTickerText
+      value={value}
+      active={isAssetTab}
+      animateWidth={false}
+      maxLength={16}
+      lineHeight={22}
+      duration={320}
+      style={style}
+      fontSizeByLength={BALANCE_TICKER_FONT_SIZE}
+    />
+  );
+});
 
 /**
  * The header has three right-hand forms, one per landing tab:
@@ -360,13 +383,9 @@ export function TabsTopHeader(): JSX.Element {
                 <LoadingCircle />
               </View>
             ) : (
-              <RefreshNudgedTickerText
+              <HeaderNetWorthTicker
                 value={netWorthValue}
-                maxLength={16}
-                lineHeight={22}
-                duration={320}
                 style={styles.balanceTextBox}
-                fontSizeByLength={BALANCE_TICKER_FONT_SIZE}
               />
             )}
             {!showBalanceLoadingWithoutLocal && changePercent ? (
