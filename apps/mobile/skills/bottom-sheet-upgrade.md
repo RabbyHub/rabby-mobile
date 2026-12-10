@@ -93,6 +93,13 @@ Use this note when working on any of these:
      into `statusRef = DISMISSING` + `willUnmountSheet()` + `forceClose()`, and
      the teardown it leaves behind unmounts the _next_ presentation (the
      approvals detail sheet opened blank, then worked on the second tap).
+   - **Capture the close token when a close is requested, not only on
+     `onAnimate`**: the inner sheet suppresses `handleOnAnimate` when the target
+     position already equals `animatedCurrentIndex`, which is exactly the case
+     for `dismiss()` during the first opening animation (index still `-1`).
+     `handleDismiss` / `handleClose` / `handleForceClose` / `handleMinimize` /
+     `handlePortalOnUnmount` therefore record the current presentation too, so a
+     close without an animate callback still tears down.
    - **Skip the teardown when a present landed after the close started**
      (`presentTokenRef` / `closeTokenRef`). `present()` is deferred to the next
      animation frame while the teardown runs when the closing animation ends, so

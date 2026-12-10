@@ -223,7 +223,23 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
    //#endregion
  
    //#region variables
-@@ -240,6 +243,8 @@
+@@ -192,6 +195,7 @@
+     []
+   );
+   const handleClose: BottomSheetMethods['close'] = useCallback((...args) => {
++    closeTokenRef.current = presentTokenRef.current;
+     if (
+       [
+         MODAL_STATUS.MINIMIZED,
+@@ -207,6 +211,7 @@
+   }, []);
+   const handleForceClose: BottomSheetMethods['forceClose'] = useCallback(
+     (...args) => {
++      closeTokenRef.current = presentTokenRef.current;
+       if (
+         [
+           MODAL_STATUS.MINIMIZED,
+@@ -240,6 +245,8 @@
          });
        }
  
@@ -232,7 +248,15 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
        requestAnimationFrame(() => {
          if (mount && bottomSheetRef.current) {
            statusRef.current = MODAL_STATUS.ANIMATING;
-@@ -273,6 +278,17 @@
+@@ -262,6 +269,7 @@
+   );
+   const handleDismiss = useCallback<BottomSheetModalMethods['dismiss']>(
+     function handleDismiss(animationConfigs) {
++      closeTokenRef.current = presentTokenRef.current;
+       if (__DEV__) {
+         print({
+           component: 'BottomSheetModal',
+@@ -273,6 +281,17 @@
        }
  
        /**
@@ -250,7 +274,23 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
         * if the modal position is already in a closed position,
         * then we unmount the node and early exit.
         */
-@@ -432,8 +448,22 @@
+@@ -296,6 +315,7 @@
+   );
+   const handleMinimize = useCallback(
+     function handleMinimize() {
++      closeTokenRef.current = presentTokenRef.current;
+       if (__DEV__) {
+         print({
+           component: 'BottomSheetModal',
+@@ -363,6 +383,7 @@
+   //#region callbacks
+   const handlePortalOnUnmount = useCallback(
+     function handlePortalOnUnmount() {
++      closeTokenRef.current = presentTokenRef.current;
+       if (__DEV__) {
+         print({
+           component: 'BottomSheetModal',
+@@ -432,8 +453,22 @@
        currentIndexRef.current = _index;
        nextIndexRef.current = null;
  
@@ -275,7 +315,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
  
        if (_providedOnChange) {
          _providedOnChange(_index, _position, _type);
-@@ -474,6 +504,10 @@
+@@ -474,6 +509,10 @@
          statusRef.current = MODAL_STATUS.ANIMATING;
        }
  
@@ -286,7 +326,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
        if (_providedOnAnimate) {
          _providedOnAnimate(fromIndex, toIndex, fromPosition, toPosition);
        }
-@@ -493,6 +527,11 @@
+@@ -493,6 +532,11 @@
          });
        }
  
@@ -298,7 +338,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
        if (statusRef.current === MODAL_STATUS.DISMISSING) {
          statusRef.current = MODAL_STATUS.DISMISSED;
        } else if (statusRef.current === MODAL_STATUS.MINIMIZING) {
-@@ -523,6 +562,7 @@
+@@ -523,6 +567,7 @@
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
@@ -306,7 +346,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
      dismiss: handleDismiss,
      present: handlePresent,
      // internal
-@@ -557,7 +597,11 @@
+@@ -557,7 +602,11 @@
            onAnimate={handleBottomSheetOnAnimate}
            $modal={true}
          >
@@ -319,7 +359,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
          </BottomSheet>
        </ContainerComponent>
      </Portal>
-@@ -565,16 +609,14 @@
+@@ -565,16 +614,14 @@
  }
  
  const BottomSheetModal = memo(forwardRef(BottomSheetModalComponent)) as <
@@ -606,7 +646,22 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
    //#endregion
  
    //#region variables
-@@ -168,6 +171,7 @@
+@@ -141,12 +144,14 @@
+     bottomSheetRef.current?.collapse(...args);
+   }, []);
+   const handleClose = (0, _react.useCallback)((...args) => {
++    closeTokenRef.current = presentTokenRef.current;
+     if ([_constants.MODAL_STATUS.MINIMIZED, _constants.MODAL_STATUS.MINIMIZING, _constants.MODAL_STATUS.DISMISSED, _constants.MODAL_STATUS.DISMISSING, _constants.MODAL_STATUS.CLOSED].includes(statusRef.current)) {
+       return;
+     }
+     bottomSheetRef.current?.close(...args);
+   }, []);
+   const handleForceClose = (0, _react.useCallback)((...args) => {
++    closeTokenRef.current = presentTokenRef.current;
+     if ([_constants.MODAL_STATUS.MINIMIZED, _constants.MODAL_STATUS.MINIMIZING, _constants.MODAL_STATUS.DISMISSED, _constants.MODAL_STATUS.DISMISSING, _constants.MODAL_STATUS.CLOSED].includes(statusRef.current)) {
+       return;
+     }
+@@ -168,6 +173,7 @@
          }
        });
      }
@@ -614,7 +669,15 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      requestAnimationFrame(() => {
        if (mount && bottomSheetRef.current) {
          statusRef.current = _constants.MODAL_STATUS.ANIMATING;
-@@ -192,6 +196,15 @@
+@@ -181,6 +187,7 @@
+     });
+   }, [index, key, stackBehavior, mount, mountSheet]);
+   const handleDismiss = (0, _react.useCallback)(function handleDismiss(animationConfigs) {
++    closeTokenRef.current = presentTokenRef.current;
+     if (__DEV__) {
+       (0, _utilities.print)({
+         component: 'BottomSheetModal',
+@@ -192,6 +199,15 @@
      }
  
      /**
@@ -630,7 +693,23 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
       * if the modal position is already in a closed position,
       * then we unmount the node and early exit.
       */
-@@ -315,7 +328,18 @@
+@@ -205,6 +221,7 @@
+     bottomSheetRef.current?.forceClose(animationConfigs);
+   }, [willUnmountSheet, unmount, key]);
+   const handleMinimize = (0, _react.useCallback)(function handleMinimize() {
++    closeTokenRef.current = presentTokenRef.current;
+     if (__DEV__) {
+       (0, _utilities.print)({
+         component: 'BottomSheetModal',
+@@ -262,6 +279,7 @@
+ 
+   //#region callbacks
+   const handlePortalOnUnmount = (0, _react.useCallback)(function handlePortalOnUnmount() {
++    closeTokenRef.current = presentTokenRef.current;
+     if (__DEV__) {
+       (0, _utilities.print)({
+         component: 'BottomSheetModal',
+@@ -315,7 +333,18 @@
      }
      currentIndexRef.current = _index;
      nextIndexRef.current = null;
@@ -650,7 +729,7 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      if (_providedOnChange) {
        _providedOnChange(_index, _position, _type);
      }
-@@ -341,6 +365,9 @@
+@@ -341,6 +370,9 @@
      if (!(currentStatusIsDismissingOrMinimizing && toIndex === -1)) {
        statusRef.current = _constants.MODAL_STATUS.ANIMATING;
      }
@@ -660,7 +739,7 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      if (_providedOnAnimate) {
        _providedOnAnimate(fromIndex, toIndex, fromPosition, toPosition);
      }
-@@ -356,6 +383,10 @@
+@@ -356,6 +388,10 @@
          }
        });
      }
@@ -671,7 +750,7 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      if (statusRef.current === _constants.MODAL_STATUS.DISMISSING) {
        statusRef.current = _constants.MODAL_STATUS.DISMISSED;
      } else if (statusRef.current === _constants.MODAL_STATUS.MINIMIZING) {
-@@ -380,6 +411,7 @@
+@@ -380,6 +416,7 @@
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
