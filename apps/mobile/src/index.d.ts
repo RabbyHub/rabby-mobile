@@ -12,6 +12,8 @@ declare module '@env' {
     DEV_SERVER_HOSTNAME?: string;
 
     RABBY_MOBILE_WALLETCONNECT_PROJECT_ID?: string;
+    /** Mixpanel project token; Mixpanel stays off while it is empty. */
+    RABBY_MOBILE_MIXPANEL_TOKEN?: string;
   };
 
   export = Env;

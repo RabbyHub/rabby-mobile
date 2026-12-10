@@ -36,8 +36,7 @@ function loadAnalytics(preference: Record<string, unknown>) {
   appStorage.clearAll();
   appStorage.setItem(APP_STORE_NAMES.preference, preference);
 
-  const analyticsModule =
-    require('./analytics') as typeof import('./analytics');
+  const analyticsModule = require('./ga4') as typeof import('./ga4');
 
   return {
     analyticsModule,

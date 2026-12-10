@@ -221,7 +221,7 @@ export function loadStartupCoreServices() {
   preferenceService.subscribeStoreFields((key, value) => {
     if (key === USER_BEHAVIOR_TRACKING_OPT_OUT_KEY) {
       setUserBehaviorTrackingOptOutCache(value !== false);
-      void import('@/utils/analytics')
+      void import('@/utils/analytics/ga4')
         .then(({ syncFirebaseAnalyticsCollectionWithOptOut }) =>
           syncFirebaseAnalyticsCollectionWithOptOut(),
         )
@@ -229,6 +229,16 @@ export function loadStartupCoreServices() {
           if (__DEV__) {
             console.error(
               '[startupCoreLoader] syncFirebaseAnalyticsCollectionWithOptOut error',
+              error,
+            );
+          }
+        });
+      void import('@/utils/analytics/mixpanel')
+        .then(({ syncMixpanelWithOptOut }) => syncMixpanelWithOptOut())
+        .catch(error => {
+          if (__DEV__) {
+            console.error(
+              '[startupCoreLoader] syncMixpanelWithOptOut error',
               error,
             );
           }

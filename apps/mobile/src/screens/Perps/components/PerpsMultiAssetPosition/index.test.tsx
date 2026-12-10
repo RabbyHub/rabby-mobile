@@ -62,6 +62,9 @@ jest.mock('@/utils/styles', () => ({
 jest.mock('@/hooks/navigation', () => ({
   useRabbyAppNavigation: () => ({}),
 }));
+jest.mock('@/screens/Home/utils/homeEntryAnalytics', () => ({
+  trackHomeControlClick: jest.fn(),
+}));
 jest.mock('@/hooks/perps/navigation/navigateToPreferredPerps', () => ({
   navigateToPreferredPerps: jest.fn(),
 }));
@@ -121,6 +124,8 @@ import { renderHook } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
+import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { trackHomeControlClick } from '@/screens/Home/utils/homeEntryAnalytics';
 import { PerpsMultiAssetPosition, useHasHomePerpsPositions } from './index';
 import type { HomePerpsPositionSource } from './positionSelector';
 
@@ -243,6 +248,20 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     expect(view.getByText('+$300')).toBeTruthy();
     fireEvent.press(view.getByTestId('risk-trigger'));
     expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2300);
+  });
+
+  it('reports a card tap as the Home perps_card, not a tap on its risk tag', () => {
+    const mockTrack = jest.mocked(trackHomeControlClick);
+    const mockNavigate = jest.mocked(navigateToPreferredPerps);
+    mockTrack.mockClear();
+    mockNavigate.mockClear();
+    const view = render(<PerpsMultiAssetPosition />);
+    fireEvent.press(view.getByTestId('risk-trigger'));
+    expect(mockTrack).not.toHaveBeenCalled();
+    fireEvent.press(view.getByText('Ether'));
+    expect(mockTrack).toHaveBeenCalledTimes(1);
+    expect(mockTrack).toHaveBeenCalledWith('perps_card');
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the selected risk popup and account alias live across updates', () => {

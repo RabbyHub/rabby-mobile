@@ -39,6 +39,8 @@ import { clearLendingActionPopupState } from '@/screens/Lending/utils/actionPopu
 import type { Account } from '@/types/account';
 import { navigateDeprecated } from '@/utils/navigation';
 import { useDismissConvertDustBanner } from '../../hooks/useConvertDustBanner';
+import { trackHomeFeatureClick } from '../../utils/homeEntryAnalytics';
+import type { HomeFeaturePlace } from '../../utils/homeFeatureLayout';
 
 export type HomeFeatureItem = {
   key: MultiHomeFeatTitle;
@@ -128,8 +130,11 @@ export function useHomeFeatureItems() {
   }, [t]);
 }
 
-/** Opens the feature behind a card. Shared by both floors of the Home. */
-export function useHomeFeaturePress() {
+/**
+ * Opens the feature behind a card. Shared by both floors of the Home; `place`
+ * is the floor the card was tapped on.
+ */
+export function useHomeFeaturePress(place: HomeFeaturePlace) {
   const navigation = useRabbyAppNavigation();
   const { isLight } = useTheme2024();
   const dismissConvertDustBanner = useDismissConvertDustBanner();
@@ -219,6 +224,7 @@ export function useHomeFeaturePress() {
       if (isTabsSwiping.value) {
         return;
       }
+      trackHomeFeatureClick(key, place);
       switch (key) {
         case MultiHomeFeatTitle.Send:
           {
@@ -365,6 +371,7 @@ export function useHomeFeaturePress() {
       handlePressWatchlist,
       handlePressReceive,
       navigation,
+      place,
     ],
   );
 }

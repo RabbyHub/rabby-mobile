@@ -279,6 +279,20 @@ describe('MultiChart balance presentation', () => {
     expect(refreshDayCurve).toHaveBeenCalledTimes(2);
   });
 
+  it('tells the parent whether a tap opened or closed the 24h chart', () => {
+    const onToggleCurve = jest.fn();
+    const view = render(tree({ onToggleCurve }));
+    const toggle = view.getByTestId(E2E_ID.home.portfolioCurveToggle);
+
+    fireEvent.press(toggle, { stopPropagation: jest.fn() });
+    fireEvent.press(toggle, { stopPropagation: jest.fn() });
+    // Folding it from code is not a tap.
+    setIsFoldMultiChart(false);
+    setIsFoldMultiChart(true);
+
+    expect(onToggleCurve.mock.calls).toEqual([[true], [false]]);
+  });
+
   it.each([true, false])(
     'keeps the summary live with Overview inactive and Home focused=%s',
     homeFocused => {

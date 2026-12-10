@@ -50,6 +50,10 @@ import {
   beginHomeGesture,
   resolveHomeGestureAxis,
 } from '@/screens/Home/gesture/homeGestureAuthority';
+import {
+  trackHomeBottomBarClick,
+  type HomeDrawerPage,
+} from '../../utils/homeEntryAnalytics';
 
 const DRAWER_GESTURE_ACTIVE_OFFSET_Y = 8;
 const DRAWER_GESTURE_FAIL_OFFSET_X = 12;
@@ -159,7 +163,14 @@ export const HomeDappDrawer: React.FC<{
   const scrollableStatus = useSharedValue<SCROLLABLE_STATUS>(
     SCROLLABLE_STATUS.UNLOCKED,
   );
+  const contentRef = useRef<HomeDappDrawerContentHandle>(null);
+  // Before its content mounts, the floor opens on "More Features".
+  const getDrawerPage = useCallback(
+    (): HomeDrawerPage => contentRef.current?.getPage() ?? 'more_features',
+    [],
+  );
   const onPressHome = useCallback(() => {
+    trackHomeBottomBarClick('bottom_home', getDrawerPage());
     translateY.value = withTiming(0, undefined, () => {
       scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
     });
@@ -172,7 +183,7 @@ export const HomeDappDrawer: React.FC<{
     runOnUI(handleScrollBack)();
 
     triggerImpact();
-  }, [scrollableStatus, handleScrollBack]);
+  }, [scrollableStatus, handleScrollBack, getDrawerPage]);
   const drawerScrollOffsetY = useSharedValue(0);
   const drawerGestureStartX = useSharedValue(0);
   const drawerGestureStartY = useSharedValue(0);
@@ -485,8 +496,8 @@ export const HomeDappDrawer: React.FC<{
     };
   });
 
-  const contentRef = useRef<HomeDappDrawerContentHandle>(null);
   const handlePressSearch = useCallback(() => {
+    trackHomeBottomBarClick('search_website', getDrawerPage());
     const openSearch = () => {
       setPartialBrowserState({
         isShowBrowser: true,
@@ -506,7 +517,7 @@ export const HomeDappDrawer: React.FC<{
     } else {
       openSearch();
     }
-  }, [setPartialBrowserState]);
+  }, [setPartialBrowserState, getDrawerPage]);
 
   return (
     <GestureDetector gesture={drawerGesture}>
