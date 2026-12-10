@@ -21,6 +21,7 @@ let mockChangePercent = '';
 let mockThemeColor = '#123456';
 let mockFeedbackPress: (() => void) | undefined;
 const mockAddPresses: Array<(() => void) | undefined> = [];
+const mockNavigateDeprecated = jest.fn();
 
 // Exercise the real parent responder handler. Native RNGH/RN bubbling and
 // Fabric screen retention are separately verified on devices, not by Jest.
@@ -59,7 +60,7 @@ jest.mock('@/assets2024/icons/perps/icon-switch-mode.svg', () => () => null);
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true }));
 jest.mock('@/components/AppStatusBar', () => ({
   useSafeSetNavigationOptions: () => ({
-    navigation: { navigateDeprecated: jest.fn() },
+    navigation: { navigateDeprecated: mockNavigateDeprecated },
   }),
 }));
 jest.mock('@/constant/layout', () => ({ RootNames: {} }));
@@ -230,35 +231,40 @@ describe('Home header clicks', () => {
     });
   });
 
-  // Only the form of the current pager page takes taps.
+  // Only the form of the current pager page takes taps. Both settings entries
+  // open Settings; only the overview's is reported.
   it.each([
-    [E2E_ID.home.settingsButton, 0],
-    [E2E_ID.home.settingsButtonAssets, 2],
-  ])('reports a tap on the settings entry %s', (testID, pagerIndex) => {
-    apisHomeTabIndex.svTabIndexDecimal.value = pagerIndex;
-    try {
-      render(<TabsTopHeader />);
-      fireEvent.press(screen.getByTestId(testID), {
-        stopPropagation: jest.fn(),
-      });
-      expect(trackHomeControlClick).toHaveBeenCalledWith('header_settings');
-    } finally {
-      apisHomeTabIndex.svTabIndexDecimal.value = 0;
-    }
-  });
+    [E2E_ID.home.settingsButton, 0, true],
+    [E2E_ID.home.settingsButtonAssets, 2, false],
+  ])(
+    'opens Settings from %s on page %s; reported: %s',
+    (testID, pagerIndex, reported) => {
+      apisHomeTabIndex.svTabIndexDecimal.value = pagerIndex;
+      try {
+        render(<TabsTopHeader />);
+        fireEvent.press(screen.getByTestId(testID), {
+          stopPropagation: jest.fn(),
+        });
+        expect(mockNavigateDeprecated).toHaveBeenCalledTimes(1);
+        expect(jest.mocked(trackHomeControlClick).mock.calls).toEqual(
+          reported ? [['header_settings']] : [],
+        );
+      } finally {
+        apisHomeTabIndex.svTabIndexDecimal.value = 0;
+      }
+    },
+  );
 
-  it('reports taps on Feedback and on both Add buttons', () => {
+  it('reports Feedback and the overview Add, not the asset tabs Add', () => {
     render(<TabsTopHeader />);
     mockFeedbackPress?.();
     expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_feedback');
-    // One Add button per right-hand form: the overview and the asset tabs.
-    expect(mockAddPresses.length).toBeGreaterThanOrEqual(2);
-    mockAddPresses.forEach(press => press?.());
-    expect(
-      jest
-        .mocked(trackHomeControlClick)
-        .mock.calls.filter(([id]) => id === 'header_add'),
-    ).toHaveLength(mockAddPresses.length);
+    // One Add button per right-hand form, in order: the overview, then the
+    // asset tabs, which reports nothing.
+    const [overviewAdd, assetsAdd] = mockAddPresses;
+    expect(assetsAdd).toBeUndefined();
+    overviewAdd?.();
+    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_add');
   });
 });
 
