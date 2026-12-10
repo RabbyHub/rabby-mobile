@@ -6,6 +6,7 @@ let mockSwapToSheetProps: any;
 let mockBridgeToSheetProps: any;
 const mockSetVisible = jest.fn();
 const mockEmpty = jest.fn();
+const mockFetchUserTokenSettings = jest.fn();
 
 const mockSearchTokensV2 = jest.fn();
 const mockGetSwapTokenList = jest.fn();
@@ -131,7 +132,7 @@ jest.mock('@/hooks/accountsSwitcher', () => ({
 jest.mock('@/hooks/useTokenSettings', () => ({
   useUserTokenSettings: () => ({
     userTokenSettings: { pinedQueue: [] },
-    fetchUserTokenSettings: mockEmpty,
+    fetchUserTokenSettings: mockFetchUserTokenSettings,
   }),
 }));
 jest.mock('@/components/Token/hooks/favorite', () => ({
@@ -221,8 +222,11 @@ describe('Token selector search keyword trimming', () => {
       />,
     );
 
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
     fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
     await flushAsync();
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
 
     act(() => {
       mockSwapToSheetProps.onSearch(`  ${targetAddr}  `);
@@ -253,8 +257,11 @@ describe('Token selector search keyword trimming', () => {
       />,
     );
 
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
     fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
     await flushAsync();
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
     mockGetSwapTokenList.mockClear();
 
     act(() => {
@@ -282,9 +289,12 @@ describe('Token selector search keyword trimming', () => {
     await flushAsync();
 
     expect(mockGetBridgeToTokenList).not.toHaveBeenCalled();
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
 
     fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
     await flushAsync();
+
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
 
     expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(1);
     expect(mockGetBridgeToTokenList).toHaveBeenLastCalledWith(

@@ -100,4 +100,59 @@ describe('fetchLatestBridgeHistoryCached', () => {
     });
     expect(mockGetBridgeHistoryList).toHaveBeenCalledTimes(2);
   });
+
+  it('evicts matching in-flight requests so a post-submit call fetches fresh data immediately', async () => {
+    let resolveInFlight!: (val: unknown) => void;
+    mockGetBridgeHistoryList
+      .mockImplementationOnce(
+        () =>
+          new Promise(res => {
+            resolveInFlight = res;
+          }),
+      )
+      .mockResolvedValueOnce({
+        history_list: [{ id: 'fresh2' }],
+        total_cnt: 1,
+      });
+
+    const stalePending = fetchLatestBridgeHistoryCached('0xBBB');
+    invalidateLatestBridgeHistoryCache('0xbbb');
+
+    const freshCall = await fetchLatestBridgeHistoryCached('0xbbb');
+    expect(freshCall).toEqual({
+      history_list: [{ id: 'fresh2' }],
+      total_cnt: 1,
+    });
+    expect(mockGetBridgeHistoryList).toHaveBeenCalledTimes(2);
+
+    resolveInFlight({ history_list: [{ id: 'stale2' }], total_cnt: 1 });
+    await stalePending;
+  });
+
+  it('global invalidation without address blocks in-flight first request from poisoning cache', async () => {
+    let resolveInFlight!: (val: unknown) => void;
+    mockGetBridgeHistoryList
+      .mockImplementationOnce(
+        () =>
+          new Promise(res => {
+            resolveInFlight = res;
+          }),
+      )
+      .mockResolvedValueOnce({
+        history_list: [{ id: 'after-clear' }],
+        total_cnt: 1,
+      });
+
+    const firstPending = fetchLatestBridgeHistoryCached('0xCCC');
+    invalidateLatestBridgeHistoryCache(undefined);
+    resolveInFlight({ history_list: [{ id: 'stale-first' }], total_cnt: 1 });
+    await firstPending;
+
+    const afterClear = await fetchLatestBridgeHistoryCached('0xccc');
+    expect(afterClear).toEqual({
+      history_list: [{ id: 'after-clear' }],
+      total_cnt: 1,
+    });
+    expect(mockGetBridgeHistoryList).toHaveBeenCalledTimes(2);
+  });
 });

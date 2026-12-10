@@ -14,7 +14,6 @@ import {
   type RootNames,
 } from '@/constant/layout';
 import { DEX_WITH_WRAP, getChainDefaultToken } from '@/constant/swap';
-import { swapServiceApi } from '@/core/serviceApi/swap';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useTheme2024 } from '@/hooks/theme';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
@@ -24,7 +23,7 @@ import { DEX_ENUM, DEX_SPENDER_WHITELIST } from '@rabby-wallet/rabby-swap';
 import type { TokenItem, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useMemoizedFn, useRequest } from 'ahooks';
+import { useMemoizedFn } from 'ahooks';
 import BigNumber from 'bignumber.js';
 import { useSetAtom } from 'jotai';
 import React, {
@@ -54,6 +53,7 @@ import {
 } from '../Swap/hooks';
 import { refreshIdAtom, useRabbyFeeVisible } from '../Swap/hooks/atom';
 import { buildDexSwap, dexSwap } from '../Swap/hooks/swap';
+import { useSwapService } from '../Swap/swapServiceDependencies';
 import { Button } from '@/components2024/Button';
 import { SignRiskWarning } from '@/components/SignRiskWarning';
 import type { PropsForAccountSwitchScreen } from '@/hooks/accountsSwitcher';
@@ -429,28 +429,20 @@ const Swap = ({
       setHasOpenedCompareFee(true);
     }
   }, [isShowCompareFee]);
-  const switchPreferMEV = useMemoizedFn((bool: boolean) => {
-    swapServiceApi.setSwapPreferMEVGuarded(bool).catch(error => {
-      console.error('[Swap] persist MEV preference failed', error);
-    });
-    mutateMEVProtection(bool);
-  });
-  const {
-    data: storedMEVProtection,
-    mutate: mutateMEVProtection,
-    run: loadMEVProtection,
-  } = useRequest(
-    async () => {
-      return swapServiceApi.getSwapPreferMEVGuarded();
-    },
-    { manual: true },
+  const swapService = useSwapService();
+  const [mevProtection, setMEVProtection] = useState<boolean>(() =>
+    swapService.getSwapPreferMEVGuarded(),
   );
+  const switchPreferMEV = useMemoizedFn((bool: boolean) => {
+    swapService.setSwapPreferMEVGuarded(bool);
+    setMEVProtection(bool);
+  });
   useEffect(() => {
     if (sceneActive) {
-      loadMEVProtection();
+      const stored = swapService.getSwapPreferMEVGuarded();
+      setMEVProtection(prev => (prev === stored ? prev : stored));
     }
-  }, [loadMEVProtection, sceneActive]);
-  const mevProtection = storedMEVProtection ?? true;
+  }, [sceneActive, swapService]);
   const preferMEVGuarded = useMemo(
     () => (isMEVProtectionSupported(chain) ? mevProtection : false),
     [chain, mevProtection],

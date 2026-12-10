@@ -12,6 +12,7 @@ let mockEvents: string[] = [];
 const mockFocus = jest.fn(() => mockEvents.push('focus'));
 const mockSetVisible = jest.fn();
 const mockEmpty = jest.fn();
+const mockFetchUserTokenSettings = jest.fn();
 const mockFocusCleanups = new Set<() => void>();
 let mockNavigationFocused = true;
 const mockNavigation = { isFocused: () => mockNavigationFocused };
@@ -146,7 +147,7 @@ jest.mock('@/hooks/chainAndToken/useSearchTestnetToken', () => ({
 jest.mock('@/hooks/useTokenSettings', () => ({
   useUserTokenSettings: () => ({
     userTokenSettings: { pinedQueue: [] },
-    fetchUserTokenSettings: mockEmpty,
+    fetchUserTokenSettings: mockFetchUserTokenSettings,
   }),
 }));
 jest.mock('@/screens/Home/utils/token', () => ({
@@ -217,6 +218,7 @@ describe('token selection native close completion', () => {
     };
     mockFocus.mockClear();
     mockSetVisible.mockClear();
+    mockFetchUserTokenSettings.mockClear();
   });
   afterEach(() => {
     jest.clearAllTimers();
@@ -415,4 +417,20 @@ describe('token selection native close completion', () => {
       expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
     },
   );
+
+  it('defers fetchUserTokenSettings until TokenSelect opens', () => {
+    const view = render(
+      <TokenSelect
+        chainId="eth"
+        type="swapFrom"
+        accountInScreen={{ address: '0x1111' } as any}
+        onTokenChange={mockEmpty}
+      />,
+    );
+
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
+    fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
+  });
 });

@@ -22,6 +22,7 @@ const inFlightRequests = new Map<
   Promise<LatestBridgeHistoryResponse>
 >();
 const invalidationVersions = new Map<string, number>();
+let globalInvalidationVersion = 0;
 
 const getInvalidationVersion = (normalizedAddress: string) =>
   invalidationVersions.get(normalizedAddress) ?? 0;
@@ -50,6 +51,7 @@ export const fetchLatestBridgeHistoryCached = (
     return existingRequest;
   }
 
+  const capturedGlobalVersion = globalInvalidationVersion;
   const capturedVersion = getInvalidationVersion(normalizedAddress);
   const request = openapi
     .getBridgeHistoryList({
@@ -61,6 +63,7 @@ export const fetchLatestBridgeHistoryCached = (
     .then(response => {
       if (
         getOpenApiHost() === host &&
+        globalInvalidationVersion === capturedGlobalVersion &&
         getInvalidationVersion(normalizedAddress) === capturedVersion
       ) {
         cachedResponses.set(cacheKey, {
@@ -86,7 +89,9 @@ export const fetchLatestBridgeHistoryCached = (
  */
 export const invalidateLatestBridgeHistoryCache = (userAddress?: string) => {
   if (!userAddress) {
+    globalInvalidationVersion += 1;
     cachedResponses.clear();
+    inFlightRequests.clear();
     for (const [key, version] of invalidationVersions.entries()) {
       invalidationVersions.set(key, version + 1);
     }
@@ -104,9 +109,15 @@ export const invalidateLatestBridgeHistoryCache = (userAddress?: string) => {
       cachedResponses.delete(key);
     }
   }
+  for (const key of Array.from(inFlightRequests.keys())) {
+    if (key.endsWith(suffix)) {
+      inFlightRequests.delete(key);
+    }
+  }
 };
 
 export const resetLatestBridgeHistoryCacheForTest = () => {
+  globalInvalidationVersion = 0;
   cachedResponses.clear();
   inFlightRequests.clear();
   invalidationVersions.clear();

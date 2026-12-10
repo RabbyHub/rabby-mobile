@@ -149,10 +149,10 @@ export const bridgeToken = async (
             ...addBridgeTxHistoryObj,
             hash,
           });
-          invalidateLatestBridgeHistoryCache(
-            addBridgeTxHistoryObj.address || account.address,
-          );
         }
+        invalidateLatestBridgeHistoryCache(
+          addBridgeTxHistoryObj?.address || account.address,
+        );
         navigationRef.dispatch(
           StackActions.replace(RootNames.StackRoot, {
             screen: RootNames.Home,
@@ -251,6 +251,9 @@ export const bridgeToken = async (
           hash,
         });
       }
+      invalidateLatestBridgeHistoryCache(
+        addBridgeTxHistoryObj?.address || account.address,
+      );
       navigationRef.dispatch(
         StackActions.replace(RootNames.StackRoot, {
           screen: RootNames.Home,

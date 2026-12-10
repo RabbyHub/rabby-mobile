@@ -459,15 +459,15 @@ const TokenSelect = ({
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
 
-  useFocusEffect(
-    useCallback(() => {
-      (async () => {
-        if (currentAccount?.address) {
-          fetchUserTokenSettings();
-        }
-      })();
-    }, [currentAccount?.address, fetchUserTokenSettings]),
-  );
+  useEffect(() => {
+    if (isSelectorOpenForRecommended && currentAccount?.address) {
+      fetchUserTokenSettings();
+    }
+  }, [
+    currentAccount?.address,
+    fetchUserTokenSettings,
+    isSelectorOpenForRecommended,
+  ]);
 
   const unFoldTokenList = useMemo(() => {
     if (shouldUseTokenRows) {

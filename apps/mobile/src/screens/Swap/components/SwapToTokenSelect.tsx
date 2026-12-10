@@ -32,7 +32,6 @@ import type { Account } from '@/core/startupServices/preference';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { useLongPressTokenAtom } from '../hooks';
 import { useMemoizedFn, useUnmount } from 'ahooks';
-import { useFocusEffect } from '@react-navigation/native';
 import { useUserTokenSettings } from '@/hooks/useTokenSettings';
 import type { FavoriteFilterType } from '@/components/Token/FavoriteFilterItem';
 import type { ITokenItem } from '@/store/tokens';
@@ -298,15 +297,11 @@ const SwapToTokenSelect = ({
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
 
-  useFocusEffect(
-    useCallback(() => {
-      (async () => {
-        if (currentAccount?.address) {
-          fetchUserTokenSettings();
-        }
-      })();
-    }, [currentAccount?.address, fetchUserTokenSettings]),
-  );
+  useEffect(() => {
+    if (tokenSelectorVisible && currentAccount?.address) {
+      fetchUserTokenSettings();
+    }
+  }, [currentAccount?.address, fetchUserTokenSettings, tokenSelectorVisible]);
 
   const list = useMemo(() => {
     let filteredTokens = availableToken || [];
