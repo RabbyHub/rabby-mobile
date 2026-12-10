@@ -94,7 +94,7 @@ import { ApprovePendingTxItem } from '../Swap/components/PendingTxItem';
 import { toast } from '@/components2024/Toast';
 import { last } from 'lodash';
 import type { SwapTxHistoryItem } from '@/core/services/transactionHistory';
-import { useTwoStepSwap } from '../Swap/hooks/twoStepSwap';
+import { twoStepChains, useTwoStepSwap } from '../Swap/hooks/twoStepSwap';
 import type { DirectSignBtnMethods } from '@/components2024/DirectSignBtn';
 import { DirectSignBtn } from '@/components2024/DirectSignBtn';
 import useDebounce from 'react-use/lib/useDebounce';
@@ -852,10 +852,14 @@ const Swap = ({
   });
 
   // `useRequest` kept `loading`/`data` in page state, so every auto pre-exec
-  // re-rendered the whole screen (loading start/end + data). Keep only the
-  // built array and commit it only when it actually changes.
-  const [txs, setTxsState] = useState<Tx[] | undefined>(undefined);
+  // re-rendered the whole screen (loading start/end + data). Keep built `txs`
+  // in a ref and mirror them into React state only for chains that step
+  // through multi-tx approvals (`twoStepChains`).
+  const [twoStepTxs, setTwoStepTxs] = useState<Tx[] | undefined>(undefined);
   const txsRef = useRef<Tx[] | undefined>(undefined);
+  const chainRef = useRef(chain);
+  chainRef.current = chain;
+  const attemptPrefetchBuiltTxsRef = useRef<() => void>(() => {});
   const setTxsIfChanged = useMemoizedFn((next: Tx[] | undefined) => {
     const previous = txsRef.current;
     if (previous === next) {
@@ -865,8 +869,18 @@ const Swap = ({
       return;
     }
     txsRef.current = next;
-    setTxsState(next);
+    if (twoStepChains.includes(chainRef.current)) {
+      setTwoStepTxs(next);
+    } else {
+      setTwoStepTxs(prev => (prev === undefined ? prev : undefined));
+    }
+    attemptPrefetchBuiltTxsRef.current();
   });
+  useEffect(() => {
+    if (!twoStepChains.includes(chain)) {
+      setTwoStepTxs(prev => (prev === undefined ? prev : undefined));
+    }
+  }, [chain]);
   const clearTxs = useMemoizedFn(() => setTxsIfChanged(undefined));
   const runBuildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     const result = await buildSwapTxs(expectedBuildKey);
@@ -937,13 +951,17 @@ const Swap = ({
     setApprovePending,
     approveHash,
   } = useTwoStepSwap({
-    txs,
+    txs: twoStepTxs,
     chain,
     enable:
       !!currentAccount?.type &&
       isAccountSupportMiniApproval(currentAccount?.type),
     type: 'approveSwap',
   });
+  const shouldTwoStepSwapRef = useRef(shouldTwoStepSwap);
+  shouldTwoStepSwapRef.current = shouldTwoStepSwap;
+  const currentTxsRef = useRef(currentTxs);
+  currentTxsRef.current = currentTxs;
   const sliderDisabled = !userAddress || isSubmitting || miniSignLoading;
   const sliderInput = useAmountSliderInput(
     amountSlider,
@@ -1186,11 +1204,12 @@ const Swap = ({
         }
 
         const currentBuildKey = activeProviderBuildKeyRef.current;
+        const activeTxs = shouldTwoStepSwap ? currentTxs : txsRef.current;
         const canReuseCurrentTxs =
           !!currentBuildKey &&
           builtSwapTxsKeyRef.current === currentBuildKey &&
-          !!currentTxs?.length;
-        let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
+          !!activeTxs?.length;
+        let txsForSigning = canReuseCurrentTxs ? activeTxs : undefined;
 
         if (!txsForSigning?.length && currentBuildKey) {
           const reusableBuildPromise =
@@ -1398,7 +1417,7 @@ const Swap = ({
   const shouldPauseMiniSignerEffects =
     useMiniSignerEffectPause(miniSignLoading);
 
-  useEffect(() => {
+  const attemptPrefetchBuiltTxs = useMemoizedFn(() => {
     if (!sceneActive) {
       closeMiniSigner();
       return;
@@ -1410,7 +1429,10 @@ const Swap = ({
       closeMiniSigner();
       return;
     }
-    if (!currentTxs?.length) {
+    const activeTxs = shouldTwoStepSwapRef.current
+      ? currentTxsRef.current
+      : txsRef.current;
+    if (!activeTxs?.length) {
       closeMiniSigner({ preserveManualGasMethod: true });
       return;
     }
@@ -1430,7 +1452,7 @@ const Swap = ({
     }
     const prefetchKey = [
       builtSwapTxsKeyRef.current,
-      buildFingerprint(currentTxs || []),
+      buildFingerprint(activeTxs || []),
     ].join('|');
     if (prefetchedSwapTxsKeyRef.current === prefetchKey) {
       return;
@@ -1438,7 +1460,7 @@ const Swap = ({
     prefetchedSwapTxsKeyRef.current = prefetchKey;
     onChangeCheckGasFeeTooHigh(true);
     prefetchMiniSigner({
-      txs: currentTxs,
+      txs: activeTxs,
       ga: miniSignGa,
       checkGasFeeTooHigh: true,
       synGasHeaderInfo: true,
@@ -1448,20 +1470,21 @@ const Swap = ({
       }
       console.error('swap mini signer prefetch failed', error);
     });
+  });
+  attemptPrefetchBuiltTxsRef.current = attemptPrefetchBuiltTxs;
+
+  useEffect(() => {
+    attemptPrefetchBuiltTxs();
   }, [
     activeProviderBuildKey,
     activeProviderIsManualQuote,
     activeProvider,
-    onChangeCheckGasFeeTooHigh,
+    attemptPrefetchBuiltTxs,
     sceneActive,
     canShowDirectSubmit,
     currentAccount?.address,
     currentTxs,
-    prefetchMiniSigner,
-    closeMiniSigner,
-    miniSignGa,
     shouldPauseMiniSignerEffects,
-    quoteUiStore,
   ]);
 
   useEffect(() => {

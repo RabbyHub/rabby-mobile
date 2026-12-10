@@ -21,6 +21,29 @@ export type QuoteDisplayArgs = {
   inSufficient: boolean;
 };
 
+type DisplayLoadingCacheEntry = {
+  quoteLoading: boolean;
+  pending: boolean;
+  requestId: number;
+  selectedQuoteRequestId: number;
+  quoteList: BridgeQuoteListStore extends { getState: () => infer S }
+    ? S extends { quoteList: infer L }
+      ? L
+      : never
+    : never;
+  sliderPending: boolean;
+  fromToken?: TokenItem;
+  toToken?: TokenItem;
+  amount: string;
+  selectedBridgeQuote?: SelectedBridgeQuote;
+  result: boolean;
+};
+
+const displayLoadingCache = new WeakMap<
+  BridgeQuoteListStore,
+  DisplayLoadingCacheEntry
+>();
+
 /**
  * `quoteDisplayLoading` from the old hook: a request is in flight and the
  * selected quote is not displayable yet.
@@ -28,34 +51,69 @@ export type QuoteDisplayArgs = {
 export function useBridgeQuoteDisplayLoading(
   quoteStore: BridgeQuoteListStore,
   args: QuoteDisplayArgs,
+  enabled = true,
 ) {
   return useStore(quoteStore, state => {
-    const busy = state.quoteLoading || state.pending || args.sliderPending;
-    if (!busy) {
+    if (!enabled) {
       return false;
     }
-    if (!args.toToken) {
-      return true;
-    }
-    const { fromToken, amount, selectedBridgeQuote } = args;
+    const cached = displayLoadingCache.get(quoteStore);
     if (
-      !selectedBridgeQuote ||
-      state.selectedQuoteRequestId !== state.requestId
+      cached &&
+      cached.quoteLoading === state.quoteLoading &&
+      cached.pending === state.pending &&
+      cached.requestId === state.requestId &&
+      cached.selectedQuoteRequestId === state.selectedQuoteRequestId &&
+      cached.quoteList === state.quoteList &&
+      cached.sliderPending === args.sliderPending &&
+      cached.fromToken === args.fromToken &&
+      cached.toToken === args.toToken &&
+      cached.amount === args.amount &&
+      cached.selectedBridgeQuote === args.selectedBridgeQuote
     ) {
-      return true;
+      return cached.result;
     }
-    const selectedLoaded = state.quoteList.some(
-      quote => !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
-    );
-    const canDisplay =
-      selectedLoaded &&
-      canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-        quote: selectedBridgeQuote,
-        fromToken,
-        toToken: args.toToken,
-        amount,
-      });
-    return !canDisplay;
+    const busy = state.quoteLoading || state.pending || args.sliderPending;
+    let result = false;
+    if (busy) {
+      if (!args.toToken) {
+        result = true;
+      } else if (
+        !args.selectedBridgeQuote ||
+        state.selectedQuoteRequestId !== state.requestId
+      ) {
+        result = true;
+      } else {
+        const selectedLoaded = state.quoteList.some(
+          quote =>
+            !quote.loading &&
+            isSameBridgeQuote(quote, args.selectedBridgeQuote!),
+        );
+        result = !(
+          selectedLoaded &&
+          canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+            quote: args.selectedBridgeQuote,
+            fromToken: args.fromToken,
+            toToken: args.toToken,
+            amount: args.amount,
+          })
+        );
+      }
+    }
+    displayLoadingCache.set(quoteStore, {
+      quoteLoading: state.quoteLoading,
+      pending: state.pending,
+      requestId: state.requestId,
+      selectedQuoteRequestId: state.selectedQuoteRequestId,
+      quoteList: state.quoteList,
+      sliderPending: args.sliderPending,
+      fromToken: args.fromToken,
+      toToken: args.toToken,
+      amount: args.amount,
+      selectedBridgeQuote: args.selectedBridgeQuote,
+      result,
+    });
+    return result;
   });
 }
 
@@ -67,13 +125,18 @@ export function useBridgeSelectedQuoteValueLoading(
   quoteStore: BridgeQuoteListStore,
   buildStore: BridgeBuildTxStore,
   args: QuoteDisplayArgs,
+  enabled = true,
 ) {
-  const quoteLoading = useBridgeQuoteDisplayLoading(quoteStore, args);
-  const buildingTxs = useStore(buildStore, state => state.loading);
-  const hasBuiltTxs = useStore(
-    buildStore,
-    state => !!state.txs && state.txs.length > 0,
+  const quoteLoading = useBridgeQuoteDisplayLoading(quoteStore, args, enabled);
+  const buildingTxs = useStore(buildStore, state =>
+    enabled ? state.loading : false,
   );
+  const hasBuiltTxs = useStore(buildStore, state =>
+    enabled ? !!state.txs && state.txs.length > 0 : false,
+  );
+  if (!enabled) {
+    return false;
+  }
   return (
     quoteLoading ||
     buildingTxs ||

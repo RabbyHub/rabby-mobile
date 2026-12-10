@@ -1268,6 +1268,7 @@ export const useTokenPair = ({
               });
               nextProvider.manualClick = true;
               setActiveProvider(nextProvider);
+              quoteUiStore.setState({ quoteLoading: false });
             }
             return;
           }

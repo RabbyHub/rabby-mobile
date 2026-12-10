@@ -640,14 +640,29 @@ describe('Swap tab form reset', () => {
     expect(midState.quoteLoading).toBe(true);
     expect(midState.activeProviderRequestId).not.toBe(midState.quoteRequestId);
 
-    // Round 2 returns 1980 USDC ($1980, still within 3% threshold): must update now.
+    // Round 2 returns 1980 USDC ($1980, still within 3% threshold) before all DEXes finish:
+    // manual selection must update and clear quoteLoading immediately.
     await act(async () => {
       round2SetQuote?.(makeQuote('1980000000'));
+    });
+    await settle();
+    const earlyManualState = result.current.pair.quoteUiStore.getState();
+    expect(earlyManualState.quoteLoading).toBe(false);
+    expect(earlyManualState.activeProvider?.quote?.toTokenAmount).toBe(
+      '1980000000',
+    );
+    expect(earlyManualState.activeProvider?.manualClick).toBe(true);
+    expect(earlyManualState.activeProviderRequestId).toBe(
+      earlyManualState.quoteRequestId,
+    );
+
+    await act(async () => {
       round2.resolve([]);
     });
     await settle();
     await settle();
     const finalState = result.current.pair.quoteUiStore.getState();
+    expect(finalState.quoteLoading).toBe(false);
     expect(finalState.activeProvider?.quote?.toTokenAmount).toBe('1980000000');
     expect(finalState.activeProvider?.manualClick).toBe(true);
     expect(finalState.activeProviderRequestId).toBe(finalState.quoteRequestId);
@@ -1545,5 +1560,28 @@ describe('Bridge tab form reset', () => {
       result.current.amountSlider.start();
     });
     expect(result.current.getQuoteDragGeneration()).toBeGreaterThan(gen1);
+  });
+
+  it('does not flash quoteLoading: true when clearing the Bridge amount', async () => {
+    mockBridgeAggregators.push({ id: 'test' });
+    jest.mocked(getBridgeQuotes).mockResolvedValue([bridgeQuote(50)]);
+    const { result } = setup();
+    await settle();
+
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.quoteListStore.getState().quoteLoading).toBe(false);
+
+    const observedQuoteLoading: boolean[] = [];
+    const unsubscribe = result.current.quoteListStore.subscribe(state => {
+      observedQuoteLoading.push(state.quoteLoading);
+    });
+    act(() => result.current.handleAmountChange(''));
+    await settle();
+    unsubscribe();
+
+    expect(result.current.quoteListStore.getState().quoteLoading).toBe(false);
+    expect(observedQuoteLoading).not.toContain(true);
   });
 });

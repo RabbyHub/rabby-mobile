@@ -196,14 +196,24 @@ const EMPTY_BRIDGE_QUOTES: React.ComponentProps<typeof QuoteList>['list'] = [];
 
 const BridgeQuoteListSheet = React.memo(function BridgeQuoteListSheet({
   store,
+  buildTxStore,
+  quoteDisplayArgs,
   ...props
-}: Omit<React.ComponentProps<typeof QuoteList>, 'list'> & {
+}: Omit<React.ComponentProps<typeof QuoteList>, 'list' | 'loading'> & {
   store: BridgeQuoteListStore;
+  buildTxStore: BridgeBuildTxStore;
+  quoteDisplayArgs: QuoteDisplayArgs;
 }) {
   const quoteList = useStore(store, state =>
     props.visible ? state.quoteList : EMPTY_BRIDGE_QUOTES,
   );
-  return <QuoteList {...props} list={quoteList} />;
+  const loading = useBridgeSelectedQuoteValueLoading(
+    store,
+    buildTxStore,
+    quoteDisplayArgs,
+    props.visible,
+  );
+  return <QuoteList {...props} loading={loading} list={quoteList} />;
 });
 
 const BridgeSwitchBtnWithCountdown = React.memo(
@@ -1166,8 +1176,7 @@ export const BridgeContent = ({
     amountAvailable,
     fromToken,
     isRegressionBridgePairMatched,
-    quoteList: quoteListStore.getState().quoteList,
-    quoteLoading: quoteListStore.getState().quoteLoading,
+    quoteListStore,
     sceneActive,
     selectedBridgeQuote,
     toToken,
@@ -1248,13 +1257,22 @@ export const BridgeContent = ({
     const scheduledBuildKey = selectedBridgeQuoteBuildKey;
     const scheduledQuoteRequestId = quoteRequestId;
     const scheduledIsManualQuote = selectedBridgeQuoteIsManualQuote;
+    const scheduledAggregatorId = selectedBridgeQuote?.aggregator.id;
+    const scheduledBridgeId = selectedBridgeQuote?.bridge_id;
     buildBridgeTxsTimerRef.current = setTimeout(() => {
       buildBridgeTxsTimerRef.current = null;
       const latestState = quoteListStore.getState();
       const latestRequestFinished =
         !sliderPending && !latestState.pending && !latestState.quoteLoading;
       const latestTracker = bridgeAutoPreExecRef.current;
+      const latestBestQuoteId = latestState.bestQuoteId;
+      const latestCanAutoPreExec =
+        scheduledIsManualQuote ||
+        (!!latestBestQuoteId &&
+          latestBestQuoteId.aggregatorId === scheduledAggregatorId &&
+          latestBestQuoteId.bridgeId === scheduledBridgeId);
       if (
+        !latestCanAutoPreExec ||
         latestState.requestId !== scheduledQuoteRequestId ||
         latestTracker.requestId !== scheduledQuoteRequestId ||
         selectedBridgeQuoteBuildKeyRef.current !== scheduledBuildKey
@@ -1267,16 +1285,24 @@ export const BridgeContent = ({
           return;
         }
         latestTracker.manualBuildKey = scheduledBuildKey;
-      } else if (phase === 'early') {
-        if (latestRequestFinished || latestTracker.earlyBuildKey) {
+      } else if (phase === 'early' && !latestRequestFinished) {
+        if (latestTracker.earlyBuildKey) {
           return;
         }
         latestTracker.earlyBuildKey = scheduledBuildKey;
       } else {
         if (
           !latestRequestFinished ||
-          latestTracker.finalBuildKey === scheduledBuildKey
+          latestTracker.finalBuildKey === scheduledBuildKey ||
+          (phase === 'early' &&
+            latestTracker.earlyBuildKey === scheduledBuildKey)
         ) {
+          if (
+            latestRequestFinished &&
+            latestTracker.earlyBuildKey === scheduledBuildKey
+          ) {
+            latestTracker.finalBuildKey = scheduledBuildKey;
+          }
           return;
         }
         latestTracker.finalBuildKey = scheduledBuildKey;
@@ -1296,6 +1322,7 @@ export const BridgeContent = ({
     quoteBlockedByClosedMarket,
     selectedBridgeQuoteBuildKey,
     selectedBridgeQuoteIsManualQuote,
+    sliderPending,
     sceneActive,
     scheduleAutoPreExec,
     clearBuildTimer,
@@ -1303,7 +1330,9 @@ export const BridgeContent = ({
 
   // The final build phase starts when the request settles, which no longer
   // re-renders the page.
-  const wasQuoteRequestBusyRef = useRef(false);
+  const wasQuoteRequestBusyRef = useRef(
+    quoteListStore.getState().quoteLoading || quoteListStore.getState().pending,
+  );
   useEffect(() => {
     return quoteListStore.subscribe(state => {
       const busy = state.quoteLoading || state.pending;
@@ -1805,29 +1834,23 @@ export const BridgeContent = ({
         />
 
         {fromToken && toToken && Number(amount) > 0 ? (
-          <BridgeQuoteStateScope
+          <BridgeQuoteListSheet
             store={quoteListStore}
             buildTxStore={buildTxStore}
-            args={quoteDisplayArgs}>
-            {({ quoteLoading }) => (
-              <BridgeQuoteListSheet
-                store={quoteListStore}
-                loading={quoteLoading}
-                visible={quoteVisible}
-                onClose={() => {
-                  setQuoteVisible(false);
-                }}
-                userAddress={currentAccount?.address || ''}
-                // chain={chain}
-                payToken={fromToken}
-                payAmount={amount}
-                receiveToken={toToken}
-                inSufficient={inSufficient}
-                setSelectedBridgeQuote={setSelectedBridgeQuote}
-                currentSelectedQuote={selectedBridgeQuote}
-              />
-            )}
-          </BridgeQuoteStateScope>
+            quoteDisplayArgs={quoteDisplayArgs}
+            visible={quoteVisible}
+            onClose={() => {
+              setQuoteVisible(false);
+            }}
+            userAddress={currentAccount?.address || ''}
+            // chain={chain}
+            payToken={fromToken}
+            payAmount={amount}
+            receiveToken={toToken}
+            inSufficient={inSufficient}
+            setSelectedBridgeQuote={setSelectedBridgeQuote}
+            currentSelectedQuote={selectedBridgeQuote}
+          />
         ) : null}
       </NormalScreenContainer>
     </SignatureInstanceProvider>

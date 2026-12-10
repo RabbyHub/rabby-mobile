@@ -765,6 +765,19 @@ export const useBridge = ({
     if (!active) {
       return Promise.resolve();
     }
+    if (!canQuoteAmount) {
+      const state = quoteListStore.getState();
+      if (state.quoteLoading || state.pending) {
+        fetchIdRef.current += 1;
+        cancelPendingQuoteFlush();
+        quoteListStore.setState({
+          requestId: fetchIdRef.current,
+          quoteLoading: false,
+          pending: false,
+        });
+      }
+      return Promise.resolve();
+    }
     fetchIdRef.current += 1;
     const currentFetchId = fetchIdRef.current;
     quoteListStore.setState({ requestId: currentFetchId, quoteLoading: true });

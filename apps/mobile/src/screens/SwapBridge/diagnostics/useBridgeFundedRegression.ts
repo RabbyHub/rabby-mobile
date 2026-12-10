@@ -6,7 +6,7 @@ import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { findChainByEnum } from '@/utils/chain';
 import type { useBridge } from '../../Bridge/hooks/token';
-import type { BridgeQuoteListState } from '../../Bridge/state/quoteListStore';
+import type { BridgeQuoteListStore } from '../../Bridge/state/quoteListStore';
 import { tokenAmountBn } from '../../Swap/utils';
 
 const DEFAULT_REGRESSION_TARGET_USD = '0.1';
@@ -72,9 +72,7 @@ type BridgeRegressionQuote = Pick<
   ReturnType<typeof useBridge>,
   'selectedBridgeQuote'
 > & {
-  /** Snapshot of the quote store; the regression harness is not perf-critical. */
-  quoteList: BridgeQuoteListState['quoteList'];
-  quoteLoading: boolean;
+  quoteListStore: BridgeQuoteListStore;
 };
 
 export function useBridgeRegressionAmount(
@@ -238,8 +236,7 @@ export function useBridgeRegressionQuote(
     toToken,
     amountAvailable,
     isRegressionBridgePairMatched,
-    quoteList,
-    quoteLoading,
+    quoteListStore,
     sceneActive,
     selectedBridgeQuote,
   }: Omit<BridgeRegressionForm, 'handleAmountChange'> &
@@ -254,42 +251,52 @@ export function useBridgeRegressionQuote(
       !sceneActive ||
       !regressionScenario.active ||
       regressionScenario.scenario !== 'swap-bridge' ||
-      regressionScenario.params.tab !== 'bridge' ||
-      !isRegressionBridgePairMatched ||
-      !fromToken ||
-      !toToken ||
-      !amountAvailable ||
-      quoteLoading ||
-      !selectedBridgeQuote ||
-      !quoteList?.length
+      regressionScenario.params.tab !== 'bridge'
     ) {
       return;
     }
 
-    if (!regressionScenario.claimOnce('bridge-funded-dry-run-ready')) {
-      return;
-    }
+    const checkAndReport = () => {
+      const { quoteList, quoteLoading } = quoteListStore.getState();
+      if (
+        !isRegressionBridgePairMatched ||
+        !fromToken ||
+        !toToken ||
+        !amountAvailable ||
+        quoteLoading ||
+        !selectedBridgeQuote ||
+        !quoteList?.length
+      ) {
+        return;
+      }
 
-    regressionScenario.report('assertion', {
-      assertion: 'bridge-funded-dry-run-ready',
-      passed: true,
-      mode: 'dry-run',
-      fromChain: fromToken.chain,
-      fromToken: fromToken.symbol,
-      toChain: toToken.chain,
-      toToken: toToken.symbol,
-      amount,
-      aggregator: selectedBridgeQuote.aggregator.id,
-      bridge: selectedBridgeQuote.bridge_id,
-      quoteCount: quoteList.length,
-    });
+      if (!regressionScenario.claimOnce('bridge-funded-dry-run-ready')) {
+        return;
+      }
+
+      regressionScenario.report('assertion', {
+        assertion: 'bridge-funded-dry-run-ready',
+        passed: true,
+        mode: 'dry-run',
+        fromChain: fromToken.chain,
+        fromToken: fromToken.symbol,
+        toChain: toToken.chain,
+        toToken: toToken.symbol,
+        amount,
+        aggregator: selectedBridgeQuote.aggregator.id,
+        bridge: selectedBridgeQuote.bridge_id,
+        quoteCount: quoteList.length,
+      });
+    };
+
+    checkAndReport();
+    return quoteListStore.subscribe(checkAndReport);
   }, [
     amount,
     amountAvailable,
     fromToken,
     isRegressionBridgePairMatched,
-    quoteList?.length,
-    quoteLoading,
+    quoteListStore,
     regressionScenario,
     sceneActive,
     selectedBridgeQuote,
