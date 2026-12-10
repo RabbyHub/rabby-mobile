@@ -399,24 +399,11 @@ export const useTokenPair = ({
     isSlippageLow,
   } = useSlippage();
 
-  const setOriActiveProvider = useMemoizedFn(
-    (
-      next:
-        | QuoteProvider
-        | undefined
-        | ((previous: QuoteProvider | undefined) => QuoteProvider | undefined),
-    ) => {
-      const state = quoteUiStore.getState();
-      const value =
-        typeof next === 'function' ? next(state.activeProvider) : next;
-      if (value === state.activeProvider) {
-        return;
-      }
-      quoteUiStore.setState({
-        activeProvider: value,
-      });
-    },
-  );
+  const [currentProvider, setOriActiveProvider] = useState<
+    QuoteProvider | undefined
+  >(undefined);
+  const currentProviderRef = useRef<QuoteProvider | undefined>(currentProvider);
+  currentProviderRef.current = currentProvider;
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
@@ -527,23 +514,17 @@ export const useTokenPair = ({
     React.SetStateAction<QuoteProvider | undefined>
   > = useCallback(
     p => {
-      const state = quoteUiStore.getState();
-      const current = state.activeProvider;
-      const next = typeof p === 'function' ? p(current) : p;
+      const next = typeof p === 'function' ? p(currentProviderRef.current) : p;
       enableRefreshRef.current = !!next;
-      if (next === current) {
+      if (next === currentProviderRef.current) {
         return;
       }
+      currentProviderRef.current = next;
       clearExpiredTimer();
       setOriActiveProvider(next);
       scheduleQuoteRefresh(SWAP_QUOTE_REFRESH_INTERVAL);
     },
-    [
-      clearExpiredTimer,
-      quoteUiStore,
-      scheduleQuoteRefresh,
-      setOriActiveProvider,
-    ],
+    [clearExpiredTimer, scheduleQuoteRefresh],
   );
 
   const tokenOptions = {
@@ -957,16 +938,15 @@ export const useTokenPair = ({
     canRequestQuote;
   const canQuoteCommittedAmount = canRunQuoteRequest && !sliderPending;
 
-  const setAutoSuggestSlippage = useMemoizedFn((next: string) =>
-    quoteUiStore.setState({ autoSuggestSlippage: next }),
-  );
+  const [autoSuggestSlippage, setAutoSuggestSlippage] =
+    useState(autoSlippageValue);
 
   useEffect(() => {
     if (autoSlippage) {
       setSlippage(autoSlippageValue);
       setAutoSuggestSlippage(autoSlippageValue);
     }
-  }, [autoSlippage, autoSlippageValue, setAutoSuggestSlippage, setSlippage]);
+  }, [autoSlippage, autoSlippageValue, setSlippage]);
 
   const pendingQuoteUpdatesRef = useRef(new Map<string, TDexQuoteData>());
   const quoteFlushFrameRef = useRef<number | null>(null);
@@ -1142,7 +1122,6 @@ export const useTokenPair = ({
     quoteUiStore.setState(state => ({
       quoteRequestFinished: !canRunQuoteRequest,
       quoteList: state.quoteList.length === 0 ? state.quoteList : [],
-      quoteRequestId: fetchIdRef.current,
       bestQuoteDex: '',
       quoteLoading: canRunQuoteRequest,
     }));
@@ -1189,7 +1168,7 @@ export const useTokenPair = ({
       try {
         const state = quoteUiStore.getState();
         const { quoteList, quoteRequestFinished } = state;
-        const currentProvider = state.activeProvider;
+        const activeProvider = currentProviderRef.current;
 
         const selectableQuoteList = quoteRequestFinished
           ? quoteList
@@ -1217,24 +1196,24 @@ export const useTokenPair = ({
           bestQuoteDex: best.quote.name,
         });
 
-        const currentProviderScore = currentProvider
+        const currentProviderScore = activeProvider
           ? getSwapProviderScore({
-              provider: currentProvider,
+              provider: activeProvider,
               receiveToken,
               inSufficient,
             })
           : null;
         const currentProviderLoaded =
-          !!currentProvider &&
+          !!activeProvider &&
           quoteList.some(
-            quote => !quote.loading && quote.name === currentProvider.name,
+            quote => !quote.loading && quote.name === activeProvider.name,
           );
 
-        if (currentProviderLoaded && currentProvider.manualClick) {
+        if (currentProviderLoaded && activeProvider.manualClick) {
           const canDisplayCurrentProvider =
             quoteRequestFinished ||
             canDisplaySwapProviderBeforeAllQuotesLoaded({
-              provider: currentProvider,
+              provider: activeProvider,
               payToken,
               payAmount,
               receiveToken,
@@ -1271,6 +1250,7 @@ export const useTokenPair = ({
     inSufficient,
     setActiveProvider,
     canQuoteCommittedAmount,
+    currentProvider,
     payToken,
     payAmount,
     receiveToken?.id,
@@ -1428,6 +1408,8 @@ export const useTokenPair = ({
     closeQuotesList,
     quotesListVisible,
     quoteUiStore,
+    quoteRequestId,
+    currentProvider,
     setActiveProvider: selectCurrentActiveProvider,
 
     slippageValidInfo,
@@ -1447,6 +1429,8 @@ export const useTokenPair = ({
     clearExpiredTimer,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
+
+    autoSuggestSlippage,
   };
 };
 

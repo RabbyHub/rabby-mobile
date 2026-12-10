@@ -261,7 +261,7 @@ it('polls pending Swap history without restarting the current quote', async () =
   expect(getAllQuotes).toHaveBeenCalledWith(
     expect.objectContaining({ payAmount: '1' }),
   );
-  const quoteId = result.current.pair.quoteUiStore.getState().quoteRequestId;
+  const quoteId = result.current.pair.quoteRequestId;
   expect(quoteId).toBeGreaterThan(0);
   jest.mocked(getAllQuotes).mockClear();
   mockGetSwapTradeList.mockClear();
@@ -277,9 +277,7 @@ it('polls pending Swap history without restarting the current quote', async () =
   expect(mockGetSwapTradeList).toHaveBeenCalledTimes(1);
   expect(result.current.history.txList?.list?.[0].status).toBe('Finished');
   expect(getAllQuotes).not.toHaveBeenCalled();
-  expect(result.current.pair.quoteUiStore.getState().quoteRequestId).toBe(
-    quoteId,
-  );
+  expect(result.current.pair.quoteRequestId).toBe(quoteId);
   await act(async () => {
     jest.advanceTimersByTime(2000);
   });
@@ -338,9 +336,7 @@ describe('Swap tab form reset', () => {
       quotesListVisible: false,
     });
     expect(result.current.quoteUiStore.getState().quoteList).toEqual([]);
-    expect(
-      result.current.quoteUiStore.getState().activeProvider,
-    ).toBeUndefined();
+    expect(result.current.currentProvider).toBeUndefined();
     rerender({ activeTab: 'swap', focused: true });
     act(() => result.current.amountSlider.finish(75)); // 旧标签页迟到的松手事件。
     await settle();
@@ -465,10 +461,9 @@ describe('Swap tab form reset', () => {
     act(() => result.current.pair.handleAmountChange('1'));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider?.quote
-        ?.toTokenAmount,
-    ).toBe('12000000');
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '12000000',
+    );
 
     // Same route, lower this round: the retained provider must not keep the
     // old amount/calldata after the round settles.
@@ -476,10 +471,9 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider?.quote
-        ?.toTokenAmount,
-    ).toBe('11000000');
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '11000000',
+    );
 
     // Switching to manual selection and refreshing clears the previous round
     // and picks up the new round's quote.
@@ -492,8 +486,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    const refreshedProvider =
-      result.current.pair.quoteUiStore.getState().activeProvider;
+    const refreshedProvider = result.current.pair.currentProvider;
     expect(refreshedProvider?.quote?.toTokenAmount).toBe('10000000');
     expect(refreshedProvider?.manualClick).toBeFalsy();
 
@@ -502,9 +495,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider,
-    ).toBeUndefined();
+    expect(result.current.pair.currentProvider).toBeUndefined();
   });
 
   it('switches to a better DEX on a lower-price soft refresh and keeps 20s countdown alive on equal-price refresh', async () => {
@@ -547,9 +538,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.pair.handleAmountChange('1'));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider?.name,
-    ).toBe('TestSwap');
+    expect(result.current.pair.currentProvider?.name).toBe('TestSwap');
 
     // Market dips and AltSwap beats TestSwap, even though 11500000 <= prior 12000000.
     useQuotes([
@@ -559,9 +548,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider,
-    ).toMatchObject({
+    expect(result.current.pair.currentProvider).toMatchObject({
       name: 'AltSwap',
       quote: { toTokenAmount: '11500000' },
     });
@@ -616,10 +603,9 @@ describe('Swap tab form reset', () => {
     act(() => result.current.pair.handleAmountChange('1'));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider?.quote
-        ?.toTokenAmount,
-    ).toBe('2000000000');
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '2000000000',
+    );
 
     // Trigger refresh while Round 2 is still in flight; Round 1 must be cleared.
     const round2 = deferred<never[]>();
@@ -634,7 +620,7 @@ describe('Swap tab form reset', () => {
     await settle();
     const midState = result.current.pair.quoteUiStore.getState();
     expect(midState.quoteLoading).toBe(true);
-    expect(midState.activeProvider).toBeUndefined();
+    expect(result.current.pair.currentProvider).toBeUndefined();
 
     // Round 2 returns 1980 USDC ($1980, still within 3% threshold) before all DEXes finish:
     // selection must update and clear quoteLoading immediately.
@@ -644,7 +630,9 @@ describe('Swap tab form reset', () => {
     await settle();
     const earlyState = result.current.pair.quoteUiStore.getState();
     expect(earlyState.quoteLoading).toBe(false);
-    expect(earlyState.activeProvider?.quote?.toTokenAmount).toBe('1980000000');
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '1980000000',
+    );
 
     await act(async () => {
       round2.resolve([]);
@@ -653,7 +641,9 @@ describe('Swap tab form reset', () => {
     await settle();
     const finalState = result.current.pair.quoteUiStore.getState();
     expect(finalState.quoteLoading).toBe(false);
-    expect(finalState.activeProvider?.quote?.toTokenAmount).toBe('1980000000');
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '1980000000',
+    );
   });
 
   it('rejects SDK-ineligible retained routes and falls back to an eligible quote', async () => {
@@ -717,9 +707,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.pair.handleAmountChange('1'));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider,
-    ).toMatchObject({
+    expect(result.current.pair.currentProvider).toMatchObject({
       name: 'TestSwap',
       quote: { toTokenAmount: '12000000' },
     });
@@ -732,9 +720,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider,
-    ).toMatchObject({
+    expect(result.current.pair.currentProvider).toMatchObject({
       name: 'AltSwap',
       quote: { toTokenAmount: '10000000' },
     });
@@ -747,9 +733,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider,
-    ).toMatchObject({
+    expect(result.current.pair.currentProvider).toMatchObject({
       name: 'AltSwap',
       quote: { toTokenAmount: '8000000' },
     });
@@ -762,9 +746,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    expect(
-      result.current.pair.quoteUiStore.getState().activeProvider,
-    ).toBeUndefined();
+    expect(result.current.pair.currentProvider).toBeUndefined();
   });
 
   it('invalidates the old quote on touch and requests only the released amount', async () => {
@@ -784,9 +766,7 @@ describe('Swap tab form reset', () => {
       result.current.amountSlider.start();
       expect(oldQuoteBlocked()).toBe(true); // 按钮禁用前，旧报价就已失效。
     });
-    expect(
-      result.current.quoteUiStore.getState().activeProvider,
-    ).toBeUndefined();
+    expect(result.current.currentProvider).toBeUndefined();
     act(() => oldRequest.setQuote({ name: 'old' } as never));
     expect(result.current.quoteUiStore.getState().quoteLoading).toBe(true);
     expect(result.current.payAmount).toBe('12');
@@ -795,9 +775,7 @@ describe('Swap tab form reset', () => {
       jest.advanceTimersByTime(21_000);
     });
     expect(getAllQuotes).not.toHaveBeenCalled();
-    expect(
-      result.current.quoteUiStore.getState().activeProvider,
-    ).toBeUndefined();
+    expect(result.current.currentProvider).toBeUndefined();
     expect(result.current.quoteUiStore.getState().quoteList).toEqual([]);
 
     act(() => result.current.amountSlider.finish(50));
@@ -810,13 +788,9 @@ describe('Swap tab form reset', () => {
       expect.objectContaining({ payAmount: '50' }),
     );
     act(() => result.current.setActiveProvider({ name: 'new' } as never));
-    expect(result.current.quoteUiStore.getState().activeProvider?.name).toBe(
-      'new',
-    );
+    expect(result.current.currentProvider?.name).toBe('new');
     act(() => selectOldProvider({ name: 'old' } as never));
-    expect(result.current.quoteUiStore.getState().activeProvider?.name).toBe(
-      'new',
-    );
+    expect(result.current.currentProvider?.name).toBe('new');
 
     // 拖动中报价过期，松手回到原金额也要重新询价。
     act(() => result.current.amountSlider.start());
@@ -1497,10 +1471,25 @@ describe('Bridge tab form reset', () => {
 
     // Start 30s soft refresh: old selection clears immediately and displayLoading
     // stays true while fastRound2 (49 < 3% of $2000) is below the early-display
-    // threshold and slowRound2 is still pending.
+    // threshold and slowRound2 is still pending, without ever flashing an
+    // idle empty quoteList ("No quote found").
+    let flashedEmptyIdle = false;
+    const unsubscribeRefresh = result.current.quoteListStore.subscribe(
+      state => {
+        if (
+          state.quoteList.length === 0 &&
+          !state.quoteLoading &&
+          !state.pending
+        ) {
+          flashedEmptyIdle = true;
+        }
+      },
+    );
     await act(async () => {
       jest.advanceTimersByTime(30_000);
     });
+    unsubscribeRefresh();
+    expect(flashedEmptyIdle).toBe(false);
     expect(result.current.selectedBridgeQuote).toBeUndefined();
     expect(result.current.displayLoading).toBe(true);
 

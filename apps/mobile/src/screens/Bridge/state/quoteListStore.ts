@@ -25,11 +25,6 @@ export type BridgeQuoteListState = {
    * the "request finished" gate used to pick the final best quote.
    */
   pending: boolean;
-  /**
-   * Monotonic id of the latest quote request. Consumed by stale-response
-   * guards; it must not be page state because it changes twice per request.
-   */
-  requestId: number;
 };
 
 export function createBridgeQuoteListStore() {
@@ -39,7 +34,6 @@ export function createBridgeQuoteListStore() {
     bestQuoteId: undefined,
     quoteLoading: false,
     pending: false,
-    requestId: 0,
   }));
 }
 

@@ -633,11 +633,8 @@ export const useBridge = ({
       }
       syncToInput(v, fromToken);
       setAmount(v);
-      if (Number(v) > 0) {
-        setPending(true);
-      }
     },
-    [fromToken, syncToInput, setPending],
+    [fromToken, syncToInput],
   );
 
   const resetAmount = useCallback(() => {
@@ -725,8 +722,8 @@ export const useBridge = ({
       if (state.quoteLoading || state.pending) {
         fetchIdRef.current += 1;
         cancelPendingQuoteFlush();
+        setQuoteRequestId(fetchIdRef.current);
         quoteListStore.setState({
-          requestId: fetchIdRef.current,
           quoteLoading: false,
           pending: false,
         });
@@ -736,119 +733,116 @@ export const useBridge = ({
     fetchIdRef.current += 1;
     const currentFetchId = fetchIdRef.current;
     setQuoteRequestId(currentFetchId);
-    quoteListStore.setState({ requestId: currentFetchId, quoteLoading: true });
+    quoteListStore.setState({ quoteLoading: true });
 
     const run = async () => {
-      if (canQuoteAmount) {
-        setTokenRefreshId(e => e + 1);
-        setQuotesList(e => e?.map(_e => ({ ..._e, loading: true })));
+      setTokenRefreshId(e => e + 1);
 
-        const originData: Omit<BridgeQuote, 'tx'>[] = [];
-        const allowanceRequestCache = new Map<string, Promise<string>>();
+      const originData: Omit<BridgeQuote, 'tx'>[] = [];
+      const allowanceRequestCache = new Map<string, Promise<string>>();
 
-        const getQuoteWithApproval = async (
-          quote: Omit<BridgeQuote, 'tx'>,
-        ): Promise<SelectedBridgeQuote | undefined> => {
-          if (currentFetchId !== fetchIdRef.current) {
-            return;
-          }
+      const getQuoteWithApproval = async (
+        quote: Omit<BridgeQuote, 'tx'>,
+      ): Promise<SelectedBridgeQuote | undefined> => {
+        if (currentFetchId !== fetchIdRef.current) {
+          return;
+        }
 
-          const approval = await getBridgeQuoteApproval({
-            fromToken,
-            approveContractId: quote.approve_contract_id,
-            amount,
-            account: currentAccount,
-            allowanceCache: allowanceRequestCache,
-          });
+        const approval = await getBridgeQuoteApproval({
+          fromToken,
+          approveContractId: quote.approve_contract_id,
+          amount,
+          account: currentAccount,
+          allowanceCache: allowanceRequestCache,
+        });
 
-          return {
-            ...quote,
-            loading: false,
-            ...approval,
-          };
+        return {
+          ...quote,
+          loading: false,
+          ...approval,
         };
+      };
 
-        const getQUoteV2 = async () =>
-          await Promise.allSettled(
-            aggregatorsList.map(async bridgeAggregator => {
-              const data = await getBridgeQuoteList(
-                bridgeAggregator.id,
-                {
-                  userAddress,
-                  fromChainId: fromToken.chain,
-                  fromTokenId: fromToken.id,
-                  fromTokenRawAmount: new BigNumber(amount)
-                    .times(10 ** fromToken.decimals)
-                    .toFixed(0, 1)
-                    .toString(),
-                  toChainId: toToken.chain,
-                  toTokenId: toToken.id,
-                  slippage: new BigNumber(slippageObj.slippage)
-                    .div(100)
-                    .toString(10),
-                  feeRate: Number(feeRate),
-                  onError: reportBridgeSdkError,
-                },
-                openapi,
-              ).catch(error => {
-                reportBridgeSdkException(error);
-                return undefined;
-              });
+      const getQUoteV2 = async () =>
+        await Promise.allSettled(
+          aggregatorsList.map(async bridgeAggregator => {
+            const data = await getBridgeQuoteList(
+              bridgeAggregator.id,
+              {
+                userAddress,
+                fromChainId: fromToken.chain,
+                fromTokenId: fromToken.id,
+                fromTokenRawAmount: new BigNumber(amount)
+                  .times(10 ** fromToken.decimals)
+                  .toFixed(0, 1)
+                  .toString(),
+                toChainId: toToken.chain,
+                toTokenId: toToken.id,
+                slippage: new BigNumber(slippageObj.slippage)
+                  .div(100)
+                  .toString(10),
+                feeRate: Number(feeRate),
+                onError: reportBridgeSdkError,
+              },
+              openapi,
+            ).catch(error => {
+              reportBridgeSdkException(error);
+              return undefined;
+            });
 
-              if (data && currentFetchId === fetchIdRef.current) {
-                originData.push(...data);
-              }
+            if (data && currentFetchId === fetchIdRef.current) {
+              originData.push(...data);
+            }
 
-              const validData =
-                data?.filter(
-                  quote =>
-                    !!quote?.bridge &&
-                    !!quote?.bridge?.id &&
-                    !!quote?.bridge?.logo_url &&
-                    !!quote.bridge.name,
-                ) || [];
+            const validData =
+              data?.filter(
+                quote =>
+                  !!quote?.bridge &&
+                  !!quote?.bridge?.id &&
+                  !!quote?.bridge?.logo_url &&
+                  !!quote.bridge.name,
+              ) || [];
 
-              if (validData.length && currentFetchId === fetchIdRef.current) {
-                scheduleQuoteUpdates(
-                  currentFetchId,
-                  validData.map(quote => ({ ...quote, loading: true })),
-                );
+            if (validData.length && currentFetchId === fetchIdRef.current) {
+              scheduleQuoteUpdates(
+                currentFetchId,
+                validData.map(quote => ({ ...quote, loading: true })),
+              );
 
-                await Promise.allSettled(
-                  validData.map(async quote => {
-                    const nextQuote = await getQuoteWithApproval(quote);
-                    if (
-                      nextQuote &&
-                      currentFetchId === fetchIdRef.current &&
-                      Number(amount) > 0
-                    ) {
-                      scheduleQuoteUpdates(currentFetchId, [nextQuote]);
-                    }
-                  }),
-                );
-              }
+              await Promise.allSettled(
+                validData.map(async quote => {
+                  const nextQuote = await getQuoteWithApproval(quote);
+                  if (
+                    nextQuote &&
+                    currentFetchId === fetchIdRef.current &&
+                    Number(amount) > 0
+                  ) {
+                    scheduleQuoteUpdates(currentFetchId, [nextQuote]);
+                  }
+                }),
+              );
+            }
 
-              return data;
-            }),
-          );
-
-        await getQUoteV2();
-
-        const data = originData?.filter(
-          quote =>
-            !!quote?.bridge &&
-            !!quote?.bridge?.id &&
-            !!quote?.bridge?.logo_url &&
-            !!quote.bridge.name,
+            return data;
+          }),
         );
 
-        if (currentFetchId === fetchIdRef.current) {
-          flushPendingQuoteUpdates(currentFetchId);
-          setPending(false);
+      await getQUoteV2();
 
-          if (data.length < 1) {
-            setSelectedBridgeQuote(undefined);
-          }
+      const data = originData?.filter(
+        quote =>
+          !!quote?.bridge &&
+          !!quote?.bridge?.id &&
+          !!quote?.bridge?.logo_url &&
+          !!quote.bridge.name,
+      );
+
+      if (currentFetchId === fetchIdRef.current) {
+        flushPendingQuoteUpdates(currentFetchId);
+        setPending(false);
+
+        if (data.length < 1) {
+          setSelectedBridgeQuote(undefined);
         }
       }
     };
@@ -871,14 +865,15 @@ export const useBridge = ({
     cancelPendingQuoteFlush();
     setQuoteRequestId(fetchIdRef.current);
     quoteListStore.setState({
-      requestId: fetchIdRef.current,
       quoteList: [],
       quoteLoading: false,
-      pending: false,
+      pending: canQuoteAmount,
     });
     setSelectedBridgeQuote(undefined);
   }, [
     active,
+    canQuoteAmount,
+    aggregatorsList.length,
     refreshId,
     userAddress,
     fromToken?.id,
@@ -892,22 +887,6 @@ export const useBridge = ({
     sliderPending,
     quoteListStore,
     setSelectedBridgeQuote,
-  ]);
-
-  useEffect(() => {
-    setPending(canQuoteAmount);
-  }, [
-    canQuoteAmount,
-    userAddress,
-    fromToken?.id,
-    toToken?.id,
-    fromChain,
-    toChain,
-    amount,
-    feeRate,
-    aggregatorsList.length,
-    refreshId,
-    setPending,
   ]);
 
   const [, cancelDebounce] = useDebounce(
@@ -1312,6 +1291,7 @@ export const useBridge = ({
     feeTier,
 
     openQuotesList,
+    quoteRequestId,
     quoteListStore,
     setQuotesList,
 

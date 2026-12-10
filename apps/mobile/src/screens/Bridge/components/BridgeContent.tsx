@@ -340,6 +340,7 @@ export const BridgeContent = ({
     inSufficient,
 
     openQuotesList,
+    quoteRequestId,
     quoteListStore,
     setQuotesList,
 
@@ -626,6 +627,9 @@ export const BridgeContent = ({
     slippageState,
     toToken,
   ]);
+  const quoteRequestIdRef = useRef(quoteRequestId);
+  quoteRequestIdRef.current = quoteRequestId;
+
   const selectedBridgeQuoteBuildKeyRef = useRef(selectedBridgeQuoteBuildKey);
 
   useEffect(() => {
@@ -646,10 +650,10 @@ export const BridgeContent = ({
     ) {
       const buildKey =
         expectedBuildKey || selectedBridgeQuoteBuildKeyRef.current;
-      const requestId = quoteListStore.getState().requestId;
+      const requestId = quoteRequestIdRef.current;
       const buildIsStale = () =>
         isQuoteBlockedBySlider() ||
-        requestId !== quoteListStore.getState().requestId ||
+        requestId !== quoteRequestIdRef.current ||
         (!!expectedBuildKey &&
           buildKey !== selectedBridgeQuoteBuildKeyRef.current);
       if (buildIsStale()) {
@@ -736,7 +740,7 @@ export const BridgeContent = ({
         if (
           isQuoteBlockedBySlider() ||
           buildKey !== selectedBridgeQuoteBuildKeyRef.current ||
-          requestId !== quoteListStore.getState().requestId
+          requestId !== quoteRequestIdRef.current
         ) {
           console.debug(error);
           return;
@@ -797,32 +801,23 @@ export const BridgeContent = ({
     finalBuildKey: '',
     manualBuildKey: '',
   });
-  const requestIdRef = useRef(quoteListStore.getState().requestId);
-  // Reset the pre-exec tracker when a new quote request starts. Driven by the
-  // store so it does not force the page to subscribe to `requestId`.
   useEffect(() => {
-    return quoteListStore.subscribe(state => {
-      if (state.requestId === requestIdRef.current) {
-        return;
-      }
-      requestIdRef.current = state.requestId;
-      bridgeAutoPreExecRef.current = {
-        requestId: state.requestId,
-        earlyBuildKey: '',
-        finalBuildKey: '',
-        manualBuildKey: '',
-      };
-      builtBridgeTxsKeyRef.current = '';
-      prefetchedBridgeTxsKeyRef.current = '';
-      clearBuiltTxs();
-      runBuildBridgeTxsRef.current = undefined;
-      runBuildBridgeTxsKeyRef.current = '';
-      if (buildBridgeTxsTimerRef.current) {
-        clearTimeout(buildBridgeTxsTimerRef.current);
-        buildBridgeTxsTimerRef.current = null;
-      }
-    });
-  }, [clearBuiltTxs, quoteListStore]);
+    bridgeAutoPreExecRef.current = {
+      requestId: quoteRequestId,
+      earlyBuildKey: '',
+      finalBuildKey: '',
+      manualBuildKey: '',
+    };
+    builtBridgeTxsKeyRef.current = '';
+    prefetchedBridgeTxsKeyRef.current = '';
+    clearBuiltTxs();
+    runBuildBridgeTxsRef.current = undefined;
+    runBuildBridgeTxsKeyRef.current = '';
+    if (buildBridgeTxsTimerRef.current) {
+      clearTimeout(buildBridgeTxsTimerRef.current);
+      buildBridgeTxsTimerRef.current = null;
+    }
+  }, [clearBuiltTxs, quoteRequestId]);
 
   const runBuildBridgeTxsForKey = useMemoizedFn((buildKey: string) => {
     const buildPromise = runBuildTxs(buildKey);
@@ -1209,7 +1204,6 @@ export const BridgeContent = ({
       return;
     }
 
-    const quoteRequestId = state.requestId;
     const tracker = bridgeAutoPreExecRef.current;
     if (tracker.requestId !== quoteRequestId) {
       tracker.requestId = quoteRequestId;
@@ -1263,7 +1257,7 @@ export const BridgeContent = ({
           latestBestQuoteId.bridgeId === scheduledBridgeId);
       if (
         !latestCanAutoPreExec ||
-        latestState.requestId !== scheduledQuoteRequestId ||
+        quoteRequestIdRef.current !== scheduledQuoteRequestId ||
         latestTracker.requestId !== scheduledQuoteRequestId ||
         selectedBridgeQuoteBuildKeyRef.current !== scheduledBuildKey
       ) {
@@ -1310,6 +1304,7 @@ export const BridgeContent = ({
     canShowDirectSubmit,
     canUseMiniTx,
     quoteBlockedByClosedMarket,
+    quoteRequestId,
     selectedBridgeQuoteBuildKey,
     selectedBridgeQuoteIsManualQuote,
     sliderPending,

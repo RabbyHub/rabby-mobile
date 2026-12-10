@@ -40,10 +40,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
 import { LowCreditModal } from '../Swap/components/LowCreditModal';
 import { QuoteList, Quotes } from '../Swap/components/Quotes';
-import {
-  useSwapQuoteUiSelector,
-  type SwapQuoteUiStore,
-} from '../Swap/hooks/quoteUiStore';
+import type { SwapQuoteUiStore } from '../Swap/hooks/quoteUiStore';
 import type { TDexQuoteData } from '../Swap/hooks/quote';
 import { useStore } from 'zustand';
 import { TwpStepApproveModal } from '../Swap/components/TwoStepApproveModal';
@@ -224,18 +221,6 @@ function SwapSubmitScope({
   return <>{children(quoteLoading)}</>;
 }
 
-/** Leaf-only request-id subscription: stays idle when the scene is inactive. */
-function SwapRefreshKey({
-  store,
-  children,
-}: {
-  store: SwapQuoteUiStore;
-  children: (quoteRequestId: number) => React.ReactNode;
-}) {
-  const quoteRequestId = useStore(store, state => state.quoteRequestId);
-  return <>{children(quoteRequestId)}</>;
-}
-
 const Swap = ({
   isForMultipleAddress = false,
   diagnosticActive = false,
@@ -312,6 +297,8 @@ const Swap = ({
     closeQuotesList,
     quotesListVisible,
     quoteUiStore,
+    quoteRequestId,
+    currentProvider: activeProvider,
     setActiveProvider,
     slippageValidInfo,
 
@@ -330,22 +317,12 @@ const Swap = ({
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
     quoteBlockedByClosedMarket,
+    autoSuggestSlippage,
   } = useTokenPair({
     account: currentAccount!,
     active: sceneActive,
     tabSelected,
   });
-  // Only the selected provider is structural page state (it changes at most a
-  // couple of times per request). Rows, loading and request ids are consumed by
-  // leaf selectors below.
-  const activeProvider = useSwapQuoteUiSelector(
-    quoteUiStore,
-    state => state.activeProvider,
-  );
-  const autoSuggestSlippage = useSwapQuoteUiSelector(
-    quoteUiStore,
-    state => state.autoSuggestSlippage,
-  );
   const quotePollingPauseReasonsRef = useRef<QuotePollingPauseReasonState>({});
   const setQuotePollingPauseReason = useCallback(
     (reason: string, paused: boolean) => {
@@ -867,8 +844,8 @@ const Swap = ({
       setTwoStepTxs(next);
     } else {
       setTwoStepTxs(prev => (prev === undefined ? prev : undefined));
+      attemptPrefetchBuiltTxsRef.current();
     }
-    attemptPrefetchBuiltTxsRef.current();
   });
   useEffect(() => {
     if (!twoStepChains.includes(chain)) {
@@ -896,30 +873,25 @@ const Swap = ({
     finalBuildKey: '',
     manualBuildKey: '',
   });
-  const requestIdRef = useRef(quoteUiStore.getState().quoteRequestId);
+  const quoteRequestIdRef = useRef(quoteRequestId);
+  quoteRequestIdRef.current = quoteRequestId;
   useEffect(() => {
-    return quoteUiStore.subscribe(state => {
-      if (state.quoteRequestId === requestIdRef.current) {
-        return;
-      }
-      requestIdRef.current = state.quoteRequestId;
-      swapAutoPreExecRef.current = {
-        requestId: state.quoteRequestId,
-        earlyBuildKey: '',
-        finalBuildKey: '',
-        manualBuildKey: '',
-      };
-      builtSwapTxsKeyRef.current = '';
-      prefetchedSwapTxsKeyRef.current = '';
-      clearTxs();
-      runBuildSwapTxsRef.current = undefined;
-      runBuildSwapTxsKeyRef.current = '';
-      if (buildSwapTxsTimerRef.current) {
-        clearTimeout(buildSwapTxsTimerRef.current);
-        buildSwapTxsTimerRef.current = null;
-      }
-    });
-  }, [clearTxs, quoteUiStore]);
+    swapAutoPreExecRef.current = {
+      requestId: quoteRequestId,
+      earlyBuildKey: '',
+      finalBuildKey: '',
+      manualBuildKey: '',
+    };
+    builtSwapTxsKeyRef.current = '';
+    prefetchedSwapTxsKeyRef.current = '';
+    clearTxs();
+    runBuildSwapTxsRef.current = undefined;
+    runBuildSwapTxsKeyRef.current = '';
+    if (buildSwapTxsTimerRef.current) {
+      clearTimeout(buildSwapTxsTimerRef.current);
+      buildSwapTxsTimerRef.current = null;
+    }
+  }, [clearTxs, quoteRequestId]);
 
   const runBuildSwapTxsForKey = useMemoizedFn((buildKey: string) => {
     const buildPromise = runBuildSwapTxs(buildKey);
@@ -1525,7 +1497,6 @@ const Swap = ({
       return;
     }
 
-    const quoteRequestId = state.quoteRequestId;
     const tracker = swapAutoPreExecRef.current;
     if (tracker.requestId !== quoteRequestId) {
       tracker.requestId = quoteRequestId;
@@ -1570,7 +1541,7 @@ const Swap = ({
         !latestState.quoteLoading && latestState.quoteRequestFinished;
       const latestTracker = swapAutoPreExecRef.current;
       if (
-        latestState.quoteRequestId !== scheduledQuoteRequestId ||
+        quoteRequestIdRef.current !== scheduledQuoteRequestId ||
         latestTracker.requestId !== scheduledQuoteRequestId ||
         activeProviderBuildKeyRef.current !== scheduledBuildKey
       ) {
@@ -1608,6 +1579,7 @@ const Swap = ({
     activeProviderBuildKey,
     activeProviderIsManualQuote,
     canShowDirectSubmit,
+    quoteRequestId,
     sceneActive,
     swapBtnDisabled,
     scheduleSwapAutoPreExec,
@@ -1923,46 +1895,42 @@ const Swap = ({
                         />
                       ) : null}
                       {canShowDirectSubmit ? (
-                        <SwapRefreshKey store={quoteUiStore}>
-                          {refreshId => (
-                            <DirectSignBtn
-                              ref={directSignBtnRef}
-                              // refresh  risk check
-                              key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
-                              height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                              loading={miniSignLoading}
-                              loadingType="circle"
-                              showTextOnLoading
-                              authTitle={t('page.whitelist.confirmPassword')}
-                              title={btnText}
-                              onFinished={() =>
-                                handleSwap({ ignoreGasFee: riskChecked })
-                              }
-                              disabled={
-                                swapBtnDisabledNow ||
-                                !canDirectSign ||
-                                miniSignLoading ||
-                                approveTxPending ||
-                                riskConfirmDisabledNow
-                              }
-                              type={'primary'}
-                              syncUnlockTime
-                              onBeforeAuth={() => {
-                                clearExpiredTimer();
-                                formValuesRef.current.save(buildFormSnapshot());
-                              }}
-                              onCancel={() => {
-                                formValuesRef.current.clear();
-                                refresh(e => e + 1);
-                              }}
-                              onAuthModalDismiss={() => {
-                                formValuesRef.current.clear();
-                              }}
-                              account={currentAccount}
-                              showHardWalletProcess
-                            />
-                          )}
-                        </SwapRefreshKey>
+                        <DirectSignBtn
+                          ref={directSignBtnRef}
+                          // refresh  risk check
+                          key={`${quoteRequestId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
+                          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                          loading={miniSignLoading}
+                          loadingType="circle"
+                          showTextOnLoading
+                          authTitle={t('page.whitelist.confirmPassword')}
+                          title={btnText}
+                          onFinished={() =>
+                            handleSwap({ ignoreGasFee: riskChecked })
+                          }
+                          disabled={
+                            swapBtnDisabledNow ||
+                            !canDirectSign ||
+                            miniSignLoading ||
+                            approveTxPending ||
+                            riskConfirmDisabledNow
+                          }
+                          type={'primary'}
+                          syncUnlockTime
+                          onBeforeAuth={() => {
+                            clearExpiredTimer();
+                            formValuesRef.current.save(buildFormSnapshot());
+                          }}
+                          onCancel={() => {
+                            formValuesRef.current.clear();
+                            refresh(e => e + 1);
+                          }}
+                          onAuthModalDismiss={() => {
+                            formValuesRef.current.clear();
+                          }}
+                          account={currentAccount}
+                          showHardWalletProcess
+                        />
                       ) : (
                         <Button
                           height={BOTTOM_BUTTON_SINGLE_HEIGHT}
