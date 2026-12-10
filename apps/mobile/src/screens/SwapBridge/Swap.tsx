@@ -26,7 +26,7 @@ import type { CompositeScreenProps } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import BigNumber from 'bignumber.js';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useSetAtom } from 'jotai';
 import React, {
   useCallback,
   useEffect,
@@ -65,6 +65,7 @@ import {
   ScreenSceneAccountProvider,
   useSceneAccountInfo,
 } from '@/hooks/accountsSwitcher';
+import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useRenderActivityProbe } from '@/hooks/storeActivity/useRenderActivityProbe';
 import {
@@ -144,15 +145,21 @@ type SwapProps = PropsForAccountSwitchScreen<{
   tabSelected?: boolean;
 }>;
 
+const EMPTY_SWAP_QUOTES: TDexQuoteData[] = [];
+
 /** Leaf subscriptions for the high-frequency quote store. */
 function SwapQuoteRowsScope({
   store,
+  visible,
   children,
 }: {
   store: SwapQuoteUiStore;
+  visible: boolean;
   children: (quoteList: TDexQuoteData[]) => React.ReactNode;
 }) {
-  const quoteList = useStore(store, state => state.quoteList);
+  const quoteList = useStore(store, state =>
+    visible ? state.quoteList : EMPTY_SWAP_QUOTES,
+  );
   return <>{children(quoteList)}</>;
 }
 
@@ -200,7 +207,8 @@ function SwapNoQuoteTip({
   children: React.ReactNode;
 }) {
   const quoteLoading = useStore(store, state => state.quoteLoading);
-  if (!enabled || quoteLoading) {
+  const showNoQuote = useDebouncedValue(enabled && !quoteLoading, 10);
+  if (!showNoQuote) {
     return null;
   }
   return <>{children}</>;
@@ -217,14 +225,16 @@ function SwapSubmitScope({
   return <>{children(quoteLoading)}</>;
 }
 
-/** Leaf-only refresh-id subscription: it is only used for a remount key. */
+/** Leaf-only request-id subscription: stays idle when the scene is inactive. */
 function SwapRefreshKey({
+  store,
   children,
 }: {
-  children: (refreshId: number) => React.ReactNode;
+  store: SwapQuoteUiStore;
+  children: (quoteRequestId: number) => React.ReactNode;
 }) {
-  const refreshId = useAtomValue(refreshIdAtom);
-  return <>{children(refreshId)}</>;
+  const quoteRequestId = useStore(store, state => state.quoteRequestId);
+  return <>{children(quoteRequestId)}</>;
 }
 
 const Swap = ({
@@ -1364,7 +1374,7 @@ const Swap = ({
           onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}
           renderSwapQuotes={onSelect =>
             userAddress && payToken && receiveToken && chain ? (
-              <SwapQuoteRowsScope store={quoteUiStore}>
+              <SwapQuoteRowsScope store={quoteUiStore} visible={sceneActive}>
                 {quoteList => (
                   <Quotes
                     list={quoteList}
@@ -1671,19 +1681,27 @@ const Swap = ({
 
   const btnText = latestQuoteBtnText || originBtnText;
 
-  useDebounce(
-    () => {
-      if (
-        originBtnText &&
-        activeProvider &&
-        !quoteUiStore.getState().quoteLoading
-      ) {
-        setLatestQuoteBtnText(originBtnText);
+  const syncLatestQuoteBtnText = useMemoizedFn(() => {
+    if (
+      originBtnText &&
+      activeProvider &&
+      !quoteUiStore.getState().quoteLoading
+    ) {
+      setLatestQuoteBtnText(originBtnText);
+    }
+  });
+
+  useDebounce(syncLatestQuoteBtnText, 300, [originBtnText, activeProvider]);
+
+  useEffect(() => {
+    let wasLoading = quoteUiStore.getState().quoteLoading;
+    return quoteUiStore.subscribe(state => {
+      if (wasLoading && !state.quoteLoading) {
+        syncLatestQuoteBtnText();
       }
-    },
-    300,
-    [originBtnText, activeProvider],
-  );
+      wasLoading = state.quoteLoading;
+    });
+  }, [quoteUiStore, syncLatestQuoteBtnText]);
 
   useDebounce(
     () => {
@@ -1886,7 +1904,7 @@ const Swap = ({
                         />
                       ) : null}
                       {canShowDirectSubmit ? (
-                        <SwapRefreshKey>
+                        <SwapRefreshKey store={quoteUiStore}>
                           {refreshId => (
                             <DirectSignBtn
                               ref={directSignBtnRef}
@@ -1975,7 +1993,7 @@ const Swap = ({
         />
 
         {userAddress && payToken && receiveToken && chain ? (
-          <SwapQuoteRowsScope store={quoteUiStore}>
+          <SwapQuoteRowsScope store={quoteUiStore} visible={quotesListVisible}>
             {quoteList => (
               <QuoteList
                 list={quoteList}

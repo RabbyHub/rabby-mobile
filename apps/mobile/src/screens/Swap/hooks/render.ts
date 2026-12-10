@@ -2,7 +2,6 @@ import BigNumber from 'bignumber.js';
 import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { isAccountSupportMiniApproval } from '@/utils/account';
 import type { QuoteProvider } from './quote';
 
@@ -144,10 +143,9 @@ export const useSwapScreenRenderState = (
   params: SwapScreenRenderStateInput,
 ) => {
   const renderState = computeSwapScreenRenderState(params);
-  const noQuote = useDebouncedValue(renderState.noQuoteOrigin, 10);
 
   return {
     ...renderState,
-    noQuote,
+    noQuote: renderState.noQuoteOrigin,
   };
 };

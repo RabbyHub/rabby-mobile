@@ -373,6 +373,40 @@ describe('Swap tab form reset', () => {
     expect(result.current.payAmount).toBe('25');
   });
 
+  it('clears the stale loadError immediately when switching to another token so slider release is not discarded', async () => {
+    const getToken = jest.mocked(openapi.getToken);
+    getToken.mockImplementation(async (_address, _chain, id) => {
+      if (id === 'eth') {
+        throw new Error('network error');
+      }
+      return mockToToken as never;
+    });
+    const { result } = setup();
+    await settle();
+    expect(result.current.payToken?.id).toBe('eth');
+
+    const daiDeferred = deferred<TokenItem>();
+    const daiToken = {
+      ...mockFromToken,
+      id: 'dai',
+      symbol: 'DAI',
+      amount: 0,
+      raw_amount_hex_str: '0x0',
+    };
+    getToken.mockReturnValueOnce(daiDeferred.promise);
+    act(() => result.current.setPayToken(daiToken, mockAccount.address));
+    tapSliderAt(result.current.amountSlider, 25);
+    expect(result.current.amountSlider.pending).toBe(true);
+    expect(result.current.payAmount).toBe('');
+
+    await act(async () => {
+      daiDeferred.resolve({ ...daiToken, amount: 100 });
+    });
+    await settle();
+    expect(result.current.amountSlider.pending).toBe(false);
+    expect(result.current.payAmount).toBe('25');
+  });
+
   it('reconciles the retained provider with the finished quote round', async () => {
     const { result } = renderHook(
       () => ({

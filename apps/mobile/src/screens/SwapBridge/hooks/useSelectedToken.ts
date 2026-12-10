@@ -85,6 +85,7 @@ export function useSelectedToken({
       fetchIdRef.current += 1;
       loadingRef.current = false;
       inFlightFetchKeyRef.current = null;
+      setLoadError(prev => (prev === undefined ? prev : undefined));
       return;
     }
     const chainId = findChainByEnum(chain)?.serverId;
@@ -92,6 +93,7 @@ export function useSelectedToken({
       fetchIdRef.current += 1;
       loadingRef.current = false;
       inFlightFetchKeyRef.current = null;
+      setLoadError(prev => (prev === undefined ? prev : undefined));
       return;
     }
 
@@ -108,6 +110,7 @@ export function useSelectedToken({
     fetchIdRef.current = fetchId;
     loadingRef.current = true;
     inFlightFetchKeyRef.current = fetchKey;
+    setLoadError(prev => (prev === undefined ? prev : undefined));
     openapi.getToken(userAddress, chainId, token.id).then(
       data => {
         if (fetchId !== fetchIdRef.current) {
