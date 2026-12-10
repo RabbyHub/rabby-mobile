@@ -68,7 +68,7 @@
     "check:bundle-reproducibility": "bash ./scripts/unsigned/check-bundle-reproducibility.sh"
   },
   "resolutions": {
-    "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm:5.2.14#../../.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-986fb58365.patch",
+    "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm:5.2.8#../../.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch",
     "@ledgerhq/react-native-hw-transport-ble/react-native-ble-plx": "3.5.1",
     "@safe-global/types-kit": "1.0.4",
     "eth-rpc-errors": "^4.0.3",
@@ -86,7 +86,7 @@
     "@ethereumjs/tx": "5.4.0",
     "@ethereumjs/util": "9.1.0",
     "@exodus/patch-broken-hermes-typed-arrays": "1.0.0-alpha.1",
-    "@gorhom/bottom-sheet": "5.2.14",
+    "@gorhom/bottom-sheet": "5.2.8",
     "@gorhom/portal": "1.0.14",
     "@ledgerhq/hw-transport": "6.35.2",
     "@ledgerhq/react-native-hw-transport-ble": "6.40.2",

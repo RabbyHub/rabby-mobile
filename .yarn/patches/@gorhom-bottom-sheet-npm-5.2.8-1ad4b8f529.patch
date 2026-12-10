@@ -1,0 +1,310 @@
+diff --git a/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx b/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
+index d721fee7a0b133027df45d00d6fcf07e66b797f4..1c039146a9647191f76c7db3d98e5b9ff13452e7 100644
+--- a/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
++++ b/src/components/bottomSheetDraggableView/BottomSheetDraggableView.tsx
+@@ -33,17 +33,21 @@ const BottomSheetDraggableViewComponent = ({
+     const refs = [];
+ 
+     if (nativeGestureRef) {
++      // @ts-expect-error: Type compatibility issue with GestureType
+       refs.push(nativeGestureRef);
+     }
+ 
+     if (refreshControlGestureRef) {
++      // @ts-expect-error: Type compatibility issue with GestureType
+       refs.push(refreshControlGestureRef);
+     }
+ 
+     if (_providedSimultaneousHandlers) {
+       if (Array.isArray(_providedSimultaneousHandlers)) {
++        // @ts-expect-error: Type compatibility issue with GestureType array
+         refs.push(..._providedSimultaneousHandlers);
+       } else {
++        // @ts-expect-error: Type compatibility issue with GestureType
+         refs.push(_providedSimultaneousHandlers);
+       }
+     }
+diff --git a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx b/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
+index 022384378e2bce7a0162e15904f6e1ec18c04258..89f9bba1150965e65ef130901dadc6898331b2e9 100644
+--- a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
++++ b/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx
+@@ -43,13 +43,16 @@ function BottomSheetHandleContainerComponent({
+     const refs = [];
+ 
+     if (_internalSimultaneousHandlers) {
++      // @ts-expect-error: Type compatibility issue with handler ref
+       refs.push(_internalSimultaneousHandlers);
+     }
+ 
+     if (_providedSimultaneousHandlers) {
+       if (Array.isArray(_providedSimultaneousHandlers)) {
++        // @ts-expect-error: Type compatibility issue with handler refs array
+         refs.push(..._providedSimultaneousHandlers);
+       } else {
++        // @ts-expect-error: Type compatibility issue with handler ref
+         refs.push(_providedSimultaneousHandlers);
+       }
+     }
+diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/components/bottomSheetModal/BottomSheetModal.tsx
+index 5d131f1ed227fefa637dd655b5d0e41a328aa8d5..dc1840a7ea63259c486210701f43475d1df79272 100644
+--- a/src/components/bottomSheetModal/BottomSheetModal.tsx
++++ b/src/components/bottomSheetModal/BottomSheetModal.tsx
+@@ -237,5 +237,8 @@ function BottomSheetModalComponent<T = any>(
+         minimized.current === false &&
+         !animating
+       ) {
++        if (mounted.current) {
++          unmount();
++        }
+         return;
+       }
+@@ -410,3 +413,3 @@ function BottomSheetModalComponent<T = any>(
+-      if (enableDismissOnClose) {
++      if (enableDismissOnClose || forcedDismissed.current) {
+         unmount();
+       }
+@@ -427,5 +430,6 @@ function BottomSheetModalComponent<T = any>(
+     forceClose: handleForceClose,
+     // modal methods
++    destroy: unmount,
+     dismiss: handleDismiss,
+     present: handlePresent,
+     // internal
+@@ -474,9 +477,7 @@ const BottomSheetModal = memo(forwardRef(BottomSheetModalComponent)) as <
+   }
+ ) => ReturnType<typeof BottomSheetModalComponent>;
+ (
+-  BottomSheetModal as React.MemoExoticComponent<
+-    typeof BottomSheetModalComponent
+-  >
++  BottomSheetModal as unknown as React.MemoExoticComponent<any>
+ ).displayName = 'BottomSheetModal';
+ 
+ export default BottomSheetModal;
+diff --git a/src/types.d.ts b/src/types.d.ts
+--- a/src/types.d.ts
++++ b/src/types.d.ts
+@@ -98,8 +98,12 @@ export interface BottomSheetModalMethods<T = any> extends BottomSheetMethods {
+   /**
+    * Mount and present the bottom sheet modal to the initial snap point.
+    * @param data to be passed to the modal.
+    */
+   present: (data?: T) => void;
++  /**
++   * Immediately unmount the bottom sheet modal without a close animation.
++   */
++  destroy: () => void;
+   /**
+    * Close and unmount the bottom sheet modal.
+    * @param animationConfigs snap animation configs.
+diff --git a/lib/typescript/types.d.ts b/lib/typescript/types.d.ts
+--- a/lib/typescript/types.d.ts
++++ b/lib/typescript/types.d.ts
+@@ -98,8 +98,12 @@ export interface BottomSheetModalMethods<T = any> extends BottomSheetMethods {
+   /**
+    * Mount and present the bottom sheet modal to the initial snap point.
+    * @param data to be passed to the modal.
+    */
+   present: (data?: T) => void;
++  /**
++   * Immediately unmount the bottom sheet modal without a close animation.
++   */
++  destroy: () => void;
+   /**
+    * Close and unmount the bottom sheet modal.
+    * @param animationConfigs snap animation configs.
+diff --git a/src/hooks/useScrollHandler.ts b/src/hooks/useScrollHandler.ts
+index a7910834920a83cfc49cb52b338a656c2aef4e07..18481c13a8d1550af173c76a22f880cea26f7825 100644
+--- a/src/hooks/useScrollHandler.ts
++++ b/src/hooks/useScrollHandler.ts
+@@ -27,6 +27,7 @@ export const useScrollHandler = (
+     handleOnEndDrag = noop,
+     handleOnMomentumEnd = noop,
+     handleOnMomentumBegin = noop,
++    // @ts-expect-error: Type compatibility issue with AnimatedRef vs RefObject
+   } = useScrollEventsHandlers(scrollableRef, scrollableContentOffsetY);
+ 
+   // callbacks
+diff --git a/src/hooks/useStableCallback.ts b/src/hooks/useStableCallback.ts
+index 9202b4bf48bef2d1a03b9b279f9fb6a228560421..69177eee37fc8e0aaaf41ce11ee155ba94dfd902 100644
+--- a/src/hooks/useStableCallback.ts
++++ b/src/hooks/useStableCallback.ts
+@@ -8,6 +8,7 @@ type Callback<T extends unknown[], R> = (...args: T) => R;
+ export function useStableCallback<T extends unknown[], R>(
+   callback: Callback<T, R>
+ ) {
++  // @ts-expect-error: Type compatibility issue with useRef undefined initial value
+   const callbackRef = useRef<Callback<T, R>>();
+ 
+   useLayoutEffect(() => {
+@@ -16,6 +17,7 @@ export function useStableCallback<T extends unknown[], R>(
+ 
+   useEffect(() => {
+     return () => {
++      // @ts-expect-error: Type compatibility issue with undefined assignment
+       callbackRef.current = undefined;
+     };
+   }, []);
+diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomSheet/BottomSheet.tsx
+index 6748c93cac1a29c745480fe2282b8d8f6b36226f..3dbb2fd7e5268d4e6b57ea44e6c314791ff10642 100644
+--- a/src/components/bottomSheet/BottomSheet.tsx
++++ b/src/components/bottomSheet/BottomSheet.tsx
+@@ -659,7 +659,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+           status === KEYBOARD_STATUS.SHOWN &&
+           position !== closedDetentPosition
+         ) {
+-          index = highestDetentPosition ?? DEFAULT_KEYBOARD_INDEX;
++          index = detents?.indexOf(highestDetentPosition ?? 0) ?? DEFAULT_KEYBOARD_INDEX;
+         }
+
+         /**
+diff --git a/src/hooks/useBoundingClientRect.ts b/src/hooks/useBoundingClientRect.ts
+--- a/src/hooks/useBoundingClientRect.ts
++++ b/src/hooks/useBoundingClientRect.ts
+@@ -67,8 +67,12 @@
+       return;
+     }
+ 
+-    // @ts-expect-error once it `unstable_getBoundingClientRect` gets stable 🤞.
+-    if (ref.current.getBoundingClientRect !== null) {
++    if (
++      // @ts-expect-error once it `unstable_getBoundingClientRect` gets stable 🤞.
++      ref.current.getBoundingClientRect !== null &&
++      // @ts-expect-error once it `unstable_getBoundingClientRect` gets stable 🤞.
++      typeof ref.current.getBoundingClientRect === 'function'
++    ) {
+       // @ts-expect-error once it `unstable_getBoundingClientRect` gets stable.
+       const layout = ref.current.getBoundingClientRect();
+       handler(layout);
+diff --git a/lib/commonjs/hooks/useBoundingClientRect.js b/lib/commonjs/hooks/useBoundingClientRect.js
+--- a/lib/commonjs/hooks/useBoundingClientRect.js
++++ b/lib/commonjs/hooks/useBoundingClientRect.js
+@@ -55,8 +55,9 @@
+       return;
+     }
+ 
++    if (ref.current.getBoundingClientRect !== null &&
+     // @ts-expect-error once it `unstable_getBoundingClientRect` gets stable 🤞.
+-    if (ref.current.getBoundingClientRect !== null) {
++    typeof ref.current.getBoundingClientRect === 'function') {
+       // @ts-expect-error once it `unstable_getBoundingClientRect` gets stable.
+       const layout = ref.current.getBoundingClientRect();
+       handler(layout);
+diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
+--- a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
++++ b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
+@@ -346,6 +346,7 @@
+     close: handleClose,
+     forceClose: handleForceClose,
+     // modal methods
++    destroy: unmount,
+     dismiss: handleDismiss,
+     present: handlePresent,
+     // internal
+diff --git a/src/hooks/useAnimatedKeyboard.ts b/src/hooks/useAnimatedKeyboard.ts
+--- a/src/hooks/useAnimatedKeyboard.ts
++++ b/src/hooks/useAnimatedKeyboard.ts
+@@ -1,5 +1,6 @@
+ import { useCallback, useEffect, useRef } from 'react';
+ import {
++  Dimensions,
+   Keyboard,
+   type KeyboardEvent,
+   type KeyboardEventEasing,
+@@ -11,7 +12,7 @@
+   useAnimatedReaction,
+   useSharedValue,
+ } from 'react-native-reanimated';
+-import { KEYBOARD_STATUS, SCREEN_HEIGHT } from '../constants';
++import { KEYBOARD_STATUS } from '../constants';
+ import type { KeyboardState } from '../types';
+ 
+ const KEYBOARD_EVENT_MAPPER = {
+@@ -27,6 +28,15 @@
+   }) as KeyboardEventName,
+ };
+ 
++/**
++ * iOS reports an orientation or fold change of a visible keyboard only as a
++ * frame change. Without it the cached height keeps the previous posture's
++ * value, and `keyboardBehavior="extend"` keeps subtracting it from the content
++ * height, which leaves the sheet's footer behind the keyboard.
++ */
++const KEYBOARD_CHANGE_FRAME_EVENT: KeyboardEventName | undefined =
++  Platform.OS === 'ios' ? 'keyboardWillChangeFrame' : undefined;
++
+ const INITIAL_STATE: KeyboardState = {
+   status: KEYBOARD_STATUS.UNDETERMINED,
+   height: 0,
+@@ -106,15 +116,29 @@
+ 
+   //#region effects
+   useEffect(() => {
++    /**
++     * The space below the keyboard depends on the size the app sees now, not on
++     * the size it had when this effect ran: iOS reports the main screen (678pt
++     * on the open iPhone Duo) while the sheet lays out against the 951pt
++     * window, and any fold or rotation changes both.
++     */
++    const getBottomOffset = (event: KeyboardEvent) => {
++      const { height: currentHeight } = Dimensions.get(
++        Platform.OS === 'ios' ? 'window' : 'screen'
++      );
++      return (
++        currentHeight -
++        event.endCoordinates.height -
++        event.endCoordinates.screenY
++      );
++    };
+     const handleOnKeyboardShow = (event: KeyboardEvent) => {
+       runOnUI(handleKeyboardEvent)(
+         KEYBOARD_STATUS.SHOWN,
+         event.endCoordinates.height,
+         event.duration,
+         event.easing,
+-        SCREEN_HEIGHT -
+-          event.endCoordinates.height -
+-          event.endCoordinates.screenY
++        getBottomOffset(event)
+       );
+     };
+     const handleOnKeyboardHide = (event: KeyboardEvent) => {
+@@ -136,9 +160,38 @@
+       handleOnKeyboardHide
+     );
+ 
++    const handleOnKeyboardChangeFrame = (event: KeyboardEvent) => {
++      /**
++       * A positive `height` does not establish visibility: while a hide
++       * transition slides the keyboard off-screen, iOS keeps the previous
++       * height but drives `screenY` to the window bottom. Only the top edge
++       * still being inside the window counts as shown, otherwise the tail of a
++       * hide would be written back as SHOWN and clobber the hide event.
++       */
++      const { height: windowHeight } = Dimensions.get(
++        Platform.OS === 'ios' ? 'window' : 'screen'
++      );
++      const isShown = event.endCoordinates.screenY < windowHeight;
++      runOnUI(handleKeyboardEvent)(
++        isShown ? KEYBOARD_STATUS.SHOWN : KEYBOARD_STATUS.HIDDEN,
++        event.endCoordinates.height,
++        event.duration,
++        event.easing,
++        isShown ? getBottomOffset(event) : undefined
++      );
++    };
++
++    const changeFrameSubscription = KEYBOARD_CHANGE_FRAME_EVENT
++      ? Keyboard.addListener(
++          KEYBOARD_CHANGE_FRAME_EVENT,
++          handleOnKeyboardChangeFrame
++        )
++      : undefined;
++
+     return () => {
+       showSubscription.remove();
+       hideSubscription.remove();
++      changeFrameSubscription?.remove();
+     };
+   }, [handleKeyboardEvent]);
+ 

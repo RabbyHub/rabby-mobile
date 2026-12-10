@@ -6546,9 +6546,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gorhom/bottom-sheet@npm:5.2.14":
-  version: 5.2.14
-  resolution: "@gorhom/bottom-sheet@npm:5.2.14"
+"@gorhom/bottom-sheet@npm:5.2.8":
+  version: 5.2.8
+  resolution: "@gorhom/bottom-sheet@npm:5.2.8"
   dependencies:
     "@gorhom/portal": "npm:1.0.14"
     invariant: "npm:^2.2.4"
@@ -6564,13 +6564,13 @@ __metadata:
       optional: true
     "@types/react-native":
       optional: true
-  checksum: 10/6d2008a7b47fcc26bd15d6fa6aa827a2df64a3b07754ddfc861a1a70f52762268f09f386e1d469d256ba0ed04602f9af99195fa01b799306750012fc4774e3bd
+  checksum: 10/b237f04dfd2b7ea2a24b12d2186f38b8debf95a5ef660802f7c2a19998ec8a7f7d599cd9079b9ba5bba2c6958cee2040d3d1adc3d3ace8c4964a469c751f4a5a
   languageName: node
   linkType: hard
 
-"@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.14#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-986fb58365.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
-  version: 5.2.14
-  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.14#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-986fb58365.patch::version=5.2.14&hash=5de899&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+"@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
+  version: 5.2.8
+  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::version=5.2.8&hash=a77c85&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@gorhom/portal": "npm:1.0.14"
     invariant: "npm:^2.2.4"
@@ -6586,7 +6586,7 @@ __metadata:
       optional: true
     "@types/react-native":
       optional: true
-  checksum: 10/70abb75fe4ae1157b801ba3cdc3b57f873790cf37d0589aaa64fd01eed7633f537c32a24fec7d96a89550fb55ee3c36ed9c1364c6b4ea12f521c8f657dfb3097
+  checksum: 10/e083c4b42563e1ac651d5d8a52698daadcd31745ff9b11c3edf684090a071006d7efeb39a1062e5c16b7725049221e3cd10fd1cc2d7e94127c9baa01a8838c92
   languageName: node
   linkType: hard
 
@@ -37803,7 +37803,7 @@ __metadata:
     "@ethereumjs/tx": "npm:5.4.0"
     "@ethereumjs/util": "npm:9.1.0"
     "@exodus/patch-broken-hermes-typed-arrays": "npm:1.0.0-alpha.1"
-    "@gorhom/bottom-sheet": "npm:5.2.14"
+    "@gorhom/bottom-sheet": "npm:5.2.8"
     "@gorhom/portal": "npm:1.0.14"
     "@ledgerhq/hw-transport": "npm:6.35.2"
     "@ledgerhq/react-native-hw-transport-ble": "npm:6.40.2"
