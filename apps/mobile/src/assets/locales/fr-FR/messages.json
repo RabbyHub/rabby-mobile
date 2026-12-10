@@ -876,7 +876,6 @@
         "convertDust": "Convertir les petits soldes"
       },
       "swipeUp": {
-        "more": "Faites glisser vers le haut pour explorer plus de fonctionnalités",
         "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
         "viewMore": "Faites glisser vers le haut pour voir plus de fonctionnalités"
       },
@@ -2922,6 +2921,9 @@
       "closeAll": "Clôturer toutes les positions",
       "closeAllConfirmTitle": "Confirmer la clôture de toutes les positions",
       "closeAllConfirmMessage": "Toutes vos positions ouvertes seront clôturées au prix du marché.",
+      "assetPage": {
+        "hyperliquidPosition": "Position Hyperliquid"
+      },
       "invitePopup": {
         "activateNow": "Activez maintenant",
         "title": "Économisez sur les frais de Hyperliquid",
