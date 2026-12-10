@@ -2,7 +2,11 @@ import i18next from 'i18next';
 import { stockApi } from '@/core/apis/stocks';
 import { openApiStore } from '@/core/storage/openapiStore';
 import { directoryFromList, stockDirectoryStorage } from './stockDirectory';
-import type { StockDirectory, StockListData } from './types';
+import {
+  frozenStockListUntil,
+  stockListSnapshotStorage,
+} from './stockPersistence';
+import type { Market, StockDirectory, StockListData } from './types';
 
 export const STOCK_LIST_MAX_AGE = 120000;
 type Snapshot = {
@@ -11,6 +15,8 @@ type Snapshot = {
   received: number;
   error: boolean;
   retryAt: number;
+  /** Wall-clock deadline of a list restored from a non-regular session. */
+  restoredUntil?: number;
 };
 
 // One bounded, public-data resource per current API host. No timers or I/O on
@@ -19,6 +25,7 @@ export function createStockListResource(
   read: () => Promise<StockListData>,
   now = () => performance.now(),
   storage?: ReturnType<typeof stockDirectoryStorage>,
+  frozenStorage?: ReturnType<typeof stockListSnapshotStorage>,
 ) {
   let snapshot: Snapshot = {
     directory: storage?.read(),
@@ -31,13 +38,40 @@ export function createStockListResource(
   let revision = 0;
   let backoff = 5000;
   let serverRetryAt = 0;
+  // The full list is read lazily by the visible screen, never by Home warmup.
+  let restoreChecked = !frozenStorage;
+  let frozenUntil = 0;
+  const restore = () => {
+    if (restoreChecked) return;
+    restoreChecked = true;
+    const saved = snapshot.data ? undefined : frozenStorage?.read();
+    if (!saved) return;
+    frozenUntil = saved.until;
+    snapshot = {
+      ...snapshot,
+      data: saved.list,
+      received: -Infinity,
+      restoredUntil: saved.until,
+    };
+  };
   const listeners = new Set<() => void>();
   const publish = (next: Snapshot) => {
     snapshot = next;
     listeners.forEach(listener => listener());
   };
   return {
-    getSnapshot: () => snapshot,
+    getSnapshot: () => {
+      restore();
+      return snapshot;
+    },
+    // One write per frozen session window; the snapshot does not change in it.
+    retain(market?: Market) {
+      const data = snapshot.restoredUntil ? undefined : snapshot.data;
+      const until = data && frozenStockListUntil(data, market);
+      if (!until || until === frozenUntil) return;
+      frozenUntil = until;
+      frozenStorage?.write({ until, list: data });
+    },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
@@ -124,6 +158,7 @@ export function getStockListResource() {
         () => stockApi.list(lang),
         undefined,
         stockDirectoryStorage(host, lang),
+        stockListSnapshotStorage(host, lang),
       ),
     };
   }
