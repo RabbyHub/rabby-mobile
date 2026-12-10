@@ -2,6 +2,7 @@ import { createTestnetChain } from '@/core/utils/customTestnetChain';
 
 import {
   DEFAULT_NATIVE_TRANSFER_GAS_LIMIT,
+  estimateCodeRecipientTransferGas,
   estimateNativeTransferGas,
   needsNativeTransferGasEstimate,
   resolveNativeTransferGasLimit,
@@ -180,5 +181,50 @@ describe('resolveNativeTransferGasLimit', () => {
         isContract: true,
       }),
     ).toBeUndefined();
+  });
+});
+
+describe('estimateCodeRecipientTransferGas', () => {
+  it('buffers the transfer estimate for an EIP-7702 delegated recipient', async () => {
+    const estimateGas = jest.fn(async () => '0x52e4');
+
+    await expect(
+      estimateCodeRecipientTransferGas({
+        ...transferAddresses,
+        getCode: async () => '0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b',
+        estimateGas,
+      }),
+    ).resolves.toBe(31830);
+    expect(estimateGas).toHaveBeenCalledWith({
+      ...transferAddresses,
+      gasPrice: '0x0',
+      value: '0x1',
+    });
+  });
+
+  it('keeps intrinsic gas for a recipient without code or a failed estimate', async () => {
+    const estimateGas = jest.fn(async () => {
+      throw new Error('RPC unavailable');
+    });
+    const logError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(
+        estimateCodeRecipientTransferGas({
+          ...transferAddresses,
+          getCode: async () => '0x',
+          estimateGas,
+        }),
+      ).resolves.toBe(0);
+      expect(estimateGas).not.toHaveBeenCalled();
+      await expect(
+        estimateCodeRecipientTransferGas({
+          ...transferAddresses,
+          getCode: async () => '0x6080',
+          estimateGas,
+        }),
+      ).resolves.toBe(0);
+    } finally {
+      logError.mockRestore();
+    }
   });
 });
