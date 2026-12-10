@@ -26,8 +26,9 @@ import { RNGHFlatList } from '../reexports';
 // type FinalType = RNFlatList;
 
 type RNGHFlatListProps<T> = React.ComponentProps<typeof RNGHFlatList<T>>;
-const AnimatedRNGHFlatList =
-  Animated.createAnimatedComponent<RNGHFlatListProps<any>>(RNGHFlatList);
+const AnimatedRNGHFlatList = Animated.createAnimatedComponent<
+  RNGHFlatListProps<any>
+>(RNGHFlatList as any);
 
 const FinalView = AnimatedRNGHFlatList;
 type FinalProps<T> = RNGHFlatListProps<T>;
@@ -41,12 +42,12 @@ const FlatListMemo = React.memo(
   ({
     ref,
     ...props
-  }: React.PropsWithChildren<FinalProps<unknown>> & {
+  }: React.PropsWithChildren<Omit<FinalProps<unknown>, 'ref'>> & {
     ref?: Ref<FinalType<unknown>>;
   }) => {
-    return <FinalView ref={ref} {...props} />;
+    return <FinalView ref={ref as any} {...(props as any)} />;
   },
-);
+) as any;
 
 function TabsFlatList<R>({
   contentContainerStyle,
@@ -77,7 +78,7 @@ function TabsFlatList<R>({
   } = useCollapsibleStyle();
 
   React.useEffect(() => {
-    setRef(name, innerRef);
+    setRef(name, innerRef as any);
   }, [name, innerRef, setRef]);
 
   const scrollContentSizeChange = useUpdateScrollViewContentSize({
@@ -127,7 +128,6 @@ function TabsFlatList<R>({
     <FlatListMemo
       {...rest}
       onLayout={onLayout}
-      // @ts-expect-error - TODO: investigate type issues with ref
       ref={innerRef}
       bouncesZoom={false}
       style={memoStyle}

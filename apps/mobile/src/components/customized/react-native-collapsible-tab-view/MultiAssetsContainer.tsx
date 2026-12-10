@@ -53,7 +53,7 @@ import {
   IndexChangeEventData,
   TabName,
 } from 'react-native-collapsible-tab-view/src/types';
-import { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
+import type { WorkletFunction } from 'react-native-worklets';
 import type { HomeTabScrollerRef } from '@/hooks/navigation';
 
 /**
@@ -532,7 +532,7 @@ export const MultiAssetsContainer = React.memo(
               pointerEvents="box-none">
               {renderHeader &&
                 renderHeader({
-                  containerRef,
+                  containerRef: containerRef as any,
                   index,
                   tabNames: tabNamesArray,
                   focusedTab,
@@ -547,7 +547,7 @@ export const MultiAssetsContainer = React.memo(
               pointerEvents="box-none">
               {renderTabBar &&
                 renderTabBar({
-                  containerRef,
+                  containerRef: containerRef as any,
                   index,
                   tabNames: tabNamesArray,
                   focusedTab,

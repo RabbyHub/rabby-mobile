@@ -28,7 +28,7 @@ import { ScrollHandlerProps, useScrollHandlerY } from './hooks';
 
 type RNGHScrollViewProps = React.ComponentProps<typeof RNGHScrollView>;
 const AnimatedRNGHScrollView =
-  Animated.createAnimatedComponent<RNGHScrollViewProps>(RNGHScrollView);
+  Animated.createAnimatedComponent<RNGHScrollViewProps>(RNGHScrollView as any);
 
 const FinalScrollView = AnimatedRNGHScrollView;
 type FinalScrollViewProps = RNGHScrollViewProps;
@@ -42,12 +42,12 @@ const ScrollViewMemo = React.memo(
   ({
     ref,
     ...props
-  }: React.PropsWithChildren<FinalScrollViewProps> & {
+  }: React.PropsWithChildren<Omit<FinalScrollViewProps, 'ref'>> & {
     ref?: Ref<FinalScrolViewType>;
   }) => {
-    return <FinalScrollView ref={ref} {...props} />;
+    return <FinalScrollView ref={ref as any} {...(props as any)} />;
   },
-);
+) as any;
 
 export type TabsScrollViewProps = React.PropsWithChildren<
   Omit<FinalScrollViewProps, 'onScroll'>
@@ -96,7 +96,7 @@ export function TabsScrollView({
   });
 
   React.useEffect(() => {
-    setRef(name, innerRef);
+    setRef(name, innerRef as any);
   }, [name, innerRef, setRef]);
 
   const scrollContentSizeChange = useUpdateScrollViewContentSize({
@@ -146,7 +146,7 @@ export function TabsScrollView({
     <ScrollViewMemo
       {...rest}
       onLayout={onLayout}
-      ref={innerRef}
+      ref={innerRef as any}
       bouncesZoom={false}
       style={memoStyle}
       contentContainerStyle={memoContentContainerStyle}

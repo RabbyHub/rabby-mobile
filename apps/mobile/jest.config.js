@@ -1,5 +1,6 @@
 module.exports = {
   preset: 'react-native',
+  resolver: 'react-native-worklets/jest/resolver.js',
   setupFiles: ['<rootDir>/../../tests/setup.ts', '<rootDir>/jest.setup.js'],
   setupFilesAfterEnv: ['<rootDir>/../../tests/setupAfterEnv/index.ts'],
   moduleNameMapper: {
@@ -30,6 +31,6 @@ module.exports = {
   transformIgnorePatterns: [
     // `rabby-api` and `rabby-action` ship ESM-only `dist/*.js`, so tests that
     // render a screen reaching them must transform those packages too.
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|react-native-root-toast|react-native-root-siblings|react-native-walkthrough-tooltip|@rabby-wallet/rabby-security-engine|@rabby-wallet/rabby-bridge|@rabby-wallet/rabby-api|@rabby-wallet/rabby-action|p-queue|p-timeout|eventemitter3|react-native-reanimated|@react-navigation)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|react-native-root-toast|react-native-root-siblings|react-native-walkthrough-tooltip|react-native-worklets|@rabby-wallet/rabby-security-engine|@rabby-wallet/rabby-bridge|@rabby-wallet/rabby-api|@rabby-wallet/rabby-action|p-queue|p-timeout|eventemitter3|react-native-reanimated|@react-navigation)/)',
   ],
 };

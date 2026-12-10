@@ -1,0 +1,25 @@
+diff --git a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
+index e68c4c17991892cf244efef3464657631d880b8a..b0d9da2981e93f05279a67daec6e6b63334cca51 100644
+--- a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
++++ b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.h
+@@ -12,6 +12,7 @@
+ #include <reanimated/CSS/registries/CSSTransitionsRegistry.h>
+ #include <reanimated/CSS/registries/StaticPropsRegistry.h>
+ #include <reanimated/Compat/WorkletsApi.h>
++#include <worklets/WorkletRuntime/WorkletRuntime.h>
+ #include <reanimated/Events/UIEventHandlerRegistry.h>
+ #include <reanimated/Fabric/ReanimatedCommitHook.h>
+ #include <reanimated/Fabric/ReanimatedCommitShadowNode.h>
+@@ -62,6 +63,12 @@ class ReanimatedModuleProxy : public ReanimatedModuleProxySpec,
+       const jsi::Value &worklet,
+       const jsi::Value &eventName,
+       const jsi::Value &emitterReactTag) override;
++  // Exposed for in-app JSI probes that need the UI runtime (pager offset sampler).
++  jsi::Runtime &getUIRuntime() const
++  {
++    return uiRuntime_->getJSIRuntime();
++  }
++
+   void unregisterEventHandler(jsi::Runtime &rt, const jsi::Value &registrationId) override;
+ 
+   jsi::Value getViewProp(

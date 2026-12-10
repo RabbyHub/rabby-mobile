@@ -70,13 +70,11 @@ function coerceBinaryTheme(
   return FORCE_THEME;
 }
 
-function appThemeToColorScheme(
-  appTheme: AppThemeScheme,
-): ColorSchemeName | null {
+function appThemeToColorScheme(appTheme: AppThemeScheme): ColorSchemeName {
   return appTheme === 'system'
-    ? null
+    ? 'unspecified'
     : appTheme === 'dark'
-    ? appTheme
+    ? 'dark'
     : 'light';
 }
 

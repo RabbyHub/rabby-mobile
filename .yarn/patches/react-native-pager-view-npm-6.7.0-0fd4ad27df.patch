@@ -1,9 +1,9 @@
 diff --git a/android/CMakeLists.txt b/android/CMakeLists.txt
 new file mode 100644
-index 0000000..55a0838
+index 0000000000000000000000000000000000000000..72e1f8f322b9a63354250524db2487483ead1d9f
 --- /dev/null
 +++ b/android/CMakeLists.txt
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,54 @@
 +cmake_minimum_required(VERSION 3.13)
 +
 +project(pagerview_offset_sampler)
@@ -42,6 +42,7 @@ index 0000000..55a0838
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-reanimated/Common/cpp
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-worklets/Common/cpp
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon
++    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon/jsiexecutor
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon/react/renderer/graphics/platform/cxx
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactAndroid/src/main/jni/react/turbomodule
 +)
@@ -58,7 +59,7 @@ index 0000000..55a0838
 +    log
 +)
 diff --git a/android/build.gradle b/android/build.gradle
-index b46c366..a02fe4f 100644
+index b46c3668172efb1b85125afe3885f53990b3f578..0e5bca2450522acee55dc3272819bf00643d0ae7 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -128,6 +128,38 @@ android {
@@ -102,7 +103,7 @@ index b46c366..a02fe4f 100644
    }
 diff --git a/android/cpp/PagerOffsetSampler.cpp b/android/cpp/PagerOffsetSampler.cpp
 new file mode 100644
-index 0000000..16a63ac
+index 0000000000000000000000000000000000000000..16a63aca97c4165912a7fb9fbba4fe33baa723ec
 --- /dev/null
 +++ b/android/cpp/PagerOffsetSampler.cpp
 @@ -0,0 +1,188 @@
@@ -295,7 +296,7 @@ index 0000000..16a63ac
 +  pushToBoundSharedValue(pageOffset, pageCount);
 +}
 diff --git a/android/src/fabric/java/com/reactnativepagerview/PagerViewViewManager.kt b/android/src/fabric/java/com/reactnativepagerview/PagerViewViewManager.kt
-index aad38b2..242b556 100644
+index aad38b2bf38cec3bc9fd90301b49b368c483f673..242b5563ce6e9af2f870e8bd5bc989dc3cff7bb7 100644
 --- a/android/src/fabric/java/com/reactnativepagerview/PagerViewViewManager.kt
 +++ b/android/src/fabric/java/com/reactnativepagerview/PagerViewViewManager.kt
 @@ -5,6 +5,7 @@ import android.view.ViewGroup
@@ -348,16 +349,9 @@ index aad38b2..242b556 100644
              UIManagerHelper.getEventDispatcherForReactTag(reactContext, host.id)?.dispatchEvent(
                      PageSelectedEvent(host.id, vp.currentItem)
              )
-@@ -206,4 +226,4 @@ class PagerViewViewManager : ViewGroupManager<NestedScrollableHost>(), RNCViewPa
-                 PageScrollStateChangedEvent.EVENT_NAME, MapBuilder.of("registrationName", "onPageScrollStateChanged"),
-                 PageSelectedEvent.EVENT_NAME, MapBuilder.of("registrationName", "onPageSelected"))
-     }
--}
-\ No newline at end of file
-+}
 diff --git a/android/src/main/java/com/reactnativepagerview/PagerOffsetSampler.kt b/android/src/main/java/com/reactnativepagerview/PagerOffsetSampler.kt
 new file mode 100644
-index 0000000..f7855f4
+index 0000000000000000000000000000000000000000..f7855f4f6b8206e92d2b2fcc60aca63210fb47d8
 --- /dev/null
 +++ b/android/src/main/java/com/reactnativepagerview/PagerOffsetSampler.kt
 @@ -0,0 +1,192 @@
@@ -554,10 +548,21 @@ index 0000000..f7855f4
 +  }
 +}
 diff --git a/ios/Fabric/RNCPagerViewComponentView.mm b/ios/Fabric/RNCPagerViewComponentView.mm
-index 652a5c1..8f11303 100644
+index 652a5c123100e7010011f07649517aa9e0cbc554..3f747310d0201d24a2a3bd238e7e9f14c240d740 100644
 --- a/ios/Fabric/RNCPagerViewComponentView.mm
 +++ b/ios/Fabric/RNCPagerViewComponentView.mm
-@@ -304,6 +304,15 @@ - (void)scrollViewWillEndDragging:(UIScrollView *)scrollView withVelocity:(CGPoi
+@@ -182,6 +182,10 @@ - (void)handleCommand:(const NSString *)commandName args:(const NSArray *)args {
+    RCTRNCViewPagerHandleCommand(self, commandName, args);
+ }
+ 
++- (void)setScrollEnabledImperatively:(BOOL)scrollEnabled {
++    scrollView.scrollEnabled = scrollEnabled;
++}
++
+ #pragma mark - Internal methods
+ 
+ - (void)setPage:(NSInteger)index {
+@@ -304,6 +308,15 @@ - (void)scrollViewWillEndDragging:(UIScrollView *)scrollView withVelocity:(CGPoi
     
  }
  
@@ -574,7 +579,7 @@ index 652a5c1..8f11303 100644
      const auto strongEventEmitter = *std::dynamic_pointer_cast<const RNCViewPagerEventEmitter>(_eventEmitter);
      strongEventEmitter.onPageScrollStateChanged(RNCViewPagerEventEmitter::OnPageScrollStateChanged{.pageScrollState =  RNCViewPagerEventEmitter::OnPageScrollStateChangedPageScrollState::Idle });
 diff --git a/ios/RNCPagerView.m b/ios/RNCPagerView.m
-index 507b45d..8127203 100644
+index 507b45d83686759fe59346b7c458b6c3d91bd37a..81272033ca29fecb94172c62f136397eef6226e9 100644
 --- a/ios/RNCPagerView.m
 +++ b/ios/RNCPagerView.m
 @@ -394,6 +394,14 @@ - (void)scrollViewWillEndDragging:(UIScrollView *)scrollView withVelocity:(CGPoi
@@ -592,15 +597,3 @@ index 507b45d..8127203 100644
  - (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView {
      [self.eventDispatcher sendEvent:[[RCTOnPageScrollStateChanged alloc] initWithReactTag:self.reactTag state:@"idle" coalescingKey:_coalescingKey++]];
  }
-diff --git a/ios/Fabric/RNCPagerViewComponentView.mm b/ios/Fabric/RNCPagerViewComponentView.mm
---- a/ios/Fabric/RNCPagerViewComponentView.mm
-+++ b/ios/Fabric/RNCPagerViewComponentView.mm
-@@ -182,4 +182,8 @@ - (void)handleCommand:(const NSString *)commandName args:(const NSArray *)args {
-    RCTRNCViewPagerHandleCommand(self, commandName, args);
- }
- 
-+- (void)setScrollEnabledImperatively:(BOOL)scrollEnabled {
-+    scrollView.scrollEnabled = scrollEnabled;
-+}
-+
- #pragma mark - Internal methods

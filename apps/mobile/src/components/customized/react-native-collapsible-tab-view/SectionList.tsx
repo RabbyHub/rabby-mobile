@@ -87,7 +87,7 @@ export function TabsSectionList<T, SectionT>({
   } = useCollapsibleStyle();
 
   React.useEffect(() => {
-    setRef(name, innerRef);
+    setRef(name, innerRef as any);
   }, [innerRef, name, setRef]);
 
   const updateContentSize = useUpdateScrollViewContentSize({ name });

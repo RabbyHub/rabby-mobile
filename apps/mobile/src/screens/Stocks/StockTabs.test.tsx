@@ -32,9 +32,6 @@ function mockMutable<T>(initial: T) {
   };
 }
 
-jest.mock('react-native-reanimated/src/threads', () => ({
-  runOnUI: (fn: unknown) => fn,
-}));
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({
@@ -52,6 +49,13 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
   AnimatedText: require('react-native').Text,
 }));
+// Reanimated 4 schedules its mapper registry through worklets' scheduleOnUI.
+// In Jest the non-native worklets build must run it synchronously so the real
+// mapper registry (used below) observes listener changes without a device.
+jest.mock('react-native-worklets', () => ({
+  scheduleOnUI: (fn: () => void) => fn(),
+}));
+
 jest.mock('react-native-reanimated', () => {
   const R = require('react');
   const RN = require('react-native');
