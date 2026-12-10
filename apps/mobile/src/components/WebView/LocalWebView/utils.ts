@@ -1,6 +1,4 @@
 import { SupportedLang } from '@/utils/i18n';
-import { atom, useAtom } from 'jotai';
-import { useCallback } from 'react';
 import { Platform } from 'react-native';
 import WebView, { WebViewProps } from 'react-native-webview';
 
@@ -95,27 +93,6 @@ export const FALLBACK_HTML = /* html */ `
   ></body>
 </html>
 `;
-
-const localWebViewAtom = atom({
-  forceUseLocalResource: !__DEV__,
-});
-
-export function useLocalWebViewSettings() {
-  const [localWebViewSettings, setLocalWebViewSettings] =
-    useAtom(localWebViewAtom);
-
-  const setForceLocalMode = useCallback(
-    (forceUseLocalResource: boolean) => {
-      setLocalWebViewSettings(prev => ({ ...prev, forceUseLocalResource }));
-    },
-    [setLocalWebViewSettings],
-  );
-
-  return {
-    isUseLocalResource: localWebViewSettings.forceUseLocalResource || !__DEV__,
-    setForceLocalMode,
-  };
-}
 
 export function makeRuntimeInfo({
   baseUrl,

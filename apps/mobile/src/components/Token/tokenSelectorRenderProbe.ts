@@ -3,7 +3,6 @@ import { useWindowDimensions } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import {
-  WIDE_SCREEN_DEBUG_PANEL_DEFAULT_MIN_WIDTH,
   WIDE_SCREEN_DEBUG_PANEL_WIDTH,
   useWideScreenDebugPanelSetting,
 } from '@/hooks/appSettings';
@@ -11,8 +10,6 @@ import { zCreate } from '@/core/utils/reexports';
 import { tokenEntityResourceStore } from '@/store/tokens';
 import type { ITokenItem, TokenEntityId } from '@/store/tokens';
 
-export const WIDE_SCREEN_DEBUG_PANEL_MIN_WIDTH =
-  WIDE_SCREEN_DEBUG_PANEL_DEFAULT_MIN_WIDTH;
 export { WIDE_SCREEN_DEBUG_PANEL_WIDTH };
 
 type TokenSelectorRenderProbeState = {
@@ -59,17 +56,6 @@ export function useShouldShowTokenSelectorRenderProbe() {
   return shouldShowPanel && renderProbeEnabled;
 }
 
-export function useTokenSelectorRenderProbeEnabled() {
-  return useTokenSelectorRenderProbeStore(state => state.renderProbeEnabled);
-}
-
-export function setTokenSelectorRenderProbeEnabled(enabled: boolean) {
-  useTokenSelectorRenderProbeStore.setState(prev => ({
-    ...prev,
-    renderProbeEnabled: enabled,
-  }));
-}
-
 export function toggleTokenSelectorRenderProbeEnabled(nextVal?: boolean) {
   useTokenSelectorRenderProbeStore.setState(prev => ({
     ...prev,
@@ -91,14 +77,6 @@ export function useTokenSelectorRenderProbePanelState() {
       lastMutation: state.lastMutation,
     })),
   );
-}
-
-export function useTokenSelectorRenderProbeActiveCount() {
-  const activeTokenIds = useTokenSelectorRenderProbeStore(
-    state => state.activeTokenIds,
-  );
-
-  return activeTokenIds.length;
 }
 
 export function setTokenSelectorRenderProbeActiveTokens(input: {

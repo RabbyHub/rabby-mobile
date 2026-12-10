@@ -162,5 +162,3 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     color: colors2024['neutral-line'],
   },
 }));
-
-export default AddressCard;

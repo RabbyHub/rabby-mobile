@@ -156,14 +156,6 @@ export const getChainDefaultToken = (chain: CHAINS_ENUM) => {
   } as TokenItem;
 };
 
-export const defaultGasFee = {
-  base_fee: 0,
-  level: 'normal',
-  front_tx_count: 0,
-  price: 0,
-  estimated_seconds: 0,
-};
-
 export const SWAP_SUPPORT_CHAINS: CHAINS_ENUM[] = Array.from(
   new Set(Object.values(DEX_SUPPORT_CHAINS).flat()),
 ) as CHAINS_ENUM[];

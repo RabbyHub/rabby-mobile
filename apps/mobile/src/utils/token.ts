@@ -4,8 +4,6 @@ import {
   TokenItem,
   TokenItemWithEntity,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { Contract, providers } from 'ethers';
-import { hexToString } from 'web3-utils';
 
 import type { AbstractPortfolioToken } from '@/screens/Home/types';
 import { findChain } from './chain';
@@ -26,134 +24,6 @@ import type { ITokenItem } from '@/types/assets';
 import { unlabeledCustomTokenSecurityFlags } from './tokenSecurityFlags';
 
 export const SMALL_TOKEN_ID = '_SMALL_TOKEN_';
-export const geTokenDecimals = async (
-  id: string,
-  provider: providers.JsonRpcProvider,
-) => {
-  try {
-    const contract = new Contract(
-      id,
-      [
-        {
-          constant: true,
-          inputs: [],
-          name: 'decimals',
-          outputs: [
-            {
-              name: '',
-              type: 'uint8',
-            },
-          ],
-          payable: false,
-          stateMutability: 'view',
-          type: 'function',
-        },
-      ],
-      provider,
-    );
-    const decimals = await contract.decimals();
-    return decimals;
-  } catch (e) {
-    const contract = new Contract(
-      id,
-      [
-        {
-          constant: true,
-          inputs: [],
-          name: 'DECIMALS',
-          outputs: [
-            {
-              name: '',
-              type: 'uint8',
-            },
-          ],
-          payable: false,
-          stateMutability: 'view',
-          type: 'function',
-        },
-      ],
-      provider,
-    );
-    return contract.DECIMALS();
-  }
-};
-
-export const getTokenName = async (
-  id: string,
-  provider: providers.JsonRpcProvider,
-) => {
-  try {
-    const contract = new Contract(
-      id,
-      [
-        {
-          constant: true,
-          inputs: [],
-          name: 'name',
-          outputs: [
-            {
-              name: '',
-              type: 'string',
-            },
-          ],
-          payable: false,
-          stateMutability: 'view',
-          type: 'function',
-        },
-      ],
-      provider,
-    );
-    const name = await contract.name();
-    return name;
-  } catch (e) {
-    try {
-      const contract = new Contract(
-        id,
-        [
-          {
-            constant: true,
-            inputs: [],
-            name: 'name',
-            outputs: [
-              {
-                name: '',
-                type: 'bytes32',
-              },
-            ],
-            payable: false,
-            stateMutability: 'view',
-            type: 'function',
-          },
-        ],
-        provider,
-      );
-      const name = await contract.name();
-      return hexToString(name);
-    } catch (e) {
-      const contract = new Contract(
-        id,
-        [
-          {
-            constant: true,
-            inputs: [],
-            name: 'NAME',
-            outputs: [
-              {
-                name: '',
-                type: 'string',
-              },
-            ],
-            payable: false,
-            stateMutability: 'view',
-            type: 'function',
-          },
-        ],
-        provider,
-      );
-      return contract.NAME();
-    }
-  }
-};
 
 export const ellipsisTokenSymbol = (text: string, length = 6) => {
   if (text?.length <= length) {
@@ -387,12 +257,6 @@ export const customTestnetTokenToTokenItem = (
     //@ts-expect-error
     value_24h_change: 0,
   };
-};
-
-export const isTestnetTokenItem = (token: TokenItem) => {
-  return findChain({
-    serverId: token.chain,
-  })?.isTestnet;
 };
 
 export const isSameTestnetToken = <

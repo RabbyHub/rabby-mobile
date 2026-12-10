@@ -8,22 +8,6 @@ type UserTokenSettingsState = ReturnType<
   typeof getDisplayUserTokenSettingsSync
 >;
 
-const loadingsByLabelState = zCreate(() => ({
-  '@loadToken': false,
-  '@batchLoadCacheTokens': false,
-  '@checkIsExpireAndUpdate': false,
-}));
-type LoadingsByLabelState = ReturnType<typeof loadingsByLabelState.getState>;
-export function setLoadingByLabel(
-  label: keyof LoadingsByLabelState,
-  loading: boolean,
-) {
-  loadingsByLabelState.setState(prev => ({
-    ...prev,
-    [label]: loading,
-  }));
-}
-
 const userTokenSettingsState = zCreate<UserTokenSettingsState>(() => {
   return getDisplayUserTokenSettingsSync();
 });

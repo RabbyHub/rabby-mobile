@@ -1,7 +1,6 @@
 import { apisLock } from '@/core/apis';
 import { PasswordStatus } from '@/core/apis/lock';
 import { useLoadLockInfo } from '@/hooks/useLock';
-import { atom, useAtom } from 'jotai';
 import { useCallback, useEffect } from 'react';
 
 export type ManagePasswordViewType =
@@ -11,50 +10,6 @@ export type ManagePasswordViewType =
   | 'password-setup'
   | 'change-password'
   | 'cancel-password';
-
-const managePwdUIAtom = atom<{
-  isShown: boolean;
-  nextShownToLock: boolean;
-  view: ManagePasswordViewType;
-}>({
-  isShown: false,
-  nextShownToLock: false,
-  view: 'unknown',
-});
-
-export function useManagePasswordUI() {
-  const [
-    { isShown: isShowManagePassword, nextShownToLock, view: managePwdView },
-    setUIState,
-  ] = useAtom(managePwdUIAtom);
-
-  const setManagePwdView = useCallback(
-    (view: ManagePasswordViewType) => {
-      setUIState(state => ({ ...state, view }));
-    },
-    [setUIState],
-  );
-
-  const setIsShowManagePassword = useCallback(
-    (isShown: boolean, shownToLock = false) => {
-      setUIState(state => ({
-        ...state,
-        isShown,
-        nextShownToLock: shownToLock,
-      }));
-    },
-    [setUIState],
-  );
-
-  return {
-    managePwdView,
-    setManagePwdView,
-    nextShownToLock,
-
-    isShowManagePassword,
-    setIsShowManagePassword,
-  };
-}
 
 export function useWalletPasswordInfo(options?: { autoFetch?: boolean }) {
   const { isLoading, lockInfo, fetchLockInfo } = useLoadLockInfo();
@@ -127,33 +82,3 @@ export type SubFormErrorStatics = {
   changePwdForm: number;
   cancelPwdForm: number;
 };
-const formErrorStatics = atom<SubFormErrorStatics>({
-  setupPwdForm: 0,
-  changePwdForm: 0,
-  cancelPwdForm: 0,
-});
-export function useCollectSubForms<T extends keyof SubFormErrorStatics>(
-  targetForm?: T,
-) {
-  const [formErrorCounts, setFormErrorCount] = useAtom(formErrorStatics);
-
-  const collectErrorCountFor = useCallback(
-    (formName: keyof SubFormErrorStatics, count: number) => {
-      setFormErrorCount(state => ({ ...state, [formName]: count }));
-    },
-    [setFormErrorCount],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (targetForm) {
-        collectErrorCountFor(targetForm, 0);
-      }
-    };
-  }, [collectErrorCountFor, targetForm]);
-
-  return {
-    formErrorCounts,
-    collectErrorCountFor,
-  };
-}

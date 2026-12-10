@@ -33,19 +33,14 @@ import { GlobalBottomSheetModal2024 } from './components2024/GlobalBottomSheetMo
 import { useAppUnlocked } from './hooks/useLock';
 import { resolveWalletEntryDestination } from './core/utils/walletEntryState';
 
-import type {
-  AccountNavigatorParamList,
-  RootStackParamsList,
-} from './navigation-type';
+import type { RootStackParamsList } from './navigation-type';
 
 // import { GlobalAccountSwitcherStub } from './components/AccountSwitcher/SheetModal';
 import { toast } from './components2024/Toast';
 import RNHelpers from './core/native/RNHelpers';
 import { IS_IOS } from './core/native/utils';
 import {
-  MyBundleScreen,
   NFTDetailScreen,
-  NotFoundScreen,
   ScannerScreen,
   TokenDetailScreen,
   TokenMarketInfoScreen,
@@ -120,7 +115,6 @@ import { createAutoUnlockPresentationPolicy } from '@/utils/autoUnlockPresentati
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
-const AccountStack = createNativeStackNavigator<AccountNavigatorParamList>();
 const autoUnlockPresentationPolicy = createAutoUnlockPresentationPolicy({
   isIOS: IS_IOS,
   bootSplashExited: hasBootSplashExited(),
@@ -621,25 +615,8 @@ export default function AppNavigation() {
                     })}
                   />
                   <RootStack.Screen
-                    name={RootNames.NotFound}
-                    component={withScreenPropsInjection(NotFoundScreen)}
-                    options={mergeScreenOptions({
-                      title: 'Rabby Wallet',
-                      headerShadowVisible: false,
-                      headerShown: true,
-                      headerTransparent: false,
-                      headerStyle: {
-                        backgroundColor: colors['neutral-bg1'],
-                      },
-                    })}
-                  />
-                  <RootStack.Screen
                     name={RootNames.StackTestkits}
                     component={withScreenPropsInjection(TestkitsNavigator)}
-                  />
-                  <RootStack.Screen
-                    name={RootNames.AccountTransaction}
-                    component={withScreenPropsInjection(AccountNavigator)}
                   />
                   <RootStack.Screen
                     name={RootNames.StackTransaction}
@@ -963,31 +940,3 @@ const RootNavigatorSlot =
   ScreenRenderBoundary as unknown as React.ComponentType<{
     children?: React.ReactNode;
   }>;
-
-function AccountNavigator() {
-  const { mergeScreenOptions } = useStackScreenConfig();
-  const colors = useThemeColors();
-
-  return (
-    <AccountStack.Navigator
-      screenOptions={mergeScreenOptions({
-        gestureEnabled: false,
-        headerTitleAlign: 'center',
-        headerStyle: {
-          backgroundColor: 'transparent',
-        },
-        headerTitleStyle: {
-          color: colors['neutral-title-1'],
-          fontWeight: '400',
-        },
-      })}>
-      <AccountStack.Screen
-        name={RootNames.MyBundle}
-        component={withScreenPropsInjection(MyBundleScreen)}
-        options={{
-          title: 'My Bundle',
-        }}
-      />
-    </AccountStack.Navigator>
-  );
-}

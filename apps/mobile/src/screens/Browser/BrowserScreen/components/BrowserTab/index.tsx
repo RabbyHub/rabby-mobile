@@ -373,10 +373,6 @@ export const BrowserTab = ({
     setPartialBrowserState({
       isShowManage: true,
     });
-
-    // navigation.navigateDeprecated(RootNames.StackBrowser, {
-    //   screen: RootNames.BrowserManageScreen,
-    // });
   });
 
   const handleGoHome = useMemoizedFn(async () => {

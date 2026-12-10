@@ -12,14 +12,6 @@ type ParseOverride = {
 let parseOverride: ParseOverride | null = null;
 let captureName: string | null = null;
 
-export function setApprovalParseOverride(value: ParseOverride | null) {
-  parseOverride = value;
-}
-
-export function clearApprovalParseOverride() {
-  parseOverride = null;
-}
-
 export function getApprovalParseOverride(typedData: any) {
   if (!parseOverride) {
     return null;
@@ -31,10 +23,6 @@ export function getApprovalParseOverride(typedData: any) {
   } catch {
     return null;
   }
-}
-
-export function setApprovalParseCapture(name: string | null) {
-  captureName = name;
 }
 
 export async function maybeCaptureApprovalParse(typedData: any, response: any) {

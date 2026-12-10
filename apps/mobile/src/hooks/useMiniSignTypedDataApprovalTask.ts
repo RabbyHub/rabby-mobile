@@ -204,23 +204,6 @@ export const useMiniTypedDataApprovalTask = ({
   };
 };
 
-export const useClearMiniTypedDataApprovalTask = () => {
-  const [, setList] = useAtom(taskListAtom);
-  const [, setStatus] = useAtom(taskStatusAtom);
-  const [, setError] = useAtom(taskErrorAtom);
-
-  const clear = useMemoizedFn(() => {
-    setList([]);
-    setStatus('idle');
-    setError(null);
-    globalCurrentTaskId = uniqueId();
-  });
-
-  return {
-    clear,
-  };
-};
-
 export type MiniTypedDataApprovalTaskType = ReturnType<
   typeof useMiniTypedDataApprovalTask
 >;

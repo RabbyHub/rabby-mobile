@@ -11,7 +11,6 @@ import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { zCreate } from '@/core/utils/reexports';
 import type { ITokenItem } from '@/store/tokens';
-import { perfEvents } from '@/core/utils/perf';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
 type AccountSwitcherState = {
@@ -202,14 +201,6 @@ export const fetchTop5TokensForAllAccountsOnce = () => {
       fetchedRef.current = false;
     });
 };
-
-export function startFetchOnceTop5TokensForAllAccounts() {
-  const onUnlock = () => {
-    fetchTop5TokensForAllAccountsOnce();
-    sub.remove();
-  };
-  const sub = perfEvents.subscribe('POST_UNLOCK_UI_READY', onUnlock);
-}
 
 export function useTopTokensForAddress(options?: {
   accountAddress?: string;

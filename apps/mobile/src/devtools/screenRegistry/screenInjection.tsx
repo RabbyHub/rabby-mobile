@@ -12,8 +12,6 @@ import { isNonPublicProductionEnv } from '@/constant';
  */
 export const SCREEN_INJECTED_PROPS_PARAM = '__debugInjectedProps';
 
-const RESERVED_PROP_KEYS = new Set(['route', 'navigation']);
-
 /** Stable wrapper identity per screen component (see withScreenPropsInjection). */
 const wrapperCache = new WeakMap<object, React.ComponentType<never>>();
 
@@ -23,28 +21,6 @@ type RouteLike = {
     [SCREEN_INJECTED_PROPS_PARAM]?: Record<string, unknown>;
   };
 };
-
-/** Adds the injection to the params of the route about to be opened. */
-export function withInjectedPropsParam(
-  params: Record<string, unknown> = {},
-  injectedProps: Record<string, unknown> | undefined,
-) {
-  if (!isNonPublicProductionEnv || !injectedProps) {
-    return params;
-  }
-  const injectable = Object.fromEntries(
-    Object.entries(injectedProps).filter(
-      ([key]) => !RESERVED_PROP_KEYS.has(key),
-    ),
-  );
-  if (Object.keys(injectable).length === 0) {
-    return params;
-  }
-  return {
-    ...params,
-    [SCREEN_INJECTED_PROPS_PARAM]: injectable,
-  };
-}
 
 /**
  * Non-production only: merges the injected props into the screen's props.

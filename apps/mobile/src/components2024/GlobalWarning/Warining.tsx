@@ -6,10 +6,6 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 
-export enum GlobalWarningType {
-  Network = 'network',
-  Service = 'service',
-}
 interface GlobalWarningProps {
   hasError: boolean;
   description: string;

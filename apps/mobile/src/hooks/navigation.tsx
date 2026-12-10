@@ -43,7 +43,6 @@ import {
   cleanSpecialSoloWeightFont,
   RoundedFontStyles,
 } from '@/core/utils/fonts';
-import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import {
@@ -256,50 +255,6 @@ export const useStackScreenConfig = () => {
   return { mergeScreenOptions, mergeScreenOptions2024 };
 };
 
-export function useBottomTabScreenConfig() {
-  const appThemeMode = useGetBinaryMode();
-
-  const mergeBottomTabOptions2024 = useCallback(
-    (optsList: Partial<BottomTabNavigationOptions>[] = [], options?: any) => {
-      const { colors, colors2024 } = apisTheme.getColors2024(appThemeMode);
-      const headerPresets = makeHeadersPresets({ colors, colors2024 });
-
-      const bottomTabOptions: BottomTabNavigationOptions = {
-        headerTitleAlign: 'center',
-        headerStyle: {
-          backgroundColor: 'transparent',
-        },
-        headerTransparent: true,
-        headerTitleStyle: {
-          ...(headerPresets.onlyTitle.headerTitleStyle as object),
-          color: colors2024['neutral-title-1'],
-          ...RoundedFontStyles.heavy,
-          fontSize: 20,
-        },
-        headerTintColor: colors2024['neutral-title-1'],
-        headerLeft: ({ tintColor }) => (
-          <HeaderBackPressable tintColor={tintColor} />
-        ),
-      };
-
-      const result = merge(
-        {},
-        bottomTabOptions,
-        ...optsList.map(x => ({ ...x })),
-      ) as BottomTabNavigationOptions;
-
-      result.headerTitleStyle =
-        cleanSpecialSoloWeightFont(result.headerTitleStyle as any) ||
-        result.headerTitleStyle;
-
-      return result;
-    },
-    [appThemeMode],
-  );
-
-  return { mergeBottomTabOptions2024 };
-}
-
 // NOTE: `unstable_headerLeftItems` is the native-stack bridge to RNScreens'
 // `headerLeftBarButtonItems`. It gives UIKit ownership of the bar item layout
 // (correct on every device) and lets us pass `hidesSharedBackground` to drop the
@@ -498,12 +453,6 @@ export function resetNavigationTo(
         ],
       });
       unlockUIState.finishedUnlockResetNav = false;
-      // if (
-      //   getLatestNavigationName() === RootNames.BrowserScreen ||
-      //   getLatestNavigationName() === RootNames.BrowserManageScreen
-      // ) {
-      //   navigation.dispatch(TabActions.jumpTo(RootNames.StackMain));
-      // }
 
       break;
     }
@@ -549,20 +498,6 @@ export const resetNavigationOnTopOfHome: typeof naviReplace = (
   apisHomeTabIndex.setTabIndex(0);
 };
 
-export const requestLockWallet = makeAvoidParallelAsyncFunc(async () => {
-  const lockInfo = await apisLock.getRabbyLockInfo();
-  const result = { canLockWallet: false };
-  if (!lockInfo.isUseCustomPwd) return result;
-
-  const isUnlocked = apisLock.isUnlocked();
-  if (isUnlocked) {
-    result.canLockWallet = true;
-    await apisLock.lockWallet();
-  }
-
-  return result;
-});
-
 export const requestLockWalletAndBackToUnlockScreen =
   makeAvoidParallelAsyncFunc(async () => {
     const lockInfo = await apisLock.getRabbyLockInfo();
@@ -603,25 +538,6 @@ export const requestExpireUnlockSessionAndBackToUnlockScreen =
 
     return result;
   });
-
-export const requestLockWalletAndBackToHomeScreen = makeAvoidParallelAsyncFunc(
-  async () => {
-    const result = await requestLockWallet();
-    if (!result.canLockWallet) return result;
-
-    console.debug('will back to home screen');
-    const navigation = getReadyNavigationInstance();
-    if (navigation) {
-      const hasAccountsInKeyring = await apisAccount.hasVisibleAccounts();
-      resetNavigationTo(
-        navigation,
-        hasAccountsInKeyring ? 'Home' : 'GetStarted',
-      );
-    }
-
-    return result;
-  },
-);
 
 type ResetNaviOnUIUnlockFn = (ctx: {
   navigation: NavigationInstance;
