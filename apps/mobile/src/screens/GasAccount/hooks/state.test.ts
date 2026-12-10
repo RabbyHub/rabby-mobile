@@ -2,7 +2,9 @@ import {
   createInitialGasAccountState,
   failSnapshotRefreshState,
   finishSnapshotRefreshState,
+  GAS_ACCOUNT_HOME_FOCUS_FRESH_MS,
   markSnapshotDirtyState,
+  shouldSkipFreshGasAccountSnapshotRefresh,
   startSnapshotRefreshState,
   updateDiscoveryState,
   updateSessionState,
@@ -113,5 +115,59 @@ describe('Gas Account hydration state', () => {
 
     expect(next).not.toBe(initial);
     expect(next.discovery.accountsWithBalance[0].brandName).toBe('Ledger');
+  });
+
+  it('skips fresh home_focus snapshot refresh within the freshness window unless dirty', () => {
+    const now = 100_000;
+    const freshSnapshot = createInitialGasAccountState({
+      snapshot: {
+        status: 'ready',
+        dirty: false,
+        lastFetchedAt: now - (GAS_ACCOUNT_HOME_FOCUS_FRESH_MS - 1),
+      },
+    }).snapshot;
+
+    expect(
+      shouldSkipFreshGasAccountSnapshotRefresh({
+        reason: 'home_focus',
+        snapshot: freshSnapshot,
+        now,
+      }),
+    ).toBe(true);
+
+    expect(
+      shouldSkipFreshGasAccountSnapshotRefresh({
+        reason: 'home_focus',
+        snapshot: { ...freshSnapshot, dirty: true },
+        now,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldSkipFreshGasAccountSnapshotRefresh({
+        reason: 'home_focus',
+        snapshot: {
+          ...freshSnapshot,
+          lastFetchedAt: now - GAS_ACCOUNT_HOME_FOCUS_FRESH_MS,
+        },
+        now,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldSkipFreshGasAccountSnapshotRefresh({
+        reason: 'home_focus',
+        snapshot: { ...freshSnapshot, status: 'error' },
+        now,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldSkipFreshGasAccountSnapshotRefresh({
+        reason: 'tx_completed',
+        snapshot: freshSnapshot,
+        now,
+      }),
+    ).toBe(false);
   });
 });

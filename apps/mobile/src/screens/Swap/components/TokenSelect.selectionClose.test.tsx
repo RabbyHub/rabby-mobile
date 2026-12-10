@@ -15,6 +15,12 @@ const mockEmpty = jest.fn();
 const mockFocusCleanups = new Set<() => void>();
 let mockNavigationFocused = true;
 const mockNavigation = { isFocused: () => mockNavigationFocused };
+let mockSelectTokensReturn = {
+  tokens: [] as any[],
+  tokenRows: [] as any[],
+  isLoading: false,
+  isSearching: false,
+};
 
 jest.mock('@/components/Token', () => ({
   TokenSelectorSheetModal: (props: any) => {
@@ -37,21 +43,25 @@ jest.mock('@/components/Token', () => ({
 jest.mock('@/components/Token/TokenSelectorSheetModal', () => ({
   useTokenSelectorModalVisible: ({ onVisibleChanged }: any) => {
     const ReactMock = require('react');
+    const [visibleState, setVisibleState] = ReactMock.useState(false);
     const visibleRef = ReactMock.useRef(false);
     const tokenSelectorModalRef = ReactMock.useRef(null);
     const optionsRef = ReactMock.useRef(onVisibleChanged);
     optionsRef.current = onVisibleChanged;
     const setTokenSelectorVisible = ReactMock.useCallback(
-      (visible: boolean) => {
+      (visible: boolean, opts?: { noTriggerRerender?: boolean }) => {
         mockEvents.push(visible ? 'open' : 'close-request');
         mockSetVisible(visible);
         optionsRef.current(visible);
         visibleRef.current = visible;
+        if (opts?.noTriggerRerender !== true) {
+          setVisibleState(visible);
+        }
       },
       [],
     );
     return {
-      visible: visibleRef.current,
+      visible: visibleState,
       visibleRef,
       tokenSelectorModalRef,
       setTokenSelectorVisible,
@@ -82,14 +92,14 @@ jest.mock('@/screens/Swap/hooks/useSelectTokens', () => ({
   useSelectTokens: (input: any) => {
     mockSelectTokensInput = input;
     return {
-      tokens: [],
-      tokenRows: [],
+      tokens: mockSelectTokensReturn.tokens,
+      tokenRows: mockSelectTokensReturn.tokenRows,
       checkIsExpireAndUpdate: mockEmpty,
       ensureInitialTokenLoad: mockEmpty,
       loadToken: mockEmpty,
       loadOnVisibleChanged: mockEmpty,
-      isLoading: false,
-      isSearching: false,
+      isLoading: mockSelectTokensReturn.isLoading,
+      isSearching: mockSelectTokensReturn.isSearching,
     };
   },
 }));
@@ -199,6 +209,12 @@ describe('token selection native close completion', () => {
     jest.useFakeTimers();
     mockNavigationFocused = true;
     mockEvents = [];
+    mockSelectTokensReturn = {
+      tokens: [],
+      tokenRows: [],
+      isLoading: false,
+      isSearching: false,
+    };
     mockFocus.mockClear();
     mockSetVisible.mockClear();
   });
@@ -349,6 +365,54 @@ describe('token selection native close completion', () => {
       fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
       expect(mockSelectTokensInput.keyword).toBe('');
       expect(mockSelectTokensInput.chain_server_id).toBe('eth');
+    },
+  );
+
+  it.each(['swapFrom', 'bridgeFrom'] as const)(
+    'skips initial remote load, toggles recommended query immediately, and keeps cold-cache loading visible for %s',
+    type => {
+      mockSelectTokensReturn = {
+        tokens: [],
+        tokenRows: [],
+        isLoading: true,
+        isSearching: false,
+      };
+      const view = render(
+        <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
+      );
+      expect(mockSelectTokensInput.skipInitialRemoteLoad).toBe(true);
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
+
+      fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
+
+      act(() => mockSheetProps.onOpened());
+      expect(mockSheetProps.isLoading).toBe(true);
+
+      act(() => mockSheetProps.onConfirm(token));
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
+
+      mockSelectTokensReturn = {
+        tokens: [],
+        tokenRows: [{ type: 'token', tokenId: 'eth:eth' }],
+        isLoading: true,
+        isSearching: false,
+      };
+      view.rerender(
+        <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
+      );
+      expect(mockSheetProps.isLoading).toBe(false);
+    },
+  );
+
+  it.each(['send', 'swapTo', 'bridgeTo'] as const)(
+    'keeps existing initial remote load and recommended config for %s',
+    type => {
+      render(
+        <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
+      );
+      expect(mockSelectTokensInput.skipInitialRemoteLoad).toBe(false);
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
     },
   );
 });

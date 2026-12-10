@@ -187,7 +187,11 @@ const TokenSelect = ({
       [cancelPendingSelectionClosed],
     ),
   );
+  const [isSelectorOpenForRecommended, setIsSelectorOpenForRecommended] =
+    useState(false);
+
   const handleTokenSelectorClosed = useCallback(() => {
+    setIsSelectorOpenForRecommended(false);
     const onSelectionClosed = pendingSelectionClosedRef.current;
     cancelPendingSelectionClosed();
     // A child's blur cleanup can synchronously destroy the native sheet before
@@ -207,9 +211,14 @@ const TokenSelect = ({
       if (visible) {
         cancelPendingSelectionClosed();
       }
+      setIsSelectorOpenForRecommended(prev =>
+        prev === visible ? prev : visible,
+      );
       loadOnVisibleChanged(visible);
     },
   });
+
+  const isSwapOrBridgeFrom = type === 'swapFrom' || type === 'bridgeFrom';
 
   const {
     tokens,
@@ -228,6 +237,10 @@ const TokenSelect = ({
     returnTokenObjects: shouldUseTokenObjects,
     skipEmptyChainInit: type === 'bridgeFrom',
     deferInitialRemoteLoad: type === 'send',
+    skipInitialRemoteLoad: isSwapOrBridgeFrom,
+    enableRecommendedTokens: isSwapOrBridgeFrom
+      ? isSelectorOpenForRecommended
+      : true,
   });
 
   useImperativeHandle(ref, () => ({
@@ -302,6 +315,10 @@ const TokenSelect = ({
       pinnedTokens: pinedQueue,
     });
 
+  const hasRenderedTokens = shouldUseTokenRows
+    ? tokenRows.length > 0
+    : tokens.length > 0;
+
   const isListLoading = useMemo(() => {
     if (isSearching) {
       return true;
@@ -312,7 +329,7 @@ const TokenSelect = ({
     if (effectiveFavoriteFilterValue === 'favorite') {
       return favoriteTokensLoading;
     }
-    if (hasHandledTokenSelectorVisibleRef.current) {
+    if (hasHandledTokenSelectorVisibleRef.current && hasRenderedTokens) {
       return false;
     }
     return isLoadingAllTokens;
@@ -320,6 +337,7 @@ const TokenSelect = ({
     effectiveFavoriteFilterValue,
     effectiveIsLpTokenEnabled,
     favoriteTokensLoading,
+    hasRenderedTokens,
     isLoadingAllTokens,
     isSearching,
   ]);

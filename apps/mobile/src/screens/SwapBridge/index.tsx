@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { InteractionManager, View } from 'react-native';
 import {
   RootScenePager,
   type RootScenePagerGestureMode,
@@ -33,6 +33,8 @@ import { useSwapBridgeTabRegression } from './diagnostics/useTabRegression';
 import Swap from './Swap';
 import { TokenInfoPopup } from '../Swap/components/TokenInfoPopup';
 import { withSwapService } from '../Swap/swapServiceDependencies';
+
+const NEIGHBOR_SCENE_PREWARM_DELAY_MS = 800;
 import { RenderActivityAuditBoundary } from '@/hooks/storeActivity/RenderActivityAuditBoundary';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { getSwapBridgeActiveTab } from './navigationParams';
@@ -125,12 +127,43 @@ function SwapBridgeScreenContent({
     if (!pagerEnabled || prewarm) {
       return;
     }
-    if (typeof requestIdleCallback !== 'function') {
-      setPrewarm(true);
-      return;
-    }
-    const idle = requestIdleCallback(() => setPrewarm(true));
-    return () => cancelIdleCallback(idle);
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    let idleId: number | undefined;
+
+    const schedulePrewarm = () => {
+      if (cancelled) {
+        return;
+      }
+      timerId = setTimeout(() => {
+        if (cancelled) {
+          return;
+        }
+        if (typeof requestIdleCallback === 'function') {
+          idleId = requestIdleCallback(() => {
+            if (!cancelled) {
+              setPrewarm(true);
+            }
+          });
+          return;
+        }
+        setPrewarm(true);
+      }, NEIGHBOR_SCENE_PREWARM_DELAY_MS);
+    };
+
+    const interactionTask =
+      InteractionManager.runAfterInteractions(schedulePrewarm);
+
+    return () => {
+      cancelled = true;
+      interactionTask?.cancel?.();
+      if (timerId !== undefined) {
+        clearTimeout(timerId);
+      }
+      if (idleId !== undefined && typeof cancelIdleCallback === 'function') {
+        cancelIdleCallback(idleId);
+      }
+    };
   }, [pagerEnabled, prewarm]);
   const { styles } = useTheme2024({ getStyle });
   useSwapBridgeTabRegression(activeTab, navigation);
