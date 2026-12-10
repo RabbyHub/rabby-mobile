@@ -773,6 +773,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.setActiveProvider({ name: 'old' } as never));
     const oldRequest = jest.mocked(getAllQuotes).mock.lastCall![0];
     const oldQuoteBlocked = result.current.isQuoteBlockedBySlider;
+    const selectOldProvider = result.current.setActiveProvider;
     expect(oldQuoteBlocked()).toBe(false);
     jest.mocked(getAllQuotes).mockClear();
 
@@ -799,13 +800,22 @@ describe('Swap tab form reset', () => {
     act(() => result.current.amountSlider.finish(50));
     await settle();
     expect(result.current.payAmount).toBe('50');
-    // The quote id is read live from the scene store, so even a callback
-    // captured before the drag sees the new request id.
+    // The live request-id gate returns false after the release, but the
+    // selection callback still captured the pre-drag drag generation, so a
+    // stale manual selection can never overwrite the current one.
     expect(oldQuoteBlocked()).toBe(false);
     expect(result.current.isQuoteBlockedBySlider()).toBe(false);
     expect(getAllQuotes).toHaveBeenCalledTimes(1);
     expect(getAllQuotes).toHaveBeenLastCalledWith(
       expect.objectContaining({ payAmount: '50' }),
+    );
+    act(() => result.current.setActiveProvider({ name: 'new' } as never));
+    expect(result.current.quoteUiStore.getState().activeProvider?.name).toBe(
+      'new',
+    );
+    act(() => selectOldProvider({ name: 'old' } as never));
+    expect(result.current.quoteUiStore.getState().activeProvider?.name).toBe(
+      'new',
     );
 
     // 拖动中报价过期，松手回到原金额也要重新询价。
@@ -1095,7 +1105,7 @@ describe('Bridge tab form reset', () => {
   function setup() {
     return renderHook(
       ({ activeTab, focused }: SceneProps) =>
-        useBridge(false, {
+        useBridge({
           active: isSwapBridgeSceneActive({
             activeTab,
             scene: 'bridge',
@@ -1463,7 +1473,7 @@ describe('Bridge tab form reset', () => {
 
     const { result } = renderHook(
       () => {
-        const bridge = useBridge(false, { active: true, tabSelected: true });
+        const bridge = useBridge({ active: true, tabSelected: true });
         const displayLoading = useBridgeQuoteDisplayLoading(
           bridge.quoteListStore,
           {

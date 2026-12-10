@@ -51,7 +51,6 @@ import {
   useDetectLoss,
   useSlippageStore,
   useSwapScreenRenderState,
-  useSwapUnlimitedAllowance,
   useTokenPair,
   isMEVProtectionSupported,
   SWAP_FEE_RATE,
@@ -281,7 +280,6 @@ const Swap = ({
   const [riskChecked, setRiskChecked] = useState(false);
   const [latestQuoteBtnText, setLatestQuoteBtnText] = useState('');
   const [swapDappOpen, setSwapDappOpen] = useState(false);
-  const [unlimitedAllowance] = useSwapUnlimitedAllowance();
 
   // ===== 表单与报价 =====
   const {
@@ -300,7 +298,6 @@ const Swap = ({
     payAmount,
     isWrapToken,
     inSufficient,
-    slippageChanged,
     slippageState,
     slippage: _slippage,
     setSlippage,
@@ -604,14 +601,6 @@ const Swap = ({
       setLowCreditVisible(true);
     }
   });
-  const payTokenExcludes = useMemo(
-    () => (receiveToken?.id ? [receiveToken.id] : undefined),
-    [receiveToken?.id],
-  );
-  const receiveTokenExcludes = useMemo(
-    () => (payToken?.id ? [payToken.id] : undefined),
-    [payToken?.id],
-  );
   const buildFormSnapshot = useCallback(
     (): SwapFormSnapshot => ({
       amount: payAmount || '',
@@ -696,7 +685,6 @@ const Swap = ({
                 ? ''
                 : DEX_SPENDER_WHITELIST[activeProvider.name][chain],
             pay_token_id: payToken.id,
-            unlimited: unlimitedAllowance,
             shouldTwoStepApprove: activeProvider.shouldTwoStepApprove,
             gasPrice:
               payTokenIsNativeToken && passGasPrice
@@ -758,7 +746,6 @@ const Swap = ({
       payAmount,
       slippage,
       preferMEVGuarded ? '1' : '0',
-      unlimitedAllowance ? '1' : '0',
       activeProvider.name,
       activeProvider.shouldApproveToken ? '1' : '0',
       activeProvider.shouldTwoStepApprove ? '1' : '0',
@@ -783,7 +770,6 @@ const Swap = ({
     preferMEVGuarded,
     receiveToken,
     slippage,
-    unlimitedAllowance,
   ]);
   const activeProviderBuildKeyRef = useRef(activeProviderBuildKey);
 
@@ -819,7 +805,6 @@ const Swap = ({
                 ? ''
                 : DEX_SPENDER_WHITELIST[activeProvider.name][chain],
             pay_token_id: payToken.id,
-            unlimited: unlimitedAllowance,
             shouldTwoStepApprove: activeProvider.shouldTwoStepApprove,
             gasPrice:
               payTokenIsNativeToken && passGasPrice
@@ -1318,7 +1303,6 @@ const Swap = ({
     receiveToken,
     quoteLoading: quoteUiStore.getState().quoteLoading,
     inSufficient,
-    slippageChanged,
     activeProvider,
     quoteListLength: quoteUiStore.getState().quoteList.length,
     swapBtnDisabled,
@@ -1331,7 +1315,6 @@ const Swap = ({
     switchChain,
     setReceiveToken,
     setRiskChecked,
-    refresh,
     handleSwap,
     saveFormSnapshot: saveSwapFormSnapshot,
   });
@@ -1807,7 +1790,6 @@ const Swap = ({
                   account={currentAccount}
                   chainId={chainServerId}
                   type={'from'}
-                  excludeTokens={payTokenExcludes}
                 />
               </View>
 
@@ -1831,8 +1813,6 @@ const Swap = ({
                       chainId={chainServerId}
                       type={'to'}
                       currentQuote={activeProvider}
-                      // placeholder={t('page.swap.search-by-name-address')}
-                      excludeTokens={receiveTokenExcludes}
                     />
                   </View>
                 )}
@@ -1980,7 +1960,7 @@ const Swap = ({
                               setSwapDappOpen(true);
                               return;
                             }
-                            if (!activeProvider || slippageChanged) {
+                            if (!activeProvider) {
                               refresh(e => e + 1);
 
                               return;

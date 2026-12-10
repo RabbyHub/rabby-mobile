@@ -7,13 +7,11 @@ import { Animated, Easing, Image, View } from 'react-native';
 export const QuoteLogo = ({
   isLoading,
   logo,
-  isCex = false,
   loaded = false,
   size = 24,
 }: {
   isLoading?: boolean;
   logo: any;
-  isCex?: boolean;
   loaded?: boolean;
   size?: number;
 }) => {
@@ -21,14 +19,14 @@ export const QuoteLogo = ({
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   const imageStyle = useMemo(() => {
-    const imageSize = !loaded && (isLoading || isCex) ? 18 : size;
+    const imageSize = !loaded && isLoading ? 18 : size;
     return {
       width: imageSize,
       height: imageSize,
       borderRadius: 999999,
       borderCurve: 'continuous' as const,
     };
-  }, [loaded, isLoading, isCex, size]);
+  }, [loaded, isLoading, size]);
 
   const spinValue = useRef(new Animated.Value(0)).current;
   const spin = spinValue.interpolate({

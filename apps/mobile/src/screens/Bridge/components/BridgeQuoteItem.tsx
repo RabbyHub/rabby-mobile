@@ -187,7 +187,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   container: {
     flexDirection: 'column',
     justifyContent: 'center',
@@ -307,11 +307,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     lineHeight: 16,
   },
 
-  infoIcon: {
-    width: 14,
-    height: 14,
-    tintColor: colors['neutral-foot'],
-  },
   badge: {
     position: 'absolute',
     top: -1,

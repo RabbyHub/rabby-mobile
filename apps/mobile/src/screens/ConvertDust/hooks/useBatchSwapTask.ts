@@ -193,7 +193,6 @@ export const buildSwapTxs = async ({
             ? ''
             : DEX_SPENDER_WHITELIST[activeProvider.name][chain],
         pay_token_id: payToken.id,
-        unlimited: false,
         shouldTwoStepApprove: activeProvider.shouldTwoStepApprove,
         gasPrice: undefined,
         postSwapParams: {

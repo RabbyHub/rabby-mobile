@@ -125,13 +125,10 @@ const useBridgeToken = (
   return { ...selection, chain, switchChain };
 };
 
-export const useBridge = (
-  isForMultipleAddress?: boolean,
-  {
-    active = true,
-    tabSelected = true,
-  }: { active?: boolean; tabSelected?: boolean } = {},
-) => {
+export const useBridge = ({
+  active = true,
+  tabSelected = true,
+}: { active?: boolean; tabSelected?: boolean } = {}) => {
   const setTokenRefreshId = useSetTokenRefreshId();
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
@@ -507,18 +504,6 @@ export const useBridge = (
   const openQuotesList = useCallback(() => {
     openQuote(true);
   }, [openQuote]);
-
-  const showLoss = useMemo(() => {
-    if (selectedBridgeQuote) {
-      return !!tokenPriceImpact(
-        fromToken,
-        toToken,
-        amount,
-        selectedBridgeQuote?.to_token_amount,
-      )?.showLoss;
-    }
-    return false;
-  }, [fromToken, toToken, amount, selectedBridgeQuote]);
 
   const chainInfo = useMemo(
     () => findChainByEnum(fromChain, { fallback: true })!,
@@ -1380,7 +1365,6 @@ export const useBridge = (
     handleAmountChange,
     feeRate,
     feeTier,
-    showLoss,
 
     openQuotesList,
     quoteListStore,

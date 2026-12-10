@@ -37,7 +37,6 @@ type UseSwapFundedRegressionParams = {
   receiveToken?: TokenItem;
   quoteLoading: boolean;
   inSufficient: boolean;
-  slippageChanged: boolean;
   activeProvider?: QuoteProvider;
   quoteListLength: number;
   swapBtnDisabled: boolean;
@@ -57,7 +56,6 @@ type UseSwapFundedRegressionParams = {
   ) => void;
   setReceiveToken: (token?: TokenItem) => void;
   setRiskChecked: Dispatch<SetStateAction<boolean>>;
-  refresh: (updater: (value: number) => number) => void;
   handleSwap: (params?: { ignoreGasFee?: boolean }) => Promise<void>;
   saveFormSnapshot: () => void;
 };
@@ -80,7 +78,6 @@ export function useSwapFundedRegression({
   receiveToken,
   quoteLoading,
   inSufficient,
-  slippageChanged,
   activeProvider,
   quoteListLength,
   swapBtnDisabled,
@@ -93,7 +90,6 @@ export function useSwapFundedRegression({
   switchChain,
   setReceiveToken,
   setRiskChecked,
-  refresh,
   handleSwap,
   saveFormSnapshot,
 }: UseSwapFundedRegressionParams) {
@@ -330,19 +326,6 @@ export function useSwapFundedRegression({
       return;
     }
 
-    if (slippageChanged) {
-      if (regressionScenario.claimOnce('swap-funded-refresh-slippage')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-refresh-slippage',
-          passed: true,
-          mode: 'broadcast',
-          chain: chainServerId,
-        });
-      }
-      refresh(e => e + 1);
-      return;
-    }
-
     if (activeProvider?.shouldTwoStepApprove || shouldTwoStepSwap) {
       if (regressionScenario.claimOnce('swap-funded-two-step-unsupported')) {
         regressionScenario.report('assertion', {
@@ -410,7 +393,6 @@ export function useSwapFundedRegression({
     quoteListLength,
     quoteLoading,
     receiveToken,
-    refresh,
     regressionBroadcastRequested,
     regressionScenario,
     riskChecked,
@@ -419,7 +401,6 @@ export function useSwapFundedRegression({
     sceneActive,
     shouldTwoStepSwap,
     showRiskConfirm,
-    slippageChanged,
     swapBtnDisabled,
     setRiskChecked,
   ]);

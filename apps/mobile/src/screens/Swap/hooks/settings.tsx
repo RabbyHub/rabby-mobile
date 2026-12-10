@@ -1,24 +1,10 @@
 import { DEX } from '@/constant/swap';
 import { openapi } from '@/core/request';
 import { swapServiceApi } from '@/core/serviceApi/swap';
-import type { SwapServiceStore, ViewKey } from '@/core/services/swap';
+import type { SwapServiceStore } from '@/core/services/swap';
 import type { SwapService } from '@/core/services/swap';
 import { atom, getDefaultStore, useAtom } from 'jotai';
 import { useMemo } from 'react';
-import { createRaceSafeHydratedAtom } from './raceSafeHydratedAtom';
-
-const swapUnlimitedAllowanceAtom = createRaceSafeHydratedAtom({
-  initialValue: false,
-  hydrate: () => swapServiceApi.getUnlimitedAllowance(),
-  optimisticUpdate: (_previous, value: boolean) => value,
-  commitUpdate: async (_previous, value: boolean) => {
-    await swapServiceApi.setUnlimitedAllowance(value).catch(console.error);
-    return value;
-  },
-});
-
-export const useSwapUnlimitedAllowance = () =>
-  useAtom(swapUnlimitedAllowanceAtom);
 
 const swapSupportedDexList = atom<string[]>(Object.keys(DEX));
 
@@ -30,29 +16,21 @@ swapSupportedDexList.onMount = setAtom => {
 
 type SwapSettingsState = {
   swapViewList: SwapServiceStore['viewList'];
-  swapTradeList: SwapServiceStore['tradeList'];
-  selectedChain: SwapServiceStore['selectedChain'];
   sortIncludeGasFee: boolean;
 };
 
 const defaultSettings: SwapSettingsState = {
   swapViewList: {} as SwapServiceStore['viewList'],
-  swapTradeList: {} as SwapServiceStore['tradeList'],
-  selectedChain: null,
   sortIncludeGasFee: true,
 };
 
 const getSettings = async (): Promise<SwapSettingsState> => ({
   swapViewList: await swapServiceApi.getSwapViewList(),
-  swapTradeList: await swapServiceApi.getSwapTradeList(),
-  selectedChain: await swapServiceApi.getSelectedChain(),
   sortIncludeGasFee: await swapServiceApi.getSwapSortIncludeGasFee(),
 });
 
 const getSettingsFromService = (service: SwapService): SwapSettingsState => ({
   swapViewList: service.getSwapViewList(),
-  swapTradeList: service.getSwapTradeList(),
-  selectedChain: service.getSelectedChain(),
   sortIncludeGasFee: service.getSwapSortIncludeGasFee(),
 });
 
@@ -61,13 +39,12 @@ let swapSettingsMutationRevision = 0;
 let swapSettingsRefreshRevision = 0;
 
 export function prepareSwapSettingsFromService(service: SwapService) {
-  swapUnlimitedAllowanceAtom.prepare(service.getUnlimitedAllowance());
   getDefaultStore().set(settingSwapAtom, getSettingsFromService(service));
 }
 
 settingSwapAtom.onMount = setAtom => {
   const revision = swapSettingsMutationRevision;
-  void getSettings()
+  getSettings()
     .then(settings => {
       if (revision === swapSettingsMutationRevision) {
         setAtom(settings);
@@ -114,13 +91,6 @@ export const useSwapSettings = () => {
   const methods = useMemo(() => {
     return wrapSwapSettingsMethod(
       {
-        setSelectedChain: (
-          chain: NonNullable<SwapServiceStore['selectedChain']>,
-        ) => swapServiceApi.setSelectedChain(chain),
-        setSwapTrade: (dexId: ViewKey, bool: boolean) =>
-          swapServiceApi.setSwapTrade(dexId, bool),
-        setSwapView: (id: ViewKey, bool: boolean) =>
-          swapServiceApi.setSwapView(id, bool),
         setSwapSortIncludeGasFee: (bool: boolean) =>
           swapServiceApi.setSwapSortIncludeGasFee(bool),
       },

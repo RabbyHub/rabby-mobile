@@ -134,7 +134,8 @@ export function useAmountSlider({
 
   const lastQuoteIdBeforeDrag = useRef(-1);
   const dragGenerationRef = useRef(0);
-  // 松手后，签名回调里的旧报价仍然无效。
+  // 实时读取 store 中最新的 quoteRequestId（拖动期间或新一轮询价尚未开始时返回 true，
+  // 松手并开始新询价后返回 false）；需要在松手后继续拦截拖动前旧回调的调用方须配合 getQuoteDragGeneration() 校验。
   const isQuoteBlockedBySlider = useCallback(
     () =>
       sliderPending ||

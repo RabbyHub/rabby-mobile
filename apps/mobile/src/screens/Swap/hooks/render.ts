@@ -72,7 +72,7 @@ const computeSwapScreenRenderState = ({
   const showClosedMarketTip =
     (!!form.payToken || !!form.receiveToken) && form.quoteBlockedByClosedMarket;
   // 有输入但无可用报价
-  const noQuoteOrigin =
+  const noQuote =
     hasUserInputAmount &&
     !form.quoteBlockedByClosedMarket &&
     hasPayTokenBalance &&
@@ -123,12 +123,9 @@ const computeSwapScreenRenderState = ({
     !form.inSufficient;
 
   return {
-    hasPayTokenBalance,
-    hasUserInputAmount,
-    shouldPrioritizeSwapProgress,
     showRiskTips,
     showClosedMarketTip,
-    noQuoteOrigin,
+    noQuote,
     isPreviewVisible,
     showTwoStepApproveProgress,
     showMEVGuardedSwitch,
@@ -139,13 +136,5 @@ const computeSwapScreenRenderState = ({
   };
 };
 
-export const useSwapScreenRenderState = (
-  params: SwapScreenRenderStateInput,
-) => {
-  const renderState = computeSwapScreenRenderState(params);
-
-  return {
-    ...renderState,
-    noQuote: renderState.noQuoteOrigin,
-  };
-};
+export const useSwapScreenRenderState = (params: SwapScreenRenderStateInput) =>
+  computeSwapScreenRenderState(params);

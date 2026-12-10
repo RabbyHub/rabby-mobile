@@ -157,13 +157,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     top: '50%',
     transform: [{ translateX: -18 }, { translateY: -18 }],
   },
-  switchButton: {
-    padding: 10,
-    backgroundColor: '#007bff',
-    borderRadius: 5,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-  },
   card: {
     // backgroundColor: colors['neutral-card-1'],
     borderRadius: 6,
@@ -347,7 +340,6 @@ export const BridgeContent = ({
     slippage,
     slippageState,
     setSlippage,
-    setSlippageChanged,
     isSlippageHigh,
     isSlippageLow,
 
@@ -368,7 +360,7 @@ export const BridgeContent = ({
     dragging,
     isQuoteBlockedBySlider,
     getQuoteDragGeneration,
-  } = useBridge(isForMultipleAddress, { active: sceneActive, tabSelected });
+  } = useBridge({ active: sceneActive, tabSelected });
   const sliderPending = amountSlider.pending;
 
   const isRegressionBridgePairMatched = useBridgeRegressionAmount(
@@ -1405,14 +1397,6 @@ export const BridgeContent = ({
   const handleToChainChange = useMemoizedFn((chain: CHAINS_ENUM) => {
     setToChain(chain);
   });
-  const fromTokenExcludeChains = useMemo(
-    () => (toChain ? [toChain] : undefined),
-    [toChain],
-  );
-  const toTokenExcludeChains = useMemo(
-    () => (fromChain ? [fromChain] : undefined),
-    [fromChain],
-  );
 
   const showLoss = useMemo(() => {
     const impact = tokenPriceImpact(
@@ -1505,10 +1489,9 @@ export const BridgeContent = ({
   );
   const handleSlippageChange = useCallback(
     (nextSlippage: string) => {
-      setSlippageChanged(true);
       setSlippage(nextSlippage);
     },
-    [setSlippage, setSlippageChanged],
+    [setSlippage],
   );
 
   const stickyInfo = (
@@ -1624,7 +1607,6 @@ export const BridgeContent = ({
                 onChangeChain={handleFromChainChange}
                 value={amount}
                 onInputChange={handleBridgeAmountChange}
-                excludeChains={fromTokenExcludeChains}
               />
               <BridgeQuoteStateScope
                 store={quoteListStore}
@@ -1649,7 +1631,6 @@ export const BridgeContent = ({
                           ? undefined
                           : selectedBridgeQuote?.to_token_amount
                       }
-                      excludeChains={toTokenExcludeChains}
                       noQuote={noQuoteEnabled && !quoteLoading && !hasQuoteList}
                     />
                     <BridgeSwitchBtnWithCountdown

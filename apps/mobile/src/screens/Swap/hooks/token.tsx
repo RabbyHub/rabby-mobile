@@ -31,7 +31,6 @@ import { useLowCreditState } from '../components/LowCreditModal';
 import { apiProvider } from '@/core/apis';
 import { getGasTokenBalance } from '@/core/apis/transactions';
 import { getSwapGasReserveGasLimit, isSwapWrapToken } from '../utils';
-import { RequestRateLimiter } from './rateLimit';
 import { createSwapQuoteUiStore, updateQuoteList } from './quoteUiStore';
 import { useFocusEffect } from '@react-navigation/native';
 import { eventBus, EVENTS } from '@/utils/events';
@@ -267,7 +266,6 @@ function useSwapToken(options: SelectedTokenOptions) {
 const useSlippage = () => {
   const { slippage: slippageState, setSlippage } = useSlippageStore();
   const slippage = useMemo(() => slippageState || '0.1', [slippageState]);
-  const [slippageChanged, setSlippageChanged] = useState(false);
 
   const [isSlippageLow, isSlippageHigh] = useMemo(() => {
     return [
@@ -277,8 +275,6 @@ const useSlippage = () => {
   }, [slippageState]);
 
   return {
-    slippageChanged,
-    setSlippageChanged,
     slippageState,
     slippage,
     setSlippage,
@@ -363,8 +359,6 @@ export const useTokenPair = ({
   const { autoSlippage, setAutoSlippage } = useSlippageStore();
 
   const {
-    slippageChanged,
-    setSlippageChanged,
     slippageState,
     slippage,
     setSlippage,
@@ -710,18 +704,12 @@ export const useTokenPair = ({
   }, [chain, payToken?.id, receiveToken?.id, setReceiveToken]);
 
   useEffect(() => {
-    if (persistedSwapSelectionStatus !== 'ready') {
-      return;
-    }
     swapService.setSelectedFromToken(payToken);
-  }, [payToken, persistedSwapSelectionStatus, swapService]);
+  }, [payToken, swapService]);
 
   useEffect(() => {
-    if (persistedSwapSelectionStatus !== 'ready') {
-      return;
-    }
     swapService.setSelectedToToken(receiveToken);
-  }, [persistedSwapSelectionStatus, receiveToken, swapService]);
+  }, [receiveToken, swapService]);
 
   const exchangeToken = useCallback(() => {
     setPayToken(receiveToken, receiveBalanceOwner);
@@ -1017,13 +1005,6 @@ export const useTokenPair = ({
 
   const { getAllQuotes, validSlippage } = useQuoteMethods();
 
-  const rateLimitRef = useRef(new RequestRateLimiter(1000 * 30, 10));
-
-  const rateLimitStateRef = useRef(false);
-  const setRateLimit = useMemoizedFn((next: boolean) => {
-    rateLimitStateRef.current = next;
-  });
-
   // Manual controller instead of `useRequest`: ahooks keeps `loading`/`data`
   // in React state and would re-render the whole page on every quote request
   // even though the page never reads them.
@@ -1036,8 +1017,6 @@ export const useTokenPair = ({
       try {
         if (canQuoteCommittedAmount) {
           setTokenRefreshId(e => ({ id: e.id + 1, force: false }));
-          const limit = rateLimitRef.current?.checkRateLimit();
-          setRateLimit(!!limit);
 
           setQuotesList(e =>
             e.map(q => ({ ...q, loading: true, isBest: false })),
@@ -1117,7 +1096,7 @@ export const useTokenPair = ({
   const { run: runGetAllQuotes, cancel: cancelGetAllQuotes } = useDebounceFn(
     runGetAllQuotesRequest,
     {
-      wait: rateLimitStateRef.current ? 5000 : 300,
+      wait: 300,
     },
   );
 
@@ -1492,8 +1471,6 @@ export const useTokenPair = ({
     isWrapToken,
     inSufficient,
     quoteBlockedByClosedMarket,
-    slippageChanged,
-    setSlippageChanged,
     slippageState,
     slippage,
     setSlippage,

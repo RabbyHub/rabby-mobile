@@ -350,9 +350,6 @@ export const QuoteList = ({
 };
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  bottomBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
-  },
   subtitleText: {
     fontSize: 14,
     lineHeight: 18,
@@ -368,30 +365,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     top: -2,
     right: 24,
   },
-  headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    marginBottom: 12,
-    alignSelf: 'stretch',
-    gap: 3,
-  },
-
-  refreshBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  refreshContent: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '700',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
-  },
 
   headerText: {
     marginTop: 14,
@@ -401,12 +374,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
     color: colors2024['neutral-title-1'],
-  },
-  refreshText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors2024['neutral-title-1'],
-    marginLeft: 8,
   },
 
   foot: {
@@ -418,19 +385,5 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 
   flex1: {
     flex: 1,
-  },
-  radioContainer: {
-    margin: 0,
-    padding: 0,
-  },
-
-  floatBottom: {
-    width: '100%',
-    height: 130,
-    paddingTop: 40,
-    position: 'absolute',
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 }));
