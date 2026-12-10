@@ -10,6 +10,7 @@ import { twoStepChains } from '@/screens/Swap/hooks/twoStepSwap';
 import { getSwapGasReserveGasLimit } from '@/screens/Swap/utils';
 import { findChainByServerID } from '@/utils/chain';
 import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
+import { completeLocalTxOnReceipt } from '@/utils/completeLocalTxOnReceipt';
 import { waitForTxCompleted } from '@/utils/waitForTxCompleted';
 import { gasReserveInNativeUnits } from './gas';
 import type { LegRunnerDeps } from './legRunner';
@@ -91,6 +92,13 @@ export const createProductionLegRunnerDeps = ({
           chainServerId,
           isTaskCancelled: isCancelled,
           createCancelledError: () => new ExecutionStoppedError(),
+          // The next group or leg's pre-exec replays this run's local pending
+          // txs: complete this one before moving on, not on the watcher's
+          // next poll.
+          onReceipt: completeLocalTxOnReceipt({
+            address: account.address,
+            chainServerId,
+          }),
         });
         return true;
       } catch (error) {

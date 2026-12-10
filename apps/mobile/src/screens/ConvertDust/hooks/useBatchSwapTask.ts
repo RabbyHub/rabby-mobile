@@ -2,6 +2,7 @@ import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
 import type { Account } from '@/core/startupServices/preference';
 import { DEX } from '@/constant/swap';
 import { waitForTxCompleted } from '@/utils/waitForTxCompleted';
+import { completeLocalTxOnReceipt } from '@/utils/completeLocalTxOnReceipt';
 import { useMiniSigner } from '@/hooks/useSigner';
 import type { findChain } from '@/utils/chain';
 import type { Chain, CHAINS_ENUM } from '@/types/chain';
@@ -517,6 +518,13 @@ export const useBatchSwapTask = (options: {
                     isTaskCancelled,
                     createCancelledError: createTaskCancelledError,
                     timeoutMs: TX_RECEIPT_TIMEOUT,
+                    // The next group's pre-exec replays this task's local
+                    // pending txs: complete this one before moving on, not
+                    // on the watcher's next poll.
+                    onReceipt: completeLocalTxOnReceipt({
+                      address: options.account.address,
+                      chainServerId: options.chain.serverId,
+                    }),
                   });
                 } catch (e) {
                   if ((e as any)?.name === TASK_CANCELLED_ERROR_NAME) {
