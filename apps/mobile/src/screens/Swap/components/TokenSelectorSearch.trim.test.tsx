@@ -270,7 +270,7 @@ describe('Token selector search keyword trimming', () => {
 
   it('BridgeToTokenSelect trims pasted address and ignores whitespace-only queries', async () => {
     const targetAddr = '0x2222222222222222222222222222222222222222';
-    render(
+    const view = render(
       <BridgeToTokenSelect
         fromChainId="eth"
         fromTokenId="eth"
@@ -279,6 +279,11 @@ describe('Token selector search keyword trimming', () => {
         onTokenChange={mockEmpty}
       />,
     );
+    await flushAsync();
+
+    expect(mockGetBridgeToTokenList).not.toHaveBeenCalled();
+
+    fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
     await flushAsync();
 
     expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(1);

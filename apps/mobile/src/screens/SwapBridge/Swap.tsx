@@ -405,6 +405,30 @@ const Swap = ({
     },
     setIsShowRabbyFeePopup,
   ] = useRabbyFeeVisible();
+  const [hasOpenedQuotesList, setHasOpenedQuotesList] =
+    useState(quotesListVisible);
+  const [hasOpenedFeePopup, setHasOpenedFeePopup] =
+    useState(isShowRabbyFeePopup);
+  const [hasOpenedCompareFee, setHasOpenedCompareFee] =
+    useState(isShowCompareFee);
+
+  useEffect(() => {
+    if (quotesListVisible) {
+      setHasOpenedQuotesList(true);
+    }
+  }, [quotesListVisible]);
+
+  useEffect(() => {
+    if (isShowRabbyFeePopup) {
+      setHasOpenedFeePopup(true);
+    }
+  }, [isShowRabbyFeePopup]);
+
+  useEffect(() => {
+    if (isShowCompareFee) {
+      setHasOpenedCompareFee(true);
+    }
+  }, [isShowCompareFee]);
   const switchPreferMEV = useMemoizedFn((bool: boolean) => {
     swapServiceApi.setSwapPreferMEVGuarded(bool).catch(error => {
       console.error('[Swap] persist MEV preference failed', error);
@@ -1484,6 +1508,7 @@ const Swap = ({
     payToken?.id,
     payToken?.price,
     quoteRequestId,
+    quoteUiStore,
     receiveToken?.id,
     receiveToken?.price,
     inSufficient,
@@ -2169,7 +2194,11 @@ const Swap = ({
           onConfirm={() => handleSwap({ ignoreGasFee: riskChecked })}
         />
 
-        {userAddress && payToken && receiveToken && chain ? (
+        {userAddress &&
+        payToken &&
+        receiveToken &&
+        chain &&
+        (hasOpenedQuotesList || quotesListVisible) ? (
           <SwapQuoteRowsScope store={quoteUiStore} visible={quotesListVisible}>
             {quoteList => (
               <QuoteList
@@ -2187,32 +2216,36 @@ const Swap = ({
             )}
           </SwapQuoteRowsScope>
         ) : null}
-        <RabbyFeePopup
-          type="swap"
-          feeTier={popupFeeTier}
-          visible={isShowRabbyFeePopup}
-          dexName={dexName}
-          dexFeeDesc={dexFeeDesc}
-          onClose={() =>
-            setIsShowRabbyFeePopup(prev =>
-              prev.visible ? { visible: false, compareVisible: false } : prev,
-            )
-          }
-        />
+        {hasOpenedFeePopup || isShowRabbyFeePopup ? (
+          <RabbyFeePopup
+            type="swap"
+            feeTier={popupFeeTier}
+            visible={isShowRabbyFeePopup}
+            dexName={dexName}
+            dexFeeDesc={dexFeeDesc}
+            onClose={() =>
+              setIsShowRabbyFeePopup(prev =>
+                prev.visible ? { visible: false, compareVisible: false } : prev,
+              )
+            }
+          />
+        ) : null}
 
-        <CompareFee
-          type="swap"
-          visible={isShowCompareFee}
-          dexName={dexName}
-          dexFeeDesc={dexFeeDesc}
-          onClose={() =>
-            setIsShowRabbyFeePopup(prev =>
-              prev.compareVisible
-                ? { visible: false, compareVisible: false }
-                : prev,
-            )
-          }
-        />
+        {hasOpenedCompareFee || isShowCompareFee ? (
+          <CompareFee
+            type="swap"
+            visible={isShowCompareFee}
+            dexName={dexName}
+            dexFeeDesc={dexFeeDesc}
+            onClose={() =>
+              setIsShowRabbyFeePopup(prev =>
+                prev.compareVisible
+                  ? { visible: false, compareVisible: false }
+                  : prev,
+              )
+            }
+          />
+        ) : null}
 
         <LowCreditModal
           token={lowCreditToken}

@@ -140,7 +140,7 @@ const BridgeToTokenSelect = ({
     isLoading: tokenListLoading,
     isSettled: isTokenListSettled,
   } = useTokenListAsyncResource({
-    enabled: Boolean(fromChainId && chainId),
+    enabled: Boolean(fromChainId && chainId && tokenSelectorVisible),
     requestKey: tokenListRequestKey,
     load: loadTokenList,
   });
