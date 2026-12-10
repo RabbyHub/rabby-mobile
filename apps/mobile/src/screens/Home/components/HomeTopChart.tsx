@@ -45,6 +45,14 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const MAX_NETWORTH_FS = 38;
 const MIN_NETWORTH_FS = 24;
 const NETWORTH_FIT_LEN = 8;
+const NETWORTH_FONT_SIZE_OPTIONS = {
+  maxFontSize: MAX_NETWORTH_FS,
+  minFontSize: MIN_NETWORTH_FS,
+  threshold: NETWORTH_FIT_LEN,
+};
+const SINGLE_BALANCE_CONTAINER_PROPS = makeTestIDProps(
+  E2E_ID.home.singleBalanceValue,
+);
 
 const ZERO_LINE_CHART_DATA: CurvePoint[] = [
   {
@@ -247,12 +255,12 @@ interface IHeaderProps {
   selectData: ReturnType<typeof useSingleHomeHomeTopChart>['selectData'];
   balance: number | null;
 }
-const ChartHeader = ({
+const ChartHeader = memo(function ChartHeader({
   loading,
   changeLoading,
   selectData,
   balance,
-}: IHeaderProps) => {
+}: IHeaderProps) {
   const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { currentIndex } = LineChart.useChart();
   const [isInitialized, setIsInitialized] = useState(false);
@@ -439,12 +447,8 @@ const ChartHeader = ({
           lineHeight={42}
           duration={320}
           style={styles.netWorth}
-          fontSizeByLength={{
-            maxFontSize: MAX_NETWORTH_FS,
-            minFontSize: MIN_NETWORTH_FS,
-            threshold: NETWORTH_FIT_LEN,
-          }}
-          containerProps={makeTestIDProps(E2E_ID.home.singleBalanceValue)}
+          fontSizeByLength={NETWORTH_FONT_SIZE_OPTIONS}
+          containerProps={SINGLE_BALANCE_CONTAINER_PROPS}
         />
       </View>
       <Pressable
@@ -495,7 +499,7 @@ const ChartHeader = ({
       </Pressable>
     </View>
   );
-};
+});
 const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   skeleton: {
     marginTop: 7,

@@ -77,12 +77,27 @@ jest.mock('../hooks/useHomeDrawerAnimate', () => ({
 jest.mock('@/hooks/reanimated', () => ({
   useValueFromSharedValue: (value: { value: unknown }) => value.value,
 }));
+let mockTabIndex = 0;
+const mockTabIndexListeners = new Set<() => void>();
+const setMockTabIndex = (nextTabIndex: number) => {
+  mockTabIndex = nextTabIndex;
+  mockTabIndexListeners.forEach(listener => listener());
+};
 jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: {
     svTabName: { value: 'overview' },
     svTabIndexDecimal: { value: 0 },
     setTabIndex: jest.fn(),
   },
+  useIsHomeAssetTab: () =>
+    require('react').useSyncExternalStore(
+      (listener: () => void) => {
+        mockTabIndexListeners.add(listener);
+        return () => mockTabIndexListeners.delete(listener);
+      },
+      () => mockTabIndex > 0,
+      () => mockTabIndex > 0,
+    ),
   HomeTabName: { overview: 'overview', token: 'token' },
 }));
 jest.mock('@/store/tokens', () => ({
@@ -167,6 +182,7 @@ function getHeaderArea() {
 beforeEach(() => {
   jest.clearAllMocks();
   apisHomeTabIndex.svTabName.value = HomeTabName.overview;
+  mockTabIndex = 0;
   mockTotalBalance = 100;
   mockCurrency = 'USD';
   mockRefreshing = false;
@@ -286,4 +302,32 @@ it('updates the ticker style when the theme changes without replacing its value'
   expect(nextProps.fontSizeByLength).toBe(initialProps.fontSizeByLength);
   expect(nextProps.style).not.toBe(initialProps.style);
   expect(StyleSheet.flatten(nextProps.style)?.color).toBe('#abcdef');
+});
+
+it('pauses the header ticker on overview, disables width animation, and toggles active only at the asset boundary', () => {
+  const { act } = require('@testing-library/react-native');
+  render(<TabsTopHeader />);
+  const ticker = screen.getByTestId('header-ticker');
+  expect(mockTickerRender).toHaveBeenCalledTimes(1);
+  expect(mockTickerRender.mock.calls[0]?.[0].active).toBe(false);
+  expect(mockTickerRender.mock.calls[0]?.[0].animateWidth).toBe(false);
+
+  act(() => {
+    setMockTabIndex(1);
+  });
+  expect(mockTickerRender).toHaveBeenCalledTimes(2);
+  expect(mockTickerRender.mock.calls[1]?.[0].active).toBe(true);
+  expect(screen.getByTestId('header-ticker')).toBe(ticker);
+
+  // Moving between asset tabs keeps the boolean active state unchanged (zero rerender).
+  act(() => {
+    setMockTabIndex(2);
+  });
+  expect(mockTickerRender).toHaveBeenCalledTimes(2);
+
+  act(() => {
+    setMockTabIndex(0);
+  });
+  expect(mockTickerRender).toHaveBeenCalledTimes(3);
+  expect(mockTickerRender.mock.calls[2]?.[0].active).toBe(false);
 });
