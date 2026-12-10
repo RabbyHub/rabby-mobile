@@ -918,9 +918,6 @@ export default function AppNavigation() {
                         title: 'Scan',
                         headerShadowVisible: false,
                         headerShown: true,
-                        headerStyle: {
-                          backgroundColor: colors['neutral-black'],
-                        },
                         headerTintColor: colors['neutral-title-2'],
                         headerTitleStyle: {
                           color: colors['neutral-title-2'],
