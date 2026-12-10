@@ -39,6 +39,7 @@ import {
   useBeforeDeadline,
   useFreshStockResponse,
   useResumeGrace,
+  useRetainedWhileInactive,
   useStockNetwork,
   DIRECTORY_MAX_AGE,
   QUOTE_MAX_AGE,
@@ -316,9 +317,25 @@ function StocksScreen({
   useEffect(() => {
     if (!focused) setLeaving(false);
   }, [focused]);
+  const view = useRetainedWhileInactive(
+    {
+      online,
+      session,
+      displayList,
+      listFresh: listUsable && asOf >= (marketData?.session_start_at ?? 0),
+      initialQuotesPending:
+        online &&
+        (!list.data || listRestored) &&
+        !list.error &&
+        feedStatus === 'loading',
+      restored: listRestored,
+      sessionStart: marketData?.session_start_at,
+    },
+    active,
+  );
   return (
     <StockScreenLayout
-      session={observation?.market.session ?? session}
+      session={observation?.market.session ?? view.session}
       onHours={() => setHours(observing ? 'replay' : 'live')}>
       {controls?.(() => setHours('replay'))}
       <QuoteFeed
@@ -332,21 +349,16 @@ function StocksScreen({
         session={session}
         onTransition={market.retry}
       />
-      {displayList ? (
+      {view.displayList ? (
         <StockList
-          data={displayList}
+          data={view.displayList}
           directory={list.directory}
-          listFresh={listUsable && asOf >= (marketData?.session_start_at ?? 0)}
-          initialQuotesPending={
-            online &&
-            (!list.data || listRestored) &&
-            !list.error &&
-            feedStatus === 'loading'
-          }
-          restored={listRestored}
-          sessionStart={marketData?.session_start_at}
-          online={online}
-          session={session}
+          listFresh={view.listFresh}
+          initialQuotesPending={view.initialQuotesPending}
+          restored={view.restored}
+          sessionStart={view.sessionStart}
+          online={view.online}
+          session={view.session}
           active={active}
           sheetOpen={!!selection || !!hours}
           book={book}
@@ -355,7 +367,7 @@ function StocksScreen({
       ) : (
         <StockListSkeleton
           active={online && !list.error && !selection && !hours}
-          session={session}
+          session={view.session}
         />
       )}
       {focused && !leaving && (selection || hours) && (
