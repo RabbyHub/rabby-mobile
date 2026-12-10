@@ -522,7 +522,9 @@ export const useTokenPair = ({
       currentProviderRef.current = next;
       clearExpiredTimer();
       setOriActiveProvider(next);
-      scheduleQuoteRefresh(SWAP_QUOTE_REFRESH_INTERVAL);
+      if (next) {
+        scheduleQuoteRefresh(SWAP_QUOTE_REFRESH_INTERVAL);
+      }
     },
     [clearExpiredTimer, scheduleQuoteRefresh],
   );
@@ -1012,10 +1014,6 @@ export const useTokenPair = ({
       try {
         if (canQuoteCommittedAmount) {
           setTokenRefreshId(e => e + 1);
-
-          setQuotesList(e =>
-            e.map(q => ({ ...q, loading: true, isBest: false })),
-          );
 
           let realSlippage = slippage;
           if (autoSlippage) {

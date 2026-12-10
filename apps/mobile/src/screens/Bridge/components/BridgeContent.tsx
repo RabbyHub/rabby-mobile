@@ -226,14 +226,9 @@ const BridgeSwitchBtnWithCountdown = React.memo(
     enabled: boolean;
   }) {
     const countdown = useStore(store, state => state.countdown);
-    const loading = useStore(
-      store,
-      state => state.quoteLoading || state.pending,
-    );
     return (
       <BridgeSwitchBtn
         {...props}
-        loading={props.loading || loading}
         refreshCountdown={enabled ? countdown : null}
       />
     );
@@ -313,6 +308,9 @@ export const BridgeContent = ({
   const quoteVisible = useQuoteVisible();
 
   const setQuoteVisible = useSetQuoteVisible();
+  const handleCloseQuoteList = useCallback(() => {
+    setQuoteVisible(false);
+  }, [setQuoteVisible]);
 
   useEffect(() => {
     if (tabSelected) {
@@ -766,8 +764,10 @@ export const BridgeContent = ({
   const [buildTxStore] = useState(createBridgeBuildTxStore);
   const buildTxRunIdRef = useRef(0);
   const clearBuiltTxs = useMemoizedFn(() => {
-    if (buildTxStore.getState().txs !== undefined) {
-      buildTxStore.setState({ txs: undefined });
+    buildTxRunIdRef.current += 1;
+    const state = buildTxStore.getState();
+    if (state.txs !== undefined || state.loading) {
+      buildTxStore.setState({ txs: undefined, loading: false });
     }
   });
   const runBuildTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
@@ -1463,8 +1463,6 @@ export const BridgeContent = ({
       miniSignGasFeeTooHigh,
     ],
   );
-  const riskConfirmDisabled = showRiskConfirm && !riskChecked;
-
   useEffect(() => {
     setRiskChecked(false);
   }, [riskConfirmKey]);
@@ -1741,13 +1739,6 @@ export const BridgeContent = ({
             isVisible={footerTipContent ? undefined : false}
             content={footerTipContent}>
             <View>
-              {showRiskConfirm ? (
-                <SignRiskWarning
-                  checked={riskChecked}
-                  style={styles.riskWarning}
-                  onToggle={() => setRiskChecked(checked => !checked)}
-                />
-              ) : null}
               <BridgeQuoteStateScope
                 store={quoteListStore}
                 buildTxStore={buildTxStore}
@@ -1755,54 +1746,74 @@ export const BridgeContent = ({
                 {({ quoteLoading, hasQuoteList }) => {
                   const submitDisabled =
                     btnDisabled || quoteLoading || !hasQuoteList;
-                  return canShowDirectSubmit ? (
-                    <DirectSignBtn
-                      ref={directSignBtnRef}
-                      key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
-                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                      authTitle={t('page.whitelist.confirmPassword')}
-                      title={t('global.confirm')}
-                      loadingType="circle"
-                      onFinished={() =>
-                        handleBridge({ ignoreGasFee: riskChecked })
-                      }
-                      disabled={
-                        submitDisabled ||
-                        !canDirectSign ||
-                        miniSignLoading ||
-                        riskConfirmDisabled
-                      }
-                      type={'primary'}
-                      syncUnlockTime
-                      onBeforeAuth={() => {
-                        clearExpiredTimer();
-                        formValuesRef.current.save(buildFormSnapshot());
-                      }}
-                      onCancel={() => {
-                        formValuesRef.current.clear();
-                        refresh(e => e + 1);
-                      }}
-                      onAuthModalDismiss={() => {
-                        formValuesRef.current.clear();
-                      }}
-                      account={currentAccount}
-                      showHardWalletProcess
-                      loading={miniSignLoading}
-                      showTextOnLoading
-                    />
-                  ) : (
-                    <Button
-                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                      onPress={handleConfirm}
-                      title={btnText}
-                      titleStyle={styles.btnTitle}
-                      loading={fetchingBridgeQuote}
-                      disabled={
-                        !isSupportedChain && externalDapps.length > 0
-                          ? riskConfirmDisabled
-                          : submitDisabled || riskConfirmDisabled
-                      }
-                    />
+                  const showRiskConfirmNow =
+                    showRiskTips && !submitDisabled && !miniSignLoading;
+                  const riskConfirmDisabledNow =
+                    showRiskConfirmNow && !riskChecked;
+                  const buttonTitle = showExternalDappTips
+                    ? btnText
+                    : submitDisabled
+                    ? t('page.bridge.title')
+                    : btnText;
+                  return (
+                    <>
+                      {showRiskConfirmNow ? (
+                        <SignRiskWarning
+                          checked={riskChecked}
+                          style={styles.riskWarning}
+                          onToggle={() => setRiskChecked(checked => !checked)}
+                        />
+                      ) : null}
+                      {canShowDirectSubmit ? (
+                        <DirectSignBtn
+                          ref={directSignBtnRef}
+                          key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
+                          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                          authTitle={t('page.whitelist.confirmPassword')}
+                          title={t('global.confirm')}
+                          loadingType="circle"
+                          onFinished={() =>
+                            handleBridge({ ignoreGasFee: riskChecked })
+                          }
+                          disabled={
+                            submitDisabled ||
+                            !canDirectSign ||
+                            miniSignLoading ||
+                            riskConfirmDisabledNow
+                          }
+                          type={'primary'}
+                          syncUnlockTime
+                          onBeforeAuth={() => {
+                            clearExpiredTimer();
+                            formValuesRef.current.save(buildFormSnapshot());
+                          }}
+                          onCancel={() => {
+                            formValuesRef.current.clear();
+                            refresh(e => e + 1);
+                          }}
+                          onAuthModalDismiss={() => {
+                            formValuesRef.current.clear();
+                          }}
+                          account={currentAccount}
+                          showHardWalletProcess
+                          loading={miniSignLoading}
+                          showTextOnLoading
+                        />
+                      ) : (
+                        <Button
+                          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                          onPress={handleConfirm}
+                          title={buttonTitle}
+                          titleStyle={styles.btnTitle}
+                          loading={fetchingBridgeQuote}
+                          disabled={
+                            !isSupportedChain && externalDapps.length > 0
+                              ? riskConfirmDisabledNow
+                              : submitDisabled || riskConfirmDisabledNow
+                          }
+                        />
+                      )}
+                    </>
                   );
                 }}
               </BridgeQuoteStateScope>
@@ -1824,9 +1835,7 @@ export const BridgeContent = ({
             buildTxStore={buildTxStore}
             quoteDisplayArgs={quoteDisplayArgs}
             visible={quoteVisible}
-            onClose={() => {
-              setQuoteVisible(false);
-            }}
+            onClose={handleCloseQuoteList}
             userAddress={currentAccount?.address || ''}
             // chain={chain}
             payToken={fromToken}

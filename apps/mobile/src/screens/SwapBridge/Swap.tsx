@@ -204,7 +204,7 @@ function SwapNoQuoteTip({
 }) {
   const quoteLoading = useStore(store, state => state.quoteLoading);
   const showNoQuote = useDebouncedValue(enabled && !quoteLoading, 10);
-  if (!showNoQuote) {
+  if (!enabled || quoteLoading || !showNoQuote) {
     return null;
   }
   return <>{children}</>;

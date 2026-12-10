@@ -338,9 +338,13 @@ export const useBridge = ({
         | SelectedBridgeQuote[]
         | ((current: SelectedBridgeQuote[]) => SelectedBridgeQuote[]),
     ) => {
-      const state = quoteListStore.getState();
-      quoteListStore.setState({
-        quoteList: typeof next === 'function' ? next(state.quoteList) : next,
+      quoteListStore.setState(state => {
+        const nextList =
+          typeof next === 'function' ? next(state.quoteList) : next;
+        if (state.quoteList.length === 0 && nextList.length === 0) {
+          return state;
+        }
+        return { quoteList: nextList };
       });
     },
   );
