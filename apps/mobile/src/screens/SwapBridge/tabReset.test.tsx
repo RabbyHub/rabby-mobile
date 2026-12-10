@@ -749,6 +749,38 @@ describe('Swap tab form reset', () => {
     expect(result.current.pair.currentProvider).toBeUndefined();
   });
 
+  it('does not republish Swap quote state when only the countdown changes', async () => {
+    const { result } = setup();
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+
+    jest.mocked(getAllQuotes).mockImplementationOnce((async ({ setQuote }) => {
+      setQuote({
+        name: 'TestSwap',
+        loading: false,
+        data: { toTokenAmount: '12000000', toTokenDecimals: 6 },
+        preExecResult: { isSdkPass: true, gasUsdValue: 1 },
+      } as never);
+      return [];
+    }) as never);
+
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.currentProvider?.name).toBe('TestSwap');
+    expect(result.current.quoteUiStore.getState().countdown).not.toBeNull();
+
+    let notifications = 0;
+    const unsubscribe = result.current.quoteUiStore.subscribe(() => {
+      notifications += 1;
+    });
+    act(() => result.current.clearExpiredTimer());
+    unsubscribe();
+
+    expect(result.current.quoteUiStore.getState().countdown).toBeNull();
+    expect(notifications).toBe(1);
+  });
+
   it('invalidates the old quote on touch and requests only the released amount', async () => {
     const { result } = setup();
     const { getAllQuotes } = renderHook(useQuoteMethods).result.current;

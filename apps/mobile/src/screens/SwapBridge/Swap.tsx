@@ -757,9 +757,15 @@ const Swap = ({
   const buildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
       const buildKey = expectedBuildKey || activeProviderBuildKeyRef.current;
-      const buildIsStale = () =>
-        isQuoteBlockedBySlider() ||
-        (!!expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current);
+      const requestId = quoteRequestIdRef.current;
+      const buildIsStale = () => {
+        const isQuoteRoundChanged = requestId !== quoteRequestIdRef.current;
+        const isQuoteKeyChanged =
+          !!expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current;
+        return (
+          isQuoteBlockedBySlider() || isQuoteRoundChanged || isQuoteKeyChanged
+        );
+      };
       if (buildIsStale()) {
         return;
       }
@@ -830,6 +836,9 @@ const Swap = ({
   const txsRef = useRef<Tx[] | undefined>(undefined);
   const chainRef = useRef(chain);
   chainRef.current = chain;
+  // 跟踪当前页面是否仍挂载且处于激活态，防止退出后迟到的构建结果继续进入签名
+  const isActiveRef = useRef(sceneActive);
+  isActiveRef.current = sceneActive;
   const attemptPrefetchBuiltTxsRef = useRef<() => void>(() => {});
   const setTxsIfChanged = useMemoizedFn((next: Tx[] | undefined) => {
     const previous = txsRef.current;
@@ -855,6 +864,10 @@ const Swap = ({
   const clearTxs = useMemoizedFn(() => setTxsIfChanged(undefined));
   const runBuildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     const result = await buildSwapTxs(expectedBuildKey);
+    const isSceneInactive = !isActiveRef.current;
+    if (isSceneInactive) {
+      return undefined;
+    }
     if (result?.length) {
       setTxsIfChanged(result);
     }
@@ -1157,6 +1170,22 @@ const Swap = ({
       setRecentSwapToToken(receiveToken);
     }
     if (canShowDirectSubmit) {
+      const submitQuoteRequestId = quoteRequestIdRef.current;
+      const currentBuildKey = activeProviderBuildKeyRef.current;
+      // 校验页面仍活跃且报价与构建未过期，防止退出或换报价后误签名/回退
+      const canContinueDirectSwap = () => {
+        const isSceneActive = isActiveRef.current;
+        const isQuoteSameRound =
+          quoteRequestIdRef.current === submitQuoteRequestId;
+        const isBuildKeySame =
+          activeProviderBuildKeyRef.current === currentBuildKey;
+        return (
+          isSceneActive &&
+          !isQuoteBlockedBySlider() &&
+          isQuoteSameRound &&
+          isBuildKeySame
+        );
+      };
       try {
         setIsSubmitting(true);
         setReloadTxRefreshPaused(true);
@@ -1166,7 +1195,6 @@ const Swap = ({
           buildSwapTxsTimerRef.current = null;
         }
 
-        const currentBuildKey = activeProviderBuildKeyRef.current;
         const activeTxs = shouldTwoStepSwap ? currentTxs : txsRef.current;
         const canReuseCurrentTxs =
           !!currentBuildKey &&
@@ -1187,7 +1215,7 @@ const Swap = ({
           }
         }
 
-        if (isQuoteBlockedBySlider()) {
+        if (!canContinueDirectSwap()) {
           return;
         }
         if (!txsForSigning?.length) {
@@ -1200,12 +1228,15 @@ const Swap = ({
         clearExpiredTimer();
         setMiniSignLoading(true);
 
-        const res = await openDirect({
-          txs: txsForSigning,
-          ga: miniSignGa,
-          checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
-          ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
-        });
+        const res = await openDirect(
+          {
+            txs: txsForSigning,
+            ga: miniSignGa,
+            checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
+            ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
+          },
+          canContinueDirectSwap,
+        );
         txHash = last(res) || '';
 
         await miniSignNextStep(txHash);
@@ -1249,6 +1280,10 @@ const Swap = ({
         }
       } catch (error: any) {
         console.log('swap mini sign error', error);
+        const isSceneInactive = !isActiveRef.current;
+        if (isSceneInactive) {
+          return;
+        }
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
           refresh(e => e + 1);
           builtSwapTxsKeyRef.current = '';
@@ -1260,7 +1295,7 @@ const Swap = ({
             MINI_SIGN_ERROR.CANT_PROCESS,
           ].includes(error)
         ) {
-        } else if (!isQuoteBlockedBySlider()) {
+        } else if (canContinueDirectSwap()) {
           await gotoSwap();
         }
       } finally {
@@ -1612,6 +1647,7 @@ const Swap = ({
 
   useEffect(
     () => () => {
+      isActiveRef.current = false;
       closeMiniSigner();
     },
     [closeMiniSigner],

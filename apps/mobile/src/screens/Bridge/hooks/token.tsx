@@ -1032,7 +1032,15 @@ export const useBridge = ({
   ]);
 
   useEffect(() => {
-    const unsubscribe = quoteListStore.subscribe(() => {
+    const unsubscribe = quoteListStore.subscribe((state, prevState) => {
+      // 仅在报价列表或加载状态变化时重算最优报价，忽略倒计时等无关更新
+      const hasQuoteDataChanged =
+        state.quoteList !== prevState.quoteList ||
+        state.pending !== prevState.pending ||
+        state.quoteLoading !== prevState.quoteLoading;
+      if (!hasQuoteDataChanged) {
+        return;
+      }
       autoSelectBestQuote();
     });
     return unsubscribe;

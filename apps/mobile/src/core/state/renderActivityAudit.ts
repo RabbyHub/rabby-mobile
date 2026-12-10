@@ -258,12 +258,14 @@ type RenderActivityAuditWindowBaseline = {
   actualDuration: number;
 };
 
-let currentWindow: {
+type RenderActivityAuditWindow = {
   label: string;
   startedAt: number;
   baselines: Map<RenderActivityAuditScope, RenderActivityAuditWindowBaseline>;
   probeBaselines: Map<string, number>;
-} | null = null;
+};
+
+let currentWindow: RenderActivityAuditWindow | null = null;
 
 export function beginRenderActivityAuditWindow(label: string) {
   if (!registrations) {
@@ -341,6 +343,7 @@ const IDLE_DURATION_MAX_MS = 10 * 60_000;
 
 let idleAuditToken = 0;
 let idleAuditTimer: ReturnType<typeof setTimeout> | null = null;
+let idleAuditWindow: RenderActivityAuditWindow | null = null;
 let idleAuditResolve:
   | ((result: RenderActivityAuditIdleResult | null) => void)
   | null = null;
@@ -351,6 +354,12 @@ function cancelPendingIdleAudit() {
     clearTimeout(idleAuditTimer);
     idleAuditTimer = null;
   }
+  const isCurrentWindowOwnedByIdle =
+    !!idleAuditWindow && currentWindow === idleAuditWindow;
+  if (isCurrentWindowOwnedByIdle) {
+    currentWindow = null;
+  }
+  idleAuditWindow = null;
   if (idleAuditResolve) {
     const resolve = idleAuditResolve;
     idleAuditResolve = null;
@@ -393,7 +402,10 @@ export function runRenderActivityAuditIdle(
     };
 
     idleAuditTimer = setTimeout(() => {
-      if (token !== idleAuditToken) {
+      const isIdleCancelledOrOccupied =
+        token !== idleAuditToken || !!currentWindow;
+      if (isIdleCancelledOrOccupied) {
+        finish(null);
         return;
       }
       idleAuditTimer = null;
@@ -401,10 +413,17 @@ export function runRenderActivityAuditIdle(
         finish(null);
         return;
       }
+      const ownedWindow = currentWindow;
+      idleAuditWindow = ownedWindow;
       idleAuditTimer = setTimeout(() => {
-        if (token !== idleAuditToken) {
+        // 若自动采样已被取消，或窗口已被手动采样替换，则不再关闭当前窗口
+        const isWindowNoLongerOwned =
+          token !== idleAuditToken || currentWindow !== ownedWindow;
+        if (isWindowNoLongerOwned) {
+          finish(null);
           return;
         }
+        idleAuditWindow = null;
         const result = endRenderActivityAuditWindow();
         if (!result) {
           finish(null);

@@ -217,4 +217,44 @@ describe('renderActivityAudit', () => {
       jest.useRealTimers();
     }
   });
+
+  it('does not let an idle audit close a manual window opened during the idle run', async () => {
+    jest.useFakeTimers();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'swap.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const idlePending = runRenderActivityAuditIdle({
+        label: 'auto-idle',
+        settleMs: 1_000,
+        durationMs: 10_000,
+      });
+
+      jest.advanceTimersByTime(1_000);
+      expect(getRenderActivityAuditDiagnosticsSnapshot().window).toMatchObject({
+        label: 'auto-idle',
+      });
+
+      expect(beginRenderActivityAuditWindow('manual')).toBe(true);
+
+      commit(scope, 'update');
+      jest.advanceTimersByTime(10_000);
+      await expect(idlePending).resolves.toBeNull();
+
+      expect(getRenderActivityAuditDiagnosticsSnapshot().window).toMatchObject({
+        label: 'manual',
+      });
+      const manualResult = endRenderActivityAuditWindow();
+      expect(manualResult).toMatchObject({ label: 'manual' });
+      expect(
+        manualResult?.scopes.find(item => item.label === 'swap.page')
+          ?.updateCommits,
+      ).toBe(1);
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
 });

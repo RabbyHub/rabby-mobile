@@ -1189,10 +1189,14 @@ export const useTokenPair = ({
           return;
         }
 
-        quoteUiStore.setState({
-          quoteLoading: false,
-          bestQuoteDex: best.quote.name,
-        });
+        const needsBestQuoteMetaUpdate =
+          state.quoteLoading || state.bestQuoteDex !== best.quote.name;
+        if (needsBestQuoteMetaUpdate) {
+          quoteUiStore.setState({
+            quoteLoading: false,
+            bestQuoteDex: best.quote.name,
+          });
+        }
 
         const currentProviderScore = activeProvider
           ? getSwapProviderScore({
@@ -1242,7 +1246,16 @@ export const useTokenPair = ({
     };
 
     applyBestQuote();
-    return quoteUiStore.subscribe(applyBestQuote);
+    return quoteUiStore.subscribe((state, prevState) => {
+      // 仅在报价列表或本轮请求完成态变化时重算最优报价，忽略倒计时等无关更新
+      const hasQuoteDataChanged =
+        state.quoteList !== prevState.quoteList ||
+        state.quoteRequestFinished !== prevState.quoteRequestFinished;
+      if (!hasQuoteDataChanged) {
+        return;
+      }
+      applyBestQuote();
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     inSufficient,

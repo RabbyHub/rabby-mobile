@@ -763,6 +763,9 @@ export const BridgeContent = ({
   // submit path read them now.
   const [buildTxStore] = useState(createBridgeBuildTxStore);
   const buildTxRunIdRef = useRef(0);
+  // 跟踪当前页面是否仍挂载且处于激活态，防止退出后迟到的构建结果继续进入签名
+  const isActiveRef = useRef(sceneActive);
+  isActiveRef.current = sceneActive;
   const clearBuiltTxs = useMemoizedFn(() => {
     buildTxRunIdRef.current += 1;
     const state = buildTxStore.getState();
@@ -777,7 +780,12 @@ export const BridgeContent = ({
     }
     try {
       const result = await buildTxs(expectedBuildKey);
-      if (runId === buildTxRunIdRef.current && result && result.length) {
+      const isBuildOutdated =
+        !isActiveRef.current || runId !== buildTxRunIdRef.current;
+      if (isBuildOutdated) {
+        return undefined;
+      }
+      if (result && result.length) {
         buildTxStore.setState({ txs: result });
       }
       return result;
@@ -968,6 +976,7 @@ export const BridgeContent = ({
 
   useEffect(
     () => () => {
+      isActiveRef.current = false;
       closeMiniSigner();
     },
     [closeMiniSigner],
@@ -1013,6 +1022,22 @@ export const BridgeContent = ({
     }
 
     if (canUseMiniTx && canShowDirectSubmit) {
+      const submitQuoteRequestId = quoteRequestIdRef.current;
+      const currentBuildKey = selectedBridgeQuoteBuildKeyRef.current;
+      // 校验页面仍活跃且报价与构建未过期，防止退出或换报价后误签名/回退
+      const canContinueDirectBridge = () => {
+        const isSceneActive = isActiveRef.current;
+        const isQuoteSameRound =
+          quoteRequestIdRef.current === submitQuoteRequestId;
+        const isBuildKeySame =
+          selectedBridgeQuoteBuildKeyRef.current === currentBuildKey;
+        return (
+          isSceneActive &&
+          !isQuoteBlockedBySlider() &&
+          isQuoteSameRound &&
+          isBuildKeySame
+        );
+      };
       try {
         if (miniSignLoading) {
           return;
@@ -1027,7 +1052,6 @@ export const BridgeContent = ({
           buildBridgeTxsTimerRef.current = null;
         }
 
-        const currentBuildKey = selectedBridgeQuoteBuildKeyRef.current;
         const latestBuiltTxs = buildTxStore.getState().txs;
         const canReuseCurrentTxs =
           !!currentBuildKey &&
@@ -1047,7 +1071,7 @@ export const BridgeContent = ({
           }
         }
 
-        if (isQuoteBlockedBySlider()) {
+        if (!canContinueDirectBridge()) {
           return;
         }
         if (!currentTxs?.length) {
@@ -1055,12 +1079,15 @@ export const BridgeContent = ({
           throw new Error('no txs');
         }
 
-        const res = await openDirect({
-          txs: currentTxs,
-          ga: miniSignGa,
-          checkGasFeeTooHigh: true,
-          ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
-        });
+        const res = await openDirect(
+          {
+            txs: currentTxs,
+            ga: miniSignGa,
+            checkGasFeeTooHigh: true,
+            ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
+          },
+          canContinueDirectBridge,
+        );
         const txHash = last(res) || '';
 
         if (txHash) {
@@ -1089,6 +1116,10 @@ export const BridgeContent = ({
         }
       } catch (error: any) {
         console.log('bridge mini sign error', error);
+        const isSceneInactive = !isActiveRef.current;
+        if (isSceneInactive) {
+          return;
+        }
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
           refresh(e => e + 1);
           builtBridgeTxsKeyRef.current = '';
@@ -1103,7 +1134,7 @@ export const BridgeContent = ({
           setTimeout(() => {
             refresh(e => e + 1);
           }, 10 * 1000);
-        } else if (!isQuoteBlockedBySlider()) {
+        } else if (canContinueDirectBridge()) {
           await gotoBridge();
         }
       } finally {
