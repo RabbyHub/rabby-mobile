@@ -728,6 +728,46 @@ function parseNonProductionMaintenanceLink(appLink: string) {
     } satisfies DebugDeeplinkAction;
   }
 
+  // Non-production only: drive the page-level render audit without gestures.
+  // `?_cmd=debug-render-audit&action=reset|dump|window-start|window-end|idle&label=swap.page&cycle=swap.quote`
+  if (rabbyGoCmd === 'debug-render-audit' || target === 'debug-render-audit') {
+    const rawAction = (
+      urlInfo.searchParams.get('action') || 'dump'
+    ).toLowerCase();
+    const action: NonNullable<DebugDeeplinkAction['debugRenderAuditAction']> =
+      rawAction === 'reset' ||
+      rawAction === 'idle' ||
+      rawAction === 'window-start' ||
+      rawAction === 'window-end'
+        ? rawAction
+        : 'dump';
+    const readMs = (key: string) => {
+      const value = urlInfo.searchParams.get(key);
+      if (value === null || value.trim() === '') {
+        return undefined;
+      }
+      const raw = Number(value);
+      return Number.isFinite(raw) && raw >= 0 ? raw : undefined;
+    };
+    return {
+      type: 'debug-render-audit',
+      debugRenderAuditAction: action,
+      debugRenderAuditLabel:
+        urlInfo.searchParams.get('label') || 'render-audit',
+      debugRenderAuditSettleMs: readMs('settleMs'),
+      debugRenderAuditDurationMs: readMs('durationMs'),
+      debugRenderAuditQuietMs: readMs('quietMs'),
+      debugRenderAuditMaxSettleMs: readMs('maxSettleMs'),
+      debugRenderAuditRequireCycles:
+        urlInfo.searchParams.get('requireCycles') === '1' ||
+        urlInfo.searchParams.get('requireCycles') === 'true',
+      debugRenderAuditCycleLabel:
+        urlInfo.searchParams.get('cycle') ||
+        urlInfo.searchParams.get('cycleLabel') ||
+        undefined,
+    } satisfies DebugDeeplinkAction;
+  }
+
   // Non-production only: jump straight to the Wallet Detail page of a
   // seed-phrase address, so a UI check can navigate there without taps.
   // `?_cmd=debug-open-hd-address&pick=first|random` (default `first`).

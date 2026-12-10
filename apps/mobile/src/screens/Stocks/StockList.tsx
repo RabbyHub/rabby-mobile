@@ -24,6 +24,7 @@ type StockPageProps = {
   listSession?: Session;
   listFresh: boolean;
   initialQuotesPending: boolean;
+  restored: boolean;
   online: boolean;
   caps: ReadonlyMap<string, number>;
   active: boolean;
@@ -40,6 +41,7 @@ const StockPage = memo(function StockPage({
   listSession,
   listFresh,
   initialQuotesPending,
+  restored,
   online,
   caps,
   active,
@@ -91,6 +93,7 @@ const StockPage = memo(function StockPage({
             online={online}
             listFresh={listFresh}
             initialQuotesPending={initialQuotesPending}
+            restored={restored}
             cachedCap={caps.get(item.symbol)}
             active={active && visible.has(item.symbol)}
             visible={visible.has(item.symbol)}
@@ -107,6 +110,7 @@ export function StockList({
   directory,
   listFresh = true,
   initialQuotesPending = false,
+  restored = false,
   sessionStart = 0,
   online = true,
   session,
@@ -119,6 +123,7 @@ export function StockList({
   directory?: StockDirectory;
   listFresh?: boolean;
   initialQuotesPending?: boolean;
+  restored?: boolean;
   sessionStart?: number;
   online?: boolean;
   session?: Session;
@@ -135,7 +140,6 @@ export function StockList({
     const values = new Map<string, number>();
     let earliest = Infinity;
     const now = Math.max(checkedAt, Date.now());
-    if (!active) return { caps: values, nextExpiry: earliest };
     for (const item of directory?.items ?? []) {
       const expires = item.capTime * 1000 + CAP_MAX_AGE;
       if (item.market_cap != null && expires > now) {
@@ -144,7 +148,7 @@ export function StockList({
       }
     }
     return { caps: values, nextExpiry: earliest };
-  }, [directory, checkedAt, active]);
+  }, [directory, checkedAt]);
   useEffect(() => {
     if (!active || !Number.isFinite(nextExpiry)) return;
     const timer = setTimeout(
@@ -209,6 +213,7 @@ export function StockList({
               listSession={'session' in data ? data.session : undefined}
               listFresh={listFresh}
               initialQuotesPending={initialQuotesPending}
+              restored={restored}
               online={online}
               caps={caps}
               asOf={Math.max(data.server_time, sessionStart)}

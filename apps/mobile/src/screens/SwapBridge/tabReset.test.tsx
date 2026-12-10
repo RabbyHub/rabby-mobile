@@ -54,10 +54,30 @@ const mockGasLevels = [
     base_fee: 0,
   },
 ];
+const mockBscFromToken = {
+  id: 'bsc',
+  chain: 'bsc',
+  symbol: 'BNB',
+  decimals: 18,
+  amount: 2,
+  raw_amount_hex_str: '0x1bc16d674ec80000',
+  price: 600,
+} as TokenItem;
+const mockBscGasLevels = [
+  {
+    level: 'normal',
+    price: 5e7,
+    front_tx_count: 0,
+    estimated_seconds: 3,
+    priority_price: 0,
+    base_fee: 0,
+  },
+];
 const mockSwapService = {
   getSelectedChain: () => CHAINS_ENUM.ETH,
   getSelectedFromToken: () => mockFromToken,
   getSelectedToToken: () => mockToToken,
+  setSelectedChain: jest.fn(),
   setSelectedFromToken: jest.fn(),
   setSelectedToToken: jest.fn(),
 };
@@ -71,7 +91,9 @@ jest.mock('@/core/request', () => ({
   openapi: {
     getSwapTradeList: () => mockGetSwapTradeList(),
     getToken: jest.fn(async (_address, chain, id) =>
-      chain === 'arb'
+      chain === 'bsc' && id === 'bsc'
+        ? mockBscFromToken
+        : chain === 'arb'
         ? mockBridgeToToken
         : id === 'eth'
         ? mockFromToken
@@ -651,6 +673,44 @@ describe('Swap tab form reset', () => {
     expect(result.current.payAmount).toBe(amount);
     expect(result.current.amountSlider.percent).toBe(37);
   });
+  it('drops the previous chain gasList until the new chain gasMarket resolves', async () => {
+    const { result } = setup();
+    await settle();
+    expect(result.current.gasList).toEqual(mockGasLevels);
+
+    const bscGas = deferred<typeof mockBscGasLevels>();
+    jest.mocked(apiProvider.gasMarketV2).mockImplementation(async params => {
+      if ('chainId' in params && params.chainId === 'bsc') {
+        return bscGas.promise;
+      }
+      return mockGasLevels;
+    });
+
+    try {
+      act(() => {
+        result.current.switchChain(CHAINS_ENUM.BSC);
+        result.current.setPayToken(mockBscFromToken, mockAccount.address);
+      });
+      await act(async () => {});
+
+      expect(result.current.gasList).toBeUndefined();
+      tapSliderAt(result.current.amountSlider, 100);
+      expect(result.current.payAmount).toBe('2');
+      expect(result.current.passGasPrice).toBe(false);
+
+      await act(async () => bscGas.resolve(mockBscGasLevels));
+      await settle();
+
+      expect(result.current.gasList).toEqual(mockBscGasLevels);
+      expect(result.current.passGasPrice).toBe(true);
+      expect(result.current.payAmount).not.toBe('2');
+      expect(Number(result.current.payAmount)).toBeGreaterThan(1.999);
+    } finally {
+      jest
+        .mocked(apiProvider.gasMarketV2)
+        .mockImplementation(async () => mockGasLevels);
+    }
+  });
 });
 
 describe('Bridge tab form reset', () => {
@@ -980,5 +1040,44 @@ describe('Bridge tab form reset', () => {
     expect(
       jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
     ).toBe('3000000000000000000');
+  });
+
+  it('drops the previous chain gasList on Bridge fromChain switch until the new chain gasMarket resolves', async () => {
+    const { result } = setup();
+    await settle();
+    expect(result.current.gasList).toEqual(mockGasLevels);
+
+    const bscGas = deferred<typeof mockBscGasLevels>();
+    jest.mocked(apiProvider.gasMarketV2).mockImplementation(async params => {
+      if ('chainId' in params && params.chainId === 'bsc') {
+        return bscGas.promise;
+      }
+      return mockGasLevels;
+    });
+
+    try {
+      act(() => {
+        result.current.switchFromChain(CHAINS_ENUM.BSC);
+        result.current.setFromToken(mockBscFromToken, mockAccount.address);
+      });
+      await act(async () => {});
+
+      expect(result.current.gasList).toBeUndefined();
+      tapSliderAt(result.current.amountSlider, 100);
+      expect(result.current.amount).toBe('2');
+      expect(result.current.passGasPrice).toBe(false);
+
+      await act(async () => bscGas.resolve(mockBscGasLevels));
+      await settle();
+
+      expect(result.current.gasList).toEqual(mockBscGasLevels);
+      expect(result.current.passGasPrice).toBe(true);
+      expect(result.current.amount).not.toBe('2');
+      expect(Number(result.current.amount)).toBeGreaterThan(1.999);
+    } finally {
+      jest
+        .mocked(apiProvider.gasMarketV2)
+        .mockImplementation(async () => mockGasLevels);
+    }
   });
 });

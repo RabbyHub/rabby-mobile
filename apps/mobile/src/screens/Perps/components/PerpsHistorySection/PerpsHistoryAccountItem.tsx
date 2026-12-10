@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Animated, TouchableOpacity, View } from 'react-native';
 import RcIconPending from '@/assets2024/icons/history/IconPending.svg';
 import { Easing } from 'react-native-reanimated';
-import { formatPerpsUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatPerpsUsdValue } from '@/utils/number';
 import { Text } from '@/components/Typography';
 
 interface HistoryAccountItemProps {
@@ -122,7 +122,7 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
                   isRealDeposit ? styles.greenText : styles.redText,
                 ]}>
                 {isRealDeposit ? '+' : '-'}
-                {`${formatPerpsUsdValue(usdValue)}`}
+                {`${formatAssetUsdValue(usdValue)}`}
               </Text>
             )}
             <Text style={styles.timeText}>{sinceTime(time / 1000)}</Text>

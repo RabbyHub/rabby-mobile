@@ -17,6 +17,7 @@ import { useMemoizedFn } from 'ahooks';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import useDebounce from 'react-use/lib/useDebounce';
 import { openapi } from '@/core/request';
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useRefreshId, useSetQuoteVisible, useSetRefreshId } from './context';
 import { getChainDefaultToken } from '@/constant/swap';
 import { tokenAmountBn } from '@/screens/Swap/utils';
@@ -562,16 +563,31 @@ export const useBridge = (
       ],
     );
 
-  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
+  const { value: gasMarketState, loading: isGasMarketLoading } =
+    useSceneActiveAsync(
+      async () => {
+        const chainServerId = chainInfo.serverId;
+        const list = await apiProvider.gasMarketV2(
+          {
+            chainId: chainServerId,
+          },
+          currentAccount!,
+        );
+        return {
+          chainServerId,
+          list,
+        };
+      },
+      active,
+      [chainInfo.serverId, currentAccount],
+    );
+
+  const gasList = useMemo(
     () =>
-      apiProvider.gasMarketV2(
-        {
-          chainId: chainInfo.serverId,
-        },
-        currentAccount!,
-      ),
-    active,
-    [chainInfo.serverId, currentAccount],
+      gasMarketState?.chainServerId === chainInfo.serverId
+        ? gasMarketState.list
+        : undefined,
+    [chainInfo.serverId, gasMarketState],
   );
 
   const normalGasPrice = useMemo(
@@ -658,7 +674,9 @@ export const useBridge = (
       limit: gasLimit,
       normalPrice: normalGasPrice,
       ready:
-        !isGasMarketLoading && (!isTempoBridgeChain || !isTempoGasTokenLoading),
+        !isGasMarketLoading &&
+        gasMarketState?.chainServerId === chainInfo.serverId &&
+        (!isTempoBridgeChain || !isTempoGasTokenLoading),
     },
     setAmount,
     quoteIdRef: fetchIdRef,
@@ -764,6 +782,7 @@ export const useBridge = (
       setQuoteRequestId(currentFetchId);
 
       if (canQuoteAmount) {
+        recordRenderActivityAuditCycle('bridge.quote');
         setTokenRefreshId(e => e + 1);
 
         setQuotesList(e => e?.map(e => ({ ...e, loading: true })));

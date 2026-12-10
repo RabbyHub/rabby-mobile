@@ -452,6 +452,71 @@ export function handleDebugActions(
           ),
       );
       break;
+    case 'debug-render-audit':
+      if (!isNonPublicProductionEnv) {
+        return;
+      }
+      void import('@/core/state/renderActivityAudit').then(audit => {
+        const action = payload.debugRenderAuditAction ?? 'dump';
+        if (action === 'reset') {
+          audit.resetRenderActivityAuditDiagnostics();
+          console.info('[render-audit] counters reset');
+          return;
+        }
+        if (action === 'window-start') {
+          audit.beginRenderActivityAuditWindow(
+            payload.debugRenderAuditLabel || 'render-audit',
+          );
+          console.info(
+            '[render-audit] window started:',
+            payload.debugRenderAuditLabel || 'render-audit',
+          );
+          return;
+        }
+        if (action === 'window-end') {
+          console.info(
+            '[render-audit] window result:',
+            JSON.stringify(audit.endRenderActivityAuditWindow()),
+          );
+          return;
+        }
+        if (action === 'idle') {
+          console.info(
+            '[render-audit] idle started:',
+            payload.debugRenderAuditLabel || 'render-audit',
+            'settleMs=',
+            payload.debugRenderAuditSettleMs,
+            'durationMs=',
+            payload.debugRenderAuditDurationMs,
+          );
+          void audit
+            .runRenderActivityAuditIdle({
+              label: payload.debugRenderAuditLabel || 'render-audit',
+              settleMs: payload.debugRenderAuditSettleMs,
+              durationMs: payload.debugRenderAuditDurationMs,
+              quietMs: payload.debugRenderAuditQuietMs,
+              maxSettleMs: payload.debugRenderAuditMaxSettleMs,
+              requireCycles: payload.debugRenderAuditRequireCycles,
+              cycleLabel: payload.debugRenderAuditCycleLabel,
+            })
+            .then(result => {
+              console.info(
+                '[render-audit] idle result:',
+                JSON.stringify(result),
+              );
+            });
+          return;
+        }
+        console.info(
+          '[render-audit] snapshot:',
+          JSON.stringify(
+            audit.getRenderActivityAuditDiagnosticsSnapshot({
+              eventLimit: 0,
+            }),
+          ),
+        );
+      });
+      break;
     case 'debug-set-language':
       if (!isNonPublicProductionEnv || !payload.debugLanguage) {
         return;

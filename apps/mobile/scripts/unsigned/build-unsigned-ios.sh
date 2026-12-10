@@ -4,9 +4,10 @@
 # list). The channel selects the scheme/configuration and the artifact identity:
 #   production -> scheme RabbyMobile          / Release    / com.debank.rabby-mobile
 #   regression -> scheme RabbyMobileRegression / Regression / com.debank.rabby-mobile-regression
-# Regression is the weekly sign-only test package. It is ad-hoc signed with the
-# Release entitlements here so a later `xcodebuild -exportArchive` keeps
-# push/applinks/iCloud/... (an unsigned archive carries no expanded entitlements).
+# The archive and .app tree are hashed unsigned. A separate export-prepared
+# copy is ad-hoc signed with the Release entitlements so a later
+# `xcodebuild -exportArchive` / Xcode Organizer export keeps
+# push/applinks/iCloud/... without contaminating the reproducibility hash.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -295,19 +296,9 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     >>"$GITHUB_STEP_SUMMARY"
 fi
 
-# Canonicalise first, then (for the regression package) ad-hoc sign with the
-# Release entitlements, then ZIP the finalised tree — so the delivered archive
-# is exactly the bytes that get hashed and later re-signed by exportArchive.
-if [ "$requested_channel" = "regression" ]; then
-  unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
-  if [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
-    echo "[unsigned] ad-hoc signing the regression archive with Release entitlements"
-    codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$app" || exit $?
-  fi
-fi
-
-# Transport ZIP is created from the canonicalised (and, for regression, signed)
-# tree, so unpacking it reproduces exactly the hashed bytes.
+# The unsigned archive and its ZIP are the reproducible artifacts. Keep them
+# untouched by signing so their hashes describe the tree that every builder
+# produces. The export-ready copy is created after hashing below.
 if [ "$ios_lane" = "build" ]; then
   (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
 else
@@ -332,16 +323,34 @@ if [ "$ios_lane" = "build" ] && [ "${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}" = "
   run_xcodebuild "$check_dd" -archivePath "$check_archive" archive || exit $?
   check_app="$check_archive/Products/Applications/RabbyMobile.app"
   node "$script_dir/canonicalize-got.mjs" "$check_app/RabbyMobile" --root "$current_root" || exit $?
-  # Match the primary leg's finalisation so the two hashes are comparable.
-  if [ "$requested_channel" = "regression" ]; then
-    unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
-    if [ -d "$check_app" ] && [ -f "$unsigned_entitlements" ]; then
-      codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$check_app" || exit $?
-    fi
-  fi
   node "$script_dir/hash.mjs" --platform ios --channel "$requested_channel" --tree "$check_app" --out "$check_out" || exit $?
   node "$script_dir/compare.mjs" "$out_dir/attest.json" "$check_out/attest.json" || {
     echo "[unsigned] archive cross-check MISMATCH" >&2
     exit 1
   }
+fi
+
+# Produce a separate export-ready archive. This is the only artifact that
+# carries a placeholder signature: it lets Xcode/exportArchive preserve push,
+# applinks, iCloud and communication-notification entitlements. The unsigned
+# archive and its attestation above remain the reproducibility contract.
+unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
+if [ "$ios_lane" != "build" ] && [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
+  prepared_dir="$out_dir/export-prepared"
+  prepared_archive="$prepared_dir/RabbyMobile.xcarchive"
+  prepared_app="$prepared_archive/Products/Applications/RabbyMobile.app"
+  prepared_entitlements="$prepared_dir/RabbyMobileRelease.entitlements"
+  rm -rf "$prepared_dir"
+  mkdir -p "$prepared_dir"
+  ditto "$archive" "$prepared_archive"
+  cp "$unsigned_entitlements" "$prepared_entitlements"
+  if [ "$requested_channel" = "production" ]; then
+    /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$prepared_entitlements" 2>/dev/null ||
+      /usr/libexec/PlistBuddy -c 'Add :aps-environment string production' "$prepared_entitlements"
+  fi
+  codesign --force --deep --sign - --timestamp=none \
+    --entitlements "$prepared_entitlements" "$prepared_app" || exit $?
+  codesign -d --entitlements :- "$prepared_app" \
+    > "$prepared_dir/prepared-entitlements.plist" 2>/dev/null || true
+  echo "[unsigned] export-ready archive: $prepared_archive"
 fi

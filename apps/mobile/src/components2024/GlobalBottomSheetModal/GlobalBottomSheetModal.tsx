@@ -389,6 +389,21 @@ export const GlobalBottomSheetModal2024 = () => {
             keyboardBlurBehavior="restore"
             snapPoints={modal.snapPoints}
             {...finalBottomSheetModalProps}
+            onAnimate={(fromIndex, toIndex, fromPosition, toPosition) => {
+              // Free the singleton at the start of the close animation. The
+              // native onDismiss only arrives after the sheet is visually
+              // gone, so waiting for it lets a follow-up tap reuse this
+              // closing instance and get dropped by handlePresent.
+              if (toIndex === -1) {
+                globalSheetModalEvents.emit(EVENT_NAMES.CLOSING, modal.id);
+              }
+              finalBottomSheetModalProps?.onAnimate?.(
+                fromIndex,
+                toIndex,
+                fromPosition,
+                toPosition,
+              );
+            }}
             onDismiss={() => {
               handleDismiss(modal.id);
               finalBottomSheetModalProps?.onDismiss?.();

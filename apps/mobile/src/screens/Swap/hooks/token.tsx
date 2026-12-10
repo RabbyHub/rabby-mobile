@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { refreshIdAtom } from './atom';
 import { openapi } from '@/core/request';
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useAsyncInitializeChainList } from '@/hooks/useChain';
 import {
   getChainDefaultToken,
@@ -795,16 +796,31 @@ export const useTokenPair = ({
 
   const gasLimit = useMemo(() => getSwapGasReserveGasLimit(chain), [chain]);
 
-  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
+  const { value: gasMarketState, loading: isGasMarketLoading } =
+    useSceneActiveAsync(
+      async () => {
+        const chainServerId = chainInfo.serverId;
+        const list = await apiProvider.gasMarketV2(
+          {
+            chainId: chainServerId,
+          },
+          account,
+        );
+        return {
+          chainServerId,
+          list,
+        };
+      },
+      active,
+      [account, chainInfo.serverId],
+    );
+
+  const gasList = useMemo(
     () =>
-      apiProvider.gasMarketV2(
-        {
-          chainId: chainInfo.serverId,
-        },
-        account,
-      ),
-    active,
-    [account, chainInfo.serverId],
+      gasMarketState?.chainServerId === chainInfo.serverId
+        ? gasMarketState.list
+        : undefined,
+    [chainInfo.serverId, gasMarketState],
   );
 
   const normalGasPrice = useMemo(
@@ -868,7 +884,9 @@ export const useTokenPair = ({
       limit: gasLimit,
       normalPrice: normalGasPrice,
       ready:
-        !isGasMarketLoading && (!isTempoSwapChain || !isTempoGasTokenLoading),
+        !isGasMarketLoading &&
+        gasMarketState?.chainServerId === chainInfo.serverId &&
+        (!isTempoSwapChain || !isTempoGasTokenLoading),
     },
     setAmount: setPayAmount,
     quoteIdRef: fetchIdRef,
@@ -1035,6 +1053,7 @@ export const useTokenPair = ({
   const { error: quotesError, runAsync: _runGetAllQuotes } = useRequest(
     async (currentFetchId: number) => {
       if (canQuoteCommittedAmount) {
+        recordRenderActivityAuditCycle('swap.quote');
         setTokenRefreshId(e => e + 1);
         const limit = rateLimitRef.current?.checkRateLimit();
         setRateLimit(!!limit);

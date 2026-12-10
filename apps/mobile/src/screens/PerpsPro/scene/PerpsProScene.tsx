@@ -119,7 +119,6 @@ import {
 } from '../components/market/PerpsProMarketBar';
 import {
   createPerpsProMarketTranslateY,
-  createPerpsProRestrictedMarketTranslateY,
   getPerpsProMarketNaturalAnchor,
 } from '../components/market/perpsProMarketSticky';
 import {
@@ -787,12 +786,19 @@ export const PerpsProScene: React.FC<{
       PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
     : 0;
   const positionedOverlaysReady = !showWarningAlert || !!regionAlertLayout;
+  // The global region warning sits between the header and the market bar; a
+  // market's own warning sits below its market bar. Neither sticks: both
+  // scroll with the scene lead-in.
+  const warningAboveMarket = marketWarning === 'region';
   const sceneLeadInHeight =
     PERPS_PRO_SCENE_BASE_LEAD_IN_HEIGHT + regionAlertExtent;
   const marketNaturalAnchorY = getPerpsProMarketNaturalAnchor({
     headerHeight: PERPS_PRO_HEADER_HEIGHT,
-    regionAlertExtent: 0,
+    regionAlertExtent: warningAboveMarket ? regionAlertExtent : 0,
   });
+  const warningAlertNaturalTop = warningAboveMarket
+    ? PERPS_PRO_HEADER_HEIGHT
+    : PERPS_PRO_HEADER_HEIGHT + PERPS_PRO_MARKET_BAR_HEIGHT;
   const infoTabsNaturalAnchor = getPerpsProInfoTabsNaturalAnchor({
     leadInHeight: sceneLeadInHeight,
     tradeRowHeight,
@@ -802,9 +808,8 @@ export const PerpsProScene: React.FC<{
     infoTabsAnchorY: infoTabsNaturalAnchor,
     marketBarHeight: PERPS_PRO_MARKET_BAR_HEIGHT,
     marketNaturalAnchorY,
-    regionAlertExtent,
-    restricted: showWarningAlert,
     sceneLeadInHeight,
+    warningAlertNaturalTop,
     scrollOffset: androidScrollCoordinator.visualOffset,
   });
   const scrollContentMinimumHeightStyle = useMemo<ViewStyle | null>(
@@ -842,42 +847,24 @@ export const PerpsProScene: React.FC<{
   }, [klinePanelInset, scrollContentMinimumHeightStyle, styles.scrollContent]);
   const marketTranslateY = useMemo(
     () =>
-      showWarningAlert
-        ? createPerpsProRestrictedMarketTranslateY({
-            headerMarketTranslateY: headerCollapse.marketTranslateY,
-            regionAlertExtent,
-          })
-        : createPerpsProMarketTranslateY({
-            headerMarketTranslateY: headerCollapse.marketTranslateY,
-            naturalAnchorY: marketNaturalAnchorY,
-            scrollY: headerCollapse.scrollY,
-          }),
+      createPerpsProMarketTranslateY({
+        headerMarketTranslateY: headerCollapse.marketTranslateY,
+        naturalAnchorY: marketNaturalAnchorY,
+        scrollY: headerCollapse.scrollY,
+      }),
     [
       headerCollapse.marketTranslateY,
       headerCollapse.scrollY,
       marketNaturalAnchorY,
-      regionAlertExtent,
-      showWarningAlert,
     ],
+  );
+  const warningAlertTranslateY = useMemo(
+    () => Animated.subtract(warningAlertNaturalTop, headerCollapse.scrollY),
+    [headerCollapse.scrollY, warningAlertNaturalTop],
   );
   const regionAlertLeadInStyle = useMemo<ViewStyle | null>(
     () => (showWarningAlert ? { height: regionAlertExtent } : null),
     [regionAlertExtent, showWarningAlert],
-  );
-  const restrictedSurfaceCoverageStyle = useMemo<ViewStyle | null>(
-    () =>
-      showWarningAlert
-        ? {
-            minHeight:
-              regionAlertExtent +
-              (positionedOverlaysReady ? PERPS_PRO_MARKET_BAR_HEIGHT : 0),
-          }
-        : null,
-    [positionedOverlaysReady, regionAlertExtent, showWarningAlert],
-  );
-  const restrictedMarketPositionStyle = useMemo<ViewStyle>(
-    () => ({ top: regionAlertExtent }),
-    [regionAlertExtent],
   );
   const infoTabsTranslateY = useMemo(
     () =>
@@ -903,63 +890,68 @@ export const PerpsProScene: React.FC<{
     [tradeRowHeight],
   );
   const renderScrollLeadIn = useCallback(
-    (tab: PerpsProInfoTab, active: boolean) => (
-      <View
-        style={styles.scrollLeadIn}
-        testID={
-          active
-            ? 'perps-pro-scroll-lead-in'
-            : `perps-pro-scroll-lead-in-${tab}`
-        }>
+    (tab: PerpsProInfoTab, active: boolean) => {
+      const warningAlertSlot = (
         <View
-          style={styles.headerLeadInSpacer}
+          style={regionAlertLeadInStyle}
           testID={
             active
-              ? 'perps-pro-header-lead-in-spacer'
-              : `perps-pro-header-lead-in-spacer-${tab}`
+              ? 'perps-pro-region-alert-slot'
+              : `perps-pro-region-alert-slot-${tab}`
           }
         />
-        {showWarningAlert ? (
+      );
+      return (
+        <View
+          style={styles.scrollLeadIn}
+          testID={
+            active
+              ? 'perps-pro-scroll-lead-in'
+              : `perps-pro-scroll-lead-in-${tab}`
+          }>
           <View
-            style={regionAlertLeadInStyle}
+            style={styles.headerLeadInSpacer}
             testID={
               active
-                ? 'perps-pro-region-alert-slot'
-                : `perps-pro-region-alert-slot-${tab}`
+                ? 'perps-pro-header-lead-in-spacer'
+                : `perps-pro-header-lead-in-spacer-${tab}`
             }
           />
-        ) : null}
-        <View
-          style={styles.marketLeadInSpacer}
-          testID={
-            active
-              ? 'perps-pro-market-lead-in-spacer'
-              : `perps-pro-market-lead-in-spacer-${tab}`
-          }
-        />
-        <View
-          style={tradeLeadInSpacerStyle}
-          testID={
-            active
-              ? 'perps-pro-trade-lead-in-spacer'
-              : `perps-pro-trade-lead-in-spacer-${tab}`
-          }
-        />
-        <LinearGradient
-          colors={infoTabsLeadGradient}
-          style={styles.infoTabsSpacer}
-          testID={
-            active
-              ? 'perps-pro-info-tabs-spacer'
-              : `perps-pro-info-tabs-spacer-${tab}`
-          }
-        />
-      </View>
-    ),
+          {showWarningAlert && warningAboveMarket ? warningAlertSlot : null}
+          <View
+            style={styles.marketLeadInSpacer}
+            testID={
+              active
+                ? 'perps-pro-market-lead-in-spacer'
+                : `perps-pro-market-lead-in-spacer-${tab}`
+            }
+          />
+          {showWarningAlert && !warningAboveMarket ? warningAlertSlot : null}
+          <View
+            style={tradeLeadInSpacerStyle}
+            testID={
+              active
+                ? 'perps-pro-trade-lead-in-spacer'
+                : `perps-pro-trade-lead-in-spacer-${tab}`
+            }
+          />
+          <LinearGradient
+            colors={infoTabsLeadGradient}
+            style={styles.infoTabsSpacer}
+            testID={
+              active
+                ? 'perps-pro-info-tabs-spacer'
+                : `perps-pro-info-tabs-spacer-${tab}`
+            }
+          />
+        </View>
+      );
+    },
     [
       infoTabsLeadGradient,
       regionAlertLeadInStyle,
       showWarningAlert,
+      warningAboveMarket,
       styles.headerLeadInSpacer,
       styles.infoTabsSpacer,
       styles.marketLeadInSpacer,
@@ -1552,7 +1544,16 @@ export const PerpsProScene: React.FC<{
   const regionAlertMotionStyle =
     Platform.OS === 'android'
       ? androidScenePresentation.regionAlertAnimatedStyle
-      : { transform: [{ translateY: headerCollapse.marketTranslateY }] };
+      : { transform: [{ translateY: warningAlertTranslateY }] };
+  const warningAlert = marketWarning ? (
+    <PerpsWarningAlert
+      key={warningLayoutKey}
+      warning={marketWarning}
+      bottomSpacing={PERPS_PRO_REGION_ALERT_BOTTOM_SPACING}
+      onLayout={updateRegionAlertLayout}
+      topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
+    />
+  ) : null;
   const marketOverlayMotionStyle =
     Platform.OS === 'android'
       ? androidScenePresentation.marketAnimatedStyle
@@ -1676,37 +1677,29 @@ export const PerpsProScene: React.FC<{
           </SceneOverlayView>
           {marketWarning ? (
             <SceneOverlayView
-              style={[
-                styles.regionAlertOverlay,
-                restrictedSurfaceCoverageStyle,
-                regionAlertMotionStyle,
-              ]}
+              style={[styles.regionAlertOverlay, regionAlertMotionStyle]}
               testID="perps-pro-region-alert-overlay">
-              <PerpsWarningAlert
-                key={warningLayoutKey}
-                warning={marketWarning}
-                bottomSpacing={PERPS_PRO_REGION_ALERT_BOTTOM_SPACING}
-                onLayout={updateRegionAlertLayout}
-                topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
-              />
-              {positionedOverlaysReady ? (
-                <View
-                  style={[styles.marketOverlay, restrictedMarketPositionStyle]}
-                  testID="perps-pro-market-overlay">
-                  {marketBarContent}
-                </View>
-              ) : null}
+              {Platform.OS === 'ios' && positionedOverlaysReady ? (
+                // Like Trade, a drag that starts on the scrolling alert must
+                // scroll the scene on iOS. Android uses the scene-wide Pan.
+                <PerpsProOverlayScrollBridge
+                  controller={infoScrollBridge}
+                  height={regionAlertExtent}
+                  testID="perps-pro-region-alert-scroll-bridge">
+                  {warningAlert}
+                </PerpsProOverlayScrollBridge>
+              ) : (
+                warningAlert
+              )}
             </SceneOverlayView>
           ) : null}
           {positionedOverlaysReady ? (
             <>
-              {!showWarningAlert ? (
-                <SceneOverlayView
-                  style={[styles.marketOverlay, marketOverlayMotionStyle]}
-                  testID="perps-pro-market-overlay">
-                  {marketBarContent}
-                </SceneOverlayView>
-              ) : null}
+              <SceneOverlayView
+                style={[styles.marketOverlay, marketOverlayMotionStyle]}
+                testID="perps-pro-market-overlay">
+                {marketBarContent}
+              </SceneOverlayView>
               {settledInfoTab && displayedInfoTab ? (
                 <SceneOverlayView
                   style={[styles.infoTabsOverlay, infoTabsOverlayMotionStyle]}
@@ -1985,7 +1978,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     position: 'absolute',
     right: 0,
     top: 0,
-    zIndex: 4,
+    // Below the header and the sticky market bar it scrolls under.
+    zIndex: 2,
   },
   marketOverlay: {
     height: PERPS_PRO_MARKET_BAR_HEIGHT,

@@ -57,6 +57,23 @@ describe('parseDebugDeeplink', () => {
     });
   });
 
+  it('parses a render-audit window', () => {
+    const action = parseDebugDeeplink(
+      `${base}?_cmd=debug-render-audit&action=idle&label=swap.page&cycle=swap.quote&settleMs=1200&durationMs=65000&quietMs=800&maxSettleMs=10000&requireCycles=1`,
+    );
+    expect(action).toMatchObject({
+      type: 'debug-render-audit',
+      debugRenderAuditAction: 'idle',
+      debugRenderAuditLabel: 'swap.page',
+      debugRenderAuditCycleLabel: 'swap.quote',
+      debugRenderAuditSettleMs: 1200,
+      debugRenderAuditDurationMs: 65000,
+      debugRenderAuditQuietMs: 800,
+      debugRenderAuditMaxSettleMs: 10000,
+      debugRenderAuditRequireCycles: true,
+    });
+  });
+
   it('ignores links that are not part of the debug protocol', () => {
     expect(parseDebugDeeplink('https://example.com/whatever')).toBeNull();
     expect(parseDebugDeeplink(`${base}?_cmd=not-a-command`)).toBeNull();

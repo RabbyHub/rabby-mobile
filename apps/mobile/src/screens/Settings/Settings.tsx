@@ -156,6 +156,7 @@ import {
   useScreenshotToReportEnabled,
 } from '@/components/Screenshot/hooks';
 import { SwitchScreenshotToReport } from './components/SwitchScreenshotToReport';
+import { SwitchEntryFreeze } from './components/SwitchEntryFreeze';
 import {
   CurrencySelectorPopup,
   useCurrentCurrencyVisible,
@@ -171,6 +172,10 @@ import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import { Text } from '@/components/Typography';
 import { useAppSecurityChain } from '@/hooks/global';
 import { useToggleShowUnlockStatusBar } from '@/hooks/appSettings';
+import {
+  getEntryFreezeEnabled,
+  setEntryFreezeEnabled,
+} from '@/store/entryFreeze';
 import { SwitchShowFloatingUnlockStatusBar } from './components/SwitchFloatingView';
 import {
   SwitchDataAnalysis,
@@ -1175,6 +1180,17 @@ function DevSettingsBlocks({
                 <SwitchShowFloatingUnlockStatusBar
                   onPress={evt => evt.stopPropagation()}
                 />
+              ),
+              visible: NEED_DEVSETTINGBLOCKS,
+            },
+            {
+              label: `Entry Freeze (app ${APP_VERSIONS.fromJs})`,
+              icon: RcCode,
+              onPress: () => {
+                setEntryFreezeEnabled(!getEntryFreezeEnabled());
+              },
+              rightNode: (
+                <SwitchEntryFreeze onPress={evt => evt.stopPropagation()} />
               ),
               visible: NEED_DEVSETTINGBLOCKS,
             },

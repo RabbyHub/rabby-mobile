@@ -369,7 +369,13 @@ export const TransactionItem = ({
         } else {
           if (cexInfo) {
             address = (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  flexShrink: 1,
+                  minWidth: 0,
+                }}>
                 <Text
                   style={[styles.describeText, { flexShrink: 0 }]}
                   numberOfLines={1}>
@@ -516,29 +522,13 @@ export const TransactionItem = ({
     };
   }, [data, isInSendHistory]);
 
-  const noNeedTokenChangeType = useMemo(
-    () =>
-      [
-        HistoryItemCateType.Cancel,
-        HistoryItemCateType.Approve,
-        HistoryItemCateType.Revoke,
-      ].includes(formatType),
-    [formatType],
-  );
-
   const isFailed = useMemo(() => {
     return data.isFailed || data.isSubmitFailed || data.isWithdrawed;
   }, [data]);
 
   return (
     <TouchableOpacity onPress={handlePressItem} style={[styles.card]}>
-      <View
-        style={[
-          styles.leftContent,
-          {
-            width: noNeedTokenChangeType ? '95%' : '50%',
-          },
-        ]}>
+      <View style={styles.leftContent}>
         <HistoryItemTokenArea
           type={formatType as HistoryItemCateType}
           tokenChangeData={tokenChangeData}
@@ -597,11 +587,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     minWidth: 0,
     flexShrink: 1,
   },
+  // takes whatever the token change column leaves; a fixed width (95% for
+  // cancel/approve/revoke) pushed that column past the card's edge whenever
+  // such a row still had token changes
   leftContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    // width: '50%',
+    flex: 1,
+    minWidth: 0,
   },
   approveText: {
     color: colors2024['neutral-title-1'],
@@ -613,6 +607,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
   textBox: {
     flexDirection: 'column',
     justifyContent: 'center',
+    flex: 1,
+    minWidth: 0,
   },
   titleBox: {
     flexDirection: 'row',
@@ -625,6 +621,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '500',
+    flexShrink: 1,
+    minWidth: 0,
   },
   describeText: {
     color: colors2024['neutral-secondary'],
@@ -632,6 +630,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
+    flexShrink: 1,
   },
   textNegative: {
     color: colors['neutral-body'],

@@ -101,6 +101,7 @@ import {
 } from './useSendRecipientState';
 import {
   DEFAULT_NATIVE_TRANSFER_GAS_LIMIT,
+  estimateCodeRecipientTransferGas,
   estimateNativeTransferGas,
   needsNativeTransferGasEstimate,
   resolveNativeTransferGasLimit,
@@ -176,7 +177,17 @@ const putChainToken = (valOrFunc: UpdaterOrPartials<SendChainTokenState>) => {
   };
   if (isEqual(prev, nextVal)) return prev;
 
-  putScreenState(nextVal);
+  if (prev.currentToken.chain !== nextVal.currentToken.chain) {
+    // Gas levels belong to the previous chain and must not price this one.
+    putScreenState({
+      ...nextVal,
+      gasList: [],
+      selectedGasLevel: null,
+      showGasReserved: false,
+    });
+  } else {
+    putScreenState(nextVal);
+  }
   return nextVal;
 };
 
@@ -249,6 +260,8 @@ export type SendScreenState = {
 
   gasList: GasLevel[];
   showGasReserved: boolean;
+  /** Gas limit MAX reserved for a recipient with code; submit must reuse it. */
+  reservedGas: { to: string; gasLimit: number } | null;
   isEstimatingGas: boolean;
 
   clickedMax: boolean;
@@ -304,6 +317,7 @@ const DFLT_SEND_STATE: SendScreenState = {
 
   gasList: [],
   showGasReserved: false,
+  reservedGas: null,
   clickedMax: false,
 
   balanceError: null,
@@ -340,6 +354,7 @@ const DFLT_SEND_SUCCESS_RESET_STATE: Partial<SendScreenState> = {
   cacheAmount: DFLT_SEND_STATE.cacheAmount,
   tokenAmountForGas: DFLT_SEND_STATE.tokenAmountForGas,
   showGasReserved: DFLT_SEND_STATE.showGasReserved,
+  reservedGas: DFLT_SEND_STATE.reservedGas,
   clickedMax: DFLT_SEND_STATE.clickedMax,
   balanceError: DFLT_SEND_STATE.balanceError,
   balanceWarn: DFLT_SEND_STATE.balanceWarn,
@@ -660,6 +675,14 @@ export function useSendTokenForm({
       ]);
     },
   );
+  const getReservedGasLimit = useMemoizedFn((to: string) => {
+    const { showGasReserved, reservedGas } = getSendTokenScreenState();
+    return showGasReserved &&
+      reservedGas &&
+      addressUtils.isSameAddress(reservedGas.to, to)
+      ? reservedGas.gasLimit
+      : 0;
+  });
   const getEstimatedNativeGas = useMemoizedFn((chain: Chain) => {
     if (!chain.isTestnet) {
       return getSendTokenScreenState().estimatedGas;
@@ -884,6 +907,8 @@ export function useSendTokenForm({
       active = false;
     };
   }, [
+    // Refetch on chain switch; the cleanup drops a late previous-chain result.
+    chainItem?.serverId,
     formValues.to,
     isFocused,
     loadGasListAndResolve,
@@ -1199,6 +1224,11 @@ export function useSendTokenForm({
           delete params.gas;
         }
       }
+      const reservedGasLimit = getReservedGasLimit(to);
+      if (reservedGasLimit) {
+        // Keep MAX's amount and gas limit paired.
+        params.gas = intToHex(reservedGasLimit);
+      }
       if (
         isShowMessageDataForToken &&
         (messageDataForContractCall || messageDataForSendToEoa)
@@ -1358,6 +1388,11 @@ export function useSendTokenForm({
           } else {
             delete params.gas;
           }
+        }
+        const reservedGasLimit = getReservedGasLimit(to);
+        if (reservedGasLimit) {
+          // Keep MAX's amount and gas limit paired.
+          params.gas = intToHex(reservedGasLimit);
         }
         if (
           isShowMessageDataForToken &&
@@ -1525,6 +1560,7 @@ export function useSendTokenForm({
       isShowMessageDataForToken,
       prepareDirectSubmitMiniTx,
       getEstimatedNativeGas,
+      getReservedGasLimit,
       openDirect,
       persistSendTxHistory,
       runFetchPendingCount,
@@ -1762,14 +1798,41 @@ export function useSendTokenForm({
         const hasUsableGasPrice =
           !!gasLevel && Number.isFinite(gasLevel.price) && gasLevel.price >= 0;
         if (couldReserveGas && gasLevel && hasUsableGasPrice) {
-          putScreenState({ showGasReserved: true });
-          const { gasNumber } = await estimateGasOnChain({
-            chainItem,
-            tokenItem: currentToken,
-            shouldCommit: isCurrent,
-          });
+          putScreenState({ showGasReserved: true, reservedGas: null });
+          const chainServerId = chainItem?.serverId;
+          const [{ gasNumber: baseGasNumber }, codeRecipientGas] =
+            await Promise.all([
+              estimateGasOnChain({
+                chainItem,
+                tokenItem: currentToken,
+                shouldCommit: isCurrent,
+              }),
+              chainServerId && to && isValidAddress(to)
+                ? estimateCodeRecipientTransferGas({
+                    from: currentAccount.address,
+                    to,
+                    getCode: address =>
+                      apiProvider.requestETHRpc<string>(
+                        { method: 'eth_getCode', params: [address, 'latest'] },
+                        chainServerId,
+                        currentAccount,
+                      ),
+                    estimateGas: tx =>
+                      apiProvider.requestETHRpc<string>(
+                        { method: 'eth_estimateGas', params: [tx] },
+                        chainServerId,
+                        currentAccount,
+                      ),
+                  })
+                : 0,
+            ]);
           if (!isCurrent()) {
             return;
+          }
+          let gasNumber = baseGasNumber;
+          if (gasNumber > 0 && codeRecipientGas > 0) {
+            gasNumber = Math.max(gasNumber, codeRecipientGas);
+            putScreenState({ reservedGas: { to, gasLimit: gasNumber } });
           }
           if (gasNumber > 0) {
             let gasTokenAmount = onGasChange({

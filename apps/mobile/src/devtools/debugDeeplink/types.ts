@@ -57,6 +57,7 @@ export type DebugDeeplinkAction = {
     | 'debug-open-bridge-detail'
     | 'debug-open-history-local-detail'
     | 'debug-cloud-availability'
+    | 'debug-render-audit'
     | 'toggle-pager-offset-sampling'
     | 'toggle-home-chrome-bridge'
     | 'debug-import-test-accounts'
@@ -93,6 +94,20 @@ export type DebugDeeplinkAction = {
   debugLanguage?: string;
   /** Non-production only: override cloud backup availability (null = auto). */
   debugCloudAvailability?: boolean | null;
+  /** Non-production only: render-activity audit window/controls. */
+  debugRenderAuditAction?:
+    | 'reset'
+    | 'dump'
+    | 'idle'
+    | 'window-start'
+    | 'window-end';
+  debugRenderAuditLabel?: string;
+  debugRenderAuditSettleMs?: number;
+  debugRenderAuditDurationMs?: number;
+  debugRenderAuditQuietMs?: number;
+  debugRenderAuditMaxSettleMs?: number;
+  debugRenderAuditRequireCycles?: boolean;
+  debugRenderAuditCycleLabel?: string;
   /** Non-production only: address seeded by `debug-create-address`. */
   debugAddress?: string;
   /**

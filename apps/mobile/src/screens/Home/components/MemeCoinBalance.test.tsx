@@ -119,6 +119,26 @@ describe('MemeCoinBalance', () => {
     expect(toJSON()).toBeNull();
   });
 
+  it('hides balances under $0.01 and renders $0.01 or above', async () => {
+    mockGetMemeUserTokenList.mockResolvedValue({
+      positions: [],
+      total_usd_value: 0.009,
+    });
+    const hiddenView = render(<MemeCoinBalance />);
+    await act(async () => {});
+    expect(hiddenView.toJSON()).toBeNull();
+    hiddenView.unmount();
+
+    useMemeHoldingsStore.setState({ byAddress: {}, failedByAddress: {} });
+    mockGetMemeUserTokenList.mockResolvedValue({
+      positions: [],
+      total_usd_value: 0.01,
+    });
+    const visibleView = render(<MemeCoinBalance />);
+    await act(async () => {});
+    visibleView.getByText('$0.01');
+  });
+
   it('shows no skeleton without an account', () => {
     mockAddress = undefined;
     const { toJSON } = render(<MemeCoinBalance />);
