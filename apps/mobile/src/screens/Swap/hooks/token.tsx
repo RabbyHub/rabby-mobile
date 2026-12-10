@@ -791,16 +791,31 @@ export const useTokenPair = ({
 
   const gasLimit = useMemo(() => getSwapGasReserveGasLimit(chain), [chain]);
 
-  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
+  const { value: gasMarketState, loading: isGasMarketLoading } =
+    useSceneActiveAsync(
+      async () => {
+        const chainServerId = chainInfo.serverId;
+        const list = await apiProvider.gasMarketV2(
+          {
+            chainId: chainServerId,
+          },
+          account,
+        );
+        return {
+          chainServerId,
+          list,
+        };
+      },
+      active,
+      [account, chainInfo.serverId],
+    );
+
+  const gasList = useMemo(
     () =>
-      apiProvider.gasMarketV2(
-        {
-          chainId: chainInfo.serverId,
-        },
-        account,
-      ),
-    active,
-    [account, chainInfo.serverId],
+      gasMarketState?.chainServerId === chainInfo.serverId
+        ? gasMarketState.list
+        : undefined,
+    [chainInfo.serverId, gasMarketState],
   );
 
   const normalGasPrice = useMemo(
@@ -864,7 +879,9 @@ export const useTokenPair = ({
       limit: gasLimit,
       normalPrice: normalGasPrice,
       ready:
-        !isGasMarketLoading && (!isTempoSwapChain || !isTempoGasTokenLoading),
+        !isGasMarketLoading &&
+        gasMarketState?.chainServerId === chainInfo.serverId &&
+        (!isTempoSwapChain || !isTempoGasTokenLoading),
     },
     setAmount: setPayAmount,
     quoteIdRef: fetchIdRef,
