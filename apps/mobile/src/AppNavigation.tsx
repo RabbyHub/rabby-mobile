@@ -719,23 +719,34 @@ export default function AppNavigation() {
                   <RootStack.Screen
                     name={RootNames.ImportSecret}
                     component={withScreenPropsInjection(ImportSecret)}
-                    options={({ route }) =>
-                      mergeScreenOptions2024([
+                    options={({ route }) => {
+                      // The entry card picks the copy only; the input is always
+                      // auto-detected, so this screen never swaps headers
+                      // (QA 1344 contract).
+                      const titleKey =
+                        route.params?.entryType === 'privateKey'
+                          ? 'screens.addressStackTitle.ImportPrivateKey'
+                          : route.params?.entryType === 'seedPhrase'
+                          ? 'screens.addressStackTitle.ImportMnemonic'
+                          : 'page.nextComponent.addAddress.importAddress';
+
+                      return mergeScreenOptions2024([
                         {
                           headerShown: true,
-                          // The entry card picks the copy only; the input is
-                          // always auto-detected, so this screen never swaps
-                          // headers (QA 1344 contract).
-                          headerTitle: t(
-                            route.params?.entryType === 'privateKey'
-                              ? 'screens.addressStackTitle.ImportPrivateKey'
-                              : route.params?.entryType === 'seedPhrase'
-                              ? 'screens.addressStackTitle.ImportMnemonic'
-                              : 'page.nextComponent.addAddress.importAddress',
+                          // Same JS row as ImportHardwareAddress /
+                          // SelectAddMethod (QA 1352): the native title
+                          // overflows on long translations, and this page is
+                          // reached from the scanner, whose native bar would
+                          // otherwise be the only bar in the transition.
+                          header: () => (
+                            <AutoFitCenterHeader
+                              title={t(titleKey)}
+                              titleKey={titleKey}
+                            />
                           ),
                         },
-                      ])
-                    }
+                      ]);
+                    }}
                   />
                   <RootStack.Screen
                     name={RootNames.MoreImportMethods}
