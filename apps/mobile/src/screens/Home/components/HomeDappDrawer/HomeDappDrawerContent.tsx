@@ -60,7 +60,10 @@ import {
 } from './HomeDrawerTabBar';
 import { HomeDrawerCategoryChip } from './HomeDrawerCategoryChip';
 import { HomeMoreFeatures } from './HomeMoreFeatures';
-import { trackHomeControlClick } from '../../utils/homeEntryAnalytics';
+import {
+  trackHomeControlClick,
+  type HomeDrawerPage,
+} from '../../utils/homeEntryAnalytics';
 
 const TAB_BAR_HEIGHT = DRAWER_CATEGORY_BAR_HEIGHT;
 
@@ -176,6 +179,8 @@ export type HomeDappDrawerContentHandle = {
    * page to change.
    */
   showWebsites: (onShown: () => void) => void;
+  /** The page on screen now. */
+  getPage: () => HomeDrawerPage;
 };
 
 export const HomeDappDrawerContent: React.FC<{
@@ -522,7 +527,15 @@ export const HomeDappDrawerContent: React.FC<{
     },
     [jumpToTab],
   );
-  useImperativeHandle(ref, () => ({ showWebsites }), [showWebsites]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      showWebsites,
+      getPage: () =>
+        currentTabRef.current === MORE_TAB ? 'more_features' : 'websites',
+    }),
+    [showWebsites],
+  );
 
   const renderTabBar = useCallback(
     (props: TabBarProps<string>) => {
