@@ -8,6 +8,8 @@ import type { PerpsQuoteAsset } from '@/constant/perps';
 import { usePerpsAccount } from '@/hooks/perps/usePerpsAccount';
 import { useUsdInput } from '@/hooks/useUsdInput';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
+import { PerpsProInputAccessory } from '@/screens/PerpsPro/components/common/PerpsProInputAccessory';
+import { usePerpsProKeyboardInput } from '@/screens/PerpsPro/components/common/usePerpsProKeyboardInput';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -97,6 +99,8 @@ export const PerpsSpotSwapPopup: React.FC<{
   onSpotOrder,
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
+  const inputRef = useRef<React.ElementRef<typeof BottomSheetTextInput>>(null);
+  const keyboard = usePerpsProKeyboardInput(inputRef, { enabled: !!visible });
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const { spotBalancesMap, getSpotBalance } = usePerpsAccount();
@@ -497,6 +501,8 @@ export const PerpsSpotSwapPopup: React.FC<{
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={styles.inputWrapper}>
                   <BottomSheetTextInput
+                    {...keyboard}
+                    ref={inputRef}
                     cursorColor={inputColorProps?.cursorColor}
                     selectionColor={inputColorProps?.selectionColor}
                     keyboardType="numeric"
@@ -515,6 +521,9 @@ export const PerpsSpotSwapPopup: React.FC<{
                     value={amount}
                     onChangeText={setAmount}
                     numberOfLines={1}
+                  />
+                  <PerpsProInputAccessory
+                    nativeID={keyboard.inputAccessoryViewID}
                   />
                 </View>
                 <View style={styles.divider} />
@@ -638,7 +647,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     color: ctx.colors2024['neutral-title-1'],
     marginBottom: 24,
     textAlign: 'center',
@@ -652,7 +661,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     color: '#23C0B0',
   },
 
@@ -663,6 +672,7 @@ const getStyle = createGetStyles2024(ctx => ({
     justifyContent: 'space-between',
     backgroundColor: ctx.colors2024['neutral-bg-2'],
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
@@ -695,6 +705,7 @@ const getStyle = createGetStyles2024(ctx => ({
   inputContainer: {
     // height: 92,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingVertical: 12,
     paddingHorizontal: 16,
     backgroundColor: ctx.colors2024['neutral-bg-2'],
@@ -731,6 +742,7 @@ const getStyle = createGetStyles2024(ctx => ({
     paddingRight: 8,
     backgroundColor: ctx.colors2024['neutral-line'],
     borderRadius: 100,
+    borderCurve: 'continuous',
   },
   tokenPillText: {
     fontFamily: 'SF Pro Rounded',
@@ -758,6 +770,7 @@ const getStyle = createGetStyles2024(ctx => ({
     top: -4,
     backgroundColor: ctx.colors2024['neutral-bg-1'],
     borderRadius: 12,
+    borderCurve: 'continuous',
     paddingVertical: 4,
     minWidth: 200,
     shadowColor: '#000',
@@ -807,6 +820,7 @@ const getStyle = createGetStyles2024(ctx => ({
     flex: 1,
     height: 40,
     borderRadius: 6,
+    borderCurve: 'continuous',
     backgroundColor: ctx.colors2024['neutral-bg-5'],
     alignItems: 'center',
     justifyContent: 'center',

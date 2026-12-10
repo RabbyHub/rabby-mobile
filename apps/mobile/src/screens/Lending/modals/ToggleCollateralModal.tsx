@@ -1,6 +1,9 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dimensions, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { useTheme2024 } from '@/hooks/theme';
 import { atom, useAtom } from 'jotai';
 import type { DisplayPoolReserveInfo } from '../type';
@@ -24,10 +27,7 @@ import { Button } from '@/components2024/Button';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { toast } from '@/components2024/Toast';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
@@ -38,6 +38,7 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import {
   API_ETH_MOCK_ADDRESS,
   HF_RISK_CHECKBOX_THRESHOLD,
+  LENDING_TX_GA,
 } from '../utils/constant';
 import { CheckBoxRect } from '@/components2024/CheckBox';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -315,7 +316,7 @@ function ToggleCollateralContent({}: {}) {
             results = await openDirect({
               txs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType:
                   currentToggleReserve?.usageAsCollateralEnabledOnUser
                     ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
@@ -337,26 +338,32 @@ function ToggleCollateralContent({}: {}) {
           }
         } else {
           setIsShowToggleCollateralModal(false);
-          for (const tx of txs) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType:
-                      currentToggleReserve?.usageAsCollateralEnabledOnUser
-                        ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
-                        : CUSTOM_HISTORY_TITLE_TYPE.LENDING_ON_COLLATERAL,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: txs,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType:
+                        currentToggleReserve?.usageAsCollateralEnabledOnUser
+                          ? CUSTOM_HISTORY_TITLE_TYPE.LENDING_OFF_COLLATERAL
+                          : CUSTOM_HISTORY_TITLE_TYPE.LENDING_ON_COLLATERAL,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
 
         const txId = last(results);
@@ -403,6 +410,7 @@ function ToggleCollateralContent({}: {}) {
     ) {
       prefetchMiniSigner({
         txs: txs?.length ? txs : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
@@ -619,13 +627,10 @@ export const ToggleCollateralModal = () => {
   return <ToggleCollateralContent />;
 };
 
-const ScreenWidth = Dimensions.get('screen').width;
-const ScreenHeight = Dimensions.get('screen').height;
-
 const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   modal: {
-    width: ScreenWidth,
-    height: ScreenHeight,
+    width: getDimensionsSnapshot('screen').width,
+    height: getDimensionsSnapshot('screen').height,
     position: 'absolute',
     top: 0,
     left: 0,
@@ -648,6 +653,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     backgroundColor: colors2024['neutral-bg-0'],
     paddingTop: 37,
     borderRadius: 16,
+    borderCurve: 'continuous',
     flexDirection: 'column',
     alignItems: 'center',
   },
@@ -691,6 +697,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     padding: 12,
     paddingHorizontal: 16,
     borderRadius: 6,
+    borderCurve: 'continuous',
     marginTop: 16,
     width: '100%',
   },
@@ -717,6 +724,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
+    borderCurve: 'continuous',
     marginTop: 8,
     marginLeft: 16,
     marginRight: 16,

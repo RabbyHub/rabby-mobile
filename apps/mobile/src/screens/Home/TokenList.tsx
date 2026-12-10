@@ -72,7 +72,7 @@ import {
   useRegressionScenarioAssertion,
 } from '@/devtools/regressionScenarios/react';
 import { IS_ANDROID } from '@/core/native/utils';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
   TokenProjectionSectionList,
@@ -373,7 +373,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     selectedAdditionalTokenCount +
     selectedLowValueTokenCount;
   const additionalTokenUsdValue = useMemo(
-    () => formatNetworth(additionalCoreUsdValue),
+    () => formatAssetNetworth(additionalCoreUsdValue),
     [additionalCoreUsdValue],
   );
   const { isLoading, isAllLoading } = useActivityStore(
@@ -946,6 +946,7 @@ const getStyles = createGetStyles2024(ctx => ({
   renderItemWrapper: {
     backgroundColor: ctx.colors2024['neutral-bg-1'],
     borderRadius: 14,
+    borderCurve: 'continuous',
     height: ASSETS_ITEM_HEIGHT_NEW,
     paddingLeft: 12,
     width: '100%',

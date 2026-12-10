@@ -1,5 +1,9 @@
+import 'reflect-metadata';
+
 const mockCaptureException = jest.fn();
 const mockAutoConnect = jest.fn();
+const mockHasDappPermission = jest.fn(() => true);
+const mockEthRequestAccounts = jest.fn();
 const mockFindChain = jest.fn();
 const mockRequestApproval = jest.fn();
 const mockEthSendTransaction = jest.fn();
@@ -46,7 +50,8 @@ jest.mock('@/core/serviceApi/dapp', () => ({
   getConnectedDappSnapshot: (...args: unknown[]) =>
     mockGetConnectedDapp(...args),
   getDappSnapshot: (...args: unknown[]) => mockGetDapp(...args),
-  hasDappPermissionSnapshot: jest.fn(() => true),
+  hasDappPermissionSnapshot: (...args: unknown[]) =>
+    mockHasDappPermission(...args),
   updateDappSync: (...args: unknown[]) => mockUpdateDapp(...args),
 }));
 
@@ -98,6 +103,7 @@ jest.mock('@/core/serviceApi/customTestnet', () => ({
 jest.mock('./provider', () => ({
   __esModule: true,
   default: {
+    ethRequestAccounts: (...args: unknown[]) => mockEthRequestAccounts(...args),
     ethSendTransaction: (...args: unknown[]) => mockEthSendTransaction(...args),
     ethSignTypedData: (...args: unknown[]) => mockEthSignTypedData(...args),
     ethSignTypedDataV1: (...args: unknown[]) => mockEthSignTypedData(...args),
@@ -109,27 +115,8 @@ jest.mock('./provider', () => ({
   },
 }));
 
-jest.mock('./autoConnect', () => ({
-  shouldAutoConnect: jest.fn(() => false),
-  shouldAutoPersonalSign: jest.fn(() => false),
-}));
-
 jest.mock('../apis/dapp', () => ({
   connect: jest.fn(),
-}));
-
-jest.mock('../apis/account', () => ({
-  getAccountList: jest.fn(),
-}));
-
-jest.mock('@/core/utils/dappAccount', () => ({
-  getDappAccount: jest.fn(),
-}));
-
-jest.mock('../request', () => ({
-  openapi: {
-    getRecommendChains: jest.fn(),
-  },
 }));
 
 jest.mock('@/utils/events', () => ({
@@ -147,6 +134,7 @@ jest.mock('@/utils/number', () => ({
 
 jest.mock('../utils/signEvent', () => ({
   waitSignComponentAmounted: jest.fn(),
+  cancelSignComponentAmounted: jest.fn(),
 }));
 
 jest.mock('./gnosisController', () => ({
@@ -171,6 +159,7 @@ jest.mock('@/utils/walletUnlockError', () => ({
 import rpcFlow from './rpcFlow';
 import type { ProviderRequest } from './type';
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant/internalRequest';
+import { connect } from '../apis/dapp';
 
 const account = {
   address: '0x1111111111111111111111111111111111111111',
@@ -357,6 +346,203 @@ describe('rpcFlow SignTx chain guard', () => {
   });
 });
 
+describe('rpcFlow SignTx parameter normalization', () => {
+  let originalGetMetadata: unknown;
+
+  const createRequest = (
+    txOverrides: Record<string, unknown> = {},
+    origin = 'https://dapp.example',
+  ) =>
+    ({
+      data: {
+        method: 'eth_sendTransaction',
+        params: [
+          {
+            from: account.address,
+            to: '0x2222222222222222222222222222222222222222',
+            gas: '0x5208',
+            gasPrice: '0x1',
+            chainId: 8453,
+            ...txOverrides,
+          },
+        ],
+      },
+      session: {
+        origin,
+        name: 'Dapp',
+        icon: '',
+      },
+      account,
+    } as ProviderRequest);
+
+  beforeAll(() => {
+    originalGetMetadata = (Reflect as any).getMetadata;
+    (Reflect as any).getMetadata = jest.fn((key, _target, propertyKey) => {
+      if (key === 'APPROVAL' && propertyKey === 'ethSendTransaction') {
+        return ['SignTx'];
+      }
+      return undefined;
+    });
+  });
+
+  afterAll(() => {
+    if (originalGetMetadata) {
+      (Reflect as any).getMetadata = originalGetMetadata;
+    } else {
+      delete (Reflect as any).getMetadata;
+    }
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockHasDappPermission.mockReturnValue(true);
+    mockGetCustomTestnetList.mockReturnValue([]);
+    mockGetTestnetChainList.mockReturnValue([]);
+    mockGetDapp.mockReturnValue(undefined);
+    mockGetConnectedDapp.mockReturnValue({ chainId: 'base' });
+    mockFindChain.mockImplementation(({ id }: any) =>
+      id === 8453 ? { id: 8453, enum: 'base', serverId: 'base' } : null,
+    );
+    mockRequestApproval.mockResolvedValue({});
+    mockEthSendTransaction.mockResolvedValue('0xhash');
+  });
+
+  it.each<[unknown, string]>([
+    ['0x00Ab', '0x00ab'],
+    ['0xDe0b6b3a7640000', '0xde0b6b3a7640000'],
+    ['Ab', '0xab'],
+    ['10', '0x10'],
+    [1e18, '0xde0b6b3a7640000'],
+    ['0x', '0x0'],
+    ['', '0x0'],
+    [null, '0x0'],
+  ])(
+    'uses the same normalized value for approval and the transaction controller for %p',
+    async (value, expected) => {
+      await expect(
+        rpcFlow(createRequest({ value, nonce: '0x0', gasPrice: '0xAB' })),
+      ).resolves.toBe('0xhash');
+
+      const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+      const controllerTx =
+        mockEthSendTransaction.mock.calls[0][0].data.params[0];
+      for (const tx of [approvalTx, controllerTx]) {
+        expect(tx).toMatchObject({ value: expected, gasPrice: '0xAB' });
+      }
+    },
+  );
+
+  it('normalizes WalletConnect transaction values', async () => {
+    const request = createRequest({ value: '0x00Ab' });
+    request.requestContext = {
+      source: 'walletconnect',
+      origin: request.session.origin,
+      chainId: 8453,
+    };
+
+    await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+    expect(mockRequestApproval.mock.calls[0][0].params.data[0]).toMatchObject({
+      value: '0x00ab',
+    });
+    expect(
+      mockEthSendTransaction.mock.calls[0][0].data.params[0],
+    ).toMatchObject({ value: '0x00ab' });
+  });
+
+  it('keeps an omitted value omitted', async () => {
+    await expect(rpcFlow(createRequest())).resolves.toBe('0xhash');
+
+    const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+    const controllerTx = mockEthSendTransaction.mock.calls[0][0].data.params[0];
+    expect(approvalTx).not.toHaveProperty('value');
+    expect(controllerTx).not.toHaveProperty('value');
+  });
+
+  it.each([
+    {
+      source: 'dapp',
+      txOverrides: { data: null },
+      expected: { data: '0x' },
+    },
+    {
+      source: 'walletconnect',
+      txOverrides: { authorizationList: null },
+      expected: {},
+    },
+    {
+      source: 'walletconnect',
+      txOverrides: { data: null, authorizationList: null, value: '0x00Ab' },
+      expected: { data: '0x', value: '0x00ab' },
+    },
+  ] as const)(
+    'normalizes optional null fields for $source with $txOverrides',
+    async ({ source, txOverrides, expected }) => {
+      const request = createRequest(txOverrides);
+      request.requestContext = {
+        source,
+        origin: request.session.origin,
+        chainId: 8453,
+      };
+
+      await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+      const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+      const controllerTx =
+        mockEthSendTransaction.mock.calls[0][0].data.params[0];
+      for (const tx of [approvalTx, controllerTx]) {
+        expect(tx).toMatchObject(expected);
+        expect(tx).not.toHaveProperty('authorizationList');
+        if (!('value' in txOverrides)) {
+          expect(tx).not.toHaveProperty('value');
+        }
+      }
+    },
+  );
+
+  it.each([
+    { value: 'not-a-quantity' },
+    { value: -1 },
+    { value: true },
+    { gasPrice: NaN },
+    { data: 42 },
+    { authorizationList: {} },
+    { type: '0x04', authorizationList: null },
+    { data: null, authorizationList: [{}] },
+  ])(
+    'rejects invalid external transaction fields before connecting or approval: %p',
+    async txOverrides => {
+      await expect(rpcFlow(createRequest(txOverrides))).rejects.toMatchObject({
+        code: -32602,
+      });
+
+      expect(mockHasDappPermission).not.toHaveBeenCalled();
+      expect(mockRequestApproval).not.toHaveBeenCalled();
+      expect(mockEthSendTransaction).not.toHaveBeenCalled();
+      expect(mockUnLock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['isSpeedUp', 'isCancel'])(
+    'does not rewrite internal %s transaction values',
+    async flag => {
+      const request = createRequest(
+        { value: '0x00Ab', [flag]: true },
+        INTERNAL_REQUEST_ORIGIN,
+      );
+
+      await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+      const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+      const controllerTx =
+        mockEthSendTransaction.mock.calls[0][0].data.params[0];
+      for (const tx of [approvalTx, controllerTx]) {
+        expect(tx).toMatchObject({ value: '0x00Ab', [flag]: true });
+      }
+    },
+  );
+});
+
 describe('rpcFlow typed-data chain pinning', () => {
   let originalGetMetadata: unknown;
   const makeRequest = (
@@ -463,12 +649,39 @@ describe('rpcFlow typed-data chain pinning', () => {
     },
   );
 
+  it.each([
+    ['eth_sign_typed_data_v1', 'eth_signTypedData_v1'],
+    ['ethSignTypedDataV1', 'eth_signTypedData_v1'],
+    ['eth_sign_typed_data', 'eth_signTypedData'],
+    ['ethSignTypedData', 'eth_signTypedData'],
+    ['eth_sign_typed_data_v3', 'eth_signTypedData_v3'],
+    ['ethSignTypedDataV4', 'eth_signTypedData_v4'],
+    ['eth_sign_typed_data_v_1', 'eth_signTypedData_v1'],
+    ['eth_sign_typed_data_v_3', 'eth_signTypedData_v3'],
+    ['eth_sign_typed_data_v_4', 'eth_signTypedData_v4'],
+  ])(
+    'accepts %s and presents the matching canonical method for approval',
+    async (method, canonicalMethod) => {
+      const request = makeRequest(canonicalMethod, 1);
+      request.data.method = method;
+      await expect(rpcFlow(request)).resolves.toBe('0xsignature');
+      expect(mockRequestApproval.mock.calls[0][0].params).toMatchObject({
+        method: canonicalMethod,
+        data: request.data.params,
+      });
+      expect(mockEthSignTypedData.mock.calls[0][0].data.params).toBe(
+        request.data.params,
+      );
+      expect(request.data.method).toBe(method);
+    },
+  );
+
   it('starts a retry from the mounted waiting UI without another mount event', async () => {
     const { waitSignComponentAmounted } =
       jest.requireMock('../utils/signEvent');
     // Only the initial mount emits; a retry comes from the same mounted UI.
     waitSignComponentAmounted
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(true)
       .mockReturnValue(new Promise(() => {}));
     mockRequestApproval
       .mockResolvedValueOnce({ uiRequestComponent: 'LedgerHardwareWaiting' })
@@ -490,7 +703,7 @@ describe('rpcFlow typed-data chain pinning', () => {
     const { waitSignComponentAmounted } =
       jest.requireMock('../utils/signEvent');
     const { eventBus } = jest.requireMock('@/utils/events');
-    waitSignComponentAmounted.mockResolvedValue(undefined);
+    waitSignComponentAmounted.mockResolvedValue(true);
     mockRequestApproval
       .mockResolvedValueOnce({ uiRequestComponent: 'PrivatekeyWaiting' })
       .mockResolvedValueOnce('0xfromWaitingUi');
@@ -506,6 +719,7 @@ describe('rpcFlow typed-data chain pinning', () => {
       expect(eventBus.emit).toHaveBeenCalledWith('SIGN_FINISHED', {
         success: false,
         errorMsg: 'device busy',
+        signingOperationId: expect.any(String),
       });
       expect(unhandled).toEqual([]);
     } finally {
@@ -513,11 +727,58 @@ describe('rpcFlow typed-data chain pinning', () => {
     }
   });
 
+  it('binds waiting params, retries and completion to one signing operation', async () => {
+    const { waitSignComponentAmounted } =
+      jest.requireMock('../utils/signEvent');
+    const { eventBus } = jest.requireMock('@/utils/events');
+    waitSignComponentAmounted.mockResolvedValue(true);
+    mockRequestApproval
+      .mockResolvedValueOnce({ uiRequestComponent: 'PrivatekeyWaiting' })
+      .mockResolvedValueOnce('0xfromWaitingUi');
+    mockEthSignTypedData.mockResolvedValue('0xsignature-a');
+
+    await expect(rpcFlow(makeRequest())).resolves.toBe('0xfromWaitingUi');
+    await new Promise(resolve => setImmediate(resolve));
+
+    const waitingApproval = mockRequestApproval.mock.calls[1][0];
+    const { signingOperationId } = waitingApproval.params;
+    expect(signingOperationId).toEqual(expect.any(String));
+    expect(waitSignComponentAmounted).toHaveBeenCalledWith(signingOperationId);
+    expect(mockSetCurrentRequestDeferFn).toHaveBeenCalledWith(
+      expect.any(Function),
+      signingOperationId,
+    );
+    expect(eventBus.emit).toHaveBeenCalledWith('SIGN_FINISHED', {
+      success: true,
+      data: '0xsignature-a',
+      signingOperationId,
+    });
+  });
+
+  it('does not start signing when its waiting mount was cancelled', async () => {
+    const { waitSignComponentAmounted, cancelSignComponentAmounted } =
+      jest.requireMock('../utils/signEvent');
+    const { eventBus } = jest.requireMock('@/utils/events');
+    waitSignComponentAmounted.mockResolvedValue(false);
+    mockRequestApproval
+      .mockResolvedValueOnce({ uiRequestComponent: 'LedgerHardwareWaiting' })
+      .mockRejectedValueOnce(new Error('user cancel'));
+
+    await expect(rpcFlow(makeRequest())).rejects.toThrow('user cancel');
+    await new Promise(resolve => setImmediate(resolve));
+
+    expect(mockEthSignTypedData).not.toHaveBeenCalled();
+    expect(eventBus.emit).not.toHaveBeenCalled();
+    expect(cancelSignComponentAmounted).toHaveBeenCalledWith(
+      expect.any(String),
+    );
+  });
+
   describe('Safe owner signing', () => {
     const openSafeOwnerApproval = (registerDuringApproval?: () => void) => {
       const { waitSignComponentAmounted } =
         jest.requireMock('../utils/signEvent');
-      waitSignComponentAmounted.mockResolvedValue(undefined);
+      waitSignComponentAmounted.mockResolvedValue(true);
       mockSetCurrentRequestDeferFn.mockImplementation(fn => {
         mockCurrentDeferFn = fn;
       });
@@ -639,5 +900,79 @@ describe('rpcFlow error propagation without an approval UI', () => {
     mockPersonalEcRecover.mockRejectedValue(new Error('boom'));
 
     await expect(rpcFlow(request)).rejects.toThrow('boom');
+  });
+});
+
+describe('rpcFlow disconnected dapps', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(Reflect, 'getMetadata').mockReturnValue(undefined);
+    mockHasDappPermission.mockReturnValue(false);
+    mockGetDapp.mockReturnValue(undefined);
+    mockGetCustomTestnetList.mockReturnValue([]);
+    mockGetTestnetChainList.mockReturnValue([]);
+    mockAutoConnect.mockResolvedValue(undefined);
+    mockEthRequestAccounts.mockResolvedValue([account.address]);
+    mockRequestApproval.mockResolvedValue({
+      defaultAccount: account,
+      defaultChain: 'eth',
+    });
+  });
+
+  afterEach(() => {
+    mockHasDappPermission.mockReturnValue(true);
+    jest.restoreAllMocks();
+  });
+
+  const request = () =>
+    ({
+      data: { method: 'eth_requestAccounts', params: [] },
+      session: {
+        origin: 'https://dapp.example',
+        name: 'Dapp',
+        icon: '',
+        $mobileCtx: {},
+      },
+    } as ProviderRequest);
+
+  it('requires approval after disconnect', async () => {
+    mockGetDapp.mockReturnValue({ isConnected: false });
+    await expect(rpcFlow(request())).resolves.toEqual([account.address]);
+    expect(mockAutoConnect).not.toHaveBeenCalled();
+    expect(mockRequestApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ approvalComponent: 'Connect' }),
+      expect.anything(),
+    );
+    expect(connect).toHaveBeenCalledWith(
+      expect.objectContaining({ isAutoConnect: false }),
+    );
+  });
+
+  it('preserves first-time automatic connection', async () => {
+    mockAutoConnect.mockResolvedValue({ defaultAccount: account });
+    await expect(rpcFlow(request())).resolves.toEqual([account.address]);
+    expect(mockRequestApproval).not.toHaveBeenCalled();
+    expect(connect).toHaveBeenCalledWith(
+      expect.objectContaining({ isAutoConnect: true }),
+    );
+  });
+
+  it('requires approval when no automatic connection is available', async () => {
+    await expect(rpcFlow(request())).resolves.toEqual([account.address]);
+    expect(mockRequestApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ approvalComponent: 'Connect' }),
+      expect.anything(),
+    );
+    expect(connect).toHaveBeenCalledWith(
+      expect.objectContaining({ isAutoConnect: false }),
+    );
+  });
+
+  it('keeps a dapp disconnected when reconnection is rejected', async () => {
+    mockGetDapp.mockReturnValue({ isConnected: false });
+    mockRequestApproval.mockRejectedValue(new Error('User rejected'));
+    await expect(rpcFlow(request())).rejects.toThrow('User rejected');
+    expect(connect).not.toHaveBeenCalled();
+    expect(mockEthRequestAccounts).not.toHaveBeenCalled();
   });
 });

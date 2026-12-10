@@ -10,7 +10,7 @@ import type { BottomSheetModalMethods } from '@gorhom/bottom-sheet/src/types';
 import { Skeleton } from '@rneui/themed';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSwapHistory, useSwapTxHistoryVisible } from '../hooks/history';
+import { useSwapHistory } from '../hooks/history';
 import { SwapHistoryItem } from '@/components2024/HistoryItem/SwapHistoryItem';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { HistoryItemEntity } from '@/databases/entities/historyItem';
@@ -62,6 +62,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   walletIcon: {
     borderRadius: 4,
+    borderCurve: 'continuous',
     width: 18,
     height: 18,
     marginRight: 4,
@@ -79,6 +80,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 74,
     padding: 0,
     borderRadius: 16,
+    borderCurve: 'continuous',
     marginTop: 8,
   },
   loading: {
@@ -246,13 +248,16 @@ const HistoryList = ({
 export const SwapTxHistory = ({
   isForMultipleAddress,
   recentShowTime,
+  visible,
+  onDismiss,
 }: {
   isForMultipleAddress: boolean;
   recentShowTime: number;
+  visible: boolean;
+  onDismiss: () => void;
 }) => {
   const bottomRef = useRef<BottomSheetModalMethods>(null);
   const snapPoints = useMemo(() => [ModalLayouts.defaultHeightPercentText], []);
-  const { visible, setVisible } = useSwapTxHistoryVisible();
   const { colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
@@ -261,16 +266,14 @@ export const SwapTxHistory = ({
   const { debugSwapHistorySkipLocalLookup } =
     useDebugSwapHistorySkipLocalLookup();
 
-  const onDismiss = useCallback(() => {
-    setVisible(false);
-  }, [setVisible]);
-
   const goToDetail = useCallback(
     async (txId: string, chain: string) => {
       if (!debugSwapHistorySkipLocalLookup) {
-        const historyItem = await HistoryItemEntity.findOne({
-          where: { txHash: txId },
-        });
+        const historyItem = await HistoryItemEntity.findOwnerTx(
+          currentAccount?.address ?? '',
+          chain,
+          txId,
+        );
         if (historyItem) {
           onDismiss();
           naviPush(RootNames.StackTransaction, {

@@ -26,7 +26,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { AssetAvatar } from '@/components';
 import { ellipsisOverflowedText } from '@/utils/text';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import type { Account } from '@/core/startupServices/preference';
 import { useCustomTestnetStore } from '@/store/customTestnet';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
@@ -125,9 +125,9 @@ const TokenSelect = ({
   const queryConds = useMemo(
     () => ({
       ..._queryConds,
-      // Clearing/reopening must not keep the previous search alive for another
-      // debounce interval while the sheet input already appears empty.
-      keyword: _queryConds.keyword ? debouncedKeyword : '',
+      // Clearing/reopening (or whitespace-only input) must not keep the
+      // previous search alive for another debounce interval or fire a blank search.
+      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
     }),
     [_queryConds, debouncedKeyword],
   );
@@ -653,6 +653,7 @@ const TokenSelect = ({
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   wrapper: {
     borderRadius: 100,
+    borderCurve: 'continuous',
     // TODO: backgroundColor: colors2024['neutral-card-2'],
     backgroundColor: colors2024['neutral-line'],
     padding: 4,
@@ -663,6 +664,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   bridgeWrapper: {
     borderRadius: 100,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-line'],
     padding: 4,
     flexDirection: 'row',

@@ -33,6 +33,26 @@ describe('chaintable', () => {
     });
   });
 
+  it('appends the chain argument only when filtering by chain', async () => {
+    mockPost.mockResolvedValue(success({ tokens: [] }));
+    await chaintable.getMemeTokenList({ page: 1, chainId: 'bsc' });
+    await chaintable.getMemeTokenList({ page: 1, chainId: null });
+    expect(mockPost.mock.calls.map(([, body]) => body.arguments)).toEqual([
+      [null, 1, null, 'bsc'],
+      [null, 1, null],
+    ]);
+  });
+
+  it('calls the chain list function without arguments', async () => {
+    const chains = [{ id: 'hood', name: 'Robinhood', logo_url: '' }];
+    mockPost.mockResolvedValue(success(chains));
+    await expect(chaintable.getMemeChainList()).resolves.toEqual(chains);
+    expect(mockPost).toHaveBeenCalledWith('/v1/function/invoke', {
+      id: 'meme_coin.chain_list',
+      arguments: [],
+    });
+  });
+
   it('calls the holdings and P&L functions with the address', async () => {
     mockPost.mockResolvedValue(success({}));
     await chaintable.getMemeUserTokenList('0xabc');

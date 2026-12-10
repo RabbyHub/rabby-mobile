@@ -15,7 +15,7 @@ import {
   setGasAccountSigSync,
 } from '@/core/serviceApi/gasAccount';
 import {
-  bindKeyringEventSync,
+  bindKeyringEventAfterRegistration,
   keyringServiceApi,
 } from '@/core/serviceApi/keyring';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
@@ -49,6 +49,7 @@ import type { KeyringEventAccount } from '@rabby-wallet/service-keyring';
 import pRetry from 'p-retry';
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { assertGasAccountSignText } from '../utils/signText';
 import type {
   GasAccountBalanceAccount,
   GasAccountSessionAccount,
@@ -389,7 +390,7 @@ const syncDeleteGasAccount = async ({
     }
   }
 };
-bindKeyringEventSync('removedAccount', syncDeleteGasAccount);
+bindKeyringEventAfterRegistration('removedAccount', syncDeleteGasAccount);
 
 export const useGasAccountSign = () => {
   return gasAccountStore(
@@ -1379,13 +1380,14 @@ export const storeApiGasAccount = {
       throw new Error('background.error.noCurrentAccount');
     }
     await ensureGasAccountRuntimeReady();
+    const { text } = await openapi.getGasAccountSignText(selectAccount.address);
+    assertGasAccountSignText(text, selectAccount.address);
     gasAccountStore.setState(prev =>
       updateSessionState(prev, {
         status: 'logging_in',
       }),
     );
     console.debug('selectAccount', selectAccount);
-    const { text } = await openapi.getGasAccountSignText(selectAccount.address);
 
     const noSignType =
       selectAccount.type === KEYRING_CLASS.PRIVATE_KEY ||

@@ -2,8 +2,6 @@ import { useEnsurePerpsRuntime } from '@/hooks/perps/runtime/useEnsurePerpsRunti
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { useHideTipsPopup, useIsTipsPopupVisible } from '@/hooks/useTipsPopup';
-import { perpsServiceApi } from '@/core/serviceApi/perps';
-import { IS_IOS } from '@/core/native/utils';
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -20,7 +18,6 @@ import { prefetchPerpsProZeroAddressLeverageBaseline } from '../PerpsPro/scene/p
 import { prewarmPerpsProEntryIntent } from '../PerpsPro/scene/perpsProEntryIntent';
 import { usePerpsViewMode } from './hooks/usePerpsViewMode';
 import { PerpsSimpleScreen } from './PerpsSimpleScreen';
-import { PerpsGuideEntryPopup } from './components/PerpsGuideEntryPopup';
 import type { PerpsRegionAlertLayout } from './components/PerpsRegionAlert';
 
 export const PerpsOriginScreen = () => {
@@ -31,9 +28,10 @@ export const PerpsOriginScreen = () => {
       RouteProp<TransactionNavigatorParamList, typeof RootNames.Perps>
     >();
   const navigation = useRabbyAppNavigation();
-  const fromSource = route.params?.fromSource;
   const { hasVisitedPro, hydrated, savingMode, setViewMode, viewMode } =
     usePerpsViewMode();
+  const [initialMode, setInitialMode] = useState(route.params?.initialViewMode);
+  const effectiveMode = initialMode ?? viewMode;
   const marketDataStatus = perpsStore(state => state.marketDataStatus);
   const proIntentCancelRef = useRef<(() => void) | null>(null);
   const proIntentCommittedRef = useRef(false);
@@ -41,8 +39,6 @@ export const PerpsOriginScreen = () => {
   const proIntentCancelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
-  const hasShownGuideRef = useRef(true);
-  const [showGuideEntryPopup, setShowGuideEntryPopup] = useState(false);
   const portfolioBreakdownVisible = useIsTipsPopupVisible(
     PERPS_PORTFOLIO_BREAKDOWN_TIPS_OWNER,
   );
@@ -50,39 +46,15 @@ export const PerpsOriginScreen = () => {
     PERPS_PORTFOLIO_BREAKDOWN_TIPS_OWNER,
   );
 
-  useEffect(() => {
-    if (IS_IOS || fromSource !== 'homePagePositionList') {
-      return;
-    }
-    void perpsServiceApi
-      .getHasShownPerpsGuidePopup()
-      .then(hasShown => {
-        hasShownGuideRef.current = hasShown;
-      })
-      .catch(error => {
-        console.error('[Perps] read guide popup state failed', error);
-      });
-  }, [fromSource]);
-
   useEffect(
     () =>
       navigation.addListener('beforeRemove', event => {
         if (portfolioBreakdownVisible) {
           event.preventDefault();
           hidePortfolioBreakdown();
-          return;
         }
-        if (
-          IS_IOS ||
-          fromSource !== 'homePagePositionList' ||
-          hasShownGuideRef.current
-        ) {
-          return;
-        }
-        event.preventDefault();
-        setShowGuideEntryPopup(true);
       }),
-    [fromSource, hidePortfolioBreakdown, navigation, portfolioBreakdownVisible],
+    [hidePortfolioBreakdown, navigation, portfolioBreakdownVisible],
   );
 
   useEffect(
@@ -96,15 +68,6 @@ export const PerpsOriginScreen = () => {
     },
     [hidePortfolioBreakdown],
   );
-
-  const closeGuideEntryPopup = useCallback(() => {
-    void perpsServiceApi.setHasShownPerpsGuidePopup(true).catch(error => {
-      console.error('[Perps] persist guide popup state failed', error);
-    });
-    setShowGuideEntryPopup(false);
-    hasShownGuideRef.current = true;
-    navigation.goBack();
-  }, [navigation]);
 
   const cancelProIntent = useCallback(() => {
     if (proIntentCancelTimerRef.current) {
@@ -121,10 +84,15 @@ export const PerpsOriginScreen = () => {
     return resolveInitialPerpsProMarket({
       markets,
       navigationMarket: route.params?.market,
+      requireExactMarket: route.params?.requireExactMarket,
       navigationMarketCandidates: route.params?.marketCandidates,
       sessionMarketKey: getPerpsProMarketSession().marketKey,
     });
-  }, [route.params?.market, route.params?.marketCandidates]);
+  }, [
+    route.params?.market,
+    route.params?.marketCandidates,
+    route.params?.requireExactMarket,
+  ]);
 
   const startProIntent = useCallback(() => {
     cancelProIntent();
@@ -156,14 +124,18 @@ export const PerpsOriginScreen = () => {
   }, [cancelProIntent]);
 
   useEffect(() => {
-    if (!hydrated || viewMode !== 'simple' || marketDataStatus !== 'success') {
+    if (
+      !hydrated ||
+      effectiveMode !== 'simple' ||
+      marketDataStatus !== 'success'
+    ) {
       return;
     }
     const target = resolveProTarget();
     if (target) {
       prefetchPerpsProZeroAddressLeverageBaseline(target.canonicalCoin);
     }
-  }, [hydrated, marketDataStatus, resolveProTarget, viewMode]);
+  }, [hydrated, marketDataStatus, resolveProTarget, effectiveMode]);
 
   useEffect(() => cancelProIntent, [cancelProIntent]);
 
@@ -177,6 +149,8 @@ export const PerpsOriginScreen = () => {
     setViewMode('pro').then(success => {
       if (!success) {
         cancelProIntent();
+      } else {
+        setInitialMode(undefined);
       }
     });
   }, [cancelProIntent, hidePortfolioBreakdown, setViewMode, startProIntent]);
@@ -184,7 +158,9 @@ export const PerpsOriginScreen = () => {
   const switchToSimple = useCallback(() => {
     hidePortfolioBreakdown();
     cancelProIntent();
-    setViewMode('simple');
+    void setViewMode('simple').then(success => {
+      if (success) setInitialMode(undefined);
+    });
   }, [cancelProIntent, hidePortfolioBreakdown, setViewMode]);
 
   const captureRegionAlertLayout = useCallback((event: LayoutChangeEvent) => {
@@ -196,11 +172,11 @@ export const PerpsOriginScreen = () => {
     regionAlertLayoutRef.current = { height, width };
   }, []);
 
-  if (!hydrated) {
+  if (!hydrated && !initialMode) {
     return null;
   }
 
-  if (viewMode === 'pro') {
+  if (effectiveMode === 'pro') {
     return (
       <PerpsProScreen
         initialRegionAlertLayout={regionAlertLayoutRef.current}
@@ -211,19 +187,13 @@ export const PerpsOriginScreen = () => {
   }
 
   return (
-    <>
-      <PerpsSimpleScreen
-        isModeSwitching={savingMode !== null}
-        onPressInPro={handlePressInPro}
-        onPressOutPro={handlePressOutPro}
-        onRegionAlertLayout={captureRegionAlertLayout}
-        onSwitchToPro={switchToPro}
-        showProNewBadge={!hasVisitedPro}
-      />
-      <PerpsGuideEntryPopup
-        visible={showGuideEntryPopup}
-        onClose={closeGuideEntryPopup}
-      />
-    </>
+    <PerpsSimpleScreen
+      isModeSwitching={savingMode !== null}
+      onPressInPro={handlePressInPro}
+      onPressOutPro={handlePressOutPro}
+      onRegionAlertLayout={captureRegionAlertLayout}
+      onSwitchToPro={switchToPro}
+      showProNewBadge={!hasVisitedPro}
+    />
   );
 };

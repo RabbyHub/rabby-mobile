@@ -1,6 +1,11 @@
+import { KEYBOARD_ACCESSORY_BAR_HEIGHT } from '@/components/KeyboardAccessory/constants';
+
 export const PERPS_PRO_KEYBOARD_ACCESSORY_ID = 'perps-pro-keyboard-accessory';
+// Figma 83992:157364 keeps Pro's teal Done; the shared bar defaults to brand.
+export const PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR = '#23C0B0';
 // Figma 83992:157364 is a keyboard accessory, not a screen footer button.
-export const PERPS_PRO_KEYBOARD_ACCESSORY_HEIGHT = 48;
+export const PERPS_PRO_KEYBOARD_ACCESSORY_HEIGHT =
+  KEYBOARD_ACCESSORY_BAR_HEIGHT;
 
 export type PerpsProKeyboardInput = {
   blur: () => void;
@@ -25,7 +30,12 @@ type AndroidPresentation = {
 };
 
 /** Local UI ownership only. A late blur may never clear another input's hint. */
+const DEFAULT_KEYBOARD_OWNER = 'default';
+
 export const createPerpsProKeyboardSession = () => {
+  // Each focused route mounts its own accessory owner; a stacked route's late
+  // blur must not disable the owner that is now focused.
+  const enabledOwners = new Set<string>();
   let enabled = false;
   let focused: FocusedInput | null = null;
   let pendingFocus: FocusedInput | null = null;
@@ -81,8 +91,14 @@ export const createPerpsProKeyboardSession = () => {
         listeners.delete(listener);
       };
     },
-    setEnabled: (next: boolean) => {
-      enabled = next;
+    setEnabled: (next: boolean, owner: string = DEFAULT_KEYBOARD_OWNER) => {
+      if (next) {
+        enabledOwners.add(owner);
+      } else if (!enabledOwners.delete(owner) && enabledOwners.size > 0) {
+        // An already inactive owner never owns another route's current input.
+        return;
+      }
+      enabled = enabledOwners.size > 0;
       if (!next) {
         const previous = focused ?? pendingFocus;
         const changed = focused != null || presentation != null;

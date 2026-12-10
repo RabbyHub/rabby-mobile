@@ -15,7 +15,7 @@ import { AddressItem } from '@/components2024/AddressItem/AddressItem';
 import IcRightArrow from '@/assets2024/icons/common/IcRightArrow.svg';
 import { useCallback, useMemo, useState } from 'react';
 import BigNumber from 'bignumber.js';
-import { splitNumberByStep } from '@/utils/number';
+import { formatCompactAddressUsd } from '@/utils/number';
 import { Text } from '@/components/Typography';
 interface Props {
   index: number;
@@ -38,11 +38,7 @@ export const SeedPhraseGroup: React.FC<Props> = ({
   }, new BigNumber(0));
 
   const totalValue = useMemo(() => {
-    return `$${splitNumberByStep(
-      allAddrBalance.isGreaterThan(10)
-        ? allAddrBalance.decimalPlaces(0, BigNumber.ROUND_FLOOR).toString()
-        : allAddrBalance.toFixed(2),
-    )}`;
+    return formatCompactAddressUsd(allAddrBalance);
   }, [allAddrBalance]);
 
   const [isFold, setFold] = useState(false);
@@ -134,9 +130,11 @@ export const SeedPhraseGroup: React.FC<Props> = ({
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   main: {
     borderRadius: 6,
+    borderCurve: 'continuous',
   },
   walletLogo: {
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   itemInfo: {
     marginLeft: 8,
@@ -178,6 +176,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 2,
     backgroundColor: colors2024['neutral-bg-0'],
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   moreText: {
     paddingLeft: 14,
@@ -219,6 +218,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-bg-0'],
     flexDirection: 'row',
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   footer: {
     paddingHorizontal: 16,
@@ -229,6 +229,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['brand-light-1'],
     height: 48,
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   buttonText: {
     color: colors2024['brand-default'],

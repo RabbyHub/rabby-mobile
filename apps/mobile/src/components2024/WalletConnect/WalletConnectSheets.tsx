@@ -206,7 +206,9 @@ export function WalletConnectConnectSheet({
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(() =>
     selectWalletConnectAccountForOrigin(origin, accounts),
   );
-  const [defaultChain, setDefaultChain] = useState(CHAINS_ENUM.ETH);
+  const [defaultChain, setDefaultChain] = useState<CHAINS_ENUM>(
+    CHAINS_ENUM.ETH,
+  );
   const [busy, setBusy] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [listDrawerVisible, setListDrawerVisible] = useState(false);
@@ -784,6 +786,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 84,
     height: 84,
     borderRadius: 42,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors2024['neutral-card-2'],
@@ -792,7 +795,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 24,
     textAlign: 'center',
   },
@@ -814,7 +817,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 12,
   },
   approvalTitle: {
-    fontWeight: '900',
+    fontWeight: '800',
     fontSize: 17,
     lineHeight: 22,
     color: colors2024['neutral-title-1'],
@@ -828,6 +831,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   connectContent: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
@@ -845,6 +849,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 44,
     height: 44,
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   connectOrigin: {
     marginTop: 8,
@@ -864,6 +869,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     display: 'flex',
     alignItems: 'center',
     borderRadius: 6,
+    borderCurve: 'continuous',
     position: 'relative',
     flexDirection: 'row',
     marginTop: 12,

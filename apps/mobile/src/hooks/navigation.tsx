@@ -505,6 +505,21 @@ export const apisHomeTabIndex = {
   isHomeAtFirstTab() {
     return tabIndexSvs.svIndexDecimal.value === 0;
   },
+  /**
+   * Reset the home tab while the pager is (re)mounting, e.g. right after a
+   * `navigation.reset` from another screen. The pager cannot report a settle
+   * when it mounts already at `val`, so publish the shared index/name here.
+   */
+  resetTabIndex(val: number, tabName?: HomeTabName) {
+    tabIndexSvs.current = val;
+    tabIndexSvs.svIndexDecimal.value = val;
+    if (tabName) {
+      tabIndexSvs.svTabName.value = tabName;
+    }
+    if (tabIndexStore.getState().tabIndex !== val) {
+      tabIndexStore.setState({ tabIndex: val });
+    }
+  },
   setTabIndex(val: number, processJump = false, source = 'unknown') {
     // Plain JS on purpose: taps must be able to flip the JS-owned header
     // state synchronously, before the pager jump and the heavy page render.

@@ -6,6 +6,7 @@ import type { MarketData } from '@/hooks/perps/usePerpsStore';
 const mockRoute = {
   params: {
     market: 'xyz:AAPL',
+    requireExactMarket: false,
   },
 };
 let mockIsFocused = true;
@@ -133,6 +134,7 @@ const resetStore = () => {
 describe('usePerpsProScene component', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRoute.params.requireExactMarket = false;
     Object.defineProperty(AppState, 'currentState', {
       configurable: true,
       value: 'active',
@@ -212,6 +214,7 @@ describe('usePerpsProScene component', () => {
     mockRuntimeStatus = 'initializing';
     hook.rerender({});
 
+    expect(hook.result.current.routeFocused).toBe(true);
     expect(hook.result.current.klineEnabled).toBe(false);
     expect(hook.result.current.realtimeEnabled).toBe(false);
     hook.unmount();
@@ -234,8 +237,31 @@ describe('usePerpsProScene component', () => {
     await waitFor(() => {
       expect(hook.result.current.currentMarket?.canonicalCoin).toBe('BTC');
     });
+    expect(hook.result.current.routeFocused).toBe(false);
     expect(hook.result.current.klineEnabled).toBe(false);
     expect(hook.result.current.realtimeEnabled).toBe(false);
+    hook.unmount();
+  });
+  it('does not consume an exact stock target while only another market is cached', async () => {
+    mockRoute.params.requireExactMarket = true;
+    const btc = createMarketData('BTC');
+    const stock = createMarketData('xyz:AAPL', { dexId: 'xyz' });
+    perpsStore.setState({
+      marketData: [btc],
+      marketDataMap: { BTC: btc },
+      marketDataStatus: 'success',
+    });
+    const hook = renderHook(() => usePerpsProScene());
+    expect(hook.result.current.currentMarket).toBeNull();
+    expect(hook.result.current.executionActive).toBe(false);
+    expect(mockPrewarmRealtimeIntent).not.toHaveBeenCalled();
+    await act(async () =>
+      perpsStore.setState({
+        marketData: [btc, stock],
+        marketDataMap: { BTC: btc, 'xyz:AAPL': stock },
+      }),
+    );
+    expect(hook.result.current.currentMarket?.canonicalCoin).toBe('xyz:AAPL');
     hook.unmount();
   });
 });

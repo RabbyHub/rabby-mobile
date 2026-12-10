@@ -29,7 +29,7 @@ import type {
 } from '@rabby-wallet/rabby-api/dist/types';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
-import { useDebounceFn, useMemoizedFn } from 'ahooks';
+import { useDebounceFn, useMemoizedFn, useUnmount } from 'ahooks';
 import BigNumber from 'bignumber.js';
 import _, { omit } from 'lodash';
 import type { ReactNode } from 'react';
@@ -62,8 +62,12 @@ import { apiCustomRPC, apiProvider } from '@/core/apis';
 import { toast as toast2024 } from '@/components2024/Toast';
 import { useGasAccountSnapshotActivation } from '@/screens/GasAccount/hooks';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import type { MiniApprovalTaskType } from '@/hooks/useMiniApprovalTask';
-import { useMiniApprovalTask } from '@/hooks/useMiniApprovalTask';
+import {
+  releaseOneKeyMiniSign,
+  useMiniApprovalTask,
+} from '@/hooks/useMiniApprovalTask';
 import type { sendTransaction } from '@/utils/sendTransaction';
 import { EVENT_MINI_APPROVAL_START_SIGN, eventBus } from '@/utils/events';
 import AutoLockView from '@/components/AutoLockView';
@@ -80,8 +84,11 @@ import { useGetMiniSignTxExtraProps } from '@/hooks/useMiniApproval';
 import BalanceChange from '../TxComponents/BalanceChange';
 import type { GasAccountTopUpResult } from '@/screens/GasAccount/components/topUpContinuation';
 import { buildTopUpResumedTxs } from '@/screens/GasAccount/components/topUpContinuation';
-import type { GasTokenInfo } from '@/utils/tempo';
-import { isTempoChain } from '@/utils/tempo';
+import type { GasTokenBalanceInfo, GasTokenInfo } from '@/utils/tempo';
+import {
+  isTempoChain,
+  resolveTempoProtocolFallbackGasToken,
+} from '@/utils/tempo';
 
 let count = 1;
 let unCount = 0;
@@ -97,6 +104,7 @@ const rawAmountToBn = (
 
 export const MiniSignTx = ({
   txs,
+  ga,
   onReject,
   onResolve,
   onVisibleChange,
@@ -279,6 +287,9 @@ export const MiniSignTx = ({
   const [maxPriorityFee, setMaxPriorityFee] = useState(0);
   const [nativeTokenBalance, setNativeTokenBalance] = useState('0x0');
   const [gasToken, setGasToken] = useState<GasTokenInfo | undefined>(undefined);
+  // Fee token reported by getGasTokenBalance, before the Tempo protocol
+  // fallback (OUSD) is applied against the estimated gas cost.
+  const gasTokenBalanceInfoRef = useRef<GasTokenBalanceInfo | null>(null);
   const checkTxValueInBalance = useMemo(
     () => !isTempoChain(chain?.serverId),
     [chain?.serverId],
@@ -744,6 +755,7 @@ export const MiniSignTx = ({
         account,
       });
 
+      gasTokenBalanceInfoRef.current = balanceInfo;
       setNativeTokenBalance(balanceInfo.rawBalance);
       setGasToken(balanceInfo.token);
 
@@ -936,6 +948,7 @@ export const MiniSignTx = ({
         tx: txs[0],
         chainId: chain.id,
         account,
+        scope: resolvePreExecScope(ga),
       });
       setRecommendNonce(recommendNonce);
 
@@ -972,9 +985,13 @@ export const MiniSignTx = ({
             updateNonce: true,
             pending_tx_list: [
               ...(await apisTransactionHistory.getPendingTxs({
-                recommendNonce,
+                // Pending txs before the batch's first nonce simulate ahead
+                // of it; with a preset nonce that is the caller's nonce.
+                recommendNonce:
+                  normalizeTxParams(txs[0]).nonce || recommendNonce,
                 address: currentAccount?.address,
                 chainId: tx.chainId,
+                scope: resolvePreExecScope(ga),
               })),
               ...tempTxs.slice(0, index),
             ],
@@ -1065,6 +1082,27 @@ export const MiniSignTx = ({
           };
         }),
       );
+
+      const gasTokenBalanceInfo = gasTokenBalanceInfoRef.current;
+      if (isTempoChain(chain.serverId) && gasTokenBalanceInfo && res.length) {
+        // Without feeToken the chain charges OUSD when pathUSD cannot cover the
+        // max fee, so check the batch against the token it will actually use.
+        const chargedGasToken = await resolveTempoProtocolFallbackGasToken({
+          account,
+          address: currentAccount.address,
+          chainServerId: chain.serverId,
+          gasTokenBalance: gasTokenBalanceInfo,
+          txFeeToken: undefined,
+          maxGasCostRawAmount: res.reduce(
+            (sum, item) =>
+              sum.plus(new BigNumber(item.gasCost.maxGasCostRawAmount || 0)),
+            new BigNumber(0),
+          ),
+        });
+        // Always set: a re-simulation with a cheaper gas level may switch back.
+        setNativeTokenBalance(chargedGasToken.rawBalance);
+        setGasToken(chargedGasToken.token);
+      }
 
       setIsReady(true);
       setTxsResult(res);
@@ -1445,6 +1483,9 @@ export const MiniApproval = ({
     ga,
   });
 
+  // Closing the sheet while the OneKey shows the confirmation must release it.
+  useUnmount(releaseOneKeyMiniSign);
+
   if (!txs?.length) {
     return null;
   }
@@ -1546,6 +1587,7 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    borderCurve: 'continuous',
   },
 
   gasSelectorWrapper: {
@@ -1565,5 +1607,6 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 12,
     paddingBottom: 0,
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
 }));

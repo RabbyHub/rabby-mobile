@@ -252,12 +252,16 @@ export const useMiniSigner = ({
   });
 
   const openUI = useMemoizedFn(
-    async (cfg: SimpleSignConfig): Promise<string[]> => {
+    async (
+      cfg: SimpleSignConfig,
+      canStart?: () => boolean,
+    ): Promise<string[]> => {
       const payload = await prepareSignerPayload(cfg);
       if (!payload) {
         throw new Error('No transactions to sign');
       }
 
+      if (canStart && !canStart()) throw USER_CANCELLED;
       return instance.startUI({
         txs: payload.txs,
         config: payload.signerConfig,
@@ -268,7 +272,10 @@ export const useMiniSigner = ({
   );
 
   const openDirect = useMemoizedFn(
-    async (cfg: SimpleSignConfig): Promise<string[]> => {
+    async (
+      cfg: SimpleSignConfig,
+      canStart?: () => boolean,
+    ): Promise<string[]> => {
       const payload = await prepareSignerPayload(cfg);
       if (!payload) {
         throw new Error('No transactions to sign');
@@ -277,6 +284,7 @@ export const useMiniSigner = ({
         throw USER_CANCELLED;
       }
 
+      if (canStart && !canStart()) throw USER_CANCELLED;
       return instance.openDirect(
         {
           txs: payload.txs,

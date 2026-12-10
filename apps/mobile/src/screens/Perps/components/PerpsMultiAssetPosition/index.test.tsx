@@ -22,8 +22,8 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
     marketDataMap: {},
   })),
 }));
-jest.mock('@/screens/Address/components/MultiAssets/hooks/share', () => ({
-  useFindAccountByAddress: () => {
+jest.mock('./useHomePositionAccounts', () => ({
+  useFindHomePositionAccount: () => {
     const ReactModule = require('react');
     const account = ReactModule.useSyncExternalStore(
       (listener: () => void) => {
@@ -33,11 +33,14 @@ jest.mock('@/screens/Address/components/MultiAssets/hooks/share', () => ({
       () => mockAccount,
       () => mockAccount,
     );
+    const {
+      isSameAddress,
+    } = require('@rabby-wallet/base-utils/dist/isomorphic/address');
     return ReactModule.useCallback(
       (address: string) =>
-        address === account.address
+        isSameAddress(address, account.address)
           ? account
-          : address === mockOtherAccount.address
+          : isSameAddress(address, mockOtherAccount.address)
           ? mockOtherAccount
           : undefined,
       [account],
@@ -98,10 +101,6 @@ jest.mock(
   '@/assets2024/icons/perps/IconHyper.svg',
   () => require('react-native').View,
 );
-jest.mock(
-  '@/assets2024/icons/perps/IconAssetArrowCC.svg',
-  () => require('react-native').View,
-);
 jest.mock('react-native-svg', () => ({ SvgUri: require('react-native').View }));
 jest.mock('../PerpsPositionSection/DistanceToLiquidationTag', () => ({
   DistanceToLiquidationTag: (props: object) =>
@@ -118,8 +117,11 @@ jest.mock('../PerpsPositionSection/PerpsRiskLevelPopup', () => ({
     }),
 }));
 
+import { renderHook } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
-import { PerpsMultiAssetPosition } from './index';
+import { PerpsMultiAssetPosition, useHasHomePerpsPositions } from './index';
 import type { HomePerpsPositionSource } from './positionSelector';
 
 function makePosition(): AssetPosition {
@@ -162,7 +164,11 @@ function updatePosition(change: Partial<AssetPosition['position']>) {
 // covered by positionSelector.integration.test.tsx. No native timing claim.
 describe('PerpsMultiAssetPosition metadata subscription', () => {
   beforeEach(() => {
-    mockAccount = { ...mockAccount, aliasName: 'First wallet' };
+    mockAccount = {
+      ...mockAccount,
+      address: '0xabc',
+      aliasName: 'First wallet',
+    };
     mockAvatarRender.mockClear();
     perpsStore.setState({
       clearinghouseStateMap: {
@@ -221,6 +227,24 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     });
   });
 
+  it('leaves a card alone for a push that shows the same position', () => {
+    const view = render(<PerpsMultiAssetPosition />);
+    const initialRenders = mockAvatarRender.mock.calls.length;
+
+    // A fresh parse of the same position, then a field the card does not show.
+    updatePosition({});
+    updatePosition({
+      returnOnEquity: '0.2',
+    } as Partial<AssetPosition['position']>);
+    expect(mockAvatarRender).toHaveBeenCalledTimes(initialRenders);
+
+    updatePosition({ unrealizedPnl: '300', positionValue: '2300' });
+    expect(mockAvatarRender).toHaveBeenCalledTimes(initialRenders + 1);
+    expect(view.getByText('+$300')).toBeTruthy();
+    fireEvent.press(view.getByTestId('risk-trigger'));
+    expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2300);
+  });
+
   it('keeps the selected risk popup and account alias live across updates', () => {
     const view = render(<PerpsMultiAssetPosition />);
     fireEvent.press(view.getByTestId('risk-trigger'));
@@ -273,6 +297,17 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     expect(mockAccountListeners.size).toBe(0);
   });
 
+  it('opens the risk popup of a checksummed account from its lowercase position key', () => {
+    mockAccount = { ...mockAccount, address: '0xAbC' };
+    const view = render(<PerpsMultiAssetPosition />);
+    expect(view.getByText('Ether')).toBeTruthy();
+
+    fireEvent.press(view.getByTestId('risk-trigger'));
+    expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2100);
+    updatePosition({ positionValue: '2400' });
+    expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2400);
+  });
+
   it('removes a closed position and its selected risk popup', () => {
     const view = render(<PerpsMultiAssetPosition />);
     fireEvent.press(view.getByTestId('risk-trigger'));
@@ -290,6 +325,61 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     expect(view.queryByText('Ether')).toBeNull();
     expect(view.queryByTestId('risk-trigger')).toBeNull();
     expect(view.queryByTestId('risk-popup')).toBeNull();
+  });
+
+  it('applies the list style only when there is a card to list', () => {
+    const view = render(<PerpsMultiAssetPosition style={{ marginTop: 12 }} />);
+    const list = view.toJSON() as ReactTestRendererJSON;
+    expect(StyleSheet.flatten(list.props.style)).toMatchObject({
+      marginTop: 12,
+    });
+    act(() => {
+      perpsStore.setState({ clearinghouseStateMap: {} });
+    });
+    expect(view.toJSON()).toBeNull();
+  });
+
+  it('answers whether the Home lists a card, ignoring market ticks', () => {
+    let renders = 0;
+    const view = renderHook(() => {
+      renders += 1;
+      return useHasHomePerpsPositions();
+    });
+    expect(view.result.current).toBe(true);
+    const rendersWithPosition = renders;
+
+    act(() => {
+      perpsStore.setState(state => ({
+        marketDataMap: {
+          ...state.marketDataMap,
+          ETH: { ...state.marketDataMap.ETH, markPx: '2500' },
+        },
+      }));
+    });
+    updatePosition({ unrealizedPnl: '900' });
+    expect(view.result.current).toBe(true);
+    expect(renders).toBe(rendersWithPosition);
+
+    // A position of an address that is not one of the wallet's accounts
+    // gets no card.
+    act(() => {
+      perpsStore.setState({
+        clearinghouseStateMap: {
+          '0xabc': { assetPositions: [], time: 2 },
+          '0x999': { assetPositions: [makePosition()], time: 2 },
+        },
+      } as Partial<HomePerpsPositionSource>);
+    });
+    expect(view.result.current).toBe(false);
+
+    act(() => {
+      perpsStore.setState({
+        clearinghouseStateMap: {
+          '0xdef': { assetPositions: [makePosition()], time: 3 },
+        },
+      } as Partial<HomePerpsPositionSource>);
+    });
+    expect(view.result.current).toBe(true);
   });
 
   it('keeps unchanged account rows out of another account position update', () => {

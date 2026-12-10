@@ -28,7 +28,6 @@ interface QuoteItemProps extends SelectedBridgeQuote {
   isTopAmount?: boolean;
   bestQuoteUsd: string;
   setSelectedBridgeQuote?: (quote?: SelectedBridgeQuote) => void;
-  onlyShow?: boolean;
   loading?: boolean;
   inSufficient?: boolean;
   currentSelectedQuote?: SelectedBridgeQuote;
@@ -41,9 +40,6 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   const openBridgeQuote = useSetQuoteVisible();
 
   const { isTopAmount, diffPercent } = React.useMemo(() => {
-    if (props.onlyShow) {
-      return { isTopAmount: false, diffPercent: '' };
-    }
     if (props.isTopAmount) {
       return { isTopAmount: true, diffPercent: '0.00%' };
     }
@@ -82,9 +78,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   const containerStyle = StyleSheet.flatten([
     styles.container,
     !props.inSufficient && styles.enabledAggregator,
-    props.onlyShow
-      ? styles.onlyShow
-      : props.inSufficient
+    props.inSufficient
       ? styles.insufficient
       : isActive
       ? styles.active
@@ -96,7 +90,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
     [colors2024, props.duration],
   );
 
-  const disabled = props.inSufficient || props.onlyShow;
+  const disabled = props.inSufficient;
 
   return (
     <TouchableOpacity
@@ -109,7 +103,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
             <QuoteLogo
               logo={props.aggregator.logo_url}
               bridgeLogo={props.bridge.logo_url}
-              isLoading={props.onlyShow ? false : props.loading}
+              isLoading={props.loading}
             />
             <Text style={styles.aggregatorName}>{props.aggregator.name}</Text>
             <Text
@@ -127,7 +121,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
                 />
               </Tip>
             )}
-            {!props.onlyShow && props.isBestQuote && (
+            {props.isBestQuote && (
               <View style={styles.bestInlineTag}>
                 <Text style={styles.bestInlineTagText}>
                   {t('page.bridge.best')}
@@ -178,20 +172,16 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
           </View>
         </View>
 
-        {!props.onlyShow && (
-          <View
-            style={[
-              styles.badge,
-              isTopAmount ? styles.bestBadge : styles.diffBadge,
-            ]}>
-            <Text
-              style={
-                isTopAmount ? styles.bestQuoteText : styles.otherQuoteText
-              }>
-              {diffPercent}
-            </Text>
-          </View>
-        )}
+        <View
+          style={[
+            styles.badge,
+            isTopAmount ? styles.bestBadge : styles.diffBadge,
+          ]}>
+          <Text
+            style={isTopAmount ? styles.bestQuoteText : styles.otherQuoteText}>
+            {diffPercent}
+          </Text>
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -202,6 +192,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     flexDirection: 'column',
     justifyContent: 'center',
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderWidth: 1,
@@ -212,11 +203,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     overflow: 'hidden',
   },
   enabledAggregator: {},
-  onlyShow: {
-    height: 'auto',
-    padding: 0,
-    paddingTop: 0,
-  },
   insufficient: {
     backgroundColor: 'transparent',
     borderWidth: 1,
@@ -333,6 +319,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     borderRadius: 0,
     borderBottomLeftRadius: 8,
     borderBottomRightRadius: 0,
+    borderCurve: 'continuous',
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
@@ -360,6 +347,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   bestInlineTag: {
     backgroundColor: colors2024['brand-default'],
     borderRadius: 4,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     height: 18,
     alignItems: 'center',

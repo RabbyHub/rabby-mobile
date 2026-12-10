@@ -37,11 +37,11 @@ const DISABLED_ACTION_BACKGROUND = colord(
   .toRgbString();
 
 // bg-0 and bg-1 resolve to the same Dark color. Preserve the Light design
-// binding while using Pro's existing raised surface token in Dark mode.
+// binding while Dark cards use bg-3 (Figma 87900:97324).
 export const resolvePerpsProDialogCardBackground = (
   colors: AppColors2024Variants,
   isLight: boolean | undefined,
-) => colors[isLight === false ? 'neutral-bg-2' : 'neutral-bg-1'];
+) => colors[isLight === false ? 'neutral-bg-3' : 'neutral-bg-1'];
 
 /** September dialog geometry; legacy Pro sheets keep their existing defaults. */
 export const getPerpsProDialogStyles = (
@@ -56,12 +56,14 @@ export const getPerpsProDialogStyles = (
     modal: {
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
+      borderCurve: 'continuous',
       overflow: 'hidden',
     },
     background: {
       backgroundColor: colors['neutral-bg-0'],
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
+      borderCurve: 'continuous',
     },
     handle: {
       backgroundColor: colors['neutral-bg-0'],
@@ -74,6 +76,7 @@ export const getPerpsProDialogStyles = (
       width: 50,
       height: 6,
       borderRadius: 3,
+      borderCurve: 'continuous',
     },
     sheet: {},
     content: {
@@ -91,6 +94,7 @@ export const getPerpsProDialogStyles = (
     options: { gap: 8, marginTop: 24 },
     option: {
       borderRadius: 12,
+      borderCurve: 'continuous',
       borderWidth: 1,
       padding: 15,
       backgroundColor: resolvePerpsProDialogCardBackground(colors, isLight),
@@ -138,6 +142,7 @@ export const getPerpsProDialogActionStyles = (_colors: AppColors2024Variants) =>
   ({
     button: {
       borderRadius: 12,
+      borderCurve: 'continuous',
       backgroundColor: PERPS_PRO_DIALOG_TOKENS.actionBackground,
       shadowColor: PERPS_PRO_DIALOG_TOKENS.actionShadow,
       shadowOffset: { width: 0, height: 8 },
@@ -179,12 +184,22 @@ const getDialogFieldLayout = (height: number) => {
   } as const;
 };
 
-/** Dialog input fields: 46pt single-line or compact-label fields
- * (Figma 86609:344544, 86609:347557) and 56pt labeled fields
- * (Figma 86609:343152).
+/** Dialog input fields are 56pt with 8pt corners and a 14pt Bold unit
+ * (Figma 87936:196095).
  */
-export const PERPS_PRO_DIALOG_FIELD = getDialogFieldLayout(46);
-export const PERPS_PRO_DIALOG_LABELED_FIELD = getDialogFieldLayout(56);
+export const PERPS_PRO_DIALOG_FIELD = getDialogFieldLayout(56);
+export const PERPS_PRO_DIALOG_FIELD_RADIUS = 8;
+
+export const getPerpsProDialogFieldUnitStyle = (
+  colors: AppColors2024Variants,
+) =>
+  ({
+    color: colors['neutral-title-1'],
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 18,
+  } as const);
 
 export const getPerpsProDialogCheckboxStyles = (
   colors: AppColors2024Variants,

@@ -78,12 +78,8 @@ export const PerpsProFundingOverlay: React.FC<{
   sourceAsset,
   targetAsset,
 }) => {
-  const {
-    currentPerpsAccount,
-    handleDeposit,
-    handleStableCoinOrder,
-    handleWithdraw,
-  } = usePerpsFundingActions({ withdrawModeValidation: 'live' });
+  const { currentPerpsAccount, handleStableCoinOrder, handleWithdraw } =
+    usePerpsFundingActions({ withdrawModeValidation: 'live' });
   const handleWithdrawAndClose = useMemoizedFn(
     async (...args: Parameters<typeof handleWithdraw>) => {
       const succeeded = await handleWithdraw(...args);
@@ -98,7 +94,6 @@ export const PerpsProFundingOverlay: React.FC<{
       <PerpsDepositPopup
         account={currentPerpsAccount}
         onClose={onClose}
-        onDeposit={handleDeposit}
         inputColorProps={PERPS_PRO_INPUT_COLOR_PROPS}
         inputTextStyle={PERPS_PRO_FUNDING_AMOUNT_INPUT_STYLE}
         tooltipTextStyle={PERPS_PRO_REGULAR_TEXT_STYLE}
@@ -135,7 +130,6 @@ export const PerpsProFundingOverlay: React.FC<{
         <PerpsDepositPopup
           account={currentPerpsAccount}
           onClose={onCloseDeposit}
-          onDeposit={handleDeposit}
           inputColorProps={PERPS_PRO_INPUT_COLOR_PROPS}
           inputTextStyle={PERPS_PRO_FUNDING_AMOUNT_INPUT_STYLE}
           tooltipTextStyle={PERPS_PRO_REGULAR_TEXT_STYLE}

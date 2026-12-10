@@ -1,6 +1,7 @@
 import DialogPoint from '@/assets2024/icons/perps/PerpsProDialogSliderPoint.svg';
 import { resolvePerpsProDialogCardBackground } from './perpsProDialogVisual';
 import LeverageThumb from '@/assets2024/icons/perps/PerpsProLeverageThumb.svg';
+import OrderThumb from '@/assets2024/icons/perps/PerpsProTradeAmountSliderThumb.svg';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { PerpsGestureSlider as Slider } from '@/components/perps/PerpsGestureSlider';
@@ -20,7 +21,7 @@ import Animated, {
 export const PERPS_PRO_NEUTRAL_RAIL = {
   default: { left: 0, right: 16 },
   leverage: { left: 3, right: 23 },
-  order: { left: -6, right: 14 },
+  order: { left: -2, right: 10 },
 } as const;
 
 export const PerpsProSlider: React.FC<{
@@ -222,11 +223,26 @@ export const PerpsProSlider: React.FC<{
                 style={[
                   styles.neutralThumb,
                   isThumbArtwork && styles.leverageThumb,
+                  isOrderDialog && styles.orderThumb,
                   showDisabledAppearance && styles.neutralThumbDisabled,
                   neutralThumbStyle,
                 ]}
                 testID="perps-pro-slider-neutral-thumb">
-                {isThumbArtwork ? (
+                {isOrderDialog ? (
+                  <OrderThumb
+                    width={12}
+                    height={12}
+                    fill={resolvePerpsProDialogCardBackground(
+                      colors2024,
+                      isLight,
+                    )}
+                    stroke={
+                      showDisabledAppearance
+                        ? colors2024['neutral-secondary']
+                        : colors2024['neutral-title-1']
+                    }
+                  />
+                ) : isLeverageDialog ? (
                   <LeverageThumb
                     width={20}
                     height={20}
@@ -270,7 +286,7 @@ export const PerpsProSlider: React.FC<{
                     color={
                       index / (points.length - 1) <= neutralProgress
                         ? colors2024['neutral-title-1']
-                        : colors2024['neutral-info']
+                        : colors2024['neutral-line']
                     }
                   />
                 </View>
@@ -318,7 +334,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   leverageContainer: { height: 48 },
   leverageSlider: { height: 48, marginHorizontal: 3 },
   leverageInvisibleThumb: { height: 20, width: 20 },
-  leverageTrack: { height: 4, borderRadius: 2, left: 13, right: 13, top: 22 },
+  leverageTrack: {
+    height: 4,
+    borderRadius: 2,
+    borderCurve: 'continuous',
+    left: 13,
+    right: 13,
+    top: 22,
+  },
   leverageProgressStart: { width: 0 },
   leverageProgressRail: {
     height: 4,
@@ -326,8 +349,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     right: 13,
     top: 22,
     borderRadius: 2,
+    borderCurve: 'continuous',
   },
-  leverageProgress: { height: 4, borderRadius: 2 },
+  leverageProgress: { height: 4, borderRadius: 2, borderCurve: 'continuous' },
   leverageThumbRail: { height: 20, left: 3, right: 23, top: 14 },
   leverageThumb: {
     height: 20,
@@ -337,14 +361,28 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   // RNEUI travels containerWidth - thumbWidth. The -6 outer margin with
   // a 20px native thumb makes its center travel 4 .. width-4, exactly the
-  // same rail as the five 8px points and the visible SVG thumb.
+  // same rail as the five 8px points and the visible 12px thumb
+  // (Figma 87936:196187). The 40pt box keeps the touch target.
   orderContainer: { height: 40 },
   orderSlider: { height: 40, marginHorizontal: -6 },
-  orderTrack: { height: 4, borderRadius: 2, top: 18 },
-  orderProgressStart: { width: 4, height: 4, top: 18, borderRadius: 2 },
+  orderTrack: {
+    backgroundColor: colors2024['neutral-bg-5'],
+    height: 4,
+    borderRadius: 2,
+    borderCurve: 'continuous',
+    top: 18,
+  },
+  orderProgressStart: {
+    width: 4,
+    height: 4,
+    top: 18,
+    borderRadius: 2,
+    borderCurve: 'continuous',
+  },
   orderProgressRail: { height: 4, left: 4, right: 4, top: 18 },
-  orderProgress: { height: 4, borderRadius: 2 },
-  orderThumbRail: { height: 20, left: -6, right: 14, top: 10 },
+  orderProgress: { height: 4, borderRadius: 2, borderCurve: 'continuous' },
+  orderThumbRail: { height: 12, left: -2, right: 10, top: 14 },
+  orderThumb: { height: 12, width: 12 },
   orderPoints: { top: 16 },
   neutralContainer: {
     height: 32,
@@ -354,12 +392,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   track: {
     borderRadius: 1,
+    borderCurve: 'continuous',
     height: 1,
   },
   thumb: {
     backgroundColor: colors2024['brand-default'],
     borderColor: colors2024['neutral-bg-1'],
     borderRadius: 7,
+    borderCurve: 'continuous',
     borderWidth: 2,
     height: 13,
     width: 13,
@@ -368,6 +408,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-secondary'],
     borderColor: colors2024['neutral-bg-1'],
     borderRadius: 7,
+    borderCurve: 'continuous',
     borderWidth: 2,
     height: 13,
     width: 13,
@@ -376,6 +417,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-bg-1'],
     borderColor: colors2024['neutral-title-1'],
     borderRadius: 8,
+    borderCurve: 'continuous',
     borderWidth: 1,
     height: 16,
     position: 'absolute',
@@ -401,11 +443,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   neutralInputTrack: {
     borderRadius: 1,
+    borderCurve: 'continuous',
     height: 2,
   },
   neutralTrack: {
     backgroundColor: colors2024['neutral-line'],
     borderRadius: 1,
+    borderCurve: 'continuous',
     height: 2,
     left: 0,
     position: 'absolute',
@@ -454,6 +498,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-line'],
     borderColor: colors2024['neutral-bg-1'],
     borderRadius: 2,
+    borderCurve: 'continuous',
     borderWidth: 1,
     height: 4,
     width: 4,
@@ -462,6 +507,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-bg-1'],
     borderColor: colors2024['neutral-line'],
     borderRadius: 4,
+    borderCurve: 'continuous',
     height: 8,
     width: 8,
   },

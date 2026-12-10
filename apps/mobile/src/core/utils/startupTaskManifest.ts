@@ -355,6 +355,18 @@ export const STARTUP_TASKS = {
     fallbackMs: 8000,
     budgetMs: 200,
   }),
+  stocksListWarmup: defineStartupTask({
+    label: 'stocks.listWarmup',
+    owner: 'stocks',
+    reason:
+      'fetch one shared public stock list after Home is interactive without subscribing Home to quotes',
+    stage: 'homePostStartupIdle',
+    priority: 'low',
+    delayMs: 3000,
+    fallbackMs: 8000,
+    idleTimeoutMs: 5000,
+    budgetMs: 120,
+  }),
   perpsProAffinityWarmup: defineStartupTask({
     label: 'perps.proAffinityWarmup',
     owner: 'perps',

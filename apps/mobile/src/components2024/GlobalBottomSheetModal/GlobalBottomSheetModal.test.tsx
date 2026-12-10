@@ -11,6 +11,7 @@ import { storeApiScreenshotReport } from '@/components/Screenshot/hooks';
 
 const mockPresent = jest.fn();
 const mockClose = jest.fn();
+const mockLastBottomSheetProps: { current: any } = { current: null };
 const mockGetApproval = jest.fn(async () => undefined);
 jest.mock('@/hooks/useApproval', () => ({
   useApproval: () => [mockGetApproval],
@@ -19,6 +20,7 @@ jest.mock('@/components/customized/BottomSheet', () => {
   const ReactModule = require('react');
   return {
     AppBottomSheetModal: ReactModule.forwardRef((props: any, ref: any) => {
+      mockLastBottomSheetProps.current = props;
       ReactModule.useImperativeHandle(ref, () => ({
         present: mockPresent,
         close: mockClose,
@@ -114,6 +116,40 @@ it.each([false, true])(
     }
   },
 );
+
+it('emits CLOSING when a close animation starts and keeps the caller onAnimate', async () => {
+  mockPresent.mockClear();
+  mockClose.mockClear();
+  const closing = jest.fn();
+  const callerOnAnimate = jest.fn();
+  const id: MODAL_ID = 'WALLETCONNECT_PAIRING_closing';
+  globalSheetModalEvents.on(EVENT_NAMES.CLOSING, closing);
+  const view = render(<GlobalBottomSheetModal2024 />);
+  try {
+    await act(async () => {
+      globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {
+        name: MODAL_NAMES.WALLETCONNECT_PAIRING,
+        bottomSheetModalProps: { onAnimate: callerOnAnimate },
+      });
+      await Promise.resolve();
+    });
+
+    act(() => {
+      mockLastBottomSheetProps.current.onAnimate(0, -1, 300, 0);
+    });
+    expect(closing).toHaveBeenCalledTimes(1);
+    expect(closing).toHaveBeenCalledWith(id);
+    expect(callerOnAnimate).toHaveBeenCalledWith(0, -1, 300, 0);
+
+    act(() => {
+      mockLastBottomSheetProps.current.onAnimate(0, 0, 300, 300);
+    });
+    expect(closing).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount();
+    globalSheetModalEvents.off(EVENT_NAMES.CLOSING, closing);
+  }
+});
 
 it.each(['remove', 'clear-all', 'unmount'] as const)(
   'does not resurrect a pending sheet after %s while approval lookup is resolving',

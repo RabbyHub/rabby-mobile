@@ -1,14 +1,16 @@
 import React from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import RcMemeCoinTitle from '@/assets2024/memecoin/memecoin-title.svg';
 import RcIconWarning from '@/assets2024/memecoin/warning.svg';
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
+import { HeaderScrollToTopTarget } from '@/components/HeaderScrollToTopTarget';
 import { toastWithIcon } from '@/components2024/Toast';
 import { ScreenLayouts } from '@/constant/layout';
 import { HeaderBackPressable } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
+import { useCustomHeaderTop } from '@/hooks/useAppLayout';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { createGetStyles2024 } from '@/utils/styles';
 
 const toastWarning = toastWithIcon(RcIconWarning);
@@ -20,18 +22,30 @@ export const MemeCoinHeader = ({
 }) => {
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
-  const { top } = useSafeAreaInsets();
+  const headerTop = useCustomHeaderTop();
+  const columnInset = useSystemColumnInset();
   const warnSwitchUnsupported = () => {
     toastWarning(t('page.memeCoin.addressSwitchUnsupported'));
   };
 
   return (
-    <View style={[styles.outer, { paddingTop: top }]}>
-      <View style={styles.inner}>
+    <View style={[styles.outer, { paddingTop: headerTop }]}>
+      <View
+        style={[
+          styles.inner,
+          {
+            paddingLeft: 12 + columnInset.left,
+            paddingRight: 16 + columnInset.right,
+          },
+        ]}>
         <View style={styles.side}>
           <HeaderBackPressable style={styles.back} />
         </View>
-        <RcMemeCoinTitle width={115} height={24} />
+        {/* The page draws its header in JS and keeps `scrollsToTop` off
+            (QA 1487), so the middle column carries the deliberate gesture. */}
+        <HeaderScrollToTopTarget scene="memecoin.home">
+          <RcMemeCoinTitle width={115} height={24} />
+        </HeaderScrollToTopTarget>
         <View style={[styles.side, styles.right]}>
           <HeaderAccountSwitcher
             forScene="MakeTransactionAbout"

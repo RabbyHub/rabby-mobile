@@ -2,7 +2,7 @@ import { Text } from '@/components/Typography';
 import { usePerpsPortfolioBreakdown } from '@/hooks/perps/usePerpsPortfolioBreakdown';
 import { useTheme2024 } from '@/hooks/theme';
 import { useHideTipsPopup, useShowTipsPopup } from '@/hooks/useTipsPopup';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useIsFocused } from '@react-navigation/native';
 import { useMemoizedFn } from 'ahooks';
@@ -28,7 +28,7 @@ export const PerpsPortfolioBreakdownExplanationContent: React.FC<{
           <View key={row.label} style={styles.breakdownRow}>
             <Text style={styles.breakdownLabel}>{row.label}</Text>
             <Text style={styles.breakdownValue}>
-              {formatUsdValue(row.value)}
+              {formatAssetUsdValue(row.value)}
             </Text>
           </View>
         ))}
@@ -126,6 +126,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
     borderRadius: 12,
+    borderCurve: 'continuous',
     paddingHorizontal: 16,
     paddingVertical: 4,
   },

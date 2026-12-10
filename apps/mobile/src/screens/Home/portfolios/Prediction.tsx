@@ -7,7 +7,7 @@ import { PortfolioHeader } from '../components/PortfolioDetail';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { formatAmount } from '@/utils/number';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { IProtocolPortfolio } from '@/store/protocols';
 import { Text } from '@/components/Typography';
 
@@ -42,7 +42,7 @@ export default React.memo(
               <Text style={styles.contentText}>{portfolio.detail.side}</Text>
               <View style={styles.amountTextContainer}>
                 <Text style={[styles.contentText, styles.contentTextRight]}>
-                  {formatNetworth(portfolio.stats.net_usd_value ?? 0)}
+                  {formatAssetNetworth(portfolio.stats.net_usd_value ?? 0)}
                 </Text>
                 <Text style={[styles.amountText, styles.contentTextRight]}>
                   {formatAmount(portfolio.detail.amount ?? 0)}
@@ -63,6 +63,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 8,
     paddingBottom: 6,
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   container: {
     marginTop: 8,

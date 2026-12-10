@@ -22,7 +22,6 @@ import RcIconBackTopCC from '@/assets2024/icons/perps/IconBackTopCC.svg';
 import { usePerpsPopupState } from './hooks/usePerpsPopupState';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
-import { usePerpsDeposit } from './hooks/usePerpsDeposit';
 import { PerpsMarketHomeList } from './components/PerpsMarketSection/PerpsMarketHomeList';
 import { PerpsPositionSection } from './components/PerpsPositionSection';
 import { PerpsLimitOrdersSection } from './components/PerpsLimitOrdersSection';
@@ -49,6 +48,8 @@ import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFundingHistoryJournal';
 import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStatus';
+import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
 export type PerpsSimpleScreenProps = {
   isModeSwitching: boolean;
@@ -161,10 +162,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     }
   });
 
-  const { handleDeposit } = usePerpsDeposit({
-    currentPerpsAccount,
-  });
-
   const onRefresh = useMemoizedFn(() => {
     refreshData();
   });
@@ -264,9 +261,18 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     };
   }, [selectedCoin, positionAndOpenOrders, selectedCoinMarketData]);
 
+  const regionAlert = !hasPermission ? (
+    <PerpsRegionAlert
+      onLayout={onRegionAlertLayout}
+      topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
+    />
+  ) : null;
+
   return (
     <>
       <NormalScreenContainer2024 noHeader type={isLight ? 'bg0' : 'bg1'}>
+        {/* Owns the Done bar of the funding popups' amount inputs. */}
+        <PerpsProKeyboardAccessory />
         <PerpsSimpleHeader
           account={currentPerpsAccount}
           isModeSwitching={isModeSwitching}
@@ -275,14 +281,11 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
           onSwitchToPro={onSwitchToPro}
           showProNewBadge={showProNewBadge}
         />
-        {!hasPermission ? (
-          <PerpsRegionAlert
-            onLayout={onRegionAlertLayout}
-            topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
-          />
-        ) : null}
         {!isInitialized ? (
-          <PerpsSkeletonLoader />
+          <>
+            {regionAlert}
+            <PerpsSkeletonLoader />
+          </>
         ) : (
           <View style={styles.screenContainer}>
             <ScrollView
@@ -290,11 +293,16 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               style={styles.container}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
+              scrollsToTop={SCROLL_TO_TOP_POLICY['perps.simple'].statusBar}
               onScroll={handleScroll}
               scrollEventThrottle={16}
               refreshControl={
                 <RefreshControl refreshing={false} onRefresh={onRefresh} />
               }>
+              {/* Scrolls with the page instead of staying pinned under the header. */}
+              {regionAlert ? (
+                <View style={styles.regionAlertInScroll}>{regionAlert}</View>
+              ) : null}
               <PerpsAccountCard />
               <PerpsPositionSection
                 handleShowRiskPopup={handleShowRiskPopup}
@@ -374,7 +382,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
         onLogin={handleLogin}
         onLogout={handleLogout}
         onDeleteAgent={handleDeleteAgent}
-        onDeposit={handleDeposit}
         onWithdraw={handleWithdraw}
         onSpotOrder={handleStableCoinOrder}
         onApproveStatus={handleActionApproveStatus}
@@ -402,6 +409,12 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   webviewWrapper: {
     flex: 1,
   },
+  // Cancels the list's side padding and top inset so the alert keeps the
+  // position it had above the list.
+  regionAlertInScroll: {
+    marginHorizontal: -12,
+    marginTop: -2,
+  },
   scrollContent: {
     // The account card sits flush at the top of the scroll content, so its
     // top border/shadow halo gets clipped by the ScrollView bounds. Keep a
@@ -425,6 +438,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 50,
     height: 50,
     borderRadius: 25,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-1'],
     display: 'flex',
     alignItems: 'center',

@@ -83,7 +83,10 @@ const SwapToTokenSelect = ({
   const [_, setLongPressToken] = useLongPressTokenAtom();
   const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
   const queryConds = useMemo(
-    () => ({ ..._queryConds, keyword: debouncedKeyword }),
+    () => ({
+      ..._queryConds,
+      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+    }),
     [_queryConds, debouncedKeyword],
   );
   const currentAccount = queryConds.account;
@@ -126,12 +129,13 @@ const SwapToTokenSelect = ({
     if (!currentAddress) {
       return [];
     }
-    if (queryConds.keyword) {
+    const trimmedKeyword = queryConds.keyword.trim();
+    if (trimmedKeyword) {
       const _list = await openapi.searchTokensV2({
-        q: queryConds.keyword,
+        q: trimmedKeyword,
         chain_id: queryConds.chainServerId || '',
       });
-      const list = isAddress(queryConds.keyword, { strict: false })
+      const list = isAddress(trimmedKeyword, { strict: false })
         ? _list
         : _list.filter(scamTokenFilter);
       let localAmounts: Array<{
@@ -425,6 +429,7 @@ const SwapToTokenSelect = ({
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   wrapper: {
     borderRadius: 100,
+    borderCurve: 'continuous',
     // TODO: backgroundColor: colors2024['neutral-card-2'],
     backgroundColor: colors2024['neutral-line'],
     // backgroundColor: colors2024['neutral-bg-2'],
@@ -439,6 +444,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   bridgeWrapper: {
     borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-line'],
     padding: 4,
     flexDirection: 'row',
@@ -447,6 +453,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   recentItemWrapper: {
     borderRadius: 8,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],

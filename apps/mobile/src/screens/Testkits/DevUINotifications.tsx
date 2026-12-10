@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
-  Dimensions,
   FlatList,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 
 import { useTheme2024, useThemeColors } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
@@ -33,10 +33,6 @@ import i18next from 'i18next';
 import Clipboard from '@react-native-clipboard/clipboard';
 import dayjs from 'dayjs';
 import { useAppNotificationEnabled } from '@/hooks/appNotification';
-import {
-  connectFeService,
-  getFeServiceURL,
-} from '@/core/notifications/test-server';
 import { Text } from '@/components/Typography';
 
 function DevToast() {
@@ -456,42 +452,6 @@ function DevNotifications() {
             />
           </View>
         </View>
-
-        <View style={{ width: '100%', marginBottom: 24 }}>
-          <View style={[styles.propertyDesc, { marginTop: 12 }]}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center' }]}>
-              <Text
-                style={[
-                  styles.propertyType,
-                  { flexDirection: 'row', alignItems: 'center' },
-                ]}>
-                TEST PUSH SERVER
-              </Text>
-              {/* <RcIconCopyCC style={[{ marginLeft: 2 }]} /> */}
-            </View>
-            <View style={{ width: '100%' }}>
-              <Text style={{ marginBottom: 12 }}>{getFeServiceURL()}</Text>
-            </View>
-          </View>
-
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 0 }}>
-            <Button
-              height={48}
-              titleStyle={{ color: colors2024['neutral-title-2'] }}
-              type={'primary'}
-              title={'Connect Test Server'}
-              containerStyle={[styles.btnOnGroup, { marginTop: 12 }]}
-              onPress={() => {
-                pushToken &&
-                  connectFeService({ pushToken }).then(res => {
-                    toast[res.success ? 'success' : 'info'](
-                      JSON.stringify(res, null, ' '.repeat(4)),
-                    );
-                  });
-              }}
-            />
-          </View>
-        </View>
       </View>
     </View>
   );
@@ -539,7 +499,6 @@ function DevUINotifications(): JSX.Element {
   );
 }
 
-const CONTENT_W = Dimensions.get('screen').width - 24;
 const getStyles = createGetStyles2024(ctx =>
   StyleSheet.create({
     screen: {
@@ -581,7 +540,7 @@ const getStyles = createGetStyles2024(ctx =>
     propertyDesc: {
       flexDirection: 'row',
       width: '100%',
-      maxWidth: CONTENT_W,
+      maxWidth: getDimensionsSnapshot('screen').width - 24,
       flexWrap: 'wrap',
       alignItems: 'flex-start',
       justifyContent: 'flex-start',

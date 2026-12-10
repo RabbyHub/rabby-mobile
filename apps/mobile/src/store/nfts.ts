@@ -1,3 +1,4 @@
+import PQueue from 'p-queue';
 import { getTop10MyAccounts } from '@/core/apis/account';
 import { zCreate } from '@/core/utils/reexports';
 import { syncNFTs } from '@/databases/hooks/assets';
@@ -29,6 +30,7 @@ import {
 import {
   completeAddressListSnapshots,
   createAddressListSnapshotHydrator,
+  getAddressesWithoutListSnapshot,
   mergeAddressListSnapshots,
 } from './_addressListSnapshot';
 import type { RestoredAssetProjection } from '@/databases/assetProjection';
@@ -1134,6 +1136,11 @@ const singleNftLoadRequests = new Map<string, Promise<void>>();
 const latestSingleNftLoadByAddress = new Map<string, Promise<void>>();
 const multiAddressNftRequests = new LatestAsyncRequest();
 const nftAddressRequests = new LatestAddressRequest();
+const batchGetNftQueue = new PQueue({
+  concurrency: 4,
+  interval: 1000,
+  intervalCap: 5,
+});
 
 const getSingleNftRequestKey = (
   address: string,
@@ -1177,6 +1184,7 @@ const loadTaggedNfts = async (
   ticket: LatestAddressRequestTicket,
   force?: boolean,
   updateReturn?: boolean,
+  isExpiredOverride?: boolean,
 ): Promise<TaggedNftLoadResult> => {
   try {
     return await syncNFTs(address, force, updateReturn ? false : !force, {
@@ -1188,6 +1196,7 @@ const loadTaggedNfts = async (
         return true;
       },
       deferPersistence: true,
+      ...(isExpiredOverride !== undefined ? { isExpiredOverride } : {}),
     });
   } catch (error) {
     console.error('ServiceErrorType.NFT', error);
@@ -1458,7 +1467,13 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
     let request: Promise<void> | undefined;
     request = (async () => {
       try {
-        if (!options?.skipCache) {
+        const hasMemorySnapshot = Object.prototype.hasOwnProperty.call(
+          get().nftsMap,
+          normalizedAddress,
+        );
+        const shouldHydrateLocalCache =
+          !options?.skipCache && !force && !hasMemorySnapshot;
+        if (shouldHydrateLocalCache) {
           await get().hydrateSingleNftCache(normalizedAddress);
           trace.mark('cache-store-published', {
             itemCount: get().nftsMap[normalizedAddress]?.length || 0,
@@ -1537,11 +1552,14 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
 
     try {
       const currentNftsMap = get().nftsMap;
-      const hasMemorySnapshot = addresses.every(address =>
-        Object.prototype.hasOwnProperty.call(currentNftsMap, address),
+      const missingAddresses = getAddressesWithoutListSnapshot(
+        addresses,
+        currentNftsMap,
       );
-      if (!force && !hasMemorySnapshot) {
-        await get().batchLoadCacheNFT(addresses, {
+      const hasMemorySnapshot = missingAddresses.length === 0;
+      const shouldHydrateMissingLocalCache = !force && !hasMemorySnapshot;
+      if (shouldHydrateMissingLocalCache) {
+        await get().batchLoadCacheNFT(missingAddresses, {
           shouldApply: isCurrentRequest,
           shouldApplyAddress: address => {
             const ticket = addressTickets.get(address);
@@ -1566,26 +1584,98 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
         });
       }
 
-      for (const address of addresses) {
+      let remoteAddresses = addresses;
+      let addressExpiredOverride: boolean | undefined;
+      const shouldFilterExpiredAddresses = !force && addresses.length > 0;
+      if (shouldFilterExpiredAddresses) {
+        const expirationByAddress =
+          await NFTItemEntity.getExpirationByAddresses(addresses);
         if (!isCurrentRequest()) {
           trace.finish({ path: 'stale-before-remote' });
           return;
         }
-        const ticket = addressTickets.get(address);
-        if (!ticket) {
-          continue;
+        const freshAddresses: string[] = [];
+        remoteAddresses = [];
+        addresses.forEach(address => {
+          const isAddressFresh = expirationByAddress[address] === false;
+          if (isAddressFresh) {
+            freshAddresses.push(address);
+          } else {
+            remoteAddresses.push(address);
+          }
+        });
+        addressExpiredOverride = true;
+
+        if (freshAddresses.length) {
+          const shouldKeepFreshSnapshotUnchanged = !options?.updateReturn;
+          if (shouldKeepFreshSnapshotUnchanged) {
+            freshAddresses.forEach(address => {
+              const ticket = addressTickets.get(address);
+              if (ticket) {
+                publishNftSnapshot(address, ticket, { status: 'unchanged' });
+              }
+            });
+          } else {
+            await Promise.all(
+              freshAddresses.map(async address => {
+                if (!isCurrentRequest()) {
+                  return;
+                }
+                const ticket = addressTickets.get(address);
+                if (!ticket) {
+                  return;
+                }
+                const result = await loadTaggedNfts(
+                  address,
+                  ticket,
+                  false,
+                  true,
+                  false,
+                );
+                if (isCurrentRequest()) {
+                  publishNftSnapshot(address, ticket, result);
+                }
+              }),
+            );
+          }
         }
-        const result = await loadTaggedNfts(
-          address,
-          ticket,
-          force,
-          options?.updateReturn,
-        );
-        if (isCurrentRequest() && publishNftSnapshot(address, ticket, result)) {
-          trace.mark('remote-address-published', {
-            itemCount: get().nftsMap[address]?.length || 0,
-          });
-        }
+      }
+
+      await Promise.all(
+        remoteAddresses.map(address =>
+          batchGetNftQueue.add(
+            async () => {
+              if (!isCurrentRequest()) {
+                return;
+              }
+              const ticket = addressTickets.get(address);
+              if (!ticket) {
+                return;
+              }
+              const result = await loadTaggedNfts(
+                address,
+                ticket,
+                force,
+                options?.updateReturn,
+                addressExpiredOverride,
+              );
+              if (
+                isCurrentRequest() &&
+                publishNftSnapshot(address, ticket, result)
+              ) {
+                trace.mark('remote-address-published', {
+                  itemCount: get().nftsMap[address]?.length || 0,
+                });
+              }
+            },
+            // 让新批次用更高的 requestId 插队执行，避免已作废的旧任务排队占满 5/s 配额
+            { priority: requestId },
+          ),
+        ),
+      );
+      if (!isCurrentRequest()) {
+        trace.finish({ path: 'stale-before-remote' });
+        return;
       }
       await new Promise(resolve => setTimeout(resolve, 0));
       trace.finish({ path: 'local-then-remote' });

@@ -8,22 +8,9 @@ import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/ut
 import { useTheme2024 } from '@/hooks/theme';
 import { splitNumberByStep } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
-import {
-  BottomSheetView,
-  BottomSheetScrollView,
-  BottomSheetFooter,
-  type BottomSheetFooterProps,
-} from '@gorhom/bottom-sheet';
+import { BottomSheetView, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
-import React, {
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -238,11 +225,12 @@ export const PerpsClosePositionPopup: React.FC<{
     !isValidClosePercent || (orderType === 'limit' && !(Number(limitPx) > 0));
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [footerHeight, setFooterHeight] = useState(
+  // The footer is part of the sheet content so it follows a drag-to-dismiss;
+  // Gorhom's footerComponent stays pinned to the screen bottom instead.
+  const footerHeight =
     BOTTOM_BUTTON_SINGLE_HEIGHT +
-      BOTTOM_BUTTON_TOP_OFFSET +
-      getBottomButtonBottomOffset(insets.bottom),
-  );
+    BOTTOM_BUTTON_TOP_OFFSET +
+    getBottomButtonBottomOffset(insets.bottom);
   const snapPoints = useMemo(
     () => [
       Math.min(
@@ -253,33 +241,9 @@ export const PerpsClosePositionPopup: React.FC<{
     [windowHeight, insets.top, footerHeight],
   );
 
-  const footerRef = useRef<CloseFooterHandle>(null);
-  const footerSnapshot = useRef({ disabled, loading });
-  footerSnapshot.current = { disabled, loading };
-  useLayoutEffect(() => {
-    footerRef.current?.update(footerSnapshot.current);
-  }, [disabled, loading]);
-  const handleFooterHeight = useMemoizedFn((height: number) => {
-    setFooterHeight(previous =>
-      Math.abs(previous - height) < 0.5 ? previous : height,
-    );
-  });
   const confirmClose = useMemoizedFn(() => {
     if (!disabled && !loading) return closePosition();
   });
-  // The component type must stay stable even when the button changes state.
-  const renderFooter = useCallback(
-    (props: BottomSheetFooterProps) => (
-      <ClosePositionFooter
-        {...props}
-        ref={footerRef}
-        snapshotRef={footerSnapshot}
-        onConfirm={confirmClose}
-        onHeight={handleFooterHeight}
-      />
-    ),
-    [confirmClose, handleFooterHeight],
-  );
 
   return (
     <AppBottomSheetModal
@@ -294,15 +258,10 @@ export const PerpsClosePositionPopup: React.FC<{
         },
       ]}
       onDismiss={onCancel}
-      footerComponent={renderFooter}
       snapPoints={snapPoints}>
       <BottomSheetView style={styles.sheetView}>
         <AutoLockView style={styles.container}>
-          <BottomSheetScrollView
-            contentContainerStyle={[
-              styles.scrollContent,
-              { paddingBottom: footerHeight },
-            ]}>
+          <BottomSheetScrollView contentContainerStyle={styles.scrollContent}>
             <View style={styles.content}>
               <View>
                 <Text style={styles.title}>
@@ -412,77 +371,39 @@ export const PerpsClosePositionPopup: React.FC<{
               <View style={styles.confirmSpacer} />
             </View>
           </BottomSheetScrollView>
+          <View style={styles.footer}>
+            <View
+              style={!disabled && !loading ? styles.confirmShadow : undefined}>
+              <Button
+                type="hyperliquid"
+                title={t('page.perpsDetail.PerpsClosePositionPopup.confirm')}
+                height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                titleStyle={StyleSheet.flatten([
+                  BOTTOM_BUTTON_TITLE_STYLE,
+                  styles.confirmTitle,
+                  !disabled && styles.confirmTitleActive,
+                  Platform.OS === 'android'
+                    ? {
+                        lineHeight: undefined,
+                        includeFontPadding: false,
+                        textAlignVertical: 'center',
+                      }
+                    : { lineHeight: 22 },
+                ])}
+                buttonStyle={
+                  !disabled && !loading ? styles.confirmButton : undefined
+                }
+                loading={loading}
+                disabled={disabled}
+                onPress={confirmClose}
+              />
+            </View>
+          </View>
         </AutoLockView>
       </BottomSheetView>
     </AppBottomSheetModal>
   );
 };
-
-type CloseFooterSnapshot = { disabled: boolean; loading: boolean };
-type CloseFooterHandle = { update: (state: CloseFooterSnapshot) => void };
-const ClosePositionFooter = React.forwardRef<
-  CloseFooterHandle,
-  BottomSheetFooterProps & {
-    snapshotRef: React.RefObject<CloseFooterSnapshot>;
-    onConfirm: () => void;
-    onHeight: (height: number) => void;
-  }
->(function ClosePositionFooter(
-  { snapshotRef, onConfirm, onHeight, ...props },
-  ref,
-) {
-  const { styles } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
-  const [{ disabled, loading }, setSnapshot] = useState(
-    () => snapshotRef.current,
-  );
-  useImperativeHandle(
-    ref,
-    () => ({
-      update: next =>
-        setSnapshot(previous =>
-          previous.disabled === next.disabled &&
-          previous.loading === next.loading
-            ? previous
-            : next,
-        ),
-    }),
-    [],
-  );
-  return (
-    <BottomSheetFooter {...props}>
-      <AutoLockView
-        style={styles.footer}
-        onLayout={event => onHeight(event.nativeEvent.layout.height)}>
-        <View style={!disabled && !loading ? styles.confirmShadow : undefined}>
-          <Button
-            type="hyperliquid"
-            title={t('page.perpsDetail.PerpsClosePositionPopup.confirm')}
-            height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-            titleStyle={StyleSheet.flatten([
-              BOTTOM_BUTTON_TITLE_STYLE,
-              styles.confirmTitle,
-              !disabled && styles.confirmTitleActive,
-              Platform.OS === 'android'
-                ? {
-                    lineHeight: undefined,
-                    includeFontPadding: false,
-                    textAlignVertical: 'center',
-                  }
-                : { lineHeight: 22 },
-            ])}
-            buttonStyle={
-              !disabled && !loading ? styles.confirmButton : undefined
-            }
-            loading={loading}
-            disabled={disabled}
-            onPress={onConfirm}
-          />
-        </View>
-      </AutoLockView>
-    </BottomSheetFooter>
-  );
-});
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
   const text = {
@@ -501,7 +422,12 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       paddingBottom: 24,
     },
     confirmSpacer: { flexGrow: 1 },
-    handle: { width: 50.2, height: 6.3, borderRadius: 3.15 },
+    handle: {
+      width: 50.2,
+      height: 6.3,
+      borderRadius: 3.15,
+      borderCurve: 'continuous',
+    },
     footer: {
       backgroundColor: colors2024['neutral-bg-1'],
       paddingHorizontal: 20,
@@ -520,6 +446,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
     amountSection: {
       backgroundColor: colors2024['neutral-bg-2'],
       borderRadius: 20,
+      borderCurve: 'continuous',
       padding: 16,
       marginBottom: 12,
       ...(Platform.OS === 'ios'
@@ -563,6 +490,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
     },
     orderTypeCard: {
       borderRadius: 12,
+      borderCurve: 'continuous',
       paddingHorizontal: 16,
       paddingVertical: 4,
     },
@@ -571,6 +499,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       borderWidth: 1,
       borderColor: colors2024['neutral-line'],
       borderRadius: 12,
+      borderCurve: 'continuous',
     },
     orderTypeItem: {
       flexDirection: 'row',
@@ -615,9 +544,11 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
     confirmButton: {
       backgroundColor: SIMPLE_ACCOUNT_COLORS.accent,
       borderRadius: 12,
+      borderCurve: 'continuous',
     },
     confirmShadow: {
       borderRadius: 12,
+      borderCurve: 'continuous',
       backgroundColor: SIMPLE_ACCOUNT_COLORS.accent,
       ...(Platform.OS === 'ios'
         ? {

@@ -43,7 +43,7 @@ export const MemeCoinBalance: React.FC = () => {
   if (!loaded) {
     return <CustomSkeleton width={50} height={18} style={styles.skeleton} />;
   }
-  if (totalUsd <= 0) {
+  if (totalUsd < 0.01) {
     return null;
   }
   return (
@@ -65,5 +65,6 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   skeleton: {
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
 }));

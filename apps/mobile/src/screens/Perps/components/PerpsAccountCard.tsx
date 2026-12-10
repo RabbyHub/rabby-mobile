@@ -65,8 +65,7 @@ import { useShowPerpsPortfolioBreakdown } from '@/screens/PerpsShared/components
 import { PerpsProDottedUnderlineText } from '@/screens/PerpsPro/components/common/PerpsProDottedUnderlineText';
 import PendingTx from '@/screens/Bridge/components/PendingTx';
 import { getPerpsPendingFundingCount } from '@/hooks/perps/funding/fundingJournal';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { RootNames } from '@/constant/layout';
+import { PerpsHistorySheet } from '../../PerpsHistory/PerpsHistorySheet';
 
 const PERPS_TEAL = '#23C0B0';
 const PERPS_BTN_BG = 'rgba(80, 210, 193, 0.10)';
@@ -79,7 +78,7 @@ export const PerpsAccountCard: React.FC = () => {
   const { t } = useTranslation();
   const portfolioValueLabel = t('page.perps.PerpsCard.portfolioValue');
   const [popupState, setPopupState] = usePerpsPopupState();
-  const navigation = useRabbyAppNavigation();
+  const [historyVisible, setHistoryVisible] = useState(false);
 
   const {
     availableBalance,
@@ -275,10 +274,9 @@ export const PerpsAccountCard: React.FC = () => {
     setPopupState(prev => ({ ...prev, isShowWithdrawPopup: true }));
   }, [setPopupState]);
   const openHistory = useCallback(() => {
-    navigation.push(RootNames.StackTransaction, {
-      screen: RootNames.PerpsHistory,
-    });
-  }, [navigation]);
+    setHistoryVisible(true);
+  }, []);
+  const closeHistory = useCallback(() => setHistoryVisible(false), []);
 
   return (
     <>
@@ -508,6 +506,7 @@ export const PerpsAccountCard: React.FC = () => {
           </View>
         </View>
       </View>
+      {historyVisible && <PerpsHistorySheet onClose={closeHistory} />}
       {showLearnMore && (
         <LinearGradient
           colors={[colors2024['neutral-bg-5'], colors2024['neutral-bg-5']]}
@@ -568,6 +567,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   // up as a pale halo around the bottom corners in dark mode.
   cardShadow: {
     borderRadius: 14,
+    borderCurve: 'continuous',
     backgroundColor: isLight ? '#FEFEFE' : 'transparent',
     ...(isLight
       ? {
@@ -585,6 +585,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   // border.
   card: {
     borderRadius: 14,
+    borderCurve: 'continuous',
     borderWidth: 2,
     borderColor: isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.08)',
     backgroundColor: isLight ? '#FEFEFE' : colors2024['neutral-bg-1'],
@@ -638,6 +639,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   valueSkeleton: {
     marginTop: 8,
     borderRadius: 6,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-2']
       : colors2024['neutral-bg-3'],
@@ -651,6 +653,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   changeSkeleton: {
     borderRadius: 4,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-2']
       : colors2024['neutral-bg-3'],
@@ -676,6 +679,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   sparklineSkeleton: {
     marginTop: 12,
     borderRadius: 8,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-2']
       : colors2024['neutral-bg-3'],
@@ -702,6 +706,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // the bottom corners — visible as thin bright arcs in dark mode.
     borderBottomLeftRadius: 12,
     borderBottomRightRadius: 12,
+    borderCurve: 'continuous',
   },
   lowerRow: {
     flexDirection: 'row',
@@ -733,6 +738,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   availableSkeleton: {
     marginTop: 4,
     borderRadius: 4,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-3'],
@@ -753,6 +759,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 36,
     height: 36,
     borderRadius: 10.8,
+    borderCurve: 'continuous',
     backgroundColor: PERPS_BTN_BG,
     alignItems: 'center',
     justifyContent: 'center',
@@ -760,6 +767,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   addFundsBtn: {
     height: 36,
     borderRadius: 10.8,
+    borderCurve: 'continuous',
     backgroundColor: PERPS_BTN_BG,
     paddingHorizontal: 14,
     gap: 2,
@@ -776,12 +784,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   learnCard: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     marginTop: 12,
     backgroundColor: colors2024['neutral-bg-5'],
   },
   learnCardInner: {
     position: 'relative',
     borderRadius: 16,
+    borderCurve: 'continuous',
     alignItems: 'flex-start',
     justifyContent: 'center',
     paddingVertical: 24,
@@ -802,7 +812,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     color: colors2024['neutral-title-1'],
   },
   learnDesc: {

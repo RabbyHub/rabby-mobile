@@ -1,7 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
 import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { formatTokenAmount, formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../detailColors';
 import { HistoryDetailArrow } from '../HistoryDetailArrow';
@@ -73,7 +73,7 @@ export const ApproveToken: React.FC<Props> = ({
       ? t('page.transactions.detail.Unlimited')
       : formatTokenAmount(amount);
 
-    const approveUsdValue = formatUsdValue(
+    const approveUsdValue = formatAssetUsdValue(
       amount.times(actionData.token.price).toString(),
     );
 
@@ -233,6 +233,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: '100%',
     backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
     borderRadius: 16,
+    borderCurve: 'continuous',
   },
   singleBox: {
     justifyContent: 'space-between',
@@ -261,6 +262,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     padding: 12,
     backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).cardInner,
     borderRadius: 12,
+    borderCurve: 'continuous',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginHorizontal: 12,

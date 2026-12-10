@@ -34,6 +34,8 @@ import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { noop } from 'lodash';
 import { WarningText } from './WarningText';
+import { getMiniSignGaslessDisplay } from '@/components2024/MiniSignV2/state/gasPaymentState';
+import { resolveStoredGasSelection } from '@/components2024/MiniSignV2/domain/gasSelection';
 import { useSignatureInstance } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStore } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import { useGasAccountSign } from '@/screens/GasAccount/hooks/atom';
@@ -559,7 +561,8 @@ export const DirectSignGasInfo = ({
 
   const isReady = (ctx?.txsCalc?.length || 0) > 0;
   const isGasNotEnough = !!ctx?.isGasNotEnough;
-  const canUseGasLess = !!ctx?.gasless?.is_gasless;
+  const { canUseGasLess, gasLessConfig, showGasLess, useGasLess } =
+    getMiniSignGaslessDisplay(ctx, config);
   const noCustomRPC = ctx?.noCustomRPC ?? true;
   const [manualGasMethod, setManualGasMethod] = useState<
     ApprovalGasMethod | undefined
@@ -592,17 +595,6 @@ export const DirectSignGasInfo = ({
     manualGasScopeKeyRef.current = manualGasScopeKey;
   }, [manualGasScopeKey]);
 
-  let gasLessConfig =
-    canUseGasLess && ctx?.gasless?.promotion
-      ? ctx?.gasless?.promotion?.config
-      : undefined;
-  if (
-    gasLessConfig &&
-    ctx?.gasless?.promotion?.id === '0ca5aaa5f0c9217e6f45fe1d109c24fb'
-  ) {
-    gasLessConfig = { ...gasLessConfig, dark_color: '', theme_color: '' };
-  }
-
   const canGotoUseGasAccount =
     // isSupportedAddr &&
     noCustomRPC &&
@@ -610,14 +602,13 @@ export const DirectSignGasInfo = ({
     !ctx?.gasAccount.chain_not_support &&
     !!ctx?.gasAccount.is_gas_account;
 
-  const showGasLess = isReady && (isGasNotEnough || !!gasLessConfig);
-  const effectiveGasMethod = manualGasMethod ?? ctx?.gasMethod;
+  const effectiveManualMethod = config?.inlineDeposit
+    ? ctx?.manualGasMethod
+    : manualGasMethod;
+  const effectiveGasMethod = effectiveManualMethod ?? ctx?.gasMethod;
   const payGasByGasAccount = effectiveGasMethod === 'gasAccount';
 
   const showGasLessToSign = showGasLess && !payGasByGasAccount && canUseGasLess;
-
-  const useGasLess =
-    (isGasNotEnough || !!gasLessConfig) && !!canUseGasLess && !!ctx?.useGasless;
 
   const canDepositUseGasAccount =
     // isSupportedAddr &&
@@ -1017,6 +1008,27 @@ export const DirectSignGasInfo = ({
         topUpResult: result,
       });
 
+      if (config.inlineDeposit) {
+        const latest = instance.getState();
+        if (latest.status !== 'ready' || latest.ctx !== ctx) return;
+
+        // Funding may have consumed a nonce and changed both fee-payment options.
+        instance.clearManualGasMethod();
+        const gas = ctx.selectedGas;
+        await instance.prefetch({
+          config,
+          txs: nextTxs,
+          gasSelection: gas
+            ? {
+                lastSelection: resolveStoredGasSelection({
+                  gasLevel: gas.level,
+                  gasPrice: gas.price,
+                }),
+              }
+            : undefined,
+        });
+        return;
+      }
       instance.replaceTxs(nextTxs);
       setManualGasMethod('gasAccount');
       instance.setGasMethod('gasAccount', { manual: true });
@@ -1036,7 +1048,7 @@ export const DirectSignGasInfo = ({
     showGasLessToSign || showGasLessNotEnoughTip || showGasAccountTip;
 
   useEffect(() => {
-    if (manualGasMethod) {
+    if (effectiveManualMethod) {
       return;
     }
 
@@ -1056,7 +1068,7 @@ export const DirectSignGasInfo = ({
     canUseGasLess,
     handleAutoChangeGasMethod,
     isGasNotEnough,
-    manualGasMethod,
+    effectiveManualMethod,
     payGasByGasAccount,
     showGasLess,
   ]);
@@ -1132,7 +1144,11 @@ export const DirectSignGasInfo = ({
           gasMethod: effectiveGasMethod,
           onChangeGasMethod: handleChangeGasMethod,
           onAutoChangeGasMethod: handleAutoChangeGasMethod,
-          disableAutoGasLevelSwitch: !!manualGasMethod,
+          noCustomRPC: config?.inlineDeposit ? noCustomRPC : undefined,
+          // Perps already selects the payment method during preparation.
+          // A second automatic selection can restart the same estimate on mount.
+          disableAutoGasLevelSwitch:
+            !!config?.inlineDeposit || !!effectiveManualMethod,
           showGasMethodShortcut: false,
           hideGasLevelInSummary,
           rightPrefix: sourceSelector,
@@ -1323,7 +1339,12 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sourceLogo: { width: 18, height: 18, borderRadius: 16 },
+  sourceLogo: {
+    width: 18,
+    height: 18,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+  },
   sourceName: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -1348,6 +1369,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     paddingHorizontal: 8,
     paddingVertical: 1,
     borderRadius: 5,
+    borderCurve: 'continuous',
     backgroundColor: colors['green-default'],
     overflow: 'hidden',
   },
@@ -1378,6 +1400,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     borderWidth: 1,
     borderColor: colors['green-default'],
     borderRadius: 4,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   halfFee: {
@@ -1428,16 +1451,19 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     width: 60,
     height: 20,
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   gasSkeleton: {
     width: 131,
     height: 20,
     borderRadius: 100,
+    borderCurve: 'continuous',
   },
   infoCardGasSkeleton: {
     width: 60,
     height: 20,
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   arrowIcon: {
     transform: [{ rotate: '-90deg' }],
@@ -1463,6 +1489,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     height: 20,
     borderTopLeftRadius: 4,
     borderBottomLeftRadius: 4,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     justifyContent: 'center',
     paddingLeft: 3,
@@ -1495,11 +1522,13 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     borderColor: colors2024['brand-default'],
     borderTopRightRadius: 4,
     borderBottomRightRadius: 4,
+    borderCurve: 'continuous',
   },
   bestSourceLogo: {
     width: 12,
     height: 12,
     borderRadius: 90,
+    borderCurve: 'continuous',
   },
   bestSourceName: {
     fontFamily: 'SF Pro Rounded',

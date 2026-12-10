@@ -57,7 +57,7 @@ describe('Pro dialog surfaces', () => {
       );
       expect(styles.background.backgroundColor).toBe(colors['neutral-bg-0']);
       expect(inactive.backgroundColor).toBe(
-        colors[mode === 'light' ? 'neutral-bg-1' : 'neutral-bg-2'],
+        colors[mode === 'light' ? 'neutral-bg-1' : 'neutral-bg-3'],
       );
       expect(inactive.backgroundColor).not.toBe(
         styles.background.backgroundColor,
@@ -102,10 +102,10 @@ describe('Pro dialog font mapping', () => {
           fontFamily: platform === 'ios' ? 'ui-rounded' : 'SF-Pro-Rounded-Bold',
         });
         expect(styles.title.fontWeight).toBe(
-          platform === 'ios' ? '800' : undefined,
+          platform === 'ios' ? '800' : 'normal',
         );
         expect(styles.buttonTitle.fontWeight).toBe(
-          platform === 'ios' ? '700' : undefined,
+          platform === 'ios' ? '700' : 'normal',
         );
       });
     },

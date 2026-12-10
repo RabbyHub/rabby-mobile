@@ -11,7 +11,7 @@ import { useShowPerpsTradeFeeExplanation } from '@/screens/PerpsShared/component
 import { formatPerpsNumber, splitNumberByStep } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { sinceTime } from '@/utils/time';
-import { BottomSheetView } from '@gorhom/bottom-sheet';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -137,9 +137,8 @@ export const PerpsHistoryDetailPopup: React.FC<{
         })}
         onDismiss={onClose}
         enableDynamicSizing
-        // snapPoints={[568]}
         maxDynamicContentSize={maxHeight}>
-        <BottomSheetView>
+        <BottomSheetScrollView showsVerticalScrollIndicator={false}>
           <AutoLockView style={[styles.container]}>
             <View>
               <Text style={styles.title}>{titleString}</Text>
@@ -352,7 +351,7 @@ export const PerpsHistoryDetailPopup: React.FC<{
               onPress={onClose}
             />
           </AutoLockView>
-        </BottomSheetView>
+        </BottomSheetScrollView>
       </AppBottomSheetModal>
     </>
   );
@@ -374,13 +373,14 @@ const getStyle = createGetStyles2024(ctx => {
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
-      fontWeight: '900',
+      fontWeight: '800',
       color: colors2024['neutral-title-1'],
       marginBottom: 16,
       textAlign: 'center',
     },
     list: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: isLight
         ? colors2024['neutral-bg-1']
         : colors2024['neutral-bg-2'],
@@ -406,6 +406,7 @@ const getStyle = createGetStyles2024(ctx => {
       padding: 12,
       backgroundColor: colors2024['neutral-bg-2'],
       borderRadius: 6,
+      borderCurve: 'continuous',
       marginTop: 12,
     },
     listSubItem: {

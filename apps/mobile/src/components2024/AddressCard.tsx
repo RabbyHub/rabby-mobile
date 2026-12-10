@@ -4,7 +4,7 @@ import { Text } from '@/components';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { ellipsisAddress } from '@/utils/address';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import addressBalanceStore from '@/store/balance';
 
@@ -39,7 +39,7 @@ const Balance: React.FC<BalanceProps> = ({ address }) => {
 
   return (
     <Text style={styles.balanceText}>
-      {formatNetworth(balance.totalBalance)}
+      {formatAssetNetworth(balance.totalBalance)}
     </Text>
   );
 };
@@ -118,6 +118,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: '100%',
     minHeight: 70,
     borderRadius: 20,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],

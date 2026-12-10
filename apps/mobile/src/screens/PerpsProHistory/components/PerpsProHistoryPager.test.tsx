@@ -10,6 +10,8 @@ const mockListRender = jest.fn();
 let mockTabsPosition: SharedValue<number> | null = null;
 let mockDeferRunOnJS = false;
 let mockRunOnJSQueue: Array<() => void> = [];
+let mockDeferRunOnUI = false;
+let mockRunOnUIQueue: Array<() => void> = [];
 
 jest.mock('@/hooks/useTipsPopup', () => ({
   useHideTipsPopup: () => mockHideFeeTipsPopup,
@@ -42,6 +44,7 @@ jest.mock('react-native-reanimated', () => {
   const ReactModule = require('react');
   return {
     __esModule: true,
+    cancelAnimation: jest.fn(),
     default: {
       createAnimatedComponent: (Component: React.ComponentType) => Component,
     },
@@ -54,6 +57,15 @@ jest.mock('react-native-reanimated', () => {
         }
         callback(...args);
       },
+    runOnUI:
+      (worklet: (...args: unknown[]) => void) =>
+      (...args: unknown[]) => {
+        if (mockDeferRunOnUI) {
+          mockRunOnUIQueue.push(() => worklet(...args));
+          return;
+        }
+        worklet(...args);
+      },
     useEvent:
       (handler: (event: object) => void) => (event: { nativeEvent?: object }) =>
         handler(event.nativeEvent ?? event),
@@ -64,7 +76,7 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('./PerpsProHistoryTabs', () => {
   const ReactModule = require('react');
   const { Pressable, View } = require('react-native');
-  const tabs = ['orders', 'trade', 'transaction', 'funding'];
+  const tabs = ['orders', 'trade', 'transaction', 'twap', 'funding'];
   return {
     PerpsProHistoryTabs: ({
       activeTab,
@@ -168,6 +180,8 @@ describe('PerpsProHistoryPager', () => {
     mockTabsPosition = null;
     mockDeferRunOnJS = false;
     mockRunOnJSQueue = [];
+    mockDeferRunOnUI = false;
+    mockRunOnUIQueue = [];
   });
 
   afterEach(() => {
@@ -178,7 +192,7 @@ describe('PerpsProHistoryPager', () => {
     renderPager();
 
     expect(screen.getByTestId('history-list-orders-active')).toBeTruthy();
-    for (const tab of ['trade', 'transaction', 'funding']) {
+    for (const tab of ['trade', 'transaction', 'twap', 'funding']) {
       expect(
         screen.getByTestId(`history-list-${tab}-preview`, {
           includeHiddenElements: true,
@@ -191,7 +205,7 @@ describe('PerpsProHistoryPager', () => {
     useAndroidPagerEvents();
     renderPager();
 
-    expect(getPager().props.offscreenPageLimit).toBe(3);
+    expect(getPager().props.offscreenPageLimit).toBe(4);
   });
 
   it('waits for gesture idle, snaps on UI, then commits business state', () => {
@@ -295,6 +309,26 @@ describe('PerpsProHistoryPager', () => {
     expect(onChange).toHaveBeenCalledWith('trade');
   });
 
+  it('issues the Android page command only after UI owns the transition', () => {
+    useAndroidPagerEvents();
+    mockDeferRunOnUI = true;
+    const onChange = jest.fn();
+    renderPager({ onChange });
+
+    fireEvent.press(screen.getByTestId('perps-pro-history-tab-trade'));
+    expect(mockSetPage).not.toHaveBeenCalled();
+
+    mockRunOnUIQueue.shift()?.();
+    expect(mockSetPage).toHaveBeenCalledWith(1);
+
+    // ViewPager2 reports selection from inside setCurrentItem.
+    fireState('settling');
+    fireSelected(1);
+    fireScroll(1, 0);
+    fireState('idle');
+    expect(onChange).toHaveBeenCalledWith('trade');
+  });
+
   it('commits an iOS programmatic transition from native animation completion', () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     const terminalPositions: number[] = [];
@@ -319,13 +353,15 @@ describe('PerpsProHistoryPager', () => {
     renderPager({ onChange });
 
     fireEvent.press(screen.getByTestId('perps-pro-history-tab-trade'));
+    // The native command is issued once UI has configured the transition.
+    flushRunOnJSQueue();
     fireSelected(1);
     expect(mockTabsPosition?.value).toBe(1);
 
     fireEvent.press(screen.getByTestId('perps-pro-history-tab-orders'));
+    flushRunOnJSQueue();
     expect(mockSetPage.mock.calls).toEqual([[1], [0]]);
 
-    flushRunOnJSQueue();
     fireSelected(0);
     flushRunOnJSQueue();
 
@@ -339,12 +375,12 @@ describe('PerpsProHistoryPager', () => {
 
     fireEvent.press(screen.getByTestId('perps-pro-history-tab-funding'));
 
-    expect(mockTabsPosition?.value).toBe(3);
-    expect(mockSetPageWithoutAnimation).toHaveBeenCalledWith(3);
+    expect(mockTabsPosition?.value).toBe(4);
+    expect(mockSetPageWithoutAnimation).toHaveBeenCalledWith(4);
     expect(mockSetPage).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
 
-    fireSelected(3);
+    fireSelected(4);
     expect(onChange).toHaveBeenCalledWith('funding');
   });
 
@@ -407,11 +443,11 @@ describe('PerpsProHistoryPager', () => {
     fireSelected(1);
     fireState('idle');
 
-    expect(mockSetPageWithoutAnimation).toHaveBeenCalledWith(3);
-    expect(mockTabsPosition?.value).toBe(3);
+    expect(mockSetPageWithoutAnimation).toHaveBeenCalledWith(4);
+    expect(mockTabsPosition?.value).toBe(4);
     expect(onChange).not.toHaveBeenCalled();
 
-    fireSelected(3);
+    fireSelected(4);
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith('funding');
   });

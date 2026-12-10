@@ -23,6 +23,7 @@ import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { getTokenIcon } from '@/utils/tokenIcon';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 import { thresholds, type DustFilter } from '../constant';
 import type { TaskItemStatus } from '../hooks/useBatchSwapTask';
 
@@ -302,6 +303,7 @@ export function LowValueTokenSelector({
           <FlatList
             ref={listRef}
             style={styles.tokenListScroll}
+            scrollsToTop={SCROLL_TO_TOP_POLICY['convertDust.home'].statusBar}
             data={tokens}
             keyExtractor={getTokenKey}
             renderItem={renderTokenItem}
@@ -341,6 +343,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minHeight: 180,
     marginTop: 8,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-2'],
     paddingVertical: 12,
     overflow: 'hidden',
@@ -365,6 +368,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -453,6 +457,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   loadingBlock: {
     borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-4'],
   },
   tokenRow: {
@@ -514,6 +519,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 16,
     height: 16,
     borderRadius: 8,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -541,6 +547,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 16,
     height: 16,
     borderRadius: 8,
+    borderCurve: 'continuous',
     borderWidth: 2,
     borderColor: '#D1D4DB',
     alignItems: 'center',
@@ -550,6 +557,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 2,
     height: 5,
     borderRadius: 1,
+    borderCurve: 'continuous',
     backgroundColor: '#D1D4DB',
     position: 'absolute',
     top: 3,
@@ -558,6 +566,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 5,
     height: 2,
     borderRadius: 1,
+    borderCurve: 'continuous',
     backgroundColor: '#D1D4DB',
     position: 'absolute',
     right: 3,
@@ -570,6 +579,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 5,
     height: 78,
     borderRadius: 100,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-line'],
   },
 }));

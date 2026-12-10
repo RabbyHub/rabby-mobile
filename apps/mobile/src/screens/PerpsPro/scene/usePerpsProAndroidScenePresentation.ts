@@ -19,19 +19,17 @@ export const usePerpsProAndroidScenePresentation = ({
   infoTabsAnchorY,
   marketBarHeight,
   marketNaturalAnchorY,
-  regionAlertExtent,
-  restricted,
   sceneLeadInHeight,
   scrollOffset,
+  warningAlertNaturalTop,
 }: {
   enabled: boolean;
   infoTabsAnchorY: number;
   marketBarHeight: number;
   marketNaturalAnchorY: number;
-  regionAlertExtent: number;
-  restricted: boolean;
   sceneLeadInHeight: number;
   scrollOffset: SharedValue<number>;
+  warningAlertNaturalTop: number;
 }) => {
   const accumulatedDelta = useSharedValue(0);
   const headerVisible = useSharedValue(true);
@@ -75,18 +73,16 @@ export const usePerpsProAndroidScenePresentation = ({
         marketBarHeight,
         marketNaturalAnchorY,
         rawOffset: scrollOffset.value,
-        regionAlertExtent,
-        restricted,
         sceneLeadInHeight,
         visibilityProgress: visibilityProgress.value,
+        warningAlertNaturalTop,
       }),
     [
       infoTabsAnchorY,
       marketBarHeight,
       marketNaturalAnchorY,
-      regionAlertExtent,
-      restricted,
       sceneLeadInHeight,
+      warningAlertNaturalTop,
     ],
   );
 
@@ -97,6 +93,10 @@ export const usePerpsProAndroidScenePresentation = ({
       transform: [{ translateY: current.headerTranslateY }],
     };
   });
+  // The info lists' sticky controls follow the drawn tabs edge.
+  const infoTabsTranslateY = useDerivedValue(
+    () => geometry.value.infoTabsTranslateY,
+  );
   const infoTabsAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: geometry.value.infoTabsTranslateY }],
   }));
@@ -113,6 +113,7 @@ export const usePerpsProAndroidScenePresentation = ({
   return {
     headerAnimatedStyle,
     infoTabsAnimatedStyle,
+    infoTabsTranslateY,
     marketAnimatedStyle,
     regionAlertAnimatedStyle,
     tradeAnimatedStyle,

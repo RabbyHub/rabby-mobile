@@ -16,6 +16,7 @@ jest.mock('@/perfs/preloads', () => ({
 }));
 
 import {
+  navigateToSimpleMarketDetail,
   runPerpsHomeNavigation,
   runPreferredPerpsNavigation,
 } from './navigateToPreferredPerps';
@@ -68,7 +69,6 @@ describe('preferred Perps external navigation', () => {
           canonicalMarket: 'BTC',
           navigation: harness.navigation,
           simpleDetail: {
-            fromSource: 'homePagePositionList',
             market: 'BTC',
             showOpenPosition: false,
           },
@@ -99,7 +99,6 @@ describe('preferred Perps external navigation', () => {
   it('preserves the Simple root-plus-detail back stack', async () => {
     const harness = createHarness('simple');
     const simpleDetail = {
-      fromSource: 'homePagePositionList' as const,
       market: 'SOL',
       showOpenPosition: false,
     };
@@ -126,7 +125,6 @@ describe('preferred Perps external navigation', () => {
           params: {
             account,
             dappId: 'hyperliquid',
-            fromSource: 'homePagePositionList',
           },
         },
       ],
@@ -135,6 +133,37 @@ describe('preferred Perps external navigation', () => {
         { screen: RootNames.PerpsMarketDetail, params: simpleDetail },
       ],
     ]);
+  });
+
+  it('pushes the exact simple stock market once even with a Pro preference', async () => {
+    const { navigation, dependencies, push } = createHarness('pro');
+    await navigateToSimpleMarketDetail({
+      navigation,
+      canonicalMarket: 'xyz:GOOGL',
+      prepareNavigator: dependencies.prepareNavigator,
+    });
+    expect(dependencies.prepareViewMode).not.toHaveBeenCalled();
+    expect(dependencies.startProIntent).not.toHaveBeenCalled();
+    expect(push.mock.calls).toEqual([
+      [
+        RootNames.StackTransaction,
+        {
+          screen: RootNames.PerpsMarketDetail,
+          params: { market: 'xyz:GOOGL', showOpenPosition: false },
+        },
+      ],
+    ]);
+    push.mockClear();
+    expect(
+      await navigateToSimpleMarketDetail({
+        navigation,
+        canonicalMarket: 'xyz:GOOGL',
+        prepareNavigator: async () => {
+          throw new Error('load failed');
+        },
+      }),
+    ).toBe(false);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('passes normalized DeFi candidates to Pro without guessing a market', async () => {

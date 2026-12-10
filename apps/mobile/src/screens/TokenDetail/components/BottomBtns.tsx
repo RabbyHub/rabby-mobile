@@ -27,7 +27,7 @@ import RcIconMoreCC from '@/assets/icons/home/more-cc.svg';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { useSetAtom } from 'jotai';
 import { isFromBackAtom } from '@/screens/Swap/hooks/atom';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { ITokenItem } from '@/store/tokens';
 import { Text } from '@/components/Typography';
 
@@ -269,6 +269,7 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     position: 'relative',
     borderRadius: 10,
+    borderCurve: 'continuous',
   },
   blueAction: {
     backgroundColor: ctx.colors2024['brand-default'],
@@ -286,6 +287,7 @@ const getStyles = createGetStyles2024(ctx => ({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 12,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: ctx.colors2024['neutral-line'],
   },

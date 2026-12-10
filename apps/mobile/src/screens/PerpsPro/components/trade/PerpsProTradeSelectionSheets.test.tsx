@@ -1,3 +1,7 @@
+jest.mock(
+  '@/assets2024/icons/perps/PerpsProOrderTypeTwap.svg',
+  () => require('react-native').View,
+);
 jest.mock('@/assets2024/icons/perps/PerpsProOrderTypeLimit.svg', () => {
   const ReactModule = require('react');
   return (props: object) =>
@@ -157,7 +161,7 @@ describe.each(['light', 'dark'] as const)(
         expect(style.backgroundColor).toBe(
           option.props.accessibilityState.checked
             ? PERPS_PRO_DIALOG_TOKENS.selectedBackground
-            : colors[mode === 'light' ? 'neutral-bg-1' : 'neutral-bg-2'],
+            : colors[mode === 'light' ? 'neutral-bg-1' : 'neutral-bg-3'],
         );
       }
     };
@@ -363,7 +367,7 @@ describe.each(['light', 'dark'] as const)(
       ).toMatchObject({ height: 6, width: 50 });
       for (const kind of ['limit', 'market', 'conditional']) {
         expect(screen.getByTestId(`order-type-${kind}-svg`).props.fill2).toBe(
-          colors[mode === 'light' ? 'neutral-bg-1' : 'neutral-bg-2'],
+          colors[mode === 'light' ? 'neutral-bg-1' : 'neutral-bg-3'],
         );
       }
       expect(screen.getByText('Limit description')).toBeTruthy();
@@ -376,6 +380,10 @@ describe.each(['light', 'dark'] as const)(
 
       fireEvent.press(screen.getByTestId('perps-pro-order-type-market'));
       expect(onSelect).toHaveBeenCalledWith('market');
+      fireEvent.press(screen.getByTestId('perps-pro-order-type-scale'));
+      expect(onSelect).toHaveBeenCalledWith('scale');
+      fireEvent.press(screen.getByTestId('perps-pro-order-type-twap'));
+      expect(onSelect).toHaveBeenCalledWith('twap');
     });
 
     it('matches the new BBO card layout', () => {
@@ -533,3 +541,8 @@ describe.each(['light', 'dark'] as const)(
     });
   },
 );
+jest.mock('@/assets2024/icons/perps/PerpsProOrderTypeScale.svg', () => {
+  const ReactModule = require('react');
+  return (props: object) =>
+    ReactModule.createElement(require('react-native').View, props);
+});

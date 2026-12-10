@@ -10,6 +10,8 @@ import {
   transactionHistoryServiceApi,
 } from '@/core/serviceApi/transactionHistory';
 import { swapServiceApi } from '@/core/serviceApi/swap';
+import { HistoryItemEntity } from '@/databases/entities/historyItem';
+import { ensureHistoryListItemFromDb } from '@/utils/historyDisplay';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
 import { TxStatusItem } from '@/screens/Transaction/components/TxStatusItem';
@@ -81,7 +83,7 @@ export const PendingTxItem = ({
     forScene: 'MakeTransactionAbout',
   });
 
-  const handlePress = useMemoizedFn(() => {
+  const handlePress = useMemoizedFn(async () => {
     if (!isPending) {
       clearLocalPendingTxData();
       type === 'send' &&
@@ -104,6 +106,32 @@ export const PendingTxItem = ({
         item.chainId === data.chainId &&
         item.txs.find(tx => tx.hash === data.hash),
     );
+
+    // the synced row has the amount that arrived; the local record only knows the quote
+    if (!isPending && type === 'swap' && chainItem?.serverId) {
+      const syncedItem = await HistoryItemEntity.findOwnerTx(
+        data.address,
+        chainItem.serverId,
+        groupData?.maxGasTx.hash || data.hash,
+      ).catch(error => {
+        console.error('[PendingTxItem] synced history lookup failed', error);
+        return null;
+      });
+      if (syncedItem) {
+        naviPush(RootNames.StackTransaction, {
+          screen: RootNames.HistoryDetail,
+          params: {
+            isForMultipleAddress,
+            data: ensureHistoryListItemFromDb(syncedItem),
+            title: t('page.transactions.itemTitle.Swap'),
+            treatSmallAssetsAsScam: true,
+            account,
+          },
+        });
+        return;
+      }
+    }
+
     if (!groupData) {
       return;
     }
@@ -338,6 +366,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     left: 0,
     top: 0,
     borderRadius: 30,
+    borderCurve: 'continuous',
   },
   rightIcon: {
     borderWidth: 2,
@@ -346,6 +375,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     right: -2,
     bottom: -3,
     borderRadius: 40,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-1'],
   },
   arrow: {
@@ -383,6 +413,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     width: 4,
     height: 4,
     borderRadius: 2,
+    borderCurve: 'continuous',
     marginHorizontal: 16,
     backgroundColor: colors2024['neutral-info'],
   },

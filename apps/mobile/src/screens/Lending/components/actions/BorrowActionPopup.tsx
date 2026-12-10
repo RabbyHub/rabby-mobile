@@ -1,3 +1,5 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, {
@@ -42,13 +44,11 @@ import {
   HF_RISK_CHECKBOX_THRESHOLD,
   RESERVE_USAGE_BLOCK_THRESHOLD,
   RESERVE_USAGE_WARNING_THRESHOLD,
+  LENDING_TX_GA,
 } from '../../utils/constant';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { useTranslation } from 'react-i18next';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useRefreshHistoryId } from '../../hooks';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
@@ -57,7 +57,7 @@ import { Button } from '@/components2024/Button';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import BorrowToCapTip from '../Tips/BorrowToCapTip';
 import { formatTokenAmount } from '@/utils/number';
 import { isZeroAmount } from '../../utils/number';
@@ -236,7 +236,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
             results = await openDirect({
               txs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
               },
             });
@@ -251,24 +251,30 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
             return;
           }
         } else {
-          for (const tx of txs) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType:
-                      CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: txs,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType:
+                        CUSTOM_HISTORY_TITLE_TYPE.LENDING_BORROW,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
         const txId = last(results);
         if (txId && txs[0]?.chainId) {
@@ -352,6 +358,7 @@ export const BorrowActionPopup: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: txs?.length ? txs : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
@@ -615,7 +622,7 @@ const getStyles = createGetStyles2024(ctx => ({
   title: {
     color: ctx.colors2024['neutral-title-1'],
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 24,
     textAlign: 'center',
     marginTop: 0,
@@ -655,6 +662,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   warningText: {
     fontSize: 14,
@@ -672,6 +680,7 @@ const getStyles = createGetStyles2024(ctx => ({
     padding: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
+    borderCurve: 'continuous',
     marginTop: 18,
     width: '100%',
   },
@@ -701,6 +710,7 @@ const getStyles = createGetStyles2024(ctx => ({
     backgroundColor: ctx.colors2024['orange-light-1'],
     padding: 12,
     borderRadius: 8,
+    borderCurve: 'continuous',
     marginTop: 28,
     width: '100%',
   },

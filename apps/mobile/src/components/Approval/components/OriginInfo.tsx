@@ -1,7 +1,6 @@
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant';
-import { findChain } from '@/utils/chain';
-import type { Chain } from '@debank/common';
-import { CHAINS } from '@debank/common';
+import { findChain, getEthChain } from '@/utils/chain';
+import type { Chain } from '@/types/chain';
 import React, { useEffect, useMemo } from 'react';
 import SecurityLevelTagNoText from './SecurityEngine/SecurityLevelTagNoText';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
@@ -29,6 +28,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     width: 24,
     height: 24,
     borderRadius: 24,
+    borderCurve: 'continuous',
   },
   requestOrigin: {
     position: 'relative',
@@ -46,7 +46,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     fontStyle: 'normal',
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 24,
     flexShrink: 1,
   },
@@ -57,6 +57,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     width: 14,
     height: 14,
     borderRadius: 14,
+    borderCurve: 'continuous',
   },
   originLogo: {
     position: 'relative',
@@ -97,13 +98,13 @@ export const OriginInfo: React.FC<Props> = ({
     }
 
     if (inDappAction || origin === INTERNAL_REQUEST_ORIGIN || !connectedSite) {
-      return CHAINS.ETH;
+      return getEthChain();
     }
 
     return (
       findChain({
         enum: connectedSite.chainId,
-      }) || CHAINS.ETH
+      }) || getEthChain()
     );
   }, [inDappAction, origin, chain, connectedSite]);
 

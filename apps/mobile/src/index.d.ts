@@ -11,7 +11,6 @@ declare module '@env' {
     DEV_CONSOLE_URL: string;
     DEV_SERVER_HOSTNAME?: string;
 
-    RABBY_MOBILE_FE_SERVICE_URL?: string;
     RABBY_MOBILE_WALLETCONNECT_PROJECT_ID?: string;
   };
 
@@ -78,11 +77,6 @@ declare module '*.webview.injected.ts' {
   export default content;
 }
 
-// Explicit path alias declaration for innerDapp (TS doesn't match wildcards via aliases)
-declare module '@/core/bridges/builtInScripts/innerDapp.webview.injected' {
-  const content: string;
-  export default content;
-}
 declare module '*.webview.injected.tsx' {
   const content: string;
   export default content;

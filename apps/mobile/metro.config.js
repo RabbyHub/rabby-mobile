@@ -2,6 +2,13 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const { FileStore } = require('metro-cache');
+
+// Metro's default cache store lives under os.tmpdir(), which on CI is a per-job
+// temporary directory, so the transform cache never survives a run. Point it at
+// a persistent directory when the build asks for one; cacheVersion still
+// invalidates entries when babel/architecture inputs change.
+const metroCacheDir = process.env.RABBY_MOBILE_METRO_CACHE_DIR;
 const { withSentryConfig } = require('@sentry/react-native/metro');
 const { withRozenite } = require('@rozenite/metro');
 const {
@@ -74,7 +81,6 @@ const babelTransformEnvironmentKeys = [
   'RABBY_MOBILE_BUILD_ENV',
   'RABBY_MOBILE_CODE',
   'RABBY_MOBILE_E2E_SILENT_LOGS',
-  'RABBY_MOBILE_FE_SERVICE_URL',
   'RABBY_MOBILE_KR_PWD',
   'RABBY_MOBILE_SAFE_API_KEY',
   'RABBY_MOBILE_MODULE_LOADING_MODE',
@@ -329,48 +335,77 @@ const createModuleIdFactory = () => {
     }
 
     const result = Number(hash);
-    // 日志记录逻辑
-    const logEntry = `${_path}\t${result}\n`;
-    try {
-      fs.appendFileSync(LOG_FILE, logEntry, 'utf8');
-    } catch (err) {
-      console.error('写入日志失败:', err);
+    // The id log is a hashing-lane diagnostic; production builds must not
+    // leave a workspace artifact behind.
+    if (process.env.APP_ENV === 'hashing') {
+      const logEntry = `${_path}\t${result}\n`;
+      try {
+        fs.appendFileSync(LOG_FILE, logEntry, 'utf8');
+      } catch (err) {
+        console.error('写入日志失败:', err);
+      }
     }
     return result;
   };
 };
 
 /**
- * Higher-order function to enable stable hashing configuration.
- * Returns a new config object with stable hashing settings.
+ * Stable module ids for every build, so two machines produce the same byte
+ * code for the same sources. (The hashing lane used to be the only consumer;
+ * cross-machine reproducibility needs it in production too.)
  * @param {import('metro-config').MetroConfig} config - Input config (immutable)
- * @returns {import('metro-config').MetroConfig} New config with stable hashing
+ * @returns {import('metro-config').MetroConfig} New config with stable ids
  */
-const withStableHash = config => {
+// Stable module ids are safe for every build: they only change how ids are
+// derived, not when modules are evaluated.
+const withStableModuleIds = config => {
+  return {
+    ...config,
+    serializer: {
+      ...config.serializer,
+      createModuleIdFactory,
+    },
+  };
+};
+
+// The reproducibility lane is what produces the shipped artifact, so it pins
+// the remaining knobs. Ordinary builds keep their previous transform behavior
+// (lazy requires, injected minifier switches) and Sentry's Debug ID serializer.
+const withReproducibleTransforms = config => {
   return {
     ...config,
     serializer: {
       ...config.serializer,
       // hash 一致性时，防止 sentry 或其他来源干扰
       customSerializer: undefined,
-      createModuleIdFactory,
     },
     transformer: {
       ...config.transformer,
       minifierConfig: {
+        ...(config.transformer?.minifierConfig || {}),
         compress: {
+          ...(config.transformer?.minifierConfig?.compress || {}),
           switches: false, // 禁用 switches 优化
         },
       },
       getTransformOptions: async () => ({
         transform: {
           experimentalImportSupport: false,
-          inlineRequires: false,
+          // Keep RN's normal inline-require transform: disabling it makes every
+          // module eager, which massively slows startup and changes when
+          // module-scope side effects run. Reproducibility is covered by the
+          // cold/warm bundle check instead.
+          inlineRequires: true,
         },
       }),
     },
   };
 };
+
+const withReproducibleLane = config =>
+  process.env.RABBY_MOBILE_UNSIGNED_BUILD === 'true'
+    ? withReproducibleTransforms(config)
+    : config;
 
 /**
  * Higher-order function to disable package exports.
@@ -399,6 +434,9 @@ const withPackageExportsDisabled = config => {
  * @type {import('metro-config').MetroConfig}
  */
 const config = {
+  ...(metroCacheDir
+    ? { cacheStores: [new FileStore({ root: metroCacheDir })] }
+    : {}),
   cacheVersion: `${defaultConfig.cacheVersion}:${babelTransformCacheVersion}:react-native-architecture=${reactNativeArchitecture}`,
   projectRoot,
   transformer: {
@@ -457,21 +495,18 @@ const config = {
         };
       }
 
+      // Workspace packages resolve these from the root node_modules while the
+      // app resolves its own copy. Two instances make `Gesture` undefined in
+      // the scene pager, so pin both to the app copy.
       if (
-        /^(react-native-reanimated|react-native-gesture-handler)(\/|$)/.test(
-          moduleName,
-        )
+        moduleName === 'react-native-gesture-handler' ||
+        moduleName === 'react-native-reanimated'
       ) {
-        // Source-linked workspaces must share the app's native peer instance.
-        // Restrict lookup, but let Metro keep its platform extensions and
-        // react-native/mainFields selection instead of using Node's main entry.
         return context.resolveRequest(
           {
             ...context,
-            allowHaste: false,
-            disableHierarchicalLookup: true,
-            nodeModulesPaths: [path.resolve(projectRoot, 'node_modules')],
-            extraNodeModules: {},
+            originPackage: undefined,
+            originModulePath: path.join(projectRoot, 'index.js'),
           },
           moduleName,
           platform,
@@ -505,7 +540,9 @@ const config = {
 
 const mergedConfig = compose(
   withI18nLivePreview,
-  process.env.APP_ENV === 'hashing' ? withStableHash : withSentryConfig,
+  withReproducibleLane,
+  withStableModuleIds,
+  withSentryConfig,
   wrapWithReanimatedMetroConfig,
   withPackageExportsDisabled,
 )(mergeConfig(defaultConfig, config));

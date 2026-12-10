@@ -1,7 +1,8 @@
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, { useMemo } from 'react';
-import { View, Dimensions, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { BlurView } from '@react-native-community/blur';
 import { AssetAvatar } from '@/components';
 import { useLongPressTokenAtom } from '../hooks';
@@ -12,7 +13,7 @@ import { ExternalTokenRow } from '@/screens/Home/components/AssetRenderItems';
 import { AbstractPortfolioToken } from '@/screens/Home/types';
 import { IS_ANDROID } from '@/core/native/utils';
 import { formatAmount } from '@/utils/math';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import BigNumber from 'bignumber.js';
 import { RootNames } from '@/constant/layout';
 import { navigateDeprecated } from '@/utils/navigation';
@@ -23,8 +24,8 @@ import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { colord } from 'colord';
 
 export const TokenInfoPopup = () => {
-  const windowWidth = Dimensions.get('window').width;
-  const windowHeight = Dimensions.get('window').height;
+  const windowWidth = getDimensionsSnapshot('window').width;
+  const windowHeight = getDimensionsSnapshot('window').height;
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
   const [longPressToken, setLongPressToken] = useLongPressTokenAtom();
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
@@ -56,7 +57,7 @@ export const TokenInfoPopup = () => {
     if (usdValue === 0) {
       return '0';
     }
-    return formatUsdValue(usdValue);
+    return formatAssetUsdValue(usdValue);
   }, [usdValue]);
 
   return (
@@ -146,6 +147,7 @@ export const TokenInfoPopup = () => {
             style={styles.blurView}
             activeOpacity={1}>
             <BlurView
+              pointerEvents="none"
               blurType={isLight ? 'dark' : 'light'}
               blurAmount={10}
               reducedTransparencyFallbackColor={colord(
@@ -173,6 +175,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     zIndex: 3,
     elevation: 3,
     borderRadius: 12,
+    borderCurve: 'continuous',
     // TODO: backgroundColor: colors2024['neutral-card-2'],
     backgroundColor: colors2024['neutral-line'],
     // backgroundColor: colors2024['neutral-bg-2'],

@@ -1,4 +1,3 @@
-import { apisPerps } from '@/core/apis';
 import RcIconDoubleArrowCC from '@/assets2024/icons/common/double-arrow-cc.svg';
 import RcIconApprovalsCC from '@/assets2024/icons/home/IconApprovalsCC.svg';
 import RcIconBridgeCC from '@/assets2024/icons/home/IconBridgeCC.svg';
@@ -9,7 +8,6 @@ import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
-import RcIconMarketCC from '@/assets2024/icons/home/IconMarketCC.svg';
 import RcIconConvertDustCC from '@/assets2024/icons/home/IconDustCC.svg';
 import RcIconMemeCoinCC from '@/assets2024/icons/home/IconMemeCoinCC.svg';
 
@@ -1026,11 +1024,6 @@ export const HomeOverview = React.memo(() => {
           icon: RcIconHistoryCC,
         },
         {
-          key: MultiHomeFeatTitle.Market,
-          title: t('page.home.services.market'),
-          icon: RcIconMarketCC,
-        },
-        {
           key: MultiHomeFeatTitle.Approvals,
           title: t('page.home.services.approvals'),
           icon: RcIconApprovalsCC,
@@ -1182,13 +1175,6 @@ export const HomeOverview = React.memo(() => {
   );
 
   // const { toggleUseAllAccountsOnScene } = useSwitchSceneCurrentAccount();
-  const handlePressMarket = useCallback(() => {
-    navigation.navigateDeprecated(RootNames.StackHomeNonTab, {
-      screen: RootNames.Market,
-      params: {},
-    });
-  }, [navigation]);
-
   const navigateToReceive = useCallback(
     async (account: Account) => {
       if (receiveSelectingRef.current) {
@@ -1346,14 +1332,9 @@ export const HomeOverview = React.memo(() => {
             }),
           );
           break;
-        case MultiHomeFeatTitle.Market: {
-          handlePressMarket();
-          break;
-        }
         case MultiHomeFeatTitle.Ecosystem:
           break;
         case MultiHomeFeatTitle.Perps:
-          apisPerps.setHasShownPerpsGuidePopup(true);
           void navigateToPerpsHome({
             navigation,
             source: 'home-main',
@@ -1390,7 +1371,6 @@ export const HomeOverview = React.memo(() => {
     },
     [
       dismissConvertDustBanner,
-      handlePressMarket,
       handlePressReceive,
       navigation,
     ],

@@ -458,7 +458,7 @@ turbo_bundle_pod() {
   if [ "${RABBY_MOBILE_COCOAPODS_FORCE_HTTP1:-false}" = "true" ]; then
     turbo_bundle_exec exec ruby \
       -e 'require ARGV.shift; load Gem.bin_path("cocoapods", "pod")' -- \
-      "$script_dir/ci/cocoapods-force-http1.rb" "$@"
+      "$project_dir/scripts/ci/cocoapods-force-http1.rb" "$@"
   else
     turbo_bundle_exec exec ruby -e 'load Gem.bin_path("cocoapods", "pod")' -- "$@"
   fi
@@ -622,7 +622,10 @@ turbo_compute_cocoapods_cache_key() {
   files_hash=$(
     turbo_hash_git_files "$repo_root" \
       apps/mobile/ios/Podfile \
-      apps/mobile/ios/Podfile.lock
+      apps/mobile/ios/Podfile.lock \
+      apps/mobile/package.json \
+      yarn.lock \
+      apps/mobile/patches
   ) || return $?
 
   printf '%s\n' \
@@ -966,6 +969,7 @@ turbo_cocoapods_ready() {
   pods_manifest_lock="$project_dir/ios/Pods/Manifest.lock"
   xcworkspace_data="$project_dir/ios/RabbyMobile.xcworkspace/contents.xcworkspacedata"
   architecture_stamp="$project_dir/ios/Pods/.rabby-react-native-architecture"
+  podfile_stamp="$project_dir/ios/Pods/.rabby-podfile-sha256"
   expected_architecture="${RCT_NEW_ARCH_ENABLED:-1}"
 
   [ -d "$project_dir/ios/Pods" ] || return 1
@@ -974,11 +978,21 @@ turbo_cocoapods_ready() {
   [ -f "$xcworkspace_data" ] || return 1
   [ -f "$architecture_stamp" ] || return 1
   [ "$(cat "$architecture_stamp" 2>/dev/null)" = "$expected_architecture" ] || return 1
-  cmp -s "$podfile_lock" "$pods_manifest_lock"
+  cmp -s "$podfile_lock" "$pods_manifest_lock" || return 1
+  # Podfile changes (build flags, post_install hooks) do not always change
+  # Podfile.lock, so compare the Podfile itself as well.
+  if [ -f "$podfile_stamp" ] && [ -f "$project_dir/ios/Podfile" ]; then
+    [ "$(cat "$podfile_stamp" 2>/dev/null)" = "$(turbo_sha256 <"$project_dir/ios/Podfile" | awk '{print $1}')" ] || return 1
+  else
+    return 1
+  fi
 }
 
 turbo_mark_cocoapods_architecture() {
   printf '%s' "${RCT_NEW_ARCH_ENABLED:-1}" >"$project_dir/ios/Pods/.rabby-react-native-architecture"
+  if [ -f "$project_dir/ios/Podfile" ]; then
+    turbo_sha256 <"$project_dir/ios/Podfile" | awk '{print $1}' >"$project_dir/ios/Pods/.rabby-podfile-sha256"
+  fi
 }
 
 turbo_gradle_wrapper_version() {
@@ -1210,7 +1224,7 @@ turbo_prepare_js_dependencies() {
 
     turbo_prepare_workspace_build
   else
-    if [ -n "$CI" ]; then
+    if [ -n "${CI:-}" ]; then
       turbo_log "skip extra yarn install in CI; assuming dependencies are already prepared"
       turbo_prepare_workspace_build
     else
@@ -1279,8 +1293,31 @@ turbo_prepare_cocoapods() {
     turbo_mark_cocoapods_architecture
     turbo_save_layer cocoapods "$cache_key" apps/mobile/ios/Pods
   else
-    turbo_install_cocoapods --repo-update || return $?
+    if [ "${RABBY_MOBILE_COCOAPODS_ALWAYS_INSTALL:-false}" != "true" ] && turbo_cocoapods_ready; then
+      turbo_log "cocoapods already consistent; skipping pod install"
+      return 0
+    fi
+    if [ "${RABBY_MOBILE_COCOAPODS_SKIP_REPO_UPDATE:-false}" = "true" ]; then
+      # Offline/slow-CDN builders: the spec repos are already on the machine.
+      turbo_install_cocoapods || return $?
+    else
+      turbo_install_cocoapods --repo-update || return $?
+    fi
     turbo_mark_cocoapods_architecture
+  fi
+}
+
+# Force a real `pod install` without consulting or restoring the Pods cache.
+# Used when the checkout lost gitignored codegen output that only `pod install`
+# can regenerate: the cached Pods layer carries its own readiness stamp, so the
+# normal path logs a cache hit and returns without running the install.
+turbo_reinstall_cocoapods() {
+  turbo_init_env
+  turbo_install_cocoapods || return $?
+  turbo_mark_cocoapods_architecture
+  if turbo_build_enabled; then
+    cache_key=$(turbo_compute_cocoapods_cache_key) || return $?
+    turbo_save_layer cocoapods "$cache_key" apps/mobile/ios/Pods
   fi
 }
 

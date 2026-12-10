@@ -101,6 +101,9 @@ export const usePerpsProScene = () => {
   } | null>(null);
   const navigationMarketRef = useRef(route.params?.market);
   const navigationMarketCandidatesRef = useRef(route.params?.marketCandidates);
+  const requireExactMarketRef = useRef(
+    route.params?.requireExactMarket === true,
+  );
   const navigationMarketConsumedRef = useRef(false);
 
   const marketCatalogueSignature = perpsStore(
@@ -126,6 +129,8 @@ export const usePerpsProScene = () => {
         return null;
       }
       const resolved = resolveInitialPerpsProMarket({
+        requireExactMarket:
+          requireExactMarketRef.current && !navigationMarketConsumedRef.current,
         markets: catalogue,
         navigationMarket: navigationMarketConsumedRef.current
           ? undefined
@@ -339,7 +344,10 @@ export const usePerpsProScene = () => {
   );
 
   const selectMarket = useCallback(
-    (market: PerpsProMarket) => prepareMarketSelection(market, true),
+    (market: PerpsProMarket) => {
+      navigationMarketConsumedRef.current = true;
+      return prepareMarketSelection(market, true);
+    },
     [prepareMarketSelection],
   );
 
@@ -348,9 +356,9 @@ export const usePerpsProScene = () => {
       const market = catalogueRef.current.find(
         item => item.canonicalCoin === coin,
       );
-      return market
-        ? prepareMarketSelection(market, true)
-        : Promise.resolve(false);
+      if (!market) return Promise.resolve(false);
+      navigationMarketConsumedRef.current = true;
+      return prepareMarketSelection(market, true);
     },
     [prepareMarketSelection],
   );
@@ -386,6 +394,8 @@ export const usePerpsProScene = () => {
       return;
     }
     const resolved = resolveInitialPerpsProMarket({
+      requireExactMarket:
+        requireExactMarketRef.current && !navigationMarketConsumedRef.current,
       markets: catalogue,
       navigationMarket: navigationMarketConsumedRef.current
         ? undefined
@@ -398,7 +408,8 @@ export const usePerpsProScene = () => {
         marketSelectionRef.current?.marketKey ??
         getPerpsProMarketSession().marketKey,
     });
-    navigationMarketConsumedRef.current = true;
+    if (resolved && !requireExactMarketRef.current)
+      navigationMarketConsumedRef.current = true;
     if (
       resolved &&
       (resolved.marketKey !== marketSelectionRef.current?.marketKey ||
@@ -406,7 +417,9 @@ export const usePerpsProScene = () => {
       (resolved.marketKey !== pendingMarketSelectionRef.current?.marketKey ||
         accountIdentity !== pendingMarketSelectionRef.current?.accountIdentity)
     ) {
-      void prepareMarketSelection(resolved, false);
+      void prepareMarketSelection(resolved, false).then(success => {
+        if (success) navigationMarketConsumedRef.current = true;
+      });
     }
   }, [
     accountIdentity,
@@ -441,6 +454,8 @@ export const usePerpsProScene = () => {
     () =>
       preparedCatalogueMarket ??
       resolveInitialPerpsProMarket({
+        requireExactMarket:
+          requireExactMarketRef.current && !navigationMarketConsumedRef.current,
         markets: catalogue,
         navigationMarket: navigationMarketConsumedRef.current
           ? undefined
@@ -455,6 +470,12 @@ export const usePerpsProScene = () => {
       }),
     [catalogue, preparedCatalogueMarket],
   );
+  const navigationMarketUnavailable =
+    requireExactMarketRef.current &&
+    !navigationMarketConsumedRef.current &&
+    !!navigationMarketRef.current &&
+    catalogueMarket == null &&
+    (marketDataStatus === 'success' || marketDataStatus === 'error');
   const isResolvingMarket = catalogue.length > 0 && catalogueMarket == null;
   const canonicalCoin = catalogueMarket?.canonicalCoin ?? '';
   const liveMarketData = perpsStore(state =>
@@ -529,8 +550,10 @@ export const usePerpsProScene = () => {
     cancelPendingMarketSelection,
     currentMarket,
     executionActive: klineEnabled && tradeConfigurationReady,
+    routeFocused: isFocused,
     fundingHistoryEnabled,
     isResolvingMarket,
+    navigationMarketUnavailable,
     klineEnabled,
     marketDataStatus,
     precision,

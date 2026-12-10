@@ -8,10 +8,19 @@ import { useTranslation } from 'react-i18next';
 
 import type { PerpsOpenOrderCategory } from '../../model/openOrder';
 import { PerpsProInfoControls } from '../info/PerpsProInfoControls';
+import {
+  PERPS_PRO_INFO_CONTROLS_ROW_HEIGHT,
+  PERPS_PRO_OPEN_ORDERS_CATEGORY_HEIGHT,
+  PERPS_PRO_OPEN_ORDERS_CONTROLS_BOTTOM,
+  PERPS_PRO_OPEN_ORDERS_CONTROLS_ROW_GAP,
+  PERPS_PRO_OPEN_ORDERS_CONTROLS_TOP,
+} from '../info/perpsProInfoTabsSticky';
 
-type VisibleCategory = Exclude<PerpsOpenOrderCategory, 'unsupported'>;
+type VisibleCategory = Exclude<PerpsOpenOrderCategory, 'unsupported'> | 'twap';
 
 export const PerpsProOpenOrdersControls: React.FC<{
+  twapCount?: number;
+  onAddTwap?: () => void;
   basicCount: number;
   category: VisibleCategory;
   conditionalCount: number;
@@ -22,6 +31,8 @@ export const PerpsProOpenOrdersControls: React.FC<{
   onToggleHideOtherSymbols: () => void;
 }> = React.memo(
   ({
+    twapCount = 0,
+    onAddTwap,
     basicCount,
     category,
     conditionalCount,
@@ -37,20 +48,31 @@ export const PerpsProOpenOrdersControls: React.FC<{
     return (
       <View>
         <PerpsProInfoControls
-          actionLabel={t('page.perps.pro.openOrders.cancelAll')}
+          actionLabel={t(
+            category === 'twap'
+              ? 'page.perps.pro.twap.add'
+              : 'page.perps.pro.openOrders.cancelAll',
+          )}
           actionDisabled={
+            category !== 'twap' &&
             (category === 'basic' ? basicCount : conditionalCount) === 0
           }
-          actionPending={isCancelAllPending}
+          actionPending={category !== 'twap' && isCancelAllPending}
           hideOtherSymbols={hideOtherSymbols}
-          onAction={onCancelAll}
+          onAction={category === 'twap' ? onAddTwap ?? (() => {}) : onCancelAll}
           onToggleHideOtherSymbols={onToggleHideOtherSymbols}
+          style={styles.controls}
           testID="perps-pro-open-orders-controls"
         />
         <View style={styles.tabs} testID="perps-pro-open-orders-tabs">
-          {(['basic', 'conditional'] as const).map(item => {
+          {(['basic', 'conditional', 'twap'] as const).map(item => {
             const selected = item === category;
-            const count = item === 'basic' ? basicCount : conditionalCount;
+            const count =
+              item === 'twap'
+                ? twapCount
+                : item === 'basic'
+                ? basicCount
+                : conditionalCount;
             return (
               <Pressable
                 accessibilityRole="tab"
@@ -60,7 +82,9 @@ export const PerpsProOpenOrdersControls: React.FC<{
                 style={selected ? styles.activeTab : styles.tab}
                 testID={`perps-pro-open-orders-tab-${item}`}>
                 <Text style={selected ? styles.activeText : styles.text}>
-                  {item === 'basic'
+                  {item === 'twap'
+                    ? 'TWAP'
+                    : item === 'basic'
                     ? t('page.perps.pro.openOrders.basic')
                     : t('page.perps.pro.openOrders.conditional')}
                   {'  '}
@@ -80,16 +104,30 @@ export const PerpsProOpenOrdersControls: React.FC<{
 PerpsProOpenOrdersControls.displayName = 'PerpsProOpenOrdersControls';
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+  // Image review spacing: 8pt below the tab divider, 4pt to the chips and
+  // 8pt to the first card.
+  controls: {
+    height:
+      PERPS_PRO_OPEN_ORDERS_CONTROLS_TOP +
+      PERPS_PRO_INFO_CONTROLS_ROW_HEIGHT +
+      PERPS_PRO_OPEN_ORDERS_CONTROLS_ROW_GAP,
+    paddingBottom: PERPS_PRO_OPEN_ORDERS_CONTROLS_ROW_GAP,
+    paddingTop: PERPS_PRO_OPEN_ORDERS_CONTROLS_TOP,
+  },
   tabs: {
     flexDirection: 'row',
     gap: 0,
+    height:
+      PERPS_PRO_OPEN_ORDERS_CATEGORY_HEIGHT +
+      PERPS_PRO_OPEN_ORDERS_CONTROLS_BOTTOM,
     paddingHorizontal: 12,
-    paddingBottom: 12,
+    paddingBottom: PERPS_PRO_OPEN_ORDERS_CONTROLS_BOTTOM,
   },
   tab: {
     alignItems: 'center',
     borderRadius: 8,
-    height: 30,
+    borderCurve: 'continuous',
+    height: PERPS_PRO_OPEN_ORDERS_CATEGORY_HEIGHT,
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
@@ -97,10 +135,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     backgroundColor:
       isLight === false
-        ? colors2024['neutral-title-1']
+        ? colors2024['neutral-bg-2']
         : ThemeColors2024.dark['neutral-bg-0'],
     borderRadius: 8,
-    height: 30,
+    borderCurve: 'continuous',
+    height: PERPS_PRO_OPEN_ORDERS_CATEGORY_HEIGHT,
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
@@ -112,10 +151,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
   },
   activeText: {
-    color:
-      isLight === false
-        ? colors2024['neutral-bg-0']
-        : ThemeColors2024.dark['neutral-title-1'],
+    // Dark keeps the Light selected copy on the bg-2 chip (Figma 87900:97310).
+    color: ThemeColors2024.dark['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -132,10 +169,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
-    color:
-      isLight === false
-        ? ThemeColors2024.light['neutral-foot']
-        : ThemeColors2024.dark['neutral-foot'],
+    color: ThemeColors2024.dark['neutral-foot'],
     fontWeight: '400',
   },
 }));

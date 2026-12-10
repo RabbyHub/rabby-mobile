@@ -21,6 +21,7 @@ describe('utils/walletUnlock', () => {
         throw new Error('Keychain unavailable');
       }
 
+      options.onCredentialRead?.();
       await options.onPlainPassword?.('plain-password');
       return { actionSuccess: true };
     });
@@ -178,6 +179,33 @@ describe('utils/walletUnlock', () => {
     expect(mockVerifyPasswordOrUnlock).toHaveBeenCalledWith('custom-password');
   });
 
+  it('hides a keyboard owned by another input before showing the password modal', async () => {
+    const { walletUnlock, mockShowAuthenticationModal } = await setup({
+      isAuthenticatedByBiometrics: false,
+    });
+    const { Keyboard } =
+      require('react-native') as typeof import('react-native');
+    let hideListener: (() => void) | undefined;
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      _event: string,
+      listener: () => void,
+    ) => {
+      hideListener = listener;
+      return { remove: jest.fn() };
+    }) as never);
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      Promise.resolve().then(() => hideListener?.());
+    });
+
+    await walletUnlock.ensureWalletUnlocked();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(dismiss.mock.invocationCallOrder[0]).toBeLessThan(
+      mockShowAuthenticationModal.mock.invocationCallOrder[0],
+    );
+  });
+
   it('falls back to the custom password modal for old Android biometrics auth settings when enrollment is gone', async () => {
     const {
       walletUnlock,
@@ -206,7 +234,7 @@ describe('utils/walletUnlock', () => {
     expect(mockVerifyPasswordOrUnlock).toHaveBeenCalledWith('custom-password');
   });
 
-  it('shows unlocking toast for biometric post-unlock', async () => {
+  it('shows the unlocking toast while waiting for the migrated password', async () => {
     const {
       walletUnlock,
       mockVerifyPasswordOrUnlock,
@@ -216,17 +244,45 @@ describe('utils/walletUnlock', () => {
       mockShowAuthenticationModal,
     } = await setup();
 
+    const migrationFinished = jest.fn();
+    mockRequestGenericPassword.mockImplementationOnce(async options => {
+      options.onCredentialRead();
+      migrationFinished();
+      await options.onPlainPassword('plain-password');
+      return { actionSuccess: true };
+    });
+
     await walletUnlock.ensureWalletUnlocked();
 
-    expect(mockRequestGenericPassword.mock.invocationCallOrder[0]).toBeLessThan(
-      mockToastUnlocking.mock.invocationCallOrder[0],
-    );
     expect(mockToastUnlocking.mock.invocationCallOrder[0]).toBeLessThan(
-      mockVerifyPasswordOrUnlock.mock.invocationCallOrder[0],
+      migrationFinished.mock.invocationCallOrder[0],
+    );
+    expect(mockVerifyPasswordOrUnlock.mock.invocationCallOrder[0]).toBeLessThan(
+      mockHideUnlockingToast.mock.invocationCallOrder[0],
     );
     expect(mockToastUnlocking).toHaveBeenCalledTimes(1);
     expect(mockHideUnlockingToast).toHaveBeenCalledTimes(1);
     expect(mockShowAuthenticationModal).not.toHaveBeenCalled();
+  });
+
+  it('dismisses the toast before password fallback if the authenticated read cannot be decrypted', async () => {
+    const {
+      walletUnlock,
+      mockRequestGenericPassword,
+      mockHideUnlockingToast,
+      mockShowAuthenticationModal,
+    } = await setup();
+    mockRequestGenericPassword.mockImplementationOnce(async options => {
+      options.onCredentialRead();
+      throw new Error('Decryption failed');
+    });
+
+    await walletUnlock.ensureWalletUnlocked();
+
+    expect(mockHideUnlockingToast).toHaveBeenCalledTimes(1);
+    expect(mockHideUnlockingToast.mock.invocationCallOrder[0]).toBeLessThan(
+      mockShowAuthenticationModal.mock.invocationCallOrder[0],
+    );
   });
 
   it('shows unlocking toast for non-Android biometric post-unlock', async () => {

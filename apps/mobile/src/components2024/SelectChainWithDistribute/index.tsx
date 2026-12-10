@@ -52,13 +52,8 @@ export default function SelectChainWithDistribute({
   const mainnetList = useMainnetChainList();
 
   const handleToggleSearch = () => {
-    if (!canSearch) {
-      setSearch('');
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-    } else {
-      setSearch('');
+    setSearch('');
+    if (canSearch) {
       setTimeout(() => {
         inputRef.current?.blur();
       }, 50);
@@ -126,6 +121,7 @@ export default function SelectChainWithDistribute({
         {canSearch ? (
           <View style={styles.titleView}>
             <NextSearchBar
+              autoFocus
               alwaysShowCancel={true}
               onCancel={handleToggleSearch}
               style={styles.searchBar}
@@ -176,7 +172,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   titleText: {
     color: colors2024['neutral-title-1'],
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
     lineHeight: 24,
@@ -224,6 +220,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   inputContainerStyle: {
     height: 46,
     borderRadius: 30,
+    borderCurve: 'continuous',
     paddingHorizontal: 20,
     borderBottomWidth: 0,
   },

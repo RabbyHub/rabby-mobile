@@ -8,8 +8,6 @@ import { ScrollView, TouchableOpacity, View } from 'react-native';
 
 import RcIconJumpCC from '@/assets2024/icons/history/IconJumpCC.svg';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
-import { ScreenHeaderAccountTitle } from '@/components/AccountSwitcher/OnScreenHeader';
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
@@ -37,21 +35,19 @@ import { getApproveTokeName } from './components/utils';
 import { isAddress } from 'viem';
 import { getTokenSymbol } from '@/utils/token';
 import { ProjectItemInDetail } from './components/ProjectItemInDetail';
-import { HistoryHeaderTitle } from './components/HistoryHeaderTitle';
 
 function HistoryDetailScreen(): JSX.Element {
   const route =
     useRoute<
       GetNestedScreenRouteProp<'TransactionNavigatorParamList', 'HistoryDetail'>
     >();
-  const { data, isForMultipleAddress, title, account } = route.params || {};
+  const { data, isForMultipleAddress } = route.params || {};
 
   const { t } = useTranslation();
   const status = useMemo(() => data.tx?.status ?? 1, [data]);
 
   const isScam = data.is_scam;
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
 
   const { chainItem, touchable } = useMemo(() => {
     const info =
@@ -165,35 +161,6 @@ function HistoryDetailScreen(): JSX.Element {
     }
     return account;
   }, [accounts, data.address]);
-
-  const currentAccount = useMemo(() => {
-    return account && isSameAddress(account.address, data.address)
-      ? account
-      : accounts.find(item => isSameAddress(item.address, data.address));
-  }, [account, accounts, data.address]);
-
-  const getHeaderTitle = React.useCallback(() => {
-    // The native back item is wider than the old JS header button, so UIKit
-    // lays this title container out right of the screen centre (QA 1360).
-    return (
-      <View style={{ transform: [{ translateX: -12 }] }}>
-        <ScreenHeaderAccountTitle
-          account={currentAccount}
-          titleText={
-            <HistoryHeaderTitle>
-              {title || t('page.transactions.itemTitle.Default')}
-            </HistoryHeaderTitle>
-          }
-        />
-      </View>
-    );
-  }, [currentAccount, title, t]);
-
-  React.useEffect(() => {
-    setNavigationOptions({
-      headerTitle: getHeaderTitle,
-    });
-  }, [setNavigationOptions, getHeaderTitle]);
 
   const contractInfo = useMemo(() => {
     if (data.cate_id === 'send' || data.cate_id === 'receive') {
@@ -531,6 +498,7 @@ const getStyle = createGetStyles2024(
       width: '100%',
       marginTop: 12,
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       paddingTop: 12,
       paddingBottom: 4,
@@ -556,6 +524,7 @@ const getStyle = createGetStyles2024(
       backgroundColor: makeHistoryDetailColors({ isLight, colors2024 })
         .cardInner,
       borderRadius: 12,
+      borderCurve: 'continuous',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       marginHorizontal: 12,
@@ -592,6 +561,7 @@ const getStyle = createGetStyles2024(
     },
     scamContainer: {
       borderRadius: 6,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-bg-5'],
       paddingHorizontal: 16,
       paddingVertical: 6,

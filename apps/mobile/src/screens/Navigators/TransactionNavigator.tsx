@@ -1,30 +1,38 @@
+import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import 'react-native-gesture-handler';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { IS_IOS } from '@/core/native/utils';
 
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 
 import { HeaderBackPressable, useStackScreenConfig } from '@/hooks/navigation';
+import { useCustomHeaderTop } from '@/hooks/useAppLayout';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import {
   RootNames,
   makeHeadersPresets,
   makeTxPageBackgroundColors,
 } from '@/constant/layout';
+import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { useTheme2024 } from '@/hooks/theme';
 
 import SendScreen from '../Send/Send';
+import { SendHeaderRight } from '../Send/SubScreens/SelectPolyScreen/HeaderRight';
 import SendNFTScreen from '../SendNFT/SendNFT';
 
 import { HistoryDetailScreen } from '../Transaction/HistoryDetailScreen';
-import { BridgeDetailScreen } from '../Bridge/BridgeDetailScreen';
+import {
+  BridgeDetailHeaderNode,
+  BridgeDetailScreen,
+} from '../Bridge/BridgeDetailScreen';
 import { HistoryLocalDetailScreen } from '../Transaction/HistoryLocalDetailScreen';
+import { HistoryDetailHeader } from '../Transaction/components/HistoryDetailHeader';
 import { TransactionNavigatorParamList } from '@/navigation-type';
 import ApprovalsScreen from '../Approvals';
 import { ApprovalsHeader } from '../Approvals/components/Headers/ApprovalsHeader';
-import ReceiveScreen from '../Receive/Receive';
+import ReceiveScreen, { ReceiveHeaderTitle } from '../Receive/Receive';
 import SwapBridgeScreen from '../SwapBridge';
 import { renderSwapBridgeHeader } from '../SwapBridge/SwapBridgeHeader';
 import { ConvertDustScreen } from '../ConvertDust';
@@ -33,9 +41,11 @@ import { MemeCoinHeader } from '../MemeCoin/components/MemeCoinHeader';
 import { MemeCoinExecuteScreen } from '../MemeCoin/execute/MemeCoinExecuteScreen';
 import { MemeCoinHomeScreen } from '../MemeCoin/home/MemeCoinHomeScreen';
 import { GasAccountScreen } from '../GasAccount';
-import { ScreenHeaderAccountSwitcher } from '@/components/AccountSwitcher/OnScreenHeader';
+import { GasAccountHeader } from '../GasAccount/components/HeaderRight';
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 import MultiAddressHistory from '../Transaction/MultiAddressHistory';
+import { HistoryListHeaderTitle } from '../Transaction/components/HistoryListHeaderTitle';
+import { HistoryFilterMenu } from '../Transaction/components/HistoryFilterMenu';
 import { GnosisQueueScreen } from '../GnosisQueue';
 import { BatchRevokeScreen } from '../BatchRevoke/BatchRevoke';
 import { useTranslation } from 'react-i18next';
@@ -49,12 +59,12 @@ import { PerpsSearchScreen } from '../PerpsSearch';
 import LendingHistory from '../Lending/components/LendingHistory';
 import LendingScreen from '../Lending';
 import { renderLendingHeader } from '../Lending/components/LendingHeaderTitle';
-import PredictionScreen from '../Prediction';
-import { PredictionScreenWithPreload } from '../InnerDapp/InnerDappPreloadScreens';
-import { useInnerDappPreloadStrategy } from '@/config/innerDappPreloadStrategy';
 import { Text } from '@/components/Typography';
 import { createGetStyles2024 } from '@/utils/styles';
 import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
+import { withEntryFreezeGate } from '@/utils/withEntryFreezeGate';
+import { useScreenEntryStore } from '@/store/screenEntry';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 
 const TransactionStack =
   createNativeStackNavigator<TransactionNavigatorParamList>();
@@ -82,6 +92,26 @@ const RegressionMultiSwapBridgeScreen = withRegressionScenario(
   },
 );
 
+// Prototype: keep the native shell/header, but do not mount the page body
+// during the navigation commit. The navigator writes the route-keyed entered
+// signal on transitionEnd; the HOC only subscribes to its own key.
+const EntryGatedSwapBridgeScreen = withEntryFreezeGate(
+  RegressionSwapBridgeScreen,
+);
+const EntryGatedMultiSwapBridgeScreen = withEntryFreezeGate(
+  RegressionMultiSwapBridgeScreen,
+);
+const EntryGatedPerpsOriginScreen = withEntryFreezeGate(PerpsOriginScreen, {
+  fallbackMs: 700,
+});
+const EntryGatedSendScreen = withEntryFreezeGate(RegressionSendScreen, {
+  fallbackMs: 700,
+});
+const EntryGatedMultiSendScreen = withEntryFreezeGate(
+  RegressionMultiSendScreen,
+  { fallbackMs: 700 },
+);
+
 function ConvertDustHeader({
   title,
   disableSwitch,
@@ -90,10 +120,19 @@ function ConvertDustHeader({
   disableSwitch?: boolean;
 }) {
   const { styles } = useTheme2024({ getStyle: getConvertDustHeaderStyle });
-  const { top } = useSafeAreaInsets();
+  const headerTop = useCustomHeaderTop();
+  const columnInset = useSystemColumnInset();
 
   return (
-    <View style={[styles.convertDustHeaderOuter, { marginTop: top }]}>
+    <View
+      style={[
+        styles.convertDustHeaderOuter,
+        {
+          marginTop: headerTop,
+          paddingLeft: 12 + columnInset.left,
+          paddingRight: 20 + columnInset.right,
+        },
+      ]}>
       <View style={styles.convertDustHeaderInner}>
         <View style={styles.convertDustHeaderLeft}>
           <HeaderBackPressable style={styles.convertDustHeaderBackButton} />
@@ -118,14 +157,67 @@ export default function TransactionNavigator() {
   const { t } = useTranslation();
   const { colors, colors2024, isLight } = useTheme2024();
   const headerPresets = makeHeadersPresets({ colors, colors2024 });
-  const innerDappStrategy = useInnerDappPreloadStrategy();
 
-  const PredictionComponent =
-    innerDappStrategy === 'screen'
-      ? PredictionScreenWithPreload
-      : PredictionScreen;
+  // The history screens (multi-address list and the single-address variant
+  // share one component) declare their header on the route. Everything the
+  // header reads comes from route params the screen publishes: the token
+  // context, whether the filter switch applies, and the switch value. Nothing
+  // swaps the header type after mount any more (QA 1384 / 1430).
+  const renderHistoryRouteHeader = (
+    route: { params?: TransactionNavigatorParamList['MultiAddressHistory'] },
+    isForMultipleAddress: boolean,
+    setShowAll: (value: boolean) => void,
+  ) =>
+    mergeScreenOptions({
+      header: renderAppStackHeader(() => {
+        const isShowAll = route.params?.isShowAll ?? false;
+        return {
+          title: 'Transactions',
+          // The filter switch is wider than a back chevron; keep both slots at
+          // the pre-migration 44pt so the title stays optically centred.
+          sideSlotWidth: 44,
+          titleNode: (
+            <HistoryListHeaderTitle
+              isForMultipleAddress={isForMultipleAddress}
+              isInTokenDetail={route.params?.isInTokenDetail}
+              tokenItem={route.params?.tokenItem}
+            />
+          ),
+          right: route.params?.headerIsSupportAccount ? (
+            <HistoryFilterMenu
+              isShowAll={isShowAll}
+              setIsShowAll={next =>
+                setShowAll(typeof next === 'function' ? next(isShowAll) : next)
+              }
+            />
+          ) : undefined,
+        };
+      }),
+      headerBackVisible: false,
+      headerLeft: () => null,
+      unstable_headerLeftItems: () => [],
+      headerStyle: {
+        backgroundColor: makeTxPageBackgroundColors({ isLight, colors2024 }),
+      },
+    });
+
   return (
     <TransactionStack.Navigator
+      screenListeners={
+        isNonProductionDiagnosticsEnabled
+          ? ({ route }) => ({
+              transitionEnd: event => {
+                if (event.data?.closing) {
+                  useScreenEntryStore.getState().markExited(route.key);
+                } else {
+                  useScreenEntryStore
+                    .getState()
+                    .markEntered(route.key, 'transitionEnd');
+                }
+              },
+            })
+          : undefined
+      }
       screenOptions={mergeScreenOptions({
         gestureEnabled: false,
         headerTitleAlign: 'center',
@@ -135,9 +227,10 @@ export default function TransactionNavigator() {
       })}>
       <TransactionStack.Screen
         name={RootNames.Send}
-        component={RegressionSendScreen}
+        component={withScreenPropsInjection(EntryGatedSendScreen)}
         options={mergeScreenOptions({
           title: 'Send',
+          headerRight: () => <SendHeaderRight isForMultipleAddress={false} />,
           headerTitleStyle: {
             color: colors2024['neutral-title-1'],
             ...RoundedFontStyles.heavy,
@@ -147,9 +240,10 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.MultiSend}
-        component={RegressionMultiSendScreen}
+        component={withScreenPropsInjection(EntryGatedMultiSendScreen)}
         options={mergeScreenOptions({
           title: 'Send',
+          headerRight: () => <SendHeaderRight isForMultipleAddress />,
           headerTitleStyle: {
             color: colors2024['neutral-title-1'],
             ...RoundedFontStyles.heavy,
@@ -159,7 +253,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.SendNFT}
-        component={SendNFTScreen}
+        component={withScreenPropsInjection(SendNFTScreen)}
         options={mergeScreenOptions({
           title: 'Send',
           unstable_headerRightItems: IS_IOS
@@ -174,40 +268,48 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.Receive}
-        component={RegressionReceiveScreen}
-        options={mergeScreenOptions({
-          title: 'Receive',
-          headerTitleStyle: {
-            color: colors2024['neutral-title-1'],
-            ...RoundedFontStyles.heavy,
-            fontSize: 20,
-          },
-        })}
+        component={withScreenPropsInjection(RegressionReceiveScreen)}
+        options={({ route, navigation }) =>
+          mergeScreenOptions({
+            // Route-level JS header: the account row + eye toggle come from
+            // params the screen publishes, so the header type never changes.
+            header: renderAppStackHeader(() => ({
+              title: '',
+              titleNode: (
+                <ReceiveHeaderTitle
+                  account={route.params?.account}
+                  showName={route.params?.showName ?? true}
+                  onToggleShowName={() =>
+                    navigation.setParams({
+                      showName: !(route.params?.showName ?? true),
+                    })
+                  }
+                />
+              ),
+            })),
+            headerBackVisible: false,
+            headerLeft: () => null,
+            unstable_headerLeftItems: () => [],
+            headerTitleStyle: {
+              color: colors2024['neutral-title-1'],
+              ...RoundedFontStyles.heavy,
+              fontSize: 20,
+            },
+          })
+        }
       />
       <TransactionStack.Screen
         name={RootNames.MultiAddressHistory}
-        component={MultiAddressHistory}
-        options={{
-          title: 'Transactions',
-          headerTitle: ctx => {
-            return (
-              <ScreenHeaderAccountSwitcher
-                forScene="MultiHistory"
-                titleText={ctx.children}
-              />
-            );
-          },
-          headerStyle: {
-            backgroundColor: makeTxPageBackgroundColors({
-              isLight,
-              colors2024,
-            }),
-          },
-        }}
+        component={withScreenPropsInjection(MultiAddressHistory)}
+        options={({ route, navigation }) =>
+          renderHistoryRouteHeader(route, true, isShowAll =>
+            navigation?.setParams({ isShowAll }),
+          )
+        }
       />
       <TransactionStack.Screen
         name={RootNames.LendingHistory}
-        component={LendingHistory}
+        component={withScreenPropsInjection(LendingHistory)}
         options={{
           title: 'Lending History',
           headerTintColor: colors['neutral-title-1'],
@@ -226,93 +328,118 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.History}
-        component={MultiAddressHistory.ForSingleAddress}
-        options={{
-          title: 'Transactions',
-          headerTitle: ctx => {
-            // The native back item is wider than the old JS header button, so
-            // UIKit lays this title container out ~12pt right of the screen
-            // centre (QA 1360). Pull the content back.
-            return (
-              <View style={{ transform: [{ translateX: -12 }] }}>
-                <ScreenHeaderAccountSwitcher
-                  forScene="History"
-                  titleText={ctx.children}
-                  disableSwitch
-                />
-              </View>
-            );
-          },
-          headerStyle: {
-            backgroundColor: makeTxPageBackgroundColors({
-              isLight,
-              colors2024,
-            }),
-          },
-        }}
+        component={withScreenPropsInjection(
+          MultiAddressHistory.ForSingleAddress,
+        )}
+        options={({ route, navigation }) =>
+          renderHistoryRouteHeader(route, false, isShowAll =>
+            navigation?.setParams({ isShowAll }),
+          )
+        }
       />
       <TransactionStack.Screen
         name={RootNames.HistoryDetail}
-        component={HistoryDetailScreen}
-        options={mergeScreenOptions({
-          title: '',
-          headerTintColor: colors['neutral-title-1'],
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-          headerStyle: {
-            backgroundColor: !isLight
-              ? colors2024?.['neutral-bg-1']
-              : colors2024?.['neutral-bg-0'],
-          },
-        })}
+        component={withScreenPropsInjection(HistoryDetailScreen)}
+        options={({ route }) =>
+          mergeScreenOptions({
+            // Install the JS header on the route so the push transition starts
+            // with the same header it ends with; swapping the header type after
+            // mount made iOS animate the old native header out as a copy.
+            header: () => (
+              <HistoryDetailHeader
+                title={route.params?.title}
+                account={route.params?.account}
+                address={route.params?.data?.address}
+              />
+            ),
+            // The JS header draws its own back control.
+            headerBackVisible: false,
+            headerLeft: () => null,
+            unstable_headerLeftItems: () => [],
+          })
+        }
       />
       <TransactionStack.Screen
         name={RootNames.BridgeDetail}
-        component={BridgeDetailScreen}
-        options={mergeScreenOptions({
-          title: '',
-          headerTintColor: colors['neutral-title-1'],
-          headerStyle: {
-            backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
-          },
-        })}
+        component={withScreenPropsInjection(BridgeDetailScreen)}
+        options={({ route }) =>
+          mergeScreenOptions({
+            // Route-level JS header: the title and the account row come from
+            // params the screen publishes, so the type never changes on mount.
+            header: renderAppStackHeader(() => ({
+              title: '',
+              titleNode: (
+                <BridgeDetailHeaderNode
+                  title={route.params?.headerTitle}
+                  address={route.params?.address}
+                  accountType={route.params?.headerAccountType}
+                />
+              ),
+            })),
+            headerBackVisible: false,
+            headerLeft: () => null,
+            unstable_headerLeftItems: () => [],
+            headerTintColor: colors['neutral-title-1'],
+            headerStyle: {
+              backgroundColor: isLight
+                ? colors2024['neutral-bg-0']
+                : colors2024['neutral-bg-1'],
+            },
+          })
+        }
       />
       <TransactionStack.Screen
         name={RootNames.HistoryLocalDetail}
-        component={HistoryLocalDetailScreen}
-        options={mergeScreenOptions({
-          title: '',
-          headerTintColor: colors['neutral-title-1'],
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-          headerStyle: {
-            backgroundColor: !isLight
-              ? colors2024?.['neutral-bg-1']
-              : colors2024?.['neutral-bg-0'],
-          },
-        })}
+        component={withScreenPropsInjection(HistoryLocalDetailScreen)}
+        options={({ route }) =>
+          mergeScreenOptions({
+            // Same JS header as HistoryDetail: one header type for the whole
+            // push transition, and it owns the back control.
+            header: () => (
+              <HistoryDetailHeader
+                title={route.params?.title}
+                account={route.params?.account}
+                address={route.params?.data?.address}
+                keyringType={route.params?.data?.keyringType}
+              />
+            ),
+            headerBackVisible: false,
+            headerLeft: () => null,
+            unstable_headerLeftItems: () => [],
+          })
+        }
       />
       <TransactionStack.Screen
         name={RootNames.GnosisTransactionQueue}
-        component={GnosisQueueScreen}
-        options={mergeScreenOptions({
-          title: 'Queue',
-          ...headerPresets.withBgCard2,
-        })}
+        component={withScreenPropsInjection(GnosisQueueScreen)}
+        options={({ route }) =>
+          mergeScreenOptions({
+            // Declared on the route; the screen publishes `headerTotal` via
+            // setParams so the title stays current without a header swap. The
+            // shared JS header keeps long translations on the screen centre
+            // and lets the typography ladder shrink them.
+            header: renderAppStackHeader(() => ({
+              title: t('page.safeQueue.title', {
+                // The screen publishes the live count; until it does, render the
+                // same "(0)" the native title showed instead of an empty title
+                // (i18next resolves a missing interpolation to "").
+                total: route.params?.headerTotal ?? 0,
+              }),
+              titleKey: 'page.safeQueue.title',
+              backgroundColor: colors['neutral-card2'],
+            })),
+            headerBackVisible: false,
+            headerLeft: () => null,
+            unstable_headerLeftItems: () => [],
+            title: 'Queue',
+          })
+        }
       />
       {/* ReceiveScreen */}
       {/* SwapBridgeScreen */}
       <TransactionStack.Screen
         name={RootNames.SwapBridge}
-        component={RegressionSwapBridgeScreen}
+        component={withScreenPropsInjection(EntryGatedSwapBridgeScreen)}
         options={mergeScreenOptions2024([
           {
             title: '',
@@ -323,7 +450,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MultiSwapBridge}
-        component={RegressionMultiSwapBridgeScreen}
+        component={withScreenPropsInjection(EntryGatedMultiSwapBridgeScreen)}
         options={mergeScreenOptions2024([
           {
             title: '',
@@ -334,7 +461,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.Approvals}
-        component={ApprovalsScreen}
+        component={withScreenPropsInjection(ApprovalsScreen)}
         options={({ route }) =>
           mergeScreenOptions({
             title: t('page.approvals.title'),
@@ -356,7 +483,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.BatchRevoke}
-        component={BatchRevokeScreen}
+        component={withScreenPropsInjection(BatchRevokeScreen)}
         options={mergeScreenOptions({
           title: t('page.batchRevoke.title'),
           ...headerPresets.withBgCard2_2024,
@@ -366,7 +493,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.ConvertDust}
-        component={ConvertDustScreen}
+        component={withScreenPropsInjection(ConvertDustScreen)}
         options={({ route }) =>
           mergeScreenOptions2024([
             {
@@ -384,7 +511,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MemeCoin}
-        component={MemeCoinHomeScreen}
+        component={withScreenPropsInjection(MemeCoinHomeScreen)}
         options={mergeScreenOptions2024([
           {
             title: t('page.home.services.meme'),
@@ -395,7 +522,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MemeCoinBuy}
-        component={MemeCoinBuyScreen}
+        component={withScreenPropsInjection(MemeCoinBuyScreen)}
         options={mergeScreenOptions2024([
           {
             title: t('page.home.services.meme'),
@@ -406,7 +533,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MemeCoinExecute}
-        component={MemeCoinExecuteScreen}
+        component={withScreenPropsInjection(MemeCoinExecuteScreen)}
         options={mergeScreenOptions2024([
           {
             title: t('page.home.services.meme'),
@@ -417,25 +544,36 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.GasAccount}
-        component={GasAccountScreen}
-        options={mergeScreenOptions({
-          title: 'Gas Deposit',
-          ...headerPresets.withBgCard2_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-          headerStyle: {
-            backgroundColor: 'transparent',
-          },
-        })}
+        component={withScreenPropsInjection(GasAccountScreen)}
+        options={({ navigation }) =>
+          mergeScreenOptions({
+            title: 'Gas Deposit',
+            // The withdraw action lives on the route; the screen opens its
+            // modal when the timestamp param changes (P6).
+            headerRight: () => (
+              <GasAccountHeader
+                showWithdraw={() =>
+                  navigation?.setParams({ openWithdrawAt: Date.now() })
+                }
+              />
+            ),
+            ...headerPresets.withBgCard2_2024,
+            headerTintColor: colors['neutral-title-1'],
+            headerTitleStyle: {
+              fontSize: 20,
+              ...RoundedFontStyles.heavy,
+              color: colors['neutral-title-1'],
+            },
+            headerStyle: {
+              backgroundColor: 'transparent',
+            },
+          })
+        }
       />
 
       <TransactionStack.Screen
         name={RootNames.Perps}
-        component={PerpsOriginScreen}
+        component={withScreenPropsInjection(EntryGatedPerpsOriginScreen)}
         options={mergeScreenOptions({
           headerShown: false,
           title: t('page.home.services.perps'),
@@ -454,12 +592,15 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.PerpsMarketDetail}
-        component={PerpsMarketDetailScreen}
+        component={withScreenPropsInjection(PerpsMarketDetailScreen)}
         options={({ route }) =>
           mergeScreenOptions({
             title: '',
             header: () => (
-              <PerpsMarketDetailHeader market={route.params.market} />
+              <PerpsMarketDetailHeader
+                market={route.params.market}
+                routeKey={route.key}
+              />
             ),
             // ...headerPresets.withBgCard1_2024,
             headerTintColor: colors['neutral-title-1'],
@@ -474,7 +615,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.PerpsHistory}
-        component={PerpsHistoryScreen}
+        component={withScreenPropsInjection(PerpsHistoryScreen)}
         options={mergeScreenOptions({
           title: t('page.perpsHistory.title'),
           // ...headerPresets.withBgCard1_2024,
@@ -491,7 +632,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.PerpsProHistory}
-        component={PerpsProHistoryScreen}
+        component={withScreenPropsInjection(PerpsProHistoryScreen)}
         options={mergeScreenOptions({
           title: t('page.perps.pro.history.title'),
           header: () => (
@@ -502,7 +643,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.PerpsSearch}
-        component={PerpsSearchScreen}
+        component={withScreenPropsInjection(PerpsSearchScreen)}
         options={mergeScreenOptions({
           headerShown: false,
           headerStyle: {
@@ -513,7 +654,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.Lending}
-        component={LendingScreen}
+        component={withScreenPropsInjection(LendingScreen)}
         options={mergeScreenOptions({
           title: '',
           ...headerPresets.withBgCard1_2024,
@@ -527,17 +668,6 @@ export default function TransactionNavigator() {
             ...RoundedFontStyles.heavy,
             color: colors['neutral-title-1'],
           },
-        })}
-      />
-      <TransactionStack.Screen
-        name={RootNames.Prediction}
-        component={PredictionComponent}
-        options={mergeScreenOptions({
-          headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
-          },
-          // headerShown: false,
-          // gestureEnabled: true,
         })}
       />
     </TransactionStack.Navigator>
@@ -575,7 +705,7 @@ const getConvertDustHeaderStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     color: colors2024['neutral-title-1'],
   },
   convertDustHeaderAccountSwitcher: {

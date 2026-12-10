@@ -141,7 +141,9 @@ ConnectProps) => {
   const { colors, styles, colors2024 } = useTheme2024({ getStyle });
   const [, resolveApproval, rejectApproval] = useApproval();
   const { t } = useTranslation();
-  const [defaultChain, setDefaultChain] = useState(CHAINS_ENUM.ETH);
+  const [defaultChain, setDefaultChain] = useState<CHAINS_ENUM>(
+    CHAINS_ENUM.ETH,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [listDrawerVisible, setListDrawerVisible] = useState(false);
   const [processedRules, setProcessedRules] = useState<string[]>([]);
@@ -372,7 +374,7 @@ ConnectProps) => {
     setSelectedAccount(_selectedAccount);
     let level: 'very_low' | 'low' | 'medium' | 'high' = 'low';
     let collectList: { name: string; logo_url: string }[] = [];
-    let defaultChain = CHAINS_ENUM.ETH;
+    let defaultChain: CHAINS_ENUM = CHAINS_ENUM.ETH;
     let isShowTestnet = false;
     const queue = new PQueue();
     const waitQueueFinished = (q: PQueue) => {
@@ -723,7 +725,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 12,
   },
   approvalTitle: {
-    fontWeight: '900',
+    fontWeight: '800',
     fontSize: 17,
     lineHeight: 22,
     color: colors2024['neutral-title-1'],
@@ -739,6 +741,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   connectContent: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
@@ -801,6 +804,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     display: 'flex',
     alignItems: 'center',
     borderRadius: 6,
+    borderCurve: 'continuous',
     position: 'relative',
     flexDirection: 'row',
     marginTop: 12,
@@ -829,6 +833,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   buttonInner: {
     height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   confirmButtonText: {
     color: colors2024['neutral-InvertHighlight'],
@@ -844,5 +849,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  dappIcon: { width: 44, height: 44, borderRadius: 4 },
+  dappIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 4,
+    borderCurve: 'continuous',
+  },
 }));

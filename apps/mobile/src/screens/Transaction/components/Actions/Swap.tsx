@@ -8,7 +8,8 @@ import { HistoryDetailArrow } from '../HistoryDetailArrow';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import React, { useMemo } from 'react';
 import RcIconJumpCC from '@/assets2024/icons/history/IconJumpCC.svg';
-import { Dimensions, ScrollView, TouchableOpacity, View } from 'react-native';
+import { ScrollView, TouchableOpacity, View } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 
 import RcIconSwitchArrow from '@/assets2024/icons/history/IconSwitchArrow.svg';
@@ -27,10 +28,7 @@ import { naviPush } from '@/utils/navigation';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { openTxExternalUrl } from '@/utils/transaction';
 import { formatTokenAmount } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
-import type {
-  ReceiveTokenItem,
-  SwapRequireData,
-} from '@rabby-wallet/rabby-action';
+import type { SwapRequireData } from '@rabby-wallet/rabby-action';
 import { ParsedTransactionActionData } from '@rabby-wallet/rabby-action';
 import { useMemoizedFn } from 'ahooks';
 import { unionBy } from 'lodash';
@@ -56,6 +54,8 @@ import {
 } from './components/ActionDetailSection';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
+import { useSyncedHistoryReceives } from '../../hooks/useSyncedHistoryReceives';
+import { pickLocalSwapReceiveToken } from '../../utils/localSwapReceive';
 
 interface Props {
   data: TransactionGroup;
@@ -137,19 +137,20 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
     );
   }, [accounts, data]);
 
-  const receiveToken: ReceiveTokenItem | TokenItem | undefined = useMemo(() => {
-    if (actionData && 'minReceive' in actionData) {
-      return (
-        (actionData?.minReceive as ReceiveTokenItem) ||
+  const syncedReceives = useSyncedHistoryReceives(data, chain?.serverId);
+  const receiveToken = useMemo(
+    () =>
+      pickLocalSwapReceiveToken(
         actionData?.receiveToken ||
-        data.maxGasTx?.explain?.balance_change?.receive_token_list[0]
-      );
-    }
-    return (
-      actionData?.receiveToken ||
-      data.maxGasTx?.explain?.balance_change?.receive_token_list[0]
-    );
-  }, [actionData, data.maxGasTx?.explain?.balance_change?.receive_token_list]);
+          data.maxGasTx?.explain?.balance_change?.receive_token_list[0],
+        syncedReceives,
+      ),
+    [
+      actionData,
+      data.maxGasTx?.explain?.balance_change?.receive_token_list,
+      syncedReceives,
+    ],
+  );
 
   const payToken: TokenItem | undefined =
     actionData?.payToken ||
@@ -394,6 +395,7 @@ const getStyle = createGetStyles2024(
         ? colors2024['neutral-bg-1']
         : colors2024['neutral-bg-2'],
       borderRadius: 200,
+      borderCurve: 'continuous',
       width: 45,
       height: 45,
       alignItems: 'center',
@@ -432,6 +434,7 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: !isLight
         ? colors2024['neutral-bg-2']
         : colors2024['neutral-bg-1'],
@@ -444,6 +447,7 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: !isLight
         ? colors2024['neutral-bg-2']
         : colors2024['neutral-bg-1'],
@@ -457,6 +461,7 @@ const getStyle = createGetStyles2024(
       justifyContent: 'space-between',
       alignContent: 'center',
       borderRadius: 16,
+      borderCurve: 'continuous',
       padding: 16,
       flexDirection: 'row',
     },
@@ -483,6 +488,7 @@ const getStyle = createGetStyles2024(
 
       backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       borderRadius: 16,
+      borderCurve: 'continuous',
       padding: 16,
     },
     swapTitle: {
@@ -495,7 +501,7 @@ const getStyle = createGetStyles2024(
     },
     singleColomnBox: {
       // flex: 1,
-      width: Dimensions.get('window').width - 160,
+      width: getDimensionsSnapshot('window').width - 160,
       flexDirection: 'column',
       // alignItems: 'center',
     },
@@ -523,6 +529,7 @@ const getStyle = createGetStyles2024(
       width: 33,
       height: 33,
       borderRadius: 4,
+      borderCurve: 'continuous',
     },
 
     buttonContainer: {
@@ -554,6 +561,7 @@ const getStyle = createGetStyles2024(
       borderWidth: 1,
       borderColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       borderRadius: 1000,
+      borderCurve: 'continuous',
     },
   }),
 );

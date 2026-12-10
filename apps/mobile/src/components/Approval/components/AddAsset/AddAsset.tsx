@@ -28,11 +28,10 @@ import { useThemeStyles } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
 import { ellipsisAddress } from '@/utils/address';
 import { findChain } from '@/utils/chain';
-import { formatUsdValue } from '@/utils/number';
+import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 import { createGetStyles } from '@/utils/styles';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { getTokenSymbol } from '@/utils/token';
-import { formatTokenAmount } from '@debank/common';
 import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -51,7 +50,8 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Dimensions, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { Text } from '@/components/Typography';
 import type { ProviderRequestContext } from '@/core/controllers/type';
 
@@ -607,6 +607,7 @@ const getStyles = createGetStyles(colors => {
       paddingHorizontal: 8,
       backgroundColor: colors['neutral-card2'],
       borderRadius: 4,
+      borderCurve: 'continuous',
 
       flexDirection: 'row',
       alignItems: 'center',
@@ -699,7 +700,7 @@ const getStyles = createGetStyles(colors => {
 
     footer: {
       width: '100%',
-      maxWidth: Dimensions.get('window').width,
+      maxWidth: getDimensionsSnapshot('window').width,
       display: 'flex',
       flexDirection: 'row',
       gap: 16,
@@ -740,7 +741,7 @@ const getStyles = createGetStyles(colors => {
     },
     tokenNotFoundFooter: {
       width: '100%',
-      maxWidth: Dimensions.get('window').width,
+      maxWidth: getDimensionsSnapshot('window').width,
       display: 'flex',
       flexDirection: 'row',
       gap: 16,

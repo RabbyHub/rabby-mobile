@@ -1,3 +1,26 @@
+// These isolated scene tests replace child sheets and action controllers.
+jest.mock('react-native-linear-gradient', () => require('react-native').View);
+jest.mock('../components/twap/PerpsProTwapCard', () => ({
+  PerpsProTwapCard: () => null,
+}));
+jest.mock('../components/twap/PerpsProTwapDetailSheet', () => ({
+  PerpsProTwapDetailSheet: () => null,
+}));
+jest.mock('../components/twap/PerpsProEndTwapModal', () => ({
+  PerpsProEndTwapModal: () => null,
+}));
+jest.mock('../components/trade/PerpsProTwapOrderConfirmationSheet', () => ({
+  PerpsProTwapOrderConfirmationSheet: () => null,
+}));
+jest.mock('./usePerpsProCancelTwap', () => ({
+  usePerpsProCancelTwap: () => ({
+    command: null,
+    pending: false,
+    request: jest.fn(),
+    close: jest.fn(),
+    confirm: jest.fn(),
+  }),
+}));
 import {
   act,
   fireEvent,
@@ -8,13 +31,13 @@ import {
 import React from 'react';
 import {
   AppState,
-  Dimensions,
   Keyboard,
   Platform,
   StyleSheet,
   type AppStateStatus,
   type LayoutChangeEvent,
 } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 
 let mockIsLight = true;
 const mockUsePerpsProScene = jest.fn();
@@ -52,6 +75,8 @@ let mockManualTouchesDown:
   | ((event: unknown, stateManager: { fail: () => void }) => void)
   | null = null;
 let mockTradeHasPermission = true;
+let mockLiveVolume: string | undefined;
+let mockLocale = 'en';
 let mockTradeFocusedLeg: 'sl' | 'tp' | null = null;
 let mockOrderBookPriceIntent:
   | { type: 'attachedTpSlPrice'; leg: 'sl' | 'tp' }
@@ -60,6 +85,7 @@ let mockOrderBookPriceIntent:
 let mockOrderBookSelectionOutcome: 'accepted' | 'invalidPrice' | 'rejected' =
   'accepted';
 const initialPlatform = Platform.OS;
+const infoPlatforms = ['ios', 'android'] as const;
 let mockTradeForm: {
   bboEnabled: boolean;
   orderType: 'conditional' | 'limit' | 'market';
@@ -109,6 +135,7 @@ jest.mock('react-native-reanimated', () => {
       View: ReactNative.View,
     },
     cancelAnimation: jest.fn(),
+    makeMutable: (value: unknown) => ({ value }),
     dispatchCommand: (
       ref: { current: Record<string, (...args: unknown[]) => void> },
       name: string,
@@ -170,6 +197,7 @@ jest.mock('./usePerpsProAndroidScenePresentation', () => ({
     infoTabsAnimatedStyle: {
       transform: [{ translateY: infoTabsAnchorY }],
     },
+    infoTabsTranslateY: { value: infoTabsAnchorY },
     marketAnimatedStyle: {
       transform: [{ translateY: marketNaturalAnchorY }],
     },
@@ -182,22 +210,27 @@ jest.mock('./usePerpsProAndroidScenePresentation', () => ({
   }),
 }));
 
-jest.mock('@/screens/Perps/components/PerpsRegionAlert', () => {
+jest.mock('@/screens/PerpsShared/components/PerpsWarningAlert', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return {
-    PERPS_REGION_ALERT_HEADER_SPACING: 8,
-    PERPS_REGION_ALERT_HORIZONTAL_MARGIN: 16,
-    PerpsRegionAlert: (props: object) =>
+    PERPS_WARNING_ALERT_HEADER_SPACING: 8,
+    PERPS_WARNING_ALERT_HORIZONTAL_MARGIN: 16,
+    PerpsWarningAlert: (props: { warning: string }) =>
       ReactModule.createElement(View, {
         ...props,
-        testID: 'perps-region-alert',
+        testID:
+          props.warning === 'region'
+            ? 'perps-region-alert'
+            : 'perps-low-volume-alert',
       }),
   };
 });
 
 jest.mock('@/hooks/perps/subscriptions/useActiveAssetSubscription', () => ({
   useActiveAssetSubscription: () => ({
+    displayAssetCtx:
+      mockLiveVolume == null ? null : { dayNtlVlm: mockLiveVolume },
     activeAssetData: null,
     refreshActiveAssetData: jest.fn(async () => null),
   }),
@@ -343,6 +376,7 @@ jest.mock('@/assets2024/icons/perps/PerpsProEmptyDark.svg', () => {
 });
 
 jest.mock('@/components/Typography', () => ({
+  AnimatedText: require('react-native').Text,
   Text: require('react-native').Text,
 }));
 
@@ -377,7 +411,7 @@ jest.mock('@/utils/styles', () => ({
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string) => (mockLocale === 'en' ? key : `${mockLocale}:${key}`),
   }),
 }));
 
@@ -641,6 +675,9 @@ jest.mock('../components/trade/PerpsProTradeForm', () => {
 jest.mock('../components/trade/PerpsProOrderConfirmationSheet', () => ({
   PerpsProOrderConfirmationSheet: () => null,
 }));
+jest.mock('../components/trade/PerpsProScaleOrderConfirmationSheet', () => ({
+  PerpsProScaleOrderConfirmationSheet: () => null,
+}));
 
 jest.mock('./PerpsProRealtimeOrderBook', () => {
   const ReactModule = require('react');
@@ -770,8 +807,10 @@ const createSceneState = (overrides: Record<string, unknown> = {}) => ({
   cancelPendingMarketSelection: jest.fn(),
   currentMarket: null,
   executionActive: false,
+  routeFocused: true,
   fundingHistoryEnabled: false,
   isResolvingMarket: false,
+  navigationMarketUnavailable: false,
   klineEnabled: false,
   marketDataStatus: 'success',
   precision: null,
@@ -859,6 +898,22 @@ const createPositionActionsState = (
   ...overrides,
 });
 
+// Region and market warnings scroll with the lead-in; read each overlay's
+// current translateY whether it is a number (Android mock) or Animated value.
+const getOverlayTranslateY = (testID: string) => {
+  const value = StyleSheet.flatten(screen.getByTestId(testID).props.style)
+    ?.transform?.[0]?.translateY as unknown as
+    | number
+    | { __getValue: () => number };
+  return typeof value === 'number' ? value : value.__getValue();
+};
+const getLeadInSlotOrder = () =>
+  screen
+    .getByTestId('perps-pro-scroll-lead-in')
+    .children.map(child =>
+      typeof child === 'string' ? child : child.props.testID,
+    );
+
 describe('PerpsProScene market loading states', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -875,6 +930,8 @@ describe('PerpsProScene market loading states', () => {
       () => mockOrderBookSelectionOutcome,
     );
     mockTradeHasPermission = true;
+    mockLiveVolume = undefined;
+    mockLocale = 'en';
     mockTradeFocusedLeg = null;
     mockOrderBookPriceIntent = { type: 'tradePrice' };
     mockOrderBookSelectionOutcome = 'accepted';
@@ -924,6 +981,23 @@ describe('PerpsProScene market loading states', () => {
       configurable: true,
       value: initialPlatform,
     });
+  });
+
+  it('offers retry when the exact stock market is absent from a completed catalogue', () => {
+    const retryMarketData = jest.fn();
+    mockUsePerpsProScene.mockReturnValue(
+      createSceneState({
+        isResolvingMarket: true,
+        navigationMarketUnavailable: true,
+        retryMarketData,
+      }),
+    );
+    render(
+      <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('scene-skeleton')).toBeNull();
+    fireEvent.press(screen.getByLabelText('page.perps.pro.common.retry'));
+    expect(retryMarketData).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the full skeleton while a ready catalogue resolves its market', () => {
@@ -2013,6 +2087,58 @@ describe('PerpsProScene market loading states', () => {
       screen.getByTestId('perps-pro-info-tabs-spacer').children,
     ).toHaveLength(0);
     expect(screen.getAllByTestId('perps-pro-info-tab-account')).toHaveLength(1);
+    // Controls are a sticky row of their own page, so they swipe with it.
+    const openOrdersControls = screen.getByTestId(
+      'perps-pro-open-orders-controls',
+      { includeHiddenElements: true },
+    );
+    expect(
+      within(
+        screen.getByTestId('perps-pro-info-page-openOrders', {
+          includeHiddenElements: true,
+        }),
+      ).getByTestId('perps-pro-open-orders-controls', {
+        includeHiddenElements: true,
+      }),
+    ).toBe(openOrdersControls);
+    const rowHeights: unknown[] = [];
+    for (let node = openOrdersControls.parent; node; node = node.parent) {
+      rowHeights.push(StyleSheet.flatten(node.props.style)?.height);
+    }
+    // The row keeps the controls' fixed height on an opaque list background.
+    expect(rowHeights).toContain(74);
+  });
+
+  it('puts the entire iOS info tab strip inside a native scroll bridge', () => {
+    mockUsePerpsProScene.mockReturnValue(createSceneState());
+    const onOpenHistory = jest.fn();
+
+    render(
+      <PerpsProScene
+        historyEnabled
+        isModeSwitching={false}
+        onOpenHistory={onOpenHistory}
+        onSwitchToSimple={jest.fn()}
+      />,
+    );
+
+    const bridge = screen.getByTestId('perps-pro-info-tabs-scroll-bridge');
+    expect(bridge.props.scrollEnabled).toBe(true);
+    expect(StyleSheet.flatten(bridge.props.style)).toMatchObject({
+      height: 44,
+    });
+    for (const tab of ['positions', 'openOrders', 'account']) {
+      expect(
+        within(bridge).getByTestId(`perps-pro-info-tab-${tab}`),
+      ).toBeOnTheScreen();
+    }
+
+    fireEvent.press(within(bridge).getByTestId('perps-pro-history'));
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+    fireEvent.press(
+      within(bridge).getByTestId('perps-pro-info-tab-openOrders'),
+    );
+    expect(mockInfoPagerSetPage).toHaveBeenCalledWith(1);
   });
 
   it('uses one Android scene gesture owner and a shared Trade offset', () => {
@@ -2028,6 +2154,10 @@ describe('PerpsProScene market loading states', () => {
 
     const scroll = screen.getByTestId('perps-pro-scroll');
     expect(scroll.props.scrollEnabled).toBe(false);
+    expect(
+      screen.queryByTestId('perps-pro-info-tabs-scroll-bridge'),
+    ).toBeNull();
+    expect(screen.getByTestId('perps-pro-info-tab-account')).toBeOnTheScreen();
     expect(
       screen.getByTestId('perps-pro-scroll-positions', {
         includeHiddenElements: true,
@@ -2047,6 +2177,56 @@ describe('PerpsProScene market loading states', () => {
 
     view.unmount();
   });
+
+  it.each(['positions', 'openOrders'] as const)(
+    'keeps Android %s controls outside the vertical list and attached to the tabs',
+    tab => {
+      Object.defineProperty(Platform, 'OS', {
+        configurable: true,
+        value: 'android',
+      });
+      mockUsePerpsProScene.mockReturnValue(createSceneState());
+      mockUsePerpsProInfoPanel.mockReturnValue(
+        createInfoState({ activeInfoTab: tab }),
+      );
+      render(
+        <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+      );
+
+      const controlsId = `perps-pro-${
+        tab === 'positions' ? 'positions' : 'open-orders'
+      }-controls`;
+      const page = within(screen.getByTestId(`perps-pro-info-page-${tab}`));
+      const scroll = screen.getByTestId('perps-pro-scroll');
+      expect(page.getAllByTestId(controlsId)).toHaveLength(1);
+      expect(within(scroll).queryByTestId(controlsId)).toBeNull();
+      expect(scroll.props.StickyHeaderComponent).toBeUndefined();
+      expect(scroll.props.stickyHeaderIndices).toEqual([]);
+
+      const placeholder = within(scroll).getByTestId(
+        `perps-pro-${tab}-controls-row`,
+      );
+      expect(placeholder.children).toHaveLength(0);
+      expect(StyleSheet.flatten(placeholder.props.style).height).toBe(
+        tab === 'positions' ? 48 : 74,
+      );
+      const overlay = page.getByTestId('perps-pro-info-controls-overlay');
+      expect(within(overlay).getByTestId(controlsId)).toBeOnTheScreen();
+      expect(overlay.props.pointerEvents).toBe('box-none');
+      const overlayStyle = StyleSheet.flatten(overlay.props.style);
+      const tabsStyle = StyleSheet.flatten(
+        screen.getByTestId('perps-pro-info-tabs-overlay').props.style,
+      );
+      expect(overlayStyle).toMatchObject({
+        backgroundColor: StyleSheet.flatten(placeholder.props.style)
+          .backgroundColor,
+        paddingTop: tabsStyle.height,
+        position: 'absolute',
+        top: 0,
+        transform: tabsStyle.transform,
+      });
+    },
+  );
 
   it('animates adjacent info tabs and persists only after Pager selection', () => {
     const setActiveInfoTab = jest.fn();
@@ -2347,6 +2527,86 @@ describe('PerpsProScene market loading states', () => {
     );
   });
 
+  it('shares the warning slot, prioritizes region, and remeasures a changed message', () => {
+    mockLiveVolume = '49999';
+    mockUsePerpsProScene.mockReturnValue(
+      createSceneState({
+        currentMarket: {
+          canonicalCoin: 'BTC',
+          marketKey: 'hyperliquid::BTC',
+          marketData: { maxLeverage: 40, onlyIsolated: false },
+          quoteAsset: 'USDC',
+        },
+      }),
+    );
+    const scene = (
+      <PerpsProScene
+        initialRegionAlertLayout={{
+          height: 42,
+          width: getDimensionsSnapshot('window').width - 32,
+        }}
+        isModeSwitching={false}
+        onSwitchToSimple={jest.fn()}
+      />
+    );
+    const view = render(scene);
+    const layout = (testID: string, height: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', {
+        nativeEvent: {
+          layout: {
+            height,
+            width: getDimensionsSnapshot('window').width - 32,
+            x: 16,
+            y: 0,
+          },
+        },
+      });
+    const slotHeight = () =>
+      StyleSheet.flatten(
+        screen.getByTestId('perps-pro-region-alert-slot').props.style,
+      ).height;
+
+    expect(screen.getByTestId('perps-low-volume-alert')).toBeOnTheScreen();
+    // The region measurement from Simple cannot position a different warning.
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-low-volume-alert', 60);
+    expect(slotHeight()).toBe(72);
+    expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
+    // A market's own warning sits below its market bar and scrolls away.
+    expect(getLeadInSlotOrder().slice(0, 3)).toEqual([
+      'perps-pro-header-lead-in-spacer',
+      'perps-pro-market-lead-in-spacer',
+      'perps-pro-region-alert-slot',
+    ]);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(96);
+    expect(screen.getByTestId('trade-form')).toBeOnTheScreen();
+
+    mockTradeHasPermission = false;
+    view.rerender(React.cloneElement(scene));
+    expect(screen.queryByTestId('perps-low-volume-alert')).toBeNull();
+    expect(screen.getByTestId('perps-region-alert')).toBeOnTheScreen();
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-region-alert', 42);
+    expect(slotHeight()).toBe(54);
+
+    mockLocale = 'zh-CN';
+    view.rerender(React.cloneElement(scene));
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-region-alert', 60);
+    expect(slotHeight()).toBe(72);
+
+    mockTradeHasPermission = true;
+    for (const volume of ['0', '50000', undefined]) {
+      mockLiveVolume = volume;
+      view.rerender(React.cloneElement(scene));
+      expect(screen.queryByTestId('perps-low-volume-alert')).toBeNull();
+      expect(screen.queryByTestId('perps-region-alert')).toBeNull();
+      expect(screen.queryByTestId('perps-pro-region-alert-slot')).toBeNull();
+      expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
+    }
+  });
+
   it('places the measured region alert above the Market and outside Trade', () => {
     mockTradeHasPermission = false;
     mockUsePerpsProScene.mockReturnValue(
@@ -2364,7 +2624,7 @@ describe('PerpsProScene market loading states', () => {
       <PerpsProScene
         initialRegionAlertLayout={{
           height: 52,
-          width: Dimensions.get('window').width - 32,
+          width: getDimensionsSnapshot('window').width - 32,
         }}
         isModeSwitching={false}
         onSwitchToSimple={jest.fn()}
@@ -2380,9 +2640,8 @@ describe('PerpsProScene market loading states', () => {
     ).toMatchObject({
       backgroundColor: 'neutral-bg-1',
       left: 0,
-      minHeight: 104,
       right: 0,
-      zIndex: 4,
+      zIndex: 2,
     });
     expect(screen.getByTestId('realtime-order-book')).toBeTruthy();
     expect(screen.getByTestId('trade-form')).toBeTruthy();
@@ -2399,35 +2658,15 @@ describe('PerpsProScene market loading states', () => {
         screen.getByTestId('perps-pro-region-alert-slot').props.style,
       ),
     ).toMatchObject({ height: 64 });
-    const getRestrictedOverlayGeometry = () => {
-      const restrictedSurfaceStyle = StyleSheet.flatten(
-        screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-      );
-      const marketOverlayStyle = StyleSheet.flatten(
-        screen.getByTestId('perps-pro-market-overlay').props.style,
-      );
-      const restrictedSurfaceTranslateY = restrictedSurfaceStyle?.transform?.[0]
-        ?.translateY as unknown as number | { __getValue: () => number };
-      const surfaceTranslateY =
-        typeof restrictedSurfaceTranslateY === 'number'
-          ? restrictedSurfaceTranslateY
-          : restrictedSurfaceTranslateY.__getValue();
-      const marketTop = marketOverlayStyle?.top as number;
-      return {
-        effectiveMarketY: surfaceTranslateY + marketTop,
-        marketOverlayStyle,
-      };
-    };
-    expect(getRestrictedOverlayGeometry()).toEqual({
-      effectiveMarketY: 120,
-      marketOverlayStyle: expect.objectContaining({
-        height: 40,
-        top: 64,
-      }),
-    });
-    expect(
-      getRestrictedOverlayGeometry().marketOverlayStyle?.transform,
-    ).toBeUndefined();
+    // The global warning sits between header and market and scrolls away;
+    // the market keeps its own sticky rule below it.
+    expect(getLeadInSlotOrder().slice(0, 3)).toEqual([
+      'perps-pro-header-lead-in-spacer',
+      'perps-pro-region-alert-slot',
+      'perps-pro-market-lead-in-spacer',
+    ]);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(120);
     fireEvent.press(screen.getByTestId('market-bar'));
     expect(mockMarketSelectorPresent).toHaveBeenCalledTimes(1);
 
@@ -2435,7 +2674,7 @@ describe('PerpsProScene market loading states', () => {
       nativeEvent: {
         layout: {
           height: 52.25,
-          width: Dimensions.get('window').width - 32,
+          width: getDimensionsSnapshot('window').width - 32,
           x: 16,
           y: 56,
         },
@@ -2443,21 +2682,10 @@ describe('PerpsProScene market loading states', () => {
     });
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-      ),
-    ).toMatchObject({ minHeight: 105 });
-    expect(
-      StyleSheet.flatten(
         screen.getByTestId('perps-pro-region-alert-slot').props.style,
       ),
     ).toMatchObject({ height: 65 });
-    expect(getRestrictedOverlayGeometry()).toEqual({
-      effectiveMarketY: 121,
-      marketOverlayStyle: expect.objectContaining({
-        height: 40,
-        top: 65,
-      }),
-    });
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(121);
   });
 
   it('uses the account restriction before the current market resolves', () => {
@@ -2470,7 +2698,7 @@ describe('PerpsProScene market loading states', () => {
       <PerpsProScene
         initialRegionAlertLayout={{
           height: 34,
-          width: Dimensions.get('window').width - 32,
+          width: getDimensionsSnapshot('window').width - 32,
         }}
         isModeSwitching={false}
         onSwitchToSimple={jest.fn()}
@@ -2482,22 +2710,8 @@ describe('PerpsProScene market loading states', () => {
       'showBottomDivider',
     );
     expect(screen.getByTestId('market-bar-skeleton')).toBeOnTheScreen();
-    const restrictedSurfaceStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-    );
-    const restrictedSurfaceTranslateY = restrictedSurfaceStyle?.transform?.[0]
-      ?.translateY as unknown as number | { __getValue: () => number };
-    const marketOverlayStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-market-overlay').props.style,
-    );
-    const surfaceTranslateY =
-      typeof restrictedSurfaceTranslateY === 'number'
-        ? restrictedSurfaceTranslateY
-        : restrictedSurfaceTranslateY.__getValue();
-    expect(restrictedSurfaceStyle).toMatchObject({ minHeight: 86 });
-    expect(marketOverlayStyle).toMatchObject({ height: 40, top: 46 });
-    expect(marketOverlayStyle?.transform).toBeUndefined();
-    expect(surfaceTranslateY + (marketOverlayStyle?.top as number)).toBe(102);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(102);
   });
 
   it('waits for the restricted alert measurement before painting positioned overlays', () => {
@@ -2516,29 +2730,15 @@ describe('PerpsProScene market loading states', () => {
       nativeEvent: {
         layout: {
           height: 52,
-          width: Dimensions.get('window').width - 32,
+          width: getDimensionsSnapshot('window').width - 32,
           x: 16,
           y: 56,
         },
       },
     });
 
-    const restrictedSurfaceStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-    );
-    const restrictedSurfaceTranslateY = restrictedSurfaceStyle?.transform?.[0]
-      ?.translateY as unknown as number | { __getValue: () => number };
-    const marketOverlayStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-market-overlay').props.style,
-    );
-    const surfaceTranslateY =
-      typeof restrictedSurfaceTranslateY === 'number'
-        ? restrictedSurfaceTranslateY
-        : restrictedSurfaceTranslateY.__getValue();
-    expect(restrictedSurfaceStyle).toMatchObject({ minHeight: 104 });
-    expect(marketOverlayStyle).toMatchObject({ height: 40, top: 64 });
-    expect(marketOverlayStyle?.transform).toBeUndefined();
-    expect(surfaceTranslateY + (marketOverlayStyle?.top as number)).toBe(120);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(120);
     expect(screen.getByTestId('perps-pro-info-tabs-overlay')).toBeOnTheScreen();
   });
 
@@ -2626,7 +2826,9 @@ describe('PerpsProScene market loading states', () => {
   it('stops the retained Candle Feed while the app is in background', () => {
     let onAppStateChange: ((state: AppStateStatus) => void) | undefined;
     jest.spyOn(AppState, 'addEventListener').mockImplementation((event, cb) => {
-      if (event === 'change') onAppStateChange = cb;
+      if (event === 'change') {
+        onAppStateChange = cb;
+      }
       return { remove: jest.fn() } as never;
     });
     mockUsePerpsProScene.mockReturnValue(
@@ -2817,7 +3019,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.queryByTestId('funding-overlay')).toBeNull();
   });
 
-  it('renders approved Position and Open Orders empty rows only for authoritative emptiness', () => {
+  it.each(infoPlatforms)('%s authoritative empty collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -2849,10 +3055,15 @@ describe('PerpsProScene market loading states', () => {
       screen.getByTestId('perps-pro-open-orders-empty-illustration'),
     ).toBeTruthy();
     expect(screen.getByText('page.perps.pro.openOrders.empty')).toBeTruthy();
-    expect(screen.queryByTestId('perps-pro-open-orders-controls')).toBeNull();
+    // TWAP remains reachable from an empty Open Orders collection.
+    expect(screen.getByTestId('perps-pro-open-orders-controls')).toBeTruthy();
   });
 
-  it('keeps controls when a filter has no visible rows but the source is not empty', () => {
+  it.each(infoPlatforms)('%s filtered empty collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -2881,7 +3092,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.getByTestId('perps-pro-open-orders-empty')).toBeTruthy();
   });
 
-  it('keeps collection controls visible without showing a false empty row while data is unresolved', () => {
+  it.each(infoPlatforms)('%s unresolved collections', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     mockUsePerpsProScene.mockReturnValue(createSceneState());
     mockUsePerpsProInfoPanel.mockReturnValue(
       createInfoState({
@@ -2908,7 +3123,11 @@ describe('PerpsProScene market loading states', () => {
     expect(screen.queryByTestId('perps-pro-open-orders-empty')).toBeNull();
   });
 
-  it('routes Position and Open Orders filters to independent local state', () => {
+  it.each(infoPlatforms)('%s independent collection filters', platform => {
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: platform,
+    });
     const setHideOtherPositionSymbols = jest.fn();
     const setHideOtherOpenOrderSymbols = jest.fn();
     mockUsePerpsProScene.mockReturnValue(createSceneState());
