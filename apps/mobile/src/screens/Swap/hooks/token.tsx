@@ -835,9 +835,6 @@ export const useTokenPair = ({
   /* Gas end */
 
   const fetchIdRef = useRef(0);
-  const setQuoteRequestId = useMemoizedFn((next: number) =>
-    quoteUiStore.setState({ quoteRequestId: next }),
-  );
   const sliderKey = [
     userAddress?.toLowerCase(),
     chain,
@@ -1020,13 +1017,6 @@ export const useTokenPair = ({
 
   const { getAllQuotes, validSlippage } = useQuoteMethods();
 
-  const setQuoteLoading = useMemoizedFn((next: boolean) =>
-    quoteUiStore.setState({ quoteLoading: next }),
-  );
-  const setQuoteRequestFinished = useMemoizedFn((next: boolean) =>
-    quoteUiStore.setState({ quoteRequestFinished: next }),
-  );
-
   const rateLimitRef = useRef(new RequestRateLimiter(1000 * 30, 10));
 
   const rateLimitStateRef = useRef(false);
@@ -1174,17 +1164,19 @@ export const useTokenPair = ({
     lastQuoteHardResetKeyRef.current = quoteHardResetKey;
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
-    // Clear the finished flag before emptying the list: every store write
-    // notifies the best-quote subscriber, and an empty list with the previous
-    // round's `finished=true` would otherwise invalidate the retained provider.
-    setQuoteRequestFinished(!canRunQuoteRequest);
-    setQuoteRequestId(fetchIdRef.current);
-    setQuotesList([]);
+    // Atomically clear the stale quote list alongside updating `quoteRequestId`
+    // and `quoteRequestFinished` so store subscribers never observe the previous
+    // round's list paired with the new request id.
+    quoteUiStore.setState(state => ({
+      quoteRequestFinished: !canRunQuoteRequest,
+      quoteList: state.quoteList.length === 0 ? state.quoteList : [],
+      quoteRequestId: fetchIdRef.current,
+      bestQuoteDex: '',
+      quoteLoading: canRunQuoteRequest,
+    }));
     if (hardReset) {
       setActiveProvider(undefined);
     }
-    setBestQuoteDex('');
-    setQuoteLoading(canRunQuoteRequest);
     if (canQuoteCommittedAmount) {
       runGetAllQuotes(fetchIdRef.current);
     } else {

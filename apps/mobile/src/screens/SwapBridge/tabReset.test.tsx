@@ -525,6 +525,82 @@ describe('Swap tab form reset', () => {
     expect(nextCountdown?.deadline).not.toBe(prevCountdown?.deadline);
   });
 
+  it('updates manual Swap selection immediately on a 3%-threshold-eligible refresh without lagging a round', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (toAmount: string) =>
+      ({
+        name: 'TestSwap',
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${toAmount}` },
+        },
+        preExecResult: {
+          isSdkPass: true,
+          gasUsdValue: 0,
+          gasPrice: 1,
+          shouldApproveToken: false,
+          shouldTwoStepApprove: false,
+        },
+        isBest: false,
+      } as never);
+
+    // 1 ETH ($2000) -> 2000 USDC ($2000), passes the 3% early-display threshold.
+    jest.mocked(getAllQuotes).mockImplementation((async (params: {
+      setQuote: (quote: unknown) => void;
+    }) => {
+      params.setQuote(makeQuote('2000000000'));
+      return [];
+    }) as never);
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    act(() =>
+      result.current.pair.setActiveProvider(current =>
+        current ? { ...current, manualClick: true } : current,
+      ),
+    );
+    expect(
+      result.current.pair.quoteUiStore.getState().activeProviderRequestId,
+    ).toBe(result.current.pair.quoteUiStore.getState().quoteRequestId);
+
+    // Trigger refresh while Round 2 is still in flight; Round 1 must NOT be
+    // re-stamped with Round 2's requestId.
+    const round2 = deferred<never[]>();
+    let round2SetQuote: ((quote: unknown) => void) | undefined;
+    jest.mocked(getAllQuotes).mockImplementation((async (params: {
+      setQuote: (quote: unknown) => void;
+    }) => {
+      round2SetQuote = params.setQuote;
+      return round2.promise;
+    }) as never);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    const midState = result.current.pair.quoteUiStore.getState();
+    expect(midState.quoteLoading).toBe(true);
+    expect(midState.activeProviderRequestId).not.toBe(midState.quoteRequestId);
+
+    // Round 2 returns 1980 USDC ($1980, still within 3% threshold): must update now.
+    await act(async () => {
+      round2SetQuote?.(makeQuote('1980000000'));
+      round2.resolve([]);
+    });
+    await settle();
+    await settle();
+    const finalState = result.current.pair.quoteUiStore.getState();
+    expect(finalState.activeProvider?.quote?.toTokenAmount).toBe('1980000000');
+    expect(finalState.activeProvider?.manualClick).toBe(true);
+    expect(finalState.activeProviderRequestId).toBe(finalState.quoteRequestId);
+  });
+
   it('rejects SDK-ineligible retained routes and falls back to an eligible quote', async () => {
     const { result } = renderHook(
       () => ({
@@ -1293,5 +1369,18 @@ describe('Bridge tab form reset', () => {
     expect(
       jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
     ).toBe('3000000000000000000');
+  });
+
+  it('ignores manual Bridge selection while the quote row is still loading', async () => {
+    const { result } = setup();
+    await settle();
+    act(() =>
+      result.current.setSelectedBridgeQuote({
+        ...bridgeQuote(50),
+        loading: true,
+        manualClick: true,
+      }),
+    );
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
   });
 });

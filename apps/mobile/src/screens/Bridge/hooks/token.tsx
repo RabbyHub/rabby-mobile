@@ -771,7 +771,7 @@ export const useBridge = (
 
     const run = async () => {
       if (canQuoteAmount) {
-        setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
+        setQuotesList(e => e?.map(_e => ({ ..._e, loading: true })));
 
         const originData: Omit<BridgeQuote, 'tx'>[] = [];
         const allowanceRequestCache = new Map<string, Promise<string>>();
@@ -1328,6 +1328,9 @@ export const useBridge = (
   const quoteDragGeneration = getQuoteDragGeneration();
   const selectCurrentBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
+      if (quote?.loading) {
+        return;
+      }
       if (getQuoteDragGeneration() !== quoteDragGeneration) {
         return;
       }
