@@ -23,7 +23,7 @@ import { useAccounts } from '@/hooks/account';
 import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { createGetStyles2024 } from '@/utils/styles';
 import { findChain } from '@/utils/chain';
-import { formatTokenAmount, formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { formatIntlTimestamp } from '@/utils/time';
 import { ellipsisAddress } from '@/utils/address';
@@ -368,7 +368,7 @@ function TokenSection({
             {formatTokenAmount(amount)} {getTokenSymbol(token)}
           </Text>
           <Text style={styles.tokenUsd}>
-            ≈{formatUsdValue(amount * (token?.price || 0))}
+            ≈{formatAssetUsdValue(amount * (token?.price || 0))}
           </Text>
         </View>
         <View style={styles.tokenArrow}>

@@ -11,7 +11,7 @@ import {
   useMatteredChainBalancesAll,
 } from '@/hooks/accountChainBalance';
 import { RcWalletCC } from '@/assets/icons/common';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
 import { Tip } from '@/components/Tip';
 import { RPCStatusBadge } from '@/components/Chain/RPCStatusBadge';
@@ -115,7 +115,7 @@ function ChainItemView({
                 <View style={styles.selectChainItemBalance}>
                   <RcWalletCC style={styles.walletIcon} />
                   <Text style={styles.usdValueText}>
-                    {formatUsdValue(chainBalanceItem?.usd_value || 0)}
+                    {formatAssetUsdValue(chainBalanceItem?.usd_value || 0)}
                   </Text>
                 </View>
                 {tokens && tokens.length > 0 && (

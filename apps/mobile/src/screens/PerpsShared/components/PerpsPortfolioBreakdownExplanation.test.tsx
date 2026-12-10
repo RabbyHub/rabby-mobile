@@ -40,7 +40,8 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/utils/number', () => ({
-  formatUsdValue: (value: number) => `$${value.toFixed(2)}`,
+  formatAssetUsdValue: (value: number) =>
+    Math.abs(value) < 0.01 ? '$0.00' : `$${value.toFixed(2)}`,
 }));
 
 jest.mock('@/utils/styles', () => ({

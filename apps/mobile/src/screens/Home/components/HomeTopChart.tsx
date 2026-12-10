@@ -288,6 +288,9 @@ const ChartHeader = ({
             formatMillion: false,
             decimalOverMillion: 2,
           }).text,
+          change: formatCurrencyValueParts(Math.abs(item.rawChange), {
+            currency,
+          }).text,
         };
       }) || []
     );

@@ -13,7 +13,7 @@ import { ExternalTokenRow } from '@/screens/Home/components/AssetRenderItems';
 import { AbstractPortfolioToken } from '@/screens/Home/types';
 import { IS_ANDROID } from '@/core/native/utils';
 import { formatAmount } from '@/utils/math';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import BigNumber from 'bignumber.js';
 import { RootNames } from '@/constant/layout';
 import { navigateDeprecated } from '@/utils/navigation';
@@ -57,7 +57,7 @@ export const TokenInfoPopup = () => {
     if (usdValue === 0) {
       return '0';
     }
-    return formatUsdValue(usdValue);
+    return formatAssetUsdValue(usdValue);
   }, [usdValue]);
 
   return (
