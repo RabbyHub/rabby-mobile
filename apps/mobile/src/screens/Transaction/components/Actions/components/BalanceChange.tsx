@@ -14,7 +14,7 @@ import { View } from 'react-native';
 // import LogoWithText from '../Actions/components/LogoWithText';
 // import * as Values from '../Actions/components/Values';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 // import useCommonStyle from '../../hooks/useCommonStyle';
 import { IconDefaultNFT } from '@/assets/icons/nft';
@@ -271,7 +271,7 @@ export const BalanceChange = ({
             <View style={styles.listItemRight}>
               <Text style={styles.usdValue}>
                 ≈{' '}
-                {formatUsdValue(
+                {formatAssetUsdValue(
                   new BigNumber(token.amount).times(token.price).toFixed(),
                 )}
               </Text>
@@ -305,7 +305,7 @@ export const BalanceChange = ({
             <View style={styles.listItemRight}>
               <Text style={styles.usdValue}>
                 ≈{' '}
-                {formatUsdValue(
+                {formatAssetUsdValue(
                   new BigNumber(token.amount).times(token.price).toFixed(),
                 )}
               </Text>

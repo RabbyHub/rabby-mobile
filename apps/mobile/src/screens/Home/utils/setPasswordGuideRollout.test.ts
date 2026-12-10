@@ -26,6 +26,27 @@ describe('set-password guide rollout', () => {
     }
   });
 
+  it('shows the guide to a production install joined by hand', () => {
+    const seedOutsideRollout = makeSeeds(200).find(
+      seed => getRolloutBucket(seed) >= SET_PASSWORD_GUIDE_ROLLOUT_PERCENT,
+    )!;
+    expect(
+      isInSetPasswordGuideRollout({
+        seed: seedOutsideRollout,
+        isNonProductionEnv: false,
+      }),
+    ).toBe(false);
+    for (const seed of ['', seedOutsideRollout]) {
+      expect(
+        isInSetPasswordGuideRollout({
+          seed,
+          isNonProductionEnv: false,
+          joinedManually: true,
+        }),
+      ).toBe(true);
+    }
+  });
+
   it('keeps the guide hidden without a stable install id in production', () => {
     expect(
       isInSetPasswordGuideRollout({ seed: '', isNonProductionEnv: false }),

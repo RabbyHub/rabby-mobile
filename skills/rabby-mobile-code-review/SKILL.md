@@ -34,6 +34,10 @@ Specialist review is mandatory when the change directly or transitively affects:
   `skills/rabby-mobile-startup-governance/SKILL.md`;
 - Home, stores, hooks, selectors, lists, render fan-out, or inactive mounted
   Screens: read `apps/mobile/skills/perf-hooks.md`;
+- state, stores, atoms, or Jotai/Zustand usage: read
+  `apps/mobile/skills/state-management.md`; new Jotai imports/atoms are
+  deprecated and should become Zustand/`zCreate` or carry an explicit
+  exception;
 - gesture- or shared-value-driven animation, swipe-following chrome, tab
   highlight, pager settle, or animated text/strip jitter: read
   `skills/rabby-mobile-gesture-animation-perf/SKILL.md`;
@@ -54,15 +58,20 @@ invariant/evidence in the inline finding; if the reviewer runtime cannot read a
 required guide, report that as a reviewer configuration error instead of
 falling back to a generic checklist.
 
-If startup/unlock/account-state or Home performance safety remains uncertain
-after inspecting code and available evidence:
+Any change that reaches Home page performance - the Home Screen, its stores,
+hooks, selectors, lists, render fan-out, gesture or shared-value chrome, and any
+shared code that runs while Home is visible - must request `richardo2016x` as a
+reviewer, even when the code and evidence look safe:
 
 1. Request `richardo2016x` as a reviewer.
 2. Leave one concise inline note mentioning `@richardo2016x` on the most
-   relevant changed line and state the unresolved invariant or evidence needed.
+   relevant changed line, and state what makes the change reach Home.
 3. Do not duplicate the escalation across files.
-4. Follow the normal severity rules; uncertainty alone is not
-   `REQUEST_CHANGES` unless a concrete blocking defect is established.
+4. Follow the normal severity rules; the routing alone is not
+   `REQUEST_CHANGES`.
+
+If startup/unlock/account-state performance safety remains uncertain after
+inspecting code and available evidence, use the same escalation steps.
 
 ## Public Review Rules
 

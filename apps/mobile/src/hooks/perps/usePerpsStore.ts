@@ -64,11 +64,16 @@ import type { PerpsMaintenanceMarginTier } from '@/utils/perpsMargin';
 import { confirmPerpsFundingJournalEntry } from './funding/fundingJournal';
 import { getPerpsFundingLedgerSettlementNonce } from './funding/fundingHistoryIdentity';
 import {
+  getSimpleLedgerKey,
   getSimpleWithdrawalBridgeAsset,
-  getSimpleWithdrawalKey,
-  mergeSimpleWithdrawalHistory,
+  mergeSimpleLedgerHistory,
 } from './funding/simpleWithdrawalHistory';
-import { createPerpsFundingLedgerQuery } from './funding/fundingHistoryLedgerQuery';
+import {
+  createPerpsFundingLedgerQuery,
+  fetchLatestPerpsFundingLedger,
+  fetchPendingPerpsFundingLedger,
+  type PerpsFundingLedgerResult,
+} from './funding/fundingHistoryLedgerQuery';
 import {
   reconcilePerpsFundingHistory,
   type PerpsFundingHistoryObservation,
@@ -1695,11 +1700,7 @@ const mapLedgerUpdatesToHistory = (
       if (bridgeAsset) {
         const rawAmount = item.delta.amount ?? usdcValue;
         return {
-          withdrawalKey: getSimpleWithdrawalKey(
-            item,
-            currentAddress,
-            bridgeAsset,
-          ),
+          ledgerKey: getSimpleLedgerKey(item, currentAddress, bridgeAsset),
           time: item.time,
           hash: item.hash,
           amount: new BigNumber(rawAmount || 0).abs().toString(),
@@ -1722,8 +1723,10 @@ const mapLedgerUpdatesToHistory = (
         currentAddress &&
         isSameAddress(destination, currentAddress)
       ) {
+        const ledgerKey = getSimpleLedgerKey(item, currentAddress);
         if (user && destination && isSameAddress(user, destination)) {
           return {
+            ledgerKey,
             time: item.time,
             hash: item.hash,
             amount: new BigNumber(usdcValue || 0).abs().toString(),
@@ -1736,6 +1739,7 @@ const mapLedgerUpdatesToHistory = (
           };
         } else {
           return {
+            ledgerKey,
             time: item.time,
             hash: item.hash,
             amount: new BigNumber(usdcValue || 0).abs().toString(),
@@ -1770,9 +1774,9 @@ const mapLedgerUpdatesToHistory = (
             ? ('explicit' as const)
             : ('legacyUsdc' as const),
         settlementNonce: getPerpsFundingLedgerSettlementNonce(item.delta),
-        withdrawalKey:
-          item.delta.type === 'withdraw'
-            ? getSimpleWithdrawalKey(item, currentAddress)
+        ledgerKey:
+          item.delta.type === 'withdraw' || item.delta.type === 'deposit'
+            ? getSimpleLedgerKey(item, currentAddress)
             : undefined,
         type: type as 'deposit' | 'withdraw',
         status: 'success' as const,
@@ -1812,11 +1816,14 @@ export const reconcilePerpsFundingHistoryObservation = ({
   confirmedHistory,
   localHistory,
   observation,
+  remoteReplaceFrom,
   remoteWrite = 'preserve',
 }: {
   confirmedHistory: readonly AccountHistoryItem[];
   localHistory?: readonly AccountHistoryItem[];
   observation: PerpsFundingHistoryObservation;
+  /** Ledger start time a `replace` observed; defaults to its oldest row. */
+  remoteReplaceFrom?: number;
   remoteWrite?: PerpsFundingRemoteWrite;
 }) => {
   let confirmations: PerpsFundingConfirmation[] = [];
@@ -1837,10 +1844,11 @@ export const reconcilePerpsFundingHistoryObservation = ({
     const userAccountHistory =
       remoteWrite === 'preserve'
         ? prev.userAccountHistory
-        : mergeSimpleWithdrawalHistory(
+        : mergeSimpleLedgerHistory(
             reconciled.history,
             prev.userAccountHistory,
             remoteWrite,
+            remoteReplaceFrom,
           );
     return {
       ...prev,
@@ -1873,22 +1881,49 @@ const getPerpsFundingLedgerQueryScopeKey = (
     scope.generation
   }`;
 
+// Scopes whose full ledger exceeds one response; their oldest page is useless.
+const overflowingFundingLedgerScopes = new Set<string>();
+
 export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
   PerpsFundingLedgerQueryScope,
-  UserNonFundingLedgerUpdates
+  readonly PerpsFundingLedgerResult<UserNonFundingLedgerUpdates>[]
 >({
-  applyLedger: (items, scope) => {
-    const list = mapLedgerUpdatesToHistory([...items], scope.account.address);
-    reconcilePerpsFundingHistoryObservation({
-      confirmedHistory: list,
-      observation: 'baseline',
-      remoteWrite: 'replace',
+  // Each segment replaces only its own observed range, oldest first.
+  applyLedger: (segments, scope) => {
+    segments.forEach(({ items, startTime }) => {
+      reconcilePerpsFundingHistoryObservation({
+        confirmedHistory: mapLedgerUpdatesToHistory(
+          [...items],
+          scope.account.address,
+        ),
+        observation: 'baseline',
+        remoteReplaceFrom: startTime,
+        remoteWrite: 'replace',
+      });
     });
   },
-  fetchLedger: scope =>
-    apisPerps
-      .getPerpsSDK()
-      .info.getUserNonFundingLedgerUpdates(scope.account.address),
+  fetchLedger: async (scope, request) => {
+    const fetchPage = (startTime: number) =>
+      apisPerps
+        .getPerpsSDK()
+        .info.getUserNonFundingLedgerUpdates(scope.account.address, startTime);
+    if (request.startTimes) {
+      return fetchPendingPerpsFundingLedger({
+        fetchPage,
+        startTimes: request.startTimes,
+      });
+    }
+    const scopeKey = getPerpsFundingLedgerQueryScopeKey(scope);
+    const result = await fetchLatestPerpsFundingLedger({
+      fetchPage,
+      now: Date.now(),
+      skipFullHistory: overflowingFundingLedgerScopes.has(scopeKey),
+    });
+    if (result.startTime > 0) {
+      overflowingFundingLedgerScopes.add(scopeKey);
+    }
+    return [result];
+  },
   getScope: getPerpsFundingLedgerQueryScope,
   getScopeKey: getPerpsFundingLedgerQueryScopeKey,
   onError: error => {

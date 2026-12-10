@@ -1,6 +1,7 @@
 import {
   getAutoFloorUpStep,
   getAutoScrollOffset,
+  getDrawerTranslateYForHeight,
   getFirstFloorClearOffset,
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
@@ -316,5 +317,33 @@ describe('getScrollContainerPb', () => {
       expect(android.getScrollContainerPb(48)).toBe(48);
     });
     jest.dontMock('@/core/native/utils');
+  });
+});
+
+// A height change must re-derive the absolute drag offset: Duo 673 -> 951
+// used to freeze the drawer half-way.
+describe('getDrawerTranslateYForHeight', () => {
+  it('parks an expanded drawer one full new screen up', () => {
+    expect(
+      getDrawerTranslateYForHeight({ height: 951, isExpanded: true }),
+    ).toBe(-951);
+    expect(
+      getDrawerTranslateYForHeight({ height: 678, isExpanded: true }),
+    ).toBe(-678);
+  });
+
+  it('keeps a collapsed drawer closed', () => {
+    expect(
+      getDrawerTranslateYForHeight({ height: 951, isExpanded: false }),
+    ).toBe(0);
+  });
+
+  it('stays closed when the height is not usable yet', () => {
+    expect(getDrawerTranslateYForHeight({ height: 0, isExpanded: true })).toBe(
+      0,
+    );
+    expect(getDrawerTranslateYForHeight({ height: -1, isExpanded: true })).toBe(
+      0,
+    );
   });
 });

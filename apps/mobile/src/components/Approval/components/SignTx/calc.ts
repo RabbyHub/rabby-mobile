@@ -323,10 +323,14 @@ export const useExplainGas = ({
         gasLimit,
         account,
         gasTokenDecimals,
-      }).then(data => {
-        setResult(data);
-        setIsLoading(false);
-      });
+      })
+        .then(data => {
+          setResult(data);
+          setIsLoading(false);
+        })
+        // Stay loading on failure instead of exposing a zero gas cost to the
+        // balance check; l1 fee failures are reported in fetchEstimatedL1Fee.
+        .catch(e => console.warn('[useExplainGas] explainGas', e));
     }
   }, [
     gasUsed,

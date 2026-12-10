@@ -1007,7 +1007,6 @@
         "convertDust": "Мелкие остатки"
       },
       "swipeUp": {
-        "more": "Проведите вверх, чтобы открыть другие функции",
         "editMore": "Проведите вверх, чтобы изменить другие функции",
         "viewMore": "Проведите вверх, чтобы посмотреть другие функции"
       },
@@ -3032,6 +3031,9 @@
       "closeAll": "Закрыть все позиции",
       "closeAllConfirmTitle": "Подтвердить закрытие всех позиций",
       "closeAllConfirmMessage": "Все ваши открытые позиции будут закрыты по рыночной цене.",
+      "assetPage": {
+        "hyperliquidPosition": "Позиция Hyperliquid"
+      },
       "invitePopup": {
         "activatedFailed": "Активация не удалась",
         "description": "Используйте код Rabby для активации",
@@ -3497,6 +3499,7 @@
         "orYouCanCreateNewWallet": "Или вы можете <clickable>создать новый кошелек</clickable>"
       },
       "importSecret": {
+        "placeholder": "Введите вашу сид-фразу или приватный ключ",
         "privateKeyPlaceholder": "Введите приватный ключ",
         "seedPhrasePlaceholder": "Введите вашу сид-фразу"
       },

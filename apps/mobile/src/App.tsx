@@ -1,4 +1,11 @@
 import 'react-native-gesture-handler';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
+
+// Keep the persisted diagnostics setting out of the production startup path.
+if (isNonProductionDiagnosticsEnabled) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require('@/store/entryFreezePersistence');
+}
 /**
  * Sample React Native App
  * https://github.com/facebook/react-native
@@ -29,6 +36,7 @@ import { ScreenSceneAccountProvider } from './hooks/accountsSwitcher';
 import { useIAPListener } from './hooks/iap/useIAPListener';
 import { useIncreaseTxCountOnAppTop } from './components/RateModal/hooks';
 import { useUniversalLinkOnTop } from './hooks/universalLink';
+import { useBizMockDeeplink } from './devtools/bizMock/useBizMockDeeplink';
 import Safe from '@rabby-wallet/gnosis-sdk';
 import {
   RerenderDetector,
@@ -74,6 +82,7 @@ const MainScreen = React.memo(({ rabbitCode }: AppProps) => {
   useInitializeAppOnTop();
   useSetupServiceStub();
   useUniversalLinkOnTop();
+  useBizMockDeeplink();
   useIAPListener();
   useIncreaseTxCountOnAppTop({ isTop: true });
 

@@ -1246,7 +1246,6 @@
         "convertDust": "Chuyển đổi Dust"
       },
       "swipeUp": {
-        "more": "Kéo lên để khám phá thêm tính năng",
         "editMore": "Kéo lên để chỉnh sửa thêm tính năng",
         "viewMore": "Kéo lên để xem thêm tính năng"
       },
@@ -3030,6 +3029,9 @@
       "closeAll": "Đóng tất cả vị thế",
       "closeAllConfirmTitle": "Xác nhận đóng tất cả vị thế",
       "closeAllConfirmMessage": "Tất cả vị thế đang mở của bạn sẽ được đóng theo giá thị trường.",
+      "assetPage": {
+        "hyperliquidPosition": "Vị thế Hyperliquid"
+      },
       "invitePopup": {
         "activateNow": "Kích hoạt ngay",
         "activatedFailed": "Kích hoạt không thành công",
@@ -3495,6 +3497,7 @@
         "orYouCanCreateNewWallet": "Hoặc bạn có thể <clickable>tạo một ví mới</clickable>"
       },
       "importSecret": {
+        "placeholder": "Nhập cụm từ khôi phục hoặc khóa riêng tư của bạn",
         "seedPhrasePlaceholder": "Nhập cụm từ khôi phục của bạn",
         "privateKeyPlaceholder": "Nhập khóa riêng tư của bạn"
       },

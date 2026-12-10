@@ -967,7 +967,6 @@
         "convertDust": "Convertir saldos residuales"
       },
       "swipeUp": {
-        "more": "Desliza hacia arriba para explorar más funciones",
         "editMore": "Desliza hacia arriba para editar más funciones",
         "viewMore": "Desliza hacia arriba para ver más funciones"
       },
@@ -3097,6 +3096,9 @@
       "closeAllConfirmTitle": "Confirmar cierre de todas las posiciones",
       "closeAll": "Cerrar todas las posiciones",
       "closeAllConfirmMessage": "Todas tus posiciones abiertas se cerrarán al precio de mercado.",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid Posición"
+      },
       "invitePopup": {
         "title": "Ahorra en las tarifas de Hyperliquid",
         "activateNow": "Activa ahora",
@@ -3562,6 +3564,7 @@
         "orYouCanCreateNewWallet": "O puedes <clickable>crear una cartera nueva</clickable>"
       },
       "importSecret": {
+        "placeholder": "Introduce tu frase semilla o clave privada",
         "privateKeyPlaceholder": "Introduce tu clave privada",
         "seedPhrasePlaceholder": "Introduce tu frase semilla"
       },

@@ -914,7 +914,6 @@
         "convertDust": "兌換零散資產"
       },
       "swipeUp": {
-        "more": "上滑探索更多功能",
         "editMore": "上滑編輯更多功能",
         "viewMore": "上滑查看更多功能"
       },
@@ -3085,6 +3084,9 @@
       "closeAll": "全部平倉",
       "closeAllConfirmTitle": "確認全部平倉",
       "closeAllConfirmMessage": "所有未平倉倉位都將按市價平倉。",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid 倉位"
+      },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易費用。",
         "title": "節省 Hyperliquid 手續費",
@@ -3550,6 +3552,7 @@
         "orYouCanCreateNewWallet": "或者，你也可以<clickable>建立新錢包</clickable>"
       },
       "importSecret": {
+        "placeholder": "輸入你的助記詞或私鑰",
         "privateKeyPlaceholder": "輸入你的私鑰",
         "seedPhrasePlaceholder": "輸入你的助記詞"
       },

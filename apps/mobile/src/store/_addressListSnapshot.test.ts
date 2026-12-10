@@ -99,4 +99,30 @@ describe('address list snapshots', () => {
 
     expect(apply).toHaveBeenCalledWith({ '0xb': ['cached-b'] }, ['0xb']);
   });
+
+  it('starts a fresh hydrate after invalidate and invalidateAll instead of reusing invalidated promise', async () => {
+    const stale = deferred<Record<string, string[]>>();
+    const fresh = deferred<Record<string, string[]>>();
+    const load = jest
+      .fn<Promise<Record<string, string[]>>, [string[]]>()
+      .mockImplementationOnce(() => stale.promise)
+      .mockImplementationOnce(() => fresh.promise);
+    const apply = jest.fn();
+    const hydrator = createAddressListSnapshotHydrator({ load, apply });
+
+    const first = hydrator.hydrate(['0xA']);
+    await Promise.resolve();
+    hydrator.invalidateAll();
+
+    const second = hydrator.hydrate(['0xA']);
+    await Promise.resolve();
+
+    expect(load).toHaveBeenCalledTimes(2);
+    stale.resolve({ '0xa': ['stale-a'] });
+    fresh.resolve({ '0xa': ['fresh-a'] });
+    await Promise.all([first, second]);
+
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith({ '0xa': ['fresh-a'] }, ['0xa']);
+  });
 });

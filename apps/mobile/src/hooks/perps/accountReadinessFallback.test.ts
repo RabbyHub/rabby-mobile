@@ -80,6 +80,7 @@ jest.mock('@/utils/events', () => ({
   EVENTS: { PERPS: {} },
 }));
 
+import { PERPS_FUNDING_LEDGER_PAGE_LIMIT } from './funding/fundingHistoryLedgerQuery';
 import {
   fetchUserNonFundingLedgerUpdates,
   initialState,
@@ -458,7 +459,6 @@ describe('simple account history ledger deliveries', () => {
     { ...bridge, token: 'USDC' },
     { ...bridge, destination: ACCOUNT_B.address },
     { ...bridge, user: undefined },
-    { type: 'deposit', usdc: '4' },
     {
       type: 'internalTransfer',
       usdc: '4',
@@ -489,6 +489,66 @@ describe('simple account history ledger deliveries', () => {
     ).toEqual(['spot', '']);
   });
 
+  it('keeps a WS settlement newer than an HTTP snapshot that resolves later', async () => {
+    const older: UserNonFundingLedgerUpdates = {
+      time: withdrawal.time - 60_000,
+      hash: '0x' + 'b'.repeat(64),
+      delta: { ...withdrawal.delta, nonce: (nonce - 1) * 1000 },
+    };
+    let resolve!: (items: UserNonFundingLedgerUpdates[]) => void;
+    mockGetLedger.mockReturnValueOnce(
+      new Promise(done => {
+        resolve = done;
+      }),
+    );
+    const request = fetchUserNonFundingLedgerUpdates();
+    push([withdrawal]);
+    resolve([older]);
+    await expect(request).resolves.toBe(true);
+    expect(perpsStore.getState().userAccountHistory).toEqual([
+      expect.objectContaining({ settlementNonce: nonce - 1 }),
+      expect.objectContaining({
+        operationId: 'withdrawal-1',
+        settlementNonce: nonce,
+        status: 'success',
+      }),
+    ]);
+  });
+
+  it('replaces only the polled range and skips a known overflowing oldest page', async () => {
+    const older: UserNonFundingLedgerUpdates = {
+      time: withdrawal.time - 60_000,
+      hash: '0x' + 'b'.repeat(64),
+      delta: { ...withdrawal.delta, nonce: (nonce - 1) * 1000 },
+    };
+    push([older]);
+    mockGetLedger.mockResolvedValueOnce([withdrawal]);
+    await fetchUserNonFundingLedgerUpdates({
+      startTimes: [withdrawal.time],
+    });
+    expect(mockGetLedger).toHaveBeenLastCalledWith(
+      ACCOUNT_A.address,
+      withdrawal.time,
+    );
+    expect(
+      perpsStore.getState().userAccountHistory.map(row => row.settlementNonce),
+    ).toEqual([nonce, nonce - 1]);
+
+    mockGetLedger.mockResolvedValueOnce(
+      Array.from({ length: PERPS_FUNDING_LEDGER_PAGE_LIMIT }, () => older),
+    );
+    mockGetLedger.mockResolvedValue([withdrawal]);
+    await fetchUserNonFundingLedgerUpdates();
+    await fetchUserNonFundingLedgerUpdates();
+    expect(
+      mockGetLedger.mock.calls.slice(-3).map(([, start]) => start),
+    ).toEqual([
+      0,
+      withdrawal.time - 30 * 24 * 60 * 60 * 1000,
+      withdrawal.time - 30 * 24 * 60 * 60 * 1000,
+    ]);
+  });
+
   it('drops late HTTP and WS withdrawals after an account switch', async () => {
     let resolve!: (items: UserNonFundingLedgerUpdates[]) => void;
     mockGetLedger.mockReturnValueOnce(
@@ -502,5 +562,133 @@ describe('simple account history ledger deliveries', () => {
     await expect(oldRequest).resolves.toBe(false);
     push([withdrawal]);
     expect(perpsStore.getState().userAccountHistory).toEqual([]);
+  });
+});
+
+// Shapes captured from the public Hyperliquid ledger (HTTP and WS agree).
+describe('simple account history deposit deliveries', () => {
+  const deposit: UserNonFundingLedgerUpdates = {
+    time: 1796793340805,
+    hash: '0xd14abdab20c62d41357af354b479cbc9733b521745db12d0f81bed9eb8b4ba66',
+    delta: { type: 'deposit', usdc: '5.0' },
+  };
+  const inbound = (user: string, sourceDex: string) => ({
+    ...deposit,
+    hash: '0xf29b71b334867c53f415044706d0e00000d68998cf899b2696641d05f38a563e',
+    delta: {
+      type: 'send',
+      user,
+      destination: ACCOUNT_A.address,
+      sourceDex,
+      destinationDex: '',
+      token: 'USDC',
+      amount: '5.0',
+      usdcValue: '5.0',
+      fee: '0.0',
+      nativeTokenFee: '0.0',
+      nonce: 4374551,
+      feeToken: '',
+    },
+  });
+  const hyperEvmDeposit = inbound(
+    '0x6b9e773128f453f5c2c60935ee2de2cbc5390a24',
+    'spot',
+  );
+  const providerDeposit = inbound(
+    '0xf70da97812cb96acdf810712aa562db8dfa3dbef',
+    '',
+  );
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: deposit.time });
+    jest.clearAllMocks();
+    perpsStore.setState({ ...initialState, currentPerpsAccount: ACCOUNT_A });
+    subscribeToUserData(ACCOUNT_A);
+  });
+
+  afterEach(() => {
+    switchPerpsAccountBeforeNavigate(ACCOUNT_B);
+    jest.useRealTimers();
+  });
+
+  function push(items: UserNonFundingLedgerUpdates[]) {
+    const callback = mockWsSubscribe.mock.calls.find(
+      ([name]) => name === 'userNonFundingLedgerUpdates',
+    )![1];
+    callback({
+      user: ACCOUNT_A.address,
+      isSnapshot: false,
+      nonFundingLedgerUpdates: items,
+    });
+  }
+
+  it.each(['HTTP then WS', 'WS then HTTP', 'WS replay'])(
+    'shows one settled direct deposit with its local metadata after %s',
+    async sequence => {
+      perpsStore.setState({
+        localLoadingHistory: [
+          {
+            time: deposit.time - 60_000,
+            hash: deposit.hash,
+            sourceHash: deposit.hash,
+            operationId: 'deposit-1',
+            type: 'deposit',
+            status: 'pending',
+            amount: '5',
+            asset: 'USDC',
+            usdValue: '5',
+          },
+        ],
+      });
+      mockGetLedger.mockResolvedValue([deposit]);
+      if (sequence === 'HTTP then WS') {
+        await fetchUserNonFundingLedgerUpdates();
+      } else {
+        push([deposit]);
+      }
+      if (sequence === 'WS then HTTP') {
+        await fetchUserNonFundingLedgerUpdates();
+      } else {
+        push([deposit]);
+      }
+      const { userAccountHistory, localLoadingHistory } = perpsStore.getState();
+      expect(localLoadingHistory).toHaveLength(0);
+      expect(userAccountHistory).toEqual([
+        expect.objectContaining({
+          hash: deposit.hash,
+          operationId: 'deposit-1',
+          status: 'success',
+          type: 'deposit',
+        }),
+      ]);
+    },
+  );
+
+  it.each([
+    ['HyperEVM', hyperEvmDeposit],
+    ['provider', providerDeposit],
+  ] as const)(
+    'shows one %s deposit after HTTP then a WS replay',
+    async (_name, fact) => {
+      mockGetLedger.mockResolvedValue([fact]);
+      await fetchUserNonFundingLedgerUpdates();
+      push([fact]);
+      expect(perpsStore.getState().userAccountHistory).toEqual([
+        expect.objectContaining({ hash: fact.hash, type: 'receive' }),
+      ]);
+    },
+  );
+
+  it('keeps distinct deposits, including identical ones settled by one batch', async () => {
+    const other = { ...deposit, delta: { type: 'deposit', usdc: '6.0' } };
+    mockGetLedger.mockResolvedValue([deposit, deposit, other]);
+    await fetchUserNonFundingLedgerUpdates();
+    push([deposit, deposit, other]);
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(3);
+    push([deposit]);
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(3);
+    const unusable = { ...deposit, hash: '0x' + '0'.repeat(64) };
+    push([unusable, unusable]);
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(5);
   });
 });

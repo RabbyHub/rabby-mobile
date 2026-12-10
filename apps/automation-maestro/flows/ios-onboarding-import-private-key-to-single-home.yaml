@@ -8,7 +8,6 @@ tags:
 env:
   WELCOME_IMPORT_EXISTING_ID: e2e.onboarding.welcome.import-existing
   IMPORT_METHOD_PRIVATE_KEY_ID: e2e.onboarding.import-method.private-key
-  PRIVATE_KEY_TAB_ID: e2e.onboarding.private-key.tab
   PRIVATE_KEY_INPUT_ID: e2e.onboarding.private-key.input
   PRIVATE_KEY_SUBMIT_ID: e2e.onboarding.private-key.submit
   SET_PASSWORD_INPUT_ID: e2e.onboarding.set-password.password
@@ -44,17 +43,6 @@ env:
 
 - tapOn:
     id: ${IMPORT_METHOD_PRIVATE_KEY_ID}
-
-- extendedWaitUntil:
-    visible:
-      id: ${PRIVATE_KEY_TAB_ID}
-    timeout: 15000
-
-- assertVisible:
-    id: ${PRIVATE_KEY_TAB_ID}
-
-- tapOn:
-    id: ${PRIVATE_KEY_TAB_ID}
 
 - extendedWaitUntil:
     visible:

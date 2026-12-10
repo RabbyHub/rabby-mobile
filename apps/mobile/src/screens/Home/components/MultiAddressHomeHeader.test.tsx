@@ -2,12 +2,16 @@ import React from 'react';
 import { act, render, screen } from '@testing-library/react-native';
 import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import { MultiAddressHomeHeader } from './MultiAddressHomeHeader';
 
 // Component contract only. The native Paper/Fabric interop border composition
 // still requires visual validation on iOS; the gradient is an external boundary.
 let mockIsLight = true;
 let mockWalletsPress: () => void;
+let mockNetWorthPress: () => void;
+let mockToggleCurve: (expanded: boolean) => void;
+const mockSetHomeTabIndex = jest.fn();
 let mockChartTabName: string;
 let mockModalParams: any;
 let mockIsFocused = true;
@@ -65,8 +69,15 @@ jest.mock('./HomeAddressItem', () => ({ HomeAddressItem: () => null }));
 jest.mock(
   '@/screens/Address/components/MultiAssets/RenderRow/CurveChart',
   () => ({
-    MultiChart: ({ onPressWalletList, tabName }: any) => {
+    MultiChart: ({
+      onPressWalletList,
+      onPressNetWorth,
+      onToggleCurve,
+      tabName,
+    }: any) => {
       mockWalletsPress = onPressWalletList;
+      mockNetWorthPress = onPressNetWorth;
+      mockToggleCurve = onToggleCurve;
       mockChartTabName = tabName;
       return null;
     },
@@ -88,8 +99,15 @@ jest.mock('@/components2024/GlobalBottomSheetModal/apiGlobalModal', () => ({
   apiGlobalModal: { showAddSelectMethodModal: () => mockShowAddWallet() },
 }));
 jest.mock('@/hooks/navigation', () => ({
-  apisHomeTabIndex: {},
+  apisHomeTabIndex: {
+    homeTabScrollerRef: {
+      current: { setIndex: (index: number) => mockSetHomeTabIndex(index) },
+    },
+  },
   HomeTabName: { overview: 'overview' },
+}));
+jest.mock('../utils/homeEntryAnalytics', () => ({
+  trackHomeControlClick: jest.fn(),
 }));
 jest.mock('@/store/balance24h', () => ({ balance24hStore: {} }));
 jest.mock('@/store/homePortfolio/consistency', () => ({
@@ -183,4 +201,34 @@ describe('wallet sheet to add-wallet navigation', () => {
       expect(mockShowAddWallet).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('balance card clicks', () => {
+  beforeEach(() => {
+    jest.mocked(trackHomeControlClick).mockClear();
+    mockSetHomeTabIndex.mockClear();
+  });
+
+  it('reports a tap on the balance and opens the Portfolio page', () => {
+    render(<MultiAddressHomeHeader />);
+    act(() => mockNetWorthPress());
+    expect(trackHomeControlClick).toHaveBeenCalledWith('portfolio_expand');
+    expect(mockSetHomeTabIndex).toHaveBeenCalledWith(1);
+  });
+
+  it('reports the 24h chart state after each tap', () => {
+    render(<MultiAddressHomeHeader />);
+    act(() => mockToggleCurve(true));
+    act(() => mockToggleCurve(false));
+    expect(jest.mocked(trackHomeControlClick).mock.calls).toEqual([
+      ['balance_change_24h', { balance_change_24h_after: 'expanded' }],
+      ['balance_change_24h', { balance_change_24h_after: 'collapsed' }],
+    ]);
+  });
+
+  it('reports a tap on the wallet selector', () => {
+    render(<MultiAddressHomeHeader />);
+    act(() => mockWalletsPress());
+    expect(trackHomeControlClick).toHaveBeenCalledWith('wallet_selector');
+  });
 });

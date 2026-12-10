@@ -704,6 +704,67 @@ export class TokenItemEntity extends EntityAddressAssetBase {
     return Date.now() - firstUpdateTime > ASSET_EXPIRED_TIME;
   }
 
+  static async getExpirationByAddresses(
+    owner_addrs: string[],
+  ): Promise<Record<string, boolean>> {
+    const normalizedAddresses = Array.from(
+      new Set(owner_addrs.map(addr => addr.toLowerCase()).filter(Boolean)),
+    );
+    if (!normalizedAddresses.length) {
+      return {};
+    }
+
+    await prepareAppDataSource();
+
+    const repo = this.getRepository();
+    const minUpdatedAtByAddr = new Map<string, number>();
+    const ownerBatches = chunkBySqliteVariableBudget(normalizedAddresses, {
+      variablesPerItem: 1,
+    });
+
+    for (const ownerBatch of ownerBatches) {
+      const rows = await repo
+        .createQueryBuilder('tokenitem')
+        .select('LOWER(tokenitem.owner_addr)', 'ownerAddr')
+        .addSelect('MIN(tokenitem._local_updated_at)', 'minUpdatedAt')
+        .where('LOWER(tokenitem.owner_addr) IN (:...owner_addrs)', {
+          owner_addrs: ownerBatch,
+        })
+        .groupBy('LOWER(tokenitem.owner_addr)')
+        .getRawMany<{ ownerAddr?: string; minUpdatedAt?: string | number }>();
+
+      rows.forEach(row => {
+        const addr = row.ownerAddr;
+        if (
+          !addr ||
+          row.minUpdatedAt === undefined ||
+          row.minUpdatedAt === null
+        ) {
+          return;
+        }
+        const parsed = Number(row.minUpdatedAt);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          const existing = minUpdatedAtByAddr.get(addr);
+          minUpdatedAtByAddr.set(
+            addr,
+            existing === undefined ? parsed : Math.min(existing, parsed),
+          );
+        }
+      });
+    }
+
+    const now = Date.now();
+    return Object.fromEntries(
+      normalizedAddresses.map(addr => {
+        const minUpdatedAt = minUpdatedAtByAddr.get(addr);
+        return [
+          addr,
+          minUpdatedAt === undefined || now - minUpdatedAt > ASSET_EXPIRED_TIME,
+        ];
+      }),
+    );
+  }
+
   static async willExpired(owner_addr: string, offest?: number) {
     if (await this.isExpired(owner_addr)) {
       return;

@@ -9,6 +9,8 @@ Consider performance for every change. The required first step is a reasoned
 impact classification, not a benchmark for every diff and not a public comment
 when no actionable issue exists.
 
+Implementation playbook for Home/stores/hooks/lists/render fan-out: `apps/mobile/skills/perf-hooks.md`.
+
 ## Review The Runtime Change
 
 Inspect the diff, surrounding implementation, and affected call sites. Compare
@@ -44,14 +46,15 @@ following:
 
 Read the matching guide whenever a change reaches one of these surfaces:
 
-| Surface | Required guide |
-| --- | --- |
-| Startup stages, lock/unlock, keyring readiness, visible/current account state, first route or first Home readiness | `skills/rabby-mobile-startup-governance/SKILL.md` |
-| Home, stores, hooks, selectors, lists, render fan-out, or inactive Screen subscriptions | `apps/mobile/skills/perf-hooks.md` |
-| Gesture- or shared-value-driven animation, swipe-following chrome, tab highlight, pager settle, animated text/strip jitter | `skills/rabby-mobile-gesture-animation-perf/SKILL.md` |
-| SQLite writes, resource persistence, batching, reset, or clear cache | `skills/db-sync-write-scheduler/SKILL.md` |
-| Deterministic lifecycle or performance evidence inside the real app | `skills/mobile-testable-component-boundaries/SKILL.md` |
-| Import graph, barrels, service boundaries, or module reachability | `apps/mobile/skills/import-cycles.md` |
+| Surface                                                                                                                    | Required guide                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Startup stages, lock/unlock, keyring readiness, visible/current account state, first route or first Home readiness         | `skills/rabby-mobile-startup-governance/SKILL.md`                                                                  |
+| State, stores, atoms, or Jotai/Zustand usage                                                                               | `apps/mobile/skills/state-management.md` (new Jotai is deprecated; use Zustand/`zCreate` or an explicit exception) |
+| Home, stores, hooks, selectors, lists, render fan-out, or inactive Screen subscriptions                                    | `apps/mobile/skills/perf-hooks.md`                                                                                 |
+| Gesture- or shared-value-driven animation, swipe-following chrome, tab highlight, pager settle, animated text/strip jitter | `skills/rabby-mobile-gesture-animation-perf/SKILL.md`                                                              |
+| SQLite writes, resource persistence, batching, reset, or clear cache                                                       | `skills/db-sync-write-scheduler/SKILL.md`                                                                          |
+| Deterministic lifecycle or performance evidence inside the real app                                                        | `skills/mobile-testable-component-boundaries/SKILL.md`                                                             |
+| Import graph, barrels, service boundaries, or module reachability                                                          | `apps/mobile/skills/import-cycles.md`                                                                              |
 
 The trigger is semantic, not path-only. A shared account selector, service,
 storage adapter, or package change still requires the specialist review when it
@@ -85,10 +88,16 @@ measurements, and remove a probe when its expected signal does not change.
   in each finding so the author can verify the rule was applied.
 - Explain the repeated work or critical-path expansion and the user-visible
   consequence; avoid speculative "might be slower" comments.
-- For startup/unlock/account-state or Home performance changes, if code and
-  available evidence cannot establish safety, request `richardo2016x` as a
-  reviewer and leave one concise inline note mentioning `@richardo2016x` on the
-  most relevant changed line.
+- Any change that reaches Home page performance - the Home Screen, its stores,
+  hooks, selectors, lists, render fan-out, gesture or shared-value chrome, and
+  any shared code that runs while Home is visible - requires `richardo2016x` as
+  a reviewer, even when the code and available evidence look safe. Leave one
+  concise inline note mentioning `@richardo2016x` on the most relevant changed
+  line and state what makes the change reach Home, so the routing does not
+  depend on the author's judgement.
+- For startup/unlock/account-state changes, if code and available evidence
+  cannot establish safety, request `richardo2016x` as the reviewer in the same
+  way.
 - State the unresolved invariant or measurement needed in that note. Do not
   duplicate the escalation across files.
 - Uncertainty alone is not `REQUEST_CHANGES`; use the severity rules in

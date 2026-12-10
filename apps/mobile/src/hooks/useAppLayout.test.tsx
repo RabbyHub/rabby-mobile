@@ -125,7 +125,8 @@ describe('useAppLayout', () => {
       safeHeaderTop: 10,
       headerHeight: 56,
       safeOffHeader: 66,
-      safeOffScreenTop: 750,
+      // Android: physical screen (window + bars) less the top inset.
+      safeOffScreenTop: mockWindowLayout.height + mockInsets.bottom,
       safeOffBottom: 20,
       systembarOffsetBottom: 20,
       androidOnlyBottomOffset: 20,

@@ -21,6 +21,7 @@ import { NoActionAlert } from '../NoActionAlert/NoActionAlert';
 import { Card } from './components/Card';
 import { OriginInfo } from '../OriginInfo';
 import { Divide } from './components/Divide';
+import { PayNativeTokenNotice } from './components/PayNativeTokenNotice';
 import { Col, Row } from './components/Table';
 import useCommonStyle from '../../hooks/useCommonStyle';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
@@ -33,6 +34,21 @@ import { Text } from '@/components/Typography';
 
 export { getActionsStyle } from './styles';
 
+const UNEXPECTED_NATIVE_VALUE_ACTIONS = [
+  'approveToken',
+  'revokeToken',
+  'approveNFT',
+  'revokeNFT',
+  'approveNFTCollection',
+  'revokeNFTCollection',
+  'revokePermit2',
+  'permit2BatchRevokeToken',
+  'sendNFT',
+  'unWrapToken',
+  'transferOwner',
+  'cancelTx',
+] as const satisfies readonly (keyof ParsedTransactionActionData)[];
+
 const ActionItem = ({
   isSpeedUp,
   account,
@@ -43,6 +59,7 @@ const ActionItem = ({
   data,
   engineResults,
   onChange,
+  showNativeValueNotice = false,
 }: {
   data: ParsedTransactionActionData;
   requireData: ActionRequireData;
@@ -53,6 +70,7 @@ const ActionItem = ({
   onChange(tx: Record<string, any>): void;
   isSpeedUp: boolean;
   account: Account;
+  showNativeValueNotice?: boolean;
 }) => {
   const actionName = useMemo(() => {
     return getActionTypeText(data);
@@ -150,6 +168,9 @@ const ActionItem = ({
           raw={raw}
           onChange={onChange}
         />
+        {showNativeValueNotice && (
+          <PayNativeTokenNotice value={raw.value} chain={chain} />
+        )}
       </View>
     </Card>
   );
@@ -235,6 +256,9 @@ const Actions = ({
           txDetail={txDetail}
           onChange={onChange}
           isSpeedUp={isSpeedUp}
+          showNativeValueNotice={UNEXPECTED_NATIVE_VALUE_ACTIONS.some(
+            action => data[action],
+          )}
         />
       )}
     </View>

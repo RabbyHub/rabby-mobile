@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { refreshIdAtom } from './atom';
 import { openapi } from '@/core/request';
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useAsyncInitializeChainList } from '@/hooks/useChain';
 import {
   getChainDefaultToken,
@@ -58,6 +59,11 @@ import { mergeSwapQuoteBatch } from './quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
 import { resolveSwapChainTokens } from './swapChainTokens';
+import {
+  applyBizMockTokenBalance,
+  getBizMockTokenBalanceVersion,
+  subscribeBizMockTokenBalance,
+} from '@/devtools/bizMock/tokenBalanceOverrides';
 
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
@@ -790,16 +796,31 @@ export const useTokenPair = ({
 
   const gasLimit = useMemo(() => getSwapGasReserveGasLimit(chain), [chain]);
 
-  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
+  const { value: gasMarketState, loading: isGasMarketLoading } =
+    useSceneActiveAsync(
+      async () => {
+        const chainServerId = chainInfo.serverId;
+        const list = await apiProvider.gasMarketV2(
+          {
+            chainId: chainServerId,
+          },
+          account,
+        );
+        return {
+          chainServerId,
+          list,
+        };
+      },
+      active,
+      [account, chainInfo.serverId],
+    );
+
+  const gasList = useMemo(
     () =>
-      apiProvider.gasMarketV2(
-        {
-          chainId: chainInfo.serverId,
-        },
-        account,
-      ),
-    active,
-    [account, chainInfo.serverId],
+      gasMarketState?.chainServerId === chainInfo.serverId
+        ? gasMarketState.list
+        : undefined,
+    [chainInfo.serverId, gasMarketState],
   );
 
   const normalGasPrice = useMemo(
@@ -863,7 +884,9 @@ export const useTokenPair = ({
       limit: gasLimit,
       normalPrice: normalGasPrice,
       ready:
-        !isGasMarketLoading && (!isTempoSwapChain || !isTempoGasTokenLoading),
+        !isGasMarketLoading &&
+        gasMarketState?.chainServerId === chainInfo.serverId &&
+        (!isTempoSwapChain || !isTempoGasTokenLoading),
     },
     setAmount: setPayAmount,
     quoteIdRef: fetchIdRef,
@@ -919,14 +942,27 @@ export const useTokenPair = ({
     [isWrapToken, payAmount, payToken, receiveToken],
   );
 
-  const inSufficient = useMemo(
+  const [bizMockBalanceVersion, setBizMockBalanceVersion] = useState(0);
+  useEffect(
     () =>
-      payToken
-        ? tokenAmountBn(payToken).lt(payAmount)
-        : new BigNumber(0).lt(payAmount),
-    [payToken, payAmount],
+      subscribeBizMockTokenBalance(() =>
+        setBizMockBalanceVersion(getBizMockTokenBalanceVersion()),
+      ),
+    [],
   );
 
+  // `bizMockBalanceVersion` only forces a re-render; the balance itself comes
+  // from the non-production override module.
+  const payTokenForGuard = useMemo(() => {
+    void bizMockBalanceVersion;
+    return applyBizMockTokenBalance(payToken);
+  }, [payToken, bizMockBalanceVersion]);
+
+  const inSufficient = useMemo(() => {
+    return payTokenForGuard
+      ? tokenAmountBn(payTokenForGuard).lt(payAmount)
+      : new BigNumber(0).lt(payAmount);
+  }, [payTokenForGuard, payAmount]);
   const quoteBlockedByClosedMarket = useMemo(
     () => isTokenMarketClosed(payToken) || isTokenMarketClosed(receiveToken),
     [payToken, receiveToken],
@@ -1017,6 +1053,7 @@ export const useTokenPair = ({
   const { error: quotesError, runAsync: _runGetAllQuotes } = useRequest(
     async (currentFetchId: number) => {
       if (canQuoteCommittedAmount) {
+        recordRenderActivityAuditCycle('swap.quote');
         setTokenRefreshId(e => e + 1);
         const limit = rateLimitRef.current?.checkRateLimit();
         setRateLimit(!!limit);
