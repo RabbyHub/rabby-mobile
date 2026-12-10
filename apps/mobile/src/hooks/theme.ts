@@ -70,7 +70,9 @@ function coerceBinaryTheme(
   return FORCE_THEME;
 }
 
-function appThemeToColorScheme(appTheme: AppThemeScheme): ColorSchemeName {
+function appThemeToColorScheme(
+  appTheme: AppThemeScheme,
+): ColorSchemeName | null {
   return appTheme === 'system'
     ? null
     : appTheme === 'dark'
@@ -127,14 +129,14 @@ function toggleThemeMode(nextTheme?: AppThemeScheme) {
 export function getBinaryMode(appTheme = themeModeStore.getState().appTheme) {
   const colorScheme = Appearance.getColorScheme();
 
-  return coerceBinaryTheme(appTheme, colorScheme);
+  return coerceBinaryTheme(appTheme, colorScheme ?? undefined);
 }
 
 export function useGetBinaryMode() {
   const appTheme = themeModeStore(s => s.appTheme);
   const colorScheme = useColorScheme();
 
-  return coerceBinaryTheme(appTheme, colorScheme);
+  return coerceBinaryTheme(appTheme, colorScheme ?? undefined);
 }
 
 export function makeThemeOptions(t: TFunction) {
@@ -167,7 +169,7 @@ export const useAppTheme = (options?: { isAppTop?: boolean }) => {
   const colorScheme = useColorScheme();
 
   const binaryTheme: ColorSchemeName = React.useMemo(
-    () => coerceBinaryTheme(appTheme, colorScheme),
+    () => coerceBinaryTheme(appTheme, colorScheme ?? undefined),
     [appTheme, colorScheme],
   );
 

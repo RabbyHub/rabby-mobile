@@ -4,7 +4,7 @@ import { Text, TextInput } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, { useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View, type TextStyle } from 'react-native';
 
 import { resolvePerpsProFieldBackground } from '../common/perpsProVisual';
 import { PerpsProDecimalTextInput } from './PerpsProDecimalTextInput';
@@ -97,7 +97,7 @@ export const PerpsProTradePriceField = React.memo(
           style={[
             styles.input,
             variant === 'scale' && styles.scaleHeight,
-            animatedInputStyle,
+            animatedInputStyle as TextStyle,
           ]}
           value={value}
         />

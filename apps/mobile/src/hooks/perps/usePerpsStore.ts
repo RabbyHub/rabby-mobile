@@ -290,7 +290,7 @@ export interface PerpsState {
   hiddenLocalFundingHistory: AccountHistoryItem[];
   localLoadingHistory: AccountHistoryItem[];
   wsSubscriptions: (() => void)[];
-  pollingTimer: NodeJS.Timeout | null;
+  pollingTimer: ReturnType<typeof setTimeout> | null;
   fillsOrderTpOrSl: Record<string, 'tp' | 'sl'>;
   favoriteMarkets: string[];
   marginModeByCoin: Record<string, 'cross' | 'isolated'>;

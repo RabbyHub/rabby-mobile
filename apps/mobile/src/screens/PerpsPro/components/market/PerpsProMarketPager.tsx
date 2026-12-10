@@ -12,6 +12,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import {
+  ScrollView,
   StyleSheet,
   View,
   type NativeScrollEvent,
@@ -84,8 +85,7 @@ const IosPerpsProMarketPager = forwardRef<
     },
     ref,
   ) => {
-    const scrollViewRef =
-      useRef<React.ElementRef<typeof Animated.ScrollView>>(null);
+    const scrollViewRef = useRef<ScrollView>(null);
     const pageCount = Children.count(children);
     const initialPageRef = useRef(clampPagePosition(initialPage, pageCount));
     const settledPageRef = useRef(initialPageRef.current);

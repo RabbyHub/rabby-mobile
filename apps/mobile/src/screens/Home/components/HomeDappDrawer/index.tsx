@@ -30,7 +30,6 @@ import {
   impactOnFloorSwitch,
 } from '../../hooks/useHomeDrawerAnimate';
 import { triggerImpact } from '@/utils/common';
-import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
 import { Text } from '@/components/Typography';
 import {
   HomeDappDrawerContent,
@@ -98,7 +97,7 @@ function hasPulledDrawerBack(screenHeight: number) {
 }
 
 export const HomeDappDrawer: React.FC<{
-  onScrollBack?: WorkletFunction;
+  onScrollBack?: () => void;
 }> = ({ onScrollBack }) => {
   const { styles, colors2024 } = useTheme2024({
     getStyle,
