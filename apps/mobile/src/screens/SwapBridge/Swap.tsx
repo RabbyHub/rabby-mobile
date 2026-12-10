@@ -1770,38 +1770,36 @@ const Swap = ({
 
               <SwapSubmitScope store={quoteUiStore}>
                 {quoteLoading => (
-                  <>
-                    <View style={styles.swapTokenCard}>
-                      <SwapTokenItem
-                        valueLoading={quoteLoading}
-                        token={receiveToken}
-                        onTokenChange={handleReceiveTokenChange}
-                        value={
-                          !activeProvider
-                            ? ''
-                            : activeProvider?.actualReceiveAmount
-                            ? activeProvider?.actualReceiveAmount + ''
-                            : isWrapToken
-                            ? payAmount
-                            : '0'
-                        }
-                        account={currentAccount}
-                        chainId={chainServerId}
-                        type={'to'}
-                        currentQuote={activeProvider}
-                        // placeholder={t('page.swap.search-by-name-address')}
-                        excludeTokens={receiveTokenExcludes}
-                      />
-                    </View>
-                    <SwapSwitchBtnWithCountdown
-                      store={quoteUiStore}
-                      enabled={sceneActive && !!activeProvider}
-                      onPress={exchangeToken}
-                      style={styles.arrowWrapper}
+                  <View style={styles.swapTokenCard}>
+                    <SwapTokenItem
+                      valueLoading={quoteLoading}
+                      token={receiveToken}
+                      onTokenChange={handleReceiveTokenChange}
+                      value={
+                        !activeProvider
+                          ? ''
+                          : activeProvider?.actualReceiveAmount
+                          ? activeProvider?.actualReceiveAmount + ''
+                          : isWrapToken
+                          ? payAmount
+                          : '0'
+                      }
+                      account={currentAccount}
+                      chainId={chainServerId}
+                      type={'to'}
+                      currentQuote={activeProvider}
+                      // placeholder={t('page.swap.search-by-name-address')}
+                      excludeTokens={receiveTokenExcludes}
                     />
-                  </>
+                  </View>
                 )}
               </SwapSubmitScope>
+              <SwapSwitchBtnWithCountdown
+                store={quoteUiStore}
+                enabled={sceneActive && !!activeProvider}
+                onPress={exchangeToken}
+                style={styles.arrowWrapper}
+              />
             </View>
 
             {showClosedMarketTip ? (

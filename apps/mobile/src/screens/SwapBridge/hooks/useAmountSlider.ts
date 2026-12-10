@@ -83,7 +83,6 @@ type Options = {
   gasReserve: SliderGasReserve;
   setAmount: (amount: string) => void;
   quoteIdRef: RefObject<number>;
-  quoteRequestId?: number;
   getQuoteRequestId?: () => number;
 };
 
@@ -96,7 +95,6 @@ export function useAmountSlider({
   gasReserve,
   setAmount,
   quoteIdRef,
-  quoteRequestId,
   getQuoteRequestId,
 }: Options) {
   const {
@@ -139,9 +137,9 @@ export function useAmountSlider({
   const isQuoteBlockedBySlider = useCallback(
     () =>
       sliderPending ||
-      (getQuoteRequestId ? getQuoteRequestId() : quoteRequestId ?? 0) <=
+      (getQuoteRequestId ? getQuoteRequestId() : 0) <=
         lastQuoteIdBeforeDrag.current,
-    [getQuoteRequestId, quoteRequestId, sliderPending],
+    [getQuoteRequestId, sliderPending],
   );
 
   const resolveSliderAmount = useCallback(

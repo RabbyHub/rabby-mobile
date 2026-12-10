@@ -6,6 +6,7 @@ import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { findChainByEnum } from '@/utils/chain';
 import type { useBridge } from '../../Bridge/hooks/token';
+import type { BridgeQuoteListState } from '../../Bridge/state/quoteListStore';
 import { tokenAmountBn } from '../../Swap/utils';
 
 const DEFAULT_REGRESSION_TARGET_USD = '0.1';
@@ -69,9 +70,10 @@ type BridgeRegressionForm = Pick<
 >;
 type BridgeRegressionQuote = Pick<
   ReturnType<typeof useBridge>,
-  'quoteList' | 'selectedBridgeQuote'
+  'selectedBridgeQuote'
 > & {
   /** Snapshot of the quote store; the regression harness is not perf-critical. */
+  quoteList: BridgeQuoteListState['quoteList'];
   quoteLoading: boolean;
 };
 

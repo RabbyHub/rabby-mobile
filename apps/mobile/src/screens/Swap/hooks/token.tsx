@@ -532,7 +532,6 @@ export const useTokenPair = ({
     active,
     // Refresh imperatively through the atom so a quote-cycle token refresh does
     // not subscribe the page component to the atom.
-    refreshId: 0,
     refreshIdAtom: tokenRefreshIdAtom,
   };
   const pay = useSwapToken({
@@ -1282,16 +1281,7 @@ export const useTokenPair = ({
         if (currentProvider?.manualClick) {
           const matchingManual = getEligibleQuoteForProvider(currentProvider);
           if (matchingManual) {
-            if (
-              !isCurrentRoundProvider &&
-              (quoteRequestFinished ||
-                canDisplaySwapQuoteBeforeAllQuotesLoaded({
-                  quote: matchingManual,
-                  payToken,
-                  payAmount,
-                  receiveToken,
-                }))
-            ) {
+            if (!isCurrentRoundProvider) {
               const nextProvider = createSwapQuoteProvider({
                 quote: matchingManual,
                 receiveToken,
@@ -1327,17 +1317,12 @@ export const useTokenPair = ({
         // the final best. Intermediate batches stay leaf-only so the page does
         // not reconcile on every aggregator response.
         if (!currentProvider || quoteRequestFinished) {
-          const nextProvider = createSwapQuoteProvider({
-            quote: best.quote,
-            receiveToken,
-          });
-          if (
-            currentProvider?.manualClick &&
-            currentProvider.name === best.quote.name
-          ) {
-            nextProvider.manualClick = true;
-          }
-          setActiveProvider(nextProvider);
+          setActiveProvider(
+            createSwapQuoteProvider({
+              quote: best.quote,
+              receiveToken,
+            }),
+          );
         }
       } finally {
         applying = false;

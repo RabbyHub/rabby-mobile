@@ -12,9 +12,7 @@ import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 export type SelectedTokenOptions = {
   userAddress?: string;
   chain?: CHAINS_ENUM;
-  fallbackChainId?: string;
   active: boolean;
-  refreshId: number;
   /**
    * Imperative refresh source. When provided, the hook refetches on every atom
    * bump without subscribing the component tree to the atom, so quote-cycle
@@ -57,9 +55,7 @@ function isSameLoadedToken(left: LoadedToken | undefined, right: LoadedToken) {
 export function useSelectedToken({
   userAddress,
   chain,
-  fallbackChainId,
   active,
-  refreshId,
   refreshIdAtom,
   initialToken,
 }: SelectedTokenOptions) {
@@ -91,7 +87,7 @@ export function useSelectedToken({
       inFlightFetchKeyRef.current = null;
       return;
     }
-    const chainId = findChainByEnum(chain)?.serverId ?? fallbackChainId;
+    const chainId = findChainByEnum(chain)?.serverId;
     if (!chainId) {
       fetchIdRef.current += 1;
       loadingRef.current = false;
@@ -154,7 +150,6 @@ export function useSelectedToken({
     );
   });
 
-  const reactiveRefreshId = refreshIdAtom ? 0 : refreshId;
   useEffect(() => {
     fetchSelectedToken();
     if (!refreshIdAtom) {
@@ -165,14 +160,12 @@ export function useSelectedToken({
     });
   }, [
     active,
-    reactiveRefreshId,
     refreshIdAtom,
     jotaiStore,
     fetchSelectedToken,
     userAddress,
     token?.id,
     chain,
-    fallbackChainId,
   ]);
 
   // 账户、链和代币仍匹配时才回填余额。

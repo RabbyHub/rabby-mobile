@@ -238,47 +238,23 @@ const BridgeSwitchBtnWithCountdown = React.memo(
 );
 
 /**
- * Render-prop scopes that subscribe to the fast-changing quote/build stores so
+ * Render-prop scope that subscribes to the fast-changing quote/build stores so
  * the page component itself can stay out of those subscriptions.
  */
-function QuoteLoadingScope({
+function BridgeQuoteStateScope({
   store,
   buildTxStore,
   args,
+  includeBestQuote = false,
   children,
 }: {
   store: BridgeQuoteListStore;
   buildTxStore: BridgeBuildTxStore;
   args: QuoteDisplayArgs;
+  includeBestQuote?: boolean;
   children: (state: {
     quoteLoading: boolean;
     hasQuoteList: boolean;
-  }) => React.ReactNode;
-}) {
-  const hasQuoteList = useStore(store, selectHasQuoteList);
-  const quoteLoading = useBridgeSelectedQuoteValueLoading(
-    store,
-    buildTxStore,
-    args,
-  );
-  return <>{children({ quoteLoading, hasQuoteList })}</>;
-}
-
-function StickyInfoScope({
-  store,
-  buildTxStore,
-  args,
-  visible,
-  noQuoteEnabled,
-  children,
-}: {
-  store: BridgeQuoteListStore;
-  buildTxStore: BridgeBuildTxStore;
-  args: QuoteDisplayArgs;
-  visible: boolean;
-  noQuoteEnabled: boolean;
-  children: (state: {
-    quoteLoading: boolean;
     isBestQuote: boolean;
   }) => React.ReactNode;
 }) {
@@ -288,68 +264,15 @@ function StickyInfoScope({
     buildTxStore,
     args,
   );
-  const bestQuoteId = useStore(store, state => state.bestQuoteId);
-  if (!visible) {
-    return null;
-  }
-  // Same "no quote" switch the page used to compute inline.
-  if (noQuoteEnabled && !quoteLoading && !hasQuoteList) {
-    return null;
-  }
+  const bestQuoteId = useStore(store, state =>
+    includeBestQuote ? state.bestQuoteId : undefined,
+  );
   const isBestQuote =
     !!bestQuoteId &&
     !!args.selectedBridgeQuote &&
     bestQuoteId.aggregatorId === args.selectedBridgeQuote.aggregator.id &&
     bestQuoteId.bridgeId === args.selectedBridgeQuote.bridge_id;
-  return <>{children({ quoteLoading, isBestQuote })}</>;
-}
-
-function NoQuoteScope({
-  store,
-  buildTxStore,
-  args,
-  enabled,
-  children,
-}: {
-  store: BridgeQuoteListStore;
-  buildTxStore: BridgeBuildTxStore;
-  args: QuoteDisplayArgs;
-  enabled: boolean;
-  children: () => React.ReactNode;
-}) {
-  const hasQuoteList = useStore(store, selectHasQuoteList);
-  const quoteLoading = useBridgeSelectedQuoteValueLoading(
-    store,
-    buildTxStore,
-    args,
-  );
-  if (!enabled || quoteLoading || hasQuoteList) {
-    return null;
-  }
-  return <>{children()}</>;
-}
-
-function SubmitGateScope({
-  store,
-  buildTxStore,
-  args,
-  children,
-}: {
-  store: BridgeQuoteListStore;
-  buildTxStore: BridgeBuildTxStore;
-  args: QuoteDisplayArgs;
-  children: (state: {
-    quoteLoading: boolean;
-    hasQuoteList: boolean;
-  }) => React.ReactNode;
-}) {
-  const hasQuoteList = useStore(store, selectHasQuoteList);
-  const quoteLoading = useBridgeSelectedQuoteValueLoading(
-    store,
-    buildTxStore,
-    args,
-  );
-  return <>{children({ quoteLoading, hasQuoteList })}</>;
+  return <>{children({ quoteLoading, hasQuoteList, isBestQuote })}</>;
 }
 
 export const BridgeContent = ({
@@ -414,7 +337,6 @@ export const BridgeContent = ({
     inSufficient,
 
     openQuotesList,
-    quoteList,
     quoteListStore,
     setQuotesList,
 
@@ -1237,7 +1159,7 @@ export const BridgeContent = ({
     amountAvailable,
     fromToken,
     isRegressionBridgePairMatched,
-    quoteList,
+    quoteList: quoteListStore.getState().quoteList,
     quoteLoading: quoteListStore.getState().quoteLoading,
     sceneActive,
     selectedBridgeQuote,
@@ -1575,44 +1497,51 @@ export const BridgeContent = ({
   );
 
   const stickyInfo = (
-    <StickyInfoScope
+    <BridgeQuoteStateScope
       store={quoteListStore}
       buildTxStore={buildTxStore}
       args={quoteDisplayArgs}
-      visible={showStickyInfo}
-      noQuoteEnabled={noQuoteEnabled}>
-      {({ quoteLoading, isBestQuote }) => (
-        <BridgeShowMore
-          insufficient={inSufficient}
-          duration={selectedBridgeQuote?.duration}
-          supportDirectSign={canShowDirectSubmit}
-          openFeePopup={openFeePopup}
-          sourceName={selectedBridgeQuote?.aggregator.name || ''}
-          sourceLogo={selectedBridgeQuote?.aggregator.logo_url || ''}
-          slippage={slippageState}
-          displaySlippage={slippage}
-          onSlippageChange={handleSlippageChange}
-          fromToken={fromToken}
-          toToken={toToken}
-          amount={amount || 0}
-          toAmount={selectedBridgeQuote?.to_token_amount}
-          openQuotesList={openQuotesList}
-          quoteLoading={quoteLoading}
-          slippageError={isSlippageHigh || isSlippageLow}
-          autoSlippage={autoSlippage}
-          isCustomSlippage={isCustomSlippage}
-          setAutoSlippage={setAutoSlippage}
-          setIsCustomSlippage={setIsCustomSlippage}
-          type="bridge"
-          isRabbyFeeFree={feeRate === SWAP_FEE_RATE.FREE}
-          isRabbyFeeHalf={feeRate === SWAP_FEE_RATE.HALF}
-          isBestQuote={isBestQuote}
-          onDepositPopupVisibleChange={setDepositQuoteRefreshPaused}
-          onSlippageOptionsOpenChange={setSlippageOptionsQuoteRefreshPaused}
-          onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}
-        />
-      )}
-    </StickyInfoScope>
+      includeBestQuote>
+      {({ quoteLoading, hasQuoteList, isBestQuote }) => {
+        if (
+          !showStickyInfo ||
+          (noQuoteEnabled && !quoteLoading && !hasQuoteList)
+        ) {
+          return null;
+        }
+        return (
+          <BridgeShowMore
+            insufficient={inSufficient}
+            duration={selectedBridgeQuote?.duration}
+            supportDirectSign={canShowDirectSubmit}
+            openFeePopup={openFeePopup}
+            sourceName={selectedBridgeQuote?.aggregator.name || ''}
+            sourceLogo={selectedBridgeQuote?.aggregator.logo_url || ''}
+            slippage={slippageState}
+            displaySlippage={slippage}
+            onSlippageChange={handleSlippageChange}
+            fromToken={fromToken}
+            toToken={toToken}
+            amount={amount || 0}
+            toAmount={selectedBridgeQuote?.to_token_amount}
+            openQuotesList={openQuotesList}
+            quoteLoading={quoteLoading}
+            slippageError={isSlippageHigh || isSlippageLow}
+            autoSlippage={autoSlippage}
+            isCustomSlippage={isCustomSlippage}
+            setAutoSlippage={setAutoSlippage}
+            setIsCustomSlippage={setIsCustomSlippage}
+            type="bridge"
+            isRabbyFeeFree={feeRate === SWAP_FEE_RATE.FREE}
+            isRabbyFeeHalf={feeRate === SWAP_FEE_RATE.HALF}
+            isBestQuote={isBestQuote}
+            onDepositPopupVisibleChange={setDepositQuoteRefreshPaused}
+            onSlippageOptionsOpenChange={setSlippageOptionsQuoteRefreshPaused}
+            onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}
+          />
+        );
+      }}
+    </BridgeQuoteStateScope>
   );
 
   const footerBottomOffset = getBottomButtonBottomOffset(bottom);
@@ -1682,7 +1611,7 @@ export const BridgeContent = ({
                 onInputChange={handleBridgeAmountChange}
                 excludeChains={fromTokenExcludeChains}
               />
-              <QuoteLoadingScope
+              <BridgeQuoteStateScope
                 store={quoteListStore}
                 buildTxStore={buildTxStore}
                 args={quoteDisplayArgs}>
@@ -1717,7 +1646,7 @@ export const BridgeContent = ({
                     />
                   </>
                 )}
-              </QuoteLoadingScope>
+              </BridgeQuoteStateScope>
             </View>
           </View>
 
@@ -1748,35 +1677,39 @@ export const BridgeContent = ({
                   {showClosedMarketTip && (
                     <MarketClosedTip style={styles.marketClosedTip} />
                   )}
-                  <NoQuoteScope
+                  <BridgeQuoteStateScope
                     store={quoteListStore}
                     buildTxStore={buildTxStore}
-                    args={quoteDisplayArgs}
-                    enabled={noQuoteEnabled}>
-                    {() => (
-                      <>
-                        <Text style={styles.noRecoomedTokenText}>
-                          {t('page.bridge.no-quote-found')}
-                        </Text>
-                        <View style={styles.noQuoteSlippageContainer}>
-                          <BridgeSlippage
-                            value={slippage}
-                            displaySlippage={slippage}
-                            onChange={handleSlippageChange}
-                            autoSlippage={autoSlippage}
-                            isCustomSlippage={isCustomSlippage}
-                            setAutoSlippage={setAutoSlippage}
-                            setIsCustomSlippage={setIsCustomSlippage}
-                            type="bridge"
-                            loading={false}
-                            onOptionsOpenChange={
-                              setSlippageOptionsQuoteRefreshPaused
-                            }
-                          />
-                        </View>
-                      </>
-                    )}
-                  </NoQuoteScope>
+                    args={quoteDisplayArgs}>
+                    {({ quoteLoading, hasQuoteList }) => {
+                      if (!noQuoteEnabled || quoteLoading || hasQuoteList) {
+                        return null;
+                      }
+                      return (
+                        <>
+                          <Text style={styles.noRecoomedTokenText}>
+                            {t('page.bridge.no-quote-found')}
+                          </Text>
+                          <View style={styles.noQuoteSlippageContainer}>
+                            <BridgeSlippage
+                              value={slippage}
+                              displaySlippage={slippage}
+                              onChange={handleSlippageChange}
+                              autoSlippage={autoSlippage}
+                              isCustomSlippage={isCustomSlippage}
+                              setAutoSlippage={setAutoSlippage}
+                              setIsCustomSlippage={setIsCustomSlippage}
+                              type="bridge"
+                              loading={false}
+                              onOptionsOpenChange={
+                                setSlippageOptionsQuoteRefreshPaused
+                              }
+                            />
+                          </View>
+                        </>
+                      );
+                    }}
+                  </BridgeQuoteStateScope>
                 </View>
                 {card}
               </>
@@ -1805,7 +1738,7 @@ export const BridgeContent = ({
                   onToggle={() => setRiskChecked(checked => !checked)}
                 />
               ) : null}
-              <SubmitGateScope
+              <BridgeQuoteStateScope
                 store={quoteListStore}
                 buildTxStore={buildTxStore}
                 args={quoteDisplayArgs}>
@@ -1862,7 +1795,7 @@ export const BridgeContent = ({
                     />
                   );
                 }}
-              </SubmitGateScope>
+              </BridgeQuoteStateScope>
             </View>
           </Tip>
         </View>
@@ -1876,7 +1809,7 @@ export const BridgeContent = ({
         />
 
         {fromToken && toToken && Number(amount) > 0 ? (
-          <QuoteLoadingScope
+          <BridgeQuoteStateScope
             store={quoteListStore}
             buildTxStore={buildTxStore}
             args={quoteDisplayArgs}>
@@ -1898,7 +1831,7 @@ export const BridgeContent = ({
                 currentSelectedQuote={selectedBridgeQuote}
               />
             )}
-          </QuoteLoadingScope>
+          </BridgeQuoteStateScope>
         ) : null}
       </NormalScreenContainer>
     </SignatureInstanceProvider>

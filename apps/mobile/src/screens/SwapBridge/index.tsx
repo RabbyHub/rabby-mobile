@@ -80,9 +80,7 @@ const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
       ? Bridge.ForMultipleAddress
       : Bridge;
   return (
-    <RenderActivityAuditBoundary
-      active={sceneActive && tabSelected}
-      label={`${tab}.page`}>
+    <RenderActivityAuditBoundary active={sceneActive} label={`${tab}.page`}>
       <Component
         tabSelected={tabSelected}
         sceneActive={sceneActive}

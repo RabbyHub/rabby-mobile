@@ -47,7 +47,7 @@ import {
   createBridgeQuoteListStore,
   type BridgeQuoteListState,
 } from '../state/quoteListStore';
-import { atom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useSetAtom } from 'jotai';
 import { getQuotePollingResumeDelay } from '@/utils/quotePolling';
 import { isTokenMarketClosed } from '@/utils/token';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
@@ -95,13 +95,15 @@ export const tokenPriceImpact = (
 };
 
 const tokenRefreshIdAtom = atom(0);
-const useTokenRefreshId = () => useAtomValue(tokenRefreshIdAtom);
 const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
 
 /** 管理跨链付款侧或收款侧的选链与选币。 */
 const useBridgeToken = (
   type: 'from' | 'to',
-  options: Pick<SelectedTokenOptions, 'userAddress' | 'active' | 'refreshId'>,
+  options: Pick<
+    SelectedTokenOptions,
+    'userAddress' | 'active' | 'refreshIdAtom'
+  >,
 ) => {
   const [chain, setChain] = useState<CHAINS_ENUM>();
   const selection = useSelectedToken({ ...options, chain });
@@ -139,8 +141,11 @@ export const useBridge = (
 
   const setRefreshId = useSetRefreshId();
 
-  const tokenRefreshId = useTokenRefreshId();
-  const tokenOptions = { userAddress, active, refreshId: tokenRefreshId };
+  const tokenOptions = {
+    userAddress,
+    active,
+    refreshIdAtom: tokenRefreshIdAtom,
+  };
   const from = useBridgeToken('from', tokenOptions);
   const to = useBridgeToken('to', tokenOptions);
   const {
@@ -350,8 +355,6 @@ export const useBridge = (
       });
     },
   );
-  const quoteList = quoteListStore.getState().quoteList;
-  const quoteRefreshCountdown = quoteListStore.getState().countdown;
   const setQuoteRefreshCountdown = useMemoizedFn(
     (next: { startedAt: number; deadline: number } | null) => {
       quoteListStore.setState({ countdown: next });
@@ -615,6 +618,10 @@ export const useBridge = (
     fromToken?.id?.toLowerCase(),
     destinationRevision,
   ].join(':');
+  const getQuoteRequestId = useCallback(
+    () => quoteListStore.getState().requestId,
+    [quoteListStore],
+  );
   const {
     amountSlider,
     dragging,
@@ -644,7 +651,7 @@ export const useBridge = (
     },
     setAmount,
     quoteIdRef: fetchIdRef,
-    getQuoteRequestId: () => quoteListStore.getState().requestId,
+    getQuoteRequestId,
   });
   const sliderPending = amountSlider.pending;
 
@@ -663,12 +670,12 @@ export const useBridge = (
   ].join('|');
   const lastQuoteInputKeyRef = useRef(quoteInputKey);
   useEffect(() => {
-    if (lastQuoteInputKeyRef.current === quoteInputKey) {
+    if (!active || lastQuoteInputKeyRef.current === quoteInputKey) {
       return;
     }
     lastQuoteInputKeyRef.current = quoteInputKey;
     setTokenRefreshId(e => e + 1);
-  }, [quoteInputKey, setTokenRefreshId]);
+  }, [active, quoteInputKey, setTokenRefreshId]);
 
   const handleAmountChange = useCallback(
     (e: string) => {
@@ -1001,8 +1008,7 @@ export const useBridge = (
     autoSelectRunningRef.current = true;
     try {
       const state = quoteListStore.getState();
-      const bridgeQuoteRequestFinished =
-        !sliderPending && !state.pending && !state.quoteLoading;
+      const bridgeQuoteRequestFinished = !state.pending && !state.quoteLoading;
       const currentQuoteList = state.quoteList;
       if (!currentQuoteList.length) {
         return;
@@ -1368,7 +1374,6 @@ export const useBridge = (
     showLoss,
 
     openQuotesList,
-    quoteList,
     quoteListStore,
     setQuotesList,
 
@@ -1381,7 +1386,6 @@ export const useBridge = (
     setSelectedBridgeQuote: selectCurrentBridgeQuote,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
-    quoteRefreshCountdown,
     ...slippageObj,
 
     amountSlider,

@@ -100,22 +100,10 @@ export function useSceneActiveAsync<T>(
         );
       },
       onValue: value => {
-        // Skip the commit when the resolved value is identical. Several
-        // scene-active queries are keyed on the quote refresh id but resolve to
-        // the same value (or null); committing them re-renders the whole page
-        // for nothing.
-        setState(previous =>
-          !previous.loading && Object.is(previous.value, value)
-            ? previous
-            : { loading: false, value },
-        );
+        setState({ loading: false, value });
       },
       onError: error => {
-        setState(previous =>
-          !previous.loading && Object.is(previous.error, error)
-            ? previous
-            : { loading: false, error },
-        );
+        setState({ loading: false, error });
       },
     });
   }, [active, run]);

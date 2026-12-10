@@ -1192,7 +1192,7 @@ describe('Bridge tab form reset', () => {
       await settle();
       expect(result.current.amount).toBe('12');
       expect(result.current.amountSlider.previewAmount(50)).toBe('50');
-      expect(result.current.quoteList).toEqual([]);
+      expect(result.current.quoteListStore.getState().quoteList).toEqual([]);
       expect(result.current.selectedBridgeQuote).toBeUndefined();
       expect(getBridgeQuotes).toHaveBeenCalledTimes(1);
 
@@ -1320,10 +1320,10 @@ describe('Bridge tab form reset', () => {
       amount: '',
       amountSlider: { percent: 0, pending: false },
       passGasPrice: false,
-      quoteList: [],
       selectedBridgeQuote: undefined,
-      quoteRefreshCountdown: null,
     });
+    expect(result.current.quoteListStore.getState().quoteList).toEqual([]);
+    expect(result.current.quoteListStore.getState().countdown).toBeNull();
     rerender({ activeTab: 'bridge', focused: true });
     await settle();
     expect(result.current.amount).toBe('');
