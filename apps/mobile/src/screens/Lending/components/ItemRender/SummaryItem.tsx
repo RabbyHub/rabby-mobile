@@ -3,7 +3,7 @@ import { Pressable, TouchableOpacity, View } from 'react-native';
 
 import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { estDaily, formatApy } from '../../utils/format';
 import { getHealthStatusColor, isHFEmpty } from '../../utils';
 import { useTranslation } from 'react-i18next';
@@ -105,7 +105,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                 {t('page.Lending.totalSupplied')}
               </Text>
               <Text style={styles.metricValue}>
-                {formatNetworth(Number(supplied || '0'))}
+                {formatAssetNetworth(Number(supplied || '0'))}
               </Text>
             </View>
             <View style={styles.metricItem}>
@@ -138,7 +138,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   {t('page.Lending.netWorth')}
                 </Text>
                 <Text style={styles.metricValue}>
-                  {formatNetworth(Number(netWorth || '0'))}
+                  {formatAssetNetworth(Number(netWorth || '0'))}
                 </Text>
               </View>
               <View style={styles.metricItem}>
@@ -146,7 +146,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   {t('page.Lending.totalBorrowed')}
                 </Text>
                 <Text style={styles.metricValue}>
-                  {formatNetworth(Number(borrowed || '0'))}
+                  {formatAssetNetworth(Number(borrowed || '0'))}
                 </Text>
               </View>
               <View style={styles.metricItem}>
@@ -154,7 +154,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   {t('page.Lending.totalSupplied')}
                 </Text>
                 <Text style={styles.metricValue}>
-                  {formatNetworth(Number(supplied || '0'))}
+                  {formatAssetNetworth(Number(supplied || '0'))}
                 </Text>
               </View>
             </View>

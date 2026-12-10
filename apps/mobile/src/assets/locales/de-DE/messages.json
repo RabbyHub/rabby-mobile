@@ -1070,7 +1070,6 @@
         "convertDust": "Kleinstbeträge umwandeln"
       },
       "swipeUp": {
-        "more": "Wischen Sie nach oben, um weitere Funktionen zu entdecken",
         "editMore": "Wischen Sie nach oben, um weitere Funktionen zu bearbeiten",
         "viewMore": "Wischen Sie nach oben, um weitere Funktionen anzuzeigen"
       },
@@ -3199,6 +3198,9 @@
       "closeAllConfirmTitle": "Schließen aller Positionen bestätigen",
       "closeAll": "Alle Positionen schließen",
       "closeAllConfirmMessage": "Alle offenen Positionen werden zum Marktpreis geschlossen.",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid-Position"
+      },
       "invitePopup": {
         "activateNow": "Jetzt aktivieren",
         "activatedFailed": "Aktivierung fehlgeschlagen",

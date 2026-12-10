@@ -6,7 +6,7 @@ import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import PQueue from 'p-queue';
 import { useEffect, useMemo } from 'react';
 
-type PointInfo = Awaited<ReturnType<typeof openapi.getRabbyPoints>> & {
+type PointInfo = Awaited<ReturnType<typeof openapi.getRabbyPointsV2>> & {
   pointLoading?: boolean;
 };
 export type AccountPoints = Account & Partial<PointInfo>;

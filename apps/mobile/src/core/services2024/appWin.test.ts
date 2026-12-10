@@ -67,6 +67,25 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
     expect(secondId).not.toBe(firstId);
   });
 
+  it('creates a new singleton instance once the active modal starts closing', () => {
+    const { apisAppWin2024, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
+      loadAppWin2024Module();
+
+    const firstId = apisAppWin2024.createGlobalBottomSheetModal({
+      name: MODAL_NAMES.DESCRIPTION,
+      title: 'Risk',
+      sections: [{ description: 'Risk details' }],
+    });
+    globalSheetModalEvents.emit(EVENT_NAMES.CLOSING, firstId);
+    const secondId = apisAppWin2024.createGlobalBottomSheetModal({
+      name: MODAL_NAMES.DESCRIPTION,
+      title: 'Risk',
+      sections: [{ description: 'Risk details' }],
+    });
+
+    expect(secondId).not.toBe(firstId);
+  });
+
   it('allows explicit multiple instances for the same modal name', () => {
     const { apisAppWin2024, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
       loadAppWin2024Module();

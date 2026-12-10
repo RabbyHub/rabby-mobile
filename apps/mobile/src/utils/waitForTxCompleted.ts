@@ -1,4 +1,4 @@
-import { getRpcTxReceipt } from '@/core/utils/tx';
+import { getRpcTxReceipt, type TxReceiptResult } from '@/core/utils/tx';
 import { eventBus, EVENTS } from '@/utils/events';
 
 const TX_RECEIPT_POLL_INTERVAL = 5000;
@@ -9,6 +9,7 @@ export const waitForTxCompleted = async ({
   isTaskCancelled,
   createCancelledError = () => new Error('tx wait cancelled'),
   timeoutMs,
+  onReceipt,
 }: {
   hash: string;
   chainServerId: string;
@@ -16,6 +17,11 @@ export const waitForTxCompleted = async ({
   createCancelledError?: () => Error;
   /** no timeout when omitted */
   timeoutMs?: number;
+  /**
+   * Runs with the mined receipt before the wait settles, so the caller's next
+   * step sees what it did (e.g. the local tx completed from this receipt).
+   */
+  onReceipt?: (receipt: TxReceiptResult) => unknown;
 }) => {
   return await new Promise((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -81,6 +87,14 @@ export const waitForTxCompleted = async ({
         }
 
         cleanup();
+
+        if (onReceipt) {
+          try {
+            await onReceipt(res);
+          } catch (error) {
+            console.error('[waitForTxCompleted] onReceipt failed', error);
+          }
+        }
 
         if (res.status) {
           resolve(true);

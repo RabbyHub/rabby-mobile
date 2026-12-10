@@ -1,5 +1,6 @@
 import { stockApi } from '@/core/apis/stocks';
 import { openApiStore } from '@/core/storage/openapiStore';
+import { stockSessionsStorage } from './stockPersistence';
 import type { Sessions } from './types';
 
 export const STOCK_SESSIONS_MAX_AGE = 60000;
@@ -17,10 +18,15 @@ type Snapshot = {
 export function createStockSessionsResource(
   read: () => Promise<Sessions>,
   now = () => performance.now(),
+  storage?: ReturnType<typeof stockSessionsStorage>,
 ) {
+  // A restored calendar is shown at once and revalidated on first use; its
+  // receive time maps the stored server clock onto the local monotonic clock.
+  const saved = storage?.read();
   let snapshot: Snapshot = {
-    received: 0,
-    checkedAt: 0,
+    data: saved,
+    received: saved ? now() - (Date.now() - saved.server_time * 1000) : 0,
+    checkedAt: saved ? -Infinity : 0,
     error: false,
     retryAt: 0,
   };
@@ -57,6 +63,7 @@ export function createStockSessionsResource(
             const newer =
               !snapshot.data || data.server_time > snapshot.data.server_time;
             backoff = 5000;
+            if (newer) storage?.write(data);
             publish({
               data: newer ? data : snapshot.data,
               received: newer ? now() : snapshot.received,
@@ -100,7 +107,11 @@ export function getStockSessionsResource() {
   if (!current || current.host !== host) {
     current = {
       host,
-      resource: createStockSessionsResource(stockApi.sessions),
+      resource: createStockSessionsResource(
+        stockApi.sessions,
+        undefined,
+        stockSessionsStorage(host),
+      ),
     };
   }
   return current.resource;

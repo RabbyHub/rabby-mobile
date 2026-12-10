@@ -775,7 +775,6 @@
         "convertDust": "소액 전환"
       },
       "swipeUp": {
-        "more": "위로 스와이프하여 더 많은 기능 탐색하기",
         "editMore": "위로 스와이프하여 더 많은 기능 편집하기",
         "viewMore": "위로 스와이프하여 더 많은 기능 보기"
       },
@@ -2912,6 +2911,9 @@
       "closeAll": "모든 포지션 닫기",
       "closeAllConfirmMessage": "모든 열린 포지션이 시장가로 닫힙니다.",
       "closeAllConfirmTitle": "모든 포지션 닫기 확인",
+      "assetPage": {
+        "hyperliquidPosition": "하이퍼리퀴드 포지션"
+      },
       "invitePopup": {
         "title": "Hyperliquid 수수료 절약하기",
         "description": "Rabby의 코드를 사용하여 활성화하십시오.",
