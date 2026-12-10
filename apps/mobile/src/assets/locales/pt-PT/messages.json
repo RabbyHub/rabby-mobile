@@ -313,9 +313,50 @@
     "from": "De",
     "to": "Para",
     "copiedSuccessfully": "Copiado com sucesso",
-    "failed": "Falhou"
+    "failed": "Falhou",
+    "Select": "Selecionar"
   },
   "page": {
+    "stocks": {
+      "cachedAt": "Dados de mercado de {{time}}",
+      "connectionIssue": "Dados de mercado indisponíveis",
+      "title": "Ações",
+      "all": "Todas",
+      "noData": "Sem dados de mercado",
+      "retry": "Toque para tentar novamente",
+      "availablePerps": "Disponível no Rabby Perps",
+      "perpsUnavailable": "Os perpétuos de {{symbol}} ainda não estão disponíveis",
+      "perpsLaunchHint": "Poderá negociar aqui quando o mercado abrir.",
+      "trade": "Negociar",
+      "pre": "Pré-mercado",
+      "regular": "Regular",
+      "post": "Pós-mercado",
+      "overnight": "Noturna",
+      "closed": "Fechado",
+      "medium": "Liquidez média",
+      "high": "Liquidez elevada",
+      "low": "Liquidez baixa",
+      "none": "Sem negociação",
+      "opensAt": "O mercado abre {{time}}",
+      "closedText": "Mercado fechado",
+      "closesIn": "Fecha em {{hours}} h {{minutes}} min",
+      "closesInMinutes": "Fecha em {{minutes}} min",
+      "postEnds": "O pós-mercado termina em {{hours}} h {{minutes}} min",
+      "postEndsMinutes": "O pós-mercado termina em {{minutes}} min",
+      "opensIn": "Abre em {{hours}} h {{minutes}} min",
+      "opensInMinutes": "Abre em {{minutes}} min",
+      "today": "Hoje",
+      "holiday": "Feriado",
+      "early_close": "Fecho antecipado",
+      "circuit_breaker": "Negociação suspensa",
+      "other": "Aviso de mercado",
+      "dst": "Mudança da hora",
+      "dstEarlier": "Início da hora de verão nos EUA · abre 1 h mais cedo",
+      "dstLater": "Fim da hora de verão nos EUA · abre 1 h mais tarde",
+      "reopens": "reabre {{time}}",
+      "allDay": "Fechado todo o dia",
+      "pendingHours": "Horário por confirmar"
+    },
     "getStart": {
       "goToHome": "Ir para o início",
       "createNewAddress": "Criar uma nova carteira",
@@ -956,7 +997,18 @@
         "convertDust": "Converter saldos residuais"
       },
       "swipeUp": {
-        "desc": "Deslize para cima para explorar e pesquisar websites"
+        "editMore": "Deslize para cima para editar mais funcionalidades",
+        "viewMore": "Deslize para cima para ver mais funcionalidades"
+      },
+      "moreFeatures": {
+        "title": "Mais funcionalidades",
+        "empty": "Sem mais funcionalidades"
+      },
+      "featureEdit": {
+        "removeHint": "Toque em {{card}} para remover uma funcionalidade do Início",
+        "addHint": "Toque em {{card}} para adicionar uma funcionalidade ao Início",
+        "card": "Cartão",
+        "homeEmpty": "Ainda não há funcionalidades no Início"
       },
       "DappDrawer": {
         "favorite": "Favorito",
@@ -3147,6 +3199,9 @@
       "closeAll": "Fechar todas as posições",
       "closeAllConfirmMessage": "Todas as suas posições abertas serão fechadas ao preço de mercado.",
       "closeAllConfirmTitle": "Confirmar fecho de todas as posições",
+      "assetPage": {
+        "hyperliquidPosition": "Posição Hyperliquid"
+      },
       "invitePopup": {
         "activateNow": "Ativar agora",
         "title": "Poupe nas taxas da Hyperliquid",
@@ -3730,10 +3785,6 @@
         "desc": "Se parar agora, as trocas restantes não serão concluídas. Note que as trocas concluídas não podem ser revertidas.",
         "continue": "Continuar",
         "stop": "Parar troca"
-      },
-      "homeBanner": {
-        "title": "Converter saldos residuais",
-        "description": "Suporta a conversão de saldos pequenos no token nativo"
       },
       "colValueAmount": "Valor/Quantidade",
       "colToken": "Token",

@@ -16,6 +16,9 @@ export const PRE_EXEC_SCOPE = {
   Lending: 'lending',
   GasAccount: 'gasAccount',
   Revoke: 'revoke',
+  ConvertDust: 'convertDust',
+  MemeCoin: 'memeCoin',
+  DappActions: 'dappActions',
 } as const;
 
 export type PreExecScope = (typeof PRE_EXEC_SCOPE)[keyof typeof PRE_EXEC_SCOPE];
@@ -35,7 +38,8 @@ const SCOPE_BY_SOURCE = new Map<string, PreExecScope>([
   ['tokenApproval', PRE_EXEC_SCOPE.Revoke],
 ]);
 
-// Fallback for sources shared across features, such as `memecoin`.
+// Fallback for sources shared across features, such as `memecoin` (the
+// MemeCoin signer itself declares `ga.preExecScope`).
 const SCOPE_BY_CATEGORY = new Map<string, PreExecScope>([
   ['Swap', PRE_EXEC_SCOPE.Swap],
   ['Bridge', PRE_EXEC_SCOPE.Bridge],

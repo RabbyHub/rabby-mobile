@@ -10,18 +10,8 @@ import { findChain } from '@/utils/chain';
 import { requestETHRpc } from './provider';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { Account } from '@/types/account';
-import { INTERNAL_REQUEST_ORIGIN } from '@/constant/internalRequest';
-import type { TransactionGroup } from '@/core/services/transactionHistory';
-import { resolvePreExecScope, type PreExecScope } from '@/utils/preExecScope';
-
-// `$ctx` of a dapp request comes from the dapp itself, so only a tx Rabby sent
-// for itself may claim a feature.
-const isInternalPendingOfScope = (
-  group: TransactionGroup,
-  scope: PreExecScope,
-) =>
-  group.originTx?.site?.origin === INTERNAL_REQUEST_ORIGIN &&
-  resolvePreExecScope(group.$ctx?.ga) === scope;
+import type { PreExecScope } from '@/utils/preExecScope';
+import { isInternalTxGroupOfScope } from './scopedNonce';
 
 class ApisTransactionHistory {
   removeLocalPendingTx = async ({
@@ -92,7 +82,7 @@ class ApisTransactionHistory {
         item =>
           item.chainId === chainId &&
           new BigNumber(item.nonce).lt(recommendNonce) &&
-          (scope === 'all' || isInternalPendingOfScope(item, scope)),
+          (scope === 'all' || isInternalTxGroupOfScope(item, scope)),
       )
       .sort((a, b) =>
         new BigNumber(a.nonce).minus(new BigNumber(b.nonce)).toNumber(),

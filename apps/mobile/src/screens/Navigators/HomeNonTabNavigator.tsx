@@ -12,6 +12,7 @@ import {
   useStackScreenConfig,
 } from '@/hooks/navigation';
 import {
+  StocksScreen,
   SearchScreen,
   WatchlistScreen,
 } from '@/perfs/loadables/homeNonTabNavigatorScreens';
@@ -77,6 +78,11 @@ export default function HomeNonTabNavigator() {
           animation: 'none',
           gestureEnabled: true,
         }}
+      />
+      <HomeNonTabStack.Screen
+        name={RootNames.Stocks}
+        component={withScreenPropsInjection(StocksScreen)}
+        options={{ headerShown: false, gestureEnabled: true }}
       />
       <HomeNonTabStack.Screen
         name={RootNames.Watchlist}

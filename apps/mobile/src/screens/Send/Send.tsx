@@ -57,6 +57,12 @@ import { formatSendTokenBalanceText } from './utils';
 import { createGetStyles2024 } from '@/utils/styles';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { toastLoading } from '@/components2024/Toast';
+import {
+  KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
+import { SEND_AMOUNT_ACCESSORY_ID } from './components/SendAmountInput';
 import { sleep } from '@/utils/async';
 import BigNumber from 'bignumber.js';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
@@ -405,9 +411,15 @@ const SendScreenBody = React.memo(function SendScreenBody({
     [],
   );
 
+  const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
   const mainContentStyle = useMemo(
-    () => [styles.mainContent, scrollViewStyle],
-    [scrollViewStyle, styles.mainContent],
+    () => [
+      styles.mainContent,
+      scrollViewStyle,
+      { paddingBottom: accessoryInset },
+    ],
+    [accessoryInset, scrollViewStyle, styles.mainContent],
   );
 
   const handlePressDismiss = useCallback(() => {
@@ -460,6 +472,7 @@ const SendScreenBody = React.memo(function SendScreenBody({
             <BottomArea />
           </ScrollView>
         </TouchableWithoutFeedback>
+        <KeyboardAccessoryOverlay />
         <TokenInfoPopup />
         <BlockedAddressDialog
           visible={isShowBlockedTransactionDialog}

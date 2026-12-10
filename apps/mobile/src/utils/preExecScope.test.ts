@@ -74,6 +74,27 @@ describe('resolvePreExecScope', () => {
     ).toBe(PRE_EXEC_SCOPE.GasAccount);
   });
 
+  it('keeps features that swap or bridge in their own scope', () => {
+    expect(
+      resolvePreExecScope({ preExecScope: PRE_EXEC_SCOPE.ConvertDust }),
+    ).toBe(PRE_EXEC_SCOPE.ConvertDust);
+    expect(
+      resolvePreExecScope({
+        category: 'Swap',
+        source: 'memecoin',
+        preExecScope: PRE_EXEC_SCOPE.MemeCoin,
+      }),
+    ).toBe(PRE_EXEC_SCOPE.MemeCoin);
+    expect(
+      resolvePreExecScope({
+        category: 'DappActions',
+        action: 'Claim',
+        preExecScope: PRE_EXEC_SCOPE.DappActions,
+      }),
+    ).toBe(PRE_EXEC_SCOPE.DappActions);
+    expect(resolvePreExecScope({ category: 'DappActions' })).toBeNull();
+  });
+
   it('ignores unknown or non-string values', () => {
     expect(
       resolvePreExecScope({ preExecScope: 'unknown', source: 'swap' }),

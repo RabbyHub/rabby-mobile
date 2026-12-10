@@ -30,6 +30,46 @@
     }
   },
   "page": {
+    "stocks": {
+      "cachedAt": "{{time}} itibarıyla piyasa verileri",
+      "connectionIssue": "Piyasa verileri kullanılamıyor",
+      "title": "Hisseler",
+      "all": "Tümü",
+      "noData": "Piyasa verisi yok",
+      "retry": "Tekrar denemek için dokunun",
+      "availablePerps": "Rabby Perps’te işlem yapılabilir",
+      "perpsUnavailable": "{{symbol}} sürekli vadeli işlemleri henüz kullanılamıyor",
+      "perpsLaunchHint": "Piyasa açıldığında burada işlem yapabilirsiniz.",
+      "trade": "İşlem yap",
+      "pre": "Seans öncesi",
+      "regular": "Normal",
+      "post": "Seans sonrası",
+      "overnight": "Gece",
+      "closed": "Kapalı",
+      "medium": "Orta likidite",
+      "high": "Yüksek likidite",
+      "low": "Düşük likidite",
+      "none": "İşlem yok",
+      "opensAt": "Piyasa {{time}} açılır",
+      "closedText": "Piyasa kapalı",
+      "closesIn": "Kapanışa {{hours}} sa {{minutes}} dk",
+      "closesInMinutes": "Kapanışa {{minutes}} dk",
+      "postEnds": "Seans sonrası işlemlerin bitmesine {{hours}} sa {{minutes}} dk",
+      "postEndsMinutes": "Seans sonrası işlemlerin bitmesine {{minutes}} dk",
+      "opensIn": "Açılışa {{hours}} sa {{minutes}} dk",
+      "opensInMinutes": "Açılışa {{minutes}} dk",
+      "today": "Bugün",
+      "holiday": "Tatil",
+      "early_close": "Erken kapanış",
+      "circuit_breaker": "Devre kesici tetiklendi",
+      "other": "Piyasa duyurusu",
+      "dst": "Yaz saati değişikliği",
+      "dstEarlier": "ABD yaz saati başlıyor · 1 saat erken açılır",
+      "dstLater": "ABD yaz saati bitiyor · 1 saat geç açılır",
+      "reopens": "yeniden açılış {{time}}",
+      "allDay": "Tüm gün kapalı",
+      "pendingHours": "İşlem saatleri bekleniyor"
+    },
     "getStart": {
       "goToHome": "Ana Sayfaya Git",
       "createNewAddress": "Yeni Cüzdan Oluştur",
@@ -964,7 +1004,18 @@
         "convertDust": "Küçük Bakiyeleri Dönüştür"
       },
       "swipeUp": {
-        "desc": "Web sitelerini keşfetmek ve aramak için yukarı kaydırın"
+        "editMore": "Daha fazla özelliği düzenlemek için yukarı kaydırın",
+        "viewMore": "Daha fazla özelliği görmek için yukarı kaydırın"
+      },
+      "moreFeatures": {
+        "title": "Daha Fazla Özellik",
+        "empty": "Başka özellik yok"
+      },
+      "featureEdit": {
+        "removeHint": "{{card}} dokunarak bir özelliği ana sayfadan kaldırın",
+        "addHint": "{{card}} dokunarak bir özelliği ana sayfaya ekleyin",
+        "card": "Karta",
+        "homeEmpty": "Ana sayfada henüz özellik yok"
       },
       "DappDrawer": {
         "search": "Arama",
@@ -2860,6 +2911,9 @@
       "closeAll": "Tüm pozisyonları kapat",
       "closeAllConfirmMessage": "Tüm açık pozisyonlarınız piyasa fiyatından kapatılacak.",
       "closeAllConfirmTitle": "Tüm pozisyonları kapatmayı onayla",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid Pozisyonu"
+      },
       "invitePopup": {
         "title": "Hyperliquid Ücretlerinden Tasarruf Edin",
         "activatedFailed": "Aktivasyon başarısız oldu",
@@ -3444,10 +3498,6 @@
         "continue": "Devam et",
         "stop": "Takası durdur"
       },
-      "homeBanner": {
-        "title": "Küçük Bakiyeleri Dönüştür",
-        "description": "Küçük bakiyeleri yerel token'a dönüştürür"
-      },
       "colValueAmount": "Değer/Miktar",
       "colToken": "Token",
       "colStatusToken": "Durum/Token",
@@ -3762,7 +3812,8 @@
     "from": "Kimden",
     "to": "Kime",
     "copiedSuccessfully": "Başarıyla kopyalandı",
-    "failed": "Başarısız"
+    "failed": "Başarısız",
+    "Select": "Seçin"
   },
   "background": {
     "error": {

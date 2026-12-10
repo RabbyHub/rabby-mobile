@@ -129,6 +129,7 @@
     "copy": "复制",
     "Backup": "备份",
     "Other": "其他",
+    "Select": "选择",
     "toast": {
       "clipboard": {
         "copiedPrivateKey": "私钥已复制。剪贴板将在 1 分钟后清除。",
@@ -156,6 +157,46 @@
     "IMPORTED_HD_KEYRING_NEED_PASSPHRASE": "通过助记词（密码短语）导入"
   },
   "page": {
+    "stocks": {
+      "cachedAt": "行情数据更新于 {{time}}",
+      "connectionIssue": "行情数据暂不可用",
+      "title": "股票",
+      "all": "全部",
+      "noData": "暂无行情",
+      "retry": "点击重试",
+      "availablePerps": "可在 Rabby Perps 交易",
+      "perpsUnavailable": "暂不支持 {{symbol}} 永续合约",
+      "perpsLaunchHint": "市场上线后即可在此交易。",
+      "trade": "交易",
+      "pre": "盘前",
+      "regular": "盘中",
+      "post": "盘后",
+      "overnight": "夜盘",
+      "closed": "休市",
+      "medium": "中等流动性",
+      "high": "高流动性",
+      "low": "低流动性",
+      "none": "不可交易",
+      "opensAt": "{{time}} 开盘",
+      "closedText": "市场休市",
+      "closesIn": "距收盘 {{hours}} 小时 {{minutes}} 分钟",
+      "closesInMinutes": "距收盘 {{minutes}} 分钟",
+      "postEnds": "距盘后结束 {{hours}} 小时 {{minutes}} 分钟",
+      "postEndsMinutes": "距盘后结束 {{minutes}} 分钟",
+      "opensIn": "距开盘 {{hours}} 小时 {{minutes}} 分钟",
+      "opensInMinutes": "距开盘 {{minutes}} 分钟",
+      "today": "今天",
+      "holiday": "假期",
+      "early_close": "提前收盘",
+      "circuit_breaker": "触发熔断",
+      "other": "市场公告",
+      "dst": "夏令时调整",
+      "dstEarlier": "美国夏令时开始 · 提前 1 小时开盘",
+      "dstLater": "美国夏令时结束 · 推迟 1 小时开盘",
+      "reopens": "{{time}} 重新开盘",
+      "allDay": "全天休市",
+      "pendingHours": "交易时间待更新"
+    },
     "transactions": {
       "explain": {
         "unknown": "合约交互",
@@ -796,7 +837,18 @@
         "convertDust": "兑换零散资产"
       },
       "swipeUp": {
-        "desc": "向上滑动以探索和搜索网站"
+        "editMore": "上滑编辑更多功能",
+        "viewMore": "上滑查看更多功能"
+      },
+      "moreFeatures": {
+        "title": "更多功能",
+        "empty": "暂无更多功能"
+      },
+      "featureEdit": {
+        "removeHint": "点击 {{card}} 将功能从首页移出",
+        "addHint": "点击 {{card}} 将功能移动至首页",
+        "card": "卡片",
+        "homeEmpty": "首页暂无功能"
       },
       "DappDrawer": {
         "favorite": "收藏",
@@ -3010,6 +3062,9 @@
       "closeAll": "全部平仓",
       "closeAllConfirmMessage": "所有未平仓仓位都将按市价平仓。",
       "closeAllConfirmTitle": "确认全部平仓",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid 仓位"
+      },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易手续费。",
         "title": "在 Hyperliquid 上节省手续费",
@@ -3590,10 +3645,6 @@
         "desc": "如果现在停止，剩余兑换将不会完成。请注意，已完成的兑换无法撤销。",
         "continue": "继续",
         "stop": "停止兑换"
-      },
-      "homeBanner": {
-        "title": "兑换零散资产",
-        "description": "支持将小额余额转换为原生代币"
       },
       "colValueAmount": "价值/金额",
       "colToken": "代币",

@@ -1,6 +1,6 @@
 {
   "name": "rabby-mobile",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "repository": {
     "type": "git",
@@ -34,6 +34,7 @@
     "lint:commit:fix": "eslint ./src --rulesdir ./eslint-rules --quiet --fix --ext .js,.jsx,.ts,.tsx --max-warnings=-1",
     "lint:cycles": "madge --circular --extensions ts,tsx --ts-config ./tsconfig.json --exclude '(^\\.\\./\\.\\./packages/.*/dist|\\.d\\.ts$)' ./index.js",
     "lint:cycles:eslint": "eslint ./src --rulesdir ./eslint-rules --ext .js,.jsx,.ts,.tsx --quiet --rule '{\"import/no-cycle\":[\"error\",{\"maxDepth\":12,\"ignoreExternal\":true}]}'",
+    "lint:jotai-rule": "node ./scripts/test-jotai-eslint-rule.cjs",
     "lint:fix": "eslint ./src --rulesdir ./eslint-rules --fix --ext .js,.jsx,.ts,.tsx",
     "lint:service-api-boundaries": "node ./scripts/test-service-api-eslint-rules.cjs && node ./scripts/check-service-api-boundaries.cjs",
     "loadables:check": "node ./scripts/generate-loadables.cjs --check",
@@ -117,7 +118,7 @@
     "@rabby-wallet/persist-store": "workspace:^",
     "@rabby-wallet/rabby-action": "0.1.18",
     "@rabby-wallet/rabby-api": "0.9.70",
-    "@rabby-wallet/rabby-bridge": "0.0.19",
+    "@rabby-wallet/rabby-bridge": "0.0.20",
     "@rabby-wallet/rabby-logger": "0.3.1",
     "@rabby-wallet/rabby-security-engine": "2.0.14",
     "@rabby-wallet/rabby-sign-bvm": "0.1.1",

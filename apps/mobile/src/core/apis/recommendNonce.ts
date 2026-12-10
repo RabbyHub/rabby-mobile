@@ -3,22 +3,29 @@ import { t } from 'i18next';
 import { decodeFunctionResult, encodeFunctionData } from 'viem';
 import { Abis as TempoAbis, Addresses as TempoAddresses } from 'viem/tempo';
 
-import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { Account } from '@/types/account';
+import type { PreExecScope } from '@/utils/preExecScope';
 import { findChain } from '@/utils/chain';
 import { isTempoChain } from '@/utils/tempoChain';
 import { requestReadOnlyETHRpc } from './readOnlyRpc';
+import { getScopedLocalNextNonce } from './scopedNonce';
 
 export const getRecommendNonce = async ({
   from,
   chainId,
   account,
   nonceKey,
+  scope,
 }: {
   from: string;
   chainId: number;
   account: Account | null;
   nonceKey?: string | number | bigint;
+  /**
+   * The feature sending the tx: the nonce also follows that feature's own
+   * local txs. Leave it out for dapp txs, which only read the chain.
+   */
+  scope?: PreExecScope | null;
 }) => {
   const chain = findChain({
     id: chainId,
@@ -81,15 +88,18 @@ export const getRecommendNonce = async ({
     return `0x${onChainNonce.toString(16)}`;
   }
 
-  const onChainNonce = await requestReadOnlyETHRpc(
-    {
-      method: 'eth_getTransactionCount',
-      params: [from, 'latest'],
-    },
-    chain.serverId,
-    account,
-  );
-  const localNonce =
-    (await transactionHistoryServiceApi.getNonceByChain(from, chainId)) || 0;
-  return `0x${BigNumber.max(onChainNonce, localNonce).toString(16)}`;
+  // The chain's count, raised past the same feature's own local txs only: a
+  // pending tx of another feature or of a dapp no longer holds the nonce up.
+  const [onChainNonce, scopedLocalNonce] = await Promise.all([
+    requestReadOnlyETHRpc(
+      {
+        method: 'eth_getTransactionCount',
+        params: [from, 'latest'],
+      },
+      chain.serverId,
+      account,
+    ),
+    getScopedLocalNextNonce({ address: from, chainId, scope }),
+  ]);
+  return `0x${BigNumber.max(onChainNonce, scopedLocalNonce ?? 0).toString(16)}`;
 };

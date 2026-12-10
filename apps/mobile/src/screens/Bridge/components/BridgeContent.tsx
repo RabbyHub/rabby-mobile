@@ -23,12 +23,20 @@ import { TwpStepApproveModal } from '@/screens/Swap/components/TwoStepApproveMod
 import BigNumber from 'bignumber.js';
 import { QuoteList } from './BridgeQuotes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRenderActivityProbe } from '@/hooks/storeActivity/useRenderActivityProbe';
 import { openapi } from '@/core/request';
 import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import BridgeToken from './BridgeToken';
+import { useRoute } from '@react-navigation/native';
+import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
+import {
+  KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
+import BridgeToken, { BRIDGE_AMOUNT_ACCESSORY_ID } from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
@@ -249,6 +257,7 @@ export const BridgeContent = ({
   sceneActive?: boolean;
   tabSelected?: boolean;
 }) => {
+  useRenderActivityProbe('bridge.page.render');
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const { styles } = useTheme2024({ getStyle });
@@ -1447,6 +1456,8 @@ export const BridgeContent = ({
     footerBottomOffset +
     (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
   const footerReserveHeight = footerHeight || footerReserveFallback;
+  const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
 
   return (
     <SignatureInstanceProvider instance={instance}>
@@ -1471,7 +1482,7 @@ export const BridgeContent = ({
           ]}
           contentContainerStyle={{
             paddingTop: SCROLL_CONTENT_TOP_PADDING,
-            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP,
+            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP + accessoryInset,
           }}
           enableOnAndroid
           scrollEnabled={!dragging}
@@ -1583,6 +1594,7 @@ export const BridgeContent = ({
             )}
           </BridgePendingTxItem>
         </KeyboardAwareScrollView>
+        <KeyboardAccessoryOverlay />
 
         <View
           style={[

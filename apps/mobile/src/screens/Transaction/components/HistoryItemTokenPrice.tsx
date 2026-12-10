@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRequest } from 'ahooks';
 import { openapi } from '@/core/request';
-import { formatPrice, formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatPrice } from '@/utils/number';
 import { Text } from '@/components/Typography';
 
 interface ItemIconProps {
@@ -47,7 +47,9 @@ export const HistoryItemTokenPrice = ({
   return (
     <View>
       {Boolean(singlePrice) && (
-        <Text style={style}>{`≈${formatUsdValue(singlePrice! * amount)}`}</Text>
+        <Text style={style}>{`≈${formatAssetUsdValue(
+          singlePrice! * amount,
+        )}`}</Text>
       )}
     </View>
   );

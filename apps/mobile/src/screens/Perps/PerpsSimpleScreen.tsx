@@ -22,7 +22,6 @@ import RcIconBackTopCC from '@/assets2024/icons/perps/IconBackTopCC.svg';
 import { usePerpsPopupState } from './hooks/usePerpsPopupState';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
-import { usePerpsDeposit } from './hooks/usePerpsDeposit';
 import { PerpsMarketHomeList } from './components/PerpsMarketSection/PerpsMarketHomeList';
 import { PerpsPositionSection } from './components/PerpsPositionSection';
 import { PerpsLimitOrdersSection } from './components/PerpsLimitOrdersSection';
@@ -163,10 +162,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     }
   });
 
-  const { handleDeposit } = usePerpsDeposit({
-    currentPerpsAccount,
-  });
-
   const onRefresh = useMemoizedFn(() => {
     refreshData();
   });
@@ -266,6 +261,13 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     };
   }, [selectedCoin, positionAndOpenOrders, selectedCoinMarketData]);
 
+  const regionAlert = !hasPermission ? (
+    <PerpsRegionAlert
+      onLayout={onRegionAlertLayout}
+      topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
+    />
+  ) : null;
+
   return (
     <>
       <NormalScreenContainer2024 noHeader type={isLight ? 'bg0' : 'bg1'}>
@@ -279,14 +281,11 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
           onSwitchToPro={onSwitchToPro}
           showProNewBadge={showProNewBadge}
         />
-        {!hasPermission ? (
-          <PerpsRegionAlert
-            onLayout={onRegionAlertLayout}
-            topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
-          />
-        ) : null}
         {!isInitialized ? (
-          <PerpsSkeletonLoader />
+          <>
+            {regionAlert}
+            <PerpsSkeletonLoader />
+          </>
         ) : (
           <View style={styles.screenContainer}>
             <ScrollView
@@ -300,6 +299,10 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               refreshControl={
                 <RefreshControl refreshing={false} onRefresh={onRefresh} />
               }>
+              {/* Scrolls with the page instead of staying pinned under the header. */}
+              {regionAlert ? (
+                <View style={styles.regionAlertInScroll}>{regionAlert}</View>
+              ) : null}
               <PerpsAccountCard />
               <PerpsPositionSection
                 handleShowRiskPopup={handleShowRiskPopup}
@@ -379,7 +382,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
         onLogin={handleLogin}
         onLogout={handleLogout}
         onDeleteAgent={handleDeleteAgent}
-        onDeposit={handleDeposit}
         onWithdraw={handleWithdraw}
         onSpotOrder={handleStableCoinOrder}
         onApproveStatus={handleActionApproveStatus}
@@ -406,6 +408,12 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   webviewWrapper: {
     flex: 1,
+  },
+  // Cancels the list's side padding and top inset so the alert keeps the
+  // position it had above the list.
+  regionAlertInScroll: {
+    marginHorizontal: -12,
+    marginTop: -2,
   },
   scrollContent: {
     // The account card sits flush at the top of the scroll content, so its

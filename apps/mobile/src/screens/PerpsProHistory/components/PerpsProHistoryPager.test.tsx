@@ -44,6 +44,7 @@ jest.mock('react-native-reanimated', () => {
   const ReactModule = require('react');
   return {
     __esModule: true,
+    cancelAnimation: jest.fn(),
     default: {
       createAnimatedComponent: (Component: React.ComponentType) => Component,
     },

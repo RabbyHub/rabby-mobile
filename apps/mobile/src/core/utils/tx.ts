@@ -35,7 +35,18 @@ export const findMaxGasTx = <T extends GasComparableTx>(txs: T[]) => {
   return list[0];
 };
 
-export const getRpcTxReceipt = (chainServerId: string, hash: string) => {
+/** `code` is 0 once the tx is mined; `status` is 1 when it succeeded. */
+export type TxReceiptResult = {
+  hash: string;
+  code: number;
+  status: number;
+  gas_used: number;
+};
+
+export const getRpcTxReceipt = (
+  chainServerId: string,
+  hash: string,
+): Promise<TxReceiptResult> => {
   return Promise.resolve()
     .then(() => {
       if (!rpcClient) {

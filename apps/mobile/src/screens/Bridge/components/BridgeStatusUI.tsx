@@ -5,7 +5,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { findChain } from '@/utils/chain';
 import { ellipsisAddress } from '@/utils/address';
-import { formatTokenAmount, formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { getTokenSymbol } from '@/utils/token';
 import { openTxExternalUrl } from '@/utils/transaction';
 import { useTranslation } from 'react-i18next';
@@ -248,7 +248,7 @@ function BridgeStep({
         <Text style={styles.stepUsd}>
           {step.sign}
           {step.approx ? '≈' : ''}
-          {formatUsdValue(step.amount * (step.token?.price || 0))}
+          {formatAssetUsdValue(step.amount * (step.token?.price || 0))}
         </Text>
       </View>
     </View>

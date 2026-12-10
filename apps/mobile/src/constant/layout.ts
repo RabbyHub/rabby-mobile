@@ -185,6 +185,7 @@ export const RootNames = {
   Dapps: 'Dapps',
   FavoriteDapps: 'FavoriteDapps',
   Search: 'Search',
+  Stocks: 'Stocks',
   Watchlist: 'Watchlist',
   Lending: 'Lending',
 
@@ -437,6 +438,7 @@ function makeScreenSpecConfig() {
       [RootNames.Dapps]: bg1Default2024Conf,
       [RootNames.FavoriteDapps]: bg1Default2024Conf,
       [RootNames.Search]: bg1Default2024Conf,
+      [RootNames.Stocks]: bg1Default2024Conf,
       [RootNames.Watchlist]: bg1Default2024Conf,
       [RootNames.Lending]: transparentDefault2024Conf,
 

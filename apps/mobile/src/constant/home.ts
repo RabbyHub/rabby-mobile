@@ -8,7 +8,24 @@ export const SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING = !IS_ANDROID;
 export const HOME_TOP_HEADER_SIZES = {
   headerHeight: 46,
   // headerHeight: 0,
-  headerIndicatorHeight: 6,
+  headerIndicatorHeight: 4,
+  /**
+   * Centre line of the header's title row, from the header's top: the row is
+   * 22 tall and starts at 15 in the design. It does not depend on the
+   * indicator's height.
+   */
+  headerTitleCenterY: 26,
+  /**
+   * Top padding of a header box that is `topHeaderHeight` tall and centres
+   * its title row, so that the row stays on `headerTitleCenterY`.
+   */
+  get headerTitlePaddingTop() {
+    return Math.max(
+      0,
+      HOME_TOP_HEADER_SIZES.headerTitleCenterY * 2 -
+        HOME_TOP_HEADER_SIZES.topHeaderHeight,
+    );
+  },
   headerOffsetAfterIndicator: 12,
   headerTabItemHeight: 32,
   headerTabItemPaddingBottom: IS_ANDROID ? 0 : 4,

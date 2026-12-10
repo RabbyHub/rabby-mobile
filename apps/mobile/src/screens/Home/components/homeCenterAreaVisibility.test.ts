@@ -8,7 +8,6 @@ const defaultParams = {
   isLoadingAccountToShowReceiveTip: false,
   hasAccountToShowReceiveTip: false,
   forceShowDepositAssetsCard: false,
-  shouldShowConvertDustBanner: false,
   hasCompletedTransaction: false,
   hasOfflineChainData: false,
   viewedScreenShotReportTip: true,
@@ -30,27 +29,10 @@ describe('resolveHomeCenterAreaVisibility', () => {
         rateGuideOnHome: false,
         offlineChainData: false,
         tipScreenshot: false,
-        convertDustBanner: false,
       },
       noBetweenContent: true,
       onlyOneContent: false,
     });
-  });
-
-  it('preserves the Convert Dust banner throughout a refresh', () => {
-    const resolved = resolveHomeCenterAreaVisibility({
-      ...defaultParams,
-      shouldShowConvertDustBanner: true,
-    });
-
-    const refreshing = resolveHomeCenterAreaVisibility({
-      ...defaultParams,
-      previousResolvedVisibility: resolved,
-      isLoadingAccountToShowReceiveTip: true,
-    });
-
-    expect(refreshing).toBe(resolved);
-    expect(refreshing.blocksVisibility.convertDustBanner).toBe(true);
   });
 
   it('preserves the resolved account tip and its layout throughout a refresh', () => {
@@ -74,7 +56,7 @@ describe('resolveHomeCenterAreaVisibility', () => {
     const previousResolvedVisibility: HomeCenterAreaVisibility =
       resolveHomeCenterAreaVisibility({
         ...defaultParams,
-        shouldShowConvertDustBanner: true,
+        hasAccountToShowReceiveTip: true,
       });
 
     const result = resolveHomeCenterAreaVisibility({
@@ -91,7 +73,6 @@ describe('resolveHomeCenterAreaVisibility', () => {
       rateGuideOnHome: false,
       offlineChainData: true,
       tipScreenshot: true,
-      convertDustBanner: false,
     });
     expect(result.noBetweenContent).toBe(false);
     expect(result.onlyOneContent).toBe(false);
@@ -103,7 +84,6 @@ describe('resolveHomeCenterAreaVisibility', () => {
       shouldShowSetPasswordGuide: true,
       hasAccountToShowReceiveTip: true,
       forceShowDepositAssetsCard: true,
-      shouldShowConvertDustBanner: true,
       hasCompletedTransaction: true,
       hasOfflineChainData: true,
       viewedScreenShotReportTip: false,
@@ -117,7 +97,6 @@ describe('resolveHomeCenterAreaVisibility', () => {
         rateGuideOnHome: false,
         offlineChainData: false,
         tipScreenshot: false,
-        convertDustBanner: false,
       },
       noBetweenContent: false,
       onlyOneContent: true,

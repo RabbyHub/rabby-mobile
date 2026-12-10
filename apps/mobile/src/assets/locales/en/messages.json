@@ -30,6 +30,46 @@
     }
   },
   "page": {
+    "stocks": {
+      "cachedAt": "Market data as of {{time}}",
+      "connectionIssue": "Market data unavailable",
+      "title": "Stocks",
+      "all": "All",
+      "noData": "No market data",
+      "retry": "Tap to retry",
+      "availablePerps": "Available in Rabby Perps",
+      "perpsUnavailable": "{{symbol}} Perps aren’t available yet",
+      "perpsLaunchHint": "Trade here when the market launches.",
+      "trade": "Trade",
+      "pre": "Pre-Mkt",
+      "regular": "Regular",
+      "post": "Post-Mkt",
+      "overnight": "Overnight",
+      "closed": "Closed",
+      "medium": "Medium Liquidity",
+      "high": "High Liquidity",
+      "low": "Low Liquidity",
+      "none": "No Trading",
+      "opensAt": "Market opens {{time}}",
+      "closedText": "Market closed",
+      "closesIn": "Market closes in {{hours}}h {{minutes}}m",
+      "closesInMinutes": "Market closes in {{minutes}}m",
+      "postEnds": "After-hours ends in {{hours}}h {{minutes}}m",
+      "postEndsMinutes": "After-hours ends in {{minutes}}m",
+      "opensIn": "Market opens in {{hours}}h {{minutes}}m",
+      "opensInMinutes": "Market opens in {{minutes}}m",
+      "today": "Today",
+      "holiday": "Holiday",
+      "early_close": "Early close",
+      "circuit_breaker": "Circuit breaker triggered",
+      "other": "Market update",
+      "dst": "Daylight saving time",
+      "dstEarlier": "U.S. DST starts · opens 1h earlier",
+      "dstLater": "U.S. DST ends · opens 1h later",
+      "reopens": "reopens {{time}}",
+      "allDay": "Market closed all day",
+      "pendingHours": "Trading hours pending"
+    },
     "getStart": {
       "createNewAddress": "Create a new wallet",
       "alreadyHaveAddress": "I already have a wallet",
@@ -981,7 +1021,18 @@
         "convertDust": "Convert Dust"
       },
       "swipeUp": {
-        "desc": "Swipe up to explore & search websites"
+        "editMore": "Swipe up to edit More",
+        "viewMore": "Swipe up to view more features"
+      },
+      "moreFeatures": {
+        "title": "More Features",
+        "empty": "No More Features"
+      },
+      "featureEdit": {
+        "removeHint": "Tap {{card}} to remove a feature from Home",
+        "addHint": "Tap {{card}} to add a feature to Home",
+        "card": "Card",
+        "homeEmpty": "No features on Home yet"
       },
       "DappDrawer": {
         "emptyAndroid": "No DApp added to favorites",
@@ -2733,6 +2784,9 @@
           "averageFilledPrice": "Avg. Filled Price"
         }
       },
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid Position"
+      },
       "PerpsRiskPopup": {
         "liqDistanceTipsShort": "Going up <1>{{distance}}</1> will trigger liquidation.",
         "liqDistanceTipsLong": "Going down <1>{{distance}}</1> will trigger liquidation.",
@@ -3437,10 +3491,6 @@
         "continue": "Continue",
         "stop": "Stop swap"
       },
-      "homeBanner": {
-        "title": "Convert Dust",
-        "description": "Supports converting small balances into the native token"
-      },
       "unsupportedAccountType": "Not support this account type.",
       "unsupportedAccount": "Currently only private key and seed phrase addresses are supported.",
       "title": "Convert Dust"
@@ -3771,6 +3821,7 @@
     "Wallets": "Select Wallet",
     "Backup": "Backup",
     "Other": "Other",
+    "Select": "Select",
     "permissionRequest": {
       "common": {
         "askMeLater": "askMeLater",

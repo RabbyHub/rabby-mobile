@@ -49,12 +49,12 @@ import {
 } from 'react-native-collapsible-tab-view/src/hooks';
 import {
   CollapsibleProps,
-  CollapsibleRef,
   ContextType,
   IndexChangeEventData,
   TabName,
 } from 'react-native-collapsible-tab-view/src/types';
 import { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
+import type { HomeTabScrollerRef } from '@/hooks/navigation';
 
 /**
  * `react-native-pager-view` ships `setScrollEnabledImperatively` in JS, but the
@@ -73,7 +73,7 @@ type MultiAssetsContainerProps = CollapsibleProps & {
     indexDecimal: number;
     tabName: TabName;
   }) => void;
-} & { ref?: Ref<CollapsibleRef> };
+} & { ref?: Ref<HomeTabScrollerRef> };
 
 export const MultiAssetsContainer = React.memo(
   ({
@@ -365,19 +365,38 @@ export const MultiAssetsContainer = React.memo(
     const canSetPagerScrollEnabledImperatively =
       PAGER_VIEW_IMPERATIVE_SCROLL_SUPPORTED;
 
+    // Two switches sit on the pager's native scrolling: the gate below turns
+    // it off for the rest of a vertical drag, and the owner can hold it off
+    // through the ref (`setSwipeEnabled`). The pager scrolls only while both
+    // allow it, so one never switches back on what the other holds off.
+    const pagerGateOpenRef = React.useRef(true);
+    const pagerSwipeEnabledRef = React.useRef(true);
+    /** What the pager was last told. */
     const pagerScrollEnabledRef = React.useRef(true);
+    const syncPagerScrollEnabled = React.useCallback(() => {
+      const enabled = pagerGateOpenRef.current && pagerSwipeEnabledRef.current;
+      if (pagerScrollEnabledRef.current === enabled) {
+        return;
+      }
+      pagerScrollEnabledRef.current = enabled;
+      if (!canSetPagerScrollEnabledImperatively) {
+        return;
+      }
+      containerRef.current?.setScrollEnabled?.(enabled);
+    }, [canSetPagerScrollEnabledImperatively, containerRef]);
     const setPagerScrollEnabled = React.useCallback(
       (enabled: boolean) => {
-        if (pagerScrollEnabledRef.current === enabled) {
-          return;
-        }
-        pagerScrollEnabledRef.current = enabled;
-        if (!canSetPagerScrollEnabledImperatively) {
-          return;
-        }
-        containerRef.current?.setScrollEnabled?.(enabled);
+        pagerGateOpenRef.current = enabled;
+        syncPagerScrollEnabled();
       },
-      [canSetPagerScrollEnabledImperatively, containerRef],
+      [syncPagerScrollEnabled],
+    );
+    const setPagerSwipeEnabled = React.useCallback(
+      (enabled: boolean) => {
+        pagerSwipeEnabledRef.current = enabled;
+        syncPagerScrollEnabled();
+      },
+      [syncPagerScrollEnabled],
     );
     React.useEffect(
       () => () => {
@@ -461,6 +480,7 @@ export const MultiAssetsContainer = React.memo(
         getCurrentIndex: () => {
           return index.value;
         },
+        setSwipeEnabled: setPagerSwipeEnabled,
       }),
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [onTabPress],

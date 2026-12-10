@@ -21,6 +21,10 @@ const makeHistoryItem = (input: {
   status?: number;
   tx_from_address?: string;
   receiveTokenId?: string;
+  receives?: HistoryItemEntity['receives'];
+  sends?: HistoryItemEntity['sends'];
+  is_scam?: boolean;
+  is_small_tx?: boolean;
 }) => {
   const item = new HistoryItemEntity();
   item.owner_addr = input.owner;
@@ -30,6 +34,8 @@ const makeHistoryItem = (input: {
   item.cate_id = input.cate_id ?? 'send';
   item.status = input.status ?? 1;
   item.tx_from_address = input.tx_from_address ?? input.owner;
+  item.is_scam = input.is_scam ?? false;
+  item.is_small_tx = input.is_small_tx ?? false;
   if (input.receiveTokenId) {
     item.receives = [
       {
@@ -38,6 +44,12 @@ const makeHistoryItem = (input: {
         from_addr: OTHER,
       } as HistoryItemEntity['receives'][number],
     ];
+  }
+  if (input.receives) {
+    item.receives = input.receives;
+  }
+  if (input.sends) {
+    item.sends = input.sends;
   }
   item.makeDbId();
   return item;
@@ -204,6 +216,105 @@ describe('HistoryItemEntity queries', () => {
     expect(new Set(collected)).toEqual(
       new Set(tokenItems.map(item => item._db_id)),
     );
+  });
+
+  it('keeps small txs that a trusted address signed and that gave the user a priced token', async () => {
+    const CONTACT = '0x00000000000000000000000000000000000000cd';
+    const NFT_ID = 'a'.repeat(32);
+    type Token = HistoryItemEntity['receives'][number]['token'];
+    const coreToken = { is_core: true, price: 1 } as Token;
+    const verifiedToken = { is_verified: true, price: 2 } as Token;
+    const unpricedToken = { is_core: true, price: 0 } as Token;
+    const unlistedToken = { price: 1 } as Token;
+    const receive = (
+      amount: number,
+      token: Token,
+      price?: number,
+      token_id = '0xtoken',
+    ) => ({ token_id, amount, price, from_addr: CONTACT, token });
+    const recent = nowSec() - 60;
+    const smallTx = (
+      txHash: string,
+      offset: number,
+      tx_from_address: string,
+      transfers: Pick<
+        Parameters<typeof makeHistoryItem>[0],
+        'receives' | 'sends' | 'is_scam'
+      > = {},
+    ) =>
+      makeHistoryItem({
+        owner: OWNER_A,
+        txHash,
+        time_at: recent - offset,
+        cate_id: 'receive',
+        tx_from_address,
+        is_small_tx: true,
+        ...transfers,
+      });
+
+    const source = await saveItems([
+      makeHistoryItem({
+        owner: OWNER_A,
+        txHash: '0xregular',
+        time_at: recent,
+        tx_from_address: OTHER,
+      }),
+      // the stored signer and the trusted set may differ in case
+      smallTx('0xcontact', 1, CONTACT.toUpperCase().replace('0X', '0x'), {
+        receives: [receive(0.05, coreToken, 1)],
+      }),
+      // one priced receive is enough, and the price can come from the token
+      smallTx('0xcontact-verified', 2, CONTACT, {
+        receives: [
+          receive(1000, unlistedToken, 1),
+          receive(0.01, verifiedToken),
+        ],
+      }),
+      // only what the user received counts
+      smallTx('0xcontact-send', 3, CONTACT, {
+        sends: [{ ...receive(0.01, coreToken, 1), to_addr: OTHER }],
+      }),
+      smallTx('0xcontact-zero', 4, CONTACT, {
+        receives: [receive(0, coreToken, 1)],
+      }),
+      smallTx('0xcontact-no-price', 5, CONTACT, {
+        receives: [receive(1, unpricedToken)],
+      }),
+      smallTx('0xcontact-no-transfer', 6, CONTACT),
+      // like judgeIsSmallUsdTx, an unlisted token's price is not trusted
+      smallTx('0xcontact-unlisted', 7, CONTACT, {
+        receives: [receive(1000, unlistedToken, 1)],
+      }),
+      smallTx('0xcontact-nft', 8, CONTACT, {
+        receives: [receive(1, coreToken, 1, NFT_ID)],
+      }),
+      // a token contract can emit a transfer "from" the contact in a tx a
+      // stranger signed
+      smallTx('0xspoofed', 9, OTHER, {
+        receives: [receive(0.05, coreToken, 1)],
+      }),
+      smallTx('0xscam', 10, CONTACT, {
+        receives: [receive(0.05, coreToken, 1)],
+        is_scam: true,
+      }),
+    ]);
+
+    const shownIds = async (trustedSigners?: string[]) => {
+      const { items } = await HistoryItemEntity.getHistoryItemsPaginated(
+        [OWNER_A],
+        { pageSize: 100, filterScamAndSmallTx: true, trustedSigners },
+        source,
+      );
+      return items.map(item => item.txHash);
+    };
+
+    await expect(shownIds([CONTACT])).resolves.toEqual([
+      '0xregular',
+      '0xcontact',
+      '0xcontact-verified',
+    ]);
+    await expect(shownIds([])).resolves.toEqual(['0xregular']);
+    await expect(shownIds()).resolves.toEqual(['0xregular']);
   });
 
   it('counts rows of one owner inside an inclusive time range', async () => {

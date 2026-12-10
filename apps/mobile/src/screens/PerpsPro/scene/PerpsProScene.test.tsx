@@ -810,6 +810,7 @@ const createSceneState = (overrides: Record<string, unknown> = {}) => ({
   routeFocused: true,
   fundingHistoryEnabled: false,
   isResolvingMarket: false,
+  navigationMarketUnavailable: false,
   klineEnabled: false,
   marketDataStatus: 'success',
   precision: null,
@@ -897,6 +898,22 @@ const createPositionActionsState = (
   ...overrides,
 });
 
+// Region and market warnings scroll with the lead-in; read each overlay's
+// current translateY whether it is a number (Android mock) or Animated value.
+const getOverlayTranslateY = (testID: string) => {
+  const value = StyleSheet.flatten(screen.getByTestId(testID).props.style)
+    ?.transform?.[0]?.translateY as unknown as
+    | number
+    | { __getValue: () => number };
+  return typeof value === 'number' ? value : value.__getValue();
+};
+const getLeadInSlotOrder = () =>
+  screen
+    .getByTestId('perps-pro-scroll-lead-in')
+    .children.map(child =>
+      typeof child === 'string' ? child : child.props.testID,
+    );
+
 describe('PerpsProScene market loading states', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -964,6 +981,23 @@ describe('PerpsProScene market loading states', () => {
       configurable: true,
       value: initialPlatform,
     });
+  });
+
+  it('offers retry when the exact stock market is absent from a completed catalogue', () => {
+    const retryMarketData = jest.fn();
+    mockUsePerpsProScene.mockReturnValue(
+      createSceneState({
+        isResolvingMarket: true,
+        navigationMarketUnavailable: true,
+        retryMarketData,
+      }),
+    );
+    render(
+      <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('scene-skeleton')).toBeNull();
+    fireEvent.press(screen.getByLabelText('page.perps.pro.common.retry'));
+    expect(retryMarketData).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the full skeleton while a ready catalogue resolves its market', () => {
@@ -2538,6 +2572,14 @@ describe('PerpsProScene market loading states', () => {
     layout('perps-low-volume-alert', 60);
     expect(slotHeight()).toBe(72);
     expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
+    // A market's own warning sits below its market bar and scrolls away.
+    expect(getLeadInSlotOrder().slice(0, 3)).toEqual([
+      'perps-pro-header-lead-in-spacer',
+      'perps-pro-market-lead-in-spacer',
+      'perps-pro-region-alert-slot',
+    ]);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(96);
     expect(screen.getByTestId('trade-form')).toBeOnTheScreen();
 
     mockTradeHasPermission = false;
@@ -2598,9 +2640,8 @@ describe('PerpsProScene market loading states', () => {
     ).toMatchObject({
       backgroundColor: 'neutral-bg-1',
       left: 0,
-      minHeight: 104,
       right: 0,
-      zIndex: 4,
+      zIndex: 2,
     });
     expect(screen.getByTestId('realtime-order-book')).toBeTruthy();
     expect(screen.getByTestId('trade-form')).toBeTruthy();
@@ -2617,35 +2658,15 @@ describe('PerpsProScene market loading states', () => {
         screen.getByTestId('perps-pro-region-alert-slot').props.style,
       ),
     ).toMatchObject({ height: 64 });
-    const getRestrictedOverlayGeometry = () => {
-      const restrictedSurfaceStyle = StyleSheet.flatten(
-        screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-      );
-      const marketOverlayStyle = StyleSheet.flatten(
-        screen.getByTestId('perps-pro-market-overlay').props.style,
-      );
-      const restrictedSurfaceTranslateY = restrictedSurfaceStyle?.transform?.[0]
-        ?.translateY as unknown as number | { __getValue: () => number };
-      const surfaceTranslateY =
-        typeof restrictedSurfaceTranslateY === 'number'
-          ? restrictedSurfaceTranslateY
-          : restrictedSurfaceTranslateY.__getValue();
-      const marketTop = marketOverlayStyle?.top as number;
-      return {
-        effectiveMarketY: surfaceTranslateY + marketTop,
-        marketOverlayStyle,
-      };
-    };
-    expect(getRestrictedOverlayGeometry()).toEqual({
-      effectiveMarketY: 120,
-      marketOverlayStyle: expect.objectContaining({
-        height: 40,
-        top: 64,
-      }),
-    });
-    expect(
-      getRestrictedOverlayGeometry().marketOverlayStyle?.transform,
-    ).toBeUndefined();
+    // The global warning sits between header and market and scrolls away;
+    // the market keeps its own sticky rule below it.
+    expect(getLeadInSlotOrder().slice(0, 3)).toEqual([
+      'perps-pro-header-lead-in-spacer',
+      'perps-pro-region-alert-slot',
+      'perps-pro-market-lead-in-spacer',
+    ]);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(120);
     fireEvent.press(screen.getByTestId('market-bar'));
     expect(mockMarketSelectorPresent).toHaveBeenCalledTimes(1);
 
@@ -2661,21 +2682,10 @@ describe('PerpsProScene market loading states', () => {
     });
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-      ),
-    ).toMatchObject({ minHeight: 105 });
-    expect(
-      StyleSheet.flatten(
         screen.getByTestId('perps-pro-region-alert-slot').props.style,
       ),
     ).toMatchObject({ height: 65 });
-    expect(getRestrictedOverlayGeometry()).toEqual({
-      effectiveMarketY: 121,
-      marketOverlayStyle: expect.objectContaining({
-        height: 40,
-        top: 65,
-      }),
-    });
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(121);
   });
 
   it('uses the account restriction before the current market resolves', () => {
@@ -2700,22 +2710,8 @@ describe('PerpsProScene market loading states', () => {
       'showBottomDivider',
     );
     expect(screen.getByTestId('market-bar-skeleton')).toBeOnTheScreen();
-    const restrictedSurfaceStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-    );
-    const restrictedSurfaceTranslateY = restrictedSurfaceStyle?.transform?.[0]
-      ?.translateY as unknown as number | { __getValue: () => number };
-    const marketOverlayStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-market-overlay').props.style,
-    );
-    const surfaceTranslateY =
-      typeof restrictedSurfaceTranslateY === 'number'
-        ? restrictedSurfaceTranslateY
-        : restrictedSurfaceTranslateY.__getValue();
-    expect(restrictedSurfaceStyle).toMatchObject({ minHeight: 86 });
-    expect(marketOverlayStyle).toMatchObject({ height: 40, top: 46 });
-    expect(marketOverlayStyle?.transform).toBeUndefined();
-    expect(surfaceTranslateY + (marketOverlayStyle?.top as number)).toBe(102);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(102);
   });
 
   it('waits for the restricted alert measurement before painting positioned overlays', () => {
@@ -2741,22 +2737,8 @@ describe('PerpsProScene market loading states', () => {
       },
     });
 
-    const restrictedSurfaceStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-region-alert-overlay').props.style,
-    );
-    const restrictedSurfaceTranslateY = restrictedSurfaceStyle?.transform?.[0]
-      ?.translateY as unknown as number | { __getValue: () => number };
-    const marketOverlayStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-market-overlay').props.style,
-    );
-    const surfaceTranslateY =
-      typeof restrictedSurfaceTranslateY === 'number'
-        ? restrictedSurfaceTranslateY
-        : restrictedSurfaceTranslateY.__getValue();
-    expect(restrictedSurfaceStyle).toMatchObject({ minHeight: 104 });
-    expect(marketOverlayStyle).toMatchObject({ height: 40, top: 64 });
-    expect(marketOverlayStyle?.transform).toBeUndefined();
-    expect(surfaceTranslateY + (marketOverlayStyle?.top as number)).toBe(120);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(120);
     expect(screen.getByTestId('perps-pro-info-tabs-overlay')).toBeOnTheScreen();
   });
 
