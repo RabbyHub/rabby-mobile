@@ -46,15 +46,22 @@ Use this note when working on any of these:
      `animatedCurrentIndex` / the detents change, and re-parking then jumps with
      `setToPosition` instead of animating — it silently killed the dynamic-sizing
      growth animation (gas account deposit: 立即充值 → 使用代币充值).
-     The target is derived from the height the sheet **covered** before the
-     change (`previous - animatedPosition`), not from absolute positions or
-     `animatedCurrentIndex`: a retained closed sheet can sit at another
-     posture's closed detent, and `animatedCurrentIndex` is only written when an
-     animation completes. Re-parking on either of those left the dapp browser
-     sheet at `index ≈ -0.68`, which lights its backdrop while `pointerEvents`
-     stays `auto` (open Home → open a dapp → close → rotate twice → dark
-     backdrop that swallows every tap). A sheet that covered nothing lands
-     exactly on the new closed position.
+     The target is `detents[currentIndex]` (or `closedDetentPosition` when
+     `currentIndex === -1`). An earlier `coveredHeight` variant kept the sheet's
+     covered height across a rotation, which is wrong for full-height sheets
+     (their snap point is `windowHeight - topOffset`, so the detent equals
+     `topOffset` and must not move); it parked the Perps Pro market selector at
+     `364` instead of `82` after rotating. The dapp browser drift it was
+     introduced for is handled by `ClosedBrowserSheetClamp` instead.
+   - **Let a user-initiated snap interrupt a forced close** (backport of
+     upstream #2671 / `3cd6b6b`): drop the `isForcedClosing` early exit from
+     `handleSnapToIndex` / `handleSnapToPosition` / `handleExpand` /
+     `handleCollapse`, keeping it only in `handleClose` / `handleForceClose`.
+     `handlePresent` issues its snap from a frame callback, so during an
+     in-flight `dismiss()` the snap was swallowed and the modal stayed unmounted
+     while the consumer believed it was visible. The cancelled animation
+     completes with `isFinished=false`, so no stale `onChange(-1)`/`onClose`
+     follows. Delete this hunk once a release above 5.2.14 ships it.
    - **`OnKeyboardStateChange` keys on `status:height:bottomInset`** so a new
      bottom inset re-computes `heightWithinContainer`.
    - **`Math.max(0, …)` instead of `Math.abs(…)`** for `heightWithinContainer`,
@@ -86,6 +93,21 @@ Use this note when working on any of these:
      into `statusRef = DISMISSING` + `willUnmountSheet()` + `forceClose()`, and
      the teardown it leaves behind unmounts the _next_ presentation (the
      approvals detail sheet opened blank, then worked on the second tap).
+   - **Capture the close token when a close is requested, not only on
+     `onAnimate`**: the inner sheet suppresses `handleOnAnimate` when the target
+     position already equals `animatedCurrentIndex`, which is exactly the case
+     for `dismiss()` during the first opening animation (index still `-1`).
+     `handleDismiss` / `handleClose` / `handleForceClose` / `handleMinimize` /
+     `handlePortalOnUnmount` therefore record the current presentation too, so a
+     close without an animate callback still tears down.
+   - **Skip the teardown when a present landed after the close started**
+     (`presentTokenRef` / `closeTokenRef`). `present()` is deferred to the next
+     animation frame while the teardown runs when the closing animation ends, so
+     reopening a sheet during that animation made the old close unmount the new
+     presentation — a blank sheet that worked on the second tap (approvals detail
+     sheets, same row reopened quickly). 5.2.8 never had it; the tokens restore
+     that behaviour for every sheet, so app code must not work around it with
+     `enableDismissOnClose` or deferred presents.
    - Preserve the `DISMISSING`/`MINIMIZING` intent in
      `handleBottomSheetOnChange`: the closing sheet fires `onChange(-1)` before
      `onClose`, and the status write there used to overwrite `DISMISSING` with

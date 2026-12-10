@@ -38,7 +38,8 @@ export function dismissKeyboard(): Promise<void> {
         settleTimer = setTimeout(done, IOS_HIDE_SETTLE_MS);
       },
     );
-    // Never hold the caller forever if the hide event is missed.
+    // Never hold the caller forever if the hide event is missed (a rotation can
+    // drop it); the caller only needs the keyboard to be on its way out.
     timeoutTimer = setTimeout(done, KEYBOARD_HIDE_TIMEOUT_MS);
 
     Keyboard.dismiss();

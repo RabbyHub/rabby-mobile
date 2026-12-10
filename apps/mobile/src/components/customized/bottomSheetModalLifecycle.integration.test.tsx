@@ -37,6 +37,10 @@ const sheetLayoutStates = () =>
  *    status is left at `DISMISSING` and the first `present` never renders.
  * 2. the `Dimensions` change listener of `useAnimatedLayout` is removed on
  *    unmount, so dismissed sheets stop reacting to rotations and folds.
+ * 3. a close that starts before the sheet's first opening animation settles
+ *    still tears the modal down (the inner sheet suppresses `onAnimate` when the
+ *    target already equals `animatedCurrentIndex`, so the close token has to be
+ *    captured when the close is requested).
  *
  * Both run the real modal instead of a mocked imperative ref. The official
  * reanimated mock only needs two additions for the real sheet: `makeMutable`
@@ -105,6 +109,42 @@ describe('bottom sheet modal lifecycle', () => {
     view.rerender(renderSheet(true));
     await flushModal();
     expect(screen.queryByText('sheet content')).not.toBeNull();
+  });
+
+  it('tears the sheet down when it is dismissed during the initial opening', async () => {
+    const onDismiss = jest.fn();
+    const modalRef = React.createRef<React.ComponentRef<
+      typeof BottomSheetModal
+    > | null>();
+    render(
+      <BottomSheetModalProvider>
+        <BottomSheetModal
+          ref={modalRef}
+          snapPoints={['50%']}
+          onDismiss={onDismiss}>
+          <Text>sheet content</Text>
+        </BottomSheetModal>
+      </BottomSheetModalProvider>,
+    );
+
+    act(() => modalRef.current?.present());
+    await flushModal();
+
+    // Dismiss while the opening animation is still in flight: the inner sheet
+    // reports no `onAnimate` for this close because its target position already
+    // equals the current index.
+    act(() => modalRef.current?.dismiss());
+
+    // The close completes inside the sheet. This environment cannot animate, so
+    // report it the way the inner sheet does.
+    const [sheetNode] = screen.UNSAFE_root.findAll(
+      node => typeof node.props.onClose === 'function' && !!node.props.onChange,
+    );
+    act(() => sheetNode.props.onClose());
+    await flushModal();
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('sheet content')).toBeNull();
   });
 
   it('stops dimension work for every unmounted sheet', async () => {
