@@ -66,29 +66,26 @@ export const toHistoryPageCursor = (
   _db_id: item._db_id,
 });
 
-const transfersHaveUsdValueSql = (column: 'receives' | 'sends') => `EXISTS (
+/**
+ * True when the user received a token worth more than $0 in the tx: an NFT
+ * never counts, and a token is priced the way `judgeIsSmallUsdTx` prices it,
+ * so only core or verified tokens carry a price. Pinned tokens are not stored
+ * on the row, so they count as $0 here.
+ */
+const HISTORY_ITEM_RECEIVED_USD_VALUE_SQL = `EXISTS (
   SELECT 1
-  FROM json_each(historyitem.${column}) AS transfer
-  WHERE (
-    json_extract(transfer.value, '$.token.is_core') = 1
-    OR json_extract(transfer.value, '$.token.is_verified') = 1
+  FROM json_each(historyitem.receives) AS receive_item
+  WHERE length(json_extract(receive_item.value, '$.token_id')) IS NOT 32
+  AND (
+    json_extract(receive_item.value, '$.token.is_core') = 1
+    OR json_extract(receive_item.value, '$.token.is_verified') = 1
   )
-  AND json_extract(transfer.value, '$.amount') * COALESCE(
-    NULLIF(json_extract(transfer.value, '$.price'), 0),
-    json_extract(transfer.value, '$.token.price'),
+  AND json_extract(receive_item.value, '$.amount') * COALESCE(
+    NULLIF(json_extract(receive_item.value, '$.price'), 0),
+    json_extract(receive_item.value, '$.token.price'),
     0
   ) > 0
 )`;
-
-/**
- * True when the tx's transfers are worth more than $0, priced the way
- * `judgeIsSmallUsdTx` prices them: only core or verified tokens count. Pinned
- * tokens are not stored on the row, so they count as $0 here. Amounts and
- * prices are never negative, so one priced transfer makes the sum positive.
- */
-const HISTORY_ITEM_HAS_USD_VALUE_SQL = `(${transfersHaveUsdValueSql(
-  'receives',
-)} OR ${transfersHaveUsdValueSql('sends')})`;
 
 /** Sort by the full keyset (newest first, receive before send, unique tie breaker) and resume after `cursor`. */
 const applyHistoryPageOrder = <T extends ObjectLiteral>(
@@ -692,10 +689,10 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
     }
 
     if (options.filterScamAndSmallTx) {
-      // A small tx stays when a trusted address signed it and it moved more
-      // than $0. Only the tx signer counts: a token contract can emit a
-      // transfer whose from_addr is any address, but it cannot forge
-      // tx.from_addr.
+      // A small tx stays when a trusted address signed it and the user
+      // received a priced token in it. Only the tx signer counts: a token
+      // contract can emit a transfer whose from_addr is any address, but it
+      // cannot forge tx.from_addr.
       const trustedSigners = [
         ...new Set(options.trustedSigners?.map(addr => addr.toLowerCase())),
       ];
@@ -706,7 +703,7 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
           });
           if (trustedSigners.length) {
             qb.orWhere(
-              `(LOWER(historyitem.tx_from_address) IN (:...trustedSigners) AND ${HISTORY_ITEM_HAS_USD_VALUE_SQL})`,
+              `(LOWER(historyitem.tx_from_address) IN (:...trustedSigners) AND ${HISTORY_ITEM_RECEIVED_USD_VALUE_SQL})`,
               { trustedSigners },
             );
           }

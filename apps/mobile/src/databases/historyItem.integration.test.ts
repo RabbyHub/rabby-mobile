@@ -218,26 +218,20 @@ describe('HistoryItemEntity queries', () => {
     );
   });
 
-  it('keeps small txs that a trusted address signed and that moved more than $0', async () => {
+  it('keeps small txs that a trusted address signed and that gave the user a priced token', async () => {
     const CONTACT = '0x00000000000000000000000000000000000000cd';
+    const NFT_ID = 'a'.repeat(32);
     type Token = HistoryItemEntity['receives'][number]['token'];
     const coreToken = { is_core: true, price: 1 } as Token;
     const verifiedToken = { is_verified: true, price: 2 } as Token;
+    const unpricedToken = { is_core: true, price: 0 } as Token;
     const unlistedToken = { price: 1 } as Token;
-    const receive = (amount: number, token: Token, price?: number) => ({
-      token_id: '0xtoken',
-      amount,
-      price,
-      from_addr: CONTACT,
-      token,
-    });
-    const send = (amount: number, token: Token, price?: number) => ({
-      token_id: '0xtoken',
-      amount,
-      price,
-      to_addr: OTHER,
-      token,
-    });
+    const receive = (
+      amount: number,
+      token: Token,
+      price?: number,
+      token_id = '0xtoken',
+    ) => ({ token_id, amount, price, from_addr: CONTACT, token });
     const recent = nowSec() - 60;
     const smallTx = (
       txHash: string,
@@ -269,24 +263,37 @@ describe('HistoryItemEntity queries', () => {
       smallTx('0xcontact', 1, CONTACT.toUpperCase().replace('0X', '0x'), {
         receives: [receive(0.05, coreToken, 1)],
       }),
-      // the price can come from the token, and sends count as well
-      smallTx('0xcontact-send', 2, CONTACT, {
-        sends: [send(0.01, verifiedToken)],
+      // one priced receive is enough, and the price can come from the token
+      smallTx('0xcontact-verified', 2, CONTACT, {
+        receives: [
+          receive(1000, unlistedToken, 1),
+          receive(0.01, verifiedToken),
+        ],
       }),
-      smallTx('0xcontact-zero', 3, CONTACT, {
+      // only what the user received counts
+      smallTx('0xcontact-send', 3, CONTACT, {
+        sends: [{ ...receive(0.01, coreToken, 1), to_addr: OTHER }],
+      }),
+      smallTx('0xcontact-zero', 4, CONTACT, {
         receives: [receive(0, coreToken, 1)],
       }),
-      smallTx('0xcontact-no-transfer', 4, CONTACT),
+      smallTx('0xcontact-no-price', 5, CONTACT, {
+        receives: [receive(1, unpricedToken)],
+      }),
+      smallTx('0xcontact-no-transfer', 6, CONTACT),
       // like judgeIsSmallUsdTx, an unlisted token's price is not trusted
-      smallTx('0xcontact-unlisted', 5, CONTACT, {
+      smallTx('0xcontact-unlisted', 7, CONTACT, {
         receives: [receive(1000, unlistedToken, 1)],
+      }),
+      smallTx('0xcontact-nft', 8, CONTACT, {
+        receives: [receive(1, coreToken, 1, NFT_ID)],
       }),
       // a token contract can emit a transfer "from" the contact in a tx a
       // stranger signed
-      smallTx('0xspoofed', 6, OTHER, {
+      smallTx('0xspoofed', 9, OTHER, {
         receives: [receive(0.05, coreToken, 1)],
       }),
-      smallTx('0xscam', 7, CONTACT, {
+      smallTx('0xscam', 10, CONTACT, {
         receives: [receive(0.05, coreToken, 1)],
         is_scam: true,
       }),
@@ -304,7 +311,7 @@ describe('HistoryItemEntity queries', () => {
     await expect(shownIds([CONTACT])).resolves.toEqual([
       '0xregular',
       '0xcontact',
-      '0xcontact-send',
+      '0xcontact-verified',
     ]);
     await expect(shownIds([])).resolves.toEqual(['0xregular']);
     await expect(shownIds()).resolves.toEqual(['0xregular']);
