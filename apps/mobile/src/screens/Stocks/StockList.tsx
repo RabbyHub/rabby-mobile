@@ -140,7 +140,6 @@ export function StockList({
     const values = new Map<string, number>();
     let earliest = Infinity;
     const now = Math.max(checkedAt, Date.now());
-    if (!active) return { caps: values, nextExpiry: earliest };
     for (const item of directory?.items ?? []) {
       const expires = item.capTime * 1000 + CAP_MAX_AGE;
       if (item.market_cap != null && expires > now) {
@@ -149,7 +148,7 @@ export function StockList({
       }
     }
     return { caps: values, nextExpiry: earliest };
-  }, [directory, checkedAt, active]);
+  }, [directory, checkedAt]);
   useEffect(() => {
     if (!active || !Number.isFinite(nextExpiry)) return;
     const timer = setTimeout(

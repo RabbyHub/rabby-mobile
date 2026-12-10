@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import type { MarketState, Session } from './types';
 
@@ -68,6 +68,19 @@ export function useResumeGrace(active: boolean) {
     setResume({ active, at });
   }
   return useBeforeDeadline(at + RESUME_GRACE, active);
+}
+
+// A blurred screen can still be visible, e.g. under an interactive back swipe.
+// It keeps presenting its last active frame instead of an offline one; work
+// stays paused and the resume grace revalidates the data once focused.
+export function useRetainedWhileInactive<T>(value: T, active: boolean): T {
+  const last = useRef(value);
+  useEffect(() => {
+    if (active) {
+      last.current = value;
+    }
+  });
+  return active ? value : last.current;
 }
 
 // Data retained across a pause is shown only while it still belongs to the

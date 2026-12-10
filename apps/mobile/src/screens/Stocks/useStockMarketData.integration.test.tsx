@@ -2,6 +2,7 @@ import {
   reusableAfterResume,
   useFreshStockResponse,
   useResumeGrace,
+  useRetainedWhileInactive,
 } from './useStockFreshness';
 import { stockDirectoryStorage } from './stockDirectory';
 import { createStockListResource } from './stockListResource';
@@ -546,4 +547,16 @@ it('restores a non-regular list until its session ends and never persists a live
   jest.useFakeTimers();
   jest.setSystemTime((now + 600) * 1000);
   expect(frozen.read()).toBeUndefined();
+});
+
+it('keeps the last active frame while the screen is blurred', () => {
+  const { result, rerender } = renderHook(
+    ({ value, active }) => useRetainedWhileInactive(value, active),
+    { initialProps: { value: 'live', active: true } },
+  );
+  expect(result.current).toBe('live');
+  rerender({ value: 'offline', active: false });
+  expect(result.current).toBe('live');
+  rerender({ value: 'fresh', active: true });
+  expect(result.current).toBe('fresh');
 });
