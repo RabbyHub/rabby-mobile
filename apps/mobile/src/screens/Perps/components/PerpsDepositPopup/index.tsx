@@ -58,7 +58,11 @@ import {
   isAccountSupportMiniApproval,
 } from '@/utils/account';
 import { CHAINS_ENUM } from '@/types/chain';
-import type { PerpBridgeQuote, Tx } from '@rabby-wallet/rabby-api/dist/types';
+import type {
+  GasLevel,
+  PerpBridgeQuote,
+  Tx,
+} from '@rabby-wallet/rabby-api/dist/types';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { abiCoder } from '@/core/apis/sendRequest';
 import { getERC20Allowance } from '@/core/apis/provider';
@@ -291,8 +295,30 @@ export const PerpsDepositPopup: React.FC<{
     token: ITokenItem;
     value: string;
   }>();
+  const [resolvingMaxSeq, setResolvingMaxSeq] = useState<number | null>(null);
+  const maxRequestSeqRef = useRef(0);
+  const tokenSelectSeqRef = useRef(0);
+  const gasMarketReqRef = useRef<{
+    chainId: string;
+    promise: Promise<GasLevel[]>;
+  } | null>(null);
+  const fetchChainGasMarket = useMemoizedFn((chainId: string) => {
+    if (gasMarketReqRef.current?.chainId === chainId) {
+      return gasMarketReqRef.current.promise;
+    }
+    const promise = openapi.gasMarketV2({ chainId }).catch(error => {
+      if (gasMarketReqRef.current?.promise === promise) {
+        gasMarketReqRef.current = null;
+      }
+      throw error;
+    });
+    gasMarketReqRef.current = { chainId, promise };
+    return promise;
+  });
   const changeInputAmount = useCallback(
     (value: string) => {
+      maxRequestSeqRef.current += 1;
+      setResolvingMaxSeq(null);
       setNativeMax(undefined);
       setUsdValue(value);
     },
@@ -302,7 +328,6 @@ export const PerpsDepositPopup: React.FC<{
     null,
   );
   const { t } = useTranslation();
-  const [gasPrice, setGasPrice] = useState<number>(0);
 
   const [tipVisible, setTipVisible] = useState(false);
   const hideTip = useCallback(() => setTipVisible(false), []);
@@ -403,6 +428,11 @@ export const PerpsDepositPopup: React.FC<{
   useEffect(() => {
     if (prevAddressRef.current !== account?.address) {
       prevAddressRef.current = account?.address;
+      tokenSelectSeqRef.current += 1;
+      maxRequestSeqRef.current += 1;
+      gasMarketReqRef.current = null;
+      setResolvingMaxSeq(null);
+      setIsShowModal(false);
       setSelectedToken(null);
     }
   }, [account?.address]);
@@ -469,15 +499,23 @@ export const PerpsDepositPopup: React.FC<{
     changeInputAmount('');
   }, [selectedToken, changeInputAmount]);
 
-  const { value: gasList } = useAsync(async () => {
-    if (!tokenInfo?.chain) {
-      return [];
+  const { value: gasMarket } = useAsync(async () => {
+    const chainId = tokenInfo?.chain;
+    if (!visible || !chainId) {
+      return null;
     }
 
-    return openapi.gasMarketV2({
-      chainId: tokenInfo.chain,
-    });
-  }, [tokenInfo?.chain]);
+    const list = await fetchChainGasMarket(chainId);
+    return { chainId, list };
+  }, [visible, tokenInfo?.chain, fetchChainGasMarket]);
+
+  const gasList = useMemo(
+    () =>
+      gasMarket && gasMarket.chainId === tokenInfo?.chain
+        ? gasMarket.list
+        : undefined,
+    [gasMarket, tokenInfo?.chain],
+  );
 
   const chainInfo = useMemo(() => {
     return (
@@ -494,7 +532,7 @@ export const PerpsDepositPopup: React.FC<{
   }, [tokenInfo, chainInfo?.nativeTokenAddress]);
 
   const nativeTokenDecimals = useMemo(
-    () => chainInfo?.nativeTokenDecimals || 1e18,
+    () => chainInfo?.nativeTokenDecimals || 18,
     [chainInfo?.nativeTokenDecimals],
   );
 
@@ -663,7 +701,9 @@ export const PerpsDepositPopup: React.FC<{
 
   const buildTransactions = useMemoizedFn(
     async (signal: AbortSignal): Promise<DepositBuild> => {
-      if (!account) return { txs: [] };
+      if (!account) {
+        return { txs: [] };
+      }
       const value = Number(usdValue);
       const token = tokenInfo;
       if (isHypeDeposit) {
@@ -755,7 +795,6 @@ export const PerpsDepositPopup: React.FC<{
           value: res.tx.value,
           data: res.tx.data,
           chainId: res.tx.chainId,
-          gasPrice: gasPrice || undefined,
         } as Tx;
         targetTxs.push(bridgeTx);
         const historyTx = { ...res.tx };
@@ -789,19 +828,24 @@ export const PerpsDepositPopup: React.FC<{
           tokenInfo.decimals,
           isDirectDeposit ? null : tokenInfo.price,
           usdValue,
-          gasPrice,
         ])
       : '';
   useEffect(() => {
     setBuilt(null);
-    if (!buildKey) return;
+    if (!buildKey) {
+      return;
+    }
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const result = await buildTransactions(controller.signal);
-        if (!controller.signal.aborted) setBuilt({ key: buildKey, ...result });
+        if (!controller.signal.aborted) {
+          setBuilt({ key: buildKey, ...result });
+        }
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          return;
+        }
         console.error('[perpsDeposit] build transactions failed', error);
         setBuilt({ key: buildKey, txs: [] });
       }
@@ -811,67 +855,89 @@ export const PerpsDepositPopup: React.FC<{
       controller.abort();
     };
   }, [buildKey, buildTransactions]);
+  const isResolvingMax = resolvingMaxSeq !== null;
   const currentBuild = buildKey && built?.key === buildKey ? built : null;
   const txs = currentBuild?.txs ?? EMPTY_TXS;
-  const quoteLoading = !!buildKey && !currentBuild;
+  const quoteLoading = isResolvingMax || (!!buildKey && !currentBuild);
   const bridgeQuote = currentBuild?.quote;
   const cacheBridgeHistory = currentBuild?.history;
 
-  const handleMax = React.useCallback(() => {
-    if (tokenInfo) {
-      const canCheckNativeMax =
-        tokenIsNativeToken && isAccountSupportMiniApproval(account?.type);
-      if (tokenIsNativeToken && !canCheckNativeMax && gasList) {
-        const checkGasIsEnough = (price: number) => {
-          return new BigNumber(tokenInfo?.raw_amount_hex_str || 0, 16).gte(
-            new BigNumber(gasLimit).times(price),
+  const latestTokenInfo = useLatest(tokenInfo);
+  const latestVisible = useLatest(visible);
+
+  const handleMax = useMemoizedFn(async () => {
+    if (!tokenInfo) {
+      return;
+    }
+    const targetToken = tokenInfo;
+    const canCheckNativeMax =
+      tokenIsNativeToken && isAccountSupportMiniApproval(account?.type);
+    if (tokenIsNativeToken && !canCheckNativeMax) {
+      const reqSeq = ++maxRequestSeqRef.current;
+      let currentChainGasList = gasList;
+      if (!currentChainGasList && targetToken.chain) {
+        setResolvingMaxSeq(reqSeq);
+        try {
+          currentChainGasList = await fetchChainGasMarket(targetToken.chain);
+        } catch (error) {
+          console.error(
+            '[perpsDeposit] fetch gasMarketV2 for max failed',
+            error,
           );
-        };
-        const normalPrice =
-          gasList?.find(e => e.level === 'normal')?.price || 0;
-        const isNormalEnough = checkGasIsEnough(normalPrice);
-        if (isNormalEnough) {
-          const val = tokenAmountBn(tokenInfo).minus(
-            new BigNumber(gasLimit)
-              .times(normalPrice)
-              .div(10 ** nativeTokenDecimals),
-          );
-          const valString = val
-            .times(tokenInfo?.price || 0)
-            .decimalPlaces(2, BigNumber.ROUND_DOWN)
-            .toFixed();
-          setUsdValue(valString);
-          setGasPrice(normalPrice);
+        } finally {
+          setResolvingMaxSeq(prev => (prev === reqSeq ? null : prev));
+        }
+        if (
+          maxRequestSeqRef.current !== reqSeq ||
+          !latestVisible.current ||
+          latestTokenInfo.current?.chain !== targetToken.chain ||
+          !isSameAddress(latestTokenInfo.current?.id || '', targetToken.id)
+        ) {
           return;
         }
       }
-      setGasPrice(0);
-      if (isDirectDeposit) {
-        // usdc can be view 1:1 in hyper account
-        setUsdValue(tokenAmountBn(tokenInfo).toString());
-      } else {
-        const full = tokenAmountBn(tokenInfo)
-          .times(tokenInfo.price || 0)
+      const latestTargetToken = latestTokenInfo.current || targetToken;
+      const normalPrice =
+        currentChainGasList?.find(e => e.level === 'normal')?.price || 0;
+      const isNormalEnough =
+        normalPrice > 0 &&
+        new BigNumber(latestTargetToken.raw_amount_hex_str || 0, 16).gte(
+          new BigNumber(gasLimit).times(normalPrice),
+        );
+      if (isNormalEnough) {
+        const val = tokenAmountBn(latestTargetToken).minus(
+          new BigNumber(gasLimit)
+            .times(normalPrice)
+            .div(10 ** nativeTokenDecimals),
+        );
+        const valString = val
+          .times(latestTargetToken.price || 0)
           .decimalPlaces(2, BigNumber.ROUND_DOWN)
           .toFixed();
-        setUsdValue(full);
-        if (canCheckNativeMax && selectedToken) {
-          setNativeMax({ token: selectedToken, value: full });
-        }
+        setNativeMax(undefined);
+        setUsdValue(valString);
+        return;
       }
     }
-  }, [
-    account?.type,
-    selectedToken,
-    nativeTokenDecimals,
-    gasList,
-    tokenIsNativeToken,
-    gasLimit,
-    isDirectDeposit,
-    setUsdValue,
-    setGasPrice,
-    tokenInfo,
-  ]);
+    maxRequestSeqRef.current += 1;
+    setResolvingMaxSeq(null);
+    if (isDirectDeposit) {
+      // usdc can be view 1:1 in hyper account
+      setNativeMax(undefined);
+      setUsdValue(tokenAmountBn(tokenInfo).toString());
+    } else {
+      const full = tokenAmountBn(tokenInfo)
+        .times(tokenInfo.price || 0)
+        .decimalPlaces(2, BigNumber.ROUND_DOWN)
+        .toFixed();
+      setUsdValue(full);
+      if (canCheckNativeMax && selectedToken) {
+        setNativeMax({ token: selectedToken, value: full });
+      } else {
+        setNativeMax(undefined);
+      }
+    }
+  });
 
   const isMissingRole = false;
   // const { value: isMissingRole } = useAsync(async () => {
@@ -909,11 +975,16 @@ export const PerpsDepositPopup: React.FC<{
   });
 
   const txsToSign = (shouldTwoStep ? twoStepCurrentTxs : txs) ?? EMPTY_TXS;
-  const hasBatch = !!visible && !!txsToSign.length && !twoStepApprovePending;
+  const hasBatch =
+    !!visible &&
+    !isResolvingMax &&
+    !!txsToSign.length &&
+    !twoStepApprovePending;
   const { handleDeposit: submitDeposit, signer } = usePerpsDeposit({
     currentPerpsAccount: account,
     txs: txsToSign,
     active: hasBatch,
+    chainServerId: visible ? tokenInfo?.chain : undefined,
     onHardwareSignFailure: onClose,
   });
   useEffect(() => {
@@ -923,8 +994,9 @@ export const PerpsDepositPopup: React.FC<{
       !signer.supported ||
       nativeMax.token !== selectedToken ||
       nativeMax.value !== usdValue
-    )
+    ) {
       return;
+    }
     return watchDepositNativeMaxFee(
       signer.instance,
       txsToSign,
@@ -960,9 +1032,12 @@ export const PerpsDepositPopup: React.FC<{
   const submitting = useRef(false);
   const [loading, setLoading] = useState(false);
   const handleDeposit = useMemoizedFn(async () => {
-    if (submitting.current || submitDisabled) return;
-    if (canShowDirectSubmit && authenticatingBatch.current !== txsToSign)
+    if (submitting.current || submitDisabled) {
       return;
+    }
+    if (canShowDirectSubmit && authenticatingBatch.current !== txsToSign) {
+      return;
+    }
     authenticatingBatch.current = undefined;
     submitting.current = true;
     setLoading(true);
@@ -989,8 +1064,9 @@ export const PerpsDepositPopup: React.FC<{
         isHypeDeposit: isHypeDeposit,
       });
 
-      if (!hash || unmounted.current || latestBatch.current !== txsToSign)
+      if (!hash || unmounted.current || latestBatch.current !== txsToSign) {
         return;
+      }
       if (isApproveStep) {
         twoStepNext(hash);
       } else {
@@ -1014,7 +1090,9 @@ export const PerpsDepositPopup: React.FC<{
       }
     } finally {
       submitting.current = false;
-      if (!unmounted.current) setLoading(false);
+      if (!unmounted.current) {
+        setLoading(false);
+      }
     }
   });
   useEffect(() => {
@@ -1026,9 +1104,15 @@ export const PerpsDepositPopup: React.FC<{
   }, [visible]);
 
   useEffect(() => {
+    tokenSelectSeqRef.current += 1;
+    gasMarketReqRef.current = null;
     if (visible) {
       changeInputAmount('');
-      setGasPrice(0);
+    } else {
+      maxRequestSeqRef.current += 1;
+      setResolvingMaxSeq(null);
+      setIsShowModal(false);
+      setIsShowTokenPopup(false);
     }
   }, [changeInputAmount, visible]);
 
@@ -1315,6 +1399,8 @@ export const PerpsDepositPopup: React.FC<{
         tokenRows={depositTokenRows}
         onClose={() => setIsShowTokenPopup(false)}
         onSelect={async token => {
+          const selectSeq = ++tokenSelectSeqRef.current;
+          setIsShowModal(false);
           setSelectedToken(token);
           setIsShowTokenPopup(false);
           if (!isPerpsDirectDepositToken(token)) {
@@ -1322,7 +1408,11 @@ export const PerpsDepositPopup: React.FC<{
               token_id: token.id,
               chain_id: token.chain,
             });
-            if (!res?.success) {
+            if (
+              tokenSelectSeqRef.current === selectSeq &&
+              latestVisible.current &&
+              !res?.success
+            ) {
               setIsShowModal(true);
             }
           }

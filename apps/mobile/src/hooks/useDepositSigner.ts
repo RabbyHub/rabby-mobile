@@ -16,18 +16,23 @@ export function useDepositSigner({
   account,
   txs,
   active,
+  chainServerId,
   ga,
 }: {
   account?: Account | null;
   txs: Tx[];
   active: boolean;
+  chainServerId?: string;
   ga?: SimpleSignConfig['ga'];
 }) {
   const supported = isAccountSupportMiniApproval(account?.type);
-  const { instance, prefetch, openDirect, openUI } = useMiniSigner({
-    account: account!,
-    isolateGasStore: true,
-  });
+  const { instance, prefetch, openDirect, openUI, resetGasStore } =
+    useMiniSigner({
+      account: account!,
+      chainServerId,
+      autoResetGasStoreOnChainChange: true,
+      isolateGasStore: true,
+    });
   const request = useMemo(
     () =>
       active && account && supported && txs.length
@@ -46,6 +51,9 @@ export function useDepositSigner({
     prepared: boolean;
   }>();
   const lastPrefetch = useRef<typeof request>(undefined);
+  const lastChainId = useRef<number | undefined>(undefined);
+  const lastSelectedGasLevel = useRef<string | undefined>(undefined);
+  const [gasResetVersion, setGasResetVersion] = useState(0);
   const inFlight = useRef(false);
   useLayoutEffect(() => {
     current.current = request;
@@ -95,11 +103,37 @@ export function useDepositSigner({
   });
   useEffect(() => {
     if (request) {
+      const batchChainId = request.txs[0]?.chainId;
+      const activeCtx = instance.getState().ctx;
+      if (
+        activeCtx?.selectedGas?.level &&
+        (activeCtx.chainId === undefined ||
+          lastChainId.current === undefined ||
+          activeCtx.chainId === lastChainId.current)
+      ) {
+        lastSelectedGasLevel.current = activeCtx.selectedGas.level;
+      }
+      const chainChanged =
+        lastChainId.current !== undefined &&
+        batchChainId !== undefined &&
+        lastChainId.current !== batchChainId;
+      lastChainId.current = batchChainId;
+      if (chainChanged && lastSelectedGasLevel.current === 'custom') {
+        lastSelectedGasLevel.current = 'normal';
+        instance.close();
+        resetGasStore?.();
+        setGasResetVersion(v => v + 1);
+        return;
+      }
       retry();
     } else if (!inFlight.current) {
+      const currentSelectedLevel = instance.getState().ctx?.selectedGas?.level;
+      if (currentSelectedLevel) {
+        lastSelectedGasLevel.current = currentSelectedLevel;
+      }
       instance.close();
     }
-  }, [instance, request, retry]);
+  }, [gasResetVersion, instance, request, resetGasStore, retry]);
 
   const hasCurrentGasResult = !!request && gasResult?.batch === request;
   const canSubmit = (state: SignatureFlowState) =>
