@@ -1,33 +1,45 @@
 import React from 'react';
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
+import { naviReplace } from '@/utils/navigation';
 import { PerpsMarketDetailHeader } from './PerpsMarketDetailHeader';
-import {
-  resetPerpsHeaderSnapshot,
-  usePerpsHeaderAccounts,
-} from './headerPresentationRegistry';
+import { createPerpsMarketDetailHeaderSource } from './account/marketDetailHeaderPresentation';
+
+let mockRouteKey = 'detail';
+jest.mock('@react-navigation/native', () => ({
+  useRoute: () => ({ key: mockRouteKey }),
+}));
+
+jest.mock('@/constant/layout', () => ({
+  RootNames: {
+    StackTransaction: 'StackTransaction',
+    PerpsSearch: 'PerpsSearch',
+  },
+}));
 
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   perpsStore: require('zustand').create(() => ({ marketDataMap: {} })),
 }));
 
+jest.mock('@/utils/navigation', () => ({ naviReplace: jest.fn() }));
+
 const mockHeaderRender = jest.fn();
-jest.mock('./PerpsHeaderTitle', () => ({
-  PerpsHeaderTitle: (props: object) => {
-    mockHeaderRender(props);
-    return require('react').createElement(require('react-native').View, {
-      ...props,
-      testID: 'market-header',
-    });
-  },
-}));
-jest.mock('./PerpsMarketSelectorSheet', () => ({
-  PerpsMarketSelectorSheet: () => null,
-}));
-jest.mock('@/utils/navigation', () => ({
-  naviReplace: jest.fn(),
-}));
+jest.mock('./PerpsHeaderTitle', () => {
+  const ReactModule = require('react');
+  return {
+    PerpsHeaderTitle: ReactModule.forwardRef((props: object, ref: unknown) => {
+      const [snapshot, update] = ReactModule.useState(null);
+      ReactModule.useImperativeHandle(ref, () => ({ update }), []);
+      mockHeaderRender(props);
+      return ReactModule.createElement(require('react-native').View, {
+        ...props,
+        snapshot,
+        testID: 'market-header',
+      });
+    }),
+  };
+});
 
 type HeaderMetadata = {
   displayName?: string;
@@ -36,15 +48,13 @@ type HeaderMetadata = {
   markPx?: string;
 };
 const headerStore = perpsStore as unknown as UseBoundStore<
-  StoreApi<{
-    marketDataMap: Record<string, HeaderMetadata>;
-    currentPerpsAccount?: { address: string; aliasName: string };
-  }>
+  StoreApi<{ marketDataMap: Record<string, HeaderMetadata> }>
 >;
 
 describe('PerpsMarketDetailHeader', () => {
   beforeEach(() => {
-    headerStore.setState({ marketDataMap: {}, currentPerpsAccount: undefined });
+    mockRouteKey = 'detail';
+    headerStore.setState({ marketDataMap: {} });
     jest.clearAllMocks();
   });
 
@@ -109,48 +119,82 @@ describe('PerpsMarketDetailHeader', () => {
     });
   });
 
-  it('keeps the same market when the committed Perps wallet changes', () => {
-    render(<PerpsMarketDetailHeader market="xyz:GOOGL" />);
-    for (const address of ['0x01', '0x02']) {
-      const account = { address, aliasName: address };
-      act(() => headerStore.setState({ currentPerpsAccount: account }));
-      expect(mockHeaderRender.mock.lastCall?.[0]).toMatchObject({
-        coin: 'xyz:GOOGL',
-        account,
+  it('preserves the existing market selector route', () => {
+    const screen = render(<PerpsMarketDetailHeader market="HYPE" />);
+    fireEvent(screen.getByTestId('market-header'), 'selectCoin');
+
+    expect(naviReplace).toHaveBeenCalledWith('StackTransaction', {
+      screen: 'PerpsSearch',
+      params: { openFromSource: 'marketDetail', initialTab: 'topVolume' },
+    });
+  });
+
+  it('connects a stable first-render header to the screen presentation without rerendering its parent', () => {
+    const source = createPerpsMarketDetailHeaderSource('detail', 'HYPE');
+    const release = source.activate();
+    const parentRender = jest.fn();
+    const HeaderOwner = () => {
+      parentRender();
+      return <PerpsMarketDetailHeader market="HYPE" />;
+    };
+    const screen = render(<HeaderOwner />);
+    try {
+      const parentCount = parentRender.mock.calls.length;
+      act(() => {
+        source.presentation.layout(80);
+        source.presentation.quote({ price: '$82' }, true);
+        source.presentation.scroll(80);
       });
+      expect(screen.getByTestId('market-header').props.snapshot).toEqual({
+        compact: true,
+        quote: { price: '$82' },
+      });
+      expect(parentRender).toHaveBeenCalledTimes(parentCount);
+      act(() => source.presentation.quote({ price: '$83' }, true));
+      expect(
+        screen.getByTestId('market-header').props.snapshot.quote.price,
+      ).toBe('$83');
+      expect(parentRender).toHaveBeenCalledTimes(parentCount);
+    } finally {
+      screen.unmount();
+      release();
     }
   });
 
-  it('owns the market selector so the route header never needs a screen swap', () => {
-    render(<PerpsMarketDetailHeader market="HYPE" />);
-
-    expect(mockHeaderRender.mock.lastCall?.[0].onSelectCoin).toEqual(
-      expect.any(Function),
-    );
-  });
-
-  it('uses only its own route wallet controls and locks both pickers during a switch', () => {
-    const openAccounts = jest.fn();
-    const controls = { expanded: true, switchPending: false, openAccounts };
-    const screen = render(
-      <PerpsMarketDetailHeader market="ETH" routeKey="first" />,
-    );
-    act(() => usePerpsHeaderAccounts.setState({ first: controls }));
-    const header = () => screen.getByTestId('market-header').props;
-    expect(header().accountExpanded).toBe(true);
-    header().onSelectAccount();
-    expect(openAccounts).toHaveBeenCalledTimes(1);
-    act(() =>
-      usePerpsHeaderAccounts.setState({
-        first: { ...controls, switchPending: true },
-      }),
-    );
-    expect(header().onSelectAccount).toBeUndefined();
-    expect(header().onSelectCoin).toBeUndefined();
-    screen.rerender(<PerpsMarketDetailHeader market="ETH" routeKey="second" />);
-    expect(header().onSelectCoin).toEqual(expect.any(Function));
-    expect(header().onSelectAccount).toBeUndefined();
-    act(() => resetPerpsHeaderSnapshot('first'));
-    expect(usePerpsHeaderAccounts.getState().first).toBeUndefined();
+  it('recovers an already-published snapshot and switches route subscriptions without leaking old quotes', () => {
+    const first = createPerpsMarketDetailHeaderSource('detail', 'HYPE');
+    const releaseFirst = first.activate();
+    const second = createPerpsMarketDetailHeaderSource('next-detail', 'HYPE');
+    const releaseSecond = second.activate();
+    first.presentation.layout(80);
+    first.presentation.quote({ price: '$82' }, true);
+    first.presentation.scroll(80);
+    const screen = render(<PerpsMarketDetailHeader market="HYPE" />);
+    try {
+      expect(
+        screen.getByTestId('market-header').props.snapshot.quote.price,
+      ).toBe('$82');
+      mockRouteKey = 'next-detail';
+      screen.rerender(<PerpsMarketDetailHeader market="HYPE" />);
+      expect(screen.getByTestId('market-header').props.snapshot.compact).toBe(
+        false,
+      );
+      act(() => first.presentation.quote({ price: '$999' }, true));
+      expect(screen.getByTestId('market-header').props.snapshot.compact).toBe(
+        false,
+      );
+      act(() => {
+        second.presentation.layout(80);
+        second.presentation.quote({ price: '$90' }, true);
+        second.presentation.scroll(80);
+      });
+      expect(
+        screen.getByTestId('market-header').props.snapshot.quote.price,
+      ).toBe('$90');
+    } finally {
+      screen.unmount();
+      releaseFirst();
+      releaseSecond();
+    }
   });
 });

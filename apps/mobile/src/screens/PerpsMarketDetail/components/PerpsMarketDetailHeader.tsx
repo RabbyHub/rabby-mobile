@@ -1,86 +1,50 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { useRoute } from '@react-navigation/native';
 import { useShallow } from 'zustand/react/shallow';
-import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { RootNames } from '@/constant/layout';
+import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { naviReplace } from '@/utils/navigation';
 import { PerpsHeaderTitle } from './PerpsHeaderTitle';
-import {
-  PerpsMarketSelectorSheet,
-  type PerpsMarketSelectorSheetHandle,
-} from './PerpsMarketSelectorSheet';
+import { subscribePerpsMarketDetailHeader } from './account/marketDetailHeaderPresentation';
 import type { AccountHeaderHandle } from './account/model';
-import {
-  registerPerpsHeaderHandle,
-  usePerpsHeaderAccounts,
-} from './headerPresentationRegistry';
 
 // The navigator owns this header from the first descriptor. Its identity is
 // available from the route even before market metadata or positions load.
-// It also owns the market selector sheet, so the screen never swaps the header
-// after mount: the scroll snapshot arrives through the route-keyed registry.
-export function PerpsMarketDetailHeader({
-  market,
-  routeKey = '',
-}: {
-  market: string;
-  routeKey?: string;
-}) {
-  const { account, displayName, logoUrl, quoteCoin } = perpsStore(
+export function PerpsMarketDetailHeader({ market }: { market: string }) {
+  const { key: routeKey } = useRoute();
+  const titleRef = useRef<AccountHeaderHandle>(null);
+  useLayoutEffect(
+    () =>
+      subscribePerpsMarketDetailHeader(routeKey, market, snapshot =>
+        titleRef.current?.update(snapshot),
+      ),
+    [routeKey, market],
+  );
+  const { displayName, logoUrl, quoteCoin } = perpsStore(
     useShallow(state => ({
-      account: state.currentPerpsAccount,
       displayName: state.marketDataMap[market]?.displayName || market,
       logoUrl: state.marketDataMap[market]?.logoUrl,
       quoteCoin: state.marketDataMap[market]?.quoteAsset,
     })),
   );
 
-  const accounts = usePerpsHeaderAccounts(state => state[routeKey]);
-  const marketSelectorRef = useRef<PerpsMarketSelectorSheetHandle>(null);
-
-  const registerHeaderHandle = useCallback(
-    (handle: AccountHeaderHandle | null) => {
-      registerPerpsHeaderHandle(routeKey, handle);
-    },
-    [routeKey],
-  );
-
-  const selectMarket = useCallback((nextMarket: string) => {
-    naviReplace(RootNames.StackTransaction, {
-      screen: RootNames.PerpsMarketDetail,
-      params: {
-        market: nextMarket,
-        fromSource: 'marketDetail',
-        showOpenPosition: false,
-        direction: 'Long',
-      },
-    });
-  }, []);
-
   return (
-    <>
-      <PerpsHeaderTitle
-        ref={registerHeaderHandle}
-        account={account}
-        accountExpanded={accounts?.expanded}
-        onSelectAccount={
-          accounts?.switchPending ? undefined : accounts?.openAccounts
-        }
-        popupIsOpen={false}
-        coin={market}
-        displayName={displayName}
-        logoUrl={logoUrl}
-        quoteCoin={quoteCoin}
-        onSelectCoin={
-          accounts?.switchPending
-            ? undefined
-            : () => marketSelectorRef.current?.present()
-        }
-      />
-      <PerpsMarketSelectorSheet
-        currentMarket={market}
-        onSelect={selectMarket}
-        ref={marketSelectorRef}
-      />
-    </>
+    <PerpsHeaderTitle
+      ref={titleRef}
+      popupIsOpen={false}
+      coin={market}
+      displayName={displayName}
+      logoUrl={logoUrl}
+      quoteCoin={quoteCoin}
+      onSelectCoin={() => {
+        naviReplace(RootNames.StackTransaction, {
+          screen: RootNames.PerpsSearch,
+          params: {
+            openFromSource: 'marketDetail',
+            initialTab: 'topVolume',
+          },
+        });
+      }}
+    />
   );
 }

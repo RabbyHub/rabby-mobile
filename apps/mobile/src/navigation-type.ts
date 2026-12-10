@@ -445,6 +445,8 @@ export type TransactionNavigatorParamList = {
     dappId?: string;
     market?: string;
     marketCandidates?: string[];
+    /** set when this screen is the underlay pushed beneath the market detail page */
+    fromSource?: 'homePagePositionList';
     initialViewMode?: 'pro';
     requireExactMarket?: boolean;
   };
@@ -457,7 +459,12 @@ export type TransactionNavigatorParamList = {
   };
   [RootNames.PerpsMarketDetail]: {
     market: string;
-    fromSource?: 'openPosition' | 'marketDetail' | 'searchPerps' | '';
+    fromSource?:
+      | 'homePagePositionList'
+      | 'openPosition'
+      | 'marketDetail'
+      | 'searchPerps'
+      | '';
     showOpenPosition?: boolean;
     direction?: 'Long' | 'Short';
   };

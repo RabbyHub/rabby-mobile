@@ -31,6 +31,7 @@ export const MODAL_GATE_IDS = {
   tokenDetailHeaderMenu: 'token-detail-header-menu',
   tokenContractCopyConfirm: 'token-contract-copy-confirm',
   perpsAgentsLimit: 'perps-agents-limit',
+  perpsGuideEntry: 'perps-guide-entry',
   perpsDepositToken: 'perps-deposit-token',
   perpsEditTpSlPrice: 'perps-edit-tp-sl-price',
   perpsAutoClose: 'perps-auto-close',

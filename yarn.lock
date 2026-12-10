@@ -9978,7 +9978,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@rabby-wallet/rn-collapsible-scene-view@workspace:packages/rn-collapsible-scene-view":
+"@rabby-wallet/rn-collapsible-scene-view@workspace:^, @rabby-wallet/rn-collapsible-scene-view@workspace:packages/rn-collapsible-scene-view":
   version: 0.0.0-use.local
   resolution: "@rabby-wallet/rn-collapsible-scene-view@workspace:packages/rn-collapsible-scene-view"
   dependencies:
@@ -12044,7 +12044,7 @@ __metadata:
 
 "@rneui/base@patch:@rneui/base@npm%3A4.0.0-rc.8#./.yarn/patches/@rneui-base-npm-4.0.0-rc.8-23456f2e0d.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 4.0.0-rc.8
-  resolution: "@rneui/base@patch:@rneui/base@npm%3A4.0.0-rc.8#./.yarn/patches/@rneui-base-npm-4.0.0-rc.8-23456f2e0d.patch::version=4.0.0-rc.8&hash=cd9028&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "@rneui/base@patch:@rneui/base@npm%3A4.0.0-rc.8#./.yarn/patches/@rneui-base-npm-4.0.0-rc.8-23456f2e0d.patch::version=4.0.0-rc.8&hash=455116&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@types/react-native-vector-icons": "npm:^6.4.10"
     color: "npm:^3.2.1"
@@ -12055,7 +12055,7 @@ __metadata:
   peerDependencies:
     react-native-safe-area-context: ">= 3.0.0"
     react-native-vector-icons: ">7.0.0"
-  checksum: 10/3220f921c132906766b9f7eb69b837651ba663f2219dbada3c7fe084b31767820c1a3587154ba9366d1d803091e3ec6ea7f6a031e35cec4f80f2294368c65272
+  checksum: 10/9d8ea72cd43200829df022da620d6df782d0c394db02edefd94a9b2a84d3dd983417cf8451dbf18b8b87e4000949bb9107473092c62325382abfcca590fb26e8
   languageName: node
   linkType: hard
 
@@ -37846,6 +37846,7 @@ __metadata:
     "@rabby-wallet/react-native-ios-context-menu": "workspace:^"
     "@rabby-wallet/react-native-keychain-9": "workspace:^"
     "@rabby-wallet/react-native-menu": "workspace:^"
+    "@rabby-wallet/rn-collapsible-scene-view": "workspace:^"
     "@rabby-wallet/rn-webview-bridge": "workspace:^"
     "@rabby-wallet/rozenite-resource-flow-plugin": "workspace:^"
     "@rabby-wallet/service-address": "workspace:^"

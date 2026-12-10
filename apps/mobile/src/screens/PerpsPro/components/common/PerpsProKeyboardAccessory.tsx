@@ -1,14 +1,12 @@
-import { KeyboardAccessoryBar } from '@/components/KeyboardAccessory';
-import { isFabricInputAccessorySupported } from './perpsProKeyboardAccessoryBinding';
-import { PerpsProKeyboardMinimum } from './PerpsProKeyboardMinimum';
+import { PerpsProKeyboardAccessoryBar } from './PerpsProKeyboardAccessoryBar';
 import { dismissPerpsProKeyboard } from './dismissPerpsProKeyboard';
+import { usesPerpsProInputAccessory } from './perpsProKeyboardAccessoryBinding';
 import { useBottomSheetModalInternal } from '@gorhom/bottom-sheet';
 import { Portal } from '@gorhom/portal';
 import { useIsFocused } from '@react-navigation/native';
 import React, {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,6 +14,7 @@ import React, {
 } from 'react';
 import {
   AppState,
+  InputAccessoryView,
   Keyboard,
   Platform,
   StatusBar,
@@ -27,7 +26,6 @@ import {
 
 import {
   getPerpsProKeyboardAccessoryTop,
-  PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR,
   PERPS_PRO_KEYBOARD_ACCESSORY_HEIGHT,
   PERPS_PRO_KEYBOARD_ACCESSORY_ID,
   perpsProKeyboardSession,
@@ -41,7 +39,11 @@ const windowYToScreenY = (y: number) =>
   y + (Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0);
 
 /** Kept outside the realtime Scene: only this leaf observes keyboard/focus UI. */
-export const PerpsProKeyboardAccessory = () => {
+export const PerpsProKeyboardAccessory = ({
+  sceneActive = true,
+}: {
+  sceneActive?: boolean;
+}) => {
   // The app's BottomSheetModalProvider owns a dynamically named PortalHost.
   // An unnamed Portal targets "root", which that provider never renders.
   const { hostName } = useBottomSheetModalInternal();
@@ -66,15 +68,11 @@ export const PerpsProKeyboardAccessory = () => {
   const [hostY, setHostY] = useState<number | null>(null);
   const overlayRef = useRef<View>(null);
   const dimensions = useWindowDimensions();
-  const enabled = routeFocused && foreground;
-  const owner = useId();
+  const enabled = sceneActive && routeFocused && foreground;
   useLayoutEffect(() => {
-    perpsProKeyboardSession.setEnabled(enabled, owner);
-  }, [enabled, owner]);
-  useLayoutEffect(
-    () => () => perpsProKeyboardSession.setEnabled(false, owner),
-    [owner],
-  );
+    perpsProKeyboardSession.setEnabled(enabled);
+  }, [enabled]);
+  useLayoutEffect(() => () => perpsProKeyboardSession.setEnabled(false), []);
   useLayoutEffect(() => {
     const subscription = AppState.addEventListener('change', state =>
       setForeground(state === 'active'),
@@ -165,26 +163,21 @@ export const PerpsProKeyboardAccessory = () => {
     dimensions.width,
     measureHost,
   ]);
-  if (isFabricInputAccessorySupported()) {
+  if (usesPerpsProInputAccessory()) {
     // Fabric hosts live beside their inputs; this owner still handles lifecycle/scroll.
     return null;
   }
-  const minimum = enabled ? focused?.minimum ?? null : null;
-  const minimumSlot = minimum ? (
-    <PerpsProKeyboardMinimum minimum={minimum} />
-  ) : null;
   if (Platform.OS === 'ios') {
     // Paper binds an inputAccessoryView when inputAccessoryViewID changes,
     // not on each focus. Keep this native host for the input's full lifetime.
     return (
-      <KeyboardAccessoryBar
-        nativeID={PERPS_PRO_KEYBOARD_ACCESSORY_ID}
-        leftSlot={minimumSlot}
-        onDone={dismissPerpsProKeyboard}
-        doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
-        width={dimensions.width}
-        testIDPrefix="perps-pro-keyboard"
-      />
+      <InputAccessoryView nativeID={PERPS_PRO_KEYBOARD_ACCESSORY_ID}>
+        <PerpsProKeyboardAccessoryBar
+          minimum={enabled ? focused?.minimum ?? null : null}
+          onDone={dismissPerpsProKeyboard}
+          width={dimensions.width}
+        />
+      </InputAccessoryView>
     );
   }
   if (!enabled || !presentation || keyboardY == null) {
@@ -212,12 +205,10 @@ export const PerpsProKeyboardAccessory = () => {
               top: getPerpsProKeyboardAccessoryTop(keyboardY, hostY ?? 0),
             },
           ]}>
-          <KeyboardAccessoryBar
-            leftSlot={minimumSlot}
+          <PerpsProKeyboardAccessoryBar
+            minimum={focused?.minimum ?? null}
             onDone={dismissPerpsProKeyboard}
-            doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
             width={dimensions.width}
-            testIDPrefix="perps-pro-keyboard"
           />
         </View>
       </View>

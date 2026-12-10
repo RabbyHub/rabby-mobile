@@ -597,10 +597,7 @@ export default function TransactionNavigator() {
           mergeScreenOptions({
             title: '',
             header: () => (
-              <PerpsMarketDetailHeader
-                market={route.params.market}
-                routeKey={route.key}
-              />
+              <PerpsMarketDetailHeader market={route.params.market} />
             ),
             // ...headerPresets.withBgCard1_2024,
             headerTintColor: colors['neutral-title-1'],
