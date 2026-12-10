@@ -1349,6 +1349,10 @@ export class KeyringService extends RNEventEmitter {
       KeyringMaintenanceContext['credentialSource']
     >,
   ): Promise<VaultUpgradeResult> {
+    if (operation.state.passwordState?.origin === 'auto-generated') {
+      return { status: 'not-needed' };
+    }
+
     const { vault, booted } = operation.state;
     const isCurrentKdf = this.encryptor.isVaultUpdated?.bind(this.encryptor);
     const encryptWithDetail = this.encryptor.encryptWithDetail?.bind(

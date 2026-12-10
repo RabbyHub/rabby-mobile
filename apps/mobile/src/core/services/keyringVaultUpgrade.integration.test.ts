@@ -355,6 +355,31 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     await expect(service.verifyPassword(nextPassword)).resolves.toBeUndefined();
   });
 
+  it('skips KDF upgrade for an auto-generated wallet password', async () => {
+    const { state } = await createFixture();
+    state.passwordState = { version: 1, origin: 'auto-generated' };
+    state.vault = stripKdfMetadata(state.vault!);
+    state.booted = stripKdfMetadata(state.booted!);
+    const { service, readBackup, readDurable } = openService(state);
+    jest.mocked(Aes.pbkdf2).mockClear();
+
+    await service.submitPassword(password, {
+      trustedPassword: true,
+      passwordFromSystemAuth: true,
+    });
+
+    expect(service.isUnlocked()).toBe(true);
+    const persisted = readDurable();
+    expectIterations(persisted.vault, 5000);
+    expectIterations(persisted.booted, 5000);
+    expect(stripKdfMetadata(persisted.vault!)).toBe(state.vault);
+    expect(stripKdfMetadata(persisted.booted!)).toBe(state.booted);
+    expect(readBackup().snapshots).toHaveLength(0);
+    expect(jest.mocked(Aes.pbkdf2).mock.calls.map(call => call[2])).toEqual([
+      5000,
+    ]);
+  });
+
   it('upgrades a booted-only wallet after successful password verification', async () => {
     const booted = stripKdfMetadata(
       await legacyEncryptor.encrypt(password, 'true'),
