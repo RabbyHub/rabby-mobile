@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { refreshIdAtom } from './atom';
 import { openapi } from '@/core/request';
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useAsyncInitializeChainList } from '@/hooks/useChain';
 import {
   getChainDefaultToken,
@@ -1017,6 +1018,7 @@ export const useTokenPair = ({
   const { error: quotesError, runAsync: _runGetAllQuotes } = useRequest(
     async (currentFetchId: number) => {
       if (canQuoteCommittedAmount) {
+        recordRenderActivityAuditCycle('swap.quote');
         setTokenRefreshId(e => e + 1);
         const limit = rateLimitRef.current?.checkRateLimit();
         setRateLimit(!!limit);

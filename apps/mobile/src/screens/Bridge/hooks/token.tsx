@@ -17,6 +17,7 @@ import { useMemoizedFn } from 'ahooks';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import useDebounce from 'react-use/lib/useDebounce';
 import { openapi } from '@/core/request';
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useRefreshId, useSetQuoteVisible, useSetRefreshId } from './context';
 import { getChainDefaultToken } from '@/constant/swap';
 import { tokenAmountBn } from '@/screens/Swap/utils';
@@ -764,6 +765,7 @@ export const useBridge = (
       setQuoteRequestId(currentFetchId);
 
       if (canQuoteAmount) {
+        recordRenderActivityAuditCycle('bridge.quote');
         setTokenRefreshId(e => e + 1);
 
         setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
