@@ -14,7 +14,10 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/components2024/CustomSkeleton', () => ({
-  CustomSkeleton: () => null,
+  CustomSkeleton: () => {
+    const View = require('react-native').View;
+    return <View testID="gas-skeleton" />;
+  },
 }));
 jest.mock('@/utils/chain', () => ({ findChain: () => ({ serverId: 'arb' }) }));
 jest.mock('../state/SignatureInstanceContext', () => ({
@@ -48,6 +51,7 @@ const setup = (
   ctx: object,
   status: SignatureStatus = 'ready',
   hasCurrentGasResult = true,
+  loading = false,
 ) => {
   const state = {
     status,
@@ -67,6 +71,7 @@ const setup = (
     view: render(
       <DepositGasRow
         instance={instance}
+        loading={loading}
         onRetry={onRetry}
         hasCurrentGasResult={hasCurrentGasResult}
       />,
@@ -120,12 +125,19 @@ it('hides a stale sponsored estimate when the current input has no transaction b
   expect(view.queryByText(insufficientGas)).toBeNull();
 });
 
+it('shows the skeleton during transaction preparation and the first estimate', () => {
+  const { view } = setup({}, 'idle', false, true);
+  expect(view.getByTestId('gas-skeleton')).toBeTruthy();
+  expect(view.queryByText('-')).toBeNull();
+});
+
 it.each(['prefetching', 'idle'] as const)(
   'shows a placeholder while the signer is %s',
   status => {
     const { view } = setup({}, status);
     expect(view.getByText(feeLabel)).toBeTruthy();
-    expect(view.getByText('-')).toBeTruthy();
+    expect(!!view.queryByTestId('gas-skeleton')).toBe(status === 'prefetching');
+    expect(!!view.queryByText('-')).toBe(status === 'idle');
     expect(view.queryByText('$0.23')).toBeNull();
   },
 );
@@ -167,7 +179,7 @@ it('clears the previous fee while a gas change is being checked', () => {
     isGasNotEnough: true,
   });
   expect(view.getByText(feeLabel)).toBeTruthy();
-  expect(view.getByText('-')).toBeTruthy();
+  expect(view.getByTestId('gas-skeleton')).toBeTruthy();
   expect(view.queryByText(sponsoredFee)).toBeNull();
   expect(view.queryByText(insufficientGas)).toBeNull();
 });

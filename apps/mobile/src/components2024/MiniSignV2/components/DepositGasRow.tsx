@@ -14,17 +14,24 @@ import type { SignatureFlowState } from '../state/types';
 import { useSignatureStoreOf } from '../state/useSignatureStore';
 
 type Props = {
+  loading: boolean;
   hasCurrentGasResult: boolean;
   instance: SignatureManager;
   onRetry: () => void;
 };
 
-function StaticGasRow({ sponsored = false }: { sponsored?: boolean }) {
+function StaticGasRow({
+  sponsored = false,
+  loading = false,
+}: {
+  sponsored?: boolean;
+  loading?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <DirectSignGasInfoUI
       label={t('page.transactions.detail.GasFee')}
-      loading={false}
+      loading={loading}
       empty
       emptyText={sponsored ? `${t('page.swap.rabbyFee.free')} · $0` : '-'}
     />
@@ -57,7 +64,9 @@ function InlineMessage({
 }
 
 const selectPreparedState = (state: SignatureFlowState) =>
-  state.status === 'ready' || state.status === 'prefetch_failure'
+  state.status === 'ready' ||
+  state.status === 'prefetching' ||
+  state.status === 'prefetch_failure'
     ? state
     : undefined;
 
@@ -111,7 +120,13 @@ function PreparedDepositGasRow(props: Props) {
           />
         </SignatureInstanceProvider>
       ) : (
-        <StaticGasRow sponsored={sponsored} />
+        <StaticGasRow
+          sponsored={sponsored}
+          loading={
+            state?.status === 'prefetching' ||
+            (ready && !blocked && !!ctx.gasPaymentPending)
+          }
+        />
       )}
       {message && (
         <InlineMessage
@@ -127,7 +142,7 @@ export const DepositGasRow = (props: Props) =>
   props.hasCurrentGasResult ? (
     <PreparedDepositGasRow {...props} />
   ) : (
-    <StaticGasRow />
+    <StaticGasRow loading={props.loading} />
   );
 
 const styles = StyleSheet.create({

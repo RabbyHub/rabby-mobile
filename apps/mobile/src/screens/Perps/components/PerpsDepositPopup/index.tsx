@@ -1256,6 +1256,10 @@ export const PerpsDepositPopup: React.FC<{
             {visible && (
               <View style={styles.gasRow}>
                 <DepositGasRow
+                  loading={
+                    signer.supported &&
+                    (quoteLoading || (hasBatch && !signer.hasCurrentGasResult))
+                  }
                   instance={signer.instance}
                   hasCurrentGasResult={signer.hasCurrentGasResult}
                   onRetry={signer.retry}
