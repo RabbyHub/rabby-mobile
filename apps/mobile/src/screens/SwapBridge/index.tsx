@@ -33,6 +33,7 @@ import { useSwapBridgeTabRegression } from './diagnostics/useTabRegression';
 import Swap from './Swap';
 import { TokenInfoPopup } from '../Swap/components/TokenInfoPopup';
 import { withSwapService } from '../Swap/swapServiceDependencies';
+import { RenderActivityAuditBoundary } from '@/hooks/storeActivity/RenderActivityAuditBoundary';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { getSwapBridgeActiveTab } from './navigationParams';
 import {
@@ -79,11 +80,15 @@ const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
       ? Bridge.ForMultipleAddress
       : Bridge;
   return (
-    <Component
-      tabSelected={tabSelected}
-      sceneActive={sceneActive}
-      diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
-    />
+    <RenderActivityAuditBoundary
+      active={sceneActive && tabSelected}
+      label={`${tab}.page`}>
+      <Component
+        tabSelected={tabSelected}
+        sceneActive={sceneActive}
+        diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
+      />
+    </RenderActivityAuditBoundary>
   );
 });
 

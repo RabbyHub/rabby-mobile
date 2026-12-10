@@ -73,6 +73,27 @@ describe('fetchEstimatedL1Fee', () => {
     expect(call[0].params[0].data.startsWith('0x49948e0e')).toBe(true);
   });
 
+  // Regression for RangeError: number is not integral (Sentry RABBY-MOBILE-8CZ)
+  it('estimates the l1 fee for a dapp 1559 tx', async () => {
+    const { gasPrice: _gasPrice, ...rest } = txParams;
+
+    await expect(
+      fetchEstimatedL1Fee(
+        {
+          txParams: {
+            ...rest,
+            type: '0x2',
+            maxFeePerGas: '0x3d4780',
+            maxPriorityFeePerGas: '0x1',
+          },
+          account: null as never,
+        },
+        'SCRL' as never,
+      ),
+    ).resolves.toBe('0x1');
+    expect(mockCaptureException).not.toHaveBeenCalled();
+  });
+
   it('rethrows when the oracle fails, reporting it once', async () => {
     mockDefaultEthRPC.mockRejectedValue(new Error('execution reverted'));
 

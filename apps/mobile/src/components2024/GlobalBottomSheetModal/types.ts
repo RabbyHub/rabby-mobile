@@ -165,6 +165,7 @@ export enum EVENT_NAMES {
   REMOVE = 'REMOVE',
   DISMISS = 'DISMISS',
   CLOSED = 'CLOSED',
+  CLOSING = 'CLOSING',
   PRESENT = 'PRESENT',
   PRESENTED = 'PRESENTED',
   SNAP_TO_INDEX = 'SNAP_TO_INDEX',
@@ -174,6 +175,7 @@ export type GlobalSheetModalListeners = {
   [EVENT_NAMES.CREATE]: (id: MODAL_ID, params: CreateParams) => any;
   [EVENT_NAMES.REMOVE]: (id: MODAL_ID, params?: RemoveParams) => any;
   [EVENT_NAMES.CLOSED]: (id: MODAL_ID) => any;
+  [EVENT_NAMES.CLOSING]: (id: MODAL_ID) => any;
   [EVENT_NAMES.PRESENT]: (id: MODAL_ID) => any;
   [EVENT_NAMES.PRESENTED]: (id: MODAL_ID) => any;
   [EVENT_NAMES.DISMISS]: (id: MODAL_ID) => any;

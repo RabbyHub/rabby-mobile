@@ -40,7 +40,7 @@ import {
   type TokenItemFromAbstractPortfolioToken,
 } from '@/utils/token';
 import { formatPrice, formatTokenAmount } from '@/utils/number';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { AssetAvatar } from '../AssetAvatar';
 import {
   findChainByEnum,
@@ -1113,7 +1113,7 @@ const TokenSelectorSheetModalContent = ({
                                   styles.tokenInfoColRight,
                                 ]}>
                                 <Text style={[styles.tokenHeaderNetworth]}>
-                                  {formatNetworth(token.usd_value)}
+                                  {formatAssetNetworth(token.usd_value)}
                                 </Text>
                               </View>
                             </View>

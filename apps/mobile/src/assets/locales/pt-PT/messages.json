@@ -997,7 +997,6 @@
         "convertDust": "Converter saldos residuais"
       },
       "swipeUp": {
-        "more": "Deslize para cima para explorar mais funcionalidades",
         "editMore": "Deslize para cima para editar mais funcionalidades",
         "viewMore": "Deslize para cima para ver mais funcionalidades"
       },
@@ -3200,6 +3199,9 @@
       "closeAll": "Fechar todas as posições",
       "closeAllConfirmMessage": "Todas as suas posições abertas serão fechadas ao preço de mercado.",
       "closeAllConfirmTitle": "Confirmar fecho de todas as posições",
+      "assetPage": {
+        "hyperliquidPosition": "Posição Hyperliquid"
+      },
       "invitePopup": {
         "activateNow": "Ativar agora",
         "title": "Poupe nas taxas da Hyperliquid",

@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Typography';
-import { formatPerpsUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { AccountHistoryItem } from '@/hooks/perps/usePerpsStore';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -73,7 +73,7 @@ export const PerpsHistoryTransferPopup: React.FC<{
             <View style={styles.listItem}>
               <Text style={styles.label}>{t('page.perps.history.value')}</Text>
               <Text style={styles.value}>
-                {formatPerpsUsdValue(item?.usdValue || '0')}
+                {formatAssetUsdValue(item?.usdValue || '0')}
               </Text>
             </View>
             <View style={styles.listItem}>
