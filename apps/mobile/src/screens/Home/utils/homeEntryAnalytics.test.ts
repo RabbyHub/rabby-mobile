@@ -1,6 +1,7 @@
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { track } from '@/utils/analytics';
 import {
+  trackHomeBottomBarClick,
   trackHomeControlClick,
   trackHomeFeatureClick,
 } from './homeEntryAnalytics';
@@ -75,6 +76,25 @@ describe('controls', () => {
     };
     expect(typeChecks).toBeInstanceOf(Function);
   });
+});
+
+describe('bottom bar', () => {
+  it.each(['bottom_home', 'search_website'] as const)(
+    '%s is reported under "More Features" only',
+    entryId => {
+      trackHomeBottomBarClick(entryId, 'websites');
+      expect(mockTrack).not.toHaveBeenCalled();
+      trackHomeBottomBarClick(entryId, 'more_features');
+      expect(mockTrack).toHaveBeenCalledTimes(1);
+      expect(mockTrack).toHaveBeenCalledWith(
+        'home_entry_clicked',
+        expect.objectContaining({
+          screen_id: 'home_more_features',
+          entry_id: entryId,
+        }),
+      );
+    },
+  );
 });
 
 describe('feature cards', () => {

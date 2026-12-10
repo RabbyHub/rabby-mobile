@@ -119,6 +119,23 @@ export function trackHomeControlClick<Id extends HomeControlId>(
   track('home_entry_clicked', properties);
 }
 
+/** The pages of the second floor: "More Features", or a website category. */
+export type HomeDrawerPage = 'more_features' | 'websites';
+
+/**
+ * Home and search sit under every page of the second floor, but they are
+ * reported only under "More Features", the page their `screen_id` names.
+ */
+export function trackHomeBottomBarClick(
+  entryId: 'bottom_home' | 'search_website',
+  page: HomeDrawerPage,
+) {
+  if (page !== 'more_features') {
+    return;
+  }
+  trackHomeControlClick(entryId);
+}
+
 /** Feature cards. Cards without an entry here are not reported. */
 const HOME_FEATURE_ENTRIES: Partial<
   Record<
