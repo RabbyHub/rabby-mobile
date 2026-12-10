@@ -145,6 +145,10 @@ function trackAddPress() {
   trackHomeControlClick('header_add');
 }
 
+function trackSettingsPress() {
+  trackHomeControlClick('header_settings');
+}
+
 export function TabsTopHeader(): JSX.Element {
   const { balanceAvailability, totalBalance } = useHomeBalanceProjection(
     useShallow(state => ({
@@ -334,13 +338,13 @@ export function TabsTopHeader(): JSX.Element {
   // The settings entry is part of two forms (overview and defi/nft), so it has
   // to exist twice. Keep the documented test id on the overview copy and give
   // the assets copy its own id instead of leaving two identical ids mounted.
-  const renderSettingsEntry = (testID: E2ETestID) => (
+  const renderSettingsEntry = (testID: E2ETestID, onPress?: () => void) => (
     <Pressable
       style={styles.settingEntry}
       {...makeTestIDProps(testID)}
       onPress={event => {
         event?.stopPropagation?.();
-        trackHomeControlClick('header_settings');
+        onPress?.();
         navigation.navigateDeprecated(RootNames.StackSettings, {
           screen: RootNames.Settings,
           params: {},
@@ -462,7 +466,7 @@ export function TabsTopHeader(): JSX.Element {
             onPress={trackFeedbackPress}
           />
           <AddressListScreenButton type="address" onPress={trackAddPress} />
-          {renderSettingsEntry(E2E_ID.home.settingsButton)}
+          {renderSettingsEntry(E2E_ID.home.settingsButton, trackSettingsPress)}
         </Animated.View>
         <Animated.View
           style={[
@@ -485,7 +489,9 @@ export function TabsTopHeader(): JSX.Element {
             styles.rightFormSlotAnchored,
             assetsFormStyle,
           ]}>
-          <AddressListScreenButton type="address" onPress={trackAddPress} />
+          {/* Header taps are reported on the overview only: these copies on
+              the asset tabs are not. */}
+          <AddressListScreenButton type="address" />
           {renderSettingsEntry(E2E_ID.home.settingsButtonAssets)}
         </Animated.View>
       </Pressable>
