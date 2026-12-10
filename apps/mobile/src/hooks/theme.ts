@@ -60,11 +60,16 @@ const FORCE_THEME = 'light' as const;
 function coerceBinaryTheme(
   appTheme: AppThemeScheme,
   rnColorScheme: ColorSchemeName = 'light',
-): Exclude<ColorSchemeName, null | void> {
+): 'light' | 'dark' {
   if (SHOULD_SUPPORT_DARK_MODE) {
-    return appTheme === 'system'
-      ? rnColorScheme || 'light'
-      : coerceFinalThemeValue(appTheme, 'light');
+    if (appTheme === 'system') {
+      // React Native 0.82 uses 'unspecified' for "no explicit preference"
+      // (also right after Appearance.setColorScheme('unspecified')). Theme
+      // tables are keyed by a binary light/dark value, so never index them
+      // with 'unspecified'.
+      return rnColorScheme === 'dark' ? 'dark' : 'light';
+    }
+    return coerceFinalThemeValue(appTheme, 'light') as 'light' | 'dark';
   }
 
   return FORCE_THEME;
