@@ -589,7 +589,11 @@ function parseNonProductionMaintenanceLink(appLink: string) {
         ? rawAction
         : 'dump';
     const readMs = (key: string) => {
-      const raw = Number(urlInfo.searchParams.get(key));
+      const rawParam = urlInfo.searchParams.get(key);
+      if (rawParam === null || rawParam.trim() === '') {
+        return undefined;
+      }
+      const raw = Number(rawParam);
       return Number.isFinite(raw) && raw >= 0 ? raw : undefined;
     };
     return {

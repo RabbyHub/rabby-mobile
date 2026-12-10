@@ -1515,6 +1515,7 @@ export const useTokenPair = ({
 
     amountSlider,
     isQuoteBlockedBySlider,
+    getQuoteDragGeneration,
     swapUseSlider,
 
     lowCreditToken,

@@ -323,6 +323,7 @@ export function endRenderActivityAuditWindow(): RenderActivityAuditWindowResult 
 }
 
 export function resetRenderActivityAuditDiagnostics() {
+  cancelPendingIdleAudit();
   if (!registrations) {
     return false;
   }
@@ -338,6 +339,25 @@ const IDLE_SETTLE_MAX_MS = 60_000;
 const IDLE_DURATION_MIN_MS = 1_000;
 const IDLE_DURATION_MAX_MS = 10 * 60_000;
 
+let idleAuditToken = 0;
+let idleAuditTimer: ReturnType<typeof setTimeout> | null = null;
+let idleAuditResolve:
+  | ((result: RenderActivityAuditIdleResult | null) => void)
+  | null = null;
+
+function cancelPendingIdleAudit() {
+  idleAuditToken += 1;
+  if (idleAuditTimer !== null) {
+    clearTimeout(idleAuditTimer);
+    idleAuditTimer = null;
+  }
+  if (idleAuditResolve) {
+    const resolve = idleAuditResolve;
+    idleAuditResolve = null;
+    resolve(null);
+  }
+}
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(Math.round(value), min), max);
 }
@@ -346,6 +366,12 @@ function clamp(value: number, min: number, max: number) {
 export function runRenderActivityAuditIdle(
   options: RenderActivityAuditIdleOptions,
 ): Promise<RenderActivityAuditIdleResult | null> {
+  if (!registrations) {
+    return Promise.resolve(null);
+  }
+
+  cancelPendingIdleAudit();
+  const token = idleAuditToken;
   const settleMs = clamp(options.settleMs ?? 5_000, 0, IDLE_SETTLE_MAX_MS);
   const durationMs = clamp(
     options.durationMs ?? 60_000,
@@ -354,19 +380,38 @@ export function runRenderActivityAuditIdle(
   );
 
   return new Promise(resolve => {
-    setTimeout(() => {
-      if (!beginRenderActivityAuditWindow(options.label)) {
-        resolve(null);
+    idleAuditResolve = resolve;
+    const finish = (result: RenderActivityAuditIdleResult | null) => {
+      if (token !== idleAuditToken) {
         return;
       }
-      setTimeout(() => {
+      idleAuditTimer = null;
+      if (idleAuditResolve === resolve) {
+        idleAuditResolve = null;
+      }
+      resolve(result);
+    };
+
+    idleAuditTimer = setTimeout(() => {
+      if (token !== idleAuditToken) {
+        return;
+      }
+      idleAuditTimer = null;
+      if (!beginRenderActivityAuditWindow(options.label)) {
+        finish(null);
+        return;
+      }
+      idleAuditTimer = setTimeout(() => {
+        if (token !== idleAuditToken) {
+          return;
+        }
         const result = endRenderActivityAuditWindow();
         if (!result) {
-          resolve(null);
+          finish(null);
           return;
         }
         const actualDuration = Math.max(1, result.endedAt - result.startedAt);
-        resolve({
+        finish({
           ...result,
           settleMs,
           durationMs: actualDuration,

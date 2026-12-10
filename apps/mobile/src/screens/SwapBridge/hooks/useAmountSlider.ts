@@ -133,6 +133,7 @@ export function useAmountSlider({
   }, []);
 
   const lastQuoteIdBeforeDrag = useRef(-1);
+  const dragGenerationRef = useRef(0);
   // 松手后，签名回调里的旧报价仍然无效。
   const isQuoteBlockedBySlider = useCallback(
     () =>
@@ -156,6 +157,7 @@ export function useAmountSlider({
     if (!scope) {
       return false;
     }
+    dragGenerationRef.current += 1;
     lastQuoteIdBeforeDrag.current = quoteIdRef.current;
     setSliderGesture({ scope, releasedPercent: null });
     return true;
@@ -237,7 +239,7 @@ export function useAmountSlider({
   );
 
   const getQuoteDragGeneration = useCallback(
-    () => lastQuoteIdBeforeDrag.current,
+    () => dragGenerationRef.current,
     [],
   );
 

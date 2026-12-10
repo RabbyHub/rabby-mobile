@@ -230,7 +230,6 @@ export const useBridge = (
   const [selectedBridgeQuote, setOriSelectedBridgeQuote] = useState<
     SelectedBridgeQuote | undefined
   >();
-  const selectedQuoteRequestIdRef = useRef(0);
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
@@ -429,9 +428,17 @@ export const useBridge = (
       if (!quote?.manualClick && quote) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
-      selectedQuoteRequestIdRef.current = quote
+      const nextSelectedRequestId = quote
         ? quoteListStore.getState().requestId
         : 0;
+      if (
+        quoteListStore.getState().selectedQuoteRequestId !==
+        nextSelectedRequestId
+      ) {
+        quoteListStore.setState({
+          selectedQuoteRequestId: nextSelectedRequestId,
+        });
+      }
       setOriSelectedBridgeQuote(quote);
     },
     [clearExpiredTimer, quoteListStore, scheduleQuoteRefresh],
@@ -911,6 +918,7 @@ export const useBridge = (
       quoteList: [],
       quoteLoading: false,
       pending: false,
+      selectedQuoteRequestId: 0,
     });
     setSelectedBridgeQuote(undefined);
   }, [
@@ -1039,7 +1047,7 @@ export const useBridge = (
 
         const isCurrentRoundSelected =
           !!selectedBridgeQuote &&
-          selectedQuoteRequestIdRef.current === state.requestId;
+          state.selectedQuoteRequestId === state.requestId;
 
         if (selectedBridgeQuote?.manualClick) {
           const matchingManual = selectableQuoteList.find(
@@ -1391,5 +1399,6 @@ export const useBridge = (
     amountSlider,
     dragging,
     isQuoteBlockedBySlider,
+    getQuoteDragGeneration,
   };
 };

@@ -367,6 +367,7 @@ export const BridgeContent = ({
     amountSlider,
     dragging,
     isQuoteBlockedBySlider,
+    getQuoteDragGeneration,
   } = useBridge(isForMultipleAddress, { active: sceneActive, tabSelected });
   const sliderPending = amountSlider.pending;
 
@@ -448,8 +449,11 @@ export const BridgeContent = ({
   const [fetchingBridgeQuote, setFetchingBridgeQuote] = useState(false);
 
   const gotoBridge = useMemoizedFn(async () => {
+    const startDragGen = getQuoteDragGeneration();
+    const isBlockedBySlider = () =>
+      getQuoteDragGeneration() !== startDragGen || isQuoteBlockedBySlider();
     if (
-      !isQuoteBlockedBySlider() &&
+      !isBlockedBySlider() &&
       !inSufficient &&
       fromToken &&
       toToken &&
@@ -493,7 +497,7 @@ export const BridgeContent = ({
           { retries: 1 },
         );
         // 普通签名也要在交易构建后复查报价。
-        if (isQuoteBlockedBySlider()) {
+        if (isBlockedBySlider()) {
           return;
         }
         const addBridgeTxHistoryObj = {
@@ -555,9 +559,11 @@ export const BridgeContent = ({
           },
           addBridgeTxHistoryObj,
         );
-        handleAmountChange('');
+        if (!isBlockedBySlider()) {
+          handleAmountChange('');
+        }
       } catch (error) {
-        if (isQuoteBlockedBySlider()) {
+        if (isBlockedBySlider()) {
           return;
         }
         toast.info((error as any)?.message || String(error));
@@ -573,7 +579,7 @@ export const BridgeContent = ({
         console.log(error);
       } finally {
         setReloadTxRefreshPaused(false);
-        if (!isQuoteBlockedBySlider()) {
+        if (!isBlockedBySlider()) {
           refresh(e => e + 1);
         }
         setFetchingBridgeQuote(false);
@@ -640,11 +646,15 @@ export const BridgeContent = ({
       selectedBridgeQuote?.bridge_id &&
       currentAccount?.address
     ) {
+      const startDragGen = getQuoteDragGeneration();
+      const isBlockedBySlider = () =>
+        getQuoteDragGeneration() !== startDragGen || isQuoteBlockedBySlider();
       const buildKey =
         expectedBuildKey || selectedBridgeQuoteBuildKeyRef.current;
       const requestId = quoteListStore.getState().requestId;
       const buildIsStale = () =>
-        isQuoteBlockedBySlider() ||
+        isBlockedBySlider() ||
+        requestId !== quoteListStore.getState().requestId ||
         (!!expectedBuildKey &&
           buildKey !== selectedBridgeQuoteBuildKeyRef.current);
       if (buildIsStale()) {
@@ -729,7 +739,7 @@ export const BridgeContent = ({
       } catch (error) {
         reportBridgeSdkException(error);
         if (
-          isQuoteBlockedBySlider() ||
+          isBlockedBySlider() ||
           buildKey !== selectedBridgeQuoteBuildKeyRef.current ||
           requestId !== quoteListStore.getState().requestId
         ) {
@@ -974,6 +984,9 @@ export const BridgeContent = ({
   );
 
   const handleBridge = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
+    const startDragGen = getQuoteDragGeneration();
+    const isBlockedBySlider = () =>
+      getQuoteDragGeneration() !== startDragGen || isQuoteBlockedBySlider();
     if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
       const snapshot = formValuesRef.current.getSnapshot();
 
@@ -1008,7 +1021,7 @@ export const BridgeContent = ({
 
     // Clear snapshot after validation
     formValuesRef.current.clear();
-    if (isQuoteBlockedBySlider()) {
+    if (isBlockedBySlider()) {
       return;
     }
 
@@ -1047,7 +1060,7 @@ export const BridgeContent = ({
           }
         }
 
-        if (isQuoteBlockedBySlider()) {
+        if (isBlockedBySlider()) {
           return;
         }
         if (!currentTxs?.length) {
@@ -1084,7 +1097,9 @@ export const BridgeContent = ({
         builtBridgeTxsKeyRef.current = '';
         prefetchedBridgeTxsKeyRef.current = '';
         clearBuiltTxs();
-        handleAmountChange('');
+        if (!isBlockedBySlider()) {
+          handleAmountChange('');
+        }
       } catch (error: any) {
         console.log('bridge mini sign error', error);
         if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
@@ -1101,7 +1116,7 @@ export const BridgeContent = ({
           setTimeout(() => {
             refresh(e => e + 1);
           }, 10 * 1000);
-        } else if (!isQuoteBlockedBySlider()) {
+        } else if (!isBlockedBySlider()) {
           await gotoBridge();
         }
       } finally {

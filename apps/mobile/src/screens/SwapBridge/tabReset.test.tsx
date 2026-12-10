@@ -19,6 +19,7 @@ import {
 } from '@rabby-wallet/rabby-bridge';
 import { getBridgeQuoteApproval } from '../Bridge/utils/bridgeApproval';
 import { isSwapBridgeSceneActive } from './sceneActivation';
+import { useBridgeQuoteDisplayLoading } from '../Bridge/state/useBridgeQuoteDisplay';
 
 const mockAccount = { address: '0x123' } as Account;
 let mockBridgeAccount = mockAccount;
@@ -1416,5 +1417,106 @@ describe('Bridge tab form reset', () => {
       }),
     );
     expect(result.current.selectedBridgeQuote).toBeUndefined();
+  });
+
+  it('keeps Bridge quote display loading across soft refresh until the current round publishes, and bumps drag generation on every drag', async () => {
+    mockBridgeAggregators.push({ id: 'fast' }, { id: 'slow' });
+    const fastRound2 = deferred<BridgeQuoteListItem[]>();
+    const slowRound2 = deferred<BridgeQuoteListItem[]>();
+    let callCount = 0;
+    jest.mocked(getBridgeQuotes).mockImplementation((async (
+      aggregatorId: string,
+    ) => {
+      callCount += 1;
+      if (callCount <= 2) {
+        return [
+          {
+            ...bridgeQuote(aggregatorId === 'fast' ? 50 : 40),
+            aggregator: {
+              id: aggregatorId,
+              name: aggregatorId,
+              logo_url: 'test.png',
+              bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+            },
+          },
+        ];
+      }
+      return aggregatorId === 'fast' ? fastRound2.promise : slowRound2.promise;
+    }) as never);
+
+    const { result } = renderHook(
+      () => {
+        const bridge = useBridge(false, { active: true, tabSelected: true });
+        const displayLoading = useBridgeQuoteDisplayLoading(
+          bridge.quoteListStore,
+          {
+            sliderPending: bridge.amountSlider.pending,
+            fromToken: bridge.fromToken,
+            toToken: bridge.toToken,
+            amount: bridge.amount,
+            selectedBridgeQuote: bridge.selectedBridgeQuote,
+            canUseMiniTx: false,
+            inSufficient: bridge.inSufficient,
+          },
+        );
+        return { ...bridge, displayLoading };
+      },
+      { wrapper: Wrapper },
+    );
+    await settle();
+
+    const gen0 = result.current.getQuoteDragGeneration();
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    const round1State = result.current.quoteListStore.getState();
+    expect(round1State.selectedQuoteRequestId).toBe(round1State.requestId);
+    expect(result.current.displayLoading).toBe(false);
+
+    // Start 30s soft refresh: fast aggregator finishes with same aggregator/bridge,
+    // slow aggregator is still pending. Display must stay loading until the new
+    // round publishes its own selectedBridgeQuote.
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    await act(async () => {
+      fastRound2.resolve([
+        {
+          ...bridgeQuote(49),
+          aggregator: {
+            id: 'fast',
+            name: 'fast',
+            logo_url: 'test.png',
+            bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+          },
+        },
+      ]);
+    });
+    await settle();
+    const midState = result.current.quoteListStore.getState();
+    expect(midState.selectedQuoteRequestId).not.toBe(midState.requestId);
+    expect(result.current.displayLoading).toBe(true);
+
+    await act(async () => {
+      slowRound2.resolve([]);
+    });
+    await settle();
+    const endState = result.current.quoteListStore.getState();
+    expect(endState.selectedQuoteRequestId).toBe(endState.requestId);
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(49);
+    expect(result.current.displayLoading).toBe(false);
+
+    // Drag generation advances strictly on every drag start.
+    act(() => {
+      result.current.amountSlider.start();
+    });
+    const gen1 = result.current.getQuoteDragGeneration();
+    expect(gen1).toBeGreaterThan(gen0);
+    act(() => result.current.amountSlider.finish(25));
+    await settle();
+    act(() => {
+      result.current.amountSlider.start();
+    });
+    expect(result.current.getQuoteDragGeneration()).toBeGreaterThan(gen1);
   });
 });

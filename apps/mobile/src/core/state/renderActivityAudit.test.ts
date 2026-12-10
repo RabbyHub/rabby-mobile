@@ -176,4 +176,45 @@ describe('renderActivityAudit', () => {
       jest.useRealTimers();
     }
   });
+
+  it('cancels an earlier overlapping idle audit instead of letting it close a newer window', async () => {
+    jest.useFakeTimers();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const first = runRenderActivityAuditIdle({
+        label: 'first',
+        settleMs: 1_000,
+        durationMs: 10_000,
+      });
+      const second = runRenderActivityAuditIdle({
+        label: 'second',
+        settleMs: 2_000,
+        durationMs: 20_000,
+      });
+
+      await expect(first).resolves.toBeNull();
+
+      jest.advanceTimersByTime(2_000);
+      commit(scope, 'update');
+      jest.advanceTimersByTime(20_000);
+
+      const secondResult = await second;
+      expect(secondResult).toMatchObject({
+        label: 'second',
+        settleMs: 2_000,
+        durationMs: 20_000,
+      });
+      expect(
+        secondResult?.scopes.find(item => item.label === 'bridge.page')
+          ?.updateCommits,
+      ).toBe(1);
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
 });

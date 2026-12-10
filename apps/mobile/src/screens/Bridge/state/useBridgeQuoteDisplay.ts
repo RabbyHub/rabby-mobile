@@ -38,7 +38,10 @@ export function useBridgeQuoteDisplayLoading(
       return true;
     }
     const { fromToken, amount, selectedBridgeQuote } = args;
-    if (!selectedBridgeQuote) {
+    if (
+      !selectedBridgeQuote ||
+      state.selectedQuoteRequestId !== state.requestId
+    ) {
       return true;
     }
     const selectedLoaded = state.quoteList.some(

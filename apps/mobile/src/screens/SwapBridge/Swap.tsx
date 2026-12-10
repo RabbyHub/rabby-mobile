@@ -322,6 +322,7 @@ const Swap = ({
     passGasPrice,
     amountSlider,
     isQuoteBlockedBySlider,
+    getQuoteDragGeneration,
 
     lowCreditToken: _lowCreditToken,
     lowCreditVisible,
@@ -651,8 +652,11 @@ const Swap = ({
 
   // ===== 交易构建 =====
   const gotoSwap = useMemoizedFn(async () => {
+    const startDragGen = getQuoteDragGeneration();
+    const isBlockedBySlider = () =>
+      getQuoteDragGeneration() !== startDragGen || isQuoteBlockedBySlider();
     if (
-      !isQuoteBlockedBySlider() &&
+      !isBlockedBySlider() &&
       !inSufficient &&
       payToken &&
       receiveToken &&
@@ -721,7 +725,7 @@ const Swap = ({
           },
           addSwapTxHistoryObj,
         );
-        if (!isQuoteBlockedBySlider()) {
+        if (!isBlockedBySlider()) {
           handleAmountChange('');
         }
         pendingTransactionsRef.current?.refreshLocal();
@@ -730,7 +734,7 @@ const Swap = ({
       } finally {
         setIsSubmitting(false);
         setReloadTxRefreshPaused(false);
-        if (!isQuoteBlockedBySlider()) {
+        if (!isBlockedBySlider()) {
           refresh(e => e + 1);
         }
       }
@@ -793,8 +797,10 @@ const Swap = ({
 
   const buildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
+      const startDragGen = getQuoteDragGeneration();
       const buildKey = expectedBuildKey || activeProviderBuildKeyRef.current;
       const buildIsStale = () =>
+        getQuoteDragGeneration() !== startDragGen ||
         isQuoteBlockedBySlider() ||
         (!!expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current);
       if (buildIsStale()) {
@@ -1140,6 +1146,9 @@ const Swap = ({
   >(() => undefined);
 
   const handleSwap = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
+    const startDragGen = getQuoteDragGeneration();
+    const isBlockedBySlider = () =>
+      getQuoteDragGeneration() !== startDragGen || isQuoteBlockedBySlider();
     if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
       const snapshot = formValuesRef.current.getSnapshot();
 
@@ -1175,7 +1184,7 @@ const Swap = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
-    if (isSubmitting || isQuoteBlockedBySlider()) {
+    if (isSubmitting || isBlockedBySlider()) {
       return;
     }
     if (receiveToken) {
@@ -1211,7 +1220,7 @@ const Swap = ({
           }
         }
 
-        if (isQuoteBlockedBySlider()) {
+        if (isBlockedBySlider()) {
           return;
         }
         if (!txsForSigning?.length) {
@@ -1266,7 +1275,9 @@ const Swap = ({
             payAmount,
             provider: activeProvider?.name,
           });
-          handleAmountChange('');
+          if (!isBlockedBySlider()) {
+            handleAmountChange('');
+          }
           pendingTransactionsRef.current?.refreshLocal();
         }
       } catch (error: any) {
@@ -1282,7 +1293,7 @@ const Swap = ({
             MINI_SIGN_ERROR.CANT_PROCESS,
           ].includes(error)
         ) {
-        } else if (!isQuoteBlockedBySlider()) {
+        } else if (!isBlockedBySlider()) {
           await gotoSwap();
         }
       } finally {
@@ -1606,13 +1617,27 @@ const Swap = ({
     clearBuildTimer,
   ]);
 
-  const wasQuoteLoadingRef = useRef(false);
+  const prevQuotePreExecStateRef = useRef({
+    quoteLoading: false,
+    quoteRequestFinished: true,
+    bestQuoteDex: '',
+  });
   useEffect(() => {
     return quoteUiStore.subscribe(state => {
-      if (wasQuoteLoadingRef.current && !state.quoteLoading) {
+      const prev = prevQuotePreExecStateRef.current;
+      const loadingSettled = prev.quoteLoading && !state.quoteLoading;
+      const requestSettled =
+        !prev.quoteRequestFinished && state.quoteRequestFinished;
+      const bestChanged =
+        !!state.bestQuoteDex && prev.bestQuoteDex !== state.bestQuoteDex;
+      prevQuotePreExecStateRef.current = {
+        quoteLoading: state.quoteLoading,
+        quoteRequestFinished: state.quoteRequestFinished,
+        bestQuoteDex: state.bestQuoteDex,
+      };
+      if (loadingSettled || requestSettled || bestChanged) {
         scheduleSwapAutoPreExec();
       }
-      wasQuoteLoadingRef.current = state.quoteLoading;
     });
   }, [scheduleSwapAutoPreExec, quoteUiStore]);
 
