@@ -32,7 +32,6 @@ function mockMutable<T>(initial: T) {
   };
 }
 
-
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({
     colors2024: new Proxy(

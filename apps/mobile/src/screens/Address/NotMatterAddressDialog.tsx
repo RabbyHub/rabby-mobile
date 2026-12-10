@@ -33,7 +33,8 @@ export const NotMatterAddressDialog: React.FC<{
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const [isScrolling, setIsScrolling] = React.useState(false);
-  const scrollTimeoutRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const scrollTimeoutRef =
+    React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     fetchAccounts();

@@ -50,9 +50,7 @@ describe('Fabric iOS refresh lifecycle source contract', () => {
     // React Native 0.82 no longer replays updateProps from layoutSubviews; the
     // initial-layout refresh now starts directly from the stored props.
     const layoutSubviews = methodBody('- (void)layoutSubviews');
-    expect(layoutSubviews).toContain(
-      'concreteProps.refreshing',
-    );
+    expect(layoutSubviews).toContain('concreteProps.refreshing');
     expect(update.indexOf('[self _updateProgressViewOffset:')).toBeLessThan(
       update.indexOf('[self beginRefreshingProgrammatically]'),
     );

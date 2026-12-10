@@ -17,6 +17,7 @@
     "buildworker:prod:android": "react-native bundle --dev false --assets-dest ./android/app/src/main/res/ --entry-file worker-src/worker.thread.ts --platform android --bundle-output ./android/app/src/main/assets/threads/worker.thread.bundle",
     "buildworker:prod:ios": "react-native bundle --dev false --assets-dest ./ios --entry-file worker-src/worker.thread.ts --platform ios --bundle-output ./assets/ios/threads/worker.thread.jsbundle",
     "check-nodeengines": "node -v | grep -E '^v(2[2-9]|[3-9][0-9])' > /dev/null || (echo \"Error: Node.js v22 or higher is required. Current version: $(node -v)\"; exit 1)",
+    "check:bundle-reproducibility": "bash ./scripts/unsigned/check-bundle-reproducibility.sh",
     "check:ios-fonts": "node ./scripts/check-ios-system-fonts.cjs",
     "dev:prepare": "node ./scripts/prepare-dev.cjs lean",
     "dev:prepare:inspect": "node ./scripts/prepare-dev.cjs inspect",
@@ -34,8 +35,8 @@
     "lint:commit:fix": "eslint ./src --rulesdir ./eslint-rules --quiet --fix --ext .js,.jsx,.ts,.tsx --max-warnings=-1",
     "lint:cycles": "madge --circular --extensions ts,tsx --ts-config ./tsconfig.json --exclude '(^\\.\\./\\.\\./packages/.*/dist|\\.d\\.ts$)' ./index.js",
     "lint:cycles:eslint": "eslint ./src --rulesdir ./eslint-rules --ext .js,.jsx,.ts,.tsx --quiet --rule '{\"import/no-cycle\":[\"error\",{\"maxDepth\":12,\"ignoreExternal\":true}]}'",
-    "lint:jotai-rule": "node ./scripts/test-jotai-eslint-rule.cjs",
     "lint:fix": "eslint ./src --rulesdir ./eslint-rules --fix --ext .js,.jsx,.ts,.tsx",
+    "lint:jotai-rule": "node ./scripts/test-jotai-eslint-rule.cjs",
     "lint:service-api-boundaries": "node ./scripts/test-service-api-eslint-rules.cjs && node ./scripts/check-service-api-boundaries.cjs",
     "loadables:check": "node ./scripts/generate-loadables.cjs --check",
     "loadables:generate": "node ./scripts/generate-loadables.cjs",
@@ -59,14 +60,13 @@
     "test:integration:ci": "yarn test:integration:boundaries && yarn test:integration",
     "test:ios-fonts": "node --test ./scripts/test-ios-system-fonts.cjs ./scripts/test-ios-font-assets.cjs",
     "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
-    "vbundle:android": "react-native-bundle-visualizer --platform=android --entry-file=./index.js",
-    "vbundle:ios": "react-native-bundle-visualizer --platform=ios --entry-file=./index.js",
-    "verify:local-pages": "node ./scripts/verify-local-page-assets.cjs",
-    "postversion": "react-native-version --never-amend",
     "unsigned:android": "bash ./scripts/unsigned/build-android.sh",
     "unsigned:android:apk": "bash ./scripts/unsigned/build-android.sh --kind apk",
     "unsigned:ios": "bash ./scripts/unsigned/build-unsigned-ios.sh",
-    "check:bundle-reproducibility": "bash ./scripts/unsigned/check-bundle-reproducibility.sh"
+    "vbundle:android": "react-native-bundle-visualizer --platform=android --entry-file=./index.js",
+    "vbundle:ios": "react-native-bundle-visualizer --platform=ios --entry-file=./index.js",
+    "verify:local-pages": "node ./scripts/verify-local-page-assets.cjs",
+    "postversion": "react-native-version --never-amend"
   },
   "resolutions": {
     "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm:5.2.8#../../.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch",
@@ -331,9 +331,6 @@
   "engines": {
     "node": ">=22"
   },
-  "installConfig": {
-    "hoistingLimits": "workspaces"
-  },
   "codegenConfig": {
     "name": "RabbyMobileSpec",
     "type": "modules",
@@ -347,6 +344,9 @@
         "RNTimeChanged": "RNTimeChanged"
       }
     }
+  },
+  "installConfig": {
+    "hoistingLimits": "workspaces"
   },
   "op-sqlite": {
     "performanceMode": true,
