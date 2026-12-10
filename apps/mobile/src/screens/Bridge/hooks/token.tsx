@@ -38,6 +38,7 @@ import { GetNestedScreenRouteProp } from '@/navigation-type';
 import {
   useSelectedToken,
   type SelectedTokenOptions,
+  type TokenRefreshSignal,
 } from '@/screens/SwapBridge/hooks/useSelectedToken';
 import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import { eventBus, EVENTS } from '@/utils/events';
@@ -94,7 +95,7 @@ export const tokenPriceImpact = (
   };
 };
 
-const tokenRefreshIdAtom = atom(0);
+const tokenRefreshIdAtom = atom<TokenRefreshSignal>({ id: 0, force: false });
 const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
 
 /** 管理跨链付款侧或收款侧的选链与选币。 */
@@ -681,7 +682,7 @@ export const useBridge = (
       return;
     }
     lastQuoteInputKeyRef.current = quoteInputKey;
-    setTokenRefreshId(e => e + 1);
+    setTokenRefreshId(e => ({ id: e.id + 1, force: false }));
   }, [active, quoteInputKey, setTokenRefreshId]);
 
   const handleAmountChange = useCallback(
@@ -1322,7 +1323,7 @@ export const useBridge = (
         ) {
           return;
         }
-        setTokenRefreshId(e => e + 1);
+        setTokenRefreshId(e => ({ id: e.id + 1, force: true }));
       };
       eventBus.addListener(EVENTS.RELOAD_TX, refresh);
       return () => {

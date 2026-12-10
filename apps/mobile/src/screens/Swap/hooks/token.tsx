@@ -48,6 +48,7 @@ import { isTempoChain } from '@/utils/tempo';
 import {
   useSelectedToken,
   type SelectedTokenOptions,
+  type TokenRefreshSignal,
 } from '@/screens/SwapBridge/hooks/useSelectedToken';
 import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import {
@@ -65,7 +66,7 @@ const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
 const { isSameAddress } = addressUtils;
 
-const tokenRefreshIdAtom = atom(0);
+const tokenRefreshIdAtom = atom<TokenRefreshSignal>({ id: 0, force: false });
 const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
 
 export const getSwapQuoteScore = ({
@@ -1034,7 +1035,7 @@ export const useTokenPair = ({
         | undefined;
       try {
         if (canQuoteCommittedAmount) {
-          setTokenRefreshId(e => e + 1);
+          setTokenRefreshId(e => ({ id: e.id + 1, force: false }));
           const limit = rateLimitRef.current?.checkRateLimit();
           setRateLimit(!!limit);
 
@@ -1426,7 +1427,7 @@ export const useTokenPair = ({
         ) {
           return;
         }
-        setTokenRefreshId(e => e + 1);
+        setTokenRefreshId(e => ({ id: e.id + 1, force: true }));
       };
       eventBus.addListener(EVENTS.RELOAD_TX, refresh);
       return () => {

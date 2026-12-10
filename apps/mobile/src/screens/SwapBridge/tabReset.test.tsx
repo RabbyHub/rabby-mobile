@@ -201,11 +201,24 @@ function Wrapper({ children }: React.PropsWithChildren) {
 
 type SceneProps = { activeTab: 'swap' | 'bridge'; focused: boolean };
 
+const defaultGetTokenMock = async (
+  _address: string,
+  chain: string,
+  id: string,
+) =>
+  (chain === 'arb'
+    ? mockBridgeToToken
+    : id === 'eth'
+    ? mockFromToken
+    : mockToToken) as never;
+
 beforeEach(() => {
   jest.useFakeTimers();
   mockBridgeAccount = mockAccount;
   mockBridgeRoute = defaultBridgeRoute;
   mockBridgeAggregators.length = 0;
+  jest.mocked(openapi.getToken).mockReset();
+  jest.mocked(openapi.getToken).mockImplementation(defaultGetTokenMock);
   jest.mocked(getBridgeQuotes).mockClear();
 });
 afterEach(() => {
@@ -395,13 +408,17 @@ describe('Swap tab form reset', () => {
       raw_amount_hex_str: '0x0',
     };
     getToken.mockReturnValueOnce(daiDeferred.promise);
-    act(() => result.current.setPayToken(daiToken, mockAccount.address));
+    act(() => result.current.setPayToken(daiToken));
     tapSliderAt(result.current.amountSlider, 25);
     expect(result.current.amountSlider.pending).toBe(true);
     expect(result.current.payAmount).toBe('');
 
     await act(async () => {
-      daiDeferred.resolve({ ...daiToken, amount: 100 });
+      daiDeferred.resolve({
+        ...daiToken,
+        amount: 100,
+        raw_amount_hex_str: mockFromToken.raw_amount_hex_str,
+      });
     });
     await settle();
     expect(result.current.amountSlider.pending).toBe(false);

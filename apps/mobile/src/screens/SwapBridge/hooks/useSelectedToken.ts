@@ -9,6 +9,8 @@ import { openapi } from '@/core/request';
 import { findChainByEnum } from '@/utils/chain';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 
+export type TokenRefreshSignal = { id: number; force: boolean };
+
 export type SelectedTokenOptions = {
   userAddress?: string;
   chain?: CHAINS_ENUM;
@@ -18,7 +20,7 @@ export type SelectedTokenOptions = {
    * bump without subscribing the component tree to the atom, so quote-cycle
    * token refreshes do not re-render the whole page.
    */
-  refreshIdAtom?: Atom<number>;
+  refreshIdAtom?: Atom<TokenRefreshSignal>;
   initialToken?: TokenItem;
 };
 
@@ -159,7 +161,7 @@ export function useSelectedToken({
       return;
     }
     return jotaiStore.sub(refreshIdAtom, () => {
-      fetchSelectedToken(true);
+      fetchSelectedToken(jotaiStore.get(refreshIdAtom).force);
     });
   }, [
     active,
