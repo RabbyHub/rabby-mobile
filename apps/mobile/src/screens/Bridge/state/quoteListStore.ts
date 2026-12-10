@@ -30,7 +30,6 @@ export type BridgeQuoteListState = {
    * guards; it must not be page state because it changes twice per request.
    */
   requestId: number;
-  selectedQuoteRequestId: number;
 };
 
 export function createBridgeQuoteListStore() {
@@ -41,7 +40,6 @@ export function createBridgeQuoteListStore() {
     quoteLoading: false,
     pending: false,
     requestId: 0,
-    selectedQuoteRequestId: 0,
   }));
 }
 

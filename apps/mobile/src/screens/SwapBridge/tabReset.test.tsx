@@ -425,7 +425,7 @@ describe('Swap tab form reset', () => {
     expect(result.current.payAmount).toBe('25');
   });
 
-  it('reconciles the retained provider with the finished quote round', async () => {
+  it('clears and refreshes the active provider across quote rounds', async () => {
     const { result } = renderHook(
       () => ({
         pair: useTokenPair({ account: mockAccount }),
@@ -481,7 +481,8 @@ describe('Swap tab form reset', () => {
         ?.toTokenAmount,
     ).toBe('11000000');
 
-    // Manual selection is retained, but its quote must still track the round.
+    // Switching to manual selection and refreshing clears the previous round
+    // and picks up the new round's quote.
     act(() =>
       result.current.pair.setActiveProvider(current =>
         current ? { ...current, manualClick: true } : current,
@@ -491,12 +492,12 @@ describe('Swap tab form reset', () => {
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
     await settle();
-    const manualProvider =
+    const refreshedProvider =
       result.current.pair.quoteUiStore.getState().activeProvider;
-    expect(manualProvider?.quote?.toTokenAmount).toBe('10000000');
-    expect(manualProvider?.manualClick).toBe(true);
+    expect(refreshedProvider?.quote?.toTokenAmount).toBe('10000000');
+    expect(refreshedProvider?.manualClick).toBeFalsy();
 
-    // No route in this round: the retained provider must be invalidated.
+    // No route in this round: activeProvider stays undefined.
     jest.mocked(getAllQuotes).mockImplementation((async () => []) as never);
     act(() => result.current.refreshQuotes(n => n + 1));
     await settle();
@@ -577,7 +578,7 @@ describe('Swap tab form reset', () => {
     expect(nextCountdown?.deadline).not.toBe(prevCountdown?.deadline);
   });
 
-  it('updates manual Swap selection immediately on a 3%-threshold-eligible refresh without lagging a round', async () => {
+  it('clears the previous quote on refresh and updates immediately on an early 3%-threshold quote', async () => {
     const { result } = renderHook(
       () => ({
         pair: useTokenPair({ account: mockAccount }),
@@ -615,17 +616,12 @@ describe('Swap tab form reset', () => {
     act(() => result.current.pair.handleAmountChange('1'));
     await settle();
     await settle();
-    act(() =>
-      result.current.pair.setActiveProvider(current =>
-        current ? { ...current, manualClick: true } : current,
-      ),
-    );
     expect(
-      result.current.pair.quoteUiStore.getState().activeProviderRequestId,
-    ).toBe(result.current.pair.quoteUiStore.getState().quoteRequestId);
+      result.current.pair.quoteUiStore.getState().activeProvider?.quote
+        ?.toTokenAmount,
+    ).toBe('2000000000');
 
-    // Trigger refresh while Round 2 is still in flight; Round 1 must NOT be
-    // re-stamped with Round 2's requestId.
+    // Trigger refresh while Round 2 is still in flight; Round 1 must be cleared.
     const round2 = deferred<never[]>();
     let round2SetQuote: ((quote: unknown) => void) | undefined;
     jest.mocked(getAllQuotes).mockImplementation((async (params: {
@@ -638,23 +634,17 @@ describe('Swap tab form reset', () => {
     await settle();
     const midState = result.current.pair.quoteUiStore.getState();
     expect(midState.quoteLoading).toBe(true);
-    expect(midState.activeProviderRequestId).not.toBe(midState.quoteRequestId);
+    expect(midState.activeProvider).toBeUndefined();
 
     // Round 2 returns 1980 USDC ($1980, still within 3% threshold) before all DEXes finish:
-    // manual selection must update and clear quoteLoading immediately.
+    // selection must update and clear quoteLoading immediately.
     await act(async () => {
       round2SetQuote?.(makeQuote('1980000000'));
     });
     await settle();
-    const earlyManualState = result.current.pair.quoteUiStore.getState();
-    expect(earlyManualState.quoteLoading).toBe(false);
-    expect(earlyManualState.activeProvider?.quote?.toTokenAmount).toBe(
-      '1980000000',
-    );
-    expect(earlyManualState.activeProvider?.manualClick).toBe(true);
-    expect(earlyManualState.activeProviderRequestId).toBe(
-      earlyManualState.quoteRequestId,
-    );
+    const earlyState = result.current.pair.quoteUiStore.getState();
+    expect(earlyState.quoteLoading).toBe(false);
+    expect(earlyState.activeProvider?.quote?.toTokenAmount).toBe('1980000000');
 
     await act(async () => {
       round2.resolve([]);
@@ -664,8 +654,6 @@ describe('Swap tab form reset', () => {
     const finalState = result.current.pair.quoteUiStore.getState();
     expect(finalState.quoteLoading).toBe(false);
     expect(finalState.activeProvider?.quote?.toTokenAmount).toBe('1980000000');
-    expect(finalState.activeProvider?.manualClick).toBe(true);
-    expect(finalState.activeProviderRequestId).toBe(finalState.quoteRequestId);
   });
 
   it('rejects SDK-ineligible retained routes and falls back to an eligible quote', async () => {
@@ -815,10 +803,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.amountSlider.finish(50));
     await settle();
     expect(result.current.payAmount).toBe('50');
-    // The live request-id gate returns false after the release, but the
-    // selection callback still captured the pre-drag drag generation, so a
-    // stale manual selection can never overwrite the current one.
-    expect(oldQuoteBlocked()).toBe(false);
+    expect(oldQuoteBlocked()).toBe(true); // 松手后才构建完成的旧交易。
     expect(result.current.isQuoteBlockedBySlider()).toBe(false);
     expect(getAllQuotes).toHaveBeenCalledTimes(1);
     expect(getAllQuotes).toHaveBeenLastCalledWith(
@@ -1277,10 +1262,7 @@ describe('Bridge tab form reset', () => {
       await settle();
       expect(result.current.dragging).toBe(false);
       expect(result.current.amount).toBe('50');
-      // The live request-id gate returns false after the release, but the
-      // selection callback still captured the pre-drag drag generation, so a
-      // stale manual route can never overwrite the current one.
-      expect(oldQuoteBlocked()).toBe(false);
+      expect(oldQuoteBlocked()).toBe(true);
       expect(result.current.isQuoteBlockedBySlider()).toBe(false);
       expect(getBridgeQuotes).toHaveBeenLastCalledWith(
         'test',
@@ -1461,7 +1443,7 @@ describe('Bridge tab form reset', () => {
     expect(result.current.selectedBridgeQuote).toBeUndefined();
   });
 
-  it('keeps Bridge quote display loading across soft refresh until the current round publishes, and bumps drag generation on every drag', async () => {
+  it('clears Bridge selection on soft refresh and updates displayLoading when a new quote arrives', async () => {
     mockBridgeAggregators.push({ id: 'fast' }, { id: 'slow' });
     const fastRound2 = deferred<BridgeQuoteListItem[]>();
     const slowRound2 = deferred<BridgeQuoteListItem[]>();
@@ -1507,20 +1489,21 @@ describe('Bridge tab form reset', () => {
     );
     await settle();
 
-    const gen0 = result.current.getQuoteDragGeneration();
     act(() => result.current.handleAmountChange('1'));
     await settle();
     await settle();
-    const round1State = result.current.quoteListStore.getState();
-    expect(round1State.selectedQuoteRequestId).toBe(round1State.requestId);
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(50);
     expect(result.current.displayLoading).toBe(false);
 
-    // Start 30s soft refresh: fast aggregator finishes with same aggregator/bridge,
-    // slow aggregator is still pending. Display must stay loading until the new
-    // round publishes its own selectedBridgeQuote.
+    // Start 30s soft refresh: old selection clears immediately and displayLoading
+    // stays true while fastRound2 (49 < 3% of $2000) is below the early-display
+    // threshold and slowRound2 is still pending.
     await act(async () => {
       jest.advanceTimersByTime(30_000);
     });
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
+    expect(result.current.displayLoading).toBe(true);
+
     await act(async () => {
       fastRound2.resolve([
         {
@@ -1535,31 +1518,15 @@ describe('Bridge tab form reset', () => {
       ]);
     });
     await settle();
-    const midState = result.current.quoteListStore.getState();
-    expect(midState.selectedQuoteRequestId).not.toBe(midState.requestId);
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
     expect(result.current.displayLoading).toBe(true);
 
     await act(async () => {
       slowRound2.resolve([]);
     });
     await settle();
-    const endState = result.current.quoteListStore.getState();
-    expect(endState.selectedQuoteRequestId).toBe(endState.requestId);
     expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(49);
     expect(result.current.displayLoading).toBe(false);
-
-    // Drag generation advances strictly on every drag start.
-    act(() => {
-      result.current.amountSlider.start();
-    });
-    const gen1 = result.current.getQuoteDragGeneration();
-    expect(gen1).toBeGreaterThan(gen0);
-    act(() => result.current.amountSlider.finish(25));
-    await settle();
-    act(() => {
-      result.current.amountSlider.start();
-    });
-    expect(result.current.getQuoteDragGeneration()).toBeGreaterThan(gen1);
   });
 
   it('does not flash quoteLoading: true when clearing the Bridge amount', async () => {

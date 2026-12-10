@@ -21,29 +21,6 @@ export type QuoteDisplayArgs = {
   inSufficient: boolean;
 };
 
-type DisplayLoadingCacheEntry = {
-  quoteLoading: boolean;
-  pending: boolean;
-  requestId: number;
-  selectedQuoteRequestId: number;
-  quoteList: BridgeQuoteListStore extends { getState: () => infer S }
-    ? S extends { quoteList: infer L }
-      ? L
-      : never
-    : never;
-  sliderPending: boolean;
-  fromToken?: TokenItem;
-  toToken?: TokenItem;
-  amount: string;
-  selectedBridgeQuote?: SelectedBridgeQuote;
-  result: boolean;
-};
-
-const displayLoadingCache = new WeakMap<
-  BridgeQuoteListStore,
-  DisplayLoadingCacheEntry
->();
-
 /**
  * `quoteDisplayLoading` from the old hook: a request is in flight and the
  * selected quote is not displayable yet.
@@ -57,63 +34,26 @@ export function useBridgeQuoteDisplayLoading(
     if (!enabled) {
       return false;
     }
-    const cached = displayLoadingCache.get(quoteStore);
-    if (
-      cached &&
-      cached.quoteLoading === state.quoteLoading &&
-      cached.pending === state.pending &&
-      cached.requestId === state.requestId &&
-      cached.selectedQuoteRequestId === state.selectedQuoteRequestId &&
-      cached.quoteList === state.quoteList &&
-      cached.sliderPending === args.sliderPending &&
-      cached.fromToken === args.fromToken &&
-      cached.toToken === args.toToken &&
-      cached.amount === args.amount &&
-      cached.selectedBridgeQuote === args.selectedBridgeQuote
-    ) {
-      return cached.result;
-    }
     const busy = state.quoteLoading || state.pending || args.sliderPending;
-    let result = false;
-    if (busy) {
-      if (!args.toToken) {
-        result = true;
-      } else if (
-        !args.selectedBridgeQuote ||
-        state.selectedQuoteRequestId !== state.requestId
-      ) {
-        result = true;
-      } else {
-        const selectedLoaded = state.quoteList.some(
-          quote =>
-            !quote.loading &&
-            isSameBridgeQuote(quote, args.selectedBridgeQuote!),
-        );
-        result = !(
-          selectedLoaded &&
-          canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-            quote: args.selectedBridgeQuote,
-            fromToken: args.fromToken,
-            toToken: args.toToken,
-            amount: args.amount,
-          })
-        );
-      }
+    if (!busy) {
+      return false;
     }
-    displayLoadingCache.set(quoteStore, {
-      quoteLoading: state.quoteLoading,
-      pending: state.pending,
-      requestId: state.requestId,
-      selectedQuoteRequestId: state.selectedQuoteRequestId,
-      quoteList: state.quoteList,
-      sliderPending: args.sliderPending,
-      fromToken: args.fromToken,
-      toToken: args.toToken,
-      amount: args.amount,
-      selectedBridgeQuote: args.selectedBridgeQuote,
-      result,
-    });
-    return result;
+    if (!args.toToken || !args.selectedBridgeQuote) {
+      return true;
+    }
+    const selectedLoaded = state.quoteList.some(
+      quote =>
+        !quote.loading && isSameBridgeQuote(quote, args.selectedBridgeQuote!),
+    );
+    return !(
+      selectedLoaded &&
+      canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+        quote: args.selectedBridgeQuote,
+        fromToken: args.fromToken,
+        toToken: args.toToken,
+        amount: args.amount,
+      })
+    );
   });
 }
 

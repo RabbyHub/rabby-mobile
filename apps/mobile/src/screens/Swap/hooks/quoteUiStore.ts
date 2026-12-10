@@ -18,7 +18,6 @@ export type SwapQuoteUiState = {
   quoteRequestFinished: boolean;
   quoteRequestId: number;
   activeProvider?: QuoteProvider;
-  activeProviderRequestId: number;
   bestQuoteDex: string;
   countdown: { startedAt: number; deadline: number } | null;
   autoSuggestSlippage: string;
@@ -31,7 +30,6 @@ export function createSwapQuoteUiStore() {
     quoteRequestFinished: true,
     quoteRequestId: 0,
     activeProvider: undefined,
-    activeProviderRequestId: 0,
     bestQuoteDex: '',
     countdown: null,
     autoSuggestSlippage: '',

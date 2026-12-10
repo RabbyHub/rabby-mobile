@@ -38,7 +38,6 @@ import { GetNestedScreenRouteProp } from '@/navigation-type';
 import {
   useSelectedToken,
   type SelectedTokenOptions,
-  type TokenRefreshSignal,
 } from '@/screens/SwapBridge/hooks/useSelectedToken';
 import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import { eventBus, EVENTS } from '@/utils/events';
@@ -48,7 +47,6 @@ import {
   createBridgeQuoteListStore,
   type BridgeQuoteListState,
 } from '../state/quoteListStore';
-import { atom, useSetAtom } from 'jotai';
 import { getQuotePollingResumeDelay } from '@/utils/quotePolling';
 import { isTokenMarketClosed } from '@/utils/token';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
@@ -95,16 +93,10 @@ export const tokenPriceImpact = (
   };
 };
 
-const tokenRefreshIdAtom = atom<TokenRefreshSignal>({ id: 0, force: false });
-const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
-
 /** 管理跨链付款侧或收款侧的选链与选币。 */
 const useBridgeToken = (
   type: 'from' | 'to',
-  options: Pick<
-    SelectedTokenOptions,
-    'userAddress' | 'active' | 'refreshIdAtom'
-  >,
+  options: Pick<SelectedTokenOptions, 'userAddress' | 'active' | 'refreshId'>,
 ) => {
   const [chain, setChain] = useState<CHAINS_ENUM>();
   const selection = useSelectedToken({ ...options, chain });
@@ -129,7 +121,7 @@ export const useBridge = ({
   active = true,
   tabSelected = true,
 }: { active?: boolean; tabSelected?: boolean } = {}) => {
-  const setTokenRefreshId = useSetTokenRefreshId();
+  const [tokenRefreshId, setTokenRefreshId] = useState(0);
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -142,7 +134,7 @@ export const useBridge = ({
   const tokenOptions = {
     userAddress,
     active,
-    refreshIdAtom: tokenRefreshIdAtom,
+    refreshId: tokenRefreshId,
   };
   const from = useBridgeToken('from', tokenOptions);
   const to = useBridgeToken('to', tokenOptions);
@@ -426,20 +418,9 @@ export const useBridge = ({
       if (!quote?.manualClick && quote) {
         scheduleQuoteRefresh(BRIDGE_QUOTE_REFRESH_INTERVAL);
       }
-      const nextSelectedRequestId = quote
-        ? quoteListStore.getState().requestId
-        : 0;
-      if (
-        quoteListStore.getState().selectedQuoteRequestId !==
-        nextSelectedRequestId
-      ) {
-        quoteListStore.setState({
-          selectedQuoteRequestId: nextSelectedRequestId,
-        });
-      }
       setOriSelectedBridgeQuote(quote);
     },
-    [clearExpiredTimer, quoteListStore, scheduleQuoteRefresh],
+    [clearExpiredTimer, scheduleQuoteRefresh],
   );
 
   const setAutoQuoteRefreshPaused = useCallback(
@@ -611,10 +592,7 @@ export const useBridge = ({
     fromToken?.id?.toLowerCase(),
     destinationRevision,
   ].join(':');
-  const getQuoteRequestId = useCallback(
-    () => quoteListStore.getState().requestId,
-    [quoteListStore],
-  );
+  const [quoteRequestId, setQuoteRequestId] = useState(0);
   const {
     amountSlider,
     dragging,
@@ -623,7 +601,6 @@ export const useBridge = ({
     resetSlider,
     syncToInput,
     isQuoteBlockedBySlider,
-    getQuoteDragGeneration,
   } = useAmountSlider({
     sliderKey,
     enabled: !!(
@@ -644,31 +621,9 @@ export const useBridge = ({
     },
     setAmount,
     quoteIdRef: fetchIdRef,
-    getQuoteRequestId,
+    quoteRequestId,
   });
   const sliderPending = amountSlider.pending;
-
-  // Refresh the selected-token balances when the user changes the quote
-  // inputs. The background quote cycle must not do this: `useSelectedToken`
-  // updates page state, so a per-quote refresh re-rendered the whole page on
-  // every periodic quote refresh.
-  const quoteInputKey = [
-    fromChain,
-    fromToken?.id,
-    toChain,
-    toToken?.id,
-    amount,
-    feeRate,
-    slippageObj.slippage,
-  ].join('|');
-  const lastQuoteInputKeyRef = useRef(quoteInputKey);
-  useEffect(() => {
-    if (!active || lastQuoteInputKeyRef.current === quoteInputKey) {
-      return;
-    }
-    lastQuoteInputKeyRef.current = quoteInputKey;
-    setTokenRefreshId(e => ({ id: e.id + 1, force: false }));
-  }, [active, quoteInputKey, setTokenRefreshId]);
 
   const handleAmountChange = useCallback(
     (e: string) => {
@@ -780,10 +735,12 @@ export const useBridge = ({
     }
     fetchIdRef.current += 1;
     const currentFetchId = fetchIdRef.current;
+    setQuoteRequestId(currentFetchId);
     quoteListStore.setState({ requestId: currentFetchId, quoteLoading: true });
 
     const run = async () => {
       if (canQuoteAmount) {
+        setTokenRefreshId(e => e + 1);
         setQuotesList(e => e?.map(_e => ({ ..._e, loading: true })));
 
         const originData: Omit<BridgeQuote, 'tx'>[] = [];
@@ -912,16 +869,17 @@ export const useBridge = ({
     }
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
+    setQuoteRequestId(fetchIdRef.current);
     quoteListStore.setState({
       requestId: fetchIdRef.current,
       quoteList: [],
       quoteLoading: false,
       pending: false,
-      selectedQuoteRequestId: 0,
     });
     setSelectedBridgeQuote(undefined);
   }, [
     active,
+    refreshId,
     userAddress,
     fromToken?.id,
     toToken?.id,
@@ -1044,45 +1002,31 @@ export const useBridge = ({
           aggregatorId: bestQuote.aggregator.id,
         });
 
-        const isCurrentRoundSelected =
-          !!selectedBridgeQuote &&
-          state.selectedQuoteRequestId === state.requestId;
-
-        if (selectedBridgeQuote?.manualClick) {
-          const matchingManual = selectableQuoteList.find(
-            quote =>
-              !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
-          );
-          if (matchingManual) {
-            if (!isCurrentRoundSelected && bridgeQuoteRequestFinished) {
-              setSelectedBridgeQuote({
-                ...matchingManual,
-                manualClick: true,
-              });
-            }
-            return;
-          }
-          if (!bridgeQuoteRequestFinished) {
-            return;
-          }
-        }
-
-        if (!isCurrentRoundSelected) {
-          if (!selectedBridgeQuote || bridgeQuoteRequestFinished) {
-            setSelectedBridgeQuote(bestQuote);
-          }
-          return;
-        }
-
         const selectedQuoteLoaded = currentQuoteList.some(
           quote =>
             !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
         );
-        if (
-          bridgeQuoteRequestFinished &&
-          (!selectedQuoteLoaded ||
-            best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken)))
-        ) {
+        if (selectedQuoteLoaded && selectedBridgeQuote?.manualClick) {
+          const canDisplaySelectedQuote =
+            bridgeQuoteRequestFinished ||
+            canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+              quote: selectedBridgeQuote,
+              fromToken,
+              toToken,
+              amount,
+            });
+
+          if (canDisplaySelectedQuote) {
+            return;
+          }
+        }
+
+        const shouldUpdateSelectedQuote =
+          !selectedBridgeQuote ||
+          !selectedQuoteLoaded ||
+          best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
+
+        if (shouldUpdateSelectedQuote) {
           setSelectedBridgeQuote(bestQuote);
         }
       }
@@ -1321,7 +1265,7 @@ export const useBridge = ({
         ) {
           return;
         }
-        setTokenRefreshId(e => ({ id: e.id + 1, force: true }));
+        setTokenRefreshId(e => e + 1);
       };
       eventBus.addListener(EVENTS.RELOAD_TX, refresh);
       return () => {
@@ -1335,28 +1279,16 @@ export const useBridge = ({
     enabled: active,
   });
 
-  // Capture the drag generation at callback creation. The live request-id gate
-  // alone would let a pre-drag callback become valid again as soon as a newer
-  // quote request starts; a callback that predates a drag must stay rejected.
-  const quoteDragGeneration = getQuoteDragGeneration();
   const selectCurrentBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
       if (quote?.loading) {
-        return;
-      }
-      if (getQuoteDragGeneration() !== quoteDragGeneration) {
         return;
       }
       if (!isQuoteBlockedBySlider()) {
         setSelectedBridgeQuote(quote);
       }
     },
-    [
-      getQuoteDragGeneration,
-      isQuoteBlockedBySlider,
-      quoteDragGeneration,
-      setSelectedBridgeQuote,
-    ],
+    [isQuoteBlockedBySlider, setSelectedBridgeQuote],
   );
 
   return {
@@ -1397,6 +1329,5 @@ export const useBridge = ({
     amountSlider,
     dragging,
     isQuoteBlockedBySlider,
-    getQuoteDragGeneration,
   };
 };

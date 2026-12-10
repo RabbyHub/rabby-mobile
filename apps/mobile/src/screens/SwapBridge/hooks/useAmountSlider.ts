@@ -83,7 +83,7 @@ type Options = {
   gasReserve: SliderGasReserve;
   setAmount: (amount: string) => void;
   quoteIdRef: RefObject<number>;
-  getQuoteRequestId?: () => number;
+  quoteRequestId: number;
 };
 
 /** 拖动时拦住旧报价，松手后将最终金额交给表单询价。 */
@@ -95,7 +95,7 @@ export function useAmountSlider({
   gasReserve,
   setAmount,
   quoteIdRef,
-  getQuoteRequestId,
+  quoteRequestId,
 }: Options) {
   const {
     decimals: gasTokenDecimals,
@@ -133,15 +133,10 @@ export function useAmountSlider({
   }, []);
 
   const lastQuoteIdBeforeDrag = useRef(-1);
-  const dragGenerationRef = useRef(0);
-  // 实时读取 store 中最新的 quoteRequestId（拖动期间或新一轮询价尚未开始时返回 true，
-  // 松手并开始新询价后返回 false）；需要在松手后继续拦截拖动前旧回调的调用方须配合 getQuoteDragGeneration() 校验。
+  // 松手后，签名回调里的旧报价仍然无效。
   const isQuoteBlockedBySlider = useCallback(
-    () =>
-      sliderPending ||
-      (getQuoteRequestId ? getQuoteRequestId() : 0) <=
-        lastQuoteIdBeforeDrag.current,
-    [getQuoteRequestId, sliderPending],
+    () => sliderPending || quoteRequestId <= lastQuoteIdBeforeDrag.current,
+    [quoteRequestId, sliderPending],
   );
 
   const resolveSliderAmount = useCallback(
@@ -158,7 +153,6 @@ export function useAmountSlider({
     if (!scope) {
       return false;
     }
-    dragGenerationRef.current += 1;
     lastQuoteIdBeforeDrag.current = quoteIdRef.current;
     setSliderGesture({ scope, releasedPercent: null });
     return true;
@@ -239,11 +233,6 @@ export function useAmountSlider({
     ],
   );
 
-  const getQuoteDragGeneration = useCallback(
-    () => dragGenerationRef.current,
-    [],
-  );
-
   return {
     amountSlider,
     dragging: sliderGesture?.releasedPercent === null,
@@ -253,11 +242,5 @@ export function useAmountSlider({
     resetSlider,
     syncToInput,
     isQuoteBlockedBySlider,
-    /**
-     * Generation of the last drag start. A consumer that captured this value
-     * when its callback was created can detect a newer drag and must then
-     * reject the stale quote selection.
-     */
-    getQuoteDragGeneration,
   };
 }

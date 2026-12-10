@@ -319,7 +319,6 @@ const Swap = ({
     passGasPrice,
     amountSlider,
     isQuoteBlockedBySlider,
-    getQuoteDragGeneration,
 
     lowCreditToken: _lowCreditToken,
     lowCreditVisible,
@@ -641,11 +640,8 @@ const Swap = ({
 
   // ===== 交易构建 =====
   const gotoSwap = useMemoizedFn(async () => {
-    const startDragGen = getQuoteDragGeneration();
-    const isBlockedBySlider = () =>
-      getQuoteDragGeneration() !== startDragGen || isQuoteBlockedBySlider();
     if (
-      !isBlockedBySlider() &&
+      !isQuoteBlockedBySlider() &&
       !inSufficient &&
       payToken &&
       receiveToken &&
@@ -713,7 +709,7 @@ const Swap = ({
           },
           addSwapTxHistoryObj,
         );
-        if (!isBlockedBySlider()) {
+        if (!isQuoteBlockedBySlider()) {
           handleAmountChange('');
         }
         pendingTransactionsRef.current?.refreshLocal();
@@ -722,7 +718,7 @@ const Swap = ({
       } finally {
         setIsSubmitting(false);
         setReloadTxRefreshPaused(false);
-        if (!isBlockedBySlider()) {
+        if (!isQuoteBlockedBySlider()) {
           refresh(e => e + 1);
         }
       }
@@ -783,10 +779,8 @@ const Swap = ({
 
   const buildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
-      const startDragGen = getQuoteDragGeneration();
       const buildKey = expectedBuildKey || activeProviderBuildKeyRef.current;
       const buildIsStale = () =>
-        getQuoteDragGeneration() !== startDragGen ||
         isQuoteBlockedBySlider() ||
         (!!expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current);
       if (buildIsStale()) {
@@ -1149,9 +1143,6 @@ const Swap = ({
   >(() => undefined);
 
   const handleSwap = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
-    const startDragGen = getQuoteDragGeneration();
-    const isBlockedBySlider = () =>
-      getQuoteDragGeneration() !== startDragGen || isQuoteBlockedBySlider();
     if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
       const snapshot = formValuesRef.current.getSnapshot();
 
@@ -1187,7 +1178,7 @@ const Swap = ({
     // Clear snapshot after validation
     formValuesRef.current.clear();
 
-    if (isSubmitting || isBlockedBySlider()) {
+    if (isSubmitting || isQuoteBlockedBySlider()) {
       return;
     }
     if (receiveToken) {
@@ -1224,7 +1215,7 @@ const Swap = ({
           }
         }
 
-        if (isBlockedBySlider()) {
+        if (isQuoteBlockedBySlider()) {
           return;
         }
         if (!txsForSigning?.length) {
@@ -1279,7 +1270,7 @@ const Swap = ({
             payAmount,
             provider: activeProvider?.name,
           });
-          if (!isBlockedBySlider()) {
+          if (!isQuoteBlockedBySlider()) {
             handleAmountChange('');
           }
           pendingTransactionsRef.current?.refreshLocal();
@@ -1297,7 +1288,7 @@ const Swap = ({
             MINI_SIGN_ERROR.CANT_PROCESS,
           ].includes(error)
         ) {
-        } else if (!isBlockedBySlider()) {
+        } else if (!isQuoteBlockedBySlider()) {
           await gotoSwap();
         }
       } finally {
