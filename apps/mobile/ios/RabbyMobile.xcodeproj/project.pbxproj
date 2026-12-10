@@ -359,7 +359,7 @@
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
 				BA59C3C998E24C15AD289C72 /* Check bundled system fonts */,
-				215F87CADD04E482C3C6A920 /* Inject mock URL scheme */,
+				215F87CADD04E482C3C6A920 /* Inject mock URL scheme (Debug/Regression) */,
 				8CDE046FA7F7E8D18AC6AC0E /* [CP-User] [RNFB] Core Configuration */,
 				97C8DB28D26F4537BDE36325 /* Upload Debug Symbols to Sentry */,
 			);
@@ -472,16 +472,13 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-RabbyMobile/Pods-RabbyMobile-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		215F87CADD04E482C3C6A920 /* Inject mock URL scheme */ = {
+		215F87CADD04E482C3C6A920 /* Inject mock URL scheme (Debug/Regression) */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
-			inputPaths = (
-				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
-			);
-			name = "Inject mock URL scheme";
+			name = "Inject mock URL scheme (Debug/Regression)";
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
