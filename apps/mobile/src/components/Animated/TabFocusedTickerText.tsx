@@ -25,6 +25,7 @@ const TabFocusedTickerText = ({
       {...props}
       animate={animate}
       active={active && isScreenFocused && focusedTab === tabName}
+      trackScreenFocus={false}
     />
   );
 };
