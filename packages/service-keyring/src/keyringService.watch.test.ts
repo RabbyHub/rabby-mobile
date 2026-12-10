@@ -26,8 +26,8 @@ describe('KeyringService setup', () => {
     });
 
     it('should booted', async () => {
-      keyringService.boot('password');
-      expect(keyringService.store.getState().booted).toBeUndefined();
+      await keyringService.boot('password');
+      expect(keyringService.store.getState().booted).toBeDefined();
     });
   });
 
@@ -323,6 +323,9 @@ describe('keyringService support eth-keyring-watch', () => {
             throw new Error('incorrect password');
           }
           return parsed.value;
+        },
+        async decryptWithDetail(currentPassword: string, payload: string) {
+          return { vault: await this.decrypt(currentPassword, payload) };
         },
       };
       const service = new KeyringService({

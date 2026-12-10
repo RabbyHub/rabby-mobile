@@ -5,6 +5,7 @@ import { getRabbyAppDbName, getRabbyAppDbPath } from '@/databases/constant';
 import { APP_DOCUMENT_LIKE_PATH, MMKV_ROOT_PATH } from '@/core/utils/appFS';
 import { shareLocalFile } from '@/utils/shareLocalFile';
 import { ALL_KNOWN_MMKV_INSTANCES, keyringMMKV } from './mmkvInstances';
+import { MMKV_FILE_NAMES } from './mmkvConstants';
 
 const ARCHIVE_ROOT_DIR_NAME = 'rabby-local-storage-export';
 const ARCHIVE_MIME_TYPE = 'application/zip';
@@ -33,7 +34,12 @@ type RawMMKVDump = {
 };
 
 function isSafeArchiveFileName(fileName: string) {
-  return /^[a-zA-Z0-9._-]+$/.test(fileName);
+  const backupName = MMKV_FILE_NAMES.KEYRING_KDF_BACKUP;
+  return (
+    fileName !== backupName &&
+    !fileName.startsWith(`${backupName}.`) &&
+    /^[a-zA-Z0-9._-]+$/.test(fileName)
+  );
 }
 
 function getArchiveTempDir() {
@@ -282,8 +288,8 @@ export type LocalStorageArchiveShareResult = {
 
 /**
  * Non-production, user-confirmed export of the raw MMKV and SQLite files.
- * The archive intentionally includes SQLite WAL companions and every current
- * MMKV-root file so native storage type corruption can be inspected offline.
+ * The archive includes SQLite WAL companions and MMKV diagnostics. Historical
+ * KDF backup files and their raw records are never included.
  */
 export async function shareCurrentLocalStorageArchive(): Promise<LocalStorageArchiveShareResult> {
   if (!isNonPublicProductionEnv) {

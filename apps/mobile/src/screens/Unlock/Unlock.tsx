@@ -51,6 +51,7 @@ import TouchableText from '@/components/Touchable/TouchableText';
 import { updateUnlockTime } from '@/core/apis/lock';
 import { Button } from '@/components2024/Button';
 import { NextInput } from '@/components2024/Form/Input';
+import { WalletRescueHotspot } from '@/components/WalletRescueHotspot';
 import YesIcon from '@/assets2024/icons/common/check.svg';
 import i18next from 'i18next';
 import { measureTime } from '@/core/utils/statics';
@@ -713,6 +714,7 @@ export default function UnlockScreen({
               });
               const result = await storeApisUnlock.unlockApp(password, {
                 trustedPassword: isAndroid,
+                passwordFromSystemAuth: true,
                 trustedVaultKeyString:
                   isAndroid && typeof credentials?.vaultKeyString === 'string'
                     ? credentials.vaultKeyString
@@ -1231,6 +1233,7 @@ export default function UnlockScreen({
           </TouchableText>
         </View>
       )}
+      <WalletRescueHotspot disabled={isUnlocking} />
     </SilentTouchableView>
   );
 }

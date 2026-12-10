@@ -226,6 +226,15 @@ export const makeSecureKeyChainInstance = (
   ...args: Parameters<KeychainBusinessApi['makeSecureKeyChainInstance']>
 ) => getCurrentKeychainApi().makeSecureKeyChainInstance(...args);
 
+let activeGenericPasswordRequests = 0;
+
+export function isWalletCredentialRequestInProgress() {
+  return activeGenericPasswordRequests > 0;
+}
+
+export const authenticateForWalletRescue = (readStoredPassword: boolean) =>
+  getCurrentKeychainApi().authenticateForWalletRescue(readStoredPassword);
+
 export async function requestGenericPassword(
   ...args: Parameters<KeychainBusinessApi['requestGenericPassword']>
 ) {
@@ -233,6 +242,7 @@ export async function requestGenericPassword(
   const currentApi = getKeychainApiByVersion(currentVersion);
   const requestOptions = args[0] || ({} as RequestGenericPasswordOptions);
 
+  activeGenericPasswordRequests += 1;
   try {
     logger.info('[keychain] facade requestGenericPassword start', {
       currentVersion,
@@ -278,6 +288,8 @@ export async function requestGenericPassword(
     });
 
     throw error;
+  } finally {
+    activeGenericPasswordRequests -= 1;
   }
 }
 

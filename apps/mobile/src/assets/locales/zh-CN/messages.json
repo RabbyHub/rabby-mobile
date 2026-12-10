@@ -157,6 +157,29 @@
     "IMPORTED_HD_KEYRING_NEED_PASSPHRASE": "通过助记词（密码短语）导入"
   },
   "page": {
+    "walletRescue": {
+      "title": "钱包救援",
+      "intro": "验证本机备份，即可查看其中的助记词和私钥。",
+      "noBackup": "没有可用的钱包备份。",
+      "currentBackup": "当前钱包备份",
+      "historicalBackup": "历史钱包备份",
+      "stagedBackup": "未确认的钱包备份",
+      "password": "备份时的钱包密码",
+      "verifyPassword": "验证备份密码",
+      "verifyDevice": "通过设备验证",
+      "verified": "选择一项查看。请妥善保管这些凭据。",
+      "noCredentials": "此备份中没有助记词或导入的私钥。",
+      "seedPhrases": "助记词",
+      "privateKeys": "私钥",
+      "seedPhrase": "助记词 {{index}}",
+      "privateKey": "私钥 {{index}}",
+      "clickToShow": "点击显示",
+      "cancelled": "已取消设备验证。",
+      "unavailable": "设备凭据不可用，或钱包正在处理其他操作。",
+      "invalid": "无法验证此备份。",
+      "wrongPassword": "此凭据无法解锁该备份。",
+      "rateLimited": "尝试次数过多，请稍后再试。"
+    },
     "stocks": {
       "cachedAt": "行情数据更新于 {{time}}",
       "connectionIssue": "行情数据暂不可用",

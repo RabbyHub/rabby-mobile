@@ -203,6 +203,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "錢包救援",
+      "intro": "驗證本機備份，即可查看其中的助記詞和私鑰。",
+      "noBackup": "沒有可用的錢包備份。",
+      "currentBackup": "目前錢包備份",
+      "historicalBackup": "歷史錢包備份",
+      "stagedBackup": "未確認的錢包備份",
+      "password": "備份時的錢包密碼",
+      "verifyPassword": "驗證備份密碼",
+      "verifyDevice": "透過裝置驗證",
+      "verified": "選取一項查看。請妥善保管這些憑證。",
+      "noCredentials": "此備份中沒有助記詞或匯入的私鑰。",
+      "seedPhrases": "助記詞",
+      "privateKeys": "私鑰",
+      "seedPhrase": "助記詞 {{index}}",
+      "privateKey": "私鑰 {{index}}",
+      "clickToShow": "點選顯示",
+      "cancelled": "已取消裝置驗證。",
+      "unavailable": "裝置憑證無法使用，或錢包正在處理其他操作。",
+      "invalid": "無法驗證此備份。",
+      "wrongPassword": "此憑證無法解鎖該備份。",
+      "rateLimited": "嘗試次數過多，請稍後再試。"
+    },
     "stocks": {
       "cachedAt": "行情資料更新於 {{time}}",
       "connectionIssue": "行情資料暫時無法使用",

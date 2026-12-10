@@ -30,6 +30,29 @@
     }
   },
   "page": {
+    "walletRescue": {
+      "title": "Pemulihan Dompet",
+      "intro": "Verifikasi cadangan lokal untuk melihat frasa pemulihan dan kunci privat di dalamnya.",
+      "noBackup": "Tidak ada cadangan dompet yang tersedia.",
+      "currentBackup": "Cadangan dompet saat ini",
+      "historicalBackup": "Cadangan dompet sebelumnya",
+      "stagedBackup": "Cadangan dompet belum dikonfirmasi",
+      "password": "Kata sandi saat cadangan dibuat",
+      "verifyPassword": "Verifikasi kata sandi cadangan",
+      "verifyDevice": "Verifikasi dengan perangkat",
+      "verified": "Pilih item untuk melihatnya. Jaga kerahasiaan kredensial ini.",
+      "noCredentials": "Cadangan ini tidak berisi frasa pemulihan atau kunci privat yang diimpor.",
+      "seedPhrases": "Frasa pemulihan",
+      "privateKeys": "Kunci privat",
+      "seedPhrase": "Frasa pemulihan {{index}}",
+      "privateKey": "Kunci privat {{index}}",
+      "clickToShow": "Ketuk untuk menampilkan",
+      "cancelled": "Verifikasi perangkat dibatalkan.",
+      "unavailable": "Kredensial perangkat tidak tersedia atau dompet sedang sibuk.",
+      "invalid": "Cadangan tidak dapat diverifikasi.",
+      "wrongPassword": "Kredensial tidak dapat membuka cadangan ini.",
+      "rateLimited": "Terlalu banyak percobaan. Coba lagi nanti."
+    },
     "stocks": {
       "cachedAt": "Data pasar per {{time}}",
       "connectionIssue": "Data pasar tidak tersedia",

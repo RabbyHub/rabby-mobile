@@ -3,6 +3,7 @@ export enum MMKV_FILE_NAMES {
   KEYCHAIN = 'mmkv.keychain',
   KEYRING = 'mmkv.keyring',
   KEYRING_CHECKPOINT = 'mmkv.keyring.checkpoint',
+  KEYRING_KDF_BACKUP = 'mmkv.keyring.kdfBackup',
   CHAINS = 'mmkv.chains',
   DAYCURVE = 'mmkv.24hCurve',
   CEXID = 'mmkv.cexid',

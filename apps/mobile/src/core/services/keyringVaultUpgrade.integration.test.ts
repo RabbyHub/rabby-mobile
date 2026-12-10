@@ -7,8 +7,16 @@ import {
   type KeyringServiceOptions,
 } from '../../../../../packages/service-keyring/src/keyringService';
 import RNEncryptor, { DERIVATION_OPTIONS_OWASP2023 } from './encryptor';
+import { createStartupKeyringVaultOptions } from './startupKeyringVaultOptions';
 import { createKeyringStatePersistence } from '../storage/keyringStatePersistence';
-import type { KeyringStateStorage } from '../storage/keyringStateMigration';
+import {
+  normalizePersistedKeyringState,
+  type KeyringStateStorage,
+} from '../storage/keyringStateMigration';
+import {
+  readKdfBackupSnapshots,
+  type KeyringKdfBackupStorage,
+} from '../storage/keyringKdfBackup';
 
 // JS integration: real encryptor, service, keyring and ObservableStore. Node
 // crypto substitutes only the native AES/PBKDF2 boundary. The durable callback
@@ -75,7 +83,7 @@ const upgradedEncryptor = new RNEncryptor({
 type PersistedState = ReturnType<KeyringService['store']['getState']>;
 const subscriptions: (() => void)[] = [];
 
-function memoryStorage(initial: PersistedState): KeyringStateStorage {
+function memoryStorage(initial: PersistedState = {}): KeyringKdfBackupStorage {
   const data = new Map<string, string>();
   if (Object.keys(initial).length) {
     data.set('keyring', JSON.stringify(initial));
@@ -86,6 +94,7 @@ function memoryStorage(initial: PersistedState): KeyringStateStorage {
       data.delete(key);
     },
     getString: key => data.get(key),
+    getAllKeys: () => [...data.keys()],
     set: (key, value) => {
       data.set(key, value);
     },
@@ -158,32 +167,54 @@ async function createFixture({
 function openService(
   state: PersistedState,
   {
-    encryptor = upgradedEncryptor,
+    encryptor,
     persist = true,
-  }: { encryptor?: RNEncryptor; persist?: boolean } = {},
+    keyringStorage = memoryStorage(state),
+    checkpointStorage = memoryStorage(state),
+    backupStorage = memoryStorage(),
+    recovery = { recoverySource: 'keyring-primary' },
+  }: {
+    encryptor?: RNEncryptor;
+    persist?: boolean;
+    keyringStorage?: KeyringStateStorage;
+    checkpointStorage?: KeyringStateStorage;
+    backupStorage?: KeyringKdfBackupStorage;
+    recovery?: Parameters<typeof createStartupKeyringVaultOptions>[0];
+  } = {},
 ) {
-  const keyringStorage = memoryStorage(state);
-  const checkpointStorage = memoryStorage(state);
   const persistence = createKeyringStatePersistence({
     key: 'keyring',
     keyringStorage,
     checkpointStorage,
+    getBackupStorage: () => backupStorage,
+    initialBlocked: recovery.persistenceBlocked,
   });
   const commits: PersistedState[] = [];
   const persistState: NonNullable<
     KeyringServiceOptions['onPersistVaultUpgrade']
-  > = nextState => {
-    persistence.persistVaultUpgrade(nextState);
-    commits.push(copy(nextState));
-    return true;
+  > = (nextState, context) => {
+    const result = persistence.persistVaultUpgrade(nextState, context);
+    if (result.status === 'committed') commits.push(copy(result.state));
+    return result;
   };
   const service = new KeyringService({
-    encryptor,
+    ...createStartupKeyringVaultOptions(recovery),
+    ...(encryptor ? { encryptor } : {}),
     keyringClasses: [SimpleKeyring],
     onCreateKeyring: () => new SimpleKeyring(),
-    ...(persist ? { onPersistVaultUpgrade: persistState } : {}),
+    ...(persist
+      ? {
+          onPersistVaultUpgrade: persistState,
+          onPersistWalletMutation: persistence.persistWalletMutation,
+          readVaultPersistenceSource: persistence.readVaultPersistenceSource,
+          getResumableVaultUpgrade: persistence.getResumableVaultUpgrade,
+          confirmVaultBackup: persistence.confirmVaultBackup,
+          assertPersistenceWritable: persistence.assertPersistenceWritable,
+        }
+      : {}),
   });
   service.loadStore(copy(state));
+  persistence.trackRuntimeState(service.store.getState());
   const subscribedStore = service.store;
   subscribedStore.subscribe(persistence.onStoreUpdate);
   subscriptions.push(() =>
@@ -192,6 +223,10 @@ function openService(
   return {
     service,
     commits,
+    keyringStorage,
+    checkpointStorage,
+    backupStorage,
+    readBackup: () => readKdfBackupSnapshots(backupStorage),
     readDurable: (): PersistedState =>
       JSON.parse(keyringStorage.getString('keyring')!),
     readCheckpoint: (): PersistedState =>
@@ -320,14 +355,24 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     await expect(service.verifyPassword(nextPassword)).resolves.toBeUndefined();
   });
 
-  it('does not treat an existing legacy booted-only wallet as new', async () => {
-    const booted = await legacyEncryptor.encrypt(password, 'true');
-    const { service } = openService({ booted }, { encryptor: legacyEncryptor });
+  it('upgrades a booted-only wallet after successful password verification', async () => {
+    const booted = stripKdfMetadata(
+      await legacyEncryptor.encrypt(password, 'true'),
+    );
+    const { service, readDurable, readBackup } = openService({
+      booted,
+      hasEncryptedKeyringData: false,
+    });
 
-    await service.resetPassword('legacy-empty-wallet-password');
+    await expect(
+      service.submitPassword('incorrect password'),
+    ).rejects.toThrow();
+    expect(readBackup().snapshots).toEqual([]);
+    await service.submitPassword(password);
 
-    expectIterations(service.store.getState().vault, 5000);
-    expectIterations(service.store.getState().booted, 5000);
+    expect(readDurable().vault).toBeUndefined();
+    expectIterations(readDurable().booted, 600000);
+    expect(JSON.parse(readBackup().snapshots[0].rawState).booted).toBe(booted);
   });
 
   it('adds original version metadata to an unversioned legacy vault', async () => {
@@ -442,8 +487,15 @@ describe('keyring KDF policy and vault upgrade integration', () => {
 
   it('commits both 600k credentials once and publishes a cached key valid after restart', async () => {
     const { state, rawVault, address } = await createFixture();
-    const { service, commits, readDurable, readCheckpoint } =
-      openService(state);
+    const {
+      service,
+      commits,
+      readDurable,
+      readCheckpoint,
+      readBackup,
+      keyringStorage,
+    } = openService(state);
+    const original = keyringStorage.getString('keyring');
     const cachedKeys: string[] = [];
 
     await service.submitPassword(password, {
@@ -460,6 +512,17 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     expectIterations(persisted.booted, 600000);
     expect(persisted.vault).not.toBe(state.vault);
     expect(persisted.booted).not.toBe(state.booted);
+    expect(persisted.kdfBackupId).toBeTruthy();
+    expect(readBackup()).toMatchObject({
+      confirmedBackupId: persisted.kdfBackupId,
+      snapshots: [
+        {
+          id: persisted.kdfBackupId,
+          rawState: original,
+          passwordOrigin: 'user',
+        },
+      ],
+    });
     expect(copy(service.store.getState())).toEqual(persisted);
     expect(persisted.passwordState).toEqual(state.passwordState);
     expect(persisted.publicAccountSnapshot).toEqual(
@@ -489,6 +552,185 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     expect(await restart.service.keyrings[0].getAccounts()).toEqual([address]);
     expect(Aes.pbkdf2).not.toHaveBeenCalled();
     expect(restart.commits).toEqual([]);
+  });
+
+  it('waits for a cold load from the primary after moving a wallet from mmkv.default', async () => {
+    const { state } = await createFixture();
+    state.vault = stripKdfMetadata(state.vault!);
+    state.booted = stripKdfMetadata(state.booted!);
+    const keyringStorage = memoryStorage();
+    const checkpointStorage = memoryStorage();
+    const backupStorage = memoryStorage();
+    const legacyStorage = memoryStorage(state);
+    const storage = {
+      key: 'keyring',
+      keyringStorage,
+      checkpointStorage,
+      legacyStorage,
+    };
+    const migrated = normalizePersistedKeyringState(storage);
+    expect(migrated.recoverySource).toBe('legacy-default-mmkv');
+    const first = openService(state, {
+      ...storage,
+      backupStorage,
+      recovery: migrated,
+    });
+    const raw = keyringStorage.getString('keyring');
+
+    await first.service.submitPassword(password);
+    await first.service.setLocked();
+    await first.service.submitPassword(password);
+    expect(keyringStorage.getString('keyring')).toBe(raw);
+    expect(backupStorage.getAllKeys()).toEqual([]);
+
+    const recovered = normalizePersistedKeyringState(storage);
+    expect(recovered.recoverySource).toBe('keyring-primary');
+    const second = openService(state, {
+      ...storage,
+      backupStorage,
+      recovery: recovered,
+    });
+    await second.service.submitPassword(password);
+    expectIterations(second.readDurable().vault, 600000);
+    expect(second.readBackup().snapshots[0].rawState).toBe(raw);
+  });
+
+  it('keeps the complete original record and preserves extensions on an ordinary write', async () => {
+    const { state, rawVault } = await createFixture();
+    const extended = {
+      ...state,
+      futureState: { keep: true },
+      publicAccountSnapshot: {
+        ...state.publicAccountSnapshot!,
+        futureSnapshot: { keep: true },
+        accounts: [
+          {
+            ...state.publicAccountSnapshot!.accounts[0],
+            futureAccount: 'keep',
+          },
+        ],
+      },
+    };
+    const keyringStorage = memoryStorage(state);
+    const raw = JSON.stringify(extended, null, 2);
+    keyringStorage.set('keyring', raw);
+    const { service, readBackup, readDurable } = openService(extended, {
+      keyringStorage,
+    });
+    await service.submitPassword(password);
+    const upgraded = readDurable();
+    expect(upgraded).toMatchObject({
+      futureState: extended.futureState,
+      publicAccountSnapshot: extended.publicAccountSnapshot,
+    });
+    expect(readBackup().snapshots[0].rawState).toBe(raw);
+    await expect(
+      legacyEncryptor.decrypt(password, upgraded.vault!),
+    ).resolves.toEqual(rawVault);
+
+    await service.importPrivateKey('22'.repeat(32));
+    expect(readDurable()).toMatchObject({
+      kdfBackupId: upgraded.kdfBackupId,
+      futureState: extended.futureState,
+      publicAccountSnapshot: {
+        futureSnapshot: extended.publicAccountSnapshot.futureSnapshot,
+        accounts: expect.arrayContaining([
+          expect.objectContaining({ futureAccount: 'keep' }),
+        ]),
+      },
+    });
+    await expect(
+      legacyEncryptor.decrypt(password, readDurable().vault!),
+    ).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ futureMetadata: rawVault[0].futureMetadata }),
+      ]),
+    );
+    expect(readBackup().snapshots[0].rawState).toBe(raw);
+  });
+
+  it('backs up the latest 5k state after an aborted upgrade, import and password change', async () => {
+    const { state } = await createFixture();
+    const keyringStorage = memoryStorage(state);
+    const storage = {
+      keyringStorage,
+      checkpointStorage: memoryStorage(state),
+      backupStorage: memoryStorage(),
+    };
+    const persist = keyringStorage.set;
+    keyringStorage.set = (key, value) => {
+      if (key === 'keyring' && JSON.parse(value).kdfBackupId) {
+        throw new Error('Primary write interrupted before commit');
+      }
+      persist(key, value);
+    };
+    const first = openService(state, storage);
+    await first.service.submitPassword(password);
+
+    expect(first.readDurable()).toEqual(state);
+    expect(first.readBackup().confirmedBackupId).toBeUndefined();
+    expect(
+      storage.backupStorage
+        .getAllKeys()
+        .some(key => key.startsWith('aborted:')),
+    ).toBe(true);
+    await first.service.importPrivateKey('22'.repeat(32));
+    const newPassword = 'updated integration password';
+    await first.service.updatePassword(password, newPassword);
+    const latestState = first.readDurable();
+    const latestRaw = keyringStorage.getString('keyring');
+
+    await first.service.setLocked();
+    await first.service.submitPassword(newPassword);
+    expect(keyringStorage.getString('keyring')).toBe(latestRaw);
+    expectIterations(latestState.vault, 5000);
+
+    keyringStorage.set = persist;
+    const restart = openService(latestState, storage);
+    await restart.service.submitPassword(newPassword);
+    const upgraded = restart.readDurable();
+    expectIterations(upgraded.vault, 600000);
+    expect(restart.readBackup()).toMatchObject({
+      confirmedBackupId: upgraded.kdfBackupId,
+      snapshots: [{ id: upgraded.kdfBackupId, rawState: latestRaw }],
+    });
+    expect(await restart.service.getAllVisibleAccountsArray()).toHaveLength(2);
+  });
+
+  it('repairs a missing confirmation ID after an ordinary password change and cold unlock', async () => {
+    const { state } = await createFixture();
+    const keyringStorage = memoryStorage(state);
+    const backupStorage = memoryStorage();
+    const storage = {
+      keyringStorage,
+      checkpointStorage: memoryStorage(state),
+      backupStorage,
+    };
+    const originalRaw = keyringStorage.getString('keyring');
+    const setBackup = backupStorage.set;
+    backupStorage.set = (key, value) => {
+      if (key === 'confirmedBackupId')
+        throw new Error('Confirmation unavailable');
+      setBackup(key, value);
+    };
+    const first = openService(state, storage);
+    await first.service.submitPassword(password);
+    const id = first.readDurable().kdfBackupId;
+    expect(id).toBeTruthy();
+    expect(first.readBackup().confirmedBackupId).toBeUndefined();
+    const originalSnapshot = backupStorage.getString(`snapshot:${id}`);
+    const newPassword = 'updated integration password';
+    await first.service.updatePassword(password, newPassword);
+    expect(first.readDurable().kdfBackupId).toBe(id);
+
+    backupStorage.set = setBackup;
+    const restart = openService(first.readDurable(), storage);
+    await restart.service.submitPassword(newPassword);
+    expect(restart.readBackup()).toMatchObject({
+      confirmedBackupId: id,
+      snapshots: [{ id, rawState: originalRaw }],
+    });
+    expect(backupStorage.getString(`snapshot:${id}`)).toBe(originalSnapshot);
   });
 
   it('does not change storage or publish keys when the password is wrong', async () => {
@@ -522,7 +764,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
   });
 
   it.each(['valid', 'invalid'] as const)(
-    'does not migrate during a cached-key unlock with a %s cache',
+    'checks the actual authentication path when presented with a %s cached key',
     async cache => {
       const { state } = await createFixture();
       const { service, commits, readDurable } = openService(state);
@@ -543,10 +785,13 @@ describe('keyring KDF policy and vault upgrade integration', () => {
       );
 
       expect(service.isUnlocked()).toBe(true);
-      expect(commits).toEqual([]);
-      expect(readDurable()).toEqual(state);
       if (cache === 'valid') {
+        expect(commits).toEqual([]);
+        expect(readDurable()).toEqual(state);
         expect(Aes.pbkdf2).not.toHaveBeenCalled();
+      } else {
+        expect(commits).toHaveLength(1);
+        expectIterations(readDurable().vault, 600000);
       }
     },
   );
@@ -626,8 +871,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
       await service.submitPassword(password);
 
       expect(service.isUnlocked()).toBe(true);
-      expect(service.hasPublicAccountSnapshot()).toBe(true);
-      expect(service.store.getState().unencryptedKeyringData).toEqual([]);
+      expect(await service.getAllVisibleAccountsArray()).toHaveLength(1);
       const persisted = readDurable();
       await expect(
         legacyEncryptor.decrypt(password, persisted.vault!),
@@ -636,10 +880,14 @@ describe('keyring KDF policy and vault upgrade integration', () => {
         expect(commits).toEqual([]);
         expect(persisted.vault).toBe(state.vault);
         expect(persisted.booted).toBe(state.booted);
+        expect(persisted.publicAccountSnapshot).toBeUndefined();
+        expect(persisted.unencryptedKeyringData).toBeUndefined();
       } else {
-        expect(commits).toHaveLength(1);
+        expect(commits).toHaveLength(2);
         expectIterations(persisted.vault, 600000);
         expectIterations(persisted.booted, 600000);
+        expect(persisted.publicAccountSnapshot?.accounts).toHaveLength(1);
+        expect(persisted.unencryptedKeyringData).toEqual([]);
       }
     },
   );
@@ -667,8 +915,6 @@ describe('keyring KDF policy and vault upgrade integration', () => {
           transitionedState = copy(service.store.getState());
         });
       });
-      jest.mocked(Aes.encrypt).mockClear();
-
       await service.submitPassword(password);
       await transition;
 
@@ -676,7 +922,6 @@ describe('keyring KDF policy and vault upgrade integration', () => {
       expect(copy(service.store.getState())).toEqual(transitionedState);
       expect(readDurable()).toEqual(state);
       expect(commits).toEqual([]);
-      expect(Aes.encrypt).not.toHaveBeenCalled();
       if (transitionKind === 'lock') {
         expect(service.isUnlocked()).toBe(false);
         expect(service.store.getState().publicAccountSnapshot).toBeUndefined();
@@ -691,7 +936,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
   );
 
   it('retains both old credentials if creating the booted replacement fails', async () => {
-    const { state, rawVault } = await createFixture();
+    const { state } = await createFixture();
     const { service, commits, readDurable } = openService(state);
     const before = copy(service.store.getState());
     const cachedKeys: string[] = [];
@@ -712,10 +957,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     expect(commits).toEqual([]);
     expect(readDurable()).toEqual(state);
     expect(copy(service.store.getState())).toEqual(before);
-    expect(cachedKeys).toHaveLength(1);
-    await expect(
-      legacyEncryptor.decryptWithExportedKey(state.vault!, cachedKeys[0]),
-    ).resolves.toEqual(rawVault);
+    expect(cachedKeys).toEqual([]);
   });
 
   it('does not commit ciphertext when native encryption fails its roundtrip check', async () => {
@@ -745,11 +987,13 @@ describe('keyring KDF policy and vault upgrade integration', () => {
         encryptor: upgradedEncryptor,
         keyringClasses: [SimpleKeyring],
         onCreateKeyring: () => new SimpleKeyring(),
+        allowVaultMaintenance: true,
+        readVaultPersistenceSource: () => JSON.stringify(state),
         onPersistVaultUpgrade: () => {
           if (failure === 'throw') {
             throw new Error('storage unavailable');
           }
-          return false as true;
+          return { status: 'not-committed' };
         },
       });
       service.loadStore(copy(state));
@@ -864,7 +1108,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
 
   it('serializes cache writes so a previous unlock cannot overwrite the latest key', async () => {
     const { state, rawVault } = await createFixture();
-    const { service } = openService(state);
+    const { service } = openService(state, { encryptor: legacyEncryptor });
     const newerLegacyVault = await legacyEncryptor.encrypt(password, rawVault);
     let cache = '';
     let releaseFirst!: () => void;

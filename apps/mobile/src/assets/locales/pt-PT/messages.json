@@ -317,6 +317,29 @@
     "Select": "Selecionar"
   },
   "page": {
+    "walletRescue": {
+      "title": "Resgate da carteira",
+      "intro": "Verifique uma cópia local para ver as frases de recuperação e as chaves privadas que contém.",
+      "noBackup": "Não está disponível nenhuma cópia de segurança.",
+      "currentBackup": "Cópia da carteira atual",
+      "historicalBackup": "Cópia de uma carteira anterior",
+      "stagedBackup": "Cópia de carteira não confirmada",
+      "password": "Palavra-passe usada ao criar a cópia",
+      "verifyPassword": "Verificar a palavra-passe da cópia",
+      "verifyDevice": "Verificar com o dispositivo",
+      "verified": "Selecione um item para o ver. Mantenha estes dados em segredo.",
+      "noCredentials": "Esta cópia não contém frases de recuperação nem chaves privadas importadas.",
+      "seedPhrases": "Frases de recuperação",
+      "privateKeys": "Chaves privadas",
+      "seedPhrase": "Frase de recuperação {{index}}",
+      "privateKey": "Chave privada {{index}}",
+      "clickToShow": "Clique para mostrar",
+      "cancelled": "A verificação do dispositivo foi cancelada.",
+      "unavailable": "A credencial do dispositivo está indisponível ou a carteira está ocupada.",
+      "invalid": "Não foi possível verificar a cópia.",
+      "wrongPassword": "A credencial não desbloqueou esta cópia.",
+      "rateLimited": "Demasiadas tentativas. Tente novamente mais tarde."
+    },
     "stocks": {
       "cachedAt": "Dados de mercado de {{time}}",
       "connectionIssue": "Dados de mercado indisponíveis",

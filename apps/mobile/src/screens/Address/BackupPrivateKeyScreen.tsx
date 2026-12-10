@@ -11,7 +11,7 @@ import { RcIconInfo2CC } from '@/assets/icons/common';
 import QRCode from 'react-native-qrcode-svg';
 import { RootNames } from '@/constant/layout';
 import { CopyAddressIcon } from '@/components/AddressViewer/CopyAddress';
-import { MaskContainer } from './components/MaskContainer';
+import { MaskContainer } from '@/components/MaskContainer';
 import { toast } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { Text } from '@/components/Typography';

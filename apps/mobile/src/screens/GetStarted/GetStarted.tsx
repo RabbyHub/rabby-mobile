@@ -38,6 +38,7 @@ import { isNonPublicProductionEnv } from '@/constant';
 import { resetNavigationTo, useRabbyAppNavigation } from '@/hooks/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Typography';
+import { WalletRescueHotspot } from '@/components/WalletRescueHotspot';
 import ChevronRightSmallCC from '@/assets/icons/common/chevron-right-small-cc.svg';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
@@ -235,6 +236,7 @@ function NewUserGetStartedScreen() {
       ]}>
       {/* Header with logo - positioned right next to status bar, horizontally centered */}
       <View
+        pointerEvents="none"
         style={[
           styles.logoWrapper,
           {
@@ -350,6 +352,7 @@ function NewUserGetStartedScreen() {
           </View>
         </Animated.View>
       </View>
+      <WalletRescueHotspot />
     </View>
   );
 }

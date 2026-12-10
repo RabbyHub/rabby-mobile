@@ -39,6 +39,29 @@
     "IMPORTED_HD_KEYRING": "Importé avec une phrase de récupération"
   },
   "page": {
+    "walletRescue": {
+      "title": "Secours du portefeuille",
+      "intro": "Vérifiez une sauvegarde locale pour afficher les phrases de récupération et les clés privées qu’elle contient.",
+      "noBackup": "Aucune sauvegarde de portefeuille n’est disponible.",
+      "currentBackup": "Sauvegarde du portefeuille actuel",
+      "historicalBackup": "Sauvegarde d’un ancien portefeuille",
+      "stagedBackup": "Sauvegarde du portefeuille non confirmée",
+      "password": "Mot de passe utilisé lors de la sauvegarde",
+      "verifyPassword": "Vérifier le mot de passe de la sauvegarde",
+      "verifyDevice": "Vérifier avec votre appareil",
+      "verified": "Sélectionnez un élément pour l’afficher. Gardez ces informations confidentielles.",
+      "noCredentials": "Cette sauvegarde ne contient aucune phrase de récupération ni clé privée importée.",
+      "seedPhrases": "Phrases de récupération",
+      "privateKeys": "Clés privées",
+      "seedPhrase": "Phrase de récupération {{index}}",
+      "privateKey": "Clé privée {{index}}",
+      "clickToShow": "Cliquez pour afficher",
+      "cancelled": "La vérification de l’appareil a été annulée.",
+      "unavailable": "L’identifiant de l’appareil est indisponible ou le portefeuille est occupé.",
+      "invalid": "Impossible de vérifier la sauvegarde.",
+      "wrongPassword": "Cet identifiant n’a pas permis de déverrouiller la sauvegarde.",
+      "rateLimited": "Trop de tentatives. Réessayez plus tard."
+    },
     "stocks": {
       "cachedAt": "Données de marché du {{time}}",
       "connectionIssue": "Données de marché indisponibles",

@@ -176,6 +176,7 @@ export const RootNames = {
 
   NotFound: 'NotFound',
   Unlock: 'Unlock',
+  WalletRescue: 'WalletRescue',
 
   StackBottom: 'StackBottom',
   Home: 'Home',
@@ -429,6 +430,7 @@ function makeScreenSpecConfig() {
 
       [RootNames.NotFound]: bg1Default2024Conf,
       [RootNames.Unlock]: bg1DefaultConf,
+      [RootNames.WalletRescue]: bg1Default2024Conf,
 
       // StackBottom
       [RootNames.Home]: transparentDefault2024Conf,

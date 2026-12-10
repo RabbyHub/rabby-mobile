@@ -311,6 +311,7 @@ export const generateKeyringWithMnemonic = async (
   await ensureWalletUnlocked();
 
   // If import twice use same keyring
+  await keyringServiceApi.assertPersistenceWritable();
   let keyring = getKeyringByMnemonic(mnemonic, passphrase);
   const result = {
     keyringId: null as number | null,
@@ -443,6 +444,7 @@ export const activeAndPersistAccountsByMnemonics = async (
   //   accountsToImport.map(acc => (acc as any).index! - 1),
   // );
 
+  await keyringServiceApi.prepareKeyringMutation();
   keyring.activeAccounts(accountsToImport.map(acc => (acc as any).index! - 1));
 
   // accountEvents.emit('ACCOUNT_ADDED', {

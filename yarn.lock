@@ -37984,7 +37984,7 @@ __metadata:
     react-native-keychain: "patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch"
     react-native-linear-gradient: "npm:2.8.3"
     react-native-localize: "npm:3.3.0"
-    react-native-mmkv: "npm:3.3.1"
+    react-native-mmkv: "patch:react-native-mmkv@npm%3A3.3.1#~/.yarn/patches/react-native-mmkv-npm-3.3.1-c99e6a9a58.patch"
     react-native-mmkv-legacy: "patch:react-native-mmkv@npm%3A2.12.2#../../.yarn/patches/react-native-mmkv-npm-2.12.2-9efa7abf70.patch"
     react-native-nitro-modules: "npm:0.36.5"
     react-native-pager-view: "npm:6.7.0"
@@ -38820,8 +38820,8 @@ __metadata:
 
 "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::locator=rabby-mobile%40workspace%3Aapps%2Fmobile":
   version: 10.0.0
-  resolution: "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::version=10.0.0&hash=675d5c&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
-  checksum: 10/0a734713b389d0bfecd15664e1e544d91ad72919afa6ede404a3c7da9482fb5ab73fb3c5a67b50f554c86de3eaef7ac34e79f71c6f3f8e3a20b8541be9ae3e16
+  resolution: "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::version=10.0.0&hash=81103c&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
+  checksum: 10/31e135ed5eda27e340f2a6ae976354a12e4b3a00490055e6bdc6feb869fedcbdee8ad522d073f34159f693542337d43ec2f0bd8d2801b612a3b22b772d147462
   languageName: node
   linkType: hard
 
@@ -38851,11 +38851,11 @@ __metadata:
 
 "react-native-mmkv-legacy@patch:react-native-mmkv@npm%3A2.12.2#../../.yarn/patches/react-native-mmkv-npm-2.12.2-9efa7abf70.patch::locator=rabby-mobile%40workspace%3Aapps%2Fmobile":
   version: 2.12.2
-  resolution: "react-native-mmkv-legacy@patch:react-native-mmkv@npm%3A2.12.2#../../.yarn/patches/react-native-mmkv-npm-2.12.2-9efa7abf70.patch::version=2.12.2&hash=9baa89&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
+  resolution: "react-native-mmkv-legacy@patch:react-native-mmkv@npm%3A2.12.2#../../.yarn/patches/react-native-mmkv-npm-2.12.2-9efa7abf70.patch::version=2.12.2&hash=8e8a1f&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
   peerDependencies:
     react: "*"
     react-native: ">=0.71.0"
-  checksum: 10/508145c7909be544ae91da07a616d1e2be989caa25868180956ebed49ec08d4b639a331755a3e063bf9c3c9068480565c56befa728ce1fc005b37fa56fccfe52
+  checksum: 10/12ed10e192bad05e177db065438be3e92a4335edd4b9cdda1df4eab503a8500c6a0df17b99c68dc9292f8a8d17936a6e1456aae38170b7de1b377361a5b64d95
   languageName: node
   linkType: hard
 
@@ -38876,6 +38876,16 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10/830c2c6271125a7b9f8f473485cc66d44d0cc592ccd9978f98e3ee0e7081b1d53b94b42736381bfe369dc5132eda4540bfb6d1c4102e7f6a782fd8a7e257af7d
+  languageName: node
+  linkType: hard
+
+"react-native-mmkv@patch:react-native-mmkv@npm%3A3.3.1#~/.yarn/patches/react-native-mmkv-npm-3.3.1-c99e6a9a58.patch":
+  version: 3.3.1
+  resolution: "react-native-mmkv@patch:react-native-mmkv@npm%3A3.3.1#~/.yarn/patches/react-native-mmkv-npm-3.3.1-c99e6a9a58.patch::version=3.3.1&hash=d5af46"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10/19a784d351d0778ab579c43e7c9e73b806b82579db878b5b94b9ece46478ada05765e1d582d079a59a6b3ec57fdf03145e0d643b0c2de1ce1ef4e67b704f32d0
   languageName: node
   linkType: hard
 

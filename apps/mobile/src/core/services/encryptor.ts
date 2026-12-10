@@ -1,71 +1,46 @@
 import Aes from 'react-native-aes-crypto';
+import { Platform } from 'react-native';
 import type { EncryptorAdapter } from '@rabby-wallet/service-keyring';
+import {
+  cloneKdfOptions,
+  DEFAULT_KDF_VERSION,
+  KDF_REGISTRY,
+  KDF_VERSION_ORIGINAL,
+  KDF_VERSION_PBKDF2_600000,
+  LEGACY_DERIVATION_OPTIONS,
+  parseEncryptedData,
+  parseKdfMetadata,
+  resolvePayloadKdfOptions,
+  type EncryptedData,
+  type KdfVersion,
+  type KeyDerivationOptions,
+} from '../utils/keyringKdf';
+
+export {
+  DEFAULT_KDF_VERSION,
+  DERIVATION_OPTIONS_OWASP2023,
+  getPayloadKdfVersion,
+  KDF_VERSION_ORIGINAL,
+  KDF_VERSION_PBKDF2_600000,
+  LEGACY_DERIVATION_OPTIONS,
+  type KdfVersion,
+  type KeyDerivationOptions,
+} from '../utils/keyringKdf';
 
 const algorithms = 'aes-256-cbc';
 const algorithms_pbkdf2 = 'sha256';
-
-export const KDF_VERSION_ORIGINAL = 'original' as const;
-export const KDF_VERSION_PBKDF2_600000 = '20261022' as const;
-
-export type KdfVersion =
-  | typeof KDF_VERSION_ORIGINAL
-  | typeof KDF_VERSION_PBKDF2_600000;
-
-/**
- * Public KDF metadata stored beside the ciphertext. `version` is authoritative;
- * the remaining fields are checked against the registry for diagnostics and
- * corruption detection.
- */
-export type KeyDerivationOptions = {
-  version: KdfVersion;
-  algorithm: 'PBKDF2';
-  hash: 'sha256';
-  iterations: 5_000 | 600_000;
-};
-
-const KDF_REGISTRY: Record<KdfVersion, KeyDerivationOptions> = Object.freeze({
-  [KDF_VERSION_ORIGINAL]: Object.freeze({
-    version: KDF_VERSION_ORIGINAL,
-    algorithm: 'PBKDF2',
-    hash: 'sha256',
-    iterations: 5_000,
-  }),
-  [KDF_VERSION_PBKDF2_600000]: Object.freeze({
-    version: KDF_VERSION_PBKDF2_600000,
-    algorithm: 'PBKDF2',
-    hash: 'sha256',
-    iterations: 600_000,
-  }),
-});
-
-export const LEGACY_DERIVATION_OPTIONS = KDF_REGISTRY[KDF_VERSION_ORIGINAL];
-export const DERIVATION_OPTIONS_OWASP2023 =
-  KDF_REGISTRY[KDF_VERSION_PBKDF2_600000];
-export const DEFAULT_KDF_VERSION: KdfVersion = KDF_VERSION_ORIGINAL;
 
 const KDF_VERSION_RANK: Record<KdfVersion, number> = {
   [KDF_VERSION_ORIGINAL]: 0,
   [KDF_VERSION_PBKDF2_600000]: 20261022,
 };
 
-// Controls the encryption target. Existing payloads select their own KDF.
-const ENABLE_PBKDF2_600000 = false;
-
-type LegacyKeyMetadata = {
-  algorithm: 'PBKDF2';
-  params: {
-    iterations: number;
-  };
-};
-
-type EncryptedData = {
-  cipher: string;
-  iv: string;
-  salt: string;
-  kdf?: unknown;
-  /** Read-only compatibility with the previous metadata draft. */
-  keyMetadata?: unknown;
-};
+type DerivationDiagnostic = (data: {
+  version: KdfVersion;
+  backend: 'quick-crypto' | 'aes';
+  outcome: 'success' | 'failure';
+  elapsedMs: number;
+}) => void;
 
 type ExportedRNEncryptorKey = {
   version: 1;
@@ -76,126 +51,101 @@ type ExportedRNEncryptorKey = {
   keyMetadata?: unknown;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
-function cloneKdfOptions(options: KeyDerivationOptions): KeyDerivationOptions {
-  return {
-    version: options.version,
-    algorithm: options.algorithm,
-    hash: options.hash,
-    iterations: options.iterations,
-  };
-}
-
-function isKnownKdfVersion(value: unknown): value is KdfVersion {
-  return value === KDF_VERSION_ORIGINAL || value === KDF_VERSION_PBKDF2_600000;
-}
-
-function parseKdfMetadata(value: unknown): KeyDerivationOptions {
-  if (!isRecord(value) || !isKnownKdfVersion(value.version)) {
-    throw new Error('Unsupported RNEncryptor KDF version');
-  }
-
-  const expected = KDF_REGISTRY[value.version];
-  if (
-    (value.algorithm !== undefined && value.algorithm !== expected.algorithm) ||
-    (value.hash !== undefined && value.hash !== expected.hash) ||
-    (value.iterations !== undefined && value.iterations !== expected.iterations)
-  ) {
-    throw new Error('Unsupported RNEncryptor KDF parameters');
-  }
-
-  return cloneKdfOptions(expected);
-}
-
-function parseLegacyKeyMetadata(value: unknown): KeyDerivationOptions {
-  if (value === undefined) {
-    return cloneKdfOptions(LEGACY_DERIVATION_OPTIONS);
-  }
-
-  const metadata = value as LegacyKeyMetadata | null;
-  if (
-    !metadata ||
-    metadata.algorithm !== 'PBKDF2' ||
-    !isRecord(metadata.params) ||
-    typeof metadata.params.iterations !== 'number' ||
-    !Number.isSafeInteger(metadata.params.iterations)
-  ) {
-    throw new Error('Unsupported RNEncryptor key derivation options');
-  }
-
-  const matched = Object.values(KDF_REGISTRY).find(
-    options => options.iterations === metadata.params.iterations,
-  );
-  if (!matched) {
-    throw new Error('Unsupported RNEncryptor key derivation options');
-  }
-
-  return cloneKdfOptions(matched);
-}
-
-function resolvePayloadKdfOptions(
-  encryptedData: Pick<EncryptedData, 'kdf' | 'keyMetadata'>,
-): KeyDerivationOptions {
-  if (encryptedData.kdf !== undefined) {
-    const versioned = parseKdfMetadata(encryptedData.kdf);
-    if (
-      encryptedData.keyMetadata !== undefined &&
-      parseLegacyKeyMetadata(encryptedData.keyMetadata).version !==
-        versioned.version
-    ) {
-      throw new Error('Conflicting RNEncryptor KDF metadata');
-    }
-    return versioned;
-  }
-
-  return parseLegacyKeyMetadata(encryptedData.keyMetadata);
-}
-
-function parseKdfVersion(value: unknown): KdfVersion {
-  if (!isKnownKdfVersion(value)) {
-    throw new Error('Unsupported RNEncryptor KDF version');
-  }
-  return value;
-}
-
-function resolvePayloadKdfCandidates(
-  encryptedData: Pick<EncryptedData, 'kdf' | 'keyMetadata'>,
-): KeyDerivationOptions[] {
-  if (encryptedData.kdf !== undefined) {
-    return [parseKdfMetadata(encryptedData.kdf)];
-  }
-  if (encryptedData.keyMetadata !== undefined) {
-    return [parseLegacyKeyMetadata(encryptedData.keyMetadata)];
-  }
-  // Original payloads always used 5k; stronger writes carry KDF metadata.
-  // A failed password check must not trigger a speculative 600k derivation.
-  return [cloneKdfOptions(LEGACY_DERIVATION_OPTIONS)];
-}
-
-function resolveExportedKdfOptions(
-  exportedKey: Pick<ExportedRNEncryptorKey, 'kdf' | 'keyMetadata'>,
-): KeyDerivationOptions {
-  if (exportedKey.kdf !== undefined) {
-    return parseKdfMetadata(exportedKey.kdf);
-  }
-  return parseLegacyKeyMetadata(exportedKey.keyMetadata);
-}
-
 async function _generateSalt(byteCount = 32) {
   const saltStr = await Aes.randomKey(byteCount);
 
   return btoa(saltStr);
 }
 
+function needsAndroidJavaEncoding(input: string): boolean {
+  // With the Unicode flag, valid surrogate pairs are single code points.
+  return input.includes('\0') || /[\uD800-\uDFFF]/u.test(input);
+}
+
 async function _keyFromPassword(
   password: string,
   salt: string,
   options: KeyDerivationOptions,
+  onDiagnostic?: DerivationDiagnostic,
 ) {
-  return Aes.pbkdf2(password, salt, options.iterations, 256, algorithms_pbkdf2);
+  if (options.version !== KDF_VERSION_PBKDF2_600000) {
+    return Aes.pbkdf2(
+      password,
+      salt,
+      options.iterations,
+      256,
+      algorithms_pbkdf2,
+    );
+  }
+
+  // Keep the original Android string conversion for existing ciphertexts.
+  if (
+    Platform.OS === 'android' &&
+    !needsAndroidJavaEncoding(password) &&
+    !needsAndroidJavaEncoding(salt)
+  ) {
+    const started = Date.now();
+    try {
+      // Load on demand so a missing native module can fall back to AES.
+      const { pbkdf2 } = await import('react-native-quick-crypto');
+      const key = await new Promise<string>((resolve, reject) => {
+        pbkdf2(
+          password,
+          salt,
+          options.iterations,
+          32,
+          algorithms_pbkdf2,
+          (error, keyBytes) => {
+            if (error || !keyBytes || keyBytes.length !== 32) {
+              reject(new Error('QuickCrypto PBKDF2 failed'));
+              return;
+            }
+            resolve(keyBytes.toString('hex'));
+          },
+        );
+      });
+      onDiagnostic?.({
+        version: options.version,
+        backend: 'quick-crypto',
+        outcome: 'success',
+        elapsedMs: Date.now() - started,
+      });
+      return key;
+    } catch {
+      onDiagnostic?.({
+        version: options.version,
+        backend: 'quick-crypto',
+        outcome: 'failure',
+        elapsedMs: Date.now() - started,
+      });
+    }
+  }
+
+  const started = Date.now();
+  try {
+    const key = await Aes.pbkdf2(
+      password,
+      salt,
+      options.iterations,
+      256,
+      algorithms_pbkdf2,
+    );
+    onDiagnostic?.({
+      version: options.version,
+      backend: 'aes',
+      outcome: 'success',
+      elapsedMs: Date.now() - started,
+    });
+    return key;
+  } catch (error) {
+    onDiagnostic?.({
+      version: options.version,
+      backend: 'aes',
+      outcome: 'failure',
+      elapsedMs: Date.now() - started,
+    });
+    throw error;
+  }
 }
 
 async function _encryptWithKey(text: string, key: string) {
@@ -211,33 +161,30 @@ async function _decryptWithKey(encryptedData: EncryptedData, key: string) {
   return Aes.decrypt(encryptedData.cipher, key, encryptedData.iv, algorithms);
 }
 
-async function decryptWithCandidates(
+async function decryptWithPassword(
   password: string,
   encryptedData: EncryptedData,
+  onDiagnostic?: DerivationDiagnostic,
 ) {
-  let lastError: unknown;
-  for (const options of resolvePayloadKdfCandidates(encryptedData)) {
-    try {
-      const key = await _keyFromPassword(password, encryptedData.salt, options);
-      const data = await _decryptWithKey(encryptedData, key);
-      return { data: JSON.parse(data), options, key };
-    } catch (error) {
-      lastError = error;
-    }
-  }
-
-  throw lastError instanceof Error
-    ? lastError
-    : new Error('Unable to decrypt RNEncryptor payload');
+  const options = resolvePayloadKdfOptions(encryptedData);
+  const key = await _keyFromPassword(
+    password,
+    encryptedData.salt,
+    options,
+    onDiagnostic,
+  );
+  const data = await _decryptWithKey(encryptedData, key);
+  return { data: JSON.parse(data), options, key };
 }
 
 async function encryptWithPassword(
   password: string,
   object: unknown,
   options: KeyDerivationOptions,
+  onDiagnostic?: DerivationDiagnostic,
 ) {
   const salt = await _generateSalt(16);
-  const key = await _keyFromPassword(password, salt, options);
+  const key = await _keyFromPassword(password, salt, options, onDiagnostic);
   const result = await _encryptWithKey(JSON.stringify(object), key);
 
   return {
@@ -277,30 +224,33 @@ function parseExportedKey(exportedKeyString: string): ExportedRNEncryptorKey {
     throw new Error('Invalid exported RNEncryptor key');
   }
 
-  resolveExportedKdfOptions(exportedKey);
   return exportedKey;
 }
 
 export default class RNEncryptor implements EncryptorAdapter {
   key = null;
   private readonly keyDerivationOptions: KeyDerivationOptions;
+  private readonly onDerivationDiagnostic?: DerivationDiagnostic;
 
   constructor({
-    keyDerivationOptions = KDF_REGISTRY[
-      ENABLE_PBKDF2_600000 ? KDF_VERSION_PBKDF2_600000 : KDF_VERSION_ORIGINAL
-    ],
-  }: { keyDerivationOptions?: KeyDerivationOptions } = {}) {
+    keyDerivationOptions = KDF_REGISTRY[DEFAULT_KDF_VERSION],
+    onDerivationDiagnostic,
+  }: {
+    keyDerivationOptions?: KeyDerivationOptions;
+    onDerivationDiagnostic?: DerivationDiagnostic;
+  } = {}) {
     const parsed = parseKdfMetadata(keyDerivationOptions);
     this.keyDerivationOptions = cloneKdfOptions(parsed);
+    this.onDerivationDiagnostic = onDerivationDiagnostic;
   }
 
   isVaultUpdated(encryptedString: string): boolean {
     let payload: EncryptedData;
     try {
       payload = JSON.parse(encryptedString) as EncryptedData;
-      const options = resolvePayloadKdfOptions(payload);
+      const version = resolvePayloadKdfOptions(payload).version;
       return (
-        KDF_VERSION_RANK[options.version] >=
+        KDF_VERSION_RANK[version] >=
         KDF_VERSION_RANK[this.keyDerivationOptions.version]
       );
     } catch {
@@ -327,8 +277,8 @@ export default class RNEncryptor implements EncryptorAdapter {
       const resolved =
         payload.keyMetadata !== undefined
           ? resolvePayloadKdfOptions(payload)
-          : resolvedVersion
-          ? KDF_REGISTRY[parseKdfVersion(resolvedVersion)]
+          : resolvedVersion === KDF_VERSION_ORIGINAL
+          ? LEGACY_DERIVATION_OPTIONS
           : null;
       if (!resolved) {
         return null;
@@ -348,6 +298,7 @@ export default class RNEncryptor implements EncryptorAdapter {
       password,
       object,
       this.keyDerivationOptions,
+      this.onDerivationDiagnostic,
     );
 
     return JSON.stringify(encryptedData);
@@ -373,6 +324,7 @@ export default class RNEncryptor implements EncryptorAdapter {
       password,
       object,
       options,
+      this.onDerivationDiagnostic,
     );
 
     return JSON.stringify(encryptedData);
@@ -383,6 +335,7 @@ export default class RNEncryptor implements EncryptorAdapter {
       password,
       object,
       this.keyDerivationOptions,
+      this.onDerivationDiagnostic,
     );
 
     return {
@@ -396,14 +349,22 @@ export default class RNEncryptor implements EncryptorAdapter {
   }
 
   async decrypt(password: string, encryptedString: string) {
-    const encryptedData = JSON.parse(encryptedString) as EncryptedData;
-    const result = await decryptWithCandidates(password, encryptedData);
+    const encryptedData = parseEncryptedData(encryptedString);
+    const result = await decryptWithPassword(
+      password,
+      encryptedData,
+      this.onDerivationDiagnostic,
+    );
     return result.data;
   }
 
   async decryptWithDetail(password: string, encryptedString: string) {
-    const encryptedData = JSON.parse(encryptedString) as EncryptedData;
-    const result = await decryptWithCandidates(password, encryptedData);
+    const encryptedData = parseEncryptedData(encryptedString);
+    const result = await decryptWithPassword(
+      password,
+      encryptedData,
+      this.onDerivationDiagnostic,
+    );
     return {
       vault: result.data,
       exportedKeyString: serializeExportedKey(
@@ -420,26 +381,14 @@ export default class RNEncryptor implements EncryptorAdapter {
     encryptedString: string,
     exportedKeyString: string,
   ) {
-    const encryptedData = JSON.parse(encryptedString) as EncryptedData;
+    const encryptedData = parseEncryptedData(encryptedString);
     const exportedKey = parseExportedKey(exportedKeyString);
-    const hasPayloadMetadata =
-      encryptedData.kdf !== undefined ||
-      encryptedData.keyMetadata !== undefined;
-    const hasExportedMetadata =
-      exportedKey.kdf !== undefined || exportedKey.keyMetadata !== undefined;
 
-    if (exportedKey.salt !== encryptedData.salt) {
-      throw new Error('Invalid exported RNEncryptor key');
-    }
-    if (hasPayloadMetadata && hasExportedMetadata) {
-      const payloadOptions = resolvePayloadKdfOptions(encryptedData);
-      const exportedOptions = resolveExportedKdfOptions(exportedKey);
-      if (exportedOptions.version !== payloadOptions.version) {
-        throw new Error('Invalid exported RNEncryptor key');
-      }
-    }
-
-    if (!exportedKey.key) {
+    if (
+      exportedKey.salt !== encryptedData.salt ||
+      resolvePayloadKdfOptions(exportedKey).version !==
+        resolvePayloadKdfOptions(encryptedData).version
+    ) {
       throw new Error('Invalid exported RNEncryptor key');
     }
 
