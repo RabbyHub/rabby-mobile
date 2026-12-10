@@ -40,8 +40,6 @@ export const removeGlobalBottomSheetModal =
   apisAppWin.removeGlobalBottomSheetModal;
 export const globalBottomSheetModalAddListener =
   apisAppWin.globalBottomSheetModalAddListener;
-export const presentGlobalBottomSheetModal =
-  apisAppWin.presentGlobalBottomSheetModal;
 
 export const snapToIndexGlobalBottomSheetModal = (
   key: string,

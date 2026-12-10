@@ -174,11 +174,6 @@ export async function disconnectWalletConnectSession(topic: string) {
   addWalletConnectLog('sessions', 'session disconnected by wallet', { topic });
 }
 
-export async function refreshWalletConnectSessions() {
-  const walletKit = await initWalletConnect();
-  syncWalletConnectSessionsFromClient(walletKit);
-}
-
 export function setWalletConnectAutoDisconnectInactiveMinutes(minutes: number) {
   setWalletConnectAutoDisconnectInactiveMinutesForPolicy(
     minutes,

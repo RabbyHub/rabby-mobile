@@ -3,7 +3,6 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
 
 import { default as RcCaretDownCC } from './icons/caret-down-cc.svg';
 import TouchableView from '../Touchable/TouchableView';
@@ -23,7 +22,6 @@ import {
   AddressItemSizes,
 } from './AddressItemInPanel';
 import { UseAllAccountsItemInPanel } from './AddressItemUseAll';
-import { ScreenWithAccountSwitcherLayouts } from '@/constant/layout';
 import { useTranslation } from 'react-i18next';
 import { IS_ANDROID } from '@/core/native/utils';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
@@ -574,11 +572,6 @@ AccountSwitcherAopProps<{
   );
 }
 
-export function getAccountsPanelInModalMaxHeight() {
-  const winInfo = getDimensionsSnapshot('window');
-
-  return winInfo.height - ScreenWithAccountSwitcherLayouts.modalBottomSpace;
-}
 const getPanelStyle = createGetStyles2024(ctx => {
   return {
     moreWalletsButtonContent: {

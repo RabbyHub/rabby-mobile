@@ -10,9 +10,7 @@ import { QuoteLogo } from './QuoteLogo';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
-// import RcIconGasCC from '@/assets/icons/swap/gas-cc.svg';
 import RcIconLock from '@/assets2024/icons/bridge/IconLock.svg';
-// import RcIconDurationCC from '@/assets/icons/bridge/duration.svg';
 import { Text } from '@/components/Typography';
 import { bridgeQuoteEstimatedValueBn } from '../utils/bridgeQuote';
 import {

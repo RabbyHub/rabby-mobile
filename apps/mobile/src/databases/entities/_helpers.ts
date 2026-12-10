@@ -1,6 +1,5 @@
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { safeParseJSON } from '@rabby-wallet/base-utils/dist/isomorphic/string';
-import BigNumber from 'bignumber.js';
 import { DeleteResult, ValueTransformer } from 'typeorm/browser';
 import { makeJsEEClass } from '@/core/utils/makeJsEEClass';
 
@@ -104,17 +103,6 @@ export const nullableJsonTransformer: ValueTransformer = {
     return columnConverter.jsonStringToObj(val);
   },
 };
-
-/**
- * @description should used with TEXT column type
- */
-export const bigNumberTransformer: ValueTransformer = {
-  to: (val: any) =>
-    BigNumber.isBigNumber(val) ? val.toString() : new BigNumber(val).toString(),
-  from: (val: any) => new BigNumber(val),
-};
-
-export const RECOMMENDED_DEFAULT_QUERY_LIMIT = 500;
 
 export type OrmEventBusListeners = {
   [`account_info:removed`]: (ctx: { deleteResult: DeleteResult }) => void;

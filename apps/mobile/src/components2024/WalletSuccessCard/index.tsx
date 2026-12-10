@@ -277,5 +277,3 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     shadowRadius: 43.3,
   },
 }));
-
-export default WalletSuccessCard;

@@ -40,17 +40,3 @@ export const TokenMarketInfoScreen = registerAppScreen<
     })),
   name: RootNames.TokenMarketInfo,
 });
-
-export const NotFoundScreen = registerAppScreen<
-  typeof import('@/screens/NotFound').default
->({
-  loader: () => import('@/screens/NotFound'),
-  name: RootNames.NotFound,
-});
-
-export const MyBundleScreen = registerAppScreen<
-  typeof import('@/screens/Assets/MyBundle').default
->({
-  loader: () => import('@/screens/Assets/MyBundle'),
-  name: RootNames.MyBundle,
-});

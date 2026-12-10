@@ -9,7 +9,6 @@ import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { AppColorsVariants } from '@/constant/theme';
 import { useThemeColors } from '@/hooks/theme';
 import { ReactNode } from 'react';
-import { TextInput } from '@/components/Typography';
 
 interface InputProps extends TextInputProps {
   addonAfter?: ReactNode;
@@ -56,20 +55,6 @@ const getStyle = (colors: AppColorsVariants) =>
     addOnAfter: {},
   });
 
-const Input = ({ customStyle, ...props }: InputProps) => {
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
-  return (
-    <TextInput
-      style={{
-        ...styles.input,
-        ...(customStyle || {}),
-      }}
-      {...props}
-    />
-  );
-};
-
 export const BottomSheetInput = ({
   customStyle,
   addonAfter,
@@ -110,5 +95,3 @@ export const BottomSheetInput = ({
     />
   );
 };
-
-export default Input;

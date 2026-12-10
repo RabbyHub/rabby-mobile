@@ -1,5 +1,3 @@
-import { PERPS_POSITION_RISK_LEVEL } from '@/constant/perps';
-
 /**
  * Calculate the distance to liquidation as a percentage
  * @param liquidationPrice - The liquidation price
@@ -16,16 +14,4 @@ export const calculateDistanceToLiquidation = (
     return 0;
   }
   return Math.abs((liqPx - markPx) / markPx);
-};
-
-export const getRiskLevel = (
-  distanceLiquidation: number,
-): PERPS_POSITION_RISK_LEVEL => {
-  if (distanceLiquidation <= 0.03) {
-    return PERPS_POSITION_RISK_LEVEL.DANGER;
-  } else if (distanceLiquidation > 0.03 && distanceLiquidation < 0.08) {
-    return PERPS_POSITION_RISK_LEVEL.WARNING;
-  } else {
-    return PERPS_POSITION_RISK_LEVEL.SAFE;
-  }
 };

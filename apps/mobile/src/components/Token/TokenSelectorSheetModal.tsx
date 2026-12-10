@@ -223,9 +223,6 @@ const tokenFavoriteStyles = StyleSheet.create({
   },
 });
 
-export const isSwapTokenType = (s?: string) =>
-  s && ['swapFrom', 'swapTo'].includes(s);
-
 const hiddenZIndex = -9999;
 
 const ITEM_HEIGHT = 70;

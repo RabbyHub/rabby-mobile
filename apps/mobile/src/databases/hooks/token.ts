@@ -15,16 +15,6 @@ export type TokenItemMaybeWithOwner = TokenItem & {
   ownerAccount?: Account | null;
 };
 
-export function extractOwnerAccountFromTokenItem(
-  token: TokenItem | TokenItemMaybeWithOwner,
-) {
-  if ('ownerAccount' in token) {
-    return token.ownerAccount || null;
-  }
-
-  return null;
-}
-
 export function useSwitchSceneAccountOnSelectedTokenWithOwner(
   forScene: AccountSwitcherScene,
 ) {

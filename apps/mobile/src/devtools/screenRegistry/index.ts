@@ -8,12 +8,6 @@ import {
 } from './screens.gen';
 import { resolveScreenFixture } from './screenFixtures';
 import { recordScreenOpenProbe } from './probe';
-import { withInjectedPropsParam } from './screenInjection';
-import {
-  applyInjectedStore,
-  clearInjectedStorePins,
-  pinInjectedStore,
-} from './storeInjection';
 
 export type { RegisteredScreenId };
 export { REGISTERED_SCREEN_IDS, SCREEN_REGISTRY };
@@ -152,65 +146,6 @@ export function openScreenById(
   return true;
 }
 
-/**
- * Restores class instances that JSON fixtures cannot carry.
- *
- * `TransactionGroup` exposes `isPending`/`chainId`/... as getters, so a dumped
- * `{ txs: [...] }` must be re-wrapped before HistoryLocalDetail mounts.
- */
-async function hydrateRouteParams(
-  screen: string,
-  params: Record<string, unknown>,
-) {
-  if (
-    screen === 'HistoryLocalDetail' &&
-    params.data &&
-    typeof params.data === 'object' &&
-    Array.isArray((params.data as { txs?: unknown }).txs)
-  ) {
-    // Rebuild the getters `TransactionGroup` would provide. Importing the
-    // class at runtime is blocked by the service-api boundary rule, and the
-    // screen only reads fields, never methods.
-    const txs = (params.data as { txs: Array<Record<string, any>> }).txs;
-    const maxGasTx = txs.reduce<Record<string, any> | undefined>((max, tx) => {
-      if (!max) {
-        return tx;
-      }
-      const toNumber = (value: unknown) => {
-        const parsed = Number(value);
-        return Number.isFinite(parsed) ? parsed : 0;
-      };
-      return toNumber(tx.gas) * toNumber(tx.gasPrice) >
-        toNumber(max.gas) * toNumber(max.gasPrice)
-        ? tx
-        : max;
-    }, undefined);
-    if (!maxGasTx) {
-      return params;
-    }
-    return {
-      ...params,
-      data: {
-        txs,
-        address: maxGasTx.address,
-        chainId: maxGasTx.chainId,
-        nonce: maxGasTx.nonce,
-        createdAt: maxGasTx.createdAt,
-        action: maxGasTx.action,
-        $ctx: maxGasTx.$ctx,
-        maxGasTx,
-        isPending: !!maxGasTx.isPending,
-        isCompleted: !!maxGasTx.isCompleted,
-        isFailed: !!maxGasTx.isFailed,
-        isSubmitFailed: !!maxGasTx.isSubmitFailed,
-        isWithdrawed: !!maxGasTx.isWithdrawed,
-        isGasDeposit: !!maxGasTx.isGasDeposit,
-      },
-    };
-  }
-  return params;
-}
-
 export type OpenScreenRequest = {
   screen: string;
   params?: Record<string, unknown>;
@@ -226,42 +161,3 @@ export type OpenScreenRequest = {
   /** Push a new entry instead of reusing an existing route (scenario steps). */
   push?: boolean;
 };
-
-/**
- * Entry point used by the `debug-open-screen` deeplink. Store overrides are
- * applied before navigating so the screen mounts with the injected state.
- */
-export async function openScreenForDebug(request: OpenScreenRequest) {
-  if (request.storePinClear) {
-    clearInjectedStorePins();
-  }
-  if (request.store && Object.keys(request.store).length > 0) {
-    await applyInjectedStore(request.store);
-  }
-  if (request.storePin && Object.keys(request.storePin).length > 0) {
-    await pinInjectedStore(request.storePin);
-  }
-
-  let params = request.params ?? {};
-  if (request.paramsFile) {
-    try {
-      const { readRouteFixture } = await import('./routeFixtures');
-      params = { ...(await readRouteFixture(request.paramsFile)), ...params };
-    } catch (error) {
-      console.warn(
-        `[screenRegistry] paramsFile "${request.paramsFile}" could not be read; using inline params only`,
-        error,
-      );
-    }
-  }
-  params = await hydrateRouteParams(request.screen, params);
-
-  return openScreenById(
-    request.screen,
-    withInjectedPropsParam(params, request.props),
-    {
-      push: request.push,
-      probe: true,
-    },
-  );
-}

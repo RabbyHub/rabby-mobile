@@ -14,7 +14,3 @@ export function getGlobalProvider(): any {
 export function setGlobalTmpStore(nextStore: any) {
   Object.assign(store, nextStore);
 }
-
-export function getGlobalTmpStore(key: keyof typeof store): any {
-  return store[key];
-}

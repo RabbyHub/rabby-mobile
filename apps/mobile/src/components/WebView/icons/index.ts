@@ -26,15 +26,3 @@ export const RcIconNavReload = makeThemeIconFromCC(
   RcIconNavReloadCC,
   'neutral-foot',
 );
-
-import { default as RcIconNavFavoriteCC } from './icon-nav-favorite.svg';
-export const RcIconNavFavorite = makeThemeIconFromCC(
-  RcIconNavFavoriteCC,
-  'neutral-foot',
-);
-
-import { default as RcIconNavFavoriteFilledCC } from './icon-nav-favorite-filled-cc.svg';
-export const RcIconNavFavoriteFilled = makeThemeIconFromCC(
-  RcIconNavFavoriteFilledCC,
-  'neutral-foot',
-);

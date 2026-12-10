@@ -558,8 +558,6 @@ export const ScreenAddNewWhitelistAddress = ({
   );
 };
 
-export default ScreenAddNewWhitelistAddress;
-
 const SIZES = {
   bottomContentH: 56,
   bottomContentBottom: 48,

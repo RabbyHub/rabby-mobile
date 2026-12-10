@@ -2,7 +2,6 @@ import type { TokenItemWithEntity } from '@rabby-wallet/rabby-api/dist/types';
 import { LocalHistoryItemEntity } from '@/databases/entities/localhistoryItem';
 import { openapi } from '@/core/request';
 import type {
-  HistorySyncTxSource,
   LocalSendHistorySource,
   TokenPatchHistorySource,
 } from '@/types/history';
@@ -57,9 +56,4 @@ export const txDonePatchTokenAmountInDb = async (
   } catch (e) {
     console.log('txDonePatchTokenAmountInDb error', e);
   }
-};
-
-export const syncTxHistoryDoneEffects = async (tx: HistorySyncTxSource) => {
-  loadTxSaveFromLocalStore(tx);
-  txDonePatchTokenAmountInDb(tx);
 };

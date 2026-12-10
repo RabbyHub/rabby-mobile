@@ -150,5 +150,3 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['brand-default'],
   },
 }));
-
-export default BackupReminderCard;

@@ -1,7 +1,4 @@
-import {
-  Dimensions as RNDimensions,
-  useWindowDimensions as useRNWindowDimensions,
-} from 'react-native';
+import { useWindowDimensions as useRNWindowDimensions } from 'react-native';
 import type { ScaledSize } from 'react-native';
 
 import { svsLayout } from '@/hooks/useAppLayout';
@@ -44,10 +41,4 @@ export function getDimensionsSnapshot(dim: 'window' | 'screen'): ScaledSize {
  */
 export function useWindowDimensions(): ScaledSize {
   return useRNWindowDimensions();
-}
-
-/** Subscribe to raw layout changes (window and screen arrive together). */
-export function subscribeDimensionsChange(listener: () => void) {
-  const subscription = RNDimensions.addEventListener('change', listener);
-  return () => subscription.remove();
 }

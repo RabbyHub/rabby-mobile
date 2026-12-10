@@ -170,16 +170,6 @@ export const apiSendNFT = {
   resetScreenState,
 };
 
-export function useSendNFTScreenState() {
-  const sendNFTScreenState = useStore(sendNFTScreenStateStore);
-
-  return {
-    sendNFTScreenState,
-    putScreenState,
-    resetScreenState,
-  };
-}
-
 export function useSendNFTScreenStateSelector<T>(
   selector: (state: SendScreenState) => T,
 ) {
@@ -953,10 +943,6 @@ function useSendNFTInternalStoreApi() {
   return (
     React.useContext(SendNFTInternalStoreContext) || defaultSendNFTInternalStore
   );
-}
-
-export function useSendNFTInternalContext() {
-  return useStore(useSendNFTInternalStoreApi());
 }
 
 export function useSendNFTInternalSelector<T>(

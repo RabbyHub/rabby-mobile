@@ -30,8 +30,6 @@ export const HF_COLOR_BAD_THRESHOLD = 1.1; // 1.1
 // emode操作预估时，健康因子低于该值时，阻断用户操作
 export const HF_BLOCK_THRESHOLD = 1.01;
 
-export const USD_DECIMALS = 8;
-
 // 模拟原生代币的地址
 export const API_ETH_MOCK_ADDRESS =
   '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';

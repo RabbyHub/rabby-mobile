@@ -2,49 +2,11 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 
 import {
-  BottomSheetHandle,
   useBottomSheet,
   useBottomSheetGestureHandlers,
 } from '@gorhom/bottom-sheet';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
-import { useThemeColors } from '@/hooks/theme';
-import { getBottomSheetHandleStyles } from './BottomSheet';
-
-export const AppBottomSheetHandle = (
-  props: React.ComponentProps<typeof BottomSheetHandle>,
-) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getBottomSheetHandleStyles(colors), [colors]);
-
-  return (
-    <BottomSheetHandle
-      {...props}
-      style={[
-        styles.handleStyles,
-        {
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-          borderCurve: 'continuous',
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          justifyContent: 'center',
-          // leave here for debug
-          // borderWidth: 1,
-          // borderColor: colors['neutral-line'],
-        },
-        props.style,
-      ]}
-      indicatorStyle={[
-        props.indicatorStyle,
-        styles.handleIndicatorStyle,
-        {
-          top: -6,
-        },
-      ]}
-    />
-  );
-};
 
 /**
  * @description View can be draggable, used under context of one BottomSheet

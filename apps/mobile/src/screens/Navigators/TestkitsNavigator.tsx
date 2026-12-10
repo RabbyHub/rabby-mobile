@@ -1,7 +1,6 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import 'react-native-gesture-handler';
 import { RootNames } from '@/constant/layout';
-import DevScreenInjectionProbe from '@/screens/Testkits/DevScreenInjectionProbe';
 import { useStackScreenConfig } from '@/hooks/navigation';
 import { useThemeColors } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
@@ -208,14 +207,6 @@ export function TestkitsNavigator() {
         options={{
           headerShown: true,
           // presentation: 'modal',
-        }}
-      />
-      <Stack.Screen
-        name={RootNames.DevScreenInjectionProbe}
-        component={withScreenPropsInjection(DevScreenInjectionProbe)}
-        options={{
-          headerShown: true,
-          title: 'Screen Injection Probe',
         }}
       />
       <Stack.Screen

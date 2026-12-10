@@ -61,21 +61,9 @@ subscribeOnlineConfig(() => {
   }
 });
 
-type Applier = (mode: PagerOffsetStrategy) => void;
-let applier: Applier | null = null;
-
 /** Reactive read for the chrome that consumes the sampled offset. */
 export function usePagerOffsetStrategy() {
   return pagerOffsetStrategyStore(s => s.mode);
-}
-
-/** Registered by the consumer so this module stays import-cycle free. */
-export function registerPagerOffsetStrategyApplier(fn: Applier) {
-  applier = fn;
-  const { mode } = pagerOffsetStrategyStore.getState();
-  if (mode !== 'off') {
-    fn(mode);
-  }
 }
 
 export const pagerOffsetStrategy = {
@@ -91,7 +79,6 @@ export const pagerOffsetStrategy = {
       return;
     }
     pagerOffsetStrategyStore.setState({ mode });
-    applier?.(mode);
   },
   toggle() {
     // `pull` tracks the pager best; `push` stays reachable via `value=push`.

@@ -4,19 +4,6 @@ type TxWithAuthorizationList = Tx & {
   authorizationList?: unknown;
 };
 
-export const convert1559ToLegacy = (tx: Tx) => {
-  return {
-    chainId: tx.chainId,
-    from: tx.from,
-    to: tx.to,
-    value: tx.value,
-    data: tx.data,
-    gas: tx.gas,
-    gasPrice: tx.maxFeePerGas,
-    nonce: tx.nonce,
-  };
-};
-
 export const convertLegacyTo1559 = (tx: Tx) => {
   return {
     chainId: tx.chainId,
