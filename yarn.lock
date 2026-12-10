@@ -39468,11 +39468,11 @@ __metadata:
 
 "react-native-pager-view@patch:react-native-pager-view@npm%3A6.7.0#./.yarn/patches/react-native-pager-view-npm-6.7.0-0fd4ad27df.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 6.7.0
-  resolution: "react-native-pager-view@patch:react-native-pager-view@npm%3A6.7.0#./.yarn/patches/react-native-pager-view-npm-6.7.0-0fd4ad27df.patch::version=6.7.0&hash=e3f14a&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "react-native-pager-view@patch:react-native-pager-view@npm%3A6.7.0#./.yarn/patches/react-native-pager-view-npm-6.7.0-0fd4ad27df.patch::version=6.7.0&hash=c53e5e&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10/28bad5bb83aae8cb8bc375a6f52fa9fcb3dda51474a0d50216ea325cdb88035190965002cfac48957f9ec2b84f63a8060f0154f037d04f536e5ba9eed00b5e3f
+  checksum: 10/52a81d0f53d89446bb1c89601c5fb3b98bae635742fe97d2bbb9e3049741043be69dbba0ed497cd35f04f29ace42e7ade740ef1a4a6969893e06c9a8fcf3b7bc
   languageName: node
   linkType: hard
 

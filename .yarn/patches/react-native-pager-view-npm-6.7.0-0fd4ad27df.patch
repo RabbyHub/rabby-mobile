@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..55a0838
 --- /dev/null
 +++ b/android/CMakeLists.txt
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,53 @@
 +cmake_minimum_required(VERSION 3.13)
 +
 +project(pagerview_offset_sampler)
@@ -22,6 +22,16 @@ index 0000000..55a0838
 +    PRIVATE
 +    -fexceptions
 +    -frtti
++    # RN 0.82 no longer exports folly/folly-config.h from the prefab; use the
++    # same flags React Native and Reanimated compile folly headers with.
++    -DFOLLY_NO_CONFIG=1
++    -DFOLLY_HAVE_CLOCK_GETTIME=1
++    -DFOLLY_USE_LIBCPP=1
++    -DFOLLY_CFG_NO_COROUTINES=1
++    -DFOLLY_MOBILE=1
++    -DFOLLY_HAVE_RECVMMSG=1
++    -DFOLLY_HAVE_PTHREAD=1
++    -DFOLLY_HAVE_XSI_STRERROR_R=1
 +)
 +
 +# Reanimated ships its C++ headers with the npm package; including them is the
@@ -30,6 +40,10 @@ index 0000000..55a0838
 +    pagerview_offset_sampler
 +    PRIVATE
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-reanimated/Common/cpp
++    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-worklets/Common/cpp
++    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon
++    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon/react/renderer/graphics/platform/cxx
++    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactAndroid/src/main/jni/react/turbomodule
 +)
 +
 +find_package(ReactAndroid REQUIRED CONFIG)
