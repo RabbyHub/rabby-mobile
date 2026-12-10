@@ -53,7 +53,14 @@ const BridgeToTokenSelect = ({
   const [_queryConds, setQueryConds] = useState({
     keyword: '',
   });
-  const queryConds = useDebouncedValue(_queryConds, 250);
+  const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
+  const queryConds = useMemo(
+    () => ({
+      ..._queryConds,
+      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+    }),
+    [_queryConds, debouncedKeyword],
+  );
 
   const bridgeSupportedChains = useBridgeSupportedChains();
   const {
@@ -123,7 +130,7 @@ const BridgeToTokenSelect = ({
       from_chain_id: fromChainId,
       from_token_id: fromTokenId,
       to_chain_id: chainId,
-      q: queryConds.keyword,
+      q: queryConds.keyword.trim(),
       user_addr: address,
     });
     return list?.token_list || [];

@@ -1,6 +1,12 @@
-import { useFreshStockResponse } from './useStockFreshness';
+import {
+  reusableAfterResume,
+  useFreshStockResponse,
+  useResumeGrace,
+  useRetainedWhileInactive,
+} from './useStockFreshness';
 import { stockDirectoryStorage } from './stockDirectory';
 import { createStockListResource } from './stockListResource';
+import { stockListSnapshotStorage } from './stockPersistence';
 import { useStockListResource } from './useStockListResource';
 import type { StockListData } from './types';
 import { act, renderHook } from '@testing-library/react-native';
@@ -437,4 +443,120 @@ it('expires an unrefreshed quote at 15 seconds and requires a post-reconnect res
   expect(result.current).toBe(true);
   act(() => jest.advanceTimersByTime(15001));
   expect(result.current).toBe(false);
+});
+
+it('bridges a resumed screen with same-session data only until the grace ends', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(1000000);
+  const { result, rerender } = renderHook(
+    ({ active }) => useResumeGrace(active),
+    { initialProps: { active: true } },
+  );
+  expect(result.current).toBe(false);
+  rerender({ active: false });
+  expect(result.current).toBe(false);
+  rerender({ active: true });
+  expect(result.current).toBe(true);
+  act(() => jest.advanceTimersByTime(12001));
+  expect(result.current).toBe(false);
+
+  const market = {
+    session: 'regular' as const,
+    session_start_at: 900,
+    session_end_at: 2000,
+    next_regular_open_at: null,
+    closed_reason: null,
+  };
+  const now = Date.now() / 1000;
+  expect(
+    reusableAfterResume({ session: 'regular', server_time: now - 60 }, market),
+  ).toBe(true);
+  expect(
+    reusableAfterResume({ session: 'regular', server_time: now - 301 }, market),
+  ).toBe(false);
+  expect(
+    reusableAfterResume({ session: 'pre', server_time: now - 60 }, market),
+  ).toBe(false);
+  expect(
+    reusableAfterResume(
+      { session: 'closed', server_time: 950 },
+      { ...market, session: 'closed' },
+    ),
+  ).toBe(true);
+});
+
+it('restores a non-regular list until its session ends and never persists a live one', async () => {
+  const frozen = stockListSnapshotStorage('https://frozen.example', 'en');
+  const now = Math.floor(Date.now() / 1000);
+  const item = {
+    name: 'Strategy',
+    symbol: 'MSTR',
+    siblings: [],
+    tags: [],
+    class_name: null,
+    perps: null,
+    price: '84.00',
+    market_cap: 123,
+    change: null,
+    change_pct: null,
+    ext: null,
+    updated_at: null,
+    sparkline: {
+      points: [],
+      interval: 120,
+      trade_date: null,
+      session_open_at: null,
+      session_close_at: null,
+      prev_close: null,
+      is_live: false,
+    },
+  };
+  const list: StockListData = {
+    session: 'post',
+    tags: [],
+    items: [item],
+    server_time: now,
+  };
+  const market = {
+    session: 'post' as const,
+    session_start_at: now - 60,
+    session_end_at: now + 600,
+    next_regular_open_at: null,
+    closed_reason: null,
+    notices: [],
+    server_time: now,
+  };
+  const resource = createStockListResource(
+    jest.fn().mockResolvedValue(list),
+    undefined,
+    undefined,
+    frozen,
+  );
+  await resource.load();
+  resource.retain({ ...market, session: 'regular' });
+  expect(frozen.read()).toBeUndefined();
+  resource.retain(market);
+  const cold = createStockListResource(
+    jest.fn(),
+    undefined,
+    undefined,
+    frozen,
+  ).getSnapshot();
+  expect(cold.data?.items[0].price).toBe('84.00');
+  expect(cold.restoredUntil).toBe((now + 600) * 1000);
+  jest.useFakeTimers();
+  jest.setSystemTime((now + 600) * 1000);
+  expect(frozen.read()).toBeUndefined();
+});
+
+it('keeps the last active frame while the screen is blurred', () => {
+  const { result, rerender } = renderHook(
+    ({ value, active }) => useRetainedWhileInactive(value, active),
+    { initialProps: { value: 'live', active: true } },
+  );
+  expect(result.current).toBe('live');
+  rerender({ value: 'offline', active: false });
+  expect(result.current).toBe('live');
+  rerender({ value: 'fresh', active: true });
+  expect(result.current).toBe('fresh');
 });

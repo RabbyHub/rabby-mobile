@@ -64,9 +64,9 @@ import type { PerpsMaintenanceMarginTier } from '@/utils/perpsMargin';
 import { confirmPerpsFundingJournalEntry } from './funding/fundingJournal';
 import { getPerpsFundingLedgerSettlementNonce } from './funding/fundingHistoryIdentity';
 import {
+  getSimpleLedgerKey,
   getSimpleWithdrawalBridgeAsset,
-  getSimpleWithdrawalKey,
-  mergeSimpleWithdrawalHistory,
+  mergeSimpleLedgerHistory,
 } from './funding/simpleWithdrawalHistory';
 import { createPerpsFundingLedgerQuery } from './funding/fundingHistoryLedgerQuery';
 import {
@@ -1695,11 +1695,7 @@ const mapLedgerUpdatesToHistory = (
       if (bridgeAsset) {
         const rawAmount = item.delta.amount ?? usdcValue;
         return {
-          withdrawalKey: getSimpleWithdrawalKey(
-            item,
-            currentAddress,
-            bridgeAsset,
-          ),
+          ledgerKey: getSimpleLedgerKey(item, currentAddress, bridgeAsset),
           time: item.time,
           hash: item.hash,
           amount: new BigNumber(rawAmount || 0).abs().toString(),
@@ -1722,8 +1718,10 @@ const mapLedgerUpdatesToHistory = (
         currentAddress &&
         isSameAddress(destination, currentAddress)
       ) {
+        const ledgerKey = getSimpleLedgerKey(item, currentAddress);
         if (user && destination && isSameAddress(user, destination)) {
           return {
+            ledgerKey,
             time: item.time,
             hash: item.hash,
             amount: new BigNumber(usdcValue || 0).abs().toString(),
@@ -1736,6 +1734,7 @@ const mapLedgerUpdatesToHistory = (
           };
         } else {
           return {
+            ledgerKey,
             time: item.time,
             hash: item.hash,
             amount: new BigNumber(usdcValue || 0).abs().toString(),
@@ -1770,9 +1769,9 @@ const mapLedgerUpdatesToHistory = (
             ? ('explicit' as const)
             : ('legacyUsdc' as const),
         settlementNonce: getPerpsFundingLedgerSettlementNonce(item.delta),
-        withdrawalKey:
-          item.delta.type === 'withdraw'
-            ? getSimpleWithdrawalKey(item, currentAddress)
+        ledgerKey:
+          item.delta.type === 'withdraw' || item.delta.type === 'deposit'
+            ? getSimpleLedgerKey(item, currentAddress)
             : undefined,
         type: type as 'deposit' | 'withdraw',
         status: 'success' as const,
@@ -1837,7 +1836,7 @@ export const reconcilePerpsFundingHistoryObservation = ({
     const userAccountHistory =
       remoteWrite === 'preserve'
         ? prev.userAccountHistory
-        : mergeSimpleWithdrawalHistory(
+        : mergeSimpleLedgerHistory(
             reconciled.history,
             prev.userAccountHistory,
             remoteWrite,

@@ -21,7 +21,10 @@ import {
 } from '@/core/apis/lock';
 import { getPwdStatus } from './useLock';
 import {
+  UL_HOSTNAME,
   UL_MATCH_PREFIX,
+  UL_PATH_PREFIX,
+  UL_PROTOCOL,
   WALLETCONNECT_REDIRECT_PATH,
 } from '@/constant/universalLink';
 import type { RefLikeObject } from '@/utils/type';
@@ -173,6 +176,10 @@ type OnParseUrlAndProcessAction = (payload: {
   debugRenderAuditLabel?: string;
   debugRenderAuditSettleMs?: number;
   debugRenderAuditDurationMs?: number;
+  debugRenderAuditQuietMs?: number;
+  debugRenderAuditMaxSettleMs?: number;
+  debugRenderAuditRequireCycles?: boolean;
+  debugRenderAuditCycleLabel?: string;
   /** Non-production only: `undefined` toggles the native pager-offset sampler. */
   pagerOffsetStrategy?: PagerOffsetStrategy;
   /** Non-production only: `undefined` toggles the home chrome sample bridge. */
@@ -574,7 +581,7 @@ function parseNonProductionMaintenanceLink(appLink: string) {
   }
 
   // Non-production only: drive the page-level render audit without gestures.
-  // `?_cmd=debug-render-audit&action=reset|idle|dump|window-start|window-end&label=swap.page`
+  // `?_cmd=debug-render-audit&action=reset|dump|window-start|window-end|idle&label=swap.page&cycle=swap.quote`
   if (rabbyGoCmd === 'debug-render-audit' || target === 'debug-render-audit') {
     const rawAction = (
       urlInfo.searchParams.get('action') || 'dump'
@@ -589,11 +596,11 @@ function parseNonProductionMaintenanceLink(appLink: string) {
         ? rawAction
         : 'dump';
     const readMs = (key: string) => {
-      const rawParam = urlInfo.searchParams.get(key);
-      if (rawParam === null || rawParam.trim() === '') {
+      const value = urlInfo.searchParams.get(key);
+      if (value === null || value.trim() === '') {
         return undefined;
       }
-      const raw = Number(rawParam);
+      const raw = Number(value);
       return Number.isFinite(raw) && raw >= 0 ? raw : undefined;
     };
     return {
@@ -603,6 +610,15 @@ function parseNonProductionMaintenanceLink(appLink: string) {
         urlInfo.searchParams.get('label') || 'render-audit',
       debugRenderAuditSettleMs: readMs('settleMs'),
       debugRenderAuditDurationMs: readMs('durationMs'),
+      debugRenderAuditQuietMs: readMs('quietMs'),
+      debugRenderAuditMaxSettleMs: readMs('maxSettleMs'),
+      debugRenderAuditRequireCycles:
+        urlInfo.searchParams.get('requireCycles') === '1' ||
+        urlInfo.searchParams.get('requireCycles') === 'true',
+      debugRenderAuditCycleLabel:
+        urlInfo.searchParams.get('cycle') ||
+        urlInfo.searchParams.get('cycleLabel') ||
+        undefined,
     } satisfies Parameters<OnParseUrlAndProcessAction>[0];
   }
 
@@ -1337,6 +1353,10 @@ const handleActions: OnParseUrlAndProcessAction = payload => {
               label: payload.debugRenderAuditLabel || 'render-audit',
               settleMs: payload.debugRenderAuditSettleMs,
               durationMs: payload.debugRenderAuditDurationMs,
+              quietMs: payload.debugRenderAuditQuietMs,
+              maxSettleMs: payload.debugRenderAuditMaxSettleMs,
+              requireCycles: payload.debugRenderAuditRequireCycles,
+              cycleLabel: payload.debugRenderAuditCycleLabel,
             })
             .then(result => {
               console.info(

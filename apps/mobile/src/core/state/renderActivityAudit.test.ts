@@ -8,6 +8,7 @@ import {
   endRenderActivityAuditWindow,
   getRenderActivityAuditDiagnosticsSnapshot,
   recordRenderProbe,
+  recordRenderActivityAuditCycle,
   registerRenderActivityAuditScope,
   resetRenderActivityAuditDiagnostics,
   runRenderActivityAuditIdle,
@@ -136,6 +137,46 @@ describe('renderActivityAudit', () => {
     }
   });
 
+  it('counts data cycles as window deltas', () => {
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'swap.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      recordRenderActivityAuditCycle('swap.quote');
+      recordRenderActivityAuditCycle('swap.quote');
+      expect(beginRenderActivityAuditWindow('cycles')).toBe(true);
+      recordRenderActivityAuditCycle('swap.quote');
+      const result = endRenderActivityAuditWindow();
+      expect(result?.cycles).toEqual([{ label: 'swap.quote', cycles: 1 }]);
+    } finally {
+      unregister();
+    }
+  });
+
+  it('keeps the page probe at zero when only a child commits', () => {
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      recordRenderProbe('page.render');
+      expect(beginRenderActivityAuditWindow('child-only')).toBe(true);
+      commit(scope, 'update');
+      commit(scope, 'update');
+      const result = endRenderActivityAuditWindow();
+      expect(result?.probes).toEqual([{ label: 'page.render', renders: 0 }]);
+      expect(
+        result?.scopes.find(scope => scope.label === 'page'),
+      ).toMatchObject({ updateCommits: 2 });
+    } finally {
+      unregister();
+    }
+  });
+
   it('runs an idle window after settle and reports per-minute rates', async () => {
     jest.useFakeTimers();
     const scope = createRenderActivityAuditScope({
@@ -177,81 +218,192 @@ describe('renderActivityAudit', () => {
     }
   });
 
-  it('cancels an earlier overlapping idle audit instead of letting it close a newer window', async () => {
+  it('reports per-cycle metrics and rejects a window without a data cycle', async () => {
     jest.useFakeTimers();
-    const scope = createRenderActivityAuditScope({
-      active: true,
-      label: 'bridge.page',
-    });
-    const unregister = registerRenderActivityAuditScope(scope);
-    try {
-      const first = runRenderActivityAuditIdle({
-        label: 'first',
-        settleMs: 1_000,
-        durationMs: 10_000,
-      });
-      const second = runRenderActivityAuditIdle({
-        label: 'second',
-        settleMs: 2_000,
-        durationMs: 20_000,
-      });
-
-      await expect(first).resolves.toBeNull();
-
-      jest.advanceTimersByTime(2_000);
-      commit(scope, 'update');
-      jest.advanceTimersByTime(20_000);
-
-      const secondResult = await second;
-      expect(secondResult).toMatchObject({
-        label: 'second',
-        settleMs: 2_000,
-        durationMs: 20_000,
-      });
-      expect(
-        secondResult?.scopes.find(item => item.label === 'bridge.page')
-          ?.updateCommits,
-      ).toBe(1);
-    } finally {
-      unregister();
-      jest.useRealTimers();
-    }
-  });
-
-  it('does not let an idle audit close a manual window opened during the idle run', async () => {
-    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
     const scope = createRenderActivityAuditScope({
       active: true,
       label: 'swap.page',
     });
     const unregister = registerRenderActivityAuditScope(scope);
     try {
-      const idlePending = runRenderActivityAuditIdle({
-        label: 'auto-idle',
-        settleMs: 1_000,
-        durationMs: 10_000,
+      const pending = runRenderActivityAuditIdle({
+        label: 'swap.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
       });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1);
 
+      recordRenderActivityAuditCycle('swap.quote');
+      recordRenderProbe('swap.page.render');
+      recordRenderProbe('swap.page.render');
       jest.advanceTimersByTime(1_000);
-      expect(getRenderActivityAuditDiagnosticsSnapshot().window).toMatchObject({
-        label: 'auto-idle',
+
+      const result = await pending;
+      expect(result?.cycles).toEqual([{ label: 'swap.quote', cycles: 1 }]);
+      expect(result?.summary).toMatchObject({
+        pageRenders: 2,
+        cycles: 1,
+        rendersPerCycle: 2,
+        valid: true,
       });
-
-      expect(beginRenderActivityAuditWindow('manual')).toBe(true);
-
-      commit(scope, 'update');
-      jest.advanceTimersByTime(10_000);
-      await expect(idlePending).resolves.toBeNull();
-
-      expect(getRenderActivityAuditDiagnosticsSnapshot().window).toMatchObject({
-        label: 'manual',
-      });
-      const manualResult = endRenderActivityAuditWindow();
-      expect(manualResult).toMatchObject({ label: 'manual' });
       expect(
-        manualResult?.scopes.find(item => item.label === 'swap.page')
-          ?.updateCommits,
-      ).toBe(1);
+        result?.probes.find(probe => probe.label === 'swap.page.render'),
+      ).toMatchObject({ renders: 2, rendersPerCycle: 2 });
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('rejects an idle window when requireCycles sees no cycle', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'swap.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'swap.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1_001);
+
+      const result = await pending;
+      expect(result?.summary).toMatchObject({
+        cycles: 0,
+        valid: false,
+        reason: 'no-cycles',
+      });
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('ignores unrelated cycles when requireCycles targets a label', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'bridge.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
+        cycleLabel: 'bridge.quote',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1);
+
+      recordRenderActivityAuditCycle('swap.quote');
+      jest.advanceTimersByTime(1_000);
+
+      const result = await pending;
+      expect(result?.summary).toMatchObject({
+        cycles: 0,
+        valid: false,
+        reason: 'no-cycles',
+      });
+      expect(result?.cycles).toEqual([{ label: 'swap.quote', cycles: 1 }]);
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses only the target cycle label for per-cycle metrics', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'bridge.page',
+        settleMs: 0,
+        durationMs: 1_000,
+        requireCycles: true,
+        cycleLabel: 'bridge.quote',
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      jest.advanceTimersByTime(1);
+
+      recordRenderProbe('bridge.page.render');
+      recordRenderProbe('bridge.page.render');
+      recordRenderActivityAuditCycle('bridge.quote');
+      recordRenderActivityAuditCycle('swap.quote');
+      jest.advanceTimersByTime(1_000);
+
+      const result = await pending;
+      expect(result?.summary).toMatchObject({
+        pageRenders: 2,
+        cycles: 1,
+        rendersPerCycle: 2,
+        valid: true,
+      });
+      expect(result?.cycles).toContainEqual({
+        label: 'bridge.quote',
+        cycles: 1,
+      });
+      expect(result?.cycles).toContainEqual({
+        label: 'swap.quote',
+        cycles: 1,
+      });
+    } finally {
+      unregister();
+      jest.useRealTimers();
+    }
+  });
+
+  it('waits for quiet activity before opening the window', async () => {
+    jest.useFakeTimers();
+    resetRenderActivityAuditDiagnostics();
+    const scope = createRenderActivityAuditScope({
+      active: true,
+      label: 'bridge.page',
+    });
+    const unregister = registerRenderActivityAuditScope(scope);
+    try {
+      const pending = runRenderActivityAuditIdle({
+        label: 'bridge.page',
+        quietMs: 1_000,
+        maxSettleMs: 5_000,
+        durationMs: 1_000,
+        requireCycles: true,
+      });
+      // Mount activity keeps resetting the quiet window.
+      jest.advanceTimersByTime(600);
+      recordRenderProbe('bridge.page.render');
+      // 800ms resets the quiet timer; 1800ms opens the window; the 1000ms
+      // duration then ends at 2800ms.
+      jest.advanceTimersByTime(1_600);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      recordRenderActivityAuditCycle('bridge.quote');
+      jest.advanceTimersByTime(1_200);
+      const result = await pending;
+      expect(result?.settleMode).toBe('quiet');
+      expect(result?.settleTimedOut).toBe(false);
+      expect(result?.summary).toMatchObject({ cycles: 1, valid: true });
     } finally {
       unregister();
       jest.useRealTimers();

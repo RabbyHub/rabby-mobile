@@ -1,8 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 import { ethers } from 'ethers';
-import { cloneDeep, omit } from 'lodash';
-import { Common, Hardfork } from '@ethereumjs/common';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { cloneDeep } from 'lodash';
 import {
   bytesToHex,
   isValidAddress,
@@ -31,36 +29,11 @@ import { findChain } from '@/utils/chain';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/types/account';
 import { getRecommendNonce } from './recommendNonce';
+import buildUnserializedTransaction from './buildUnserializedTransaction';
 
 export { getRecommendNonce } from './recommendNonce';
 
-function buildTxParams(txMeta) {
-  return {
-    ...omit(txMeta.txParams, 'gas'),
-    gasLimit: txMeta.txParams.gas,
-  };
-}
-
-function buildTransactionCommon(txMeta) {
-  // This produces a transaction whose information does not completely match an
-  // Optimism transaction — for instance, DEFAULT_CHAIN is still 'mainnet' and
-  // genesis points to the mainnet genesis, not the Optimism genesis — but
-  // considering that all we want to do is serialize a transaction, this works
-  // fine for our use case.
-  return Common.custom({
-    chainId: Number(txMeta.chainId),
-    // Optimism only supports type-0 transactions; it does not support any of
-    // the newer EIPs since EIP-155. Source:
-    // <https://github.com/ethereum-optimism/optimism/blob/develop/specs/l2geth/transaction-types.md>
-    defaultHardfork: Hardfork.SpuriousDragon,
-  });
-}
-
-export default function buildUnserializedTransaction(txMeta) {
-  const txParams = buildTxParams(txMeta);
-  const common = buildTransactionCommon(txMeta);
-  return TransactionFactory.fromTxData(txParams, { common });
-}
+export default buildUnserializedTransaction;
 
 export { sendRequest } from './sendRequest';
 
@@ -101,14 +74,16 @@ export const scrollL1FeeEstimate = async (
     },
   ]);
 
+  const chainInfo = findChain({ enum: chain });
   const serializedTransaction = buildUnserializedTransaction({
     txParams,
+    chainId: chainInfo?.id,
   }).serialize();
   const calldata = iface.encodeFunctionData('getL1Fee', [
     bytesToHex(serializedTransaction),
   ]);
   const res = await customRPCServiceApi.defaultEthRPC({
-    chainServerId: findChain({ enum: chain })!.serverId,
+    chainServerId: chainInfo!.serverId,
     method: 'eth_call',
     params: [
       {
@@ -131,15 +106,17 @@ export const opStackL1FeeEstimate = async (
   const account = _account || getFallbackAccountSnapshot();
   const address = addresses.GasPriceOracle[420];
   const abi = abis.GasPriceOracle;
+  const chainInfo = findChain({ enum: chain });
   const serializedTransaction = buildUnserializedTransaction({
     txParams,
+    chainId: chainInfo?.id,
   }).serialize();
   const iface = new ethers.utils.Interface(abi);
   const calldata = iface.encodeFunctionData('getL1Fee', [
     bytesToHex(serializedTransaction),
   ]);
   const res = await customRPCServiceApi.defaultEthRPC({
-    chainServerId: findChain({ enum: chain })!.serverId,
+    chainServerId: chainInfo!.serverId,
     method: 'eth_call',
     params: [
       {

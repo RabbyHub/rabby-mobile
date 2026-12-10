@@ -11,16 +11,37 @@
 // flags go through the dedicated cFlags/cppFlags API instead.
 allprojects { project ->
     def repoRoot = System.getenv('RABBY_UNSIGNED_REPO_ROOT')
+    // Paths that must not leak into CMake-built objects:
+    //   - the checkout root (repoRoot);
+    //   - the Gradle user home, whose transform cache path is recorded by
+    //     prefab headers such as react-native's propsConversions.h;
+    //   - the Android SDK, whose NDK path can appear in debug records.
     // macOS reaches /private/tmp through the /tmp symlink; the compiler records
     // whichever spelling it was invoked with, so map both.
-    def roots = []
-    if (repoRoot) {
-        roots << repoRoot
-        roots << (repoRoot.startsWith('/private/') ? repoRoot.substring('/private'.length()) : "/private${repoRoot}".toString())
+    def mapFlags = []
+    def addPathMap = { String from, String to ->
+        if (!from) {
+            return
+        }
+        def variants = [from]
+        if (from.startsWith('/private/')) {
+            variants << from.substring('/private'.length())
+        } else if (from.startsWith('/')) {
+            variants << "/private${from}".toString()
+        }
+        variants.unique().each { variant ->
+            mapFlags << "-ffile-prefix-map=${variant}=${to} -fdebug-prefix-map=${variant}=${to} -fmacro-prefix-map=${variant}=${to}".toString()
+        }
     }
-    def mapFlags = roots.collect { root ->
-        "-ffile-prefix-map=${root}=. -fdebug-prefix-map=${root}=. -fmacro-prefix-map=${root}=.".toString()
-    }.join(' ')
+    if (repoRoot) {
+        addPathMap(repoRoot, '.')
+    }
+    addPathMap(gradle.gradleUserHomeDir?.absolutePath, '/gradle-home')
+    addPathMap(
+        System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT'),
+        '/android-sdk',
+    )
+    mapFlags = mapFlags.join(' ')
     def applyFlags = {
         try {
             project.android.defaultConfig.externalNativeBuild.cmake {

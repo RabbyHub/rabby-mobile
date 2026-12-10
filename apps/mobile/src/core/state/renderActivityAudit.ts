@@ -35,6 +35,8 @@ export type RenderActivityAuditDiagnosticsSnapshot = {
   enabled: boolean;
   scopes: RenderActivityAuditScopeDiagnostics[];
   probes: RenderActivityAuditProbeDelta[];
+  /** Data-cycle counters registered with `recordRenderActivityAuditCycle`. */
+  cycles: RenderActivityAuditCycleDelta[];
   /** In-progress measurement window, if one was started and not closed. */
   window: { label: string; startedAt: number } | null;
 };
@@ -46,6 +48,11 @@ export type RenderActivityAuditScopeDelta = {
   actualDuration: number;
 };
 
+export type RenderActivityAuditCycleDelta = {
+  label: string;
+  cycles: number;
+};
+
 export type RenderActivityAuditWindowResult = {
   label: string;
   startedAt: number;
@@ -53,6 +60,8 @@ export type RenderActivityAuditWindowResult = {
   scopes: RenderActivityAuditScopeDelta[];
   /** Function-level page render counts registered with `recordRenderProbe`. */
   probes: RenderActivityAuditProbeDelta[];
+  /** Data cycles that ran inside the window. */
+  cycles: RenderActivityAuditCycleDelta[];
 };
 
 export type RenderActivityAuditProbeDelta = {
@@ -66,6 +75,21 @@ export type RenderActivityAuditIdleOptions = {
   settleMs?: number;
   /** How long the idle window stays open. */
   durationMs?: number;
+  /**
+   * Instead of a fixed settle, wait until no probe/cycle counters change for
+   * this many ms (bounded by `maxSettleMs`). This keeps cold-start mount bursts
+   * out of the measured window.
+   */
+  quietMs?: number;
+  /** Upper bound for the quiet settle. */
+  maxSettleMs?: number;
+  /** Mark the result invalid when no data cycle ran during the window. */
+  requireCycles?: boolean;
+  /**
+   * Optional data-cycle label used for validity and the per-cycle denominator.
+   * The full cycle list is still returned as diagnostic output.
+   */
+  cycleLabel?: string;
 };
 
 export type RenderActivityAuditIdleScopeDelta =
@@ -76,12 +100,28 @@ export type RenderActivityAuditIdleScopeDelta =
 
 export type RenderActivityAuditIdleResult = {
   label: string;
+  settleMode: 'duration' | 'quiet';
   settleMs: number;
+  settleTimedOut: boolean;
   durationMs: number;
   startedAt: number;
   endedAt: number;
   scopes: RenderActivityAuditIdleScopeDelta[];
-  probes: Array<RenderActivityAuditProbeDelta & { rendersPerMinute: number }>;
+  probes: Array<
+    RenderActivityAuditProbeDelta & {
+      rendersPerMinute: number;
+      rendersPerCycle: number | null;
+    }
+  >;
+  cycles: RenderActivityAuditCycleDelta[];
+  summary: {
+    pageRenders: number;
+    subtreeCommits: number;
+    cycles: number;
+    rendersPerCycle: number | null;
+    valid: boolean;
+    reason?: 'no-cycles' | 'settle-timeout';
+  };
 };
 
 export type RenderActivityAuditScope = {
@@ -112,6 +152,10 @@ const probeCounters = isNonProductionDiagnosticsEnabled
   ? new Map<string, number>()
   : null;
 
+const cycleCounters = isNonProductionDiagnosticsEnabled
+  ? new Map<string, number>()
+  : null;
+
 let nextRegistrationId = 0;
 
 /**
@@ -123,6 +167,18 @@ export function recordRenderProbe(label: string) {
     return;
   }
   probeCounters.set(label, (probeCounters.get(label) ?? 0) + 1);
+}
+
+/**
+ * Count one data cycle (one quote request, refresh, poll, etc.). Scenario
+ * drivers call this at the start of each cycle so the idle audit can report
+ * `rendersPerCycle` and reject a window that never actually ran a cycle.
+ */
+export function recordRenderActivityAuditCycle(label: string) {
+  if (!cycleCounters) {
+    return;
+  }
+  cycleCounters.set(label, (cycleCounters.get(label) ?? 0) + 1);
 }
 
 function appendRecentEvent(
@@ -258,14 +314,13 @@ type RenderActivityAuditWindowBaseline = {
   actualDuration: number;
 };
 
-type RenderActivityAuditWindow = {
+let currentWindow: {
   label: string;
   startedAt: number;
   baselines: Map<RenderActivityAuditScope, RenderActivityAuditWindowBaseline>;
   probeBaselines: Map<string, number>;
-};
-
-let currentWindow: RenderActivityAuditWindow | null = null;
+  cycleBaselines: Map<string, number>;
+} | null = null;
 
 export function beginRenderActivityAuditWindow(label: string) {
   if (!registrations) {
@@ -288,6 +343,7 @@ export function beginRenderActivityAuditWindow(label: string) {
     startedAt: Date.now(),
     baselines,
     probeBaselines: new Map(probeCounters ?? []),
+    cycleBaselines: new Map(cycleCounters ?? []),
   };
   return true;
 }
@@ -296,7 +352,8 @@ export function endRenderActivityAuditWindow(): RenderActivityAuditWindowResult 
   if (!registrations || !currentWindow) {
     return null;
   }
-  const { label, startedAt, baselines, probeBaselines } = currentWindow;
+  const { label, startedAt, baselines, probeBaselines, cycleBaselines } =
+    currentWindow;
   currentWindow = null;
   const scopes: RenderActivityAuditScopeDelta[] = [
     ...registrations.values(),
@@ -321,11 +378,16 @@ export function endRenderActivityAuditWindow(): RenderActivityAuditWindowResult 
     label: probeLabel,
     renders: renders - (probeBaselines.get(probeLabel) ?? 0),
   }));
-  return { label, startedAt, endedAt: Date.now(), scopes, probes };
+  const cycles: RenderActivityAuditCycleDelta[] = [
+    ...(cycleCounters ?? []),
+  ].map(([cycleLabel, count]) => ({
+    label: cycleLabel,
+    cycles: count - (cycleBaselines.get(cycleLabel) ?? 0),
+  }));
+  return { label, startedAt, endedAt: Date.now(), scopes, probes, cycles };
 }
 
 export function resetRenderActivityAuditDiagnostics() {
-  cancelPendingIdleAudit();
   if (!registrations) {
     return false;
   }
@@ -333,6 +395,7 @@ export function resetRenderActivityAuditDiagnostics() {
     scope.resetCounters();
   }
   probeCounters?.clear();
+  cycleCounters?.clear();
   currentWindow = null;
   return true;
 }
@@ -340,105 +403,98 @@ export function resetRenderActivityAuditDiagnostics() {
 const IDLE_SETTLE_MAX_MS = 60_000;
 const IDLE_DURATION_MIN_MS = 1_000;
 const IDLE_DURATION_MAX_MS = 10 * 60_000;
-
-let idleAuditToken = 0;
-let idleAuditTimer: ReturnType<typeof setTimeout> | null = null;
-let idleAuditWindow: RenderActivityAuditWindow | null = null;
-let idleAuditResolve:
-  | ((result: RenderActivityAuditIdleResult | null) => void)
-  | null = null;
-
-function cancelPendingIdleAudit() {
-  idleAuditToken += 1;
-  if (idleAuditTimer !== null) {
-    clearTimeout(idleAuditTimer);
-    idleAuditTimer = null;
-  }
-  const isCurrentWindowOwnedByIdle =
-    !!idleAuditWindow && currentWindow === idleAuditWindow;
-  if (isCurrentWindowOwnedByIdle) {
-    currentWindow = null;
-  }
-  idleAuditWindow = null;
-  if (idleAuditResolve) {
-    const resolve = idleAuditResolve;
-    idleAuditResolve = null;
-    resolve(null);
-  }
-}
+const QUIET_SETTLE_MIN_MS = 500;
+const QUIET_SETTLE_MAX_MS = 10_000;
+const QUIET_SETTLE_MAX_WAIT_MS = 60_000;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(Math.round(value), min), max);
 }
 
-/** One-shot idle audit: settle, open a window, wait, then report deltas. */
+function getAuditActivitySignature() {
+  const parts: string[] = [];
+  for (const [label, value] of probeCounters ?? []) {
+    parts.push(`p:${label}:${value}`);
+  }
+  for (const [label, value] of cycleCounters ?? []) {
+    parts.push(`c:${label}:${value}`);
+  }
+  for (const { scope } of registrations?.values() ?? []) {
+    const diagnostics = scope.getDiagnostics();
+    parts.push(`s:${diagnostics.label}:${diagnostics.updateCommitCount}`);
+  }
+  return parts.join('|');
+}
+
+/** One-shot idle audit: settle (fixed or quiet), open a window, then report. */
 export function runRenderActivityAuditIdle(
   options: RenderActivityAuditIdleOptions,
 ): Promise<RenderActivityAuditIdleResult | null> {
-  if (!registrations) {
-    return Promise.resolve(null);
-  }
-
-  cancelPendingIdleAudit();
-  const token = idleAuditToken;
-  const settleMs = clamp(options.settleMs ?? 5_000, 0, IDLE_SETTLE_MAX_MS);
   const durationMs = clamp(
     options.durationMs ?? 60_000,
     IDLE_DURATION_MIN_MS,
     IDLE_DURATION_MAX_MS,
   );
-
+  const quietMs =
+    options.quietMs == null
+      ? undefined
+      : clamp(options.quietMs, QUIET_SETTLE_MIN_MS, QUIET_SETTLE_MAX_MS);
+  const maxSettleMs = clamp(
+    options.maxSettleMs ?? 30_000,
+    quietMs ?? QUIET_SETTLE_MIN_MS,
+    QUIET_SETTLE_MAX_WAIT_MS,
+  );
+  const fixedSettleMs = clamp(options.settleMs ?? 5_000, 0, IDLE_SETTLE_MAX_MS);
   return new Promise(resolve => {
-    idleAuditResolve = resolve;
-    const finish = (result: RenderActivityAuditIdleResult | null) => {
-      if (token !== idleAuditToken) {
-        return;
-      }
-      idleAuditTimer = null;
-      if (idleAuditResolve === resolve) {
-        idleAuditResolve = null;
-      }
-      resolve(result);
-    };
-
-    idleAuditTimer = setTimeout(() => {
-      const isIdleCancelledOrOccupied =
-        token !== idleAuditToken || !!currentWindow;
-      if (isIdleCancelledOrOccupied) {
-        finish(null);
-        return;
-      }
-      idleAuditTimer = null;
+    const openWindow = (elapsedMs: number, timedOut: boolean) => {
       if (!beginRenderActivityAuditWindow(options.label)) {
-        finish(null);
+        resolve(null);
         return;
       }
-      const ownedWindow = currentWindow;
-      idleAuditWindow = ownedWindow;
-      idleAuditTimer = setTimeout(() => {
-        // 若自动采样已被取消，或窗口已被手动采样替换，则不再关闭当前窗口
-        const isWindowNoLongerOwned =
-          token !== idleAuditToken || currentWindow !== ownedWindow;
-        if (isWindowNoLongerOwned) {
-          finish(null);
-          return;
-        }
-        idleAuditWindow = null;
+      setTimeout(() => {
         const result = endRenderActivityAuditWindow();
         if (!result) {
-          finish(null);
+          resolve(null);
           return;
         }
         const actualDuration = Math.max(1, result.endedAt - result.startedAt);
-        finish({
+        const targetCycles = options.cycleLabel
+          ? result.cycles.filter(cycle => cycle.label === options.cycleLabel)
+          : result.cycles;
+        const totalCycles = targetCycles.reduce(
+          (sum, cycle) => sum + cycle.cycles,
+          0,
+        );
+        const targetProbe =
+          result.probes.find(
+            probe => probe.label === `${options.label}.render`,
+          ) ?? result.probes.find(probe => probe.label.endsWith('.render'));
+        const pageRenders = targetProbe?.renders ?? 0;
+        const rendersPerCycle =
+          totalCycles > 0
+            ? Number((pageRenders / totalCycles).toFixed(2))
+            : null;
+        const reason = timedOut
+          ? ('settle-timeout' as const)
+          : options.requireCycles && totalCycles === 0
+          ? ('no-cycles' as const)
+          : undefined;
+        const valid = reason === undefined;
+        resolve({
           ...result,
-          settleMs,
+          settleMode: quietMs ? 'quiet' : 'duration',
+          settleMs: elapsedMs,
+          settleTimedOut: timedOut,
           durationMs: actualDuration,
           probes: result.probes.map(probe => ({
             ...probe,
             rendersPerMinute: Number(
               ((probe.renders / actualDuration) * 60_000).toFixed(2),
             ),
+            rendersPerCycle:
+              totalCycles > 0
+                ? Number((probe.renders / totalCycles).toFixed(2))
+                : null,
           })),
           scopes: result.scopes.map(scope => ({
             ...scope,
@@ -451,9 +507,46 @@ export function runRenderActivityAuditIdle(
               ),
             ),
           })),
+          summary: {
+            pageRenders,
+            subtreeCommits: result.scopes.reduce(
+              (sum, scope) => sum + scope.updateCommits,
+              0,
+            ),
+            cycles: totalCycles,
+            rendersPerCycle,
+            valid,
+            reason,
+          },
         });
       }, durationMs);
-    }, settleMs);
+    };
+
+    if (!quietMs) {
+      setTimeout(() => openWindow(fixedSettleMs, false), fixedSettleMs);
+      return;
+    }
+
+    const startedAt = Date.now();
+    let lastSignature = getAuditActivitySignature();
+    let stableSince = startedAt;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const signature = getAuditActivitySignature();
+      if (signature !== lastSignature) {
+        lastSignature = signature;
+        stableSince = now;
+      }
+      if (now - stableSince >= quietMs) {
+        clearInterval(timer);
+        openWindow(now - startedAt, false);
+        return;
+      }
+      if (now - startedAt >= maxSettleMs) {
+        clearInterval(timer);
+        openWindow(now - startedAt, true);
+      }
+    }, 200);
   });
 }
 
@@ -468,6 +561,7 @@ export function getRenderActivityAuditDiagnosticsSnapshot(
       enabled: false,
       scopes: [],
       probes: [],
+      cycles: [],
       window: null,
     };
   }
@@ -496,6 +590,10 @@ export function getRenderActivityAuditDiagnosticsSnapshot(
     probes: [...(probeCounters ?? [])].map(([label, renders]) => ({
       label,
       renders,
+    })),
+    cycles: [...(cycleCounters ?? [])].map(([label, cycles]) => ({
+      label,
+      cycles,
     })),
     window: currentWindow
       ? { label: currentWindow.label, startedAt: currentWindow.startedAt }

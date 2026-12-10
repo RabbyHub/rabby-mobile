@@ -479,7 +479,6 @@ export const PerpsMarketDetailScreen = () => {
       <NormalScreenContainer2024 type={isLight ? 'bg0' : 'bg1'}>
         {/* Owns the Done bar of the funding popups' amount inputs. */}
         <PerpsProKeyboardAccessory />
-        {marketWarning ? <PerpsWarningAlert warning={marketWarning} /> : null}
         {/* Overscroll would expose the page's bg-0 between the bg-1 header
             and chart, so the content stops at the top like Perps Pro. */}
         <PerpsSimpleChartScrollView
@@ -492,6 +491,12 @@ export const PerpsMarketDetailScreen = () => {
           style={styles.container}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}>
+          {/* Scrolls with the page instead of staying pinned under the header. */}
+          {marketWarning ? (
+            <View style={styles.warningAlertInScroll}>
+              <PerpsWarningAlert warning={marketWarning} />
+            </View>
+          ) : null}
           <View
             ref={chartContainerRef}
             collapsable={false}
@@ -820,6 +825,8 @@ const getStyles = createGetStyles2024(ctx => {
       paddingHorizontal: 12,
       position: 'relative',
     },
+    // Cancels the list's side padding so the alert keeps its full width.
+    warningAlertInScroll: { marginHorizontal: -12 },
     scrollContent: {
       // paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
     },
