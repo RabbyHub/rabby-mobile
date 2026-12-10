@@ -15,12 +15,12 @@ export const estDaily = (netWorth: string, netApy: number) => {
   if (!netWorth || !netApy) {
     return '--';
   }
-  return `${netApy > 0 ? '+' : ''}${formatAssetNetworth(
-    BigNumber(netWorth)
-      .multipliedBy(BigNumber(netApy))
-      .dividedBy(365)
-      .toNumber(),
-  )}`;
+  const dailyValue = BigNumber(netWorth)
+    .multipliedBy(BigNumber(netApy))
+    .dividedBy(365)
+    .toNumber();
+  const sign = dailyValue > 0 ? '+' : dailyValue < 0 ? '-' : '';
+  return `${sign}${formatAssetNetworth(Math.abs(dailyValue))}`;
 };
 export const formatListNetWorth = (num?: number) => {
   if (!num && num !== 0) {
