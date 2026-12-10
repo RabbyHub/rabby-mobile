@@ -10,11 +10,11 @@ import { useTranslation } from 'react-i18next';
 import {
   type SectionListRenderItem,
   View,
+  Dimensions,
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
-import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
+import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 import { useShallow } from 'zustand/shallow';
 
 import { ASSETS_ITEM_HEIGHT_NEW, RootNames } from '@/constant/layout';
@@ -54,7 +54,8 @@ import {
   HOME_TOP_HEADER_SIZES,
   SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING,
 } from '@/constant/home';
-import { TabsSectionList } from '@/components/customized/react-native-collapsible-tab-view/SectionList';
+import { SceneSectionList } from '@/components/RetainedScenePagerList/SceneSurfaces';
+import { getHomeSceneContentInset } from '@/screens/Home/components/scene/homeSceneLayout';
 import {
   pulldownRefreshSizes,
   RefreshPlaceholderIOS,
@@ -81,8 +82,8 @@ import { TokenRowContextMenu } from '@/screens/Home/components/TokenRowContextMe
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import { IS_ANDROID } from '@/core/native/utils';
 import { beginAssetDataLoadDiagnostic } from '@/core/utils/assetDataLoadDiagnostics';
-import { formatAssetNetworth } from '@/utils/math';
-import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
+import { formatNetworth } from '@/utils/math';
+import { useSceneScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
   TokenProjectionSectionList,
   type TokenProjectionSection,
@@ -302,7 +303,7 @@ export const TokenList = () => {
 
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.token);
 
-  const suspendVisibleAnchor = useScrollToTopOnChainChange({
+  const suspendVisibleAnchor = useSceneScrollToTopOnChainChange({
     chain,
     isCurrentTab: isFocusing,
   });
@@ -417,7 +418,7 @@ export const TokenList = () => {
     selectedAdditionalTokenCount +
     selectedLowValueTokenCount;
   const additionalTokenUsdValue = useMemo(
-    () => formatAssetNetworth(additionalCoreUsdValue),
+    () => formatNetworth(additionalCoreUsdValue),
     [additionalCoreUsdValue],
   );
 
@@ -661,7 +662,7 @@ export const TokenList = () => {
         return;
       }
 
-      const maxHeight = getDimensionsSnapshot('window').height - 160;
+      const maxHeight = Dimensions.get('window').height - 160;
       const listHeight = groupItems.length * (ASSETS_ITEM_HEIGHT_NEW + 8) + 28;
       const snapPoint = Math.min(maxHeight, listHeight + 100);
       const modalId = createGlobalBottomSheetModal2024({
@@ -1026,7 +1027,7 @@ export const TokenList = () => {
     return item.type;
   }, []);
 
-  const scrollY = useCurrentTabScrollY();
+  const { scrollY } = useCollapsibleScene();
   const {
     panGestureRef,
     isRefreshing,
@@ -1072,12 +1073,11 @@ export const TokenList = () => {
         projectionKey={multiAssetsKey}
         scene="multi-address"
         sectionSpecs={sectionSpecs}
-        ListComponent={TabsSectionList}
+        ListComponent={SceneSectionList}
         storeLabel="home-multi-assets-token-section-list"
-        style={[
-          styles.container,
-          pulldownRefreshReturns.scrollableStyle.container,
-        ]}
+        sceneTabKey={TabName.token}
+        sceneContentInsetTop={getHomeSceneContentInset(TabName.token)}
+        style={styles.container}
         contentContainerStyle={[
           styles.list,
           pulldownRefreshReturns.scrollableStyle.list,
@@ -1092,7 +1092,6 @@ export const TokenList = () => {
         // ListFooterComponent={ListRenderFooter}
         bounces={false}
         overScrollMode={'never'}
-        scrollEventThrottle={16}
         simultaneousHandlers={[panGestureRef]}
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (

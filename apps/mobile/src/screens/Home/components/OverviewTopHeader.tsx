@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   GestureResponderEvent,
-  PixelRatio,
   Pressable,
   StyleSheet,
   View,
@@ -36,8 +35,6 @@ import { formatSmallCurrencyValueParts } from '@/utils/currency';
 import LoadingCircle from '@/components2024/RotateLoadingCircle';
 import Animated, {
   clamp,
-  Extrapolate,
-  interpolate,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
@@ -73,8 +70,8 @@ const BALANCE_TICKER_FONT_SIZE = {
 >;
 
 const HeaderHeight = 30;
-const handleSwitchToTokenTab = (index: number) => {
-  apisHomeTabIndex.setTabIndex(index, true);
+const handleSwitchToTokenTab = (index: number, source: string) => {
+  apisHomeTabIndex.setTabIndex(index, true, source);
 };
 
 const HeaderNetWorthTicker = React.memo(function HeaderNetWorthTicker({
@@ -142,21 +139,16 @@ function formOpacity(p: number, index: number) {
   return rise * (1 - fall);
 }
 
-function formSlideX(p: number, index: number) {
+function formSlideY(p: number, index: number) {
   'worklet';
-  // Zero whenever a form is settled. While the swap is in flight the form
-  // drifts a few dp along the swipe: the incoming form enters from the side the
-  // finger came from and the outgoing one leaves towards the side the finger is
-  // heading to. Swiping left brings the next form in from the right, swiping
-  // right mirrors it.
-  //
-  // The overview form and the pinned history/clock anchor deliberately do not
-  // use this: they share one slot on the overview boundary and must trade
-  // places in-place, otherwise the gear and the clock slide past each other.
+  // Zero whenever a form is settled, i.e. every element is back on its static
+  // line (the gear included). While the swap is in flight the form drifts a
+  // few dp: one vertical direction per swipe direction, so swiping right makes
+  // the incoming form come down from the top and the outgoing one leave
+  // downwards, and swiping left is the mirror image.
   const d = p - index;
   const away = 1 - formOpacity(p, index);
-  // d < 0 means this form is on the incoming side of the drag.
-  return (d < 0 ? 1 : -1) * away * FORM_SLIDE;
+  return (d < 0 ? -1 : 1) * away * FORM_SLIDE;
 }
 
 export function TabsTopHeader(): JSX.Element {
@@ -174,8 +166,8 @@ export function TabsTopHeader(): JSX.Element {
         changeActivity: state.activity,
       })),
     );
-  const isBalanceOrChangeRefreshing = useHomeRefreshProjection(
-    state => state.isBalanceFetchingRemote || state.is24hChangeFetchingRemote,
+  const isAnyRemoteRefreshing = useHomeRefreshProjection(
+    state => state.isAnyRemoteRefreshing,
   );
   const showBalanceLoadingWithoutLocal =
     isHomeProjectionWaitingForValue(balanceAvailability);
@@ -239,8 +231,8 @@ export function TabsTopHeader(): JSX.Element {
   }, [data.changePercent, data.isLoss]);
   const showChangeLoading = showChangeLoadingWithoutLocal;
   const showHeaderSideLoadingIndicator = useMemo(() => {
-    return showBalanceLoadingWithoutLocal || isBalanceOrChangeRefreshing;
-  }, [isBalanceOrChangeRefreshing, showBalanceLoadingWithoutLocal]);
+    return showBalanceLoadingWithoutLocal || isAnyRemoteRefreshing;
+  }, [isAnyRemoteRefreshing, showBalanceLoadingWithoutLocal]);
   const showNetWorthSideLoadingIndicator =
     showHeaderSideLoadingIndicator &&
     !showBalanceLoadingWithoutLocal &&
@@ -265,20 +257,7 @@ export function TabsTopHeader(): JSX.Element {
 
   // The header is a scene overlay now: it collapses with the shared scene
   // offset and only fades while the dapp drawer is pulled up.
-  const { opacityStyle, pullPercent } = useHomeDrawerOpacityStyle();
-
-  // Collapse the header's height as the dapp drawer takes over. Without this
-  // the header keeps its full height while faded, which leaves a blank band
-  // above the drawer's tab row and lets the header box cover the top of those
-  // tabs.
-  const headerStyle = useAnimatedStyle(() => ({
-    height: interpolate(
-      pullPercent.value,
-      [0, -100],
-      [HOME_TOP_HEADER_SIZES.topHeaderHeight, 0],
-      Extrapolate.CLAMP,
-    ),
-  }));
+  const { opacityStyle } = useHomeDrawerOpacityStyle();
 
   // Left side: total-balance label on the overview, live balance from the first
   // asset page on. Same band as the right-hand forms so both halves of the
@@ -303,7 +282,8 @@ export function TabsTopHeader(): JSX.Element {
     const opacity = formOpacity(p, 0);
     return {
       opacity,
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
+      transform: [{ translateY: formSlideY(p, 0) }],
+      pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
   const tokenFormStyle = useAnimatedStyle(() => {
@@ -311,8 +291,8 @@ export function TabsTopHeader(): JSX.Element {
     const opacity = formOpacity(p, 1);
     return {
       opacity,
-      transform: [{ translateX: formSlideX(p, 1) }],
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
+      transform: [{ translateY: formSlideY(p, 1) }],
+      pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
   const assetsFormStyle = useAnimatedStyle(() => {
@@ -320,8 +300,8 @@ export function TabsTopHeader(): JSX.Element {
     const opacity = formOpacity(p, 2);
     return {
       opacity,
-      transform: [{ translateX: formSlideX(p, 2) }],
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
+      transform: [{ translateY: formSlideY(p, 2) }],
+      pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
   // The history/clock is the same element in the token, defi and nft forms, so
@@ -330,13 +310,13 @@ export function TabsTopHeader(): JSX.Element {
   const anchorStyle = useAnimatedStyle(() => {
     const p = apisHomeTabIndex.svTabIndexDecimal.value;
     const opacity = 1 - formOpacity(p, 0);
-    // The gear and the clock trade places inside the same slot, so this is a
-    // straight foreground/background swap: both fade in place and neither
-    // travels. Any vertical offset here makes the handoff read as a jump, and
-    // it fights the token form sliding in from above.
+    // Only the overview boundary moves it: on every asset tab the anchor is
+    // already fully shown, so its offset is exactly 0 and it cannot drift.
+    const away = 1 - opacity;
     return {
       opacity,
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
+      transform: [{ translateY: (p < 1 ? -1 : 1) * away * FORM_SLIDE }],
+      pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
 
@@ -366,7 +346,7 @@ export function TabsTopHeader(): JSX.Element {
   );
 
   return (
-    <Animated.View style={[styles.headerBox, opacityStyle, headerStyle]}>
+    <Animated.View style={[styles.headerBox, opacityStyle]}>
       <View style={styles.leftBox}>
         <Animated.View style={[styles.leftContent, totalBalanceStyle]}>
           <Text style={styles.balanceTextBox}>
@@ -397,7 +377,7 @@ export function TabsTopHeader(): JSX.Element {
         <Animated.View style={[styles.leftContent, netWorthStyle]}>
           <Pressable
             style={styles.netWorthPressable}
-            onPress={() => handleSwitchToTokenTab(0)}>
+            onPress={() => handleSwitchToTokenTab(0, 'header-balance')}>
             {showBalanceLoadingWithoutLocal ? (
               <View style={styles.balanceLoadingBox}>
                 <LoadingCircle />
@@ -447,16 +427,12 @@ export function TabsTopHeader(): JSX.Element {
           if (position > 0.05 && position < 0.95) {
             return;
           }
-          handleSwitchToTokenTab(1);
+          handleSwitchToTokenTab(1, 'header-blank');
         }}>
         {/* All three forms stay mounted and only animate opacity/translate, so
             the form turns with the drag instead of waiting for the settle
             commit. Pointer events follow whichever form is more than half
-            visible, so a faded-out form can never swallow a tap. The visible
-            form is `box-none`, not `auto`: each slot stretches across the
-            whole right-hand header row, so a filled slot would swallow every
-            tap between the title and the icons. Those taps must keep reaching
-            the Pressable below, which switches to the Token tab (QA 1396). */}
+            visible, so a faded-out form can never swallow a tap. */}
         <Animated.View style={[styles.rightAnchorSlot, anchorStyle]}>
           <MultiHeaderRightHistory />
         </Animated.View>
@@ -501,11 +477,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     //   backgroundColor: colors2024['orange-light-1'],
     // }),
     height: HOME_TOP_HEADER_SIZES.topHeaderHeight,
+    // height: 52,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: HOME_TOP_HEADER_SIZES.headerTitlePaddingTop,
-    paddingBottom: 0,
+    paddingVertical: 0,
     paddingHorizontal: ITEM_LAYOUT_PADDING_HORIZONTAL + 4,
     position: 'relative',
   },
@@ -591,8 +567,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   displayModeButton: {
     height: HeaderHeight,
     paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 8,
-    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-5'],
     // justifyContent: 'center',
     alignItems: 'center',
@@ -605,8 +581,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   displayModeText: {
     fontSize: 14,
     lineHeight: 18,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
     color: colors2024['neutral-body'],
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
@@ -617,11 +591,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 20,
     height: 20,
     position: 'relative',
-    // `IconSetting.svg` is a 19x18 artwork letterboxed inside the 20dp box, so
-    // its ink sits ~0.2dp above the frame centre. Nudge it down by half a
-    // physical pixel so the gear and the symmetric 24x24 history glyph share a
-    // single optical centre while they cross-fade in the same slot.
-    transform: [{ translateY: 0.5 / PixelRatio.get() }],
   },
   feedbackEntry: {
     height: '100%',
@@ -643,7 +612,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 6,
     height: 6,
     borderRadius: 3,
-    borderCurve: 'continuous',
     backgroundColor: colors2024['red-default'],
     position: 'absolute',
     top: 0,

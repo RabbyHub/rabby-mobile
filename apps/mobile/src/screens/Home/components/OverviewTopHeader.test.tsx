@@ -99,6 +99,7 @@ jest.mock('@/hooks/navigation', () => ({
       () => mockTabIndex > 0,
     ),
   HomeTabName: { overview: 'overview', token: 'token' },
+  useHomeTabIndex: () => ({ tabIndex: 0 }),
 }));
 jest.mock('@/store/tokens', () => ({
   __esModule: true,
@@ -204,7 +205,11 @@ it('still switches to assets when the empty header area itself is pressed', () =
   render(<TabsTopHeader />);
   getHeaderArea().props.onPress({ target: 101, currentTarget: 101 });
   expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledTimes(1);
-  expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(1, true);
+  expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(
+    1,
+    true,
+    'header-blank',
+  );
 });
 
 it('keeps the right-hand form slots box-none so the empty header still switches tabs', () => {

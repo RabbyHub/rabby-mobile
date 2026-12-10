@@ -1,23 +1,16 @@
 import {
-  PixelRatio,
+  Dimensions,
   useWindowDimensions,
   View,
   Pressable,
   ViewStyle,
 } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
 import { MaterialTabBar } from 'react-native-collapsible-tab-view';
 
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import Animated, {
-  Easing,
-  executeOnUIRuntimeSync,
-  clamp,
-  useAnimatedReaction,
-  useFrameCallback,
   useAnimatedStyle,
   useSharedValue,
-  runOnJS,
   withTiming,
   interpolate,
   AnimatedStyle,
@@ -51,10 +44,7 @@ import {
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { ChainListItem } from '@/components2024/SelectChainWithDistribute';
 import { useTranslation } from 'react-i18next';
-import {
-  homeDrawerAnimateMutable,
-  useHomeDrawerOpacityStyle,
-} from '../hooks/useHomeDrawerAnimate';
+import { useHomeDrawerOpacityStyle } from '../hooks/useHomeDrawerAnimate';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import {
   apisHomeTabIndex,
@@ -63,10 +53,6 @@ import {
 } from '@/hooks/navigation';
 import CustomLabel from './Tabs/CustomLabel';
 import { getHomeTabIndicatorWidth } from '../utils/homeTabIndicator';
-import { usePagerOffsetStrategy } from '../pagerOffsetStrategy';
-import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
-
-const { editingFloorTravel } = homeDrawerAnimateMutable;
 
 type ItemLayout = {
   width: number;
@@ -117,38 +103,33 @@ const Indicator = ({
     right: 0,
   };
 
-  // One bar that travels from slot to slot, like the build before the plate
-  // rework: on Token <-> DeFi it visibly crosses the 12pt gap between the two
-  // rails instead of leaving one slot and growing out of the other one.
-  // The offset is quantised to whole device pixels, otherwise a translated bar
-  // re-rasterises at every fractional step and shimmers on Android.
-  const slotWidth = itemsLayout[0]?.width ?? 0;
-  const mirrorStyle = React.useMemo(() => ({ width: slotWidth }), [slotWidth]);
-  const snapPixels = (value: number) => {
-    'worklet';
-    return Math.round(value * STRIP_PIXEL) / STRIP_PIXEL;
-  };
-  const movingBarStyle = useAnimatedStyle(() => {
-    const indices = itemsLayout.map((_, i) => i);
-    const translateX =
-      itemsLayout.length > 1
-        ? interpolate(
-            indexDecimal.value,
-            indices,
-            itemsLayout.map(v => v.x),
-          )
-        : itemsLayout[0]?.x ?? 0;
+  const stylez = useAnimatedStyle(() => {
+    const firstItemX = itemsLayout[0]?.x ?? 0;
+
+    const transform = [
+      {
+        translateX:
+          itemsLayout.length > 1
+            ? interpolate(
+                indexDecimal.value,
+                itemsLayout.map((_, i) => i),
+                itemsLayout.map(v => v.x),
+              )
+            : firstItemX,
+      },
+    ];
+
     const width =
       itemsLayout.length > 1
         ? interpolate(
             indexDecimal.value,
-            indices,
+            itemsLayout.map((_, i) => i),
             itemsLayout.map(v => v.width),
           )
-        : itemsLayout[0]?.width ?? 0;
+        : itemsLayout[0]?.width;
 
     return {
-      transform: [{ translateX: snapPixels(translateX) }],
+      transform,
       width,
       opacity: withTiming(opacity.value),
     };
@@ -162,7 +143,7 @@ const Indicator = ({
 
   return (
     <Animated.View style={[styles.indicatorContainer, animatedStyle]}>
-      <Animated.View style={[movingBarStyle, styles.indicator]} />
+      <Animated.View style={[stylez, styles.indicator, style]} />
       <Animated.View
         style={[rStyles.leftBackground /* , styles.leftBackground */]}
       />
@@ -175,23 +156,13 @@ const Indicator = ({
         style={[rStyles.rightBackground /* , styles.rightBackground */]}
       />
       <Pressable
+        ref={secondaryIndicatorViewRef}
         style={styles.rightPressable}
         onPress={onRightPress}
         hitSlop={rightHitSlop}
-      />
-      {/*
-        Invisible mirror of the drawn bar, used only for measurement: it has the
-        bar's exact box (not the 22pt touch area), so consumers can align a
-        highlight to it without guessing offsets.
-      */}
-      <View
-        ref={secondaryIndicatorViewRef}
-        collapsable={false}
-        pointerEvents="none"
         onLayout={() => {
           handleMeasureSecondaryIndicator?.();
         }}
-        style={[styles.indicatorBarMirror, mirrorStyle]}
       />
     </Animated.View>
   );
@@ -199,21 +170,12 @@ const Indicator = ({
 
 const indicatorMarginTop = 0;
 const indicatorHeight = HOME_TOP_HEADER_SIZES.headerIndicatorHeight;
-/**
- * Extra touch area above and below the indicator bars, in pt. The container
- * grows by twice this value and pulls the same amount back with negative
- * margins, so the bars keep their exact visual position while the tappable
- * height grows. Tapping slightly off the bar used to fall through to the pager.
- */
-const indicatorHitPaddingY = 8;
 // Keep the indicator hit regions below the header's eye/action buttons.
 // Expanding 50pt upward overlaps those controls under Fabric hit testing.
-// The vertical touch area is owned by `indicatorHitPaddingY` on the container
-// now, so the pressables do not add their own slop on top of it.
-const leftHitSlopTop = 0;
-const leftHitSlopBottom = 0;
-const rightHitSlopTop = 0;
-const rightHitSlopBottom = 0;
+const leftHitSlopTop = 4;
+const leftHitSlopBottom = 4;
+const rightHitSlopTop = 4;
+const rightHitSlopBottom = 4;
 
 const indicatorStyles = createGetStyles2024(
   {
@@ -225,7 +187,7 @@ const indicatorStyles = createGetStyles2024(
 
         return {
           position: 'absolute',
-          top: indicatorMarginTop + indicatorHitPaddingY,
+          top: indicatorMarginTop,
           left: 20,
           width: indicatorWidth,
           height: indicatorHeight,
@@ -241,7 +203,7 @@ const indicatorStyles = createGetStyles2024(
 
         return {
           position: 'absolute',
-          top: indicatorMarginTop + indicatorHitPaddingY,
+          top: indicatorMarginTop,
           right: 20,
           width: indicatorWidth,
           height: indicatorHeight,
@@ -252,58 +214,36 @@ const indicatorStyles = createGetStyles2024(
       },
     },
   },
-  ({ isLight, colors2024, windowWidth }) => {
-    // Prefer the reactive width only when it is strictly narrower than the
-    // native window: that is the Duo outer screen (382pt content column inside
-    // a 466pt window). Every other platform keeps the window width.
-    const snapshotWidth = getDimensionsSnapshot('window').width;
-    const winWidth =
-      typeof windowWidth === 'number' &&
-      windowWidth > 0 &&
-      windowWidth < snapshotWidth
-        ? windowWidth
-        : snapshotWidth;
+  ({ isLight, colors2024 }) => {
+    const winWidth = Dimensions.get('window').width;
     const indicatorWidth = getHomeTabIndicatorWidth(winWidth);
-    // The right segment covers the whole right bar: half of it was dead before,
-    // so tapping the right half of the grey bar did nothing.
-    const rightPressableWidth = indicatorWidth;
-    const rightPressableOffset = 0;
+    const rightPressableWidth = indicatorWidth * 0.5;
+    const rightPressableOffset = indicatorWidth - rightPressableWidth;
     return {
       indicator: {
-        height: indicatorHeight,
+        height: 6,
         backgroundColor: isLight
           ? 'rgba(0, 0, 0, 1)'
           : colors2024['brand-default'],
         position: 'absolute',
         borderRadius: 12,
-        top: indicatorMarginTop + indicatorHitPaddingY,
+        top: indicatorMarginTop,
         zIndex: 99,
       },
       indicatorContainer: {
         position: 'relative',
         paddingTop: indicatorMarginTop,
-        height: indicatorMarginTop + indicatorHeight + indicatorHitPaddingY * 2,
-        marginTop: -indicatorHitPaddingY,
-        marginBottom: -indicatorHitPaddingY,
+        height: indicatorMarginTop + indicatorHeight,
       },
       indicatorBgBox: {
         backgroundColor: colors2024['neutral-bg-1'],
-      },
-      // Same box as the drawn bar: the container insets it 20pt from the right
-      // edge, and the bar itself is not offset by the pressable's hit padding.
-      indicatorBarMirror: {
-        position: 'absolute',
-        right: 20,
-        top: indicatorMarginTop + indicatorHitPaddingY,
-        height: indicatorHeight,
-        opacity: 0,
       },
       leftPressable: {
         position: 'absolute',
         top: indicatorMarginTop,
         left: 20,
         width: indicatorWidth,
-        height: indicatorHeight + indicatorHitPaddingY * 2,
+        height: indicatorHeight,
         zIndex: 99,
       },
       rightPressable: {
@@ -311,8 +251,32 @@ const indicatorStyles = createGetStyles2024(
         right: 20 + rightPressableOffset,
         top: indicatorMarginTop,
         width: rightPressableWidth,
-        height: indicatorHeight + indicatorHitPaddingY * 2,
+        height: indicatorHeight,
         zIndex: 99,
+      },
+      leftHitAreaDebug: {
+        position: 'absolute',
+        top: indicatorMarginTop - leftHitSlopTop,
+        left: 20,
+        width: indicatorWidth,
+        height: indicatorHeight + leftHitSlopTop + leftHitSlopBottom,
+        borderRadius: 12,
+        backgroundColor: 'rgba(255, 0, 0, 0.12)',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 0, 0, 0.4)',
+        zIndex: 97,
+      },
+      rightHitAreaDebug: {
+        position: 'absolute',
+        top: indicatorMarginTop - rightHitSlopTop,
+        right: 20 + rightPressableOffset,
+        width: rightPressableWidth,
+        height: indicatorHeight + rightHitSlopTop + rightHitSlopBottom,
+        borderRadius: 12,
+        backgroundColor: 'rgba(255, 0, 0, 0.12)',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 0, 0, 0.4)',
+        zIndex: 97,
       },
     };
   },
@@ -459,110 +423,57 @@ const AssetsTabLabels = [
   TabbarLabels[HomeTabName.nft],
 ];
 
-// Snap the strip to whole device pixels: a sub-pixel translate makes the whole
-// row shimmer while it rides in.
-const STRIP_PIXEL = PixelRatio.get();
-
-// The assets pager: overview + token + defi + nft. Used to ignore offsets
-// published by an unrelated pager while the home chrome is mounted.
-const HOME_TAB_PAGE_COUNT = AssetsTabLabels.length + 1;
-
-/**
- * Push variant (QA 1396): native calls this worklet on every sampled frame, so
- * the shared value is already fresh when Reanimated's frame callbacks run.
- */
-function applyNativePagerOffset(
-  target: Animated.SharedValue<number>,
-  offset: number,
-  pageCount: number,
-) {
-  'worklet';
-  if (pageCount !== HOME_TAB_PAGE_COUNT) {
-    return;
-  }
-  target.value = offset;
-}
-
-/** Installs the push setter. Returns whether the native binder is available. */
-function bindNativePagerOffset(target: Animated.SharedValue<number>): boolean {
-  'worklet';
-  const bind = (global as any).__pagerOffsetBind;
-  if (typeof bind !== 'function') {
-    return false;
-  }
-  return bind(applyNativePagerOffset, target);
-}
-
-function unbindNativePagerOffset() {
-  'worklet';
-  const bind = (global as any).__pagerOffsetBind;
-  if (typeof bind === 'function') {
-    bind(null, null);
-  }
-}
-
-function AssetsTabBar({
-  indexDecimal,
-}: {
-  indexDecimal: Animated.SharedValue<number>;
-}) {
+function AssetsTabBar() {
   const { styles } = useTheme2024({ getStyle: getStyles });
+  const indexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const { width: winWidth } = useWindowDimensions();
 
   // The strip belongs to the assets pages: it rides in from the right at the
-  // same rate as the pages, so the tab row and the list below look like one
-  // sheet instead of the labels fading in over the overview.
+  // same rate as the pager pages, so the tab row and the list below look like
+  // one sheet even though they are independent layers.
   const stylez = useAnimatedStyle(() => {
-    const progress = clamp(indexDecimal.value, 0, 1);
+    const progress = Math.min(Math.max(indexDecimal.value, 0), 1);
     return {
-      transform: [
-        {
-          translateX:
-            Math.round((1 - progress) * winWidth * STRIP_PIXEL) / STRIP_PIXEL,
-        },
-      ],
-      // Fallback version: the row still rides in 1:1 with the pager, and the
-      // fade hides the fast-fling tail where the event stream trails the page.
-      opacity: interpolate(
-        progress,
-        [0, 0.45, 0.85, 1],
-        [0, 0.3, 0.8, 1],
-        Extrapolation.CLAMP,
-      ),
+      transform: [{ translateX: (1 - progress) * winWidth }],
     };
   }, [winWidth]);
 
-  const tabbarContainerStyle = useAnimatedStyle(() => {
-    const progress = clamp(indexDecimal.value, 0, 1);
+  // Until the strip has fully arrived, the band must swallow touches instead
+  // of letting them reach the rows scrolling underneath it. Only a settled
+  // strip is tappable. Use a small tolerance so a float settle value such as
+  // 0.999 does not keep the shield armed forever.
+  const shieldStyle = useAnimatedStyle(() => {
+    const progress = Math.min(Math.max(indexDecimal.value, 0), 1);
     return {
-      pointerEvents: progress > 0.99 ? 'auto' : 'none',
+      pointerEvents: progress > 0.01 && progress < 0.99 ? 'auto' : 'none',
     };
   });
 
   return (
-    <Animated.View
-      // pointerEvents={focusedTab === HomeTabName.overview ? 'none' : 'auto'}
-      style={[styles.portfolioContainer, stylez, tabbarContainerStyle]}>
-      {/* <CustomLabel.Slider indexDecimal={indexDecimal} /> */}
-      {AssetsTabLabels.map(({ index, label }) => {
-        const key = `tab-label-${index}`;
-        return (
-          <Pressable
-            key={key}
-            style={styles.assetTabItem}
-            onPress={() => {
-              apisHomeTabIndex.setTabIndex(index, true);
-            }}>
-            <CustomLabel
-              index={index}
-              indexDecimal={indexDecimal}
-              text={label}
-            />
-          </Pressable>
-        );
-      })}
-      <SideChainSelector />
-    </Animated.View>
+    <View style={styles.tabStripBand}>
+      <Animated.View style={[styles.portfolioContainer, stylez]}>
+        {/* <CustomLabel.Slider indexDecimal={indexDecimal} /> */}
+        {AssetsTabLabels.map(({ index, label }) => {
+          const key = `tab-label-${index}`;
+          return (
+            <Pressable
+              key={key}
+              style={styles.assetTabItem}
+              onPress={() => {
+                apisHomeTabIndex.setTabIndex(index, true, 'tab-strip');
+              }}>
+              <CustomLabel
+                index={index}
+                indexDecimal={indexDecimal}
+                text={label}
+              />
+            </Pressable>
+          );
+        })}
+        <SideChainSelector />
+      </Animated.View>
+      <Animated.View style={[styles.tabStripShield, shieldStyle]} />
+    </View>
   );
 }
 
@@ -570,186 +481,16 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
   Pick<MaterialTabBarProps, 'indexDecimal'>
 >) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
+  const indexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const { tabsOpacity } = useHomeDrawerOpacityStyle();
-
-  // `onPageScroll` delivers the pager position as discrete samples (~60 per
-  // second, while the pager itself moves natively at the display rate). Driving
-  // the chrome straight from that value makes it advance in steps on a fast
-  // fling. Bridge each sample with a linear `withTiming` whose duration equals
-  // the *measured* sample interval (wall clock, so any refresh rate works), and
-  // lead the target by ~half a sample to cancel the ~1-sample lag of the event
-  // stream. The lead is dropped once samples stop so the settle lands exactly.
-  const indexDecimal = useSharedValue(rawIndexDecimal.value);
-  const nowMs = useSharedValue(0);
-  const lastSampleMs = useSharedValue(0);
-  const sampleIntervalMs = useSharedValue(16);
-  const lastRawValue = useSharedValue(rawIndexDecimal.value);
-  const velocity = useSharedValue(0); // pages per ms
-  const restSettled = useSharedValue(1);
-
-  // Native path (QA 1396): the patched pager samples the real page offset at
-  // the display rate and hands it to the UI runtime. `pull` reads it from this
-  // frame callback, `push` lets native write `indexDecimal` itself. Both are
-  // debug-switch driven; `off` keeps the interpolation fallback below, which is
-  // still the shipped behaviour.
-  const pagerOffsetStrategy = usePagerOffsetStrategy();
-  // iOS falls back to the pre-#2395 raw sample stream by default; Android keeps
-  // the tuned bridge. Flip with `_cmd=toggle-home-chrome-bridge` on device.
-  const legacyBridge = useLegacyHomeChromeBridge();
-  // 0 = off, 1 = pull, 2 = push
-  const nativeMode = useSharedValue(0);
-  // Whether the push setter is actually installed on this app session.
-  const pushBound = useSharedValue(0);
-  const nativeActive = useSharedValue(0);
-
-  useEffect(() => {
-    nativeMode.value =
-      pagerOffsetStrategy === 'push'
-        ? 2
-        : pagerOffsetStrategy === 'pull'
-        ? 1
-        : 0;
-    let bound = false;
-    if (pagerOffsetStrategy === 'push') {
-      try {
-        bound = executeOnUIRuntimeSync(bindNativePagerOffset)(indexDecimal);
-      } catch (error) {
-        console.warn('[pager-offset-strategy] push bind failed:', error);
-      }
-      if (__DEV__) {
-        console.log('[pager-offset-strategy] push bound:', bound);
-      }
-    }
-    pushBound.value = bound ? 1 : 0;
-    return () => {
-      if (!bound) {
-        return;
-      }
-      pushBound.value = 0;
-      try {
-        executeOnUIRuntimeSync(unbindNativePagerOffset)();
-      } catch (error) {
-        console.warn('[pager-offset-strategy] push unbind failed:', error);
-      }
-    };
-  }, [pagerOffsetStrategy, indexDecimal, nativeMode, pushBound]);
-
-  // Declared before the frame callback on purpose: a worklet captures the
-  // values it references when it is created, and `runOnJS(setFrameActive)` with
-  // a function defined further down hands the UI runtime `undefined` (native
-  // crash: `Cannot read property '__remoteFunction' of undefined`).
-  const frameCallbackRef = React.useRef<{
-    setActive: (active: boolean) => void;
-  } | null>(null);
-  const frameActiveRef = React.useRef(false);
-  const setFrameActive = React.useCallback((active: boolean) => {
-    if (frameActiveRef.current === active) {
-      return;
-    }
-    frameActiveRef.current = active;
-    frameCallbackRef.current?.setActive(active);
-  }, []);
-
-  const frameCallback = useFrameCallback(info => {
-    if (legacyBridge) {
-      return;
-    }
-    nowMs.value += info.timeSincePreviousFrame ?? 1000 / 60;
-    if (nativeMode.value === 2) {
-      // Native writes `indexDecimal`; just keep the fallback writer quiet.
-      nativeActive.value = pushBound.value;
-      if (pushBound.value === 1) {
-        return;
-      }
-    } else if (nativeMode.value === 1) {
-      const readOffset = (global as any).__pagerOffset;
-      const readPageCount = (global as any).__pagerOffsetPages;
-      if (
-        typeof readOffset === 'function' &&
-        typeof readPageCount === 'function' &&
-        readPageCount() === HOME_TAB_PAGE_COUNT
-      ) {
-        const nativeOffset = readOffset();
-        if (typeof nativeOffset === 'number' && Number.isFinite(nativeOffset)) {
-          nativeActive.value = 1;
-          indexDecimal.value = nativeOffset;
-          return;
-        }
-      }
-    }
-    nativeActive.value = 0;
-    // Once samples stop, land on the exact last sample: the timing target
-    // carries a small velocity lead that must not survive the settle.
-    if (
-      !restSettled.value &&
-      nowMs.value - lastSampleMs.value > sampleIntervalMs.value * 1.5
-    ) {
-      restSettled.value = 1;
-      indexDecimal.value = withTiming(lastRawValue.value, {
-        duration: 80,
-        easing: Easing.linear,
-      });
-      // Nothing left to correct: stop scheduling frames until the next sample.
-      runOnJS(setFrameActive)(false);
-    }
-  }, false);
-
-  // The tuned bridge is a JS-mode callback: `autostart` only seeds the ref, so
-  // switching the A/B mode has to go through `setActive` as well.
-  frameCallbackRef.current = frameCallback;
-  React.useEffect(() => {
-    setFrameActive(!legacyBridge);
-  }, [legacyBridge, setFrameActive]);
-
-  useAnimatedReaction(
-    () => rawIndexDecimal.value,
-    value => {
-      // Legacy raw stream: mirror the sample straight through, no extrapolation.
-      if (legacyBridge) {
-        indexDecimal.value = value;
-        return;
-      }
-      const gapMs = Math.max(
-        8,
-        Math.min(120, nowMs.value - lastSampleMs.value),
-      );
-      lastSampleMs.value = nowMs.value;
-      restSettled.value = 0;
-      runOnJS(setFrameActive)(true);
-      const dv = value - lastRawValue.value;
-      lastRawValue.value = value;
-      velocity.value = velocity.value * 0.6 + (dv / gapMs) * 0.4;
-      // Light smoothing: one unusually long gap should not stall the chrome.
-      sampleIntervalMs.value = sampleIntervalMs.value * 0.7 + gapMs * 0.3;
-      const lead = Math.max(
-        -0.2,
-        Math.min(0.2, velocity.value * sampleIntervalMs.value * 0.5),
-      );
-      // The native sampler already owns `indexDecimal` while it is live.
-      if (nativeActive.value === 1) {
-        return;
-      }
-      indexDecimal.value = withTiming(value + lead, {
-        duration: Math.max(16, Math.min(80, sampleIntervalMs.value)),
-        easing: Easing.linear,
-      });
-    },
-    [legacyBridge, setFrameActive],
-  );
 
   // Keep the native sibling order stable while PagerView is settling. Changing
   // zIndex here can detach/reinsert the pager under Fabric and stop its scroll.
   // The transparent overlay must not consume touches outside its children.
-  // Its children take none either while the feature cards are edited: a tap
-  // on a rail would leave the overview.
   const containerStyle = useAnimatedStyle(() => {
     return {
       opacity: tabsOpacity.value,
-      pointerEvents:
-        tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
-          ? 'none'
-          : 'box-none',
+      pointerEvents: tabsOpacity.value < 0.1 ? 'none' : 'box-none',
     };
   });
 
@@ -800,28 +541,23 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
         secondaryIndicatorViewRef={secondaryIndicatorViewRef}
         handleMeasureSecondaryIndicator={handleMeasureSecondaryIndicator}
         onLeftPress={() => {
-          apisHomeTabIndex.setTabIndex(0, true);
+          apisHomeTabIndex.setTabIndex(0, true, 'indicator-left');
         }}
         onRightPress={() => {
           if (indexDecimal.value < 1) {
-            apisHomeTabIndex.setTabIndex(1, true);
+            apisHomeTabIndex.setTabIndex(1, true, 'indicator-right');
           }
         }}
       />
-      <AssetsTabBar indexDecimal={indexDecimal} />
+      <AssetsTabBar />
     </Animated.View>
   );
 };
 
 const getStyles = createGetStyles2024(() => ({
   container: {
-    position: 'absolute',
-    top: HOME_TOP_HEADER_SIZES.headerHeight,
-    left: 0,
-    right: 0,
     paddingHorizontal: 0,
     maxHeight: HOME_TOP_HEADER_SIZES.tabItemLineHeight,
-    zIndex: 10,
     // ...makeDevOnlyStyle({
     //   backgroundColor: colors2024['neutral-foot'],
     // }),
@@ -846,6 +582,10 @@ const getStyles = createGetStyles2024(() => ({
     // display: 'flex',
     // justifyContent: 'flex-end',
   },
+  tabStripBand: {
+    position: 'relative',
+    width: '100%',
+  },
   portfolioContainer: {
     position: 'relative',
     paddingHorizontal: HOME_TOP_HEADER_SIZES.portfolioContainerPx,
@@ -861,5 +601,12 @@ const getStyles = createGetStyles2024(() => ({
   },
   assetTabItem: {
     paddingBottom: HOME_TOP_HEADER_SIZES.headerTabItemPaddingBottom,
+  },
+  tabStripShield: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
 }));

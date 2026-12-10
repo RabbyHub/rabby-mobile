@@ -57,6 +57,7 @@ export const homeDrawerAnimateMutable = {
   scrollViewContentHeight: makeMutable(0),
   scrollViewLayoutHeight: makeMutable(0),
   swipeUpHintHeight: makeMutable(0),
+  debugSceneScrollY: makeMutable(-1),
   /**
    * Where the first floor's own content ends inside its scroll view: the
    * bottom edge of the swipe-up hint's box. Whatever the scroll content has

@@ -1,12 +1,13 @@
 import { useTheme2024 } from '@/hooks/theme';
-import { useSafeSizes } from '@/hooks/useAppLayout';
 import { autoLoginGasAccountIfNeeded } from '@/utils/autoLoginGasAccount';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useEffect } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { View } from 'react-native';
 
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
+import { useSafeSizes } from '@/hooks/useAppLayout';
+import { HomeChromeBackdrop } from './components/scene/HomeChromeBackdrop';
 import * as apisAccount from '@/core/apis/account';
 import {
   resetHomeStartupReady,
@@ -28,6 +29,7 @@ import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow
 import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAssets';
 import { useInitDetectDBAssets } from '../Search/useAssets';
 import { TmpHomeRefresher } from './components/TmpHomeRefresher';
+import { HomePagerDebugPanel } from './components/scene/HomePagerDebugPanel';
 import { storeApiAccounts } from '@/hooks/account';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { scheduleStartupTask } from '@/core/utils/startupScheduler';
@@ -321,22 +323,32 @@ function HomePostStartupEffects() {
   );
 }
 
-// Pixel size of up-home.png / loss-home.png. The overview background box
-// follows this ratio so cover does not crop a shorter asset.
-const HOME_OVERVIEW_BG_IMAGE_WIDTH = 786;
-const HOME_OVERVIEW_BG_IMAGE_HEIGHT = 434;
-
 function MultiAddressHome(): JSX.Element {
   const { styles, colors2024, isLight } = useTheme2024({
     getStyle,
   });
-  const { width: windowWidth } = useWindowDimensions();
-  const bgImageHeight =
-    (windowWidth * HOME_OVERVIEW_BG_IMAGE_HEIGHT) /
-    HOME_OVERVIEW_BG_IMAGE_WIDTH;
-  const { safeHeaderTop } = useSafeSizes();
+  const { safeOffHeader } = useSafeSizes();
   const isLoss = useHome24hProjection(state => !!state.value?.isLoss);
   useRendererDetect({ name: 'MultiAddressHome' });
+
+  const bgImageSource = useMemo(
+    () =>
+      isLoss
+        ? require('@/assets2024/singleHome/loss-home.png')
+        : require('@/assets2024/singleHome/up-home.png'),
+    [isLoss],
+  );
+  const linearProp = useMemo(
+    () => ({
+      colors: isLight
+        ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-2']]
+        : [colors2024['neutral-bg-1'], colors2024['neutral-bg-1']],
+      locations: [0, 1],
+      start: { x: 0.5, y: 0 },
+      end: { x: 0.5, y: 0.26 },
+    }),
+    [colors2024, isLight],
+  );
 
   useEffect(() => {
     // The pager mounts already at index 0, so it never reports a settle here;
@@ -349,49 +361,47 @@ function MultiAddressHome(): JSX.Element {
     <NormalScreenContainer2024
       type="linear"
       noHeader
-      bgImageSource={
-        isLoss
-          ? require('@/assets2024/singleHome/loss-home.png')
-          : require('@/assets2024/singleHome/up-home.png')
-      }
-      bgImageHeight={bgImageHeight}
-      linearProp={{
-        colors: isLight
-          ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-2']]
-          : [colors2024['neutral-bg-1'], colors2024['neutral-bg-1']],
-        locations: [0, 1],
-        start: { x: 0.5, y: 0 },
-        end: { x: 0.5, y: 0.26 },
-      }}
-      // Start the whole home scroll area below the status-bar inset. On the
-      // Duo outer screen safe-area-context reports `top = 0` while the native
-      // header still reserves ~38pt, so use the same effective value as the
-      // container instead of the raw safe-area top.
-      overwriteStyle={{ paddingTop: safeHeaderTop }}>
+      bgImageSource={bgImageSource}
+      linearProp={linearProp}
+      overwriteStyle={styles.screenContainer}>
       <View
         style={[styles.paddingContainer]}
         onTouchStart={() => {
           setIsFoldMultiChart(true);
         }}>
-        <TabsMultiAssets />
+        <TabsMultiAssets
+          chromeBackdrop={
+            <HomeChromeBackdrop
+              gradient={linearProp}
+              imageHeight={safeOffHeader + 150}
+              imageSource={bgImageSource}
+            />
+          }
+        />
       </View>
 
       <HomeStartupReadyScheduler />
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />
       <HomePostStartupEffects />
+      <HomePagerDebugPanel />
 
       <TmpHomeRefresher />
     </NormalScreenContainer2024>
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
-  paddingContainer: {
-    paddingHorizontal: 0,
-    flex: 1,
-    flexGrow: 1,
-  },
-}));
+const getStyle = createGetStyles2024(
+  ({ colors2024, isLight, safeAreaInsets }) => ({
+    screenContainer: {
+      paddingTop: safeAreaInsets.top,
+    },
+    paddingContainer: {
+      paddingHorizontal: 0,
+      flex: 1,
+      flexGrow: 1,
+    },
+  }),
+);
 
 export default MultiAddressHome;
