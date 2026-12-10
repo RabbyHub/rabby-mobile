@@ -10,6 +10,7 @@ import { prepareAppDataSource } from '../imports';
 import { APP_DB_PREFIX, ORM_TABLE_NAMES } from '../constant';
 import { PreparedStatement } from '@op-engineering/op-sqlite';
 import { ParseEntity } from '@/core/utils/typeorm';
+import { chunkBySqliteVariableBudget } from '@/core/databases/sqliteVariableLimit';
 
 const PROJECTION_RESOURCE_QUERY_BATCH_SIZE = 200;
 
@@ -272,6 +273,67 @@ export class NFTItemEntity extends EntityAddressAssetBase {
     }
     const firstUpdateTime = parseInt(result.minUpdatedAt, 10);
     return Date.now() - firstUpdateTime > ASSET_EXPIRED_TIME;
+  }
+
+  static async getExpirationByAddresses(
+    owner_addrs: string[],
+  ): Promise<Record<string, boolean>> {
+    const normalizedAddresses = Array.from(
+      new Set(owner_addrs.map(addr => addr.toLowerCase()).filter(Boolean)),
+    );
+    if (!normalizedAddresses.length) {
+      return {};
+    }
+
+    await prepareAppDataSource();
+
+    const repo = this.getRepository();
+    const minUpdatedAtByAddr = new Map<string, number>();
+    const ownerBatches = chunkBySqliteVariableBudget(normalizedAddresses, {
+      variablesPerItem: 1,
+    });
+
+    for (const ownerBatch of ownerBatches) {
+      const rows = await repo
+        .createQueryBuilder('nftitem')
+        .select('LOWER(nftitem.owner_addr)', 'ownerAddr')
+        .addSelect('MIN(nftitem._local_updated_at)', 'minUpdatedAt')
+        .where('LOWER(nftitem.owner_addr) IN (:...owner_addrs)', {
+          owner_addrs: ownerBatch,
+        })
+        .groupBy('LOWER(nftitem.owner_addr)')
+        .getRawMany<{ ownerAddr?: string; minUpdatedAt?: string | number }>();
+
+      rows.forEach(row => {
+        const addr = row.ownerAddr;
+        if (
+          !addr ||
+          row.minUpdatedAt === undefined ||
+          row.minUpdatedAt === null
+        ) {
+          return;
+        }
+        const parsed = Number(row.minUpdatedAt);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          const existing = minUpdatedAtByAddr.get(addr);
+          minUpdatedAtByAddr.set(
+            addr,
+            existing === undefined ? parsed : Math.min(existing, parsed),
+          );
+        }
+      });
+    }
+
+    const now = Date.now();
+    return Object.fromEntries(
+      normalizedAddresses.map(addr => {
+        const minUpdatedAt = minUpdatedAtByAddr.get(addr);
+        return [
+          addr,
+          minUpdatedAt === undefined || now - minUpdatedAt > ASSET_EXPIRED_TIME,
+        ];
+      }),
+    );
   }
   static async deleteForAddress(owner_addr: string) {
     await prepareAppDataSource();
