@@ -1,7 +1,82 @@
 diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomSheet/BottomSheet.tsx
 --- a/src/components/bottomSheet/BottomSheet.tsx
 +++ b/src/components/bottomSheet/BottomSheet.tsx
-@@ -1544,7 +1544,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+@@ -1126,15 +1126,16 @@
+        * exit method if :
+        * - layout is not calculated.
+        * - already animating to next position.
+-       * - sheet is forced closing.
++       *
++       * Backport of upstream #2671: a forced close must not swallow the snap
++       * `BottomSheetModal.handlePresent` issues, otherwise `present()` during an
++       * in-flight dismiss leaves the modal unmounted.
+        */
+-      const { nextPosition, nextIndex, isForcedClosing } =
+-        animatedAnimationState.get();
++      const { nextPosition, nextIndex } = animatedAnimationState.get();
+       if (
+         !isLayoutCalculated.value ||
+         index === nextIndex ||
+-        targetPosition === nextPosition ||
+-        isForcedClosing
++        targetPosition === nextPosition
+       ) {
+         return;
+       }
+@@ -1177,14 +1178,9 @@
+          * exit method if :
+          * - layout is not calculated.
+          * - already animating to next position.
+-         * - sheet is forced closing.
+          */
+-        const { nextPosition, isForcedClosing } = animatedAnimationState.get();
+-        if (
+-          !isLayoutCalculated ||
+-          targetPosition === nextPosition ||
+-          isForcedClosing
+-        ) {
++        const { nextPosition } = animatedAnimationState.get();
++        if (!isLayoutCalculated || targetPosition === nextPosition) {
+           return;
+         }
+ 
+@@ -1344,15 +1340,12 @@
+          * exit method if :
+          * - layout is not calculated.
+          * - already animating to next position.
+-         * - sheet is forced closing.
+          */
+-        const { nextPosition, nextIndex, isForcedClosing } =
+-          animatedAnimationState.get();
++        const { nextPosition, nextIndex } = animatedAnimationState.get();
+         if (
+           !isLayoutCalculated.value ||
+           targetIndex === nextIndex ||
+-          targetPosition === nextPosition ||
+-          isForcedClosing
++          targetPosition === nextPosition
+         ) {
+           return;
+         }
+@@ -1399,15 +1392,12 @@
+          * exit method if :
+          * - layout is not calculated.
+          * - already animating to next position.
+-         * - sheet is forced closing.
+          */
+-        const { nextPosition, nextIndex, isForcedClosing } =
+-          animatedAnimationState.get();
++        const { nextPosition, nextIndex } = animatedAnimationState.get();
+         if (
+           !isLayoutCalculated ||
+           nextIndex === 0 ||
+-          targetPosition === nextPosition ||
+-          isForcedClosing
++          targetPosition === nextPosition
+         ) {
+           return;
+         }
+@@ -1544,7 +1534,7 @@
  
          animatedContainerHeightDidChange.value = result !== previous;
  
@@ -10,7 +85,7 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
          if (closedDetentPosition === undefined) {
            return;
          }
-@@ -1568,12 +1568,42 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+@@ -1568,12 +1558,42 @@
            nextIndex === -1
          ) {
            animateToPosition(closedDetentPosition, ANIMATION_SOURCE.GESTURE);
@@ -53,7 +128,7 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
        ]
      );
  
-@@ -1627,7 +1652,9 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+@@ -1627,7 +1647,9 @@
       */
      useAnimatedReaction(
        () =>
@@ -64,7 +139,7 @@ diff --git a/src/components/bottomSheet/BottomSheet.tsx b/src/components/bottomS
        (result, _previousResult) => {
          /**
           * if keyboard state is equal to the previous state, then exit the method
-@@ -1667,10 +1694,11 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
+@@ -1667,10 +1689,11 @@
            height === 0
              ? 0
              : $modal
@@ -126,7 +201,7 @@ diff --git a/src/components/bottomSheetHandle/BottomSheetHandleContainer.tsx b/s
 diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/components/bottomSheetModal/BottomSheetModal.tsx
 --- a/src/components/bottomSheetModal/BottomSheetModal.tsx
 +++ b/src/components/bottomSheetModal/BottomSheetModal.tsx
-@@ -32,9 +32,9 @@ const INITIAL_STATE: BottomSheetModalState = {
+@@ -32,9 +32,9 @@
    data: undefined,
  };
  
@@ -138,11 +213,29 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
    props: BottomSheetModalProps<T>,
    ref: React.ForwardedRef<BottomSheetModal<T>>
  ) {
-@@ -272,6 +272,17 @@ function BottomSheetModalComponent<T = never>(
+@@ -85,6 +85,9 @@
+   const currentIndexRef = useRef(!animateOnMount ? index : -1);
+   const nextIndexRef = useRef<number | null>(null);
+   const restoreIndexRef = useRef(-1);
++  /** A present issued after a close started must survive that close's teardown. */
++  const presentTokenRef = useRef(0);
++  const closeTokenRef = useRef(0);
+   //#endregion
+ 
+   //#region variables
+@@ -240,6 +243,8 @@
          });
        }
  
-+      /**
++      presentTokenRef.current += 1;
++
+       requestAnimationFrame(() => {
+         if (mount && bottomSheetRef.current) {
+           statusRef.current = MODAL_STATUS.ANIMATING;
+@@ -273,6 +278,17 @@
+       }
+ 
+       /**
 +       * `INITIAL` means the modal holds no sheet: either it was never
 +       * presented, or `unmount` already reset the status (it does so *before*
 +       * firing `onDismiss`). Dismissing then is a no-op, as it was before the
@@ -153,10 +246,11 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
 +        return;
 +      }
 +
-       /**
++      /**
         * if the modal position is already in a closed position,
         * then we unmount the node and early exit.
-@@ -432,8 +443,22 @@ function BottomSheetModalComponent<T = never>(
+        */
+@@ -432,8 +448,22 @@
        currentIndexRef.current = _index;
        nextIndexRef.current = null;
  
@@ -181,7 +275,30 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
  
        if (_providedOnChange) {
          _providedOnChange(_index, _position, _type);
-@@ -523,6 +548,7 @@ function BottomSheetModalComponent<T = never>(
+@@ -474,6 +504,10 @@
+         statusRef.current = MODAL_STATUS.ANIMATING;
+       }
+ 
++      if (toIndex === -1) {
++        closeTokenRef.current = presentTokenRef.current;
++      }
++
+       if (_providedOnAnimate) {
+         _providedOnAnimate(fromIndex, toIndex, fromPosition, toPosition);
+       }
+@@ -493,6 +527,11 @@
+         });
+       }
+ 
++      /** The sheet was reopened after this close started: keep it mounted. */
++      if (closeTokenRef.current !== presentTokenRef.current) {
++        return;
++      }
++
+       if (statusRef.current === MODAL_STATUS.DISMISSING) {
+         statusRef.current = MODAL_STATUS.DISMISSED;
+       } else if (statusRef.current === MODAL_STATUS.MINIMIZING) {
+@@ -523,6 +562,7 @@
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods
@@ -189,7 +306,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
      dismiss: handleDismiss,
      present: handlePresent,
      // internal
-@@ -557,7 +583,11 @@ function BottomSheetModalComponent<T = never>(
+@@ -557,7 +597,11 @@
            onAnimate={handleBottomSheetOnAnimate}
            $modal={true}
          >
@@ -202,7 +319,7 @@ diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/componen
          </BottomSheet>
        </ContainerComponent>
      </Portal>
-@@ -565,16 +595,14 @@ function BottomSheetModalComponent<T = never>(
+@@ -565,16 +609,14 @@
  }
  
  const BottomSheetModal = memo(forwardRef(BottomSheetModalComponent)) as <
@@ -479,11 +596,28 @@ diff --git a/lib/typescript/components/bottomSheetModal/BottomSheetModal.d.ts b/
 diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
 --- a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
 +++ b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
-@@ -191,6 +191,15 @@ function BottomSheetModalComponent(props, ref) {
+@@ -69,6 +69,9 @@
+   const currentIndexRef = (0, _react.useRef)(!animateOnMount ? index : -1);
+   const nextIndexRef = (0, _react.useRef)(null);
+   const restoreIndexRef = (0, _react.useRef)(-1);
++  /** A present issued after a close started must survive that close's teardown. */
++  const presentTokenRef = (0, _react.useRef)(0);
++  const closeTokenRef = (0, _react.useRef)(0);
+   //#endregion
+ 
+   //#region variables
+@@ -168,6 +171,7 @@
+         }
        });
      }
++    presentTokenRef.current += 1;
+     requestAnimationFrame(() => {
+       if (mount && bottomSheetRef.current) {
+         statusRef.current = _constants.MODAL_STATUS.ANIMATING;
+@@ -192,6 +196,15 @@
+     }
  
-+    /**
+     /**
 +     * `INITIAL` means the modal holds no sheet: never presented, or already
 +     * unmounted (`unmount` resets the status before firing `onDismiss`).
 +     * Dismissing then is a no-op, as it was before the 5.2.14 rewrite.
@@ -492,10 +626,11 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
 +      return;
 +    }
 +
-     /**
++    /**
       * if the modal position is already in a closed position,
       * then we unmount the node and early exit.
-@@ -315,7 +324,18 @@ function BottomSheetModalComponent(props, ref) {
+      */
+@@ -315,7 +328,18 @@
      }
      currentIndexRef.current = _index;
      nextIndexRef.current = null;
@@ -515,7 +650,28 @@ diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/
      if (_providedOnChange) {
        _providedOnChange(_index, _position, _type);
      }
-@@ -380,6 +400,7 @@ function BottomSheetModalComponent(props, ref) {
+@@ -341,6 +365,9 @@
+     if (!(currentStatusIsDismissingOrMinimizing && toIndex === -1)) {
+       statusRef.current = _constants.MODAL_STATUS.ANIMATING;
+     }
++    if (toIndex === -1) {
++      closeTokenRef.current = presentTokenRef.current;
++    }
+     if (_providedOnAnimate) {
+       _providedOnAnimate(fromIndex, toIndex, fromPosition, toPosition);
+     }
+@@ -356,6 +383,10 @@
+         }
+       });
+     }
++    /** The sheet was reopened after this close started: keep it mounted. */
++    if (closeTokenRef.current !== presentTokenRef.current) {
++      return;
++    }
+     if (statusRef.current === _constants.MODAL_STATUS.DISMISSING) {
+       statusRef.current = _constants.MODAL_STATUS.DISMISSED;
+     } else if (statusRef.current === _constants.MODAL_STATUS.MINIMIZING) {
+@@ -380,6 +411,7 @@
      close: handleClose,
      forceClose: handleForceClose,
      // modal methods

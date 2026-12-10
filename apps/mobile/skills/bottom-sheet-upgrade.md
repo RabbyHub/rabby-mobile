@@ -53,6 +53,15 @@ Use this note when working on any of these:
      `topOffset` and must not move); it parked the Perps Pro market selector at
      `364` instead of `82` after rotating. The dapp browser drift it was
      introduced for is handled by `ClosedBrowserSheetClamp` instead.
+   - **Let a user-initiated snap interrupt a forced close** (backport of
+     upstream #2671 / `3cd6b6b`): drop the `isForcedClosing` early exit from
+     `handleSnapToIndex` / `handleSnapToPosition` / `handleExpand` /
+     `handleCollapse`, keeping it only in `handleClose` / `handleForceClose`.
+     `handlePresent` issues its snap from a frame callback, so during an
+     in-flight `dismiss()` the snap was swallowed and the modal stayed unmounted
+     while the consumer believed it was visible. The cancelled animation
+     completes with `isFinished=false`, so no stale `onChange(-1)`/`onClose`
+     follows. Delete this hunk once a release above 5.2.14 ships it.
    - **`OnKeyboardStateChange` keys on `status:height:bottomInset`** so a new
      bottom inset re-computes `heightWithinContainer`.
    - **`Math.max(0, …)` instead of `Math.abs(…)`** for `heightWithinContainer`,
@@ -84,6 +93,14 @@ Use this note when working on any of these:
      into `statusRef = DISMISSING` + `willUnmountSheet()` + `forceClose()`, and
      the teardown it leaves behind unmounts the _next_ presentation (the
      approvals detail sheet opened blank, then worked on the second tap).
+   - **Skip the teardown when a present landed after the close started**
+     (`presentTokenRef` / `closeTokenRef`). `present()` is deferred to the next
+     animation frame while the teardown runs when the closing animation ends, so
+     reopening a sheet during that animation made the old close unmount the new
+     presentation — a blank sheet that worked on the second tap (approvals detail
+     sheets, same row reopened quickly). 5.2.8 never had it; the tokens restore
+     that behaviour for every sheet, so app code must not work around it with
+     `enableDismissOnClose` or deferred presents.
    - Preserve the `DISMISSING`/`MINIMIZING` intent in
      `handleBottomSheetOnChange`: the closing sheet fires `onChange(-1)` before
      `onClose`, and the status write there used to overwrite `DISMISSING` with

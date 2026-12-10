@@ -6570,7 +6570,7 @@ __metadata:
 
 "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.14#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-986fb58365.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 5.2.14
-  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.14#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-986fb58365.patch::version=5.2.14&hash=92035f&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.14#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-986fb58365.patch::version=5.2.14&hash=682f4f&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@gorhom/portal": "npm:1.0.14"
     invariant: "npm:^2.2.4"
@@ -6586,7 +6586,7 @@ __metadata:
       optional: true
     "@types/react-native":
       optional: true
-  checksum: 10/761add9f724cc6a3e5420408dd4deafd9a264ebf9f3c48b9cfa54eed6eef0d3a281e6726d7bf43553e040ec269a93fefb583115a8cbc5b588787fe9ff534259f
+  checksum: 10/a2ad6e8f230c4f4e65cf4ab7c080951d13973859a96080b7da469587a0ec6c917932463db61645dc335f8152362471847416545d5bdfab49540687981a248a12
   languageName: node
   linkType: hard
 
