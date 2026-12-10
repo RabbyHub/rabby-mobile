@@ -40,7 +40,7 @@ import {
   type TokenItemFromAbstractPortfolioToken,
 } from '@/utils/token';
 import { formatPrice, formatTokenAmount } from '@/utils/number';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { AssetAvatar } from '../AssetAvatar';
 import {
   findChainByEnum,
@@ -123,6 +123,7 @@ import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import {
   getTokenSelectorActivityState,
+  isTokenSelectorSheetClosingCommand,
   isTokenSelectorSheetOpeningCommand,
 } from './tokenSelectorActivity';
 
@@ -464,18 +465,29 @@ const TokenSelectorSheetModalContent = ({
     sheetModalRef: tokenSelectorModalRef,
     toggleShowSheetModal: toggleNativeSheetModal,
   } = useSheetModal();
+  const inputRef = useRef<TextInput | null>(null);
+  // The closed sheet stays mounted, so its search input would otherwise keep
+  // first responder and leave the keyboard over the host Screen. `blur()` is a
+  // no-op unless this input is the focused one.
+  const blurSearchInput = useCallback(() => {
+    inputRef.current?.blur();
+  }, []);
   const toggleShowSheetModal = useCallback(
     (command: SheetModalShowType) => {
       if (isTokenSelectorSheetOpeningCommand(command)) {
         onActivityVisibleChange(true);
+      } else if (isTokenSelectorSheetClosingCommand(command)) {
+        // Blur before the native close so the keyboard leaves with the sheet.
+        blurSearchInput();
       }
       // A close command only starts the native animation. The native
       // onChange/onDismiss callbacks confirm when the sheet is actually gone.
       return toggleNativeSheetModal(command);
     },
-    [onActivityVisibleChange, toggleNativeSheetModal],
+    [blurSearchInput, onActivityVisibleChange, toggleNativeSheetModal],
   );
   const isSheetMountedRef = useRef(false);
+  const needsCancelRef = useRef(visible);
   const listRef = useRef<BottomSheetFlatListMethods>(null);
   const [isFromBack, setIsFromBack] = useAtom(isFromBackAtom);
   const { list: cexList } = useCexSupportList();
@@ -485,12 +497,19 @@ const TokenSelectorSheetModalContent = ({
     [testnetList],
   );
 
+  useEffect(() => {
+    if (visible) {
+      needsCancelRef.current = true;
+    }
+  }, [visible]);
+
   useImperativeHandle(
     ref,
     () => {
       return {
         toggleShow: nextShown => {
           if (nextShown === true) {
+            needsCancelRef.current = true;
             onActivityVisibleChange(true);
             if (isSheetMountedRef.current) {
               tokenSelectorModalRef.current?.snapToIndex(0);
@@ -533,7 +552,6 @@ const TokenSelectorSheetModalContent = ({
   const isBridgeTo = type === 'bridgeTo';
   const isSwapTo = type === 'swapTo';
   const isSend = type === 'send';
-  const inputRef = useRef<TextInput | null>(null);
   const [query, setQuery] = useState('');
 
   const clearSearchInput = useCallback(() => {
@@ -562,14 +580,18 @@ const TokenSelectorSheetModalContent = ({
     [_onFavoriteFilterChange, _onLpTokenChange],
   );
 
+  const resetSheetSearchState = useCallback(() => {
+    setIsInputActive(false);
+    onLpTokenChange?.(false);
+    onFavoriteFilterChange?.('all');
+    clearSearchInput();
+  }, [clearSearchInput, onFavoriteFilterChange, onLpTokenChange]);
+
   useEffect(() => {
     if (!visible) {
-      setIsInputActive(false);
-      onLpTokenChange?.(false);
-      onFavoriteFilterChange?.('all');
-      clearSearchInput();
+      resetSheetSearchState();
     }
-  }, [clearSearchInput, onFavoriteFilterChange, onLpTokenChange, visible]);
+  }, [resetSheetSearchState, visible]);
 
   const { bottom } = useSafeAreaInsets();
 
@@ -577,7 +599,8 @@ const TokenSelectorSheetModalContent = ({
 
   const { isLight, styles, colors2024 } = useTheme2024({ getStyle });
 
-  const debouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
+  const rawDebouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
+  const debouncedQuery = query.trim() ? rawDebouncedQuery.trim() : '';
   const [isInputActive, setIsInputActive] = useState(false);
 
   const [swapToTokenDetail, setSwapToTokenDetail] = useState(false);
@@ -1103,7 +1126,7 @@ const TokenSelectorSheetModalContent = ({
                                   styles.tokenInfoColRight,
                                 ]}>
                                 <Text style={[styles.tokenHeaderNetworth]}>
-                                  {formatNetworth(token.usd_value)}
+                                  {formatAssetNetworth(token.usd_value)}
                                 </Text>
                               </View>
                             </View>
@@ -1361,15 +1384,27 @@ const TokenSelectorSheetModalContent = ({
       onDismiss={() => {
         isSheetMountedRef.current = false;
         onActivityVisibleChange(false);
+        if (needsCancelRef.current) {
+          needsCancelRef.current = false;
+          blurSearchInput();
+          resetSheetSearchState();
+          onCancel();
+        }
         onClosed?.();
       }}
       onChange={idx => {
         if (idx < 0) {
+          // Backstop for closes that bypass toggleShowSheetModal.
+          blurSearchInput();
           onActivityVisibleChange(false);
-          onCancel();
-          onClosed?.();
+          if (needsCancelRef.current) {
+            needsCancelRef.current = false;
+            onCancel();
+            onClosed?.();
+          }
           return;
         }
+        needsCancelRef.current = true;
         onActivityVisibleChange(true);
         onOpened?.();
       }}

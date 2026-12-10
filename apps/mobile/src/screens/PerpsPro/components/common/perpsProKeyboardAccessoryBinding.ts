@@ -7,6 +7,8 @@ export const usesPerpsProInputAccessory = () =>
   (globalThis as typeof globalThis & { nativeFabricUIManager?: unknown })
     .nativeFabricUIManager != null;
 
+export const isFabricInputAccessorySupported = usesPerpsProInputAccessory;
+
 export const getPerpsProKeyboardAccessoryID = (inputId: string) =>
   Platform.OS !== 'ios'
     ? undefined

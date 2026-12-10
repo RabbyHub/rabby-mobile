@@ -1,4 +1,4 @@
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { findChainByEnum } from '@/utils/chain';
 import cloneDeep from 'lodash/cloneDeep';
 import {
@@ -34,6 +34,7 @@ export const BE_SUPPORTED_METHODS: string[] = [
   'eth_getStorageAt',
   'eth_getTransactionCount',
   'eth_chainId',
+  'eth_getTransactionReceipt',
 ];
 
 async function submitTxWithFallbackRpcs<T>(

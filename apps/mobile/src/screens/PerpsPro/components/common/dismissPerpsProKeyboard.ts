@@ -1,4 +1,4 @@
-import { Keyboard, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { perpsProKeyboardSession } from './perpsProKeyboardSession';
 
 export const dismissPerpsProKeyboard = () => {
@@ -10,5 +10,4 @@ export const dismissPerpsProKeyboard = () => {
   if (Platform.OS === 'android') {
     perpsProKeyboardSession.setAndroidKeyboardVisible(false);
   }
-  Keyboard.dismiss();
 };

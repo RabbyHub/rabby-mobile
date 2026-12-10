@@ -8,6 +8,7 @@ import {
   isKeyringUnlockedSnapshot,
 } from '@/core/serviceApi/keyring';
 import { urlUtils } from '@rabby-wallet/base-utils';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { browserApis } from './browser/useBrowser';
 import useMount from 'react-use/lib/useMount';
 import { toastWithIcon } from '@/components2024/Toast';
@@ -114,10 +115,13 @@ type OnParseUrlAndProcessAction = (payload: {
     | 'debug-sync-all-history'
     | 'debug-db-sync-policy'
     | 'debug-lending'
-    | 'debug-open-target'
     | 'debug-perps-account'
+    | 'debug-open-target'
     | 'debug-create-address'
+    | 'debug-open-hd-address'
     | 'debug-set-language'
+    | 'debug-cloud-availability'
+    | 'debug-render-audit'
     | 'toggle-pager-offset-sampling'
     | 'toggle-home-chrome-bridge'
     | 'debug-import-test-accounts'
@@ -128,8 +132,6 @@ type OnParseUrlAndProcessAction = (payload: {
   testkitScreen?:
     | typeof RootNames.DevCapabilityFile
     | typeof RootNames.DevUIAnimatedTextAndView
-    | typeof RootNames.DevUISwipableSubScreen
-    | typeof RootNames.DevUIRootSubScreen
     | typeof RootNames.DevUIAutoFitTitlePlayground
     | typeof RootNames.DevUISafeSvgMedia
     | typeof RootNames.DebugLogViewer
@@ -151,21 +153,40 @@ type OnParseUrlAndProcessAction = (payload: {
     action: 'open' | 'refresh' | 'probe';
     market?: string;
   };
-  debugOpenTarget?: DebugOpenTarget;
-  debugOpenTargetChain?: string;
-  debugOpenTargetTab?: 'seedPhrase' | 'privateKey';
-  /** Non-production only: force the app language, e.g. `pt-BR`. */
-  debugLanguage?: string;
-  /** Non-production only: address seeded by `debug-create-address`. */
-  debugAddress?: string;
-  debugChainStatsLoading?: boolean;
-  debugChainStatsLoadingForMs?: number;
-  debugChainStatsLoadingOff?: boolean;
+  /** Non-production only: drive the Perps account debug panel. */
   debugPerpsAccount?: {
     action: 'state' | 'select';
     address?: string;
     open?: boolean;
   };
+  debugOpenTarget?: DebugOpenTarget;
+  debugOpenTargetChain?: string;
+  debugOpenTargetTab?: 'seedPhrase' | 'privateKey';
+  /** Non-production only: force the app language, e.g. `pt-BR`. */
+  debugLanguage?: string;
+  /** Non-production only: override cloud backup availability (null = auto). */
+  debugCloudAvailability?: boolean | null;
+  /** Non-production only: address seeded by `debug-create-address`. */
+  debugAddress?: string;
+  /** Non-production only: which seed-phrase address `debug-open-hd-address` opens. */
+  debugHdAddressPick?: 'first' | 'random';
+  debugChainStatsLoading?: boolean;
+  debugChainStatsLoadingForMs?: number;
+  debugChainStatsLoadingOff?: boolean;
+  /** Non-production only: render-activity audit window/controls. */
+  debugRenderAuditAction?:
+    | 'reset'
+    | 'dump'
+    | 'idle'
+    | 'window-start'
+    | 'window-end';
+  debugRenderAuditLabel?: string;
+  debugRenderAuditSettleMs?: number;
+  debugRenderAuditDurationMs?: number;
+  debugRenderAuditQuietMs?: number;
+  debugRenderAuditMaxSettleMs?: number;
+  debugRenderAuditRequireCycles?: boolean;
+  debugRenderAuditCycleLabel?: string;
   /** Non-production only: `undefined` toggles the native pager-offset sampler. */
   pagerOffsetStrategy?: PagerOffsetStrategy;
   /** Non-production only: `undefined` toggles the home chrome sample bridge. */
@@ -198,8 +219,6 @@ type DebugOpenTarget =
 const NON_PRODUCTION_TESTKIT_SCREENS = {
   DevCapabilityFile: RootNames.DevCapabilityFile,
   DevUIAnimatedTextAndView: RootNames.DevUIAnimatedTextAndView,
-  DevUISwipableSubScreen: RootNames.DevUISwipableSubScreen,
-  DevUIRootSubScreen: RootNames.DevUIRootSubScreen,
   DevUIAutoFitTitlePlayground: RootNames.DevUIAutoFitTitlePlayground,
   DevUISafeSvgMedia: RootNames.DevUISafeSvgMedia,
   DebugLogViewer: RootNames.DebugLogViewer,
@@ -549,6 +568,8 @@ function parseNonProductionMaintenanceLink(appLink: string) {
     } satisfies Parameters<OnParseUrlAndProcessAction>[0];
   }
 
+  // Non-production only: drive the Perps account debug panel.
+  // `?_cmd=debug-perps-account&action=state|select&address=0x...&open=1`
   if (
     rabbyGoCmd === 'debug-perps-account' ||
     target === 'debug-perps-account'
@@ -572,6 +593,81 @@ function parseNonProductionMaintenanceLink(appLink: string) {
             ? undefined
             : ['1', 'true', 'yes', 'on'].includes(openRaw.toLowerCase()),
       },
+    } satisfies Parameters<OnParseUrlAndProcessAction>[0];
+  }
+
+  // Non-production only: mock cloud (iCloud / Google Drive) availability so the
+  // "cloud unavailable" branch can be reproduced on a device.
+  // `?_cmd=debug-cloud-availability&value=unavailable|available|auto`
+  if (
+    rabbyGoCmd === 'debug-cloud-availability' ||
+    target === 'debug-cloud-availability'
+  ) {
+    const rawValue = (urlInfo.searchParams.get('value') || '').toLowerCase();
+    const parsed = ['available', '1', 'true', 'on'].includes(rawValue)
+      ? true
+      : ['unavailable', '0', 'false', 'off'].includes(rawValue)
+      ? false
+      : null;
+    return {
+      type: 'debug-cloud-availability',
+      debugCloudAvailability: parsed,
+    } satisfies Parameters<OnParseUrlAndProcessAction>[0];
+  }
+
+  // Non-production only: drive the page-level render audit without gestures.
+  // `?_cmd=debug-render-audit&action=reset|dump|window-start|window-end|idle&label=swap.page&cycle=swap.quote`
+  if (rabbyGoCmd === 'debug-render-audit' || target === 'debug-render-audit') {
+    const rawAction = (
+      urlInfo.searchParams.get('action') || 'dump'
+    ).toLowerCase();
+    const action: NonNullable<
+      Parameters<OnParseUrlAndProcessAction>[0]['debugRenderAuditAction']
+    > =
+      rawAction === 'reset' ||
+      rawAction === 'idle' ||
+      rawAction === 'window-start' ||
+      rawAction === 'window-end'
+        ? rawAction
+        : 'dump';
+    const readMs = (key: string) => {
+      const value = urlInfo.searchParams.get(key);
+      if (value === null || value.trim() === '') {
+        return undefined;
+      }
+      const raw = Number(value);
+      return Number.isFinite(raw) && raw >= 0 ? raw : undefined;
+    };
+    return {
+      type: 'debug-render-audit',
+      debugRenderAuditAction: action,
+      debugRenderAuditLabel:
+        urlInfo.searchParams.get('label') || 'render-audit',
+      debugRenderAuditSettleMs: readMs('settleMs'),
+      debugRenderAuditDurationMs: readMs('durationMs'),
+      debugRenderAuditQuietMs: readMs('quietMs'),
+      debugRenderAuditMaxSettleMs: readMs('maxSettleMs'),
+      debugRenderAuditRequireCycles:
+        urlInfo.searchParams.get('requireCycles') === '1' ||
+        urlInfo.searchParams.get('requireCycles') === 'true',
+      debugRenderAuditCycleLabel:
+        urlInfo.searchParams.get('cycle') ||
+        urlInfo.searchParams.get('cycleLabel') ||
+        undefined,
+    } satisfies Parameters<OnParseUrlAndProcessAction>[0];
+  }
+
+  // Non-production only: jump straight to the Wallet Detail page of a
+  // seed-phrase address, so a UI check can navigate there without taps.
+  // `?_cmd=debug-open-hd-address&pick=first|random` (default `first`).
+  if (
+    rabbyGoCmd === 'debug-open-hd-address' ||
+    target === 'debug-open-hd-address'
+  ) {
+    const pick = urlInfo.searchParams.get('pick');
+    return {
+      type: 'debug-open-hd-address',
+      debugHdAddressPick: pick === 'random' ? 'random' : 'first',
     } satisfies Parameters<OnParseUrlAndProcessAction>[0];
   }
 
@@ -1264,6 +1360,82 @@ const handleActions: OnParseUrlAndProcessAction = payload => {
           });
         });
       break;
+    case 'debug-cloud-availability':
+      if (!isNonPublicProductionEnv) {
+        return;
+      }
+      void import('@/core/utils/cloudBackup').then(
+        ({ setDebugCloudAvailabilityOverride }) =>
+          setDebugCloudAvailabilityOverride(
+            payload.debugCloudAvailability ?? null,
+          ),
+      );
+      break;
+    case 'debug-render-audit':
+      if (!isNonPublicProductionEnv) {
+        return;
+      }
+      void import('@/core/state/renderActivityAudit').then(audit => {
+        const action = payload.debugRenderAuditAction ?? 'dump';
+        if (action === 'reset') {
+          audit.resetRenderActivityAuditDiagnostics();
+          console.info('[render-audit] counters reset');
+          return;
+        }
+        if (action === 'window-start') {
+          audit.beginRenderActivityAuditWindow(
+            payload.debugRenderAuditLabel || 'render-audit',
+          );
+          console.info(
+            '[render-audit] window started:',
+            payload.debugRenderAuditLabel || 'render-audit',
+          );
+          return;
+        }
+        if (action === 'window-end') {
+          console.info(
+            '[render-audit] window result:',
+            JSON.stringify(audit.endRenderActivityAuditWindow()),
+          );
+          return;
+        }
+        if (action === 'idle') {
+          console.info(
+            '[render-audit] idle started:',
+            payload.debugRenderAuditLabel || 'render-audit',
+            'settleMs=',
+            payload.debugRenderAuditSettleMs,
+            'durationMs=',
+            payload.debugRenderAuditDurationMs,
+          );
+          void audit
+            .runRenderActivityAuditIdle({
+              label: payload.debugRenderAuditLabel || 'render-audit',
+              settleMs: payload.debugRenderAuditSettleMs,
+              durationMs: payload.debugRenderAuditDurationMs,
+              quietMs: payload.debugRenderAuditQuietMs,
+              maxSettleMs: payload.debugRenderAuditMaxSettleMs,
+              requireCycles: payload.debugRenderAuditRequireCycles,
+              cycleLabel: payload.debugRenderAuditCycleLabel,
+            })
+            .then(result => {
+              console.info(
+                '[render-audit] idle result:',
+                JSON.stringify(result),
+              );
+            });
+          return;
+        }
+        console.info(
+          '[render-audit] snapshot:',
+          JSON.stringify(
+            audit.getRenderActivityAuditDiagnosticsSnapshot({
+              eventLimit: 0,
+            }),
+          ),
+        );
+      });
+      break;
     case 'debug-set-language':
       if (!isNonPublicProductionEnv || !payload.debugLanguage) {
         return;
@@ -1271,6 +1443,34 @@ const handleActions: OnParseUrlAndProcessAction = payload => {
       void import('@/hooks/lang').then(({ setAppLanguage }) =>
         setAppLanguage(payload.debugLanguage!),
       );
+      break;
+    case 'debug-open-hd-address':
+      if (!isNonPublicProductionEnv) {
+        return;
+      }
+      void import('@/core/apis/address').then(async ({ getAllAccounts }) => {
+        const accounts = await getAllAccounts();
+        const hdAccounts = accounts.filter(
+          account => account.type === KEYRING_TYPE.HdKeyring,
+        );
+        if (!hdAccounts.length) {
+          console.warn('[useUniversalLinkOnTop] no seed-phrase address found');
+          return;
+        }
+        const target =
+          payload.debugHdAddressPick === 'random'
+            ? hdAccounts[Math.floor(Math.random() * hdAccounts.length)]
+            : hdAccounts[0];
+
+        navigateDeprecated(RootNames.StackAddress, {
+          screen: RootNames.AddressDetail,
+          params: {
+            address: target.address,
+            type: target.type,
+            brandName: target.brandName,
+          },
+        } as any);
+      });
       break;
     case 'toggle-pager-offset-sampling':
       if (!isNonPublicProductionEnv) {

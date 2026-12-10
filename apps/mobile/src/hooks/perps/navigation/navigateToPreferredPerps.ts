@@ -105,6 +105,31 @@ const normalizeCandidates = (candidates?: readonly string[]) => {
   return normalized.length > 0 ? normalized : undefined;
 };
 
+/** An explicit market entry must not depend on the persisted presentation mode. */
+export const navigateToSimpleMarketDetail = async ({
+  navigation,
+  canonicalMarket,
+  prepareNavigator = prepareTransactionNavigatorForPerpsNavigation,
+}: {
+  navigation: PerpsNavigation;
+  canonicalMarket: string;
+  prepareNavigator?: () => Promise<void>;
+}) => {
+  const market = canonicalMarket.trim();
+  if (!market) return false;
+  try {
+    await prepareNavigator();
+    navigation.push(RootNames.StackTransaction, {
+      screen: RootNames.PerpsMarketDetail,
+      params: { market, showOpenPosition: false },
+    });
+    return 'simple' as const;
+  } catch (error) {
+    console.error('[stockSimpleNavigation] failed', error);
+    return false;
+  }
+};
+
 export const runPreferredPerpsNavigation = async (
   request: PreferredPerpsNavigationRequest,
   dependencies: PreferredPerpsNavigationDependencies = defaultDependencies,
@@ -157,13 +182,7 @@ export const runPreferredPerpsNavigation = async (
 
     request.navigation.push(RootNames.StackTransaction, {
       screen: RootNames.Perps,
-      params: {
-        account: request.account,
-        dappId: 'hyperliquid',
-        ...(request.simpleDetail?.fromSource === 'homePagePositionList'
-          ? { fromSource: request.simpleDetail.fromSource }
-          : {}),
-      },
+      params: { account: request.account, dappId: 'hyperliquid' },
     });
     if (request.simpleDetail) {
       request.navigation.push(RootNames.StackTransaction, {

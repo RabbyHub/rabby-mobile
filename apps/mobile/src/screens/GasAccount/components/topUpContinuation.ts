@@ -1,4 +1,5 @@
 import { getRecommendNonce } from '@/core/apis/recommendNonce';
+import { readSentTxNonce } from '@/utils/txNonceSequencer';
 import type { Account } from '@/types/account';
 import { findChainByServerID } from '@/utils/chain';
 import type { TxWithTempoExtras } from '@/utils/tempo';
@@ -11,6 +12,8 @@ export type GasAccountTopUpResult =
       type: 'token';
       ownerAddress: string;
       chainServerId: string;
+      /** the deposit tx, whose nonce the original txs must follow */
+      txHash?: string;
     }
   | {
       type: 'pay';
@@ -83,12 +86,26 @@ export const getTopUpResumedNonce = async ({
     return undefined;
   }
 
-  return getRecommendNonce({
+  const chainNonce = await getRecommendNonce({
     from: originalAccount.address,
     chainId,
     account: originalAccount,
     nonceKey: getTxNonceKey(tx),
   });
+  if (topUpResult.type !== 'token' || getTxNonceKey(tx) != null) {
+    return chainNonce;
+  }
+  // The recommended nonce only reads the chain, which may not count the
+  // deposit yet; the original txs must come right after the deposit tx.
+  const depositNonce = await readSentTxNonce({
+    account: originalAccount,
+    chainId,
+    hash: topUpResult.txHash,
+  });
+  const afterDeposit = depositNonce?.plus(1);
+  return afterDeposit && afterDeposit.gt(parseNonce(chainNonce))
+    ? `0x${afterDeposit.toString(16)}`
+    : chainNonce;
 };
 
 export const getBumpedNonceAfterTopUp = async ({

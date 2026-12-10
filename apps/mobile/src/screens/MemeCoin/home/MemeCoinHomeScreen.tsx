@@ -18,6 +18,10 @@ import {
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
+import {
+  SCROLL_TO_TOP_POLICY,
+  useScrollSceneTarget,
+} from '@/constant/scrollToTopPolicy';
 import { IS_IOS } from '@/core/native/utils';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
@@ -26,10 +30,11 @@ import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import type { Account } from '@/types/account';
 import { isAccountSupportDirectSign } from '@/utils/account';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BalanceCard } from '../components/BalanceCard';
 import { HoldingsPill } from '../components/HoldingsPill';
+import { MemeChainFilter } from '../components/MemeChainFilter';
 import { MemeEmptyState } from '../components/MemeEmptyState';
 import { MEME_ROW_HEIGHT, MemeTokenRow } from '../components/MemeTokenRow';
 import {
@@ -37,8 +42,11 @@ import {
   useMemeHoldings,
 } from '../data/memeHoldingsStore';
 import {
+  loadMemeMarketChains,
   loadMoreMemeMarket,
   refreshMemeMarket,
+  resetMemeMarketChain,
+  setMemeMarketChain,
   useMemeMarketStore,
 } from '../data/memeMarketStore';
 import { refreshMemePnl, useMemePnl } from '../data/memePnlStore';
@@ -98,6 +106,8 @@ export const MemeCoinHomeScreen = () => {
   const marketItems = useMemeMarketStore(s => s.items);
   const marketLoading = useMemeMarketStore(s => s.loading);
   const marketError = useMemeMarketStore(s => s.error);
+  const marketChainId = useMemeMarketStore(s => s.chainId);
+  const marketChains = useMemeMarketStore(s => s.chains);
   const {
     holdings,
     totalUsd,
@@ -107,6 +117,7 @@ export const MemeCoinHomeScreen = () => {
   const pnl = useMemePnl(address);
 
   const [mode, setMode] = useState<HomeMode>('market');
+  const listRef = useScrollSceneTarget<FlatList<HomeRow>>('memecoin.home');
   const [keyword, setKeyword] = useState('');
   const [searching, setSearching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -126,7 +137,7 @@ export const MemeCoinHomeScreen = () => {
     items: searchItems,
     loading: searchLoading,
     loadMore: loadMoreSearch,
-  } = useMemeSearch(keyword, mode === 'market');
+  } = useMemeSearch(keyword, mode === 'market', marketChainId);
   const marketList = hasKeyword ? searchItems : marketItems;
 
   const clearSelection = useCallback(() => {
@@ -145,6 +156,10 @@ export const MemeCoinHomeScreen = () => {
 
   useEffect(() => {
     refreshMemeMarket();
+    loadMemeMarketChains();
+    return () => {
+      resetMemeMarketChain();
+    };
   }, []);
 
   const refreshHoldings = useCallback(
@@ -372,7 +387,7 @@ export const MemeCoinHomeScreen = () => {
         valueText={
           item.valueUsd === null
             ? formatMarketCapUsd(item.meme.marketCap)
-            : formatUsdValue(item.valueUsd)
+            : formatAssetUsdValue(item.valueUsd)
         }
         change24h={item.meme.change24h}
         pnl={item.valueUsd === null ? undefined : item.pnl}
@@ -407,11 +422,21 @@ export const MemeCoinHomeScreen = () => {
         />
       ) : null}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {mode === 'market'
-            ? t('page.memeCoin.marketTitle')
-            : t('page.memeCoin.holdingsTitle')}
-        </Text>
+        <View style={styles.sectionTitleRow}>
+          <Text style={styles.sectionTitle}>
+            {mode === 'market'
+              ? t('page.memeCoin.marketTitle')
+              : t('page.memeCoin.holdingsTitle')}
+          </Text>
+          {mode === 'market' ? (
+            <MemeChainFilter
+              chainIds={marketChains}
+              value={marketChainId}
+              onChange={setMemeMarketChain}
+              account={account ?? undefined}
+            />
+          ) : null}
+        </View>
         {noSearchMatch ? null : (
           <Text style={styles.sectionLabel}>{rightLabel}</Text>
         )}
@@ -480,6 +505,7 @@ export const MemeCoinHomeScreen = () => {
       <GestureDetector gesture={swipeBackToMarket}>
         <View style={styles.listArea}>
           <FlatList
+            ref={listRef}
             data={rows}
             keyExtractor={keyExtractor}
             renderItem={renderItem}
@@ -490,6 +516,7 @@ export const MemeCoinHomeScreen = () => {
             // with the keyboard up (search or amount), a tap on the list only closes it
             keyboardShouldPersistTaps="never"
             keyboardDismissMode="on-drag"
+            scrollsToTop={SCROLL_TO_TOP_POLICY['memecoin.home'].statusBar}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -551,6 +578,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   sectionTitle: {
     paddingLeft: 8,
@@ -561,10 +594,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['neutral-title-1'],
   },
   sectionLabel: {
+    flexShrink: 1,
     paddingRight: 8,
+    textAlign: 'right',
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
-    lineHeight: 18,
+    lineHeight: 14,
+    includeFontPadding: false,
     fontWeight: '400',
     color: colors2024['neutral-secondary'],
   },

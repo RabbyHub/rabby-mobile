@@ -1589,7 +1589,6 @@ export class PerpsService extends StoreServiceBase<
       draft.agentPreferences = {};
       draft.currentAccount = null;
       draft.lastUsedAccount = null;
-      draft.hasShownPerpsGuidePopup = false;
       draft.hasClosedLearnMoreCard = false;
       draft.hasDoneNewUserProcess = false;
     });

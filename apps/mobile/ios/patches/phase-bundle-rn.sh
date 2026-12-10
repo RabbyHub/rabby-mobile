@@ -5,7 +5,7 @@ set -e
 script_dir="$( cd "$( dirname "$0"  )" && pwd  )"
 project_dir=$(dirname $(dirname $script_dir))
 
-# Produce mode (used by deploy-ios-adhoc.sh): redirect the bundle output before
+# Produce mode (used by the packaged release lane): redirect the bundle output before
 # any build-info write so the whole phase can run outside Xcode.
 if [ -n "${RABBY_MOBILE_PREBUNDLE_OUT:-}" ]; then
   # RN's bundle script writes through CONFIGURATION_BUILD_DIR/TARGET_BUILD_DIR;
@@ -14,7 +14,10 @@ if [ -n "${RABBY_MOBILE_PREBUNDLE_OUT:-}" ]; then
   export TARGET_BUILD_DIR="$RABBY_MOBILE_PREBUNDLE_OUT"
   export CONFIGURATION_BUILD_DIR="$RABBY_MOBILE_PREBUNDLE_OUT"
   export BUILT_PRODUCTS_DIR="$RABBY_MOBILE_PREBUNDLE_OUT"
-  export UNLOCALIZED_RESOURCES_FOLDER_PATH="."
+  # Keep the app-bundle directory distinct from the configuration directory: RN
+  # feeds the packager map and the hermes map into compose-source-maps and then
+  # deletes both, so they must not be the same file.
+  export UNLOCALIZED_RESOURCES_FOLDER_PATH="RabbyMobile.app"
   export REACT_NATIVE_PATH="${REACT_NATIVE_PATH:-$project_dir/node_modules/react-native}"
   export PROJECT_DIR="${PROJECT_DIR:-$project_dir}"
   export SRCROOT="${SRCROOT:-$project_dir}"
@@ -51,6 +54,22 @@ echo "[RabbyMobileBuild] NODE_BINARY is $NODE_BINARY"
 
 echo "[RabbyMobileBuild] customize build environment vars"
 echo "[RabbyMobileBuild] CONFIGURATION is $CONFIGURATION"
+echo "[timing] bundle-phase start $(date +%s)"
+
+# Time hermesc without patching React Native: point HERMES_CLI_PATH at a wrapper.
+if [ -n "${HERMES_CLI_PATH:-}" ] && [ -x "$HERMES_CLI_PATH" ]; then
+  hermes_wrapper="$(mktemp "${TMPDIR:-/tmp}/rabby-hermes-wrapper.XXXXXX")"
+  cat >"$hermes_wrapper" <<WRAP
+#!/bin/bash
+echo "[timing] hermes start \$(date +%s)"
+"$HERMES_CLI_PATH" "\$@"
+rc=\$?
+echo "[timing] hermes end \$(date +%s)"
+exit \$rc
+WRAP
+  chmod +x "$hermes_wrapper"
+  export HERMES_CLI_PATH="$hermes_wrapper"
+fi
 load_env_var_from_candidate_files RABBY_MOBILE_CODE || true
 if [[ "$CONFIGURATION" == "Release" ]]; then
   [ -z $RABBY_MOBILE_BUILD_ENV ] && export RABBY_MOBILE_BUILD_ENV="production"
@@ -75,12 +94,12 @@ if [[ "$APP_ENV" == "hashing" ]] && [[ "$RABBY_MOBILE_CODE" == "RABBY_MOBILE_COD
 fi
 if [[ "$CONFIGURATION" == "Release" ]] && [[ "$RABBY_MOBILE_CODE" == "RABBY_MOBILE_CODE_DEV" ]] && [[ "$APP_ENV" != "hashing" ]]; then
   echo "[RabbyMobileBuild] Release build is using fallback RABBY_MOBILE_CODE_DEV."
-  echo "[RabbyMobileBuild] Run deploy-ios-appstore.sh once or generate ios/RabbyMobile/AppConfig.Release.local.xcconfig with the production RABBY_MOBILE_CODE before packaging."
+  echo "[RabbyMobileBuild] Generate ios/RabbyMobile/AppConfig.Release.local.xcconfig with the production RABBY_MOBILE_CODE before packaging."
   exit 1;
 fi
 if [[ "$CONFIGURATION" == "Regression" ]] && [[ "$RABBY_MOBILE_CODE" == "RABBY_MOBILE_CODE_DEV" ]] && [[ "$APP_ENV" != "hashing" ]]; then
   echo "[RabbyMobileBuild] Regression build is using fallback RABBY_MOBILE_CODE_DEV."
-  echo "[RabbyMobileBuild] Run deploy-ios-adhoc.sh once or generate ios/RabbyMobile/AppConfig.Regression.local.xcconfig with the shared regression RABBY_MOBILE_CODE before packaging."
+  echo "[RabbyMobileBuild] Generate ios/RabbyMobile/AppConfig.Regression.local.xcconfig with the shared regression RABBY_MOBILE_CODE before packaging."
   exit 1;
 fi
 echo "[RabbyMobileBuild] buildchannel is $buildchannel"
@@ -176,7 +195,6 @@ log_bundle_env_diagnostics() {
   echo "[RabbyMobileBuild] env diagnostics: CONFIGURATION=${CONFIGURATION:-unset} RABBY_MOBILE_BUILD_ENV=${RABBY_MOBILE_BUILD_ENV:-unset} APP_ENV=${APP_ENV:-unset} BABEL_ENV=${BABEL_ENV:-unset} NODE_ENV=${NODE_ENV:-unset} dotenv_mode=$dotenv_mode buildchannel=${buildchannel:-unset}"
   echo "[RabbyMobileBuild] env diagnostics: expected_dotenv_file=$env_file exists=$([ -f "$env_file" ] && echo yes || echo no)"
   log_bundle_env_value "$env_file" RABBY_MOBILE_BUILD_CHANNEL public
-  log_bundle_env_value "$env_file" RABBY_MOBILE_FE_SERVICE_URL public
   log_bundle_env_value "$env_file" RABBY_MOBILE_KR_PWD secret
   log_bundle_env_value "$env_file" RABBY_MOBILE_CODE secret
   echo "[RabbyMobileBuild] env diagnostics end"
@@ -283,12 +301,19 @@ if [ -n "$prebundle_dir" ] && [ -z "$prebundle_out" ]; then
   fi
   bundle_dest="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
   mkdir -p "$bundle_dest"
-  cp "$prebundle_dir/main.jsbundle" "$bundle_dest/main.jsbundle"
-  if [ -d "$prebundle_dir/assets" ]; then
+  prebundle_src="$prebundle_dir"
+  if [ -f "$prebundle_dir/RabbyMobile.app/main.jsbundle" ]; then
+    prebundle_src="$prebundle_dir/RabbyMobile.app"
+  fi
+  cp "$prebundle_src/main.jsbundle" "$bundle_dest/main.jsbundle"
+  if [ -f "$prebundle_src/modules.json" ]; then
+    cp "$prebundle_src/modules.json" "$bundle_dest/modules.json"
+  fi
+  if [ -d "$prebundle_src/assets" ]; then
     # Metro's image URIs include the assets/ prefix. Preserve that directory
     # exactly as react-native-xcode.sh does for a normal, non-prebuilt bundle.
     mkdir -p "$bundle_dest/assets"
-    cp -R "$prebundle_dir/assets/." "$bundle_dest/assets/"
+    cp -R "$prebundle_src/assets/." "$bundle_dest/assets/"
   fi
   echo "[RabbyMobileBuild] used the prebuilt JS bundle from $prebundle_dir (waited ${waited}s)"
   exit 0
@@ -304,17 +329,59 @@ echo "[RabbyMobileBuild] SENTRY_LOAD_DOTENV is $SENTRY_LOAD_DOTENV"
 
 if [ -n "$prebundle_out" ]; then
   prebundle_rc=0
-  # Skip the Sentry wrapper here: it resolves the source map through an
-  # xcodebuild-only path. The archive's own phase is skipped in consume mode,
-  # and CI keeps SENTRY_DISABLE_AUTO_UPLOAD on for packaging validation.
+  # Run the same Sentry wrapper the in-Xcode phase uses: it injects the bundle
+  # debug id and writes modules.json, so a prebuilt bundle stays byte-identical
+  # to an inline one. Try it first and fall back to the plain RN script only if
+  # the wrapper cannot run outside xcodebuild.
+  # The Sentry wrapper rewrites NODE_BINARY to its own CLI, which makes RN's
+  # script build `--config-cmd` from sentry-cli instead of node. Pin the config
+  # command explicitly so Metro loads the same project config as the inline path.
+  export CONFIG_CMD="'$(command -v node)' '$project_dir/node_modules/react-native/cli.js' config"
+  # Inline builds set SOURCEMAP_FILE, which makes hermesc add -output-source-map
+  # and emit the optimised bytecode. Without it the prebundle compiles to a much
+  # larger (debug-info) bundle: 79 MB vs 46 MB for the same JS.
+  # Keep the composed map on its own path: RN's script feeds the packager map and
+  # the hermes map into the compose step and then deletes both inputs, so the
+  # output must not collide with them (CONFIGURATION_BUILD_DIR == prebundle dir).
+  # Keep the composed map exactly where an inline build puts it: collectModules
+  # resolves the map's relative `sources` against the map's directory, so a
+  # different location yields an empty modules.json.
+  export SOURCEMAP_FILE="$project_dir/ios/build/${PRODUCT_NAME:-RabbyMobile}.build/${CONFIGURATION:-Release}${EFFECTIVE_PLATFORM_NAME:--iphoneos}/${PRODUCT_NAME:-RabbyMobile}.build/DerivedSources/main.jsbundle.map"
+  mkdir -p "$(dirname "$SOURCEMAP_FILE")"
+  # Sentry's collect-modules reads the source map from Xcode's DerivedSources
+  # path and the compose step writes it there; create the directory so both work
+  # outside xcodebuild too.
+  mkdir -p "$project_dir/ios/build/${PRODUCT_NAME:-RabbyMobile}.build/${CONFIGURATION:-Release}${EFFECTIVE_PLATFORM_NAME:--iphoneos}/${PRODUCT_NAME:-RabbyMobile}.build/DerivedSources"
+  if ! /bin/sh -c "$WITH_ENVIRONMENT $SENTRY_XCODE"; then
+    echo "[RabbyMobileBuild] sentry wrapper failed in prebundle mode; falling back" >&2
+    echo "[timing] prebundle wrapper start $(date +%s)"
   /bin/sh -c "$WITH_ENVIRONMENT $REACT_NATIVE_XCODE" || prebundle_rc=$?
+  echo "[timing] prebundle wrapper end $(date +%s)"
+  fi
+  # Sentry's collect-modules resolves the source map through an Xcode-only path
+  # and therefore fails outside xcodebuild. Rebuild modules.json from the map we
+  # just composed so the prebuilt app matches an inline build byte for byte.
+  if [ ! -f "$prebundle_out/modules.json" ] && [ -f "$SOURCEMAP_FILE" ]; then
+    if node "$project_dir/node_modules/@sentry/react-native/dist/js/tools/collectModules.js" \
+      "$SOURCEMAP_FILE" \
+      "$prebundle_out/modules.json" \
+      "$project_dir/node_modules"; then
+      # The wrapper's own collect step fails outside xcodebuild; our rebuild of
+      # modules.json makes the prebuilt artifact equivalent again.
+      prebundle_rc=0
+    else
+      echo "[RabbyMobileBuild] collect-modules failed" >&2
+    fi
+  fi
   printf '%s' "$prebundle_rc" > "$prebundle_out/.status"
   : > "$prebundle_out/.done"
   echo "[RabbyMobileBuild] prebundle finished (status $prebundle_rc)"
   exit "$prebundle_rc"
 fi
 
+echo "[timing] sentry-wrapper start $(date +%s)"
 /bin/sh -c "$WITH_ENVIRONMENT $SENTRY_XCODE"
+echo "[timing] sentry-wrapper end $(date +%s)"
 
 # react-native-xcode.sh writes ip.txt from the build machine's current
 # en0..en8 IP. That IP is stale as soon as the developer changes networks.

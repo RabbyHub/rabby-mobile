@@ -16,12 +16,10 @@ const ReactNative = jest.requireActual('react-native');
 
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true }));
 
-const mockHandleDeposit = jest.fn();
 const mockHandleStableCoinOrder = jest.fn();
 const mockHandleWithdraw = jest.fn(async () => true);
 const mockUsePerpsFundingActions = jest.fn((_options?: unknown) => ({
   currentPerpsAccount: { address: '0x1', type: 'SimpleKeyring' },
-  handleDeposit: mockHandleDeposit,
   handleStableCoinOrder: mockHandleStableCoinOrder,
   handleWithdraw: mockHandleWithdraw,
 }));
@@ -364,7 +362,6 @@ describe('PerpsProFundingOverlay', () => {
     });
     expect(mockDepositPopupProps).toMatchObject({
       onClose: onCloseDeposit,
-      onDeposit: mockHandleDeposit,
       visible: true,
     });
   });

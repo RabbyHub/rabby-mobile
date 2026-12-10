@@ -66,6 +66,27 @@ export const toHistoryPageCursor = (
   _db_id: item._db_id,
 });
 
+/**
+ * True when the user received a token worth more than $0 in the tx: an NFT
+ * never counts, and a token is priced the way `judgeIsSmallUsdTx` prices it,
+ * so only core or verified tokens carry a price. Pinned tokens are not stored
+ * on the row, so they count as $0 here.
+ */
+const HISTORY_ITEM_RECEIVED_USD_VALUE_SQL = `EXISTS (
+  SELECT 1
+  FROM json_each(historyitem.receives) AS receive_item
+  WHERE length(json_extract(receive_item.value, '$.token_id')) IS NOT 32
+  AND (
+    json_extract(receive_item.value, '$.token.is_core') = 1
+    OR json_extract(receive_item.value, '$.token.is_verified') = 1
+  )
+  AND json_extract(receive_item.value, '$.amount') * COALESCE(
+    NULLIF(json_extract(receive_item.value, '$.price'), 0),
+    json_extract(receive_item.value, '$.token.price'),
+    0
+  ) > 0
+)`;
+
 /** Sort by the full keyset (newest first, receive before send, unique tie breaker) and resume after `cursor`. */
 const applyHistoryPageOrder = <T extends ObjectLiteral>(
   queryBuilder: SelectQueryBuilder<T>,
@@ -499,6 +520,22 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
       .getCount();
   }
 
+  /** The synced row of one tx of `owner_addr`, or null until the history sync writes it. */
+  static async findOwnerTx(
+    owner_addr: string,
+    chain: string,
+    txHash: string,
+    dataSource?: DataSource,
+  ): Promise<HistoryItemEntity | null> {
+    const repo = await getHistoryRepository(dataSource);
+
+    return repo.findOneBy({
+      owner_addr: owner_addr.toLowerCase(),
+      chain,
+      txHash,
+    });
+  }
+
   static async batchQueryHistory(owner_addr: string) {
     await prepareAppDataSource();
 
@@ -619,6 +656,8 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
       cursor?: HistoryPageCursor | null; // page cursor
       maxTimeAt?: number;
       filterScamAndSmallTx?: boolean;
+      /** Signers whose small txs `filterScamAndSmallTx` keeps. */
+      trustedSigners?: readonly string[];
       filterScamTx?: boolean;
       filterLendingHistory?: boolean;
     } = {},
@@ -650,11 +689,25 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
     }
 
     if (options.filterScamAndSmallTx) {
+      // A small tx stays when a trusted address signed it and the user
+      // received a priced token in it. Only the tx signer counts: a token
+      // contract can emit a transfer whose from_addr is any address, but it
+      // cannot forge tx.from_addr.
+      const trustedSigners = [
+        ...new Set(options.trustedSigners?.map(addr => addr.toLowerCase())),
+      ];
       queryBuilder = queryBuilder.andWhere(
-        'historyitem.is_small_tx = :is_small_tx',
-        {
-          is_small_tx: false,
-        },
+        new Brackets(qb => {
+          qb.where('historyitem.is_small_tx = :is_small_tx', {
+            is_small_tx: false,
+          });
+          if (trustedSigners.length) {
+            qb.orWhere(
+              `(LOWER(historyitem.tx_from_address) IN (:...trustedSigners) AND ${HISTORY_ITEM_RECEIVED_USD_VALUE_SQL})`,
+              { trustedSigners },
+            );
+          }
+        }),
       );
     }
 

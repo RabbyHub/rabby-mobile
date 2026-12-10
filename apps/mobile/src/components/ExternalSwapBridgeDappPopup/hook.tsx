@@ -2,7 +2,7 @@ import { SWAP_SUPPORT_CHAINS } from '@/constant/swap';
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useBridgeSupportedChains } from '@/screens/Bridge/hooks/atom';
 import { findChainByEnum } from '@/utils/chain';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { atom, useAtom } from 'jotai';
 import { loadable } from 'jotai/utils';
 import { useMemo } from 'react';

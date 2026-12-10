@@ -1,5 +1,5 @@
 import { ensureChainListValid } from '@/utils/chain';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { ALL_SUPPORTED_BRIDGE_CHAINS } from '@rabby-wallet/rabby-bridge';
 import { BridgeAggregator } from '@rabby-wallet/rabby-api/dist/types';
 import { atom, useAtomValue } from 'jotai';

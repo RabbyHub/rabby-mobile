@@ -1,6 +1,5 @@
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
-import { WrapTokenAddressMap } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import {
@@ -13,7 +12,7 @@ import {
 } from 'react';
 import { refreshIdAtom } from './atom';
 import { openapi } from '@/core/request';
-import useDebounce from 'react-use/lib/useDebounce';
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useAsyncInitializeChainList } from '@/hooks/useChain';
 import {
   getChainDefaultToken,
@@ -25,12 +24,11 @@ import { useSwapSettings } from './settings';
 import type { QuoteProvider, TDexQuoteData } from './quote';
 import { useQuoteMethods } from './quote';
 import { formatTokenAmountInput } from '@/utils/number';
-import { getTokenSymbol, isTokenMarketClosed } from '@/utils/token';
-import { useDebounceFn, useRequest } from 'ahooks';
+import { isTokenMarketClosed } from '@/utils/token';
+import { useDebounceFn, useMemoizedFn, useRequest } from 'ahooks';
 import { findChainByEnum } from '@/utils/chain';
 import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
 import { useLowCreditState } from '../components/LowCreditModal';
-import { trigger } from 'react-native-haptic-feedback';
 import { apiProvider } from '@/core/apis';
 import { getGasTokenBalance } from '@/core/apis/transactions';
 import { getSwapGasReserveGasLimit, isSwapWrapToken } from '../utils';
@@ -38,6 +36,7 @@ import { RequestRateLimiter } from './rateLimit';
 import { useFocusEffect } from '@react-navigation/native';
 import { eventBus, EVENTS } from '@/utils/events';
 import type { Account } from '@/core/startupServices/preference';
+import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import { useAutoSlippageEffect } from './autoSlippageEffect';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
 import {
@@ -45,7 +44,12 @@ import {
   shouldScheduleQuotePolling,
 } from '@/utils/quotePolling';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
-import { convert18RawToTokenRaw, isTempoChain } from '@/utils/tempo';
+import { isTempoChain } from '@/utils/tempo';
+import {
+  useSelectedToken,
+  type SelectedTokenOptions,
+} from '@/screens/SwapBridge/hooks/useSelectedToken';
+import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import {
   shouldApplyInitialChainFallback,
   type PersistedSwapSelectionStatus,
@@ -56,9 +60,6 @@ import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAs
 import { getRabbyFeeInfo } from './fee';
 import { resolveSwapChainTokens } from './swapChainTokens';
 
-export const enableInsufficientQuote = true;
-
-const sliderHapticTriggerNumbers = [0, 50, 100];
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
@@ -287,57 +288,20 @@ const createSwapQuoteProvider = ({
   };
 };
 
-const useTokenInfo = ({
-  userAddress,
-  chain,
-  defaultToken,
-  enabled,
-}: {
-  userAddress?: string;
-  chain?: CHAINS_ENUM;
-  defaultToken?: TokenItem;
-  enabled: boolean;
-}) => {
-  const tokenRefreshId = useTokenRefreshId();
-  const [token, setToken] = useState<
-    (TokenItem & { tokenId?: string }) | undefined
-  >(defaultToken);
-
-  const { value, loading, error } = useSceneActiveAsync(
-    async () => {
-      if (userAddress && token?.id && chain) {
-        const data = await openapi.getToken(
-          userAddress,
-          findChainByEnum(chain)?.serverId || CHAINS[chain].serverId,
-          token.id,
-        );
-        return { ...data, tokenId: token.id };
-      }
-    },
-    enabled,
-    [tokenRefreshId, userAddress, token?.id, chain],
-  );
-
-  useDebounce(
-    () => {
-      if (enabled && value && !error && !loading) {
-        setToken(value);
-      }
-    },
-    300,
-    [enabled, value, error, loading],
-  );
-
+/** 加载 Swap 所选代币，并记录加载失败的原因。 */
+function useSwapToken(options: SelectedTokenOptions) {
+  const selection = useSelectedToken(options);
+  const { token, error } = selection;
+  const { active, chain } = options;
   useEffect(() => {
-    if (enabled && error) {
+    if (active && error) {
       console.error('token info error', chain, token?.symbol, token?.id, error);
     }
-  }, [chain, enabled, error, token?.id, token?.symbol]);
+  }, [chain, active, error, token?.id, token?.symbol]);
+  return selection;
+}
 
-  return [token, setToken] as const;
-};
-
-export const useSlippage = () => {
+const useSlippage = () => {
   const { slippage: slippageState, setSlippage } = useSlippageStore();
   const slippage = useMemo(() => slippageState || '0.1', [slippageState]);
   const [slippageChanged, setSlippageChanged] = useState(false);
@@ -363,12 +327,19 @@ export const useSlippage = () => {
 export const useTokenPair = ({
   account,
   active = true,
+  tabSelected = true,
 }: {
   account: Account;
   active?: boolean;
+  tabSelected?: boolean;
 }) => {
   const swapService = useSwapService();
   const userAddress = account?.address;
+
+  const resetAmount = useMemoizedFn(() => {
+    resetSlider();
+    setPayAmount('');
+  });
   const refreshId = useAtomValue(refreshIdAtom);
   const setTokenRefreshId = useSetTokenRefreshId();
   const setRefreshId = useSetAtom(refreshIdAtom);
@@ -417,10 +388,7 @@ export const useTokenPair = ({
     [markExplicitSwapSelection, swapService],
   );
 
-  const chainInfo = useMemo(
-    () => findChainByEnum(chain) || CHAINS[chain],
-    [chain],
-  );
+  const chainInfo = useMemo(() => findChainByEnum(chain)!, [chain]);
 
   const [payAmount, setPayAmount] = useState('');
   const [quoteList, setQuotesList] = useState<TDexQuoteData[]>([]);
@@ -569,18 +537,37 @@ export const useTokenPair = ({
     [clearExpiredTimer, scheduleQuoteRefresh],
   );
 
-  const [payToken, setPayToken] = useTokenInfo({
+  const tokenRefreshId = useTokenRefreshId();
+  const tokenOptions = {
     userAddress,
     chain,
-    defaultToken: defaultSelectedFromToken || getChainDefaultToken(chain),
-    enabled: active,
+    active,
+    refreshId: tokenRefreshId,
+  };
+  const pay = useSwapToken({
+    ...tokenOptions,
+    initialToken: defaultSelectedFromToken || getChainDefaultToken(chain),
   });
-  const [receiveToken, _setReceiveToken] = useTokenInfo({
-    userAddress,
-    chain,
-    defaultToken: defaultSelectedToToken,
-    enabled: active,
+  const receive = useSwapToken({
+    ...tokenOptions,
+    initialToken: defaultSelectedToToken,
   });
+  const {
+    token: payToken,
+    selectToken: selectPayToken,
+    balanceOwner: payBalanceOwner,
+  } = pay;
+  const {
+    token: receiveToken,
+    selectToken: _setReceiveToken,
+    balanceOwner: receiveBalanceOwner,
+  } = receive;
+  const setPayToken = useMemoizedFn(
+    (next?: TokenItemMaybeWithOwner, owner?: string) => {
+      cancelSlider();
+      selectPayToken(next, owner);
+    },
+  );
 
   const {
     lowCreditToken,
@@ -590,7 +577,7 @@ export const useTokenPair = ({
   } = useLowCreditState();
 
   const setReceiveToken = useCallback(
-    (token: TokenItem | undefined) => {
+    (token?: TokenItemMaybeWithOwner, owner?: string) => {
       const isSameToken =
         (!token && !receiveToken) ||
         (!!token &&
@@ -600,7 +587,7 @@ export const useTokenPair = ({
       if (!isSameToken) {
         setQuotesList([]);
       }
-      _setReceiveToken(token);
+      _setReceiveToken(token, owner);
       if (token) {
         if (token?.low_credit_score) {
           setLowCreditToken(token);
@@ -650,11 +637,17 @@ export const useTokenPair = ({
           setPayToken(undefined);
         }
       }
-      setPayAmount('');
-      setSlider(0);
+      resetAmount();
       setActiveProvider(undefined);
     },
-    [chain, handleChain, setActiveProvider, setPayToken, setReceiveToken],
+    [
+      chain,
+      handleChain,
+      resetAmount,
+      setActiveProvider,
+      setPayToken,
+      setReceiveToken,
+    ],
   );
 
   const switchSwapAgain = useCallback(
@@ -668,11 +661,10 @@ export const useTokenPair = ({
         ...getChainDefaultToken(c),
         id: receiveTokenId,
       });
-      setPayAmount('');
-      setSlider(0);
+      resetAmount();
       setActiveProvider(undefined);
     },
-    [handleChain, setActiveProvider, setPayToken, setReceiveToken],
+    [handleChain, resetAmount, setActiveProvider, setPayToken, setReceiveToken],
   );
 
   useAsyncInitializeChainList({
@@ -733,11 +725,18 @@ export const useTokenPair = ({
   }, [persistedSwapSelectionStatus, receiveToken, swapService]);
 
   const exchangeToken = useCallback(() => {
-    setPayToken(receiveToken);
-    setReceiveToken(payToken);
-    setPayAmount('');
-    setSlider(0);
-  }, [setPayToken, receiveToken, setReceiveToken, payToken]);
+    setPayToken(receiveToken, receiveBalanceOwner);
+    setReceiveToken(payToken, payBalanceOwner);
+    resetAmount();
+  }, [
+    setPayToken,
+    receiveToken,
+    receiveBalanceOwner,
+    payBalanceOwner,
+    setReceiveToken,
+    payToken,
+    resetAmount,
+  ]);
 
   useEffect(() => {
     if (payToken && receiveToken && payToken?.id === receiveToken?.id) {
@@ -788,27 +787,35 @@ export const useTokenPair = ({
     return isSameAddress(payToken.id, tempoGasTokenInfo.token.tokenId);
   }, [isTempoSwapChain, payToken?.id, tempoGasTokenInfo?.token.tokenId]);
 
-  const payTokenIsGasToken = useMemo(
-    () => payTokenIsNativeToken || payTokenIsTempoFeeToken,
-    [payTokenIsNativeToken, payTokenIsTempoFeeToken],
-  );
-
   /* Gas */
-
-  const [passGasPrice, setUseGasPrice] = useState(false);
 
   const gasLimit = useMemo(() => getSwapGasReserveGasLimit(chain), [chain]);
 
-  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
+  const { value: gasMarketState, loading: isGasMarketLoading } =
+    useSceneActiveAsync(
+      async () => {
+        const chainServerId = chainInfo.serverId;
+        const list = await apiProvider.gasMarketV2(
+          {
+            chainId: chainServerId,
+          },
+          account,
+        );
+        return {
+          chainServerId,
+          list,
+        };
+      },
+      active,
+      [account, chainInfo.serverId],
+    );
+
+  const gasList = useMemo(
     () =>
-      apiProvider.gasMarketV2(
-        {
-          chainId: chainInfo.serverId,
-        },
-        account,
-      ),
-    active,
-    [account, chainInfo.serverId],
+      gasMarketState?.chainServerId === chainInfo.serverId
+        ? gasMarketState.list
+        : undefined,
+    [chainInfo.serverId, gasMarketState],
   );
 
   const normalGasPrice = useMemo(
@@ -841,34 +848,60 @@ export const useTokenPair = ({
 
   /* Gas end */
 
+  const fetchIdRef = useRef(0);
+  const [quoteRequestId, setQuoteRequestId] = useState(0);
+  const sliderKey = [
+    userAddress?.toLowerCase(),
+    chain,
+    payToken?.id?.toLowerCase(),
+    receiveToken?.id?.toLowerCase(),
+  ].join(':');
+  const {
+    amountSlider,
+    usingSlider: swapUseSlider,
+    passGasPrice,
+    cancelSlider,
+    resetSlider,
+    syncToInput,
+    isQuoteBlockedBySlider,
+  } = useAmountSlider({
+    sliderKey,
+    enabled: !!(
+      active &&
+      tabSelected &&
+      userAddress &&
+      (!payToken || payToken.chain === chainInfo.serverId)
+    ),
+    balanceToken: pay.verifiedToken,
+    balanceError: pay.error,
+    gasReserve: {
+      decimals: gasTokenDecimals,
+      limit: gasLimit,
+      normalPrice: normalGasPrice,
+      ready:
+        !isGasMarketLoading &&
+        gasMarketState?.chainServerId === chainInfo.serverId &&
+        (!isTempoSwapChain || !isTempoGasTokenLoading),
+    },
+    setAmount: setPayAmount,
+    quoteIdRef: fetchIdRef,
+    quoteRequestId,
+  });
+  const sliderPending = amountSlider.pending;
+
   const handleAmountChange = useCallback(
     (e: string) => {
       const v = formatTokenAmountInput(e, payToken?.decimals);
       if (!/^\d*(\.\d*)?$/.test(v)) {
         return;
       }
-      setSwapUseSlider(false);
+      syncToInput(v, payToken);
       if (v !== payAmount) {
         setQuotesList([]);
       }
       setPayAmount(v);
-      if (payToken) {
-        const slider = v
-          ? Number(
-              new BigNumber(v || 0)
-                .div(payToken?.amount ? tokenAmountBn(payToken) : 1)
-                .times(100)
-                .toFixed(0),
-            )
-          : 0;
-        setSlider(slider < 0 ? 0 : slider > 100 ? 100 : slider);
-        if (!payToken?.amount) {
-          setSlider(0);
-        }
-      }
-      setUseGasPrice(false);
     },
-    [payAmount, payToken, setUseGasPrice],
+    [syncToInput, payAmount, payToken],
   );
 
   const isStableCoin = useMemo(() => {
@@ -884,18 +917,13 @@ export const useTokenPair = ({
 
   const autoSlippageValue = getSwapAutoSlippageValue(isStableCoin);
 
-  const [isWrapToken, wrapTokenSymbol] = useMemo(() => {
-    if (payToken?.id && receiveToken?.id) {
-      const res = isSwapWrapToken(payToken?.id, receiveToken?.id, chain);
-      return [
-        res,
-        isSameAddress(payToken?.id, WrapTokenAddressMap[chain])
-          ? getTokenSymbol(payToken)
-          : getTokenSymbol(receiveToken),
-      ];
-    }
-    return [false, ''];
-  }, [payToken, receiveToken, chain]);
+  const isWrapToken = useMemo(
+    () =>
+      !!payToken?.id &&
+      !!receiveToken?.id &&
+      isSwapWrapToken(payToken.id, receiveToken.id, chain),
+    [payToken, receiveToken, chain],
+  );
 
   const { feeRate, feeTier } = useMemo(
     () =>
@@ -917,16 +945,13 @@ export const useTokenPair = ({
     [payToken, payAmount],
   );
 
-  const inSufficientCanGetQuote = enableInsufficientQuote
-    ? true
-    : !inSufficient;
   const quoteBlockedByClosedMarket = useMemo(
     () => isTokenMarketClosed(payToken) || isTokenMarketClosed(receiveToken),
     [payToken, receiveToken],
   );
   const canRequestQuote = useMemo(
-    () => inSufficientCanGetQuote && !quoteBlockedByClosedMarket,
-    [inSufficientCanGetQuote, quoteBlockedByClosedMarket],
+    () => !quoteBlockedByClosedMarket,
+    [quoteBlockedByClosedMarket],
   );
   const canRunQuoteRequest =
     active &&
@@ -939,6 +964,7 @@ export const useTokenPair = ({
       feeRate
     ) &&
     canRequestQuote;
+  const canQuoteCommittedAmount = canRunQuoteRequest && !sliderPending;
 
   const [autoSuggestSlippage, setAutoSuggestSlippage] =
     useState(autoSlippageValue);
@@ -952,7 +978,6 @@ export const useTokenPair = ({
 
   const pendingQuoteUpdatesRef = useRef(new Map<string, TDexQuoteData>());
   const quoteFlushFrameRef = useRef<number | null>(null);
-  const fetchIdRef = useRef(0);
 
   const cancelPendingQuoteFlush = useCallback(() => {
     if (quoteFlushFrameRef.current !== null) {
@@ -998,7 +1023,6 @@ export const useTokenPair = ({
     [schedulePendingQuoteFlush],
   );
 
-  const [quoteRequestId, setQuoteRequestId] = useState(0);
   const { getAllQuotes, validSlippage } = useQuoteMethods();
 
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -1007,11 +1031,11 @@ export const useTokenPair = ({
   const rateLimitRef = useRef(new RequestRateLimiter(1000 * 30, 10));
 
   const [rateLimit, setRateLimit] = useState(false);
-  const [isDraggingSlider, setIsDraggingSlider] = useState<boolean>(false);
 
   const { error: quotesError, runAsync: _runGetAllQuotes } = useRequest(
     async (currentFetchId: number) => {
-      if (canRunQuoteRequest && !isDraggingSlider) {
+      if (canQuoteCommittedAmount) {
+        recordRenderActivityAuditCycle('swap.quote');
         setTokenRefreshId(e => e + 1);
         const limit = rateLimitRef.current?.checkRateLimit();
         setRateLimit(!!limit);
@@ -1049,6 +1073,9 @@ export const useTokenPair = ({
           }
         }
 
+        if (currentFetchId !== fetchIdRef.current) {
+          return { skipped: true as const };
+        }
         return getAllQuotes({
           userAddress,
           payToken,
@@ -1118,13 +1145,12 @@ export const useTokenPair = ({
     setQuotesList([]);
     setActiveProvider(undefined);
     setBestQuoteDex('');
-    if (canRunQuoteRequest) {
-      setQuoteRequestFinished(false);
-      setQuoteLoading(true);
+    setQuoteRequestFinished(!canRunQuoteRequest);
+    setQuoteLoading(canRunQuoteRequest);
+    if (canQuoteCommittedAmount) {
       runGetAllQuotes(fetchIdRef.current);
     } else {
-      setQuoteRequestFinished(true);
-      setQuoteLoading(false);
+      cancelGetAllQuotes();
     }
   }, [
     active,
@@ -1137,8 +1163,9 @@ export const useTokenPair = ({
     chain,
     feeRate,
     payAmount,
-    isDraggingSlider,
+    canQuoteCommittedAmount,
     runGetAllQuotes,
+    cancelGetAllQuotes,
     setActiveProvider,
     // auto slippage
     slippage,
@@ -1146,10 +1173,8 @@ export const useTokenPair = ({
     cancelPendingQuoteFlush,
   ]);
 
-  const canUpdateActiveProvider = canRunQuoteRequest;
-
   useEffect(() => {
-    if (!receiveToken?.id || !canUpdateActiveProvider) {
+    if (!receiveToken?.id || !canQuoteCommittedAmount) {
       return;
     }
 
@@ -1225,7 +1250,7 @@ export const useTokenPair = ({
     quoteList,
     inSufficient,
     setActiveProvider,
-    canUpdateActiveProvider,
+    canQuoteCommittedAmount,
     currentProvider,
     payToken,
     payAmount,
@@ -1242,11 +1267,7 @@ export const useTokenPair = ({
     }
   }, [quotesError]);
 
-  const {
-    value: slippageValidInfo,
-    // error: slippageValidError,
-    loading: slippageValidLoading,
-  } = useSceneActiveAsync(
+  const { value: slippageValidInfo } = useSceneActiveAsync(
     async () => {
       if (chain && Number(slippage) && payToken?.id && receiveToken?.id) {
         return validSlippage({
@@ -1288,7 +1309,7 @@ export const useTokenPair = ({
   }, [payToken?.id, receiveToken?.id, chain, setActiveProvider]);
 
   useEffect(() => {
-    if (!enableInsufficientQuote || !payAmount || Number(payAmount) === 0) {
+    if (!payAmount || Number(payAmount) === 0) {
       setActiveProvider(undefined);
     }
   }, [payAmount, setActiveProvider]);
@@ -1301,153 +1322,17 @@ export const useTokenPair = ({
     }
   }, [canRequestQuote, clearExpiredTimer, setActiveProvider]);
 
-  const search = {};
-  const [searchObj] = useState<{
-    payTokenId?: string;
-    chain?: string;
-  }>(search);
+  useEffect(() => {
+    resetAmount();
+  }, [resetAmount, userAddress]);
 
   useEffect(() => {
-    if (searchObj.chain && searchObj.payTokenId) {
-      const target = Object.values(CHAINS).find(
-        item => item.serverId === searchObj.chain,
-      );
-      if (target) {
-        setChain(target?.enum);
-        setPayToken({
-          ...getChainDefaultToken(target?.enum),
-          id: searchObj.payTokenId,
-        });
-        setReceiveToken(undefined);
-      }
-    }
-  }, [searchObj?.chain, searchObj?.payTokenId, setPayToken, setReceiveToken]);
-
-  const hasReportedSwapEntryRef = useRef(false);
-  useEffect(() => {
-    if (!active || hasReportedSwapEntryRef.current) {
+    if (tabSelected) {
       return;
     }
-    hasReportedSwapEntryRef.current = true;
-  }, [active]);
-
-  /* slider */
-  const [slider, setSlider] = useState<number>(0);
-
-  const [swapUseSlider, setSwapUseSlider] = useState<boolean>(false);
-
-  const handleSlider100 = useCallback(() => {
-    if (!payToken) {
-      return;
-    }
-
-    setUseGasPrice(false);
-    const fullAmount = tokenAmountBn(payToken);
-    let nextPayAmount = fullAmount.toString(10);
-    if (
-      payTokenIsGasToken &&
-      gasTokenDecimals !== undefined &&
-      normalGasPrice
-    ) {
-      const val = fullAmount.minus(
-        convert18RawToTokenRaw(
-          new BigNumber(gasLimit).times(normalGasPrice),
-          gasTokenDecimals,
-        ).div(new BigNumber(10).pow(gasTokenDecimals)),
-      );
-      if (!val.lt(0)) {
-        setUseGasPrice(true);
-      }
-      nextPayAmount = val.lt(0) ? fullAmount.toString(10) : val.toString(10);
-    }
-
-    if (nextPayAmount !== payAmount) {
-      setQuotesList([]);
-      setPayAmount(nextPayAmount);
-    }
-  }, [
-    payAmount,
-    payToken,
-    payTokenIsGasToken,
-    gasTokenDecimals,
-    gasLimit,
-    normalGasPrice,
-  ]);
-
-  useEffect(() => {
-    if (
-      slider === 100 &&
-      swapUseSlider &&
-      payToken?.amount &&
-      !isGasMarketLoading &&
-      (!isTempoSwapChain || !isTempoGasTokenLoading)
-    ) {
-      handleSlider100();
-    }
-  }, [
-    slider,
-    swapUseSlider,
-    payToken?.amount,
-    isGasMarketLoading,
-    isTempoSwapChain,
-    isTempoGasTokenLoading,
-    handleSlider100,
-  ]);
-
-  const previousSlider = useRef<number>(0);
-
-  const onChangeSlider = useCallback(
-    (v: number, syncAmount?: boolean) => {
-      if (payToken) {
-        setIsDraggingSlider(true);
-        setSwapUseSlider(true);
-        setSlider(v);
-        setUseGasPrice(false);
-
-        if (
-          v !== previousSlider.current &&
-          sliderHapticTriggerNumbers.includes(v)
-        ) {
-          trigger('impactLight', {
-            enableVibrateFallback: true,
-            ignoreAndroidSystemSettings: false,
-          });
-        }
-
-        if (syncAmount) {
-          setIsDraggingSlider(false);
-        }
-
-        previousSlider.current = v;
-
-        if (v === 100) {
-          handleSlider100();
-          return;
-        }
-        const newAmountBn = new BigNumber(v)
-          .div(100)
-          .times(tokenAmountBn(payToken));
-        const isTooSmall = newAmountBn.lt(0.0001);
-        const nextPayAmount = isTooSmall
-          ? newAmountBn.toString(10)
-          : new BigNumber(newAmountBn.toFixed(4, 1)).toString(10);
-        if (nextPayAmount !== payAmount) {
-          setQuotesList([]);
-          setPayAmount(nextPayAmount);
-        }
-      }
-    },
-    [handleSlider100, payAmount, payToken],
-  );
-
-  /* slider end*/
-
-  useEffect(() => {
-    setPayAmount('');
-    setSlider(0);
-    setSwapUseSlider(false);
-    setIsDraggingSlider(false);
-  }, [userAddress]);
+    resetAmount();
+    setQuotesListVisible(false);
+  }, [tabSelected, resetAmount]);
 
   useFocusEffect(
     useCallback(() => {
@@ -1488,6 +1373,15 @@ export const useTokenPair = ({
     enabled: active,
   });
 
+  const selectCurrentActiveProvider: typeof setActiveProvider = useCallback(
+    p => {
+      if (!isQuoteBlockedBySlider()) {
+        setActiveProvider(p);
+      }
+    },
+    [isQuoteBlockedBySlider, setActiveProvider],
+  );
+
   return {
     bestQuoteDex,
     chain,
@@ -1506,9 +1400,7 @@ export const useTokenPair = ({
     payAmount,
 
     isWrapToken,
-    wrapTokenSymbol,
     inSufficient,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
     slippageChanged,
     setSlippageChanged,
@@ -1529,19 +1421,16 @@ export const useTokenPair = ({
     quoteRequestId,
     quoteList,
     currentProvider,
-    setActiveProvider,
+    setActiveProvider: selectCurrentActiveProvider,
 
     slippageValidInfo,
-    slippageValidLoading,
 
-    gasLimit,
     gasList,
     passGasPrice,
 
-    isDraggingSlider,
-    slider,
+    amountSlider,
+    isQuoteBlockedBySlider,
     swapUseSlider,
-    onChangeSlider,
 
     lowCreditToken,
     lowCreditVisible,

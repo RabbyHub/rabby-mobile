@@ -43,6 +43,31 @@ describe('direct signing overlay', () => {
   });
 });
 
+describe('direct mode across terminal states', () => {
+  it('stays direct on a send failure so Retry signs in place', () => {
+    const next = signatureReducer(directState('signing'), {
+      type: 'SEND_FAILURE',
+      fingerprint: 'fp',
+      error: { status: 'FAILED', content: 'Failed', description: 'rejected' },
+    });
+
+    expect(next.status).toBe('error');
+    expect(next.ctx?.mode).toBe('direct');
+    expect(getDirectOverlayPhase(next)).toBeNull();
+  });
+
+  it('leaves direct mode once the signing completes', () => {
+    const next = signatureReducer(directState('signing'), {
+      type: 'SEND_SUCCESS',
+      fingerprint: 'fp',
+      hashes: ['0xabc'],
+    });
+
+    expect(next.status).toBe('completed');
+    expect(next.ctx?.mode).toBe('ui');
+  });
+});
+
 describe('END_DIRECT', () => {
   it('returns an interrupted direct signing to a ready, non-direct state', () => {
     const next = signatureReducer(directState('signing'), {

@@ -8,7 +8,7 @@ import { RPCStatusBadge } from '@/components/Chain/RPCStatusBadge';
 import type { ChainListItem } from './index';
 import { useFindChain } from '@/hooks/useFindChain';
 import { Text } from '@/components/Typography';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 export default function ChainItem({
   data,
   value,
@@ -60,7 +60,7 @@ export default function ChainItem({
             <View style={styles.chainSummary}>
               <View style={styles.selectChainItemBalance}>
                 <Text style={styles.usdValueText}>
-                  {formatNetworth(data.total || 0)}
+                  {formatAssetNetworth(data.total || 0)}
                 </Text>
                 <Text style={styles.percentageText}>
                   {`${Math.floor(data.percentage)}%`}

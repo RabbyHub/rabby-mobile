@@ -14,7 +14,7 @@ export const PerpsAccountTrigger: React.FC<{
   brandName?: string;
   expanded: boolean;
   label: string;
-  onPress: () => void;
+  onPress?: () => void;
   variant?: 'compact' | 'wallet' | 'wallet-icon';
 }> = React.memo(
   ({ address, brandName, expanded, label, onPress, variant = 'compact' }) => {
@@ -62,6 +62,7 @@ export const PerpsAccountTrigger: React.FC<{
         accessibilityLabel={label}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
+        disabled={onPress ? undefined : true}
         onPress={onPress}
         style={
           iconOnly

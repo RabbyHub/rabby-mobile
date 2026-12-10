@@ -26,6 +26,39 @@ const {
 }: typeof import('./PerpsProMarketLogo') = require('./PerpsProMarketLogo');
 
 describe('PerpsProMarketLogo', () => {
+  it('promotes late sources and falls through failed URLs only once', () => {
+    const list = 'https://example.test/company.png';
+    const detail = 'https://example.test/share.png';
+    const perps = 'https://example.test/market.png';
+    const props = { isLight: true, marketKey: 'stock', size: 36 };
+    const image = () => screen.getByTestId('perps-pro-market-logo-image');
+    const { rerender } = render(
+      <PerpsProMarketLogo
+        {...props}
+        fallbackLogoUrls={[' ', 'invalid', list]}
+      />,
+    );
+    expect(image().props.source.uri).toBe(list);
+
+    const companyLogos = ['  ' + detail + '  ', detail, list];
+    rerender(<PerpsProMarketLogo {...props} fallbackLogoUrls={companyLogos} />);
+    expect(image().props.source.uri).toBe(detail);
+    rerender(
+      <PerpsProMarketLogo
+        {...props}
+        logoUrl={perps}
+        fallbackLogoUrls={companyLogos}
+      />,
+    );
+    expect(image().props.source.uri).toBe(perps);
+    for (const next of [detail, list]) {
+      act(() => image().props.onError());
+      expect(image().props.source.uri).toBe(next);
+    }
+    act(() => image().props.onError());
+    expect(screen.getByTestId('default-token')).toBeTruthy();
+  });
+
   it('ignores a previous market failure after the physical slot is rebound', () => {
     const { rerender } = render(
       <PerpsProMarketLogo

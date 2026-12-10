@@ -28,6 +28,7 @@ import {
 } from '@/components/Approval/components/SignTx/calc';
 import { CHAINS_ENUM } from '@/constant/chains';
 import { eventBus, EVENTS } from './events';
+import { toSubmitTxError } from './onekeyError';
 import {
   fetchActionRequiredData,
   parseAction,
@@ -36,6 +37,7 @@ import { ALIAS_ADDRESS } from '@/constant/gas';
 import { calcGasLimit } from '@/core/apis/transactions';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import { getCexInfo } from '@/hooks/useCexSupportList';
 import { isNonPublicProductionEnv } from '@/constant';
 import { getDefaultStore } from 'jotai';
@@ -182,6 +184,7 @@ export const sendTransaction = async ({
       from: tx.from,
       chainId: chain.id,
       account,
+      scope: resolvePreExecScope(ga),
       nonceKey: (tx as TxWithTempoExtras<Tx>).nonceKey as
         | string
         | number
@@ -233,6 +236,7 @@ export const sendTransaction = async ({
         recommendNonce,
         address,
         chainId: tx.chainId,
+        scope: resolvePreExecScope(ga),
       }),
     }));
 
@@ -604,8 +608,7 @@ export const sendTransaction = async ({
       account,
     });
   } catch (e) {
-    const err = new Error((e as any).message);
-    err.name = FailedCode.SubmitTxFailed;
+    const err = toSubmitTxError(e);
     eventBus.emit(EVENTS.COMMON_HARDWARE.REJECTED, err.message);
     throw err;
   }
@@ -896,8 +899,7 @@ export const sendTransactionByMiniSignV2 = async ({
       account: account,
     });
   } catch (e) {
-    const err = new Error((e as any).message);
-    err.name = FailedCode.SubmitTxFailed;
+    const err = toSubmitTxError(e);
     eventBus.emit(EVENTS.COMMON_HARDWARE.REJECTED, err.message);
     throw err;
   }

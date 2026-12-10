@@ -39,7 +39,7 @@ const SetPasswordBottomSheet: React.FC<SetPasswordBottomSheetProps> = ({
   showBiometricIcon,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const insets = useSafeAreaInsets();
   const { isFaceID } = useBiometricsComputed();
   const sheetModalRef = useRef<BottomSheetModal>(null);
@@ -119,7 +119,7 @@ const SetPasswordBottomSheet: React.FC<SetPasswordBottomSheetProps> = ({
       keyboardBlurBehavior="restore"
       {...makeBottomSheetProps({
         colors: colors2024,
-        linearGradientType: isLight ? 'bg0' : 'bg1',
+        linearGradientType: 'bg1',
       })}>
       <BottomSheetView
         style={[

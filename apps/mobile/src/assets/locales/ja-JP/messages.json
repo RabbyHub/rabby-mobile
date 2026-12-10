@@ -80,6 +80,46 @@
     }
   },
   "page": {
+    "stocks": {
+      "cachedAt": "{{time}} 時点の市場データ",
+      "connectionIssue": "市場データを取得できません",
+      "title": "株式",
+      "all": "すべて",
+      "noData": "相場データなし",
+      "retry": "タップして再試行",
+      "availablePerps": "Rabby Perps で取引可能",
+      "perpsUnavailable": "{{symbol}} の無期限先物はまだ利用できません",
+      "perpsLaunchHint": "市場が開設されると、ここで取引できます。",
+      "trade": "取引",
+      "pre": "プレ市場",
+      "regular": "通常取引",
+      "post": "アフター市場",
+      "overnight": "夜間",
+      "closed": "休場",
+      "medium": "流動性：中",
+      "high": "流動性：高",
+      "low": "流動性：低",
+      "none": "取引なし",
+      "opensAt": "{{time}} に開始",
+      "closedText": "休場中",
+      "closesIn": "取引終了まで {{hours}} 時間 {{minutes}} 分",
+      "closesInMinutes": "取引終了まで {{minutes}} 分",
+      "postEnds": "時間外取引終了まで {{hours}} 時間 {{minutes}} 分",
+      "postEndsMinutes": "時間外取引終了まで {{minutes}} 分",
+      "opensIn": "取引開始まで {{hours}} 時間 {{minutes}} 分",
+      "opensInMinutes": "取引開始まで {{minutes}} 分",
+      "today": "今日",
+      "holiday": "祝日",
+      "early_close": "短縮取引",
+      "circuit_breaker": "サーキットブレーカー発動",
+      "other": "市場のお知らせ",
+      "dst": "夏時間の変更",
+      "dstEarlier": "米国夏時間開始 · 取引開始が1時間早まります",
+      "dstLater": "米国夏時間終了 · 取引開始が1時間遅くなります",
+      "reopens": "{{time}} に再開",
+      "allDay": "終日休場",
+      "pendingHours": "取引時間は更新待ち"
+    },
     "getStart": {
       "goToHome": "ホームに移動",
       "createNewAddress": "新しいウォレットを作成",
@@ -837,6 +877,10 @@
       "safeCantSignTypedData": "これはSafeアドレスであり、EIP-712型データまたは文字列の署名のみをサポートしています。"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "パスワードを設定",
+        "desc": "パスワードを追加して保護を強化しましょう"
+      },
       "services": {
         "history": "トランザクション",
         "receive": "受取る",
@@ -854,7 +898,18 @@
         "convertDust": "ダスト変換"
       },
       "swipeUp": {
-        "desc": "ウェブサイトを探索・検索するには上にスワイプしてください"
+        "editMore": "上にスワイプしてその他の機能を編集",
+        "viewMore": "上にスワイプしてその他の機能を見る"
+      },
+      "moreFeatures": {
+        "title": "その他の機能",
+        "empty": "その他の機能はありません"
+      },
+      "featureEdit": {
+        "removeHint": "{{card}} をタップして機能をホームから外す",
+        "addHint": "{{card}} をタップして機能をホームに追加",
+        "card": "カード",
+        "homeEmpty": "ホームにはまだ機能がありません"
       },
       "DappDrawer": {
         "favorite": "お気に入り",
@@ -1114,6 +1169,7 @@
       "biometrics": {
         "failedAndTipTitle": "ロック解除に失敗しました",
         "usePassword": "パスワードでのロック解除に切り替えました。",
+        "keyInvalidated": "この端末の生体認証情報が変更されました。パスワードでロックを解除してから、もう一度オンにしてください。",
         "enableBiometricAlert": {
           "title": "{{ bioType }} を有効にする",
           "no": "キャンセル",
@@ -1271,7 +1327,8 @@
       "onekey": {
         "notFound": {
           "title": "デバイスが見つかりません",
-          "description": "BluetoothをオンにしてOneKeyをアンロックしてください。"
+          "description": "BluetoothをオンにしてOneKeyをアンロックしてください。",
+          "retry": "再検索"
         },
         "ble": {
           "title": "OneKeyを接続する",
@@ -1294,6 +1351,23 @@
         "connect": {
           "title": "接続中",
           "description": "デバイスでPINまたはパスフレーズを入力してください。"
+        },
+        "error": {
+          "deviceNotFound": "OneKeyが見つかりません。デバイスのロックが解除され、Bluetoothがオンになっていて、スマートフォンの近くにあることを確認してください。",
+          "disconnected": "OneKeyとの接続が切断されました。ロックを解除したままスマートフォンの近くに置いて、もう一度お試しください。",
+          "deviceBusy": "OneKeyは別のリクエストを処理中です。デバイスで完了またはキャンセルしてから、もう一度お試しください。",
+          "passphraseDisabled": "デバイスでパスフレーズがオフになっています。オンにするか、このウォレットを再インポートしてください。",
+          "firmwareTooOld": "OneKeyのファームウェアが古すぎます。OneKeyアプリで更新してから、もう一度お試しください。",
+          "bluetoothOff": "Bluetoothがオフになっています。Bluetoothをオンにしてから、もう一度お試しください。",
+          "bluetoothPermission": "RabbyにBluetoothの使用権限がありません。設定でRabbyにBluetooth（Android 11以前は位置情報）を許可してから、もう一度お試しください。",
+          "locationServicesDisabled": "位置情報サービスがオフになっています。Bluetoothデバイスを検索するにはオンにしてください。",
+          "bluetoothUnsupported": "このスマートフォンはBluetoothに対応していません。",
+          "scanFailed": "Bluetoothの検索に失敗しました。もう一度お試しください。",
+          "pairingFailed": "Bluetoothのペアリングに失敗しました。スマートフォンとOneKeyでペアリングリクエストを承認してから、もう一度お試しください。",
+          "pairingInvalid": "Bluetoothのペアリング情報が無効になりました。スマートフォンのBluetooth設定でOneKeyの登録を解除してから、もう一度ペアリングしてください。",
+          "pinInvalid": "PINが正しくありません。もう一度お試しください。",
+          "cancelled": "リクエストはキャンセルされました。",
+          "openSettings": "設定を開く"
         }
       },
       "keystone": {
@@ -2744,7 +2818,8 @@
         "invalidNumber": "有効な数値を入力してください。",
         "fetchQuoteFailed": "入金見積もりの取得に失敗しました。トークンを切り替えてください。",
         "estReceive": "推定受取額: {{balance}}",
-        "estReceiveTooltip": "クロスチェーン入金はLiFiを介して処理され、スリッページが発生する可能性があります。到着予定は{{number}}秒です。"
+        "estReceiveTooltip": "クロスチェーン入金はLiFiを介して処理され、スリッページが発生する可能性があります。到着予定は{{number}}秒です。",
+        "estReceiveTooltipV2": "クロスチェーン入金は{{name}}を介して処理され、スリッページが発生する可能性があります。到着予定は{{number}}秒です。"
       },
       "PerpsWithdrawPopup": {
         "insufficientBalance": "残高不足",
@@ -2872,6 +2947,7 @@
       "positions": "ポジション",
       "leverageRangeMinError": "最小レバレッジは{{min}}xです。",
       "regionNotSupport": "お住まいの地域ではポジションを建てる機能を利用できません",
+      "lowTradingVolume": "24時間の取引量が少ないと、スリッページが大きくなる可能性があります。",
       "leverageRangeMaxError": "最大レバレッジは {{max}}x です",
       "deleteAgentSuccess": "エージェントが正常に削除されました。",
       "deleteAgentModal": "最大エージェント数に達しました。新しいエージェントを作成するために、既存のエージェントを削除しますか？",
@@ -2895,9 +2971,6 @@
         "description": "Rabbyのコードを使うと",
         "activatedSuccess": "Hyperliquidの取引手数料4%割引を有効にしました",
         "activatedFailed": "有効化に失敗しました"
-      },
-      "dappSelect": {
-        "title": "無期限先物プロバイダーを選択"
       },
       "search": {
         "placeholder": "無期限先物を検索",
@@ -3117,9 +3190,6 @@
         "isolatedDesc": "各ポジションは個別の証拠金を使用します。損失はそのポジションに限定されますが、清算されやすくなります。",
         "crossDesc": "すべてのポジションで同じ証拠金を共有します。個別ポジションが清算される可能性は下がりますが、極端な相場変動ではクロス証拠金の資金をすべて失う可能性があります。"
       },
-      "guideEntry": {
-        "gotIt": "わかりました"
-      },
       "PerpsAbout": {
         "title": "概要"
       }
@@ -3175,12 +3245,7 @@
         "lq": "ヘルスファクターが1を下回ると、清算される可能性があります。"
       },
       "repayDetail": {
-        "actions": "返済",
-        "tabs": {
-          "wallet": "ウォレット残高",
-          "collateral": "担保"
-        },
-        "repayWith": "返済元"
+        "actions": "返済"
       },
       "supplyDetail": {
         "actions": "預け入れ",
@@ -3201,7 +3266,6 @@
         "almostReachedError": "プロトコルの借入上限に近づいているため、借入可能な最大金額が制限されています。",
         "borrowingUnavailable": "現在のモードでは、この資産を借り入れることはできません。",
         "almostReachedWarning": "この資産のプロトコル借入上限は100%です。これ以上の借入はできません。",
-        "swapDebt": "スワップ",
         "borrowed": "借入済み",
         "noSupplyDesc": "借り入れるには、資産を担保として預け入れる必要があります。",
         "noSupplyPrefix": "預け入れなし："
@@ -3313,79 +3377,18 @@
         "unavailable": "• 利用不可",
         "title": "E-Modeを管理する",
         "description": "E-Modeを有効にすると、借入可能額を最大化できます。ただし、借り入れできるのは選択したカテゴリー内の資産に限られます。",
-        "enabled": "• 有効",
-        "debtSwapSelector": {
-          "header": {
-            "borrow": "借入額",
-            "assets": "トークン/残高",
-            "apy": "APY"
-          },
-          "title": "借入トークンを選択"
-        },
-        "collateralSwapSelector": {
-          "header": {
-            "collateral": "担保額",
-            "assets": "トークン"
-          },
-          "title": "担保トークンを選択"
-        }
+        "enabled": "• 有効"
       },
       "disabled": "無効",
-      "debtSwap": {
-        "actions": {
-          "amount": "金額",
-          "select": "選択",
-          "title": "債務スワップ",
-          "swapTo": "スワップ先",
-          "borrowed": "借入済み"
-        },
-        "overview": {
-          "borrowValueAfter": "スワップ後の借入残高",
-          "borrowAPY": "借入APY",
-          "title": "取引概要"
-        },
-        "button": {
-          "swap": "スワップ"
-        },
-        "borrowBalance": "借入残高",
-        "title": "借入ポジションをスワップ",
-        "lpRiskWarning": "スワップ後のヘルスファクターが低いため、ポジションの清算リスクが高まります。",
-        "priceImpactTips": "価格への影響が大きいです（{{lostValue}}）。流動性が低い、または注文サイズが小さいため、このルートの見積もりは大きくずれる可能性があります。",
-        "lpDangerWarning": "このスワップ後はヘルスファクターが極端に低くなり、清算される可能性があります。別の資産を選ぶか、スワップ額を減らしてください。",
-        "maxLtvWarning": "新しい借入ポジションに必要な担保が不足しています。債務スワップを行うには、ウォレットに借入可能額が残っている必要があります。"
-      },
       "totalSupplied": "預け入れ合計",
       "totalBorrowed": "合計借入額",
       "netApy": "正味APY",
-      "repayWithCollateral": {
-        "action": {
-          "title": "{{collateral}}で返済する"
-        },
-        "overview": {
-          "title": "取引概要",
-          "borrowValueAfter": "返済後の借入残高",
-          "collateralValueAfter": "返済後の担保残高"
-        },
-        "button": {
-          "repay": "返済"
-        },
-        "toRepay": "返済予定額",
-        "repayWith": "返済に使う担保",
-        "collateralNotEnough": "選択した金額よりも担保残高が低いです。",
-        "insufficientLiquidity": "流動性が不足しています。",
-        "flashLoanDisabled": "セキュリティ上の理由により、この資産ではポジションのスワップが無効になっています。",
-        "frozenCollateral": "この資産はAaveコミュニティの決定により凍結されています。"
-      },
       "repayWithAToken": {
         "header": {
           "assets": "トークン",
           "balance": "残高"
         },
-        "title": "返済トークンを選択",
-        "zeroLtvCollateralTips": "以下のLTV = 0の担保があります。担保による返済ルールに従い、まずこれらの担保で返済する必要があります。"
-      },
-      "signFallback": {
-        "preExecFailedUseFullSign": "シミュレーションに失敗しました。Aaveのエラーにより、このトランザクションは失敗する可能性が高いです。"
+        "title": "返済トークンを選択"
       }
     },
     "address": {
@@ -3393,20 +3396,6 @@
         "title": "資産を受け取る",
         "btnCopyAddress": "アドレスをコピー"
       }
-    },
-    "predict": {
-      "dappSelect": {
-        "title": "予測プロバイダーを選択してください"
-      }
-    },
-    "dappPermission": {
-      "serviceUnavailableTitle": "サービスは利用できません",
-      "serviceUnavailableDesc": "このサービスは現在の地域ではサポートされていません。"
-    },
-    "DAppFrame": {
-      "selectAWallet": "ウォレットを選択",
-      "walletBalance": "ウォレット/残高",
-      "netWorth": "純資産"
     },
     "meme": {
       "tokenHeader": {
@@ -3559,10 +3548,6 @@
         "continue": "続行",
         "stop": "スワップを停止"
       },
-      "homeBanner": {
-        "title": "ダスト変換",
-        "description": "少額残高をネイティブトークンに変換できます"
-      },
       "colValueAmount": "評価額/数量",
       "colToken": "トークン",
       "colStatusToken": "ステータス/トークン",
@@ -3693,7 +3678,8 @@
     "from": "送信元",
     "to": "送信先",
     "copiedSuccessfully": "コピーしました",
-    "failed": "失敗しました"
+    "failed": "失敗しました",
+    "Select": "選択"
   },
   "bluetooth": {
     "powered_off_alert": {

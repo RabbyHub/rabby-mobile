@@ -39,6 +39,46 @@
     "IMPORTED_HD_KEYRING": "Importé avec une phrase de récupération"
   },
   "page": {
+    "stocks": {
+      "cachedAt": "Données de marché du {{time}}",
+      "connectionIssue": "Données de marché indisponibles",
+      "title": "Actions",
+      "all": "Toutes",
+      "noData": "Aucune donnée de marché",
+      "retry": "Appuyez pour réessayer",
+      "availablePerps": "Disponible sur Rabby Perps",
+      "perpsUnavailable": "Les contrats perpétuels {{symbol}} ne sont pas encore disponibles",
+      "perpsLaunchHint": "Vous pourrez les négocier ici dès leur lancement.",
+      "trade": "Trader",
+      "pre": "Préouverture",
+      "regular": "Séance",
+      "post": "Après-bourse",
+      "overnight": "Nuit",
+      "closed": "Fermé",
+      "medium": "Liquidité moyenne",
+      "high": "Liquidité élevée",
+      "low": "Faible liquidité",
+      "none": "Aucun échange",
+      "opensAt": "Ouverture {{time}}",
+      "closedText": "Marché fermé",
+      "closesIn": "Fermeture dans {{hours}} h {{minutes}} min",
+      "closesInMinutes": "Fermeture dans {{minutes}} min",
+      "postEnds": "Fin de l’après-bourse dans {{hours}} h {{minutes}} min",
+      "postEndsMinutes": "Fin de l’après-bourse dans {{minutes}} min",
+      "opensIn": "Ouverture dans {{hours}} h {{minutes}} min",
+      "opensInMinutes": "Ouverture dans {{minutes}} min",
+      "today": "Aujourd’hui",
+      "holiday": "Jour férié",
+      "early_close": "Clôture anticipée",
+      "circuit_breaker": "Échanges suspendus",
+      "other": "Avis de marché",
+      "dst": "Changement d’heure",
+      "dstEarlier": "Heure d’été aux États-Unis · ouverture 1 h plus tôt",
+      "dstLater": "Fin de l’heure d’été aux États-Unis · ouverture 1 h plus tard",
+      "reopens": "réouverture {{time}}",
+      "allDay": "Fermé toute la journée",
+      "pendingHours": "Horaires à confirmer"
+    },
     "getStart": {
       "goToHome": "Accéder à l'accueil",
       "alreadyHaveAddress": "J’ai déjà un portefeuille",
@@ -815,6 +855,10 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "setPasswordGuide": {
+        "title": "Définir le mot de passe",
+        "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
+      },
       "services": {
         "receive": "Recevoir",
         "swap": "Échanger",
@@ -832,7 +876,18 @@
         "convertDust": "Convertir les petits soldes"
       },
       "swipeUp": {
-        "desc": "Faites glisser vers le haut pour explorer et rechercher des sites web"
+        "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
+        "viewMore": "Faites glisser vers le haut pour voir plus de fonctionnalités"
+      },
+      "moreFeatures": {
+        "title": "Plus de fonctionnalités",
+        "empty": "Aucune autre fonctionnalité"
+      },
+      "featureEdit": {
+        "removeHint": "Touchez {{card}} pour retirer une fonctionnalité de l'accueil",
+        "addHint": "Touchez {{card}} pour ajouter une fonctionnalité à l'accueil",
+        "card": "Carte",
+        "homeEmpty": "Aucune fonctionnalité sur l'accueil pour le moment"
       },
       "DappDrawer": {
         "favorite": "Favori",
@@ -1186,6 +1241,7 @@
       "biometrics": {
         "failedAndTipTitle": "Échec du déverrouillage",
         "usePassword": "Passé à l'utilisation d'un mot de passe pour déverrouiller.",
+        "keyInvalidated": "Les données biométriques de cet appareil ont changé. Déverrouillez avec votre mot de passe pour les réactiver.",
         "enableBiometricAlert": {
           "yes": "Oui",
           "no": "Annuler",
@@ -1288,7 +1344,8 @@
         },
         "notFound": {
           "title": "Appareil non trouvé",
-          "description": "Activez Bluetooth et déverrouillez OneKey"
+          "description": "Activez Bluetooth et déverrouillez OneKey",
+          "retry": "Rechercher à nouveau"
         },
         "inputPin": {
           "title": "Entrez le code PIN",
@@ -1307,6 +1364,23 @@
           "currentDevice": "actuel",
           "title": "Appareils disponibles",
           "description": "Veuillez sélectionner un OneKey pour vous connecter"
+        },
+        "error": {
+          "deviceNotFound": "OneKey introuvable. Assurez-vous qu'il est déverrouillé, que le Bluetooth est activé et qu'il se trouve près de votre téléphone.",
+          "disconnected": "OneKey est déconnecté. Gardez-le déverrouillé et près de votre téléphone, puis réessayez.",
+          "deviceBusy": "OneKey traite une autre demande. Terminez-la ou annulez-la sur l'appareil, puis réessayez.",
+          "passphraseDisabled": "La phrase secrète est désactivée sur l'appareil. Activez-la ou réimportez ce portefeuille.",
+          "firmwareTooOld": "Le firmware de votre OneKey est trop ancien. Mettez-le à jour avec l'application OneKey, puis réessayez.",
+          "bluetoothOff": "Le Bluetooth est désactivé. Activez le Bluetooth, puis réessayez.",
+          "bluetoothPermission": "Rabby n'a pas l'autorisation d'utiliser le Bluetooth. Autorisez le Bluetooth (ou la localisation sur Android 11 et versions antérieures) pour Rabby dans les Réglages, puis réessayez.",
+          "locationServicesDisabled": "Les services de localisation sont désactivés. Activez-les pour rechercher des appareils Bluetooth.",
+          "bluetoothUnsupported": "Le Bluetooth n'est pas pris en charge sur ce téléphone.",
+          "scanFailed": "La recherche Bluetooth a échoué. Veuillez réessayer.",
+          "pairingFailed": "L'appairage Bluetooth a échoué. Acceptez la demande d'appairage sur votre téléphone et sur OneKey, puis réessayez.",
+          "pairingInvalid": "L'appairage Bluetooth n'est plus valide. Oubliez OneKey dans les réglages Bluetooth de votre téléphone, puis appairez-le à nouveau.",
+          "pinInvalid": "Code PIN incorrect. Veuillez réessayer.",
+          "cancelled": "La demande a été annulée.",
+          "openSettings": "Ouvrir les Réglages"
         }
       },
       "keystone": {
@@ -2078,7 +2152,7 @@
     },
     "watchlist": {
       "empty": {
-        "title": "Pas de tokens dans votre liste de surveillance pour l’instant"
+        "title": "Aucun token suivi pour l’instant"
       },
       "tokenHeader": {
         "token": "Token/FDV",
@@ -2703,7 +2777,8 @@
         "estReceive": "Est. Recevoir : {{balance}}",
         "fetchQuoteFailed": "Échec de la récupération du devis de dépôt. Veuillez changer de jeton.",
         "minimumDepositSize": "Le montant minimum de dépôt est de 5 $.",
-        "estReceiveTooltip": "Le dépôt cross-chain est traité via LiFi, ce qui peut entraîner un certain glissement. Arrivée estimée dans {{number}} secondes."
+        "estReceiveTooltip": "Le dépôt cross-chain est traité via LiFi, ce qui peut entraîner un certain glissement. Arrivée estimée dans {{number}} secondes.",
+        "estReceiveTooltipV2": "Le dépôt cross-chain est traité via {{name}}, ce qui peut entraîner un certain glissement. Arrivée estimée dans {{number}} secondes."
       },
       "PerpsWithdrawPopup": {
         "title": "Retirer",
@@ -2832,6 +2907,7 @@
       "positions": "Positions",
       "deleteAgentSuccess": "Agent supprimé avec succès",
       "regionNotSupport": "L'ouverture de positions n'est pas prise en charge dans votre région.",
+      "lowTradingVolume": "Un faible volume de trading sur 24 h peut augmenter le slippage.",
       "leverageRangeMaxError": "Le levier maximum est de {{max}}x",
       "deleteAgentModal": "Vous avez atteint le nombre maximum d'agents. Souhaitez-vous supprimer un agent existant pour en créer un nouveau ?",
       "leverageRangeMinError": "Le levier minimum est de {{min}}x.",
@@ -2855,9 +2931,6 @@
         "hyperliquidFee": "Frais de trading Hyperliquid.",
         "activatedSuccess": "4 % d'économies sur les frais Hyperliquid activées",
         "description": "Utilisez le code de Rabby pour activer"
-      },
-      "dappSelect": {
-        "title": "Sélectionner le fournisseur de Perps"
       },
       "search": {
         "placeholder": "Rechercher sur Perps",
@@ -3077,9 +3150,6 @@
         "crossDesc": "Toutes les positions partagent la même marge. Cela réduit le risque de liquidation d’une position isolée, mais tous les fonds en marge croisée peuvent être perdus lors de mouvements de marché extrêmes.",
         "isolatedDesc": "Chaque position utilise sa propre marge. Les pertes sont limitées à cette position, mais elle peut être liquidée plus facilement."
       },
-      "guideEntry": {
-        "gotIt": "Compris"
-      },
       "PerpsAbout": {
         "title": "À propos"
       }
@@ -3135,12 +3205,7 @@
         "lq": "Si cela descend en dessous de 1, la liquidation pourrait être déclenchée."
       },
       "repayDetail": {
-        "actions": "Rembourser",
-        "tabs": {
-          "collateral": "Garantie",
-          "wallet": "Solde du portefeuille"
-        },
-        "repayWith": "Rembourser avec"
+        "actions": "Rembourser"
       },
       "supplyDetail": {
         "actions": "Déposer",
@@ -3161,7 +3226,6 @@
         "almostReachedError": "Le montant maximum disponible pour emprunter est limité car le plafond d'emprunt du protocole est presque atteint.",
         "borrowingUnavailable": "Cet actif ne peut pas être emprunté dans le mode actuel.",
         "almostReachedWarning": "Le cap d'emprunt du protocole est de 100 % pour cet actif. Emprunts supplémentaires non disponibles.",
-        "swapDebt": "Échanger",
         "borrowed": "Emprunté",
         "noSupplyPrefix": "Aucun dépôt :",
         "noSupplyDesc": "Pour emprunter, vous devez fournir des actifs en tant que garantie."
@@ -3273,99 +3337,24 @@
         "unavailable": "• Indisponible",
         "disableTitle": "Désactiver",
         "description": "Activer le E-Mode vous permet de maximiser votre pouvoir d'emprunt. Cependant, l'emprunt est limité aux actifs de la catégorie sélectionnée.",
-        "title": "Gérer E-Mode",
-        "debtSwapSelector": {
-          "header": {
-            "assets": "Token/solde",
-            "borrow": "Mes emprunts",
-            "apy": "APY"
-          },
-          "title": "Sélectionner le Token d'emprunt"
-        },
-        "collateralSwapSelector": {
-          "header": {
-            "collateral": "Mon collatéral",
-            "assets": "Jeton"
-          },
-          "title": "Sélectionner le jeton de garantie"
-        }
+        "title": "Gérer E-Mode"
       },
       "disabled": "DÉSACTIVÉ",
-      "debtSwap": {
-        "actions": {
-          "amount": "Montant",
-          "swapTo": "Convertir en",
-          "title": "Convertir la dette",
-          "select": "Sélectionnez",
-          "borrowed": "Emprunté"
-        },
-        "overview": {
-          "borrowAPY": "APY d’emprunt",
-          "borrowValueAfter": "Solde emprunté après conversion",
-          "title": "Aperçu des transactions"
-        },
-        "button": {
-          "swap": "Convertir"
-        },
-        "title": "Convertir la position empruntée",
-        "borrowBalance": "Solde emprunté",
-        "lpRiskWarning": "Facteur de santé faible après l'échange. Votre position comportera un risque plus élevé de liquidation.",
-        "priceImpactTips": "Impact de prix élevé ({{lostValue}}). En raison d’une faible liquidité ou d’une petite taille d’ordre, l’estimation de cette route peut s’écarter nettement.",
-        "lpDangerWarning": "Votre facteur de santé après cet échange sera extrêmement bas et pourrait entraîner une liquidation. Veuillez choisir un autre actif ou réduire le montant de l'échange pour rester en sécurité.",
-        "maxLtvWarning": "Fonds de garantie insuffisants pour couvrir la nouvelle position d'emprunt. Le portefeuille doit disposer d'une capacité d'emprunt restante pour effectuer le changement de dette."
-      },
       "totalSupplied": "Total déposé",
       "totalBorrowed": "Total emprunté",
       "netApy": "APY net",
-      "repayWithCollateral": {
-        "overview": {
-          "title": "Aperçu des transactions",
-          "collateralValueAfter": "Solde de collatéral après remboursement",
-          "borrowValueAfter": "Solde d'emprunt après remboursement"
-        },
-        "button": {
-          "repay": "Rembourser"
-        },
-        "repayWith": "Garantie à utiliser pour rembourser",
-        "toRepay": "Montant attendu à rembourser",
-        "collateralNotEnough": "Votre solde de collatéral est inférieur au montant sélectionné.",
-        "action": {
-          "title": "Remboursez avec {{collateral}}"
-        },
-        "insufficientLiquidity": "Liquidité insuffisante.",
-        "flashLoanDisabled": "Pour des raisons de sécurité, la conversion de positions est désactivée pour cet actif.",
-        "frozenCollateral": "Cet actif est gelé en raison d'une décision de la communauté Aave."
-      },
       "repayWithAToken": {
         "header": {
           "assets": "Jeton",
           "balance": "Solde"
         },
-        "title": "Sélectionner le jeton de remboursement",
-        "zeroLtvCollateralTips": "Vous avez les garanties suivantes avec un LTV = 0. Selon les règles de remboursement par garantie, vous devez d’abord utiliser ces garanties pour rembourser."
-      },
-      "signFallback": {
-        "preExecFailedUseFullSign": "Échec de la simulation. Cette transaction est très susceptible d'échouer en raison d'erreurs AAVE."
+        "title": "Sélectionner le jeton de remboursement"
       }
     },
     "address": {
       "receiveAssets": {
         "btnCopyAddress": "Copier l'adresse",
         "title": "Recevoir des actifs"
-      }
-    },
-    "dappPermission": {
-      "serviceUnavailableDesc": "Ce service n'est pas pris en charge dans votre région actuelle.",
-      "serviceUnavailableTitle": "Service indisponible"
-    },
-    "DAppFrame": {
-      "netWorth": "Valeur nette",
-      "walletBalance": "Portefeuille/Solde",
-      "selectAWallet": "Sélectionnez un portefeuille"
-    },
-    "predict": {
-      "dappSelect": {
-        "title": "Sélectionner un fournisseur de prévisions"
       }
     },
     "meme": {
@@ -3513,10 +3502,6 @@
         "desc": "Si vous arrêtez maintenant, les swaps restants ne seront pas terminés. Veuillez noter que les swaps terminés ne peuvent pas être annulés.",
         "continue": "Continuer",
         "stop": "Arrêter le swap"
-      },
-      "homeBanner": {
-        "title": "Convertir les petits soldes",
-        "description": "Prend en charge la conversion des petits soldes en token natif"
       },
       "colValueAmount": "Valeur/Montant",
       "colToken": "Jeton",
@@ -3857,7 +3842,8 @@
     "from": "De",
     "to": "À",
     "copiedSuccessfully": "Copié avec succès",
-    "failed": "Échoué"
+    "failed": "Échoué",
+    "Select": "Sélectionner"
   },
   "background": {
     "transactionWatcher": {

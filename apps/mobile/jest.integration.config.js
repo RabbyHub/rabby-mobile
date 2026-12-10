@@ -15,7 +15,7 @@ module.exports = {
       '<rootDir>/../../packages/biz-utils/src/$1',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@rneui|@debank|@rabby-wallet|nanoid|react-native-reanimated|react-native-animateable-text|react-native-root-toast|react-native-root-siblings|p-queue|p-timeout|eventemitter3)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@rneui|@rabby-wallet|nanoid|react-native-reanimated|react-native-animateable-text|react-native-root-toast|react-native-root-siblings|p-queue|p-timeout|eventemitter3)/)',
   ],
   testMatch: ['<rootDir>/src/**/*.integration.test.[jt]s?(x)'],
   testPathIgnorePatterns: ['/node_modules/'],

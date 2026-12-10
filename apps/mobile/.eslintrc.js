@@ -23,7 +23,17 @@ module.exports = {
     'no-runtime-service-imports': 'error',
     'no-floating-deferred-service-api-calls': 'error',
     'no-persist-store-direct-mutation': 'error',
+    'no-module-scope-registration-bindings': 'error',
     'no-module-scope-dimensions': 'error',
+    'no-jotai-atom': 'warn',
+    'no-dynamic-header-options': [
+      'error',
+      {
+        // Migration allowlist (P1): shrink as each screen moves to a
+        // route-level header. Never add new entries.
+        allowFiles: [],
+      },
+    ],
     'import/no-cycle': [
       'warn',
       {

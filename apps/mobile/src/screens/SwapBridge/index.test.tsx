@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextInput, View } from 'react-native';
+import { Keyboard, Platform, TextInput, View } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { RootNames } from '@/constant/layout';
@@ -20,6 +20,21 @@ jest.mock('@react-navigation/native', () => {
     useRoute: () => ReactModule.useContext(Context).route,
     useNavigation: () => ReactModule.useContext(Context).navigation,
     useIsFocused: () => ReactModule.useContext(Context).focused,
+    // The header now decides whether it is the top-most route from navigator
+    // state instead of the focus event (QA 1483). In this harness the focused
+    // route is the top-most one, which keeps both existing expectations:
+    // only the focused route hosts the shared account/history cluster.
+    useNavigationState: (selector: Function) => {
+      const context = ReactModule.useContext(Context);
+      return selector(
+        context.focused
+          ? {
+              index: 1,
+              routes: [{ key: 'background-route' }, { key: context.route.key }],
+            }
+          : { index: 0, routes: [{ key: 'background-route' }] },
+      );
+    },
   };
 });
 jest.mock('react-native-safe-area-context', () => ({
@@ -155,9 +170,11 @@ jest.mock('../Swap/swapServiceDependencies', () => ({
 function MockScene({
   kind,
   sceneActive,
+  tabSelected,
 }: {
   kind: 'swap' | 'bridge';
   sceneActive: boolean;
+  tabSelected: boolean;
 }) {
   const [value, setValue] = React.useState('');
   React.useEffect(() => {
@@ -172,6 +189,7 @@ function MockScene({
   return (
     <View
       testID={`${kind}-scene`}
+      accessibilityValue={{ text: tabSelected ? 'selected-tab' : 'other-tab' }}
       accessibilityState={{ selected: sceneActive }}>
       <TextInput
         testID={`${kind}-amount`}
@@ -280,6 +298,13 @@ describe('SwapBridge route-owned scenes', () => {
         ['bridge', true],
       ]),
     );
+    expect(view.getByTestId('bridge-scene').props.accessibilityValue.text).toBe(
+      'selected-tab',
+    );
+    expect(
+      view.getByTestId('swap-scene', { includeHiddenElements: true }).props
+        .accessibilityValue.text,
+    ).toBe('other-tab');
     fireEvent.changeText(view.getByTestId('bridge-amount'), '456');
     view.rerender(
       <RouteBoundary context={context}>
@@ -287,6 +312,13 @@ describe('SwapBridge route-owned scenes', () => {
       </RouteBoundary>,
     );
     expect(view.getByTestId('swap-amount').props.value).toBe('123');
+    expect(view.getByTestId('swap-scene').props.accessibilityValue.text).toBe(
+      'selected-tab',
+    );
+    expect(
+      view.getByTestId('bridge-scene', { includeHiddenElements: true }).props
+        .accessibilityValue.text,
+    ).toBe('other-tab');
     expect(
       view.getByTestId('bridge-amount', { includeHiddenElements: true }).props
         .value,
@@ -389,6 +421,9 @@ describe('SwapBridge configured header', () => {
     expect(
       firstView.getByTestId('swap-scene').props.accessibilityState.selected,
     ).toBe(false);
+    expect(
+      firstView.getByTestId('swap-scene').props.accessibilityValue.text,
+    ).toBe('selected-tab');
     expect(secondView.getByTestId('bridge-header-actions')).toBeTruthy();
     expect(
       secondView.getByTestId('bridge-scene').props.accessibilityState.selected,
@@ -425,5 +460,71 @@ describe('SwapBridge configured header', () => {
     expect(view.getAllByTestId('account-modal-host')).toHaveLength(1);
     fireEvent.press(firstView.getByText('Swap'));
     expect(first.navigation.setParams).not.toHaveBeenCalled();
+  });
+
+  it('dismisses the keyboard on Android only when pressing an inactive tab', () => {
+    const initialPlatform = Platform.OS;
+    const dismissSpy = jest
+      .spyOn(Keyboard, 'dismiss')
+      .mockImplementation(() => undefined);
+
+    try {
+      Platform.OS = 'android';
+      const context = routeProps('swap');
+      const view = render(<RouteWithHeader context={context} />);
+
+      fireEvent.press(view.getByText('Swap'));
+      expect(dismissSpy).not.toHaveBeenCalled();
+      expect(context.navigation.setParams).not.toHaveBeenCalled();
+
+      fireEvent.press(view.getByText('Bridge'));
+      expect(dismissSpy).toHaveBeenCalledTimes(1);
+      expect(context.navigation.setParams).toHaveBeenCalledWith({
+        activeTab: 'bridge',
+      });
+
+      dismissSpy.mockClear();
+      (context.navigation.setParams as jest.Mock).mockClear();
+
+      view.rerender(
+        <RouteWithHeader
+          context={{
+            ...context,
+            route: { ...context.route, params: { activeTab: 'bridge' } },
+          }}
+        />,
+      );
+
+      fireEvent.press(view.getByText('Swap'));
+      expect(dismissSpy).toHaveBeenCalledTimes(1);
+      expect(context.navigation.setParams).toHaveBeenCalledWith({
+        activeTab: 'swap',
+      });
+    } finally {
+      Platform.OS = initialPlatform;
+      dismissSpy.mockRestore();
+    }
+  });
+
+  it('does not dismiss the keyboard on iOS when switching tabs', () => {
+    const initialPlatform = Platform.OS;
+    const dismissSpy = jest
+      .spyOn(Keyboard, 'dismiss')
+      .mockImplementation(() => undefined);
+
+    try {
+      Platform.OS = 'ios';
+      const context = routeProps('swap');
+      const view = render(<RouteWithHeader context={context} />);
+
+      fireEvent.press(view.getByText('Bridge'));
+      expect(dismissSpy).not.toHaveBeenCalled();
+      expect(context.navigation.setParams).toHaveBeenCalledWith({
+        activeTab: 'bridge',
+      });
+    } finally {
+      Platform.OS = initialPlatform;
+      dismissSpy.mockRestore();
+    }
   });
 });

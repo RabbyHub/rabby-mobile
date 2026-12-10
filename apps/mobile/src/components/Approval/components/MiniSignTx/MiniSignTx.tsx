@@ -29,7 +29,7 @@ import type {
 } from '@rabby-wallet/rabby-api/dist/types';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
-import { useDebounceFn, useMemoizedFn } from 'ahooks';
+import { useDebounceFn, useMemoizedFn, useUnmount } from 'ahooks';
 import BigNumber from 'bignumber.js';
 import _, { omit } from 'lodash';
 import type { ReactNode } from 'react';
@@ -62,8 +62,12 @@ import { apiCustomRPC, apiProvider } from '@/core/apis';
 import { toast as toast2024 } from '@/components2024/Toast';
 import { useGasAccountSnapshotActivation } from '@/screens/GasAccount/hooks';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import type { MiniApprovalTaskType } from '@/hooks/useMiniApprovalTask';
-import { useMiniApprovalTask } from '@/hooks/useMiniApprovalTask';
+import {
+  releaseOneKeyMiniSign,
+  useMiniApprovalTask,
+} from '@/hooks/useMiniApprovalTask';
 import type { sendTransaction } from '@/utils/sendTransaction';
 import { EVENT_MINI_APPROVAL_START_SIGN, eventBus } from '@/utils/events';
 import AutoLockView from '@/components/AutoLockView';
@@ -100,6 +104,7 @@ const rawAmountToBn = (
 
 export const MiniSignTx = ({
   txs,
+  ga,
   onReject,
   onResolve,
   onVisibleChange,
@@ -943,6 +948,7 @@ export const MiniSignTx = ({
         tx: txs[0],
         chainId: chain.id,
         account,
+        scope: resolvePreExecScope(ga),
       });
       setRecommendNonce(recommendNonce);
 
@@ -979,9 +985,13 @@ export const MiniSignTx = ({
             updateNonce: true,
             pending_tx_list: [
               ...(await apisTransactionHistory.getPendingTxs({
-                recommendNonce,
+                // Pending txs before the batch's first nonce simulate ahead
+                // of it; with a preset nonce that is the caller's nonce.
+                recommendNonce:
+                  normalizeTxParams(txs[0]).nonce || recommendNonce,
                 address: currentAccount?.address,
                 chainId: tx.chainId,
+                scope: resolvePreExecScope(ga),
               })),
               ...tempTxs.slice(0, index),
             ],
@@ -1472,6 +1482,9 @@ export const MiniApproval = ({
   const task = useMiniApprovalTask({
     ga,
   });
+
+  // Closing the sheet while the OneKey shows the confirmation must release it.
+  useUnmount(releaseOneKeyMiniSign);
 
   if (!txs?.length) {
     return null;

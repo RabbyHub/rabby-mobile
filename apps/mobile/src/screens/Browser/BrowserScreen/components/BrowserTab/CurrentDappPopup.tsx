@@ -11,7 +11,7 @@ import type { DappInfo } from '@/core/services/dappService';
 import { useTheme2024 } from '@/hooks/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { createGetStyles2024 } from '@/utils/styles';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { useTranslation } from 'react-i18next';
 import { apisDapp } from '@/core/apis';
 import type { Account } from '@/core/startupServices/preference';

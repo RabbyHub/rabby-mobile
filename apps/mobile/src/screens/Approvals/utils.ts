@@ -17,7 +17,7 @@ import {
   Spender,
   TokenApproval,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { Chain } from '@debank/common';
+import { Chain } from '@/types/chain';
 import { getAddressScanLink } from '@/utils/address';
 import { openExternalUrl } from '@/core/utils/linking';
 import { urlUtils } from '@rabby-wallet/base-utils';
