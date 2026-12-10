@@ -21,7 +21,8 @@ const makeHistoryItem = (input: {
   status?: number;
   tx_from_address?: string;
   receiveTokenId?: string;
-  receiveFromAddress?: string;
+  receives?: HistoryItemEntity['receives'];
+  sends?: HistoryItemEntity['sends'];
   is_scam?: boolean;
   is_small_tx?: boolean;
 }) => {
@@ -40,9 +41,15 @@ const makeHistoryItem = (input: {
       {
         token_id: input.receiveTokenId,
         amount: 1,
-        from_addr: input.receiveFromAddress ?? OTHER,
+        from_addr: OTHER,
       } as HistoryItemEntity['receives'][number],
     ];
+  }
+  if (input.receives) {
+    item.receives = input.receives;
+  }
+  if (input.sends) {
+    item.sends = input.sends;
   }
   item.makeDbId();
   return item;
@@ -211,59 +218,78 @@ describe('HistoryItemEntity queries', () => {
     );
   });
 
-  it('keeps small txs signed by a trusted address when hiding scam txs', async () => {
+  it('keeps small txs that a trusted address signed and that moved more than $0', async () => {
     const CONTACT = '0x00000000000000000000000000000000000000cd';
+    type Token = HistoryItemEntity['receives'][number]['token'];
+    const coreToken = { is_core: true, price: 1 } as Token;
+    const verifiedToken = { is_verified: true, price: 2 } as Token;
+    const unlistedToken = { price: 1 } as Token;
+    const receive = (amount: number, token: Token, price?: number) => ({
+      token_id: '0xtoken',
+      amount,
+      price,
+      from_addr: CONTACT,
+      token,
+    });
+    const send = (amount: number, token: Token, price?: number) => ({
+      token_id: '0xtoken',
+      amount,
+      price,
+      to_addr: OTHER,
+      token,
+    });
     const recent = nowSec() - 60;
-    const regular = makeHistoryItem({
-      owner: OWNER_A,
-      txHash: '0xregular',
-      time_at: recent,
-      tx_from_address: OTHER,
-    });
-    const fromContact = makeHistoryItem({
-      owner: OWNER_A,
-      txHash: '0xcontact',
-      time_at: recent - 1,
-      cate_id: 'receive',
-      // the stored signer and the trusted set may differ in case
-      tx_from_address: CONTACT.toUpperCase().replace('0X', '0x'),
-      is_small_tx: true,
-    });
-    const fromStranger = makeHistoryItem({
-      owner: OWNER_A,
-      txHash: '0xstranger',
-      time_at: recent - 2,
-      cate_id: 'receive',
-      tx_from_address: OTHER,
-      is_small_tx: true,
-    });
-    // a token contract can emit a transfer "from" the contact in a tx a
-    // stranger signed
-    const spoofed = makeHistoryItem({
-      owner: OWNER_A,
-      txHash: '0xspoofed',
-      time_at: recent - 3,
-      cate_id: 'receive',
-      tx_from_address: OTHER,
-      receiveTokenId: '0xfake',
-      receiveFromAddress: CONTACT,
-      is_small_tx: true,
-    });
-    const scamFromContact = makeHistoryItem({
-      owner: OWNER_A,
-      txHash: '0xscam',
-      time_at: recent - 4,
-      cate_id: 'receive',
-      tx_from_address: CONTACT,
-      is_scam: true,
-      is_small_tx: true,
-    });
+    const smallTx = (
+      txHash: string,
+      offset: number,
+      tx_from_address: string,
+      transfers: Pick<
+        Parameters<typeof makeHistoryItem>[0],
+        'receives' | 'sends' | 'is_scam'
+      > = {},
+    ) =>
+      makeHistoryItem({
+        owner: OWNER_A,
+        txHash,
+        time_at: recent - offset,
+        cate_id: 'receive',
+        tx_from_address,
+        is_small_tx: true,
+        ...transfers,
+      });
+
     const source = await saveItems([
-      regular,
-      fromContact,
-      fromStranger,
-      spoofed,
-      scamFromContact,
+      makeHistoryItem({
+        owner: OWNER_A,
+        txHash: '0xregular',
+        time_at: recent,
+        tx_from_address: OTHER,
+      }),
+      // the stored signer and the trusted set may differ in case
+      smallTx('0xcontact', 1, CONTACT.toUpperCase().replace('0X', '0x'), {
+        receives: [receive(0.05, coreToken, 1)],
+      }),
+      // the price can come from the token, and sends count as well
+      smallTx('0xcontact-send', 2, CONTACT, {
+        sends: [send(0.01, verifiedToken)],
+      }),
+      smallTx('0xcontact-zero', 3, CONTACT, {
+        receives: [receive(0, coreToken, 1)],
+      }),
+      smallTx('0xcontact-no-transfer', 4, CONTACT),
+      // like judgeIsSmallUsdTx, an unlisted token's price is not trusted
+      smallTx('0xcontact-unlisted', 5, CONTACT, {
+        receives: [receive(1000, unlistedToken, 1)],
+      }),
+      // a token contract can emit a transfer "from" the contact in a tx a
+      // stranger signed
+      smallTx('0xspoofed', 6, OTHER, {
+        receives: [receive(0.05, coreToken, 1)],
+      }),
+      smallTx('0xscam', 7, CONTACT, {
+        receives: [receive(0.05, coreToken, 1)],
+        is_scam: true,
+      }),
     ]);
 
     const shownIds = async (trustedSigners?: string[]) => {
@@ -278,6 +304,7 @@ describe('HistoryItemEntity queries', () => {
     await expect(shownIds([CONTACT])).resolves.toEqual([
       '0xregular',
       '0xcontact',
+      '0xcontact-send',
     ]);
     await expect(shownIds([])).resolves.toEqual(['0xregular']);
     await expect(shownIds()).resolves.toEqual(['0xregular']);

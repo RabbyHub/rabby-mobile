@@ -66,6 +66,30 @@ export const toHistoryPageCursor = (
   _db_id: item._db_id,
 });
 
+const transfersHaveUsdValueSql = (column: 'receives' | 'sends') => `EXISTS (
+  SELECT 1
+  FROM json_each(historyitem.${column}) AS transfer
+  WHERE (
+    json_extract(transfer.value, '$.token.is_core') = 1
+    OR json_extract(transfer.value, '$.token.is_verified') = 1
+  )
+  AND json_extract(transfer.value, '$.amount') * COALESCE(
+    NULLIF(json_extract(transfer.value, '$.price'), 0),
+    json_extract(transfer.value, '$.token.price'),
+    0
+  ) > 0
+)`;
+
+/**
+ * True when the tx's transfers are worth more than $0, priced the way
+ * `judgeIsSmallUsdTx` prices them: only core or verified tokens count. Pinned
+ * tokens are not stored on the row, so they count as $0 here. Amounts and
+ * prices are never negative, so one priced transfer makes the sum positive.
+ */
+const HISTORY_ITEM_HAS_USD_VALUE_SQL = `(${transfersHaveUsdValueSql(
+  'receives',
+)} OR ${transfersHaveUsdValueSql('sends')})`;
+
 /** Sort by the full keyset (newest first, receive before send, unique tie breaker) and resume after `cursor`. */
 const applyHistoryPageOrder = <T extends ObjectLiteral>(
   queryBuilder: SelectQueryBuilder<T>,
@@ -668,8 +692,10 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
     }
 
     if (options.filterScamAndSmallTx) {
-      // Only the tx signer counts: a token contract can emit a transfer whose
-      // from_addr is any address, but it cannot forge tx.from_addr.
+      // A small tx stays when a trusted address signed it and it moved more
+      // than $0. Only the tx signer counts: a token contract can emit a
+      // transfer whose from_addr is any address, but it cannot forge
+      // tx.from_addr.
       const trustedSigners = [
         ...new Set(options.trustedSigners?.map(addr => addr.toLowerCase())),
       ];
@@ -680,7 +706,7 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
           });
           if (trustedSigners.length) {
             qb.orWhere(
-              'LOWER(historyitem.tx_from_address) IN (:...trustedSigners)',
+              `(LOWER(historyitem.tx_from_address) IN (:...trustedSigners) AND ${HISTORY_ITEM_HAS_USD_VALUE_SQL})`,
               { trustedSigners },
             );
           }
