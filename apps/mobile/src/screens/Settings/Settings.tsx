@@ -1078,6 +1078,7 @@ function DevSettingsBlocks({
   const { setDataPlaygroundModalVisible } = useDevDataPlaygroundModalVisible();
   const { setDevCapabilityPlaygroundModalVisible } =
     useDevCapabilityPlaygroundModalVisible();
+  const { clearBrowserData } = useClearBrowserData();
 
   const openLogVerificationScreen = useCallback(
     (
@@ -1240,6 +1241,28 @@ function DevSettingsBlocks({
               label: 'Export Local Storage Archive',
               icon: RcCode,
               onPress: promptLocalStorageArchiveShare,
+            },
+            {
+              label: 'Clear Browser Data',
+              icon: RcClearPending,
+              visible: NEED_DEVSETTINGBLOCKS,
+              onPress: () => {
+                Alert.alert(
+                  'Clear browser data',
+                  'Clears dapp history, bookmarks caches and every open tab.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Clear',
+                      style: 'destructive',
+                      onPress: () => {
+                        clearBrowserData();
+                        toast.success('Cleared');
+                      },
+                    },
+                  ],
+                );
+              },
             },
             {
               label: 'Capability Playground',

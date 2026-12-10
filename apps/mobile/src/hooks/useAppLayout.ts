@@ -8,6 +8,7 @@ import { makeMutable, type SharedValue } from 'react-native-reanimated';
 import { isEqual } from 'lodash';
 import { zCreate } from '@/core/utils/reexports';
 import { isFoldableSideColumnPosture } from '@/core/utils/foldableDevice';
+import { resolveAppHeight } from '@/core/appHeight';
 
 const isAndroid = Platform.OS === 'android';
 
@@ -129,7 +130,13 @@ export function useSafeSizes() {
     safeHeaderTop,
     headerHeight: ScreenLayouts.headerAreaHeight,
     safeOffHeader,
-    safeOffScreenTop: Dimensions.get('screen').height - top,
+    // App height less the top inset: a full-height sheet still reaches the top.
+    safeOffScreenTop:
+      resolveAppHeight(
+        Dimensions.get('window').height,
+        { top, bottom },
+        isAndroid,
+      ) - top,
     safeOffBottom: bottom,
     /**
      * @description on android, systembar's height is 0 when it's on gesture mode, but it's not 0 when it's on classic mode.
