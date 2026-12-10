@@ -59,6 +59,11 @@ import { mergeSwapQuoteBatch } from './quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from './fee';
 import { resolveSwapChainTokens } from './swapChainTokens';
+import {
+  applyBizMockTokenBalance,
+  getBizMockTokenBalanceVersion,
+  subscribeBizMockTokenBalance,
+} from '@/devtools/bizMock/tokenBalanceOverrides';
 
 const SWAP_QUOTE_REFRESH_INTERVAL = 1000 * 20;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
@@ -929,14 +934,27 @@ export const useTokenPair = ({
     [isWrapToken, payAmount, payToken, receiveToken],
   );
 
-  const inSufficient = useMemo(
+  const [bizMockBalanceVersion, setBizMockBalanceVersion] = useState(0);
+  useEffect(
     () =>
-      payToken
-        ? tokenAmountBn(payToken).lt(payAmount)
-        : new BigNumber(0).lt(payAmount),
-    [payToken, payAmount],
+      subscribeBizMockTokenBalance(() =>
+        setBizMockBalanceVersion(getBizMockTokenBalanceVersion()),
+      ),
+    [],
   );
 
+  // `bizMockBalanceVersion` only forces a re-render; the balance itself comes
+  // from the non-production override module.
+  const payTokenForGuard = useMemo(() => {
+    void bizMockBalanceVersion;
+    return applyBizMockTokenBalance(payToken);
+  }, [payToken, bizMockBalanceVersion]);
+
+  const inSufficient = useMemo(() => {
+    return payTokenForGuard
+      ? tokenAmountBn(payTokenForGuard).lt(payAmount)
+      : new BigNumber(0).lt(payAmount);
+  }, [payTokenForGuard, payAmount]);
   const quoteBlockedByClosedMarket = useMemo(
     () => isTokenMarketClosed(payToken) || isTokenMarketClosed(receiveToken),
     [payToken, receiveToken],
