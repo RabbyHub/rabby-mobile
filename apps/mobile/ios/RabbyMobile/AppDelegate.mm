@@ -7,6 +7,7 @@
 #import <React/RCTRootView.h>
 #import <React/RCTLinkingManager.h>
 #import <React/RCTHTTPRequestHandler.h>
+#import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
 
 // splash screen
 #import "RNBootSplash.h"
@@ -16,6 +17,10 @@
 #import <RNCPushNotificationIOS.h>
 
 #import <sys/utsname.h>
+
+@interface AppDelegate ()
+@property (nonatomic, copy, readwrite) NSDictionary *initialLaunchOptions;
+@end
 
 @implementation AppDelegate
 
@@ -52,6 +57,26 @@
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
+  #if DEBUG
+  // Device automation hook: `simctl launch <udid> <app> -rabby-deeplink <url>`
+  // delivers a cold-start deep link through the same launch-options path as a
+  // real URL open, avoiding the system "Open in app?" confirmation prompt that
+  // `simctl openurl` now shows for custom schemes. Debug builds only; release
+  // builds ignore the argument entirely.
+  NSArray<NSString *> *launchArguments = NSProcessInfo.processInfo.arguments;
+  NSUInteger deeplinkArgumentIndex = [launchArguments indexOfObject:@"-rabby-deeplink"];
+  if (deeplinkArgumentIndex != NSNotFound &&
+      deeplinkArgumentIndex + 1 < launchArguments.count) {
+    NSString *rawDeeplink = launchArguments[deeplinkArgumentIndex + 1];
+    NSURL *deeplinkURL = [NSURL URLWithString:rawDeeplink];
+    if (deeplinkURL) {
+      NSMutableDictionary *launchOptionsWithDeeplink = [(launchOptions ?: @{}) mutableCopy];
+      launchOptionsWithDeeplink[UIApplicationLaunchOptionsURLKey] = deeplinkURL;
+      launchOptions = launchOptionsWithDeeplink;
+    }
+  }
+  #endif
+
   // Rabby currently ships LTR locales only. Set this before React resolves the root layout direction.
   RCTI18nUtil *i18nUtil = [RCTI18nUtil sharedInstance];
   [i18nUtil allowRTL:NO];
@@ -60,23 +85,13 @@
   [FIRApp configure];
 
   self.moduleName = @"RabbyMobile";
+  self.dependencyProvider = [RCTAppDependencyProvider new];
 
   NSString *rabbitCodeFromBundle = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"rabbit_code"];
   NSString *rabbitCode = rabbitCodeFromBundle ?: @"RABBY_MOBILE_CODE_DEV";
   self.initialProps = @{ @"rabbitCode": rabbitCode };
 
-  // Create bridge manually — do NOT rely on [super ...]
-  RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:launchOptions];
-
-  // Set up User-Agent
   NSString *userAgent = [self makeUserAgent];
-
-  RCTHTTPRequestHandler *requestHandler = [bridge moduleForName:@"RCTHTTPRequestHandler"];
-  if ([requestHandler respondsToSelector:@selector(setDefaultRequestHeaders:)]) {
-    [requestHandler performSelector:@selector(setDefaultRequestHeaders:)
-                         withObject:@{@"User-Agent": userAgent}];
-  }
-
   RCTSetCustomNSURLSessionConfigurationProvider(^NSURLSessionConfiguration *{
     NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration defaultSessionConfiguration];
     configuration.HTTPAdditionalHeaders = @{ @"User-Agent": userAgent };
@@ -87,21 +102,45 @@
   UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
   center.delegate = self;
 
-  // Create root view and window manually
-  RCTRootView *rootView = [[RCTRootView alloc] initWithBridge:bridge
-                                                   moduleName:self.moduleName
-                                            initialProperties:self.initialProps];
+  // Keep the factory on AppDelegate (RNThread uses it), but let SceneDelegate
+  // create the window and supply any cold-start URL before the React root starts.
+  self.automaticallyLoadReactNativeWindow = NO;
+  self.initialLaunchOptions = launchOptions ?: @{};
+  return [super application:application didFinishLaunchingWithOptions:launchOptions];
+}
 
-  rootView.backgroundColor = [UIColor systemBackgroundColor];
-  [RNBootSplash initWithStoryboard:@"LaunchScreen" rootView:rootView];
+- (BOOL)connectWindowScene:(UIWindowScene *)windowScene launchOptions:(NSDictionary *)launchOptions
+{
+  if (self.window) {
+    // Reconnecting a scene must not recreate the root, JS runtime, or worker.
+    self.window.windowScene = windowScene;
+    [self.window makeKeyAndVisible];
+    return NO;
+  }
 
-  self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-  UIViewController *rootViewController = [UIViewController new];
-  rootViewController.view = rootView;
-  self.window.rootViewController = rootViewController;
-  [self.window makeKeyAndVisible];
+  self.window = [[UIWindow alloc] initWithWindowScene:windowScene];
+  [self.reactNativeFactory startReactNativeWithModuleName:self.moduleName
+                                               inWindow:self.window
+                                      initialProperties:self.initialProps
+                                          launchOptions:launchOptions];
+
+  // In oldArch the bridge only exists after starting the root above.
+  RCTBridge *bridge = self.bridge;
+  if (bridge) {
+    RCTHTTPRequestHandler *requestHandler = [bridge moduleForName:@"RCTHTTPRequestHandler"];
+    if ([requestHandler respondsToSelector:@selector(setDefaultRequestHeaders:)]) {
+      [requestHandler performSelector:@selector(setDefaultRequestHeaders:)
+                           withObject:@{@"User-Agent": [self makeUserAgent]}];
+    }
+  }
 
   return YES;
+}
+
+- (void)customizeRootView:(RCTRootView *)rootView
+{
+  rootView.backgroundColor = [UIColor systemBackgroundColor];
+  [RNBootSplash initWithStoryboard:@"LaunchScreen" rootView:rootView];
 }
 
 //Called when a notification is delivered to a foreground app.

@@ -1,7 +1,6 @@
+import * as Sentry from '@sentry/react-native';
 import { ethers } from 'ethers';
-import { cloneDeep, omit } from 'lodash';
-import { Common, Hardfork } from '@ethereumjs/common';
-import { TransactionFactory } from '@ethereumjs/tx';
+import { cloneDeep } from 'lodash';
 import {
   bytesToHex,
   isValidAddress,
@@ -19,7 +18,7 @@ import {
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
 import { customRPCServiceApi } from '@/core/serviceApi/customRPC';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import { OP_STACK_ENUMS } from '@/constant/gas';
+import { OP_STACK_ENUMS, SCROLL_STYLE_L1_GAS_ORACLE } from '@/constant/gas';
 import { openapi } from '@/core/request';
 import BigNumber from 'bignumber.js';
 import { t } from 'i18next';
@@ -30,36 +29,11 @@ import { findChain } from '@/utils/chain';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/types/account';
 import { getRecommendNonce } from './recommendNonce';
+import buildUnserializedTransaction from './buildUnserializedTransaction';
 
 export { getRecommendNonce } from './recommendNonce';
 
-function buildTxParams(txMeta) {
-  return {
-    ...omit(txMeta.txParams, 'gas'),
-    gasLimit: txMeta.txParams.gas,
-  };
-}
-
-function buildTransactionCommon(txMeta) {
-  // This produces a transaction whose information does not completely match an
-  // Optimism transaction — for instance, DEFAULT_CHAIN is still 'mainnet' and
-  // genesis points to the mainnet genesis, not the Optimism genesis — but
-  // considering that all we want to do is serialize a transaction, this works
-  // fine for our use case.
-  return Common.custom({
-    chainId: Number(txMeta.chainId),
-    // Optimism only supports type-0 transactions; it does not support any of
-    // the newer EIPs since EIP-155. Source:
-    // <https://github.com/ethereum-optimism/optimism/blob/develop/specs/l2geth/transaction-types.md>
-    defaultHardfork: Hardfork.SpuriousDragon,
-  });
-}
-
-export default function buildUnserializedTransaction(txMeta) {
-  const txParams = buildTxParams(txMeta);
-  const common = buildTransactionCommon(txMeta);
-  return TransactionFactory.fromTxData(txParams, { common });
-}
+export default buildUnserializedTransaction;
 
 export { sendRequest } from './sendRequest';
 
@@ -82,6 +56,7 @@ export const requestETHRpc = <T = any>(
 export const scrollL1FeeEstimate = async (
   txParams: any,
   _account?: Account,
+  chain: CHAINS_ENUM = CHAINS_ENUM.SCRL,
 ) => {
   const account = _account || getFallbackAccountSnapshot();
   const iface = new ethers.utils.Interface([
@@ -99,19 +74,21 @@ export const scrollL1FeeEstimate = async (
     },
   ]);
 
+  const chainInfo = findChain({ enum: chain });
   const serializedTransaction = buildUnserializedTransaction({
     txParams,
+    chainId: chainInfo?.id,
   }).serialize();
   const calldata = iface.encodeFunctionData('getL1Fee', [
     bytesToHex(serializedTransaction),
   ]);
   const res = await customRPCServiceApi.defaultEthRPC({
-    chainServerId: findChain({ enum: CHAINS_ENUM.SCRL })!.serverId,
+    chainServerId: chainInfo!.serverId,
     method: 'eth_call',
     params: [
       {
         from: account?.address,
-        to: '0x5300000000000000000000000000000000000002',
+        to: SCROLL_STYLE_L1_GAS_ORACLE[chain],
         data: calldata,
       },
       'latest',
@@ -129,15 +106,17 @@ export const opStackL1FeeEstimate = async (
   const account = _account || getFallbackAccountSnapshot();
   const address = addresses.GasPriceOracle[420];
   const abi = abis.GasPriceOracle;
+  const chainInfo = findChain({ enum: chain });
   const serializedTransaction = buildUnserializedTransaction({
     txParams,
+    chainId: chainInfo?.id,
   }).serialize();
   const iface = new ethers.utils.Interface(abi);
   const calldata = iface.encodeFunctionData('getL1Fee', [
     bytesToHex(serializedTransaction),
   ]);
   const res = await customRPCServiceApi.defaultEthRPC({
-    chainServerId: findChain({ enum: chain })!.serverId,
+    chainServerId: chainInfo!.serverId,
     method: 'eth_call',
     params: [
       {
@@ -189,6 +168,8 @@ export const citreaL1FeeEstimate = async (txParams: any) => {
   }
 };
 
+const l1FeeFailuresReported = new Set<string>();
+
 export const fetchEstimatedL1Fee = async (
   {
     txParams,
@@ -197,17 +178,31 @@ export const fetchEstimatedL1Fee = async (
     txParams: any;
     account: Account;
   },
-  chain = CHAINS_ENUM.OP,
+  chain: CHAINS_ENUM = CHAINS_ENUM.OP,
 ): Promise<string> => {
   if (String(chain).toLowerCase() === 'citrea') {
     return citreaL1FeeEstimate(txParams);
   }
-  if (OP_STACK_ENUMS.includes(chain)) {
-    return opStackL1FeeEstimate(txParams, chain, account);
-  } else if (chain === CHAINS_ENUM.SCRL) {
-    return scrollL1FeeEstimate(txParams, account);
+  try {
+    if (OP_STACK_ENUMS.includes(chain)) {
+      return await opStackL1FeeEstimate(txParams, chain, account);
+    } else if (SCROLL_STYLE_L1_GAS_ORACLE[String(chain)]) {
+      return await scrollL1FeeEstimate(txParams, account, chain);
+    }
+  } catch (e) {
+    // Rethrow: an unknown l1 fee must never read as 0, which would under-reserve
+    // gas, pass the balance check, and get the broadcast rejected with
+    // `insufficient funds for l1fee + gas * price + value`. Reported once per
+    // chain per session so a flaky rpc cannot flood.
+    if (!l1FeeFailuresReported.has(String(chain))) {
+      l1FeeFailuresReported.add(String(chain));
+      Sentry.captureException(e instanceof Error ? e : new Error(String(e)), {
+        tags: { scene: 'l1Fee', chain: String(chain) },
+      });
+    }
+    throw e;
   }
-  return Promise.resolve('0x0');
+  return '0x0';
 };
 
 export const getERC20Allowance = async (

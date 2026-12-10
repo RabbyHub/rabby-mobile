@@ -1,3 +1,4 @@
+import { RoundedFontStyles } from '@/core/utils/fonts';
 /* eslint-disable react-native/no-inline-styles */
 import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
 import { AssetAvatar } from '@/components';
@@ -12,7 +13,6 @@ import {
   formatPerpsCoin,
   formatPerpsPct,
   formatTpOrSlPrice,
-  getStatsReportSide,
   isMarketableLimit,
 } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -60,16 +60,19 @@ import {
 import { PerpEditTpSlPriceTag } from './PerpEditTpSlPriceTag';
 import { PerpEditLimitPriceTag } from './PerpEditLimitPriceTag';
 import { useMarketSlippage } from '../hooks/useMarketSlippage';
+import { useCrossMarginAvailableAfterMaintenance } from '../hooks/useCrossMarginAvailable';
 import { PerpsSlider } from './PerpsSlider';
-import { WsActiveAssetCtx } from '@rabby-wallet/hyperliquid-sdk';
+import {
+  WsActiveAssetCtx,
+  WsActiveAssetData,
+} from '@rabby-wallet/hyperliquid-sdk';
 import IconPerpEdit from '@/assets2024/icons/perps/icon-switch-mode.svg';
 import IconOrderTypeSwitch from '@/assets2024/icons/perps/IconOrderTypeSwitch.svg';
 import { PerpMarginModePopup } from './PerpMarginModePopup';
 import { useShallow } from 'zustand/shallow';
-import { usePerpsAccount } from '@/hooks/perps/usePerpsAccount';
+import { resolvePerpsProProjectedTradeRisk } from '@/screens/PerpsPro/model/tradeRisk';
+import { usePerpsProLeverageUpdate } from '@/screens/PerpsPro/scene/usePerpsProLeverageUpdate';
 import { showToast } from '@/hooks/perps/showToast';
-import { stats } from '@/utils/stats';
-import { APP_VERSIONS } from '@/constant';
 import { Text, TextInput } from '@/components/Typography';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -90,11 +93,12 @@ export const PerpsOpenPositionPopup: React.FC<{
   szDecimals: number;
   maxNtlValue: number;
   availableBalance: number;
-  setCurrentTpOrSl: (params: { tpPrice?: string; slPrice?: string }) => void;
   onCancel: () => void;
   onConfirm: () => void;
   marketDataItem?: MarketData;
   activeAssetCtx?: WsActiveAssetCtx['ctx'] | null;
+  activeAssetData?: WsActiveAssetData | null;
+  refreshActiveAssetData: () => Promise<unknown>;
   currentAssetCtx?: MarketData | null;
   handleOpenPosition: (params: {
     coin: string;
@@ -132,10 +136,11 @@ export const PerpsOpenPositionPopup: React.FC<{
   onCancel,
   onConfirm,
   handleOpenPosition,
-  setCurrentTpOrSl,
   maxNtlValue,
   marketDataItem,
   activeAssetCtx,
+  activeAssetData,
+  refreshActiveAssetData,
   currentAssetCtx,
   quoteAsset = 'USDC',
   onDepositPress,
@@ -150,11 +155,18 @@ export const PerpsOpenPositionPopup: React.FC<{
     getStyle: getStyle,
   });
 
-  const { accountValue, crossMaintenanceMarginUsed } = usePerpsAccount();
+  // 对齐 Pro:全仓可用保证金按账户模式(unified/标准/PM)解析;
+  // 弹窗隐藏时冻结订阅,避免热数据帧唤醒隐藏子树
+  const crossMarginAvailableAfterMaintenance =
+    useCrossMarginAvailableAfterMaintenance({
+      dexId: currentAssetCtx?.dexId ?? '',
+      quoteAsset,
+      enabled: !!visible,
+    });
 
-  const crossMargin = React.useMemo(() => {
-    return Number(accountValue) - Number(crossMaintenanceMarginUsed || 0);
-  }, [accountValue, crossMaintenanceMarginUsed]);
+  const { update: updateLeverageRequest } = usePerpsProLeverageUpdate({
+    refreshActiveAssetData,
+  });
 
   const { t } = useTranslation();
   const [isReviewMode, setIsReviewMode] = React.useState(false);
@@ -183,6 +195,21 @@ export const PerpsOpenPositionPopup: React.FC<{
   const [limitPx, setLimitPx] = React.useState<string>('');
   const leverageInputRef = useRef<TextInput>(null);
 
+  const clampLeverage = useMemoizedFn((value: number) =>
+    Math.min(leverageRang[1], Math.max(leverageRang[0], Math.round(value))),
+  );
+
+  // activeAsset 订阅流里后端记录的该币对杠杆/保证金模式
+  const backendLeverage = activeAssetData?.leverage;
+  const backendMarginMode =
+    backendLeverage?.type === 'cross' || backendLeverage?.type === 'isolated'
+      ? backendLeverage.type
+      : undefined;
+  const backendLeverageValue =
+    Number(backendLeverage?.value) > 0
+      ? Number(backendLeverage?.value)
+      : undefined;
+
   const displayName = currentAssetCtx?.displayName || coin;
 
   // Entry price for derived size / notional / liquidation: user's limitPx in
@@ -195,14 +222,32 @@ export const PerpsOpenPositionPopup: React.FC<{
     return markPrice;
   }, [orderType, limitPx, markPrice]);
 
+  const bothFee = React.useMemo(() => {
+    return providerFee + PERPS_EXCHANGE_FEE_NUMBER;
+  }, [providerFee]);
+
+  // Opening consumes margin plus taker fees charged on the notional
+  // (margin × leverage), and the availableToTrade snapshot can be slightly
+  // stale by fill time — margin set to the full balance gets rejected by the
+  // exchange with "insufficient margin". Reserve the fee cost plus a small
+  // drift cushion, so the slider's 100% maps to a margin that still clears.
+  const maxSliderMargin = React.useMemo(() => {
+    return BigNumber.max(
+      new BigNumber(availableBalance)
+        .div(1 + bothFee * leverage + 0.001)
+        .decimalPlaces(2, BigNumber.ROUND_DOWN),
+      0,
+    ).toNumber();
+  }, [availableBalance, bothFee, leverage]);
+
   // Calculate slider percentage
   const sliderPercentage = React.useMemo(() => {
     const marginValue = Number(margin) || 0;
-    if (marginValue === 0 || availableBalance === 0) {
+    if (marginValue === 0 || maxSliderMargin === 0) {
       return 0;
     }
-    return Math.min((marginValue / availableBalance) * 100, 100);
-  }, [margin, availableBalance]);
+    return Math.min((marginValue / maxSliderMargin) * 100, 100);
+  }, [margin, maxSliderMargin]);
 
   // 计算交易金额, 不是真实的交易金额，估算
   const tradeAmount = React.useMemo(() => {
@@ -240,29 +285,46 @@ export const PerpsOpenPositionPopup: React.FC<{
     [orderType, limitPx, direction, markPrice],
   );
 
-  // 计算预估清算价格
+  // 计算预估清算价格;全仓分支复用 Pro 的推导逻辑。
+  // 返回 0/"0.00" 表示暂无有效估算,确认页会展示为 "-"
   const estimatedLiquidationPrice = React.useMemo(() => {
     const entryPx = isMarketable ? markPrice : effectivePx;
-    if (!entryPx || !leverage) {
+    if (!visible || !entryPx || !leverage) {
       return 0;
     }
 
-    const realMargin = selectedMarginMode === 'cross' ? crossMargin : margin;
-
     const maxLeverage = leverageRang[1];
+    if (selectedMarginMode === 'cross') {
+      const risk = resolvePerpsProProjectedTradeRisk({
+        baseSize: tradeSize,
+        calculateLiquidationPrice: calLiquidationPrice,
+        crossMarginAvailableAfterMaintenance,
+        currentPosition: null,
+        entryPrice: String(entryPx),
+        leverage,
+        marginMode: 'cross',
+        markPrice: String(markPrice || entryPx),
+        maxLeverage,
+        pxDecimals,
+        side: direction === 'Long' ? 'buy' : 'sell',
+      });
+      return risk?.liquidationPrice ?? (0).toFixed(pxDecimals);
+    }
+
     return calLiquidationPrice(
       entryPx,
-      Number(realMargin),
+      Number(margin),
       direction,
       Number(tradeSize),
       Number(tradeSize) * entryPx,
       maxLeverage,
     ).toFixed(pxDecimals);
   }, [
+    visible,
     isMarketable,
     markPrice,
     effectivePx,
-    crossMargin,
+    crossMarginAvailableAfterMaintenance,
     selectedMarginMode,
     leverage,
     leverageRang,
@@ -271,10 +333,6 @@ export const PerpsOpenPositionPopup: React.FC<{
     tradeSize,
     pxDecimals,
   ]);
-
-  const bothFee = React.useMemo(() => {
-    return providerFee + PERPS_EXCHANGE_FEE_NUMBER;
-  }, [providerFee]);
 
   // Snapshot of everything CheckPopup needs to render the confirm page.
   // Memoized so the child's props identity is stable across unrelated re-renders.
@@ -432,19 +490,33 @@ export const PerpsOpenPositionPopup: React.FC<{
       availableBalance > 2
         ? setMargin(Math.round(availableBalance / 2).toString())
         : setMargin('');
-      setLeverage(leverageRang[1]);
+      // 杠杆只在初始化时取一次后端记录的值,无则默认最大杠杆
+      setLeverage(
+        backendLeverageValue
+          ? clampLeverage(backendLeverageValue)
+          : leverageRang[1],
+      );
       resetInitValue();
       setIsReviewMode(false);
       setOrderType('market');
-      // 不允许 cross 时强制 isolated；否则读取按币对持久化的选择，默认 isolated
+      // 不允许 cross 时强制 isolated；否则优先后端记录的模式,
+      // 其次按币对持久化的选择,默认 isolated
       const persisted = perpsStore.getState().marginModeByCoin[coin];
       const nextMode: 'cross' | 'isolated' = marketDataItem?.onlyIsolated
         ? 'isolated'
-        : persisted ?? 'isolated';
+        : backendMarginMode ?? persisted ?? 'isolated';
       setSelectedMarginMode(nextMode);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
+
+  // 保证金模式立即生效后以后端值为准,订阅流更新时持续同步
+  React.useEffect(() => {
+    if (!visible || !backendMarginMode || marketDataItem?.onlyIsolated) {
+      return;
+    }
+    setSelectedMarginMode(backendMarginMode);
+  }, [visible, backendMarginMode, marketDataItem?.onlyIsolated]);
 
   useEffect(() => {
     setSelectedDirection(_direction);
@@ -479,7 +551,7 @@ export const PerpsOpenPositionPopup: React.FC<{
   });
 
   const openPosition = useMemoizedFn(async () => {
-    const res = await handleOpenPosition({
+    await handleOpenPosition({
       coin,
       size: tradeSize,
       leverage,
@@ -491,73 +563,13 @@ export const PerpsOpenPositionPopup: React.FC<{
       orderType,
       limitPx: orderType === 'limit' ? limitPx : undefined,
     });
-    orderType === 'market' &&
-      setCurrentTpOrSl({
-        tpPrice: tpTriggerPx ? Number(tpTriggerPx).toString() : undefined,
-        slPrice: slTriggerPx ? Number(slTriggerPx).toString() : undefined,
-      });
-    if (res) {
-      const isLimit = orderType === 'limit';
-      const { avgPx, totalSz } = res;
-      const isBuy = direction === 'Long';
-      stats.report('perpsTradeHistory', {
-        created_at: new Date().getTime(),
-        user_addr: currentPerpsAccount?.address || '',
-        trade_type: isLimit ? 'open position limit' : 'open position',
-        leverage: leverage.toString(),
-        trade_side: getStatsReportSide(isBuy, false),
-        margin_mode: selectedMarginMode === 'cross' ? 'cross' : 'isolated',
-        coin: coin,
-        size: totalSz,
-        price: avgPx,
-        trade_usd_value: new BigNumber(avgPx).times(totalSz).toFixed(2),
-        service_provider: 'hyperliquid',
-        app_version: APP_VERSIONS.fromNative || '0',
-        address_type: currentPerpsAccount?.type || '',
-      });
-      tpTriggerPx &&
-        !isLimit &&
-        stats.report('perpsTradeHistory', {
-          created_at: new Date().getTime(),
-          user_addr: currentPerpsAccount?.address || '',
-          trade_type: 'open position tp',
-          leverage: leverage.toString(),
-          trade_side: getStatsReportSide(!isBuy, true),
-          margin_mode: selectedMarginMode === 'cross' ? 'cross' : 'isolated',
-          coin: coin,
-          size: totalSz,
-          price: tpTriggerPx,
-          trade_usd_value: new BigNumber(tpTriggerPx).times(totalSz).toFixed(2),
-          service_provider: 'hyperliquid',
-          app_version: APP_VERSIONS.fromNative || '0',
-          address_type: currentPerpsAccount?.type || '',
-        });
-      slTriggerPx &&
-        !isLimit &&
-        stats.report('perpsTradeHistory', {
-          created_at: new Date().getTime(),
-          user_addr: currentPerpsAccount?.address || '',
-          trade_type: 'open position sl',
-          leverage: leverage.toString(),
-          trade_side: getStatsReportSide(!isBuy, true),
-          margin_mode: selectedMarginMode === 'cross' ? 'cross' : 'isolated',
-          coin: coin,
-          size: totalSz,
-          price: slTriggerPx,
-          trade_usd_value: new BigNumber(slTriggerPx).times(totalSz).toFixed(2),
-          service_provider: 'hyperliquid',
-          app_version: APP_VERSIONS.fromNative || '0',
-          address_type: currentPerpsAccount?.type || '',
-        });
-    }
-
     setIsReviewMode(false);
     onConfirm();
   });
 
   // Handle slider change
   const handleSliderChange = useMemoizedFn((value: number) => {
-    const newMargin = (availableBalance * value) / 100;
+    const newMargin = (maxSliderMargin * value) / 100;
     setMargin(
       new BigNumber(newMargin).decimalPlaces(2, BigNumber.ROUND_DOWN).toFixed(),
     );
@@ -628,6 +640,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                   direction === 'Long' && {
                     backgroundColor: colors2024['green-light-1'],
                     borderRadius: 8,
+                    borderCurve: 'continuous',
                   },
                 ]}
                 onPress={() => {
@@ -652,6 +665,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                   direction === 'Short' && {
                     backgroundColor: colors2024['red-light-1'],
                     borderRadius: 8,
+                    borderCurve: 'continuous',
                   },
                 ]}
                 onPress={() => {
@@ -755,8 +769,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                           style={{
                             color: '#50D2C1',
                             fontSize: 13,
-                            fontWeight: '700',
-                            fontFamily: 'SF Pro Rounded',
+                            ...RoundedFontStyles.bold,
                           }}>
                           {quoteAsset === 'USDC'
                             ? t('page.perps.PerpsSpotSwap.toDepositEntry')
@@ -1092,10 +1105,33 @@ export const PerpsOpenPositionPopup: React.FC<{
         onClose={() => {
           setIsShowMarginModePopup(false);
         }}
-        onConfirm={(mode: 'cross' | 'isolated') => {
+        onConfirm={async (mode: 'cross' | 'isolated') => {
           setIsShowMarginModePopup(false);
-          setSelectedMarginMode(mode);
-          setMarginModeForCoin(coin, mode);
+          if (mode === selectedMarginMode) {
+            return;
+          }
+          if (!currentPerpsAccount) {
+            return;
+          }
+          // 立即向后端提交保证金模式(对齐 Pro),成功后才更新本地选择;
+          // 杠杆优先用后端已记录的值,避免把弹窗本地草稿杠杆写回交易所
+          const requestLeverage = clampLeverage(
+            backendLeverageValue || selectedLeverage || 1,
+          );
+          const success = await updateLeverageRequest({
+            account: currentPerpsAccount,
+            action: 'marginMode',
+            coin,
+            currentIsCross: selectedMarginMode === 'cross',
+            currentLeverage: requestLeverage,
+            isCross: mode === 'cross',
+            leverage: requestLeverage,
+            maxLeverage: leverageRang[1],
+          });
+          if (success) {
+            setSelectedMarginMode(mode);
+            setMarginModeForCoin(coin, mode);
+          }
         }}
       />
     </>
@@ -1117,6 +1153,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 16,
       paddingVertical: 18,
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: isLight
         ? colors2024['neutral-bg-1']
         : colors2024['neutral-bg-2'],
@@ -1168,7 +1205,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 36,
       paddingVertical: 0,
       lineHeight: 42,
-      fontWeight: '900',
+      fontWeight: '800',
       color: colors2024['neutral-title-1'],
       flex: 1,
       textAlign: 'right',
@@ -1191,7 +1228,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontFamily: 'SF Pro Rounded',
       fontSize: 36,
       lineHeight: 42,
-      fontWeight: '900',
+      fontWeight: '800',
       color: colors2024['neutral-title-1'],
     },
     title: {
@@ -1199,7 +1236,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       marginTop: 12,
-      fontWeight: '900',
+      fontWeight: '800',
       color: colors2024['neutral-title-1'],
       marginBottom: 6,
       textAlign: 'center',
@@ -1251,6 +1288,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     list: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       borderWidth: 1,
       borderColor: colors2024['neutral-line'],
       backgroundColor: isLight
@@ -1276,6 +1314,7 @@ const getStyle = createGetStyles2024(ctx => {
       padding: 12,
       backgroundColor: colors2024['neutral-bg-2'],
       borderRadius: 6,
+      borderCurve: 'continuous',
       marginTop: 12,
     },
     listSubItem: {
@@ -1349,6 +1388,7 @@ const getStyle = createGetStyles2024(ctx => {
       padding: 4,
       backgroundColor: colors2024['brand-light-1'],
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     maxButtonText: {
       color: colors2024['brand-default'],
@@ -1364,6 +1404,7 @@ const getStyle = createGetStyles2024(ctx => {
       flexDirection: 'row',
       marginBottom: 16,
       borderRadius: 8,
+      borderCurve: 'continuous',
       marginTop: 16,
       height: 42,
       overflow: 'hidden',
@@ -1379,10 +1420,12 @@ const getStyle = createGetStyles2024(ctx => {
     directionButtonLeft: {
       borderTopLeftRadius: 8,
       borderBottomLeftRadius: 8,
+      borderCurve: 'continuous',
     },
     directionButtonRight: {
       borderTopRightRadius: 8,
       borderBottomRightRadius: 8,
+      borderCurve: 'continuous',
     },
     directionButtonText: {
       fontSize: 16,
@@ -1401,6 +1444,7 @@ const getStyle = createGetStyles2024(ctx => {
         ? colors2024['neutral-bg-1']
         : colors2024['neutral-bg-2'],
       borderRadius: 12,
+      borderCurve: 'continuous',
       marginBottom: 16,
     },
     coinInfoLeft: {
@@ -1451,6 +1495,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 16,
       backgroundColor: colors2024['neutral-bg-2'],
       borderRadius: 20,
+      borderCurve: 'continuous',
       paddingBottom: 6,
       marginBottom: 12,
       display: 'flex',
@@ -1475,6 +1520,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 4,
       paddingLeft: 6,
       borderRadius: 4,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-line'],
     },
     orderTypeToggle: {
@@ -1487,7 +1533,7 @@ const getStyle = createGetStyles2024(ctx => {
     orderTypeToggleText: {
       fontSize: 16,
       lineHeight: 20,
-      fontWeight: '900',
+      fontWeight: '800',
       color: colors2024['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
@@ -1537,6 +1583,7 @@ const getStyle = createGetStyles2024(ctx => {
     leverageContainer: {
       backgroundColor: colors2024['neutral-bg-5'],
       borderRadius: 4,
+      borderCurve: 'continuous',
       paddingHorizontal: 4,
       paddingVertical: 1,
     },
@@ -1559,6 +1606,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     card: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       paddingVertical: 14,
       paddingHorizontal: 12,
       borderWidth: 1,
@@ -1586,6 +1634,7 @@ const getStyle = createGetStyles2024(ctx => {
       width: 46,
       height: 46,
       borderRadius: 1000,
+      borderCurve: 'continuous',
       flexShrink: 0,
     },
     infoContainer: {

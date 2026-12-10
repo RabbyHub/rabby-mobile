@@ -11,7 +11,6 @@ import {
   ImageStyle,
   StyleSheet,
   View,
-  ViewProps,
   ImageSourcePropType,
   StyleProp,
 } from 'react-native';
@@ -20,6 +19,7 @@ import {
   LinearGradientContainerProps,
 } from './LinearGradientContainer';
 import { LinearGradientProps } from 'react-native-linear-gradient';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 
 export default function NormalScreenContainer2024<
   T extends ReactNativeViewAs = 'View',
@@ -40,7 +40,6 @@ export default function NormalScreenContainer2024<
   {
     as?: T;
     noHeader?: boolean;
-    className?: ViewProps['className'];
     fitStatuBar?: boolean;
     style?: React.ComponentProps<typeof View>['style'];
     hideBottomBar?: boolean;
@@ -53,7 +52,8 @@ export default function NormalScreenContainer2024<
     bgImageStyle?: StyleProp<ImageStyle>;
   } & React.ComponentProps<ReactNativeViewAsMap[T]>
 >) {
-  const { safeOffHeader, safeTop } = useSafeSizes();
+  const { safeHeaderTop, safeOffHeader } = useSafeSizes();
+  const columnInset = useSystemColumnInset();
   const ViewComp = useMemo(() => getViewComponentByAs(as), [as]);
 
   return (
@@ -75,12 +75,14 @@ export default function NormalScreenContainer2024<
           style,
           fitStatuBar && { marginTop: -1 },
           {
-            paddingTop: noHeader ? safeTop : safeOffHeader,
+            paddingTop: noHeader ? safeHeaderTop : safeOffHeader,
             flexDirection: 'column',
             width: '100%',
             height: '100%',
             backgroundColor: 'transparent',
           },
+          columnInset.left > 0 && { paddingLeft: columnInset.left },
+          columnInset.right > 0 && { paddingRight: columnInset.right },
           overwriteStyle,
         ])}>
         {children}

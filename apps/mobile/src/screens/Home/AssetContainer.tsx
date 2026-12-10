@@ -199,7 +199,14 @@ export const AssetContainer = () => {
     (name: string) =>
       // eslint-disable-next-line react/no-unstable-nested-components
       ({ index, indexDecimal }) =>
-        <CustomLabel index={index} indexDecimal={indexDecimal} text={name} />,
+        (
+          <CustomLabel
+            index={index}
+            indexDecimal={indexDecimal}
+            text={name}
+            variant="fade"
+          />
+        ),
     [],
   );
   const customTestnetCount = useActivityStore(
@@ -308,7 +315,7 @@ export const AssetContainer = () => {
       headerHeight={0}
       lazy
       renderHeader={renderHeader}
-      tabBarHeight={32}
+      tabBarHeight={36}
       onTabChange={({ tabName }) => {
         setTimeout(() => {
           apisSingleHome.setFoldChart(true);

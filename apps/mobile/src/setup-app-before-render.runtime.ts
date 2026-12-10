@@ -55,11 +55,25 @@ export function registerSetupAppBeforeRenderDeferredTasks(reason = 'unknown') {
   }, STARTUP_TASKS.setupRuntimePerpsAppStateSubscription);
 
   runStartupTask(async () => {
-    const { startSetupRuntimeSecuritySubscriptions } = await import(
-      './startup/deferredTasks/setupRuntimeSecuritySubscriptions'
+    const { startStocksListWarmup } = await import(
+      './startup/deferredTasks/stocksListWarmup'
     );
-    startSetupRuntimeSecuritySubscriptions();
-  }, STARTUP_TASKS.setupRuntimeSecuritySubscriptions);
+    await startStocksListWarmup();
+  }, STARTUP_TASKS.stocksListWarmup);
+
+  runStartupTask(async () => {
+    const { startPerpsProAffinityWarmup } = await import(
+      './startup/deferredTasks/perpsProAffinityWarmup'
+    );
+    await startPerpsProAffinityWarmup();
+  }, STARTUP_TASKS.perpsProAffinityWarmup);
+
+  runStartupTask(async () => {
+    const { startSetupRuntimeScreenshotFeedbackSubscription } = await import(
+      './startup/deferredTasks/setupRuntimeScreenshotFeedbackSubscription'
+    );
+    await startSetupRuntimeScreenshotFeedbackSubscription();
+  }, STARTUP_TASKS.setupRuntimeScreenshotFeedbackSubscription);
 
   runStartupTask(async () => {
     const { startSetupRuntimeNotificationBootstrap } = await import(

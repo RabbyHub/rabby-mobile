@@ -181,6 +181,22 @@ export const formatNetworth = (
   return formatNum(num, 0, { prefix, trimFractionZero });
 };
 
+export const formatAssetNetworth = (
+  num?: number,
+  trimFractionZero = false,
+  prefix = '$',
+) => {
+  if (!num && num !== 0) {
+    return '';
+  }
+
+  if (Math.abs(num) < 0.01) {
+    return `${prefix}${trimFractionZero ? '0' : '0.00'}`;
+  }
+
+  return formatNetworth(num, trimFractionZero, prefix);
+};
+
 export const formatPriceMainsite = (num?: number) => {
   if (!num && num !== 0) {
     return '';

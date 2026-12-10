@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
@@ -15,8 +16,6 @@ import { useAccounts } from '@/hooks/account';
 import { useSortAddressList } from '../Address/useSortAddressList';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import addressBalanceStore from '@/store/balance';
-import { setReportActionTs } from '@/core/serviceApi/preference';
-import { REPORT_TIMEOUT_ACTION_KEY } from '@/core/utils/reportTimeoutAction';
 import { apisSingleHome } from '../Home/hooks/singleHome';
 import { syncMultiAddressesHistory } from '@/databases/hooks/history';
 import { accountEvents } from '@/core/apis/account';
@@ -28,6 +27,7 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { top, bottom } = useSafeAreaInsets();
+  const columnInset = useSystemColumnInset();
 
   const navigation = useRabbyAppNavigation();
 
@@ -152,16 +152,18 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
       resetNavigationTo(navigation, 'Home');
     }
     apisHomeTabIndex.setTabIndex(0);
-
-    void setReportActionTs(
-      REPORT_TIMEOUT_ACTION_KEY.SCAN_SYNC_EXTENSION_DONE,
-    ).catch(console.error);
   };
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.keyboardAvoidingView}>
+      style={[
+        styles.keyboardAvoidingView,
+        {
+          paddingLeft: columnInset.left,
+          paddingRight: columnInset.right,
+        },
+      ]}>
       <View style={[styles.container, { paddingTop: top }]}>
         {addressItems.length > 0 && (
           <WalletSuccessCard

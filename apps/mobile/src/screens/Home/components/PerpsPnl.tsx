@@ -1,6 +1,6 @@
 import { usePerpsHomePnl } from '@/hooks/perps/usePerpsHomePnl';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { RNGHText as Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
@@ -24,11 +24,11 @@ const PerpsPnlByHyperliquid: React.FC<{}> = () => {
           perpsPositionInfo.pnl > 0 ? styles.green : styles.red,
         ]}>
         {perpsPositionInfo.pnl >= 0 ? '+' : '-'}
-        {formatUsdValue(Math.abs(perpsPositionInfo.pnl))}
+        {formatAssetUsdValue(Math.abs(perpsPositionInfo.pnl))}
       </Text>
     ) : Number(perpsPositionInfo.availableBalance) >= 0 ? (
       <Text style={styles.accountValue}>
-        {formatUsdValue(perpsPositionInfo.availableBalance)}
+        {formatAssetUsdValue(perpsPositionInfo.availableBalance)}
       </Text>
     ) : null
   ) : null;
@@ -59,6 +59,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   skeleton: {
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   textValue: {
     fontFamily: 'SF Pro Rounded',

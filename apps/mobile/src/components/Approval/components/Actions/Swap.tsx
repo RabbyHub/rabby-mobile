@@ -105,8 +105,9 @@ const Swap = ({
           <Row>
             <LogoWithText
               logo={payToken.logo_url}
+              logoRadius={16}
               text={
-                <View className="flex flex-row">
+                <View style={commonStyle.row}>
                   <Text style={commonStyle.primaryText}>
                     {formatAmount(payToken.amount)}{' '}
                   </Text>
@@ -129,9 +130,10 @@ const Swap = ({
             <View>
               <LogoWithText
                 logo={receiveToken.logo_url}
+                logoRadius={16}
                 text={
                   balanceChange.success && balanceChange.support ? (
-                    <View className="flex flex-row">
+                    <View style={commonStyle.row}>
                       <Text
                         ref={swapReceiveRef}
                         style={commonStyle.primaryText}>

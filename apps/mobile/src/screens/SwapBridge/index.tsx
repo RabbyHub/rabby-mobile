@@ -1,48 +1,53 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useIsFocused, useRoute } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import {
+  RootScenePager,
+  type RootScenePagerGestureMode,
+  type RootScenePagerProps,
+} from '@rabby-wallet/rn-collapsible-scene-view';
+import {
+  useIsFocused,
+  useNavigation,
+  useRoute,
+} from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
-import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
-import { Text } from '@/components/Typography';
 import { RootNames } from '@/constant/layout';
-import { HeaderBackPressable } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import {
   type GetNestedScreenRouteProp,
+  type TransactionNavigatorParamList,
   type SwapBridgeTab,
 } from '@/navigation-type';
 import { createGetStyles2024 } from '@/utils/styles';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
-import { useFeatureActivationDiagnostics } from '@/hooks/useFeatureActivationDiagnostics';
-import {
-  ensureFeatureActivation,
-  markFeatureActivation,
-} from '@/core/utils/featureActivationDiagnostics';
-import {
-  useRegressionScenario,
-  useRegressionScenarioComponentAction,
-} from '@/devtools/regressionScenarios/react';
 
 import { Bridge } from './Bridge';
-import { BridgeHeader } from '../Bridge/components/BridgeHeader';
+import {
+  SwapBridgeActivationProbe,
+  useSwapBridgeContentRenderMark,
+  useSwapBridgeRouteRenderMark,
+} from './diagnostics/activation';
+import { useSwapBridgeTabRegression } from './diagnostics/useTabRegression';
 import Swap from './Swap';
-import { SwapHeader } from '../Swap/components/Header';
 import { TokenInfoPopup } from '../Swap/components/TokenInfoPopup';
 import { withSwapService } from '../Swap/swapServiceDependencies';
+import { RenderActivityAuditBoundary } from '@/hooks/storeActivity/RenderActivityAuditBoundary';
 import { isSwapBridgeSceneActive } from './sceneActivation';
+import { getSwapBridgeActiveTab } from './navigationParams';
 import {
   createInitialMountedSwapBridgeScenes,
   mountSwapBridgeScene,
 } from './sceneMounting';
+import { useRootPagerEnabled } from '@/hooks/useRootPagerEnabled';
+import { useRootScenePagerBackGesture } from '@/hooks/useRootScenePagerBackGesture';
+
+const ROOT_SCENES: readonly SwapBridgeTab[] = ['swap', 'bridge'];
+// `edge-handoff` (A): every page hands a rightward drag that starts on the
+// native back edge to the system. Flip to `boundary-handoff` (B) to give the
+// system gesture only to the first sub-screen.
+const ROOT_PAGER_GESTURE_MODE: RootScenePagerGestureMode = 'edge-handoff';
 
 type SwapBridgeRoute = GetNestedScreenRouteProp<
   'TransactionNavigatorParamList',
@@ -53,242 +58,122 @@ type SwapBridgeScreenProps = {
   isForMultipleAddress?: boolean;
 };
 
-function SwapBridgeActivationProbe({
-  activeTab,
-}: {
-  activeTab: SwapBridgeTab;
-}) {
-  useFeatureActivationDiagnostics(activeTab);
-  return null;
-}
-
-const TABS: { key: SwapBridgeTab; title: string }[] = [
-  { key: 'swap', title: 'Swap' },
-  { key: 'bridge', title: 'Bridge' },
-  // 这两个 tab 不需要翻译，确保长度固定
-];
-
-const HEADER_HEIGHT = 58;
-
-const getInitialTab = (route: SwapBridgeRoute): SwapBridgeTab => {
-  const activeTab = route.params?.activeTab;
-  if (activeTab === 'swap' || activeTab === 'bridge') {
-    return activeTab;
-  }
-
-  return 'swap';
-};
-
-function SwapBridgeHeaderTitle({
-  activeTab,
-  onTabPress,
-}: {
-  activeTab: SwapBridgeTab;
-  onTabPress: (tab: SwapBridgeTab) => void;
-}) {
-  const { styles } = useTheme2024({ getStyle });
-
-  return (
-    <View style={styles.headerTabs}>
-      {TABS.map(tab => {
-        const isActive = activeTab === tab.key;
-
-        return (
-          <Pressable
-            key={tab.key}
-            hitSlop={8}
-            style={styles.headerTab}
-            onPress={() => onTabPress(tab.key)}>
-            <Text
-              style={[
-                styles.headerTabText,
-                isActive && styles.headerTabTextActive,
-              ]}>
-              {tab.title}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function SwapBridgeHeaderRight({
-  activeTab,
+// The business form and its subscriptions stay unchanged; only the scene
+// activity reaches this boundary, so pager previews never activate quotes.
+const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
+  tab,
+  tabSelected,
+  sceneActive,
   isForMultipleAddress,
 }: {
-  activeTab: SwapBridgeTab;
+  tab: SwapBridgeTab;
+  tabSelected: boolean;
+  sceneActive: boolean;
   isForMultipleAddress: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle });
-
+  const Component =
+    tab === 'swap'
+      ? isForMultipleAddress
+        ? Swap.ForMultipleAddress
+        : Swap
+      : isForMultipleAddress
+      ? Bridge.ForMultipleAddress
+      : Bridge;
   return (
-    <View style={styles.headerRight}>
-      <HeaderAccountSwitcher
-        forScene="MakeTransactionAbout"
-        formatDefaultAliasAsAddress
-        maxWidth={170}
-        style={styles.headerAccountSwitcher}
+    <RenderActivityAuditBoundary
+      active={sceneActive && tabSelected}
+      label={`${tab}.page`}>
+      <Component
+        tabSelected={tabSelected}
+        sceneActive={sceneActive}
+        diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
       />
-      <View style={styles.headerAction}>
-        {activeTab === 'swap' ? (
-          <SwapHeader isForMultipleAddress={isForMultipleAddress} />
-        ) : (
-          <BridgeHeader />
-        )}
-      </View>
-    </View>
+    </RenderActivityAuditBoundary>
   );
-}
-
-function SwapBridgeNativeHeader({
-  activeTab,
-  isForMultipleAddress,
-  isScreenFocused,
-  onTabPress,
-}: {
-  activeTab: SwapBridgeTab;
-  isForMultipleAddress: boolean;
-  isScreenFocused: boolean;
-  onTabPress: (tab: SwapBridgeTab) => void;
-}) {
-  const { styles } = useTheme2024({ getStyle });
-  const { top } = useSafeAreaInsets();
-
-  return (
-    <View style={[styles.headerOuter, { marginTop: top }]}>
-      <View style={styles.headerInner}>
-        <View style={styles.headerLeft}>
-          <HeaderBackPressable style={styles.headerBackButton} />
-          <SwapBridgeHeaderTitle
-            activeTab={activeTab}
-            onTabPress={onTabPress}
-          />
-        </View>
-        {isScreenFocused && (
-          <SwapBridgeHeaderRight
-            activeTab={activeTab}
-            isForMultipleAddress={isForMultipleAddress}
-          />
-        )}
-      </View>
-    </View>
-  );
-}
+});
 
 function SwapBridgeScreenContent({
   isForMultipleAddress = false,
 }: SwapBridgeScreenProps) {
   const route = useRoute<SwapBridgeRoute>();
-  const initialTab = useMemo(() => getInitialTab(route), [route]);
-  const didMarkContentRender = useRef(false);
-  if (!didMarkContentRender.current) {
-    didMarkContentRender.current = true;
-    const activationCycleId = ensureFeatureActivation(
-      initialTab,
-      'swap_bridge_content_render_fallback',
-    );
-    markFeatureActivation(initialTab, 'content-render-start', {
-      cycleId: activationCycleId,
-      reason: 'swap_bridge_content_render_started',
-    });
-  }
-  const [activeTab, setActiveTab] = useState<SwapBridgeTab>(initialTab);
-  const [mountedScenes, setMountedScenes] = useState(() =>
-    createInitialMountedSwapBridgeScenes(initialTab),
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<
+        TransactionNavigatorParamList,
+        typeof RootNames.SwapBridge | typeof RootNames.MultiSwapBridge
+      >
+    >();
+  const activeTab = getSwapBridgeActiveTab(route.params);
+  useSwapBridgeContentRenderMark(activeTab);
+  const [visitedScenes, setVisitedScenes] = useState(() =>
+    createInitialMountedSwapBridgeScenes(activeTab),
   );
+  // Render a newly selected scene immediately; the effect only remembers it
+  // for later visits. No service-ready or route-param update needs a blank frame.
+  const mountedScenes = mountSwapBridgeScene(visitedScenes, activeTab);
+  useEffect(() => {
+    setVisitedScenes(current => mountSwapBridgeScene(current, activeTab));
+  }, [activeTab]);
   // Swap-again can leave an earlier SwapBridge route mounted. Shared scene
   // modals must have only one focused host.
   const isScreenFocused = useIsFocused();
-  const { styles } = useTheme2024({ getStyle });
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
-  const regressionScenario = useRegressionScenario<'SwapBridge'>();
-
-  const activateTab = useCallback((tab: SwapBridgeTab) => {
-    setMountedScenes(current => mountSwapBridgeScene(current, tab));
-    setActiveTab(tab);
-  }, []);
-  const activateTabForRegression = useCallback(
-    async (tab: SwapBridgeTab) => {
-      activateTab(tab);
-      await new Promise<void>(resolve => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
-    },
-    [activateTab],
-  );
-  const activateSwapForRegression = useCallback(
-    () => activateTabForRegression('swap'),
-    [activateTabForRegression],
-  );
-  const activateBridgeForRegression = useCallback(
-    () => activateTabForRegression('bridge'),
-    [activateTabForRegression],
-  );
-
-  useRegressionScenarioComponentAction(
-    'swap-bridge.activate-swap',
-    activateSwapForRegression,
-  );
-  useRegressionScenarioComponentAction(
-    'swap-bridge.activate-bridge',
-    activateBridgeForRegression,
-  );
-
+  const pagerEnabled = useRootPagerEnabled(isScreenFocused);
+  // Prepare the neighbouring form outside the initial render, without
+  // activating it: the incoming page is already laid out when a drag starts.
+  const [prewarm, setPrewarm] = useState(false);
   useEffect(() => {
-    if (
-      !regressionScenario.active ||
-      regressionScenario.scenario !== 'swap-bridge'
-    ) {
+    if (!pagerEnabled || prewarm) {
       return;
     }
-    regressionScenario.report('assertion', {
-      assertion: `swap-bridge-${activeTab}-active`,
-      passed: true,
-      activeTab,
-    });
-  }, [activeTab, regressionScenario]);
+    if (typeof requestIdleCallback !== 'function') {
+      setPrewarm(true);
+      return;
+    }
+    const idle = requestIdleCallback(() => setPrewarm(true));
+    return () => cancelIdleCallback(idle);
+  }, [pagerEnabled, prewarm]);
+  const { styles } = useTheme2024({ getStyle });
+  useSwapBridgeTabRegression(activeTab, navigation);
 
-  const swapSceneActive = isSwapBridgeSceneActive({
-    activeTab,
-    scene: 'swap',
-    screenFocused: isScreenFocused,
-  });
-  const bridgeSceneActive = isSwapBridgeSceneActive({
-    activeTab,
-    scene: 'bridge',
-    screenFocused: isScreenFocused,
+  // The route param is the settled tab; the pager only moves it on settle.
+  useRootScenePagerBackGesture({
+    atFirstPage: activeTab === 'swap',
+    gestureMode: ROOT_PAGER_GESTURE_MODE,
   });
 
-  const handleTabPress = useCallback(
-    (tab: SwapBridgeTab) => {
-      if (tab === activeTab) {
-        return;
+  const onSettled = useCallback(
+    (key: string) => {
+      const tab = key as SwapBridgeTab;
+      if (tab !== activeTab) {
+        navigation.setParams({ activeTab: tab });
       }
-
-      activateTab(tab);
     },
-    [activateTab, activeTab],
+    [activeTab, navigation],
   );
 
-  const renderHeader = useCallback(
-    () => (
-      <SwapBridgeNativeHeader
-        activeTab={activeTab}
-        isForMultipleAddress={isForMultipleAddress}
-        isScreenFocused={isScreenFocused}
-        onTabPress={handleTabPress}
-      />
-    ),
-    [activeTab, handleTabPress, isForMultipleAddress, isScreenFocused],
+  const renderPage = useCallback<RootScenePagerProps['renderPage']>(
+    (key, context) => {
+      const tab = key as SwapBridgeTab;
+      // Mount what the track is revealing or prewarming; retention after the
+      // swipe comes from the visited-scene state.
+      if (!mountedScenes[tab] && !context.visible && !prewarm) {
+        return null;
+      }
+      return (
+        <SwapBridgeRootPage
+          tab={tab}
+          tabSelected={activeTab === tab}
+          sceneActive={isSwapBridgeSceneActive({
+            activeTab,
+            scene: tab,
+            screenFocused: isScreenFocused,
+          })}
+          isForMultipleAddress={isForMultipleAddress}
+        />
+      );
+    },
+    [activeTab, isForMultipleAddress, isScreenFocused, mountedScenes, prewarm],
   );
-
-  useEffect(() => {
-    setNavigationOptions({
-      title: '',
-      header: renderHeader,
-    });
-  }, [renderHeader, setNavigationOptions]);
 
   return (
     <View style={styles.container}>
@@ -298,62 +183,15 @@ function SwapBridgeScreenContent({
       {isScreenFocused && (
         <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
       )}
-      {mountedScenes.swap ? (
-        <View
-          pointerEvents={activeTab === 'swap' ? 'auto' : 'none'}
-          style={[
-            styles.tabScene,
-            activeTab !== 'swap' && styles.inactiveTabScene,
-          ]}>
-          {isForMultipleAddress ? (
-            <Swap.ForMultipleAddress
-              disableHeaderRight
-              disableAccountSwitcherModal
-              sceneActive={swapSceneActive}
-              diagnosticActive={
-                isNonProductionDiagnosticsEnabled && swapSceneActive
-              }
-            />
-          ) : (
-            <Swap
-              disableHeaderRight
-              disableAccountSwitcherModal
-              sceneActive={swapSceneActive}
-              diagnosticActive={
-                isNonProductionDiagnosticsEnabled && swapSceneActive
-              }
-            />
-          )}
-        </View>
-      ) : null}
-      {mountedScenes.bridge ? (
-        <View
-          pointerEvents={activeTab === 'bridge' ? 'auto' : 'none'}
-          style={[
-            styles.tabScene,
-            activeTab !== 'bridge' && styles.inactiveTabScene,
-          ]}>
-          {isForMultipleAddress ? (
-            <Bridge.ForMultipleAddress
-              disableHeaderRight
-              disableAccountSwitcherModal
-              sceneActive={bridgeSceneActive}
-              diagnosticActive={
-                isNonProductionDiagnosticsEnabled && bridgeSceneActive
-              }
-            />
-          ) : (
-            <Bridge
-              disableHeaderRight
-              disableAccountSwitcherModal
-              sceneActive={bridgeSceneActive}
-              diagnosticActive={
-                isNonProductionDiagnosticsEnabled && bridgeSceneActive
-              }
-            />
-          )}
-        </View>
-      ) : null}
+      <RootScenePager
+        keys={ROOT_SCENES}
+        requestedKey={activeTab}
+        onSettled={onSettled}
+        renderPage={renderPage}
+        enabled={pagerEnabled}
+        gestureMode={ROOT_PAGER_GESTURE_MODE}
+        testID="swap-bridge-root"
+      />
       <TokenInfoPopup />
     </View>
   );
@@ -365,19 +203,8 @@ const SwapBridgeScreenBase = withSwapService(SwapBridgeScreenContent, {
 
 function SwapBridgeScreenRouteEntry(props: SwapBridgeScreenProps) {
   const route = useRoute<SwapBridgeRoute>();
-  const initialTab = getInitialTab(route);
-  const didMarkRouteRender = useRef(false);
-  if (!didMarkRouteRender.current) {
-    didMarkRouteRender.current = true;
-    const cycleId = ensureFeatureActivation(
-      initialTab,
-      'swap_bridge_route_render_fallback',
-    );
-    markFeatureActivation(initialTab, 'route-render-start', {
-      cycleId,
-      reason: 'swap_bridge_route_render_started',
-    });
-  }
+  const initialTab = getSwapBridgeActiveTab(route.params);
+  useSwapBridgeRouteRenderMark(initialTab);
 
   return <SwapBridgeScreenBase {...props} />;
 }
@@ -394,74 +221,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
     flex: 1,
     backgroundColor: colors2024['neutral-bg-1'],
-  },
-  tabScene: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  inactiveTabScene: {
-    display: 'none',
-  },
-  headerOuter: {
-    height: HEADER_HEIGHT,
-    paddingHorizontal: 12,
-    paddingRight: 16,
-    paddingVertical: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
-  },
-  headerInner: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minWidth: 0,
-  },
-  headerTabs: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
-  headerBackButton: {
-    marginLeft: 0,
-    paddingLeft: 0,
-  },
-  headerTab: {
-    height: 36,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTabText: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '700',
-    color: colors2024['neutral-info'],
-  },
-  headerTabTextActive: {
-    color: colors2024['neutral-title-1'],
-    fontWeight: '800',
-    fontSize: 20,
-    lineHeight: 24,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
-    justifyContent: 'flex-end',
-    gap: 8,
-  },
-  headerAccountSwitcher: {
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  headerAction: {
-    flexShrink: 0,
   },
 }));
 

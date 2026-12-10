@@ -1,6 +1,10 @@
 import { getContactAliasSnapshot } from '@/core/serviceApi/contact';
 import type { Account, KeyringAccountWithAlias } from '@/types/account';
-import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
+import {
+  HARDWARE_KEYRING_TYPES,
+  KEYRING_CLASS,
+  KEYRING_TYPE,
+} from '@rabby-wallet/keyring-utils';
 import { ellipsisAddress } from './address';
 
 const priority = {
@@ -35,37 +39,30 @@ export function isWatchOrSafeAccount(account: Account | Account['type']) {
   );
 }
 
-export const isAccountSupportMiniApproval = (type?: string) => {
-  if (!type) {
+export const isSupportDBAccount = (account?: Account | null) => {
+  if (!account) {
     return false;
   }
+
   return (
-    [
-      KEYRING_CLASS.MNEMONIC,
-      KEYRING_CLASS.PRIVATE_KEY,
-      KEYRING_CLASS.HARDWARE.LEDGER,
-      KEYRING_CLASS.HARDWARE.ONEKEY,
-    ] as string[]
-  ).includes(type);
+    (
+      [
+        KEYRING_CLASS.MNEMONIC,
+        KEYRING_CLASS.PRIVATE_KEY,
+        KEYRING_CLASS.GNOSIS,
+      ] as string[]
+    ).includes(account.type) ||
+    Object.values(HARDWARE_KEYRING_TYPES).some(
+      item => item.type === account.type,
+    )
+  );
 };
 
-export const isHardWareAccountAccountSupportMiniApproval = (type?: string) => {
-  if (!type) {
-    return false;
-  }
-  return (
-    [KEYRING_CLASS.HARDWARE.LEDGER, KEYRING_CLASS.HARDWARE.ONEKEY] as string[]
-  ).includes(type);
-};
-
-export const isAccountSupportDirectSign = (type?: string) => {
-  if (!type) {
-    return false;
-  }
-  return (
-    [KEYRING_CLASS.MNEMONIC, KEYRING_CLASS.PRIVATE_KEY] as string[]
-  ).includes(type);
-};
+export {
+  isAccountSupportMiniApproval,
+  isHardWareAccountAccountSupportMiniApproval,
+  isAccountSupportDirectSign,
+} from './miniApprovalAccount';
 
 export function stableSortByAddress<T extends { address: string }[] | string[]>(
   accounts: T,

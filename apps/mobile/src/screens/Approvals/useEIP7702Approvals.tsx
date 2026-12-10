@@ -1,5 +1,5 @@
 import { findChain, findChainByEnum } from '@/utils/chain';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 
 import PQueue from 'p-queue';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';

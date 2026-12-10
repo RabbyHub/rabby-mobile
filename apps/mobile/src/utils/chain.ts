@@ -1,5 +1,7 @@
-import { Chain, CHAINS_ENUM, getChainList } from '@/constant/chains';
+import { Chain, getChainList } from '@/constant/chains';
+import { DEFAULT_CHAIN_LIST } from '@/constant/default-chain-data';
 import type { ITokenItem } from '@/types/assets';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { TestnetChain } from '@/types/customTestnet';
 import {
   ChainWithBalance,
@@ -58,27 +60,27 @@ export function findChainByEnum(
     fallback?: true | CHAINS_ENUM;
   },
 ): Chain | null {
-  const fallbackIdx = !options?.fallback
-    ? null
-    : typeof options?.fallback === 'string'
-    ? options?.fallback
-    : ('ETH' as const);
-  const toFallbackEnum: CHAINS_ENUM | null = fallbackIdx
-    ? CHAINS_ENUM[fallbackIdx] || CHAINS_ENUM.ETH
-    : null;
-  const toFallbackChain = toFallbackEnum
-    ? findChain({ enum: toFallbackEnum }) || null
-    : null;
-
-  if (!chainEnum) {
-    return toFallbackChain;
+  const chain = chainEnum ? findChain({ enum: chainEnum }) : null;
+  if (chain || !options?.fallback) {
+    return chain || null;
   }
 
-  return (
-    findChain({
-      enum: chainEnum,
-    }) || toFallbackChain
-  );
+  const fallbackEnum =
+    options.fallback === true ? CHAINS_ENUM.ETH : options.fallback;
+  return findChain({ enum: fallbackEnum }) || getEthChain();
+}
+
+// Ethereum as of the bundled chain list, for getEthChain
+const BUNDLED_ETH_CHAIN = DEFAULT_CHAIN_LIST.find(
+  chain => chain.enum === CHAINS_ENUM.ETH,
+)!;
+
+/**
+ * @description Ethereum from the chain list. Falls back to the bundled copy,
+ * so it never returns null.
+ */
+export function getEthChain(): Chain {
+  return findChain({ enum: CHAINS_ENUM.ETH }) || BUNDLED_ETH_CHAIN;
 }
 
 export function filterChainEnum(chainEnum: CHAINS_ENUM) {
@@ -93,7 +95,7 @@ export function ensureChainHashValid<
   const newObj = <T>{};
   Object.entries(obj).forEach(([chainEnum, value]) => {
     if (findChainByEnum(chainEnum)) {
-      newObj[chainEnum as CHAINS_ENUM] = value;
+      (newObj as Record<string, unknown>)[chainEnum] = value;
     }
   });
 
@@ -223,6 +225,15 @@ export function searchChains(options: {
   return res
     .filter(item => pinned.includes(item.enum))
     .concat(res.filter(item => !pinned.includes(item.enum)));
+}
+
+/** chains in the order of `order`; chains missing from it go last */
+export function sortChainsByOrder(list: Chain[], order: CHAINS_ENUM[]) {
+  const rank = (chain: Chain) => {
+    const index = order.indexOf(chain.enum);
+    return index < 0 ? order.length : index;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
 }
 
 export function varyAndSortChainItems(deps: {

@@ -6,6 +6,7 @@ import React, {
   useState,
   useRef,
   useImperativeHandle,
+  useLayoutEffect,
   type Ref,
 } from 'react';
 import type { ListRenderItem } from 'react-native';
@@ -15,9 +16,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Dimensions,
   Alert,
 } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import type {
   BottomSheetBackdropProps,
   BottomSheetFlatListMethods,
@@ -39,7 +40,7 @@ import {
   type TokenItemFromAbstractPortfolioToken,
 } from '@/utils/token';
 import { formatPrice, formatTokenAmount } from '@/utils/number';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { AssetAvatar } from '../AssetAvatar';
 import {
   findChainByEnum,
@@ -73,7 +74,7 @@ import type {
   RootStackParamsList,
   TransactionNavigatorParamList,
 } from '@/navigation-type';
-import { TokenItemContextMenu } from './TokenContextMenu';
+import { gotoTokenDetail, TokenItemContextMenu } from './TokenContextMenu';
 import {
   ExternalTokenRow,
   formatPercentage,
@@ -93,13 +94,13 @@ import { ExchangeLogos } from '@/screens/Home/components/AssetRenderItems/Exchan
 import { useCexSupportList } from '@/hooks/useCexSupportList';
 import { useChainList } from '@/hooks/useChainList';
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';
+import RcIconTokenDetailInfoCC from '@/assets/icons/common/token-detail-info-cc.svg';
 import { touchedFeedback } from '@/utils/touch';
 import type { ITokenItem, TokenSelectIndexRow } from '@/store/tokens';
 import {
   buildTokenEntityId,
   getTokenSelectIndexRowKey,
   tokenEntityResourceStore,
-  useTokenEntity,
 } from '@/store/tokens';
 import {
   clearTokenSelectorRenderProbeActiveTokens,
@@ -118,6 +119,13 @@ import { isNumber } from 'lodash';
 import type { TextInput } from '@/components/Typography';
 import { Text } from '@/components/Typography';
 import { useIsUserTokenPinned } from '@/hooks/useTokenSettings';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
+import {
+  getTokenSelectorActivityState,
+  isTokenSelectorSheetClosingCommand,
+  isTokenSelectorSheetOpeningCommand,
+} from './tokenSelectorActivity';
 
 type SwapRouteProps = CompositeScreenProps<
   NativeStackScreenProps<TransactionNavigatorParamList, 'SwapBridge'>,
@@ -150,7 +158,13 @@ type TokenSelectorTokenRowProps = {
 
 const TokenSelectorTokenRow = React.memo(
   ({ item, children, showRenderProbe }: TokenSelectorTokenRowProps) => {
-    const resourceToken = useTokenEntity(item.row?.tokenId);
+    const resourceToken = useActivityStore(
+      tokenEntityResourceStore.useStore,
+      state =>
+        item.row?.tokenId ? state.valueMap[item.row.tokenId] : undefined,
+      Object.is,
+      { storeLabel: 'token-selector-token-entities' },
+    );
     const token = item.data || resourceToken;
     const tokenId =
       item.row?.tokenId || (item.data && buildTokenEntityId(item.data));
@@ -227,6 +241,7 @@ const stylesForRenderProbe = StyleSheet.create({
     right: 16,
     bottom: 0,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(18, 28, 45, 0.04)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(18, 28, 45, 0.12)',
@@ -239,6 +254,7 @@ const stylesForRenderProbe = StyleSheet.create({
     height: 20,
     paddingHorizontal: 6,
     borderRadius: 10,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(0, 0, 0, 0.48)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -299,6 +315,8 @@ export interface TokenSelectorProps<
   scamTokensList?: ITokenItem[];
   isLoading?: boolean;
   onOpened?: () => void;
+  /** Native close completion, not the request to start closing. */
+  onClosed?: () => void;
   onConfirm(item: ITokenItem): void;
   onCancel(): void;
   type?: T;
@@ -340,10 +358,6 @@ export interface TokenSelectorProps<
 }
 
 const isAndroid = Platform.OS === 'android';
-
-const screenHeight = Dimensions.get('window').height;
-const modalHeight = screenHeight - 120;
-const snapPoints = [modalHeight];
 
 export function useTokenSelectorModalVisible(options?: {
   onVisibleChanged?: (visible: boolean) => void;
@@ -404,7 +418,15 @@ export function useTokenSelectorModalVisible(options?: {
 export type TokenSelectorSheetModalInst = {
   toggleShow: (nextShown: SheetModalShowType) => void;
 };
-export const TokenSelectorSheetModal = ({
+
+type TokenSelectorSheetModalProps = RNViewProps &
+  TokenSelectorProps & { ref?: Ref<TokenSelectorSheetModalInst> };
+
+type TokenSelectorSheetModalContentProps = TokenSelectorSheetModalProps & {
+  onActivityVisibleChange(visible: boolean): void;
+};
+
+const TokenSelectorSheetModalContent = ({
   visible,
   list = [],
   tokenRows,
@@ -421,6 +443,7 @@ export const TokenSelectorSheetModal = ({
   disabledTips,
   isLoading,
   onOpened,
+  onClosed,
   headerTitle: customHeaderTitle,
   searchPlaceholder,
   disableItemCheck,
@@ -435,12 +458,36 @@ export const TokenSelectorSheetModal = ({
   onLpTokenChange: _onLpTokenChange,
   showCustomNetworkChainPreview = false,
   customNetworkTop3Chains,
+  onActivityVisibleChange,
   ref,
-}: RNViewProps &
-  TokenSelectorProps & { ref?: Ref<TokenSelectorSheetModalInst> }) => {
-  const { sheetModalRef: tokenSelectorModalRef, toggleShowSheetModal } =
-    useSheetModal();
+}: TokenSelectorSheetModalContentProps) => {
+  const {
+    sheetModalRef: tokenSelectorModalRef,
+    toggleShowSheetModal: toggleNativeSheetModal,
+  } = useSheetModal();
+  const inputRef = useRef<TextInput | null>(null);
+  // The closed sheet stays mounted, so its search input would otherwise keep
+  // first responder and leave the keyboard over the host Screen. `blur()` is a
+  // no-op unless this input is the focused one.
+  const blurSearchInput = useCallback(() => {
+    inputRef.current?.blur();
+  }, []);
+  const toggleShowSheetModal = useCallback(
+    (command: SheetModalShowType) => {
+      if (isTokenSelectorSheetOpeningCommand(command)) {
+        onActivityVisibleChange(true);
+      } else if (isTokenSelectorSheetClosingCommand(command)) {
+        // Blur before the native close so the keyboard leaves with the sheet.
+        blurSearchInput();
+      }
+      // A close command only starts the native animation. The native
+      // onChange/onDismiss callbacks confirm when the sheet is actually gone.
+      return toggleNativeSheetModal(command);
+    },
+    [blurSearchInput, onActivityVisibleChange, toggleNativeSheetModal],
+  );
   const isSheetMountedRef = useRef(false);
+  const needsCancelRef = useRef(visible);
   const listRef = useRef<BottomSheetFlatListMethods>(null);
   const [isFromBack, setIsFromBack] = useAtom(isFromBackAtom);
   const { list: cexList } = useCexSupportList();
@@ -450,12 +497,20 @@ export const TokenSelectorSheetModal = ({
     [testnetList],
   );
 
+  useEffect(() => {
+    if (visible) {
+      needsCancelRef.current = true;
+    }
+  }, [visible]);
+
   useImperativeHandle(
     ref,
     () => {
       return {
         toggleShow: nextShown => {
           if (nextShown === true) {
+            needsCancelRef.current = true;
+            onActivityVisibleChange(true);
             if (isSheetMountedRef.current) {
               tokenSelectorModalRef.current?.snapToIndex(0);
             } else {
@@ -472,15 +527,16 @@ export const TokenSelectorSheetModal = ({
         },
       };
     },
-    [toggleShowSheetModal, tokenSelectorModalRef],
+    [onActivityVisibleChange, toggleShowSheetModal, tokenSelectorModalRef],
   );
 
   useFocusEffect(
     useCallback(
       () => () => {
+        onActivityVisibleChange(false);
         tokenSelectorModalRef.current?.destroy();
       },
-      [tokenSelectorModalRef],
+      [onActivityVisibleChange, tokenSelectorModalRef],
     ),
   );
 
@@ -496,7 +552,6 @@ export const TokenSelectorSheetModal = ({
   const isBridgeTo = type === 'bridgeTo';
   const isSwapTo = type === 'swapTo';
   const isSend = type === 'send';
-  const inputRef = useRef<TextInput | null>(null);
   const [query, setQuery] = useState('');
 
   const clearSearchInput = useCallback(() => {
@@ -525,14 +580,18 @@ export const TokenSelectorSheetModal = ({
     [_onFavoriteFilterChange, _onLpTokenChange],
   );
 
+  const resetSheetSearchState = useCallback(() => {
+    setIsInputActive(false);
+    onLpTokenChange?.(false);
+    onFavoriteFilterChange?.('all');
+    clearSearchInput();
+  }, [clearSearchInput, onFavoriteFilterChange, onLpTokenChange]);
+
   useEffect(() => {
     if (!visible) {
-      setIsInputActive(false);
-      onLpTokenChange?.(false);
-      onFavoriteFilterChange?.('all');
-      clearSearchInput();
+      resetSheetSearchState();
     }
-  }, [clearSearchInput, onFavoriteFilterChange, onLpTokenChange, visible]);
+  }, [resetSheetSearchState, visible]);
 
   const { bottom } = useSafeAreaInsets();
 
@@ -540,7 +599,8 @@ export const TokenSelectorSheetModal = ({
 
   const { isLight, styles, colors2024 } = useTheme2024({ getStyle });
 
-  const debouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
+  const rawDebouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
+  const debouncedQuery = query.trim() ? rawDebouncedQuery.trim() : '';
   const [isInputActive, setIsInputActive] = useState(false);
 
   const [swapToTokenDetail, setSwapToTokenDetail] = useState(false);
@@ -551,20 +611,32 @@ export const TokenSelectorSheetModal = ({
     route.name === RootNames.SwapBridge ||
     route.name === RootNames.MultiSwapBridge;
 
-  if (isSwapTo && swapToTokenDetail && visible && isFocused && isSwapRoute) {
+  useEffect(() => {
+    if (
+      !isSwapTo ||
+      !swapToTokenDetail ||
+      !visible ||
+      !isFocused ||
+      !isSwapRoute
+    ) {
+      return;
+    }
+    // Native sheet dismissal must not run during a concurrent render. Preserve
+    // the hidden detail-return state until the sheet is actually dismissed.
+    if (route.params?.isSwapToTokenDetail) {
+      toggleNativeSheetModal('destroy');
+      return;
+    }
     setSwapToTokenDetail(false);
-  }
-
-  if (
-    isSwapTo &&
-    isSwapRoute &&
-    route.params?.isSwapToTokenDetail &&
-    swapToTokenDetail &&
-    visible &&
-    isFocused
-  ) {
-    toggleShowSheetModal('destroy');
-  }
+  }, [
+    isSwapTo,
+    swapToTokenDetail,
+    visible,
+    isFocused,
+    isSwapRoute,
+    route.params?.isSwapToTokenDetail,
+    toggleNativeSheetModal,
+  ]);
 
   const currentRoute = getLatestNavigationName();
   const isInInitialRoute = useMemo(() => {
@@ -1054,7 +1126,7 @@ export const TokenSelectorSheetModal = ({
                                   styles.tokenInfoColRight,
                                 ]}>
                                 <Text style={[styles.tokenHeaderNetworth]}>
-                                  {formatNetworth(token.usd_value)}
+                                  {formatAssetNetworth(token.usd_value)}
                                 </Text>
                               </View>
                             </View>
@@ -1152,6 +1224,29 @@ export const TokenSelectorSheetModal = ({
                               </View>
                             </View>
                           </View>
+                          {needToTokenMarketInfo && (
+                            <TouchableOpacity
+                              accessibilityLabel={t(
+                                'component.TokenSelector.contextMenu.viewDetail',
+                              )}
+                              hitSlop={8}
+                              onPress={event => {
+                                event.stopPropagation();
+                                gotoTokenDetail({
+                                  token,
+                                  type,
+                                  needToTokenMarketInfo,
+                                  isCustomTestnetToken,
+                                });
+                              }}
+                              style={styles.tokenDetailButton}>
+                              <RcIconTokenDetailInfoCC
+                                width={20}
+                                height={20}
+                                color={colors2024['neutral-secondary']}
+                              />
+                            </TouchableOpacity>
+                          )}
                         </View>
                         {lightDisable && (
                           <View
@@ -1262,13 +1357,6 @@ export const TokenSelectorSheetModal = ({
       showLpTokenSwitch,
     ]);
 
-  const { onHardwareBackHandler } = useHandleBackPressClosable(
-    useCallback(() => {
-      onCancel();
-      return !visible;
-    }, [onCancel, visible]),
-  );
-
   const top3Chains = useMemo(() => {
     if (!visible) {
       return [];
@@ -1287,22 +1375,37 @@ export const TokenSelectorSheetModal = ({
     return [];
   }, [list, tokenRows, type, visible]);
 
-  useFocusEffect(onHardwareBackHandler);
-
   return (
     <AppBottomSheetModal
       ref={tokenSelectorModalRef}
-      snapPoints={snapPoints}
+      snapPoints={[getDimensionsSnapshot('window').height - 120]}
       enableContentPanningGesture
       enableDismissOnClose={false}
       onDismiss={() => {
         isSheetMountedRef.current = false;
+        onActivityVisibleChange(false);
+        if (needsCancelRef.current) {
+          needsCancelRef.current = false;
+          blurSearchInput();
+          resetSheetSearchState();
+          onCancel();
+        }
+        onClosed?.();
       }}
       onChange={idx => {
         if (idx < 0) {
-          onCancel();
+          // Backstop for closes that bypass toggleShowSheetModal.
+          blurSearchInput();
+          onActivityVisibleChange(false);
+          if (needsCancelRef.current) {
+            needsCancelRef.current = false;
+            onCancel();
+            onClosed?.();
+          }
           return;
         }
+        needsCancelRef.current = true;
+        onActivityVisibleChange(true);
         onOpened?.();
       }}
       {...{
@@ -1315,6 +1418,7 @@ export const TokenSelectorSheetModal = ({
         style: {
           overflow: 'hidden',
           borderRadius: 32,
+          borderCurve: 'continuous',
         },
         handleStyle: {
           backgroundColor: isLight
@@ -1416,6 +1520,10 @@ export const TokenSelectorSheetModal = ({
                     chainItem: chain ? findChainByEnum(chain) : null,
                     keyword: query,
                   });
+                  listRef.current?.scrollToOffset({
+                    offset: 0,
+                    animated: true,
+                  });
                 }}
               />
             ) : null}
@@ -1451,6 +1559,10 @@ export const TokenSelectorSheetModal = ({
                       chainItem: null,
                       chainServerId: '',
                       keyword: query,
+                    });
+                    listRef.current?.scrollToOffset({
+                      offset: 0,
+                      animated: true,
                     });
                   }}
                 />
@@ -1523,6 +1635,58 @@ export const TokenSelectorSheetModal = ({
   );
 };
 
+export const TokenSelectorSheetModal = ({
+  visible,
+  onCancel,
+  ...props
+}: TokenSelectorSheetModalProps) => {
+  const [activityVisible, setActivityVisible] = useState(visible);
+  const activityVisibleRef = useRef(visible);
+
+  const handleActivityVisibleChange = useCallback((nextVisible: boolean) => {
+    activityVisibleRef.current = nextVisible;
+    setActivityVisible(nextVisible);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (visible) {
+      handleActivityVisibleChange(true);
+    }
+    // Controlled false is only close intent; keep consuming Android back until
+    // the native sheet confirms closure through onChange/onDismiss.
+  }, [handleActivityVisibleChange, visible]);
+
+  const { onHardwareBackHandler } = useHandleBackPressClosable(
+    useCallback(() => {
+      const { shouldHandleAndroidBack } = getTokenSelectorActivityState({
+        controlledVisible: visible,
+        sheetVisible: activityVisibleRef.current,
+      });
+      if (shouldHandleAndroidBack) {
+        onCancel();
+      }
+      return !shouldHandleAndroidBack;
+    }, [onCancel, visible]),
+  );
+  useFocusEffect(onHardwareBackHandler);
+
+  const { activityActive } = getTokenSelectorActivityState({
+    controlledVisible: visible,
+    sheetVisible: activityVisible,
+  });
+
+  return (
+    <StoreActivityBoundary active={activityActive} label="token-selector-modal">
+      <TokenSelectorSheetModalContent
+        {...props}
+        visible={visible}
+        onCancel={onCancel}
+        onActivityVisibleChange={handleActivityVisibleChange}
+      />
+    </StoreActivityBoundary>
+  );
+};
+
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
   const tokenItemBorderRadius = 16;
 
@@ -1575,6 +1739,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       width: 100,
       justifyContent: 'center',
       borderRadius: 100,
+      borderCurve: 'continuous',
       display: 'flex',
     },
     actionText: {
@@ -1596,6 +1761,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     tardeLevel: {
       borderRadius: 900,
+      borderCurve: 'continuous',
       color: colors2024['green-default'],
       backgroundColor: colors2024['green-light-1'],
       paddingHorizontal: 6,
@@ -1631,6 +1797,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     searchInputContainer: {
       position: 'relative',
       borderRadius: 12,
+      borderCurve: 'continuous',
       alignItems: 'center',
       overflow: 'hidden',
     },
@@ -1694,6 +1861,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
         ? colord(colors2024['neutral-bg-1']).alpha(0.9).toRgbString()
         : colors2024['neutral-bg-2'],
       borderRadius: tokenItemBorderRadius,
+      borderCurve: 'continuous',
     },
     tokenItemOuterInnerBorder: {
       position: 'absolute',
@@ -1702,6 +1870,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       bottom: 0,
       left: 0,
       borderRadius: tokenItemBorderRadius,
+      borderCurve: 'continuous',
       borderWidth: 1,
       borderColor: isLight
         ? colors2024['neutral-bg-1']
@@ -1749,10 +1918,17 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       flexWrap: 'nowrap',
     },
     tokenCenter: {
+      flex: 1,
+      minWidth: 0,
       flexShrink: 1,
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'space-between',
+    },
+    tokenDetailButton: {
+      width: 20,
+      height: 20,
+      flexShrink: 0,
     },
     tokenCenterFloor: {
       flexDirection: 'row',
@@ -1871,6 +2047,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       backgroundColor: colors2024['brand-light-1'],
       marginHorizontal: 12,
       borderRadius: 12,
+      borderCurve: 'continuous',
     },
     tokenHeaderNetworth: {
       color: colors2024['neutral-title-1'],
@@ -1906,6 +2083,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     netSwitchTabsItem: {
       height: 32,
       borderRadius: 16,
+      borderCurve: 'continuous',
     },
     absoluteContainer: {
       position: 'absolute',

@@ -1,13 +1,7 @@
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { QuoteProvider } from '../hooks';
 import { useTranslation } from 'react-i18next';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { tokenAmountBn } from '../utils';
 import {
   formatTokenAmount,
@@ -15,7 +9,7 @@ import {
   formatUsdValue,
 } from '@/utils/number';
 import BigNumber from 'bignumber.js';
-import { Slider } from '@rneui/themed';
+import { GestureSlider as Slider } from '@/components/GestureSlider';
 
 import type { TokenSelectInst } from './TokenSelect';
 import TokenSelect from './TokenSelect';
@@ -29,16 +23,28 @@ import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import { SliderBubblePortal } from './Slider';
 import type { Account } from '@/core/startupServices/preference';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
+import {
+  useAmountSliderPreview,
+  type AmountSlider,
+} from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
+import {
+  KeyboardAccessoryHost,
+  useKeyboardAccessoryInput,
+} from '@/components/KeyboardAccessory';
 import usePrevious from 'react-use/lib/usePrevious';
-import { ITokenItem } from '@/store/tokens';
-import { Text } from '@/components/Typography';
+import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
 
-interface SwapTokenItemProps {
-  type: 'from' | 'to';
+/** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
+export const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
+
+type SwapTokenItemProps = (
+  | { type: 'from'; slider: AmountSlider }
+  | { type: 'to'; slider?: never }
+) & {
   token?: TokenItem;
   value: string;
   account?: Account | null;
@@ -46,32 +52,30 @@ interface SwapTokenItemProps {
   onTokenChange: (token: TokenItem) => void;
   onValueChange?: (s: string) => void;
   label?: React.ReactNode;
-  slider?: number;
-  onChangeSlider?: (value: number, syncAmount?: boolean) => void;
   excludeTokens?: string[];
   inSufficient?: boolean;
   valueLoading?: boolean;
   currentQuote?: QuoteProvider;
   skeletonLoading?: boolean;
   disabled?: boolean;
-}
+  sceneActive?: boolean;
+};
 const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   const {
     type,
     token,
-    value,
+    value: committedAmount,
     onTokenChange,
     onValueChange,
-    excludeTokens,
     account,
     chainId,
     slider,
-    onChangeSlider,
-    inSufficient,
+    inSufficient: committedInsufficient,
     valueLoading,
     currentQuote,
     skeletonLoading,
     disabled,
+    sceneActive = true,
   } = props;
   const { t } = useTranslation();
 
@@ -80,26 +84,33 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   const isFrom = type === 'from';
 
   const openTokenModalRef = useRef<TokenSelectInst>(null);
-
+  const amountInputRef = useRef<TextInput>(null);
+  const { inputAccessoryViewID: amountAccessoryID, blurInput } =
+    useKeyboardAccessoryInput({
+      baseID: SWAP_AMOUNT_ACCESSORY_ID,
+      inputRef: amountInputRef,
+    });
   const handleTokenModalOpen = useCallback(() => {
     if (!valueLoading && !currentQuote && !isFrom) {
       openTokenModalRef?.current?.openTokenModal?.({ account });
     }
   }, [currentQuote, isFrom, valueLoading, account]);
 
-  const [balance, usdValue] = useMemo(() => {
-    if (token) {
-      const amount = tokenAmountBn(token);
-      return [
-        formatTokenAmount(amount.toString(10)),
+  const preview = useAmountSliderPreview(slider, sceneActive, !!token?.amount);
+  const value = preview.amount ?? committedAmount;
+  const inSufficient = !preview.visible && committedInsufficient;
 
-        formatUsdValue(
-          new BigNumber(value || 0).times(token?.price).toString(10),
-        ),
-      ];
-    }
-    return [0, formatUsdValue(0)];
-  }, [token, value]);
+  const balance = useMemo(
+    () => (token ? formatTokenAmount(tokenAmountBn(token).toString(10)) : 0),
+    [token],
+  );
+  const usdValue = useMemo(
+    () =>
+      formatUsdValue(
+        new BigNumber(value || 0).times(token?.price || 0).toString(10),
+      ),
+    [token?.price, value],
+  );
 
   const onTokenSelect = useCallback(
     (newToken: TokenItem) => {
@@ -118,44 +129,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     [onValueChange, token?.decimals],
   );
 
-  const [isSliderBubbleVisible, setIsSliderBubbleVisible] = useState(false);
-  const sliderThumbRef = useRef<View>(null);
-
-  const onSlidingStart = useCallback(() => {
-    if (!disabled) {
-      setIsSliderBubbleVisible(true);
-    }
-  }, [disabled]);
-
-  const onAfterChangeSlider = useCallback(
-    (v: number) => {
-      onChangeSlider?.(v, true);
-      setIsSliderBubbleVisible(false);
-    },
-    [onChangeSlider],
-  );
-
-  const prevToken = usePrevious(token);
-
-  const shouldSyncAmountWithToken =
-    isFrom &&
-    !!slider &&
-    Number(value) === 0 &&
-    !!onChangeSlider &&
-    prevToken?.chain === token?.chain &&
-    prevToken?.id === token?.id &&
-    (token?.amount !== prevToken?.amount ||
-      token?.raw_amount_hex_str !== prevToken?.raw_amount_hex_str);
-
-  useEffect(() => {
-    if (!shouldSyncAmountWithToken || !slider) {
-      return;
-    }
-
-    console.debug('sync amount with token', slider);
-    onAfterChangeSlider(slider);
-  }, [onAfterChangeSlider, shouldSyncAmountWithToken, slider]);
-
+  const sliderTrackRef = useRef<View>(null);
   const Linear = useCallback(() => {
     return (
       <LinearGradient
@@ -174,39 +148,46 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
         <Text style={styles.subTitle}>
           {isFrom ? t('page.swap.from') : t('page.swap.to')}
         </Text>
-        {isFrom && (
+        {/*
+          Keep the slider on screen for the whole pager transition; only the
+          native gesture detaches while the scene is inactive (Fabric recycling).
+        */}
+        {slider && (
           <View style={styles.sliderContainer}>
-            <Slider
-              key={`${token?.id}-${token?.chain}`}
-              allowTouchTrack={!disabled}
-              disabled={disabled}
-              style={styles.slider}
-              value={slider}
-              onSlidingStart={onSlidingStart}
-              onValueChange={onChangeSlider}
-              onSlidingComplete={onAfterChangeSlider}
-              minimumValue={0}
-              maximumValue={100}
-              minimumTrackTintColor={colors2024['brand-default']}
-              maximumTrackTintColor={colors2024['neutral-line']}
-              step={1}
-              thumbStyle={styles.thumbStyle}
-              thumbProps={{
-                children: (
-                  <View>
-                    <View ref={sliderThumbRef} style={styles.outerThumb}>
-                      <View style={styles.innerThumb} />
+            <View
+              ref={sliderTrackRef}
+              collapsable={false}
+              style={styles.slider}>
+              <Slider
+                key={slider.key}
+                allowTouchTrack={!disabled && !slider.disabled}
+                disabled={disabled || slider.disabled}
+                {...preview.gestureProps}
+                style={styles.sliderInner}
+                minimumValue={0}
+                maximumValue={100}
+                minimumTrackTintColor={colors2024['brand-default']}
+                maximumTrackTintColor={colors2024['neutral-line']}
+                step={1}
+                thumbStyle={styles.thumbStyle}
+                thumbProps={{
+                  children: (
+                    <View>
+                      <View style={styles.outerThumb}>
+                        <View style={styles.innerThumb} />
+                      </View>
                     </View>
-                  </View>
-                ),
-              }}
-            />
+                  ),
+                }}
+              />
+            </View>
             <SliderBubblePortal
-              anchorRef={sliderThumbRef}
-              slide={slider || 0}
-              visible={isSliderBubbleVisible}
+              ref={preview.bubbleRef}
+              trackRef={sliderTrackRef}
+              slide={preview.percent}
+              visible={preview.visible}
             />
-            <Text style={styles.sliderValue}>{slider}%</Text>
+            <Text style={styles.sliderValue}>{preview.percent}%</Text>
           </View>
         )}
       </View>
@@ -231,7 +212,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               onTokenChange={onTokenSelect}
               accountInScreen={account}
               chainId={chainId}
-              placeholder={t('page.swap.search-by-name-address')}
               searchPlaceholder={t(
                 'component.TokenSelector.searchPlaceHolder1',
               )}
@@ -248,25 +228,33 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
             style={styles.skeleton}
           />
         ) : isFrom ? (
-          <AutoShrinkAmountTextInput
-            editable={!disabled}
-            contextMenuHidden={disabled}
-            numberOfLines={1}
-            multiline={false}
-            spellCheck={false}
-            textAlign="right"
-            keyboardType="numeric"
-            inputMode="decimal"
-            placeholder="0"
-            value={value}
-            scrollEnabled={false}
-            placeholderTextColor={colors2024['neutral-info']}
-            onChangeText={onInputChange}
-            style={[
-              styles.input,
-              isFrom && inSufficient && styles.inSufficient,
-            ]}
-          />
+          <>
+            <AutoShrinkAmountTextInput
+              ref={amountInputRef}
+              inputAccessoryViewID={amountAccessoryID}
+              editable={!disabled}
+              contextMenuHidden={disabled}
+              numberOfLines={1}
+              multiline={false}
+              spellCheck={false}
+              textAlign="right"
+              keyboardType="numeric"
+              inputMode="decimal"
+              placeholder="0"
+              value={value}
+              scrollEnabled={false}
+              placeholderTextColor={colors2024['neutral-info']}
+              onChangeText={onInputChange}
+              style={[
+                styles.input,
+                isFrom && inSufficient && styles.inSufficient,
+              ]}
+            />
+            <KeyboardAccessoryHost
+              nativeID={amountAccessoryID}
+              onDone={blurInput}
+            />
+          </>
         ) : (
           <AutoShrinkAmountText
             numberOfLines={1}
@@ -349,6 +337,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   slider: {
     width: 126,
+    height: 4,
+  },
+  sliderInner: {
+    width: '100%',
     height: 4,
   },
   sliderValue: {

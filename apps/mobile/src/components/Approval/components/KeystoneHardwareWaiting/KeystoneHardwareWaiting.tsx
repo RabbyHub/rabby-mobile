@@ -1,3 +1,4 @@
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { Account } from '@/core/startupServices/preference';
 import { useApproval } from '@/hooks/useApproval';
@@ -10,18 +11,17 @@ import { StyleSheet, View } from 'react-native';
 import KeystoneSVG from '@/assets/icons/wallet/keystone.svg';
 import type { AppColorsVariants } from '@/constant/theme';
 import { useThemeColors } from '@/hooks/theme';
-import { stats } from '@/utils/stats';
-import {
-  HARDWARE_KEYRING_TYPES,
-  KEYRING_CATEGORY_MAP,
-} from '@rabby-wallet/keyring-utils';
+import { HARDWARE_KEYRING_TYPES } from '@rabby-wallet/keyring-utils';
 import { apiKeystone } from '@/core/apis';
-import { findChain, findChainByEnum } from '@/utils/chain';
 import Player from './Player';
 import Reader from './Reader';
 import { adjustV } from '@/utils/gnosis';
 import { apisSafe } from '@/core/apis/safe';
-import { emitSignComponentAmounted } from '@/core/utils/signEvent';
+import {
+  cancelSignComponentAmounted,
+  emitSignComponentAmounted,
+} from '@/core/utils/signEvent';
+import { listenForSignFinished } from '@/core/utils/signingOperation';
 import { Spin } from '@/components/Spin';
 import { useUnmount } from 'ahooks';
 import { Text } from '@/components/Typography';
@@ -42,6 +42,7 @@ export type RequestSignPayload = {
 
 interface ApprovalParams {
   address: string;
+  signingOperationId: string;
   chainId?: number;
   isGnosis?: boolean;
   data?: string[];
@@ -77,9 +78,8 @@ const getStyles = (colors: AppColorsVariants) =>
     },
     content: {
       fontSize: 20,
-      fontWeight: '900',
       lineHeight: 24,
-      fontFamily: 'SF Pro Rounded',
+      ...RoundedFontStyles.heavy,
     },
     contentWrapper: {
       flexDirection: 'row',
@@ -122,15 +122,15 @@ export const KeystoneHardwareWaiting = ({
   const colors = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
-  const chain = findChain({
-    id: params.chainId || 1,
-  })!.enum;
-
   const cancelRef = useRef(false);
+  const operationActiveRef = useRef(true);
+  const signFinishedSubscriptionRef = useRef<(() => void) | undefined>(
+    undefined,
+  );
 
   const init = useCallback(async () => {
     const approval = await getApproval();
-    if (!account) {
+    if (!account || !approval || !operationActiveRef.current) {
       return;
     }
     setBrand(account.brandName);
@@ -155,48 +155,53 @@ export const KeystoneHardwareWaiting = ({
         }
       },
     );
-    eventBus.addListener(EVENTS.SIGN_FINISHED, async data => {
-      if (data.success) {
-        cancelRef.current = true;
-        let sig = data.data;
-        try {
-          if (params.isGnosis) {
-            sig = adjustV('eth_signTypedData', sig);
-            const safeMessage = params.safeMessage;
-            if (safeMessage) {
-              await apisSafe.handleGnosisMessage({
-                signature: data.data,
-                signerAddress: params.account!.address!,
-              });
-            } else {
-              const sigs = await apisSafe.getGnosisTransactionSignatures();
-              if (sigs.length > 0) {
-                await apisSafe.gnosisAddConfirmation(account.address, sig);
+    if (!operationActiveRef.current) return;
+
+    signFinishedSubscriptionRef.current = listenForSignFinished(
+      params.signingOperationId,
+      () => operationActiveRef.current,
+      async data => {
+        if (data.success) {
+          let sig = data.data;
+          try {
+            if (params.isGnosis) {
+              sig = adjustV('eth_signTypedData', sig);
+              const safeMessage = params.safeMessage;
+              if (safeMessage) {
+                await apisSafe.handleGnosisMessage({
+                  signature: data.data,
+                  signerAddress: params.account!.address!,
+                });
               } else {
-                await apisSafe.gnosisAddSignature(account.address, sig);
-                await apisSafe.postGnosisTransaction();
+                const sigs = await apisSafe.getGnosisTransactionSignatures();
+                if (sigs.length > 0) {
+                  await apisSafe.gnosisAddConfirmation(account.address, sig);
+                } else {
+                  await apisSafe.gnosisAddSignature(account.address, sig);
+                  await apisSafe.postGnosisTransaction();
+                }
               }
             }
+          } catch (e: any) {
+            setErrorMessage(e.message);
+            // rejectApproval(e.message);
+            return;
           }
-        } catch (e: any) {
-          setErrorMessage(e.message);
-          // rejectApproval(e.message);
-          return;
+          operationActiveRef.current = false;
+          cancelRef.current = true;
+          setStatus(QR_HARDWARE_STATUS.DONE);
+          setSignFinishedData({
+            data: sig,
+            stay: !isSignText,
+            approvalId: approval.id,
+          });
+        } else {
+          setErrorMessage(data.errorMsg || '');
         }
-        setStatus(QR_HARDWARE_STATUS.DONE);
-        setSignFinishedData({
-          data: sig,
-          stay: !isSignText,
-          approvalId: approval!.id,
-        });
-      } else {
-        setErrorMessage(data.errorMsg);
-      }
-    });
-    emitSignComponentAmounted();
-    setTimeout(() => {
-      apiKeystone.acquireKeystoneMemStoreData();
-    }, 500);
+      },
+    );
+    emitSignComponentAmounted(params.signingOperationId);
+    apiKeystone.acquireKeystoneMemStoreData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -204,10 +209,13 @@ export const KeystoneHardwareWaiting = ({
     init();
 
     return () => {
-      eventBus.removeAllListeners(EVENTS.SIGN_FINISHED);
+      operationActiveRef.current = false;
+      signFinishedSubscriptionRef.current?.();
+      signFinishedSubscriptionRef.current = undefined;
+      cancelSignComponentAmounted(params.signingOperationId);
       eventBus.removeAllListeners(EVENTS.QRHARDWARE.ACQUIRE_MEMSTORE_SUCCEED);
     };
-  }, [init]);
+  }, [init, params.signingOperationId]);
 
   React.useEffect(() => {
     if (signFinishedData && isClickDone) {
@@ -223,6 +231,7 @@ export const KeystoneHardwareWaiting = ({
   }, [signFinishedData, isClickDone]);
 
   const handleCancel = () => {
+    operationActiveRef.current = false;
     cancelRef.current = true;
     rejectApproval('user cancel');
   };
@@ -246,31 +255,11 @@ export const KeystoneHardwareWaiting = ({
             setErrorMessage(t('page.signFooterBar.qrcode.failedToGetExplain'));
             return;
           }
-
-          const explain = signingTx.explain;
-
-          stats.report('signTransaction', {
-            type: account.brandName,
-            chainId: findChainByEnum(chain)?.serverId || '',
-            category: KEYRING_CATEGORY_MAP[account.type],
-            preExecSuccess: explain
-              ? explain?.calcSuccess && explain?.pre_exec?.success
-              : true,
-            createdBy: params?.$ctx?.ga ? 'rabby' : 'dapp',
-            source: params?.$ctx?.ga?.source || '',
-            trigger: params?.$ctx?.ga?.trigger || '',
-          });
         }
-      } else {
-        stats.report('startSignText', {
-          type: account.brandName,
-          category: KEYRING_CATEGORY_MAP[account.type],
-          method: params?.extra?.signTextMethod,
-        });
       }
       setErrorMessage('');
       setStatus(QR_HARDWARE_STATUS.SIGN);
-      emitSignComponentAmounted();
+      emitSignComponentAmounted(params.signingOperationId);
     }
   };
 

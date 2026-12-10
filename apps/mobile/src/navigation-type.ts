@@ -6,6 +6,7 @@ import type {
 } from '@react-navigation/native';
 
 import type { Account, KeyringAccountWithAlias } from '@/types/account';
+import type { ExecLeg, MemeTarget } from '@/screens/MemeCoin/engine/types';
 import {} from '@react-navigation/bottom-tabs';
 
 import type { RootNames } from './constant/layout';
@@ -37,13 +38,6 @@ import type { ITokenItem } from './types/assets';
  * https://reactnavigation.org/docs/typescript/
  */
 
-export type FromSceneParam = {
-  scene: string;
-  id?: string;
-  chain?: string;
-  symbol?: string;
-};
-
 export type SwapBridgeTab = 'swap' | 'bridge';
 
 export type SwapBridgeParams = {
@@ -57,7 +51,6 @@ export type SwapBridgeParams = {
   isSwapToTokenDetail?: boolean;
   isFromSwap?: boolean;
   isFromCopyTrading?: boolean;
-  from?: FromSceneParam;
   toChainEnum?: CHAINS_ENUM;
   toTokenId?: TokenItem['id'];
 };
@@ -78,7 +71,12 @@ export type RootStackParamsList = {
     | undefined;
   [RootNames.AccountTransaction]: NavigatorScreenParams<AccountNavigatorParamList>;
   [RootNames.StackSettings]: NavigatorScreenParams<SettingNavigatorParamList>;
-  [RootNames.StackTransaction]: NavigatorScreenParams<TransactionNavigatorParamList>;
+  [RootNames.StackTransaction]:
+    | (NavigatorScreenParams<TransactionNavigatorParamList> & {
+        /** One-shot Android browser handoff; consumed on native appearance. */
+        browserPerpsNavigationId?: number;
+      })
+    | undefined;
   [RootNames.StackAddress]: NavigatorScreenParams<AddressNavigatorParamList>;
   [RootNames.StackDapps]: NavigatorScreenParams<DappsNavigatorParamsList>;
   [RootNames.StackBrowser]: NavigatorScreenParams<BrowserNavigatorParamsList>;
@@ -132,7 +130,6 @@ export type RootStackParamsList = {
     unHold?: boolean;
     isSwapToTokenDetail?: boolean;
     tokenSelectType?: import('@/components/Token/TokenSelectorSheetModal').TokenSelectType;
-    from?: FromSceneParam;
   };
 };
 
@@ -154,9 +151,8 @@ export type HomeNavigatorParamsList = {
 
 export type HomeNonTabNavigatorParamsList = {
   [RootNames.Search]?: {};
-  [RootNames.Market]?: {};
+  [RootNames.Stocks]: undefined;
   [RootNames.Watchlist]?: {};
-  [RootNames.Meme]?: {};
 };
 
 export type DappsNavigatorParamsList = {
@@ -178,10 +174,14 @@ type TestKitsNavigatorParamsList = {
   [RootNames.DevUIFormShowCase]?: {};
   [RootNames.DevUIAccountShowCase]?: {};
   [RootNames.DevUIComponents2024ShowCase]?: {};
+  [RootNames.DevUISafeSvgMedia]?: {};
   [RootNames.DevUIScreenContainerShowCase]?: {};
   [RootNames.DevUIDapps]?: {};
   [RootNames.DevDataSQLite]?: {};
-  [RootNames.DevDataKeychain]?: {};
+  [RootNames.DevWatchAddressFixtureImport]?: {};
+  [RootNames.DevDataKeychain]?: {
+    keychainVersion?: import('@/core/apis/keychainVersionShared').CurrentKeychainVersion;
+  };
   [RootNames.DevDataKeyringVault]?: {};
   [RootNames.DevDataContactService]?: {};
   [RootNames.DevDataWhitelist]?: {};
@@ -191,14 +191,11 @@ type TestKitsNavigatorParamsList = {
   [RootNames.DevCapabilityFile]?: {
     tab?: 'overview' | 'debug';
   };
-  [RootNames.DevSwitches]?: {};
-  [RootNames.DevPerf]?: {
-    action?:
-      | 'native-openapi'
-      | 'native-openapi-token-sync'
-      | 'native-openapi-storage';
-    address?: string;
+  [RootNames.DevSwitches]?: {
+    appLaunchLock?: boolean;
   };
+  [RootNames.DevScreenInjectionProbe]?: {};
+  [RootNames.DevPerf]?: {};
   [RootNames.DebugLogViewer]?: {};
   [RootNames.StartupPerformanceLogViewer]?: {};
   [RootNames.InMemoryLogViewer]?: {};
@@ -213,10 +210,7 @@ export type AddressNavigatorParamList = {
   // [RootNames.MultiAddressHome]?: {};
   [RootNames.CreateNewAddress]?: {
     noSetupPassword?: boolean;
-    useCurrentSeed?: boolean;
-    mnemonics?: string;
     title?: string;
-    accounts?: string[];
     isFirstCreate?: boolean;
   };
   [RootNames.SetPassword2024]?: {
@@ -254,8 +248,7 @@ export type AddressNavigatorParamList = {
     isFirstCreate?: boolean;
     type: KEYRING_TYPE;
     supportChainList?: Chain[];
-    mnemonics?: string;
-    passphrase?: string;
+    mnemonicsVaultId?: string;
     keyringId?: number;
     alias?: string;
     isExistedKR?: boolean;
@@ -269,12 +262,13 @@ export type AddressNavigatorParamList = {
     isFirstCreate?: boolean;
     type: KEYRING_TYPE;
     supportChainList?: Chain[];
-    mnemonics?: string;
-    passphrase?: string;
+    mnemonicsVaultId?: string;
     keyringId?: number;
     alias?: string;
     isExistedKR?: boolean;
     showBackup?: boolean;
+    /** Follow-up imports can show their result without replaying the entrance. */
+    skipSuccessAnimation?: boolean;
   };
   [RootNames.ImportWatchAddress]?: {};
   [RootNames.ImportSafeAddress]?: {};
@@ -287,8 +281,7 @@ export type AddressNavigatorParamList = {
   [RootNames.ImportMoreAddress]?: {
     type: KEYRING_TYPE;
     brand?: string;
-    mnemonics?: string;
-    passphrase?: string;
+    mnemonicsVaultId?: string;
     keyringId?: number;
     isExistedKR?: boolean;
   };
@@ -303,7 +296,7 @@ export type AddressNavigatorParamList = {
   [RootNames.CreateMnemonicBackup]?: {};
   [RootNames.CreateMnemonicVerify]?: {};
   [RootNames.BackupPrivateKey]?: {
-    data: string;
+    privateKeyVaultId: string;
   };
   [RootNames.RestoreFromCloud]?: {};
   [RootNames.WatchAddressList]?: {};
@@ -322,17 +315,34 @@ export type AccountNavigatorParamList = {
 
 export type SingleAddressNavigatorParamList = {
   [RootNames.SingleAddressHome]: {
-    // account: Account;
+    account?: Account;
+    navigationId?: number;
   };
 };
 
 export type TransactionNavigatorParamList = {
-  [RootNames.History]?: {};
+  [RootNames.BridgeDetail]: import('./screens/Bridge/utils/statusTypes').BridgeRecordData & {
+    headerTitle?: string;
+    headerAccountType?: string;
+  };
+  [RootNames.History]?: {
+    isForMultipleAddress?: boolean;
+    isInTokenDetail?: boolean;
+    tokenItem?: AbstractPortfolioToken;
+    /** Filter switch value, owned by the route-level header. */
+    isShowAll?: boolean;
+    /** Whether the account supports the scam/small-tx filter switch. */
+    headerIsSupportAccount?: boolean;
+  };
   [RootNames.MultiAddressHistory]?: {
     isInTokenDetail?: boolean;
     isMultiAddress?: boolean;
     tokenItem?: AbstractPortfolioToken;
     currentAddress?: string;
+    /** Filter switch value, owned by the route-level header. */
+    isShowAll?: boolean;
+    /** Whether the account supports the scam/small-tx filter switch. */
+    headerIsSupportAccount?: boolean;
   };
   [RootNames.LendingHistory]?: {};
   [RootNames.HistoryDetail]: {
@@ -385,11 +395,15 @@ export type TransactionNavigatorParamList = {
   [RootNames.MultiSwapBridge]?: SwapBridgeParams & object;
   [RootNames.GnosisTransactionQueue]: {
     account: Account;
+    /** Pending transaction + message count, published by the screen for the header title. */
+    headerTotal?: number;
   };
   [RootNames.Receive]: {
     account: Account;
     tokenSymbol?: string;
     chainEnum?: CHAINS_ENUM;
+    /** Eye toggle state for the route-level header. */
+    showName?: boolean;
   };
   [RootNames.Approvals]: {
     account: Account;
@@ -398,7 +412,27 @@ export type TransactionNavigatorParamList = {
     disableAccountSwitch?: boolean;
     fromHomeConvertDustBanner?: boolean;
   };
-  [RootNames.GasAccount]?: {};
+  [RootNames.MemeCoin]?: undefined;
+  [RootNames.MemeCoinBuy]: {
+    accountAddress: string;
+    /** entered on the home; still editable on the preview page */
+    amountUsd: number;
+    /** snapshot at confirm time; marketCap drives the allocation */
+    memes: Array<MemeTarget & { logoUrl: string }>;
+  };
+  [RootNames.MemeCoinExecute]: {
+    accountAddress: string;
+    mode: 'buy' | 'sell';
+    /** frozen at confirm time, already in execution order */
+    legs: ExecLeg[];
+    maxPriceImpactPct: 1 | 5 | 20;
+    /** tokenKey -> logo url, display only */
+    tokenLogos: Record<string, string>;
+  };
+  [RootNames.GasAccount]?: {
+    /** Timestamp bumped by the route-level header's withdraw action. */
+    openWithdrawAt?: number;
+  };
   [RootNames.BatchRevoke]: {
     revokeList: ApprovalSpenderItemToBeRevoked[];
     dataSource: AssetApprovalSpender[];
@@ -409,21 +443,21 @@ export type TransactionNavigatorParamList = {
     account?: KeyringAccountWithAlias;
     fromName?: string;
     dappId?: string;
-    /** set when this screen is the underlay pushed beneath the market detail page */
-    fromSource?: 'homePagePositionList';
+    market?: string;
+    marketCandidates?: string[];
+    initialViewMode?: 'pro';
+    requireExactMarket?: boolean;
   };
   [RootNames.PerpsMarketList]?: {};
   [RootNames.PerpsHistory]?: {
     coin?: string;
   };
+  [RootNames.PerpsProHistory]?: {
+    initialTab?: 'orders' | 'trade' | 'transaction' | 'funding';
+  };
   [RootNames.PerpsMarketDetail]: {
     market: string;
-    fromSource?:
-      | 'homePagePositionList'
-      | 'openPosition'
-      | 'marketDetail'
-      | 'searchPerps'
-      | '';
+    fromSource?: 'openPosition' | 'marketDetail' | 'searchPerps' | '';
     showOpenPosition?: boolean;
     direction?: 'Long' | 'Short';
   };
@@ -434,13 +468,8 @@ export type TransactionNavigatorParamList = {
     autoFocus?: boolean;
   };
   [RootNames.Lending]?: {
-    tokenAddress?: string;
-    direction?: 'supply' | 'borrow';
-    source?: string;
-    account?: KeyringAccountWithAlias;
     dappId?: string;
   };
-  [RootNames.Prediction]?: {};
 };
 
 export type SettingNavigatorParamList = {
@@ -465,7 +494,11 @@ export type SettingNavigatorParamList = {
     | {
         actionAfterSetup: 'testkits:fromSettings';
         // actionType: (SettingNavigatorParamList['Settings'] & object)['enterActionType'];
-        actionType: 'setBiometrics' | 'setAutoLockExpireTime' | 'lockWallet';
+        actionType:
+          | 'setBiometrics'
+          | 'setAutoLockExpireTime'
+          | 'setAppLaunchLock'
+          | 'lockWallet';
       };
   [RootNames.SetBiometricsAuthentication]: {};
   [RootNames.CustomTestnet]?: {};

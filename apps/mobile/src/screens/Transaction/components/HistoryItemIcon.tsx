@@ -27,11 +27,11 @@ import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { makeHistoryDetailColors } from './detailColors';
 import { HistoryItemCateType } from './type';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
 
 interface ItemIconProps {
-  className?: string;
   type?: HistoryItemCateType | undefined;
   token?: TokenItem | TokenItem[];
   isNft?: boolean;
@@ -67,12 +67,8 @@ export const HistoryItemIcon = ({
                 <IconDefaultNFT width={singleSize} height={singleSize} />
               }
               type={singeToken?.content_type || 'image_url'}
-              src={
-                singeToken?.content?.endsWith('.svg') ? '' : singeToken?.content
-              }
-              thumbnail={
-                singeToken?.content?.endsWith('.svg') ? '' : singeToken?.content
-              }
+              src={singeToken?.content}
+              thumbnail={singeToken?.content}
               mediaStyle={isInDetail ? styles.mediaInDetail : styles.media}
               style={isInDetail ? styles.mediaInDetail : styles.media}
               playIconSize={14}
@@ -81,7 +77,10 @@ export const HistoryItemIcon = ({
             <AssetAvatar logo={singeToken?.logo_url} size={singleSize} />
           )}
           <ChainIconFastImage
-            style={styles.tokenChainIcon}
+            style={[
+              styles.tokenChainIcon,
+              isInDetail && styles.tokenChainIconInDetail,
+            ]}
             size={20}
             chainServerId={singeToken.chain}
           />
@@ -135,11 +134,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 46,
     height: 46,
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   media: {
     width: 46,
     height: 46,
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   fromTokenBox: {
     position: 'absolute',
@@ -184,5 +185,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
       ? colors2024['neutral-bg-2']
       : colors2024['neutral-bg-1'],
     borderRadius: 1000,
+    borderCurve: 'continuous',
+  },
+  tokenChainIconInDetail: {
+    borderColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
   },
 }));

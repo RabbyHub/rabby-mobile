@@ -38,7 +38,8 @@ export default function BiometricsStubModal() {
       modalId={MODAL_GATE_IDS.biometricsStub}
       visible={shouldShowStubModal}
       transparent
-      animationType="fade">
+      animationType="fade"
+      onRequestClose={abortBiometricsVerification}>
       <TouchableOpacity
         style={styles.overlay}
         onPress={() => {
@@ -129,6 +130,7 @@ const getStyles = createGetStyles(colors => ({
     backgroundColor: colors['neutral-bg1'],
     paddingVertical: SIZES.containerPaddingVertical,
     borderRadius: 16,
+    borderCurve: 'continuous',
     flexDirection: 'column',
     justifyContent: 'space-between',
     alignItems: 'center',

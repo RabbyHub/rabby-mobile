@@ -1,7 +1,8 @@
 import { AppColorsVariants } from '@/constant/theme';
 import { useThemeColors } from '@/hooks/theme';
 import React from 'react';
-import { Dimensions, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useWindowDimensions } from '@/core/dimensions';
 import { useTranslation } from 'react-i18next';
 import { FooterButtonScreenContainer } from '@/components/ScreenContainer/FooterButtonScreenContainer';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -13,12 +14,12 @@ import { CopyAddressIcon } from '@/components/AddressViewer/CopyAddress';
 import { MaskContainer } from './components/MaskContainer';
 import { toast } from '@/components2024/Toast';
 import i18next from 'i18next';
-import { onCopiedSensitiveData } from '@/utils/clipboard';
 import { Text } from '@/components/Typography';
+import * as SecretVault from '@/core/utils/secretVault';
 
-const QR_CODE_WIDTH = Dimensions.get('window').width - 130;
+const QR_CODE_SIDE_ALLOWANCE = 130;
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsVariants, qrCodeWidth: number) =>
   StyleSheet.create({
     alert: {
       padding: 12,
@@ -27,6 +28,7 @@ const getStyles = (colors: AppColorsVariants) =>
       backgroundColor: colors['red-light'],
       gap: 6,
       borderRadius: 8,
+      borderCurve: 'continuous',
       flexDirection: 'row',
     },
     alertText: {
@@ -37,10 +39,11 @@ const getStyles = (colors: AppColorsVariants) =>
     qrCodeContainer: {
       backgroundColor: colors['neutral-bg1'],
       borderRadius: 12,
+      borderCurve: 'continuous',
       borderWidth: 1,
       borderColor: colors['neutral-line'],
-      width: QR_CODE_WIDTH + 20,
-      height: QR_CODE_WIDTH + 20,
+      width: qrCodeWidth + 20,
+      height: qrCodeWidth + 20,
       alignItems: 'center',
       justifyContent: 'center',
       position: 'relative',
@@ -54,6 +57,7 @@ const getStyles = (colors: AppColorsVariants) =>
     privateKeyContainer: {
       backgroundColor: colors['neutral-card-1'],
       borderRadius: 8,
+      borderCurve: 'continuous',
       padding: 12,
       height: 100,
       width: '100%',
@@ -80,14 +84,37 @@ const FAKE_QRCODE_INPUT =
     .join('');
 export const BackupPrivateKeyScreen = () => {
   const colors = useThemeColors();
-  const styles = React.useMemo(() => getStyles(colors), [colors]);
+  const { width: windowWidth } = useWindowDimensions();
+  const qrCodeWidth = Math.max(0, windowWidth - QR_CODE_SIDE_ALLOWANCE);
+  const styles = React.useMemo(
+    () => getStyles(colors, qrCodeWidth),
+    [colors, qrCodeWidth],
+  );
   const { t } = useTranslation();
   const nav = useNavigation();
   const route =
     useRoute<
       GetNestedScreenRouteProp<'AddressNavigatorParamList', 'BackupPrivateKey'>
     >();
-  const { data } = route.params || {};
+  const { privateKeyVaultId } = route.params || {};
+
+  const [data, setData] = React.useState<string>();
+  const privateKeyFetchedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (privateKeyFetchedRef.current) {
+      return;
+    }
+    privateKeyFetchedRef.current = true;
+    const privateKey = privateKeyVaultId
+      ? SecretVault.retrieve(privateKeyVaultId)
+      : null;
+    if (!privateKey) {
+      toast.show('Backup session expired. Please try again.');
+      nav.goBack();
+      return;
+    }
+    setData(privateKey);
+  }, [privateKeyVaultId, nav]);
 
   const handleDone = React.useCallback(() => {
     nav.goBack();
@@ -123,7 +150,7 @@ export const BackupPrivateKeyScreen = () => {
             flexDirection="column"
             text={t('page.backupPrivateKey.clickToShowQr')}
           />
-          {!!qrcodeData && <QRCode size={QR_CODE_WIDTH} value={qrcodeData} />}
+          {!!qrcodeData && <QRCode size={qrCodeWidth} value={qrcodeData} />}
         </View>
         <View style={styles.privateKeyContainer}>
           <MaskContainer
@@ -136,11 +163,11 @@ export const BackupPrivateKeyScreen = () => {
             <>
               <Text style={styles.privateKeyContainerText}>{data}</Text>
               <CopyAddressIcon
+                sensitive
                 style={styles.copyButton}
                 address={data}
                 onToastSuccess={() => {
                   toast.success(i18next.t('global.copied'));
-                  onCopiedSensitiveData({ type: 'privateKey' });
                 }}
               />
             </>

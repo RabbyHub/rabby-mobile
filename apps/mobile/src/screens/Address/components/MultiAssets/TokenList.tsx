@@ -10,10 +10,10 @@ import { useTranslation } from 'react-i18next';
 import {
   type SectionListRenderItem,
   View,
-  Dimensions,
   ViewStyle,
   TextStyle,
 } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 import { useShallow } from 'zustand/shallow';
 
@@ -58,6 +58,7 @@ import { TabsSectionList } from '@/components/customized/react-native-collapsibl
 import {
   pulldownRefreshSizes,
   RefreshPlaceholderIOS,
+  useSuspendedVisibleAnchor,
   setPulldownRefreshStage,
   usePulldownRefreshGesture,
   usePulldownRefreshStyles,
@@ -76,9 +77,11 @@ import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { TokenRowContextMenu } from '@/screens/Home/components/TokenRowContextMenu';
+import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import { IS_ANDROID } from '@/core/native/utils';
 import { beginAssetDataLoadDiagnostic } from '@/core/utils/assetDataLoadDiagnostics';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
   TokenProjectionSectionList,
@@ -86,20 +89,32 @@ import {
   type TokenProjectionSectionItem,
   type TokenProjectionSectionSpec,
 } from '@/screens/Home/components/TokenProjectionSectionList';
-import type { AssetSyncTrigger } from '@/store/assetSyncCoordinator';
-import { useAssetProjectionPresentation } from '@/hooks/useAssetProjectionPresentation';
+import { resolveAssetProjectionViewState } from '@/store/assetProjectionAvailability';
 
 const MemoizedTokenRow = React.memo(TokenRowV2);
 const MemoizedScamTokenHeader = React.memo(ScamTokenHeader);
 const MemoizedTokenRowSectionHeader = React.memo(TokenRowSectionLpTokenHeader);
 
 const MemoizedItemLoader = React.memo(ItemLoader);
-const TOKEN_LIST_INITIAL_RENDER_COUNT = 8;
+// SectionList counts its synthetic section cells against initialNumToRender.
+// Inside the collapsible tab, follow-up batches can wait for the first scroll
+// event, so cover one tall-device viewport (plus section overhead) up front.
+const TOKEN_LIST_INITIAL_RENDER_COUNT = 16;
 const TOKEN_LIST_RENDER_BATCH_SIZE = 6;
 const TOKEN_LIST_WINDOW_SIZE = 7;
 const TOKEN_LIST_BATCHING_PERIOD_MS = 32;
 
-const TokenResourceRow = React.memo(
+type TokenResourceRowProps = {
+  row: TokenAssetsIndexRow;
+  tokenDisplayMode: string;
+  getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
+  onTokenPress(token: ITokenItem): void;
+  onGroupPress(group: TokenGroupResourceValue): void;
+  style?: ViewStyle;
+  hideChainLogo?: boolean;
+};
+
+const TokenResourceRowContent = React.memo(
   ({
     row,
     tokenDisplayMode,
@@ -108,15 +123,8 @@ const TokenResourceRow = React.memo(
     onGroupPress,
     style,
     hideChainLogo,
-  }: {
-    row: TokenAssetsIndexRow;
-    tokenDisplayMode: string;
-    getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
-    onTokenPress(token: ITokenItem): void;
-    onGroupPress(group: TokenGroupResourceValue): void;
-    style?: ViewStyle;
-    hideChainLogo?: boolean;
-  }) => {
+    hasContextMenu,
+  }: TokenResourceRowProps & { hasContextMenu: boolean }) => {
     const tokenId = row.type === 'token' ? row.tokenId : undefined;
     const groupId = row.type === 'group' ? row.groupId : undefined;
     const token = useActivityStore(
@@ -155,6 +163,7 @@ const TokenResourceRow = React.memo(
     return (
       <MemoizedTokenRow
         data={data}
+        hasContextMenu={hasContextMenu}
         onTokenPress={handlePress}
         logoSize={40}
         style={style}
@@ -163,6 +172,39 @@ const TokenResourceRow = React.memo(
         account={account}
         scene="portfolio"
       />
+    );
+  },
+);
+
+const TokenResourceRow = React.memo(
+  ({
+    onRemoveToken,
+    ...rowProps
+  }: TokenResourceRowProps & {
+    onRemoveToken(token: ITokenItem): void;
+  }) => {
+    const hasContextMenu =
+      rowProps.tokenDisplayMode === 'byAddress' ||
+      rowProps.tokenDisplayMode === 'byAsset';
+    const content = (
+      <TokenResourceRowContent {...rowProps} hasContextMenu={hasContextMenu} />
+    );
+    if (!hasContextMenu) {
+      return content;
+    }
+    // The menu shell has no balance/group subscription; the child owns those updates.
+    return rowProps.row.type === 'group' ? (
+      <TokenRowContextMenu
+        groupId={rowProps.row.groupId}
+        onRemoveToken={onRemoveToken}>
+        {content}
+      </TokenRowContextMenu>
+    ) : (
+      <TokenRowContextMenu
+        tokenId={rowProps.row.tokenId}
+        onRemoveToken={onRemoveToken}>
+        {content}
+      </TokenRowContextMenu>
     );
   },
 );
@@ -233,9 +275,6 @@ export const TokenList = () => {
   const [showLowValueTokens, setShowLowValueTokens] = useState(false);
   const [isLpTokenEnabled, setIsLpTokenEnabled] = useState(false);
   const [customTestnetCollapseKey, setCustomTestnetCollapseKey] = useState(0);
-  const [hasSettledTokenRequest, setHasSettledTokenRequest] = useState(false);
-  const tokenRequestIdRef = useRef(0);
-  const lastTokenScopeRef = useRef<string | null>(null);
   const customTestnetAddTokenModalIdRef = useRef<ReturnType<
     typeof createGlobalBottomSheetModal2024
   > | null>(null);
@@ -263,7 +302,7 @@ export const TokenList = () => {
 
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.token);
 
-  useScrollToTopOnChainChange({
+  const suspendVisibleAnchor = useScrollToTopOnChainChange({
     chain,
     isCurrentTab: isFocusing,
   });
@@ -328,11 +367,12 @@ export const TokenList = () => {
     useTokenAssetsIndexStore,
     useShallow(state => {
       const result =
-        state.multiAssetsResultByKey[multiAssetsKey] ||
+        state.multiDisplayAssetsResultByKey[multiAssetsKey] ||
         EMPTY_TOKEN_ASSETS_INDEX_RESULT;
       return {
-        availability:
-          state.multiAssetsAvailabilityByKey[multiAssetsKey] || 'unresolved',
+        availability: state.multiDisplayAssetsResultByKey[multiAssetsKey]
+          ? state.multiAssetsAvailabilityByKey[multiAssetsKey] || 'unresolved'
+          : 'unresolved',
         additionalCoreUsdValue: result.additionalCoreUsdValue,
         lowValueTokenPreviewLogoUrls: result.lowValueTokenPreviewLogoUrls,
         lpLowValueTokenPreviewLogoUrls: result.lpLowValueTokenPreviewLogoUrls,
@@ -377,7 +417,7 @@ export const TokenList = () => {
     selectedAdditionalTokenCount +
     selectedLowValueTokenCount;
   const additionalTokenUsdValue = useMemo(
-    () => formatNetworth(additionalCoreUsdValue),
+    () => formatAssetNetworth(additionalCoreUsdValue),
     [additionalCoreUsdValue],
   );
 
@@ -391,18 +431,10 @@ export const TokenList = () => {
   // currently selected segments contain rows, the list still has no visible
   // data and must remain in its loading/empty state.
   const hasDefaultTokenData = projectedTokenCount > 0;
-  const { viewState: tokenProjectionViewState } =
-    useAssetProjectionPresentation({
-      identity: {
-        kind: 'token',
-        scene: 'multi-address',
-        runtimeKey: multiAssetsKey,
-      },
-      availability: tokenProjectionAvailability,
-      hasData: hasDefaultTokenData,
-      hasSettledRequest: hasSettledTokenRequest && !isLoading,
-      storeLabel: 'home-multi-assets-token-read-model',
-    });
+  const tokenProjectionViewState = resolveAssetProjectionViewState({
+    availability: tokenProjectionAvailability,
+    hasData: hasDefaultTokenData,
+  });
   const shouldHideCustomTestnetSectionsWhileLoading =
     tokenProjectionViewState === 'loading';
   const visibleCustomTestnetSections =
@@ -415,59 +447,21 @@ export const TokenList = () => {
     tokenProjectionViewState === 'loading' ||
     (isCustomTestnetSnapshotPending && projectedTokenCount === 0);
 
-  const requestTokenList = useCallback(
-    (force = false, trigger: AssetSyncTrigger = 'on-demand') => {
-      const requestId = tokenRequestIdRef.current + 1;
-      tokenRequestIdRef.current = requestId;
-      setHasSettledTokenRequest(false);
-      const request = batchGetTokenList(myTop10Addresses, force, trigger);
-      void request.then(
-        () => {
-          if (tokenRequestIdRef.current === requestId) {
-            setHasSettledTokenRequest(true);
-          }
-        },
-        () => {
-          if (tokenRequestIdRef.current === requestId) {
-            setHasSettledTokenRequest(true);
-          }
-        },
-      );
-      return request;
-    },
-    [myTop10Addresses],
-  );
-
   useEffect(() => {
-    const nextScope = myTop10Addresses
-      .map(address => address.toLowerCase())
-      .sort()
-      .join('|');
-    const trigger: AssetSyncTrigger = lastTokenScopeRef.current
-      ? lastTokenScopeRef.current === nextScope
-        ? 'on-demand'
-        : 'scope-change'
-      : 'initial';
-    lastTokenScopeRef.current = nextScope;
-    void requestTokenList(false, trigger);
-    return () => {
-      tokenRequestIdRef.current += 1;
-    };
-  }, [myTop10Addresses, requestTokenList]);
+    batchGetTokenList(myTop10Addresses, false, {
+      preferredMultiAssetsProjectionKey: multiAssetsKey,
+    });
+  }, [multiAssetsKey, myTop10Addresses]);
 
   const handleForeground = useCallback(() => {
     if (isLoading || !isFocusing || !myTop10Addresses) {
       return;
     }
     triggerUpdate(false);
-    void requestTokenList(false, 'resume');
-  }, [
-    isFocusing,
-    isLoading,
-    myTop10Addresses,
-    requestTokenList,
-    triggerUpdate,
-  ]);
+    batchGetTokenList(myTop10Addresses, false, {
+      preferredMultiAssetsProjectionKey: multiAssetsKey,
+    });
+  }, [isFocusing, isLoading, multiAssetsKey, myTop10Addresses, triggerUpdate]);
 
   useAppForeground({
     enabled: isFocusing,
@@ -667,7 +661,7 @@ export const TokenList = () => {
         return;
       }
 
-      const maxHeight = Dimensions.get('window').height - 160;
+      const maxHeight = getDimensionsSnapshot('window').height - 160;
       const listHeight = groupItems.length * (ASSETS_ITEM_HEIGHT_NEW + 8) + 28;
       const snapPoint = Math.min(maxHeight, listHeight + 100);
       const modalId = createGlobalBottomSheetModal2024({
@@ -788,7 +782,7 @@ export const TokenList = () => {
 
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
-    const tokenRefresh = requestTokenList(true, 'pull-refresh');
+    const tokenRefresh = batchGetTokenList(myTop10Addresses, true);
 
     withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
       console.error('Refresh balance failed:', error);
@@ -799,7 +793,7 @@ export const TokenList = () => {
     } catch (error) {
       console.error('Refresh failed:', error);
     }
-  }, [requestTokenList, triggerUpdate]);
+  }, [myTop10Addresses, triggerUpdate]);
 
   const handleLpTokenEnabledChange = useCallback((nextEnabled: boolean) => {
     setIsLpTokenEnabled(nextEnabled);
@@ -927,6 +921,7 @@ export const TokenList = () => {
                 getAccountByAddress={getAccountByAddress}
                 onTokenPress={handleTokenPress}
                 onGroupPress={handleGroupPress}
+                onRemoveToken={createRemoveTokenConfirmPopup}
                 style={styles.renderItemWrapper}
                 hideChainLogo={tokenDisplayMode === 'bySymbol'}
               />
@@ -1043,6 +1038,14 @@ export const TokenList = () => {
       return onRefresh();
     },
   });
+  // RefreshPlaceholderIOS changes the list header height throughout the pull
+  // and its closing animation. Keeping the native visible anchor enabled while
+  // that header shrinks anchors the first token row to a stale offset, leaving
+  // a large blank area above short token lists.
+  // #1285: re-enabling the native visible anchor in the frame the placeholder
+  // collapses re-anchors the first row against the pre-collapse layout and
+  // leaves a transient blank at the top; wait for the layout to settle.
+  const isPullRefreshVisible = useSuspendedVisibleAnchor(pullDistance);
 
   useEffect(() => {
     console.debug('[PulldownRefresh] TokenList isLoading changed', isLoading);
@@ -1108,7 +1111,11 @@ export const TokenList = () => {
         maxToRenderPerBatch={TOKEN_LIST_RENDER_BATCH_SIZE}
         updateCellsBatchingPeriod={TOKEN_LIST_BATCHING_PERIOD_MS}
         removeClippedSubviews={IS_ANDROID}
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        maintainVisibleContentPosition={
+          suspendVisibleAnchor || isPullRefreshVisible
+            ? undefined
+            : { minIndexForVisible: 0 }
+        }
       />
     </GestureDetector>
   );

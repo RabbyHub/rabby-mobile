@@ -1,13 +1,13 @@
 import { useApproval } from '@/hooks/useApproval';
 import type { AddEthereumChainParams } from './type';
 import { useTranslation } from 'react-i18next';
-import { useMemoizedFn, useMount, useRequest } from 'ahooks';
-import { matomoRequestEvent } from '@/utils/analytics';
+import { useMemoizedFn, useRequest } from 'ahooks';
 import { CustomTestnetForm } from '@/screens/CustomTestnet/components/CustomTestnetForm';
 import { useCustomTestnetForm } from '@/screens/CustomTestnet/hooks/useCustomTestnetForm';
 import { Button } from '@/components/Button';
 import clsx from 'clsx';
-import { Dimensions, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
 import { createGetStyles } from '@/utils/styles';
 import { useThemeStyles } from '@/hooks/theme';
@@ -54,13 +54,6 @@ export const AddChain = ({ params }: { params: AddChainProps }) => {
     });
   }, [addChainParams, setFormValues]);
 
-  useMount(() => {
-    matomoRequestEvent({
-      category: 'Custom Network',
-      action: 'Dapp Add Network',
-    });
-  });
-
   const { loading, runAsync: runAddChain } = useRequest(
     async () => {
       const values = formik.values as any;
@@ -70,11 +63,7 @@ export const AddChain = ({ params }: { params: AddChainProps }) => {
         return;
       }
 
-      const res = await apiCustomTestnet.addCustomTestnet(values, {
-        ga: {
-          source: 'dapp',
-        },
-      });
+      const res = await apiCustomTestnet.addCustomTestnet(values);
       if ('error' in res) {
         formik.setFieldError(res.error.key, res.error.message);
         throw new Error(res.error.message);
@@ -150,6 +139,7 @@ const getStyle = createGetStyles(colors => {
     },
     desc: {
       borderRadius: 6,
+      borderCurve: 'continuous',
       backgroundColor: colors['neutral-card-2'],
       padding: 10,
       color: colors['neutral-body'],
@@ -160,7 +150,7 @@ const getStyle = createGetStyles(colors => {
     },
     footer: {
       width: '100%',
-      maxWidth: Dimensions.get('window').width,
+      maxWidth: getDimensionsSnapshot('window').width,
       display: 'flex',
       flexDirection: 'row',
       gap: 16,

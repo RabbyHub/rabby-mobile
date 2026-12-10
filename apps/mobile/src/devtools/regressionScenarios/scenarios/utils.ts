@@ -1,3 +1,8 @@
+import {
+  openScreenById,
+  SCREEN_REGISTRY,
+  type RegisteredScreenId,
+} from '@/devtools/screenRegistry';
 import { StackActions } from '@react-navigation/native';
 
 import { RootNames } from '@/constant/layout';
@@ -6,7 +11,7 @@ import accountStore from '@/store/account';
 import { navigationRef } from '@/utils/navigation';
 
 import { REGRESSION_DEFAULT_PASSWORD } from '../credentials.nonprod';
-import { getRegressionScenarioRuntimeSnapshot } from '../runtime.nonprod';
+import { findPassingRegressionScenarioAssertion } from '../runtime.nonprod';
 import type { RegressionScenarioExecutionContext } from '../scenarioTypes';
 
 export function delay(ms: number) {
@@ -125,22 +130,11 @@ export async function waitForScenarioAssertion(
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < timeoutMs) {
-    const snapshot = getRegressionScenarioRuntimeSnapshot();
-    const event = [...snapshot.events].reverse().find(item => {
-      const data = item.data as
-        | {
-            assertion?: unknown;
-            passed?: unknown;
-          }
-        | undefined;
-      return (
-        item.runId === context.command.runId &&
-        item.name === 'assertion' &&
-        item.timestamp >= afterTimestamp &&
-        data?.assertion === assertion &&
-        data?.passed === true
-      );
-    });
+    const event = findPassingRegressionScenarioAssertion(
+      context.command.runId,
+      assertion,
+      afterTimestamp,
+    );
 
     if (event) {
       return event;
@@ -275,6 +269,13 @@ export async function ensureScenarioWalletUnlocked() {
   }
 }
 
+/**
+ * Opens a screen inside a nested stack, using the generated screen registry.
+ *
+ * `stack` is kept for call-site compatibility and as a drift check: the registry
+ * derives the route chain from the navigators, so a caller that disagrees with
+ * it means the registry is stale. Push semantics are preserved.
+ */
 export function pushNestedScreen(
   stack: string,
   screen: string,
@@ -283,12 +284,15 @@ export function pushNestedScreen(
   if (!navigationRef.isReady()) {
     throw new Error('Navigation is not ready');
   }
-  navigationRef.dispatch(
-    StackActions.push(stack, {
-      screen,
-      params,
-    }),
-  );
+  const entry = SCREEN_REGISTRY[screen as RegisteredScreenId];
+  if (entry && entry.chain[0] !== stack) {
+    console.warn(
+      `[screenRegistry] pushNestedScreen(${stack}, ${screen}) disagrees with the registry chain ${entry.chain.join(
+        ' > ',
+      )}; regenerate the registry`,
+    );
+  }
+  openScreenById(screen, params, { push: true });
 }
 
 export function resetToHome() {

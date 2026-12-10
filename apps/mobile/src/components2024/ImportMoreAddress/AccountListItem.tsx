@@ -1,6 +1,6 @@
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { ellipsisAddress } from '@/utils/address';
 import { isNumber } from 'lodash';
 import React from 'react';
@@ -51,12 +51,14 @@ export const AccountListItem: React.FC<Props> = ({
           address={account.address}
           width={46}
           height={46}
-          style={{ borderRadius: 12 }}
+          style={{ borderRadius: 12, borderCurve: 'continuous' }}
         />
       }
       title={displayName}
       balance={
-        isNumber(account.balance) ? formatUsdValue(account.balance) : undefined
+        isNumber(account.balance)
+          ? formatAssetUsdValue(account.balance)
+          : undefined
       }
       badge={isImported ? <ImportedBadge /> : undefined}
       selected={isImported || isSelected}
@@ -72,6 +74,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 4,
     backgroundColor: colors2024['brand-light-1'],
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   badgeText: {
     color: colors2024['brand-default'],

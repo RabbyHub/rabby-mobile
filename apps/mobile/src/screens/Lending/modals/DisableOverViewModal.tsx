@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 
 import { noop } from 'lodash';
 import { Pressable, View } from 'react-native';
@@ -39,7 +40,7 @@ const DisableEmodeOverviewModal = ({ onClose }: { onClose: () => void }) => {
       title: '',
       titleStyle: {
         marginTop: 0,
-        fontWeight: '900',
+        ...RoundedFontStyles.heavy,
       },
       sectionStyle: {
         marginTop: 8,
@@ -165,7 +166,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     textAlign: 'center',
     lineHeight: 28,
     color: ctx.colors2024['neutral-title-1'],
@@ -174,7 +175,7 @@ const getStyles = createGetStyles2024(ctx => ({
   title: {
     color: ctx.colors2024['neutral-secondary'],
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     lineHeight: 20,
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
@@ -233,6 +234,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderColor: ctx.colors2024['neutral-line'],
     gap: 24,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingVertical: 16,
     paddingHorizontal: 20,
     marginTop: 8,

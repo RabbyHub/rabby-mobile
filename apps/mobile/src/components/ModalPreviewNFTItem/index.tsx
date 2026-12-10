@@ -26,6 +26,7 @@ const getStyles = (colors: AppColorsVariants) =>
       paddingHorizontal: 4,
       paddingVertical: 1,
       borderRadius: 2,
+      borderCurve: 'continuous',
       alignItems: 'center',
       opacity: 0.8,
     },
@@ -43,11 +44,13 @@ const getStyles = (colors: AppColorsVariants) =>
       width: '100%',
       height: '100%',
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     nftAvatar: {
       width: '100%',
       height: 300,
       borderRadius: 6,
+      borderCurve: 'continuous',
       backgroundColor: colors['neutral-bg-1'],
     },
     nftTitle: {
@@ -137,8 +140,9 @@ export default function ModalPreviewNFTItem({
           <Media
             failedPlaceholder={<IconDefaultNFT width="100%" height="100%" />}
             type={nft?.content_type}
-            src={nft?.content?.endsWith('.svg') ? '' : nft?.content}
-            thumbnail={nft?.content?.endsWith('.svg') ? '' : nft?.content}
+            src={nft?.content}
+            thumbnail={nft?.content}
+            safeSvgVariant="detail"
             style={styles.media}
             mediaStyle={styles.media}
           />

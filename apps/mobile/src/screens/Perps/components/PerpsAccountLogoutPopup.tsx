@@ -14,7 +14,6 @@ import { Text } from '@/components/Typography';
 import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
   BOTTOM_BUTTON_GAP,
-  BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
   BOTTOM_BUTTON_TEXT_SIZE,
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
@@ -124,6 +123,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
 
   currentAddressContainer: {
     borderRadius: 20,
+    borderCurve: 'continuous',
     flexDirection: 'row',
     width: '100%',
     alignItems: 'center',
@@ -185,7 +185,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: BOTTOM_BUTTON_TEXT_SIZE,
     fontStyle: 'normal',
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 24,
     marginTop: 12,
   },
@@ -207,7 +207,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: BOTTOM_BUTTON_TEXT_SIZE,
     fontStyle: 'normal',
-    fontWeight: '600',
-    lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
+    fontWeight: '700',
   },
 }));

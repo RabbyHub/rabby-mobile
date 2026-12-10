@@ -11,7 +11,7 @@ import type { DappInfo } from '@/core/services/dappService';
 import { useTheme2024 } from '@/hooks/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { createGetStyles2024 } from '@/utils/styles';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { useTranslation } from 'react-i18next';
 import { apisDapp } from '@/core/apis';
 import type { Account } from '@/core/startupServices/preference';
@@ -152,7 +152,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   title: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 24,
     color: colors2024['neutral-title-1'],
     textAlign: 'center',
@@ -161,12 +161,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 23,
     height: 23,
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   body: {
     flex: 1,
   },
   connectContent: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
@@ -219,6 +221,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   button: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['red-light-1'],
     display: 'flex',
     flexDirection: 'row',

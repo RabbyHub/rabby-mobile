@@ -1,12 +1,13 @@
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useMemo } from 'react';
-import { Dimensions, View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 // caret-down-cc.svg
 import { default as RcCaretDownCircleCC } from './icons/caret-down-circle.svg';
 import { default as RcCaretDownCircleDarkCC } from './icons/caret-down-circle-dark.svg';
-import TouchableView from '../Touchable/TouchableView';
+import { CustomTouchableOpacity } from '../CustomTouchableOpacity';
 import { AccountSwitcherAopProps, useAccountSceneVisible } from './hooks';
 import {
   useSceneAccountInfo,
@@ -19,6 +20,72 @@ import useMount from 'react-use/lib/useMount';
 import { AddressItem } from '@/components2024/AddressItem/AddressItem';
 import { useRendererDetect } from '../Perf/PerfDetector';
 import { Text } from '@/components/Typography';
+import type { KeyringAccountWithAlias } from '@/hooks/account';
+
+function HeaderAccountRow({
+  account,
+  trailing,
+}: {
+  account: KeyringAccountWithAlias;
+  trailing?: React.ReactNode;
+}) {
+  const { styles } = useTheme2024({ getStyle });
+
+  return (
+    <AddressItem style={styles.addressItem} account={account}>
+      {({ WalletIcon }) => {
+        return (
+          <View style={styles.addressRow}>
+            <WalletIcon style={styles.walletIcon} />
+            <View style={styles.nameBox}>
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={styles.address}>
+                {account.aliasName || ellipsisAddress(account.address)}
+              </Text>
+            </View>
+            {trailing}
+          </View>
+        );
+      }}
+    </AddressItem>
+  );
+}
+
+/**
+ * Display-only variant of {@link ScreenHeaderAccountSwitcher}: the caller
+ * decides which account is shown, nothing is read from or written to a scene.
+ */
+export function ScreenHeaderAccountTitle({
+  titleText,
+  account,
+}: {
+  titleText: React.ReactNode;
+  account?: KeyringAccountWithAlias | null;
+}) {
+  const { styles } = useTheme2024({ getStyle });
+  const { width: windowWidth } = useWindowDimensions();
+
+  return (
+    <View style={styles.container}>
+      {typeof titleText === 'string' ? (
+        <Text style={styles.titleText}>{titleText}</Text>
+      ) : (
+        titleText
+      )}
+      {account ? (
+        <View
+          style={[
+            styles.wrapperAddressRow,
+            { width: getAddressRowWidth(windowWidth) },
+          ]}>
+          <HeaderAccountRow account={account} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export function ScreenHeaderAccountSwitcher({
   titleText = '',
@@ -30,6 +97,7 @@ export function ScreenHeaderAccountSwitcher({
     disableSwitch?: boolean;
   }>) {
   const { colors2024, styles, isLight } = useTheme2024({ getStyle });
+  const { width: windowWidth } = useWindowDimensions();
   const { t } = useTranslation();
 
   const { isVisible: isOpen, toggleSceneVisible } =
@@ -76,9 +144,12 @@ export function ScreenHeaderAccountSwitcher({
   const IconCom = isLight ? RcCaretDownCircleCC : RcCaretDownCircleDarkCC;
 
   return (
-    <TouchableView
+    <CustomTouchableOpacity
+      as="RNGHTouchableOpacity"
       style={styles.container}
       disabled={disableSwitch}
+      activeOpacity={1}
+      hitSlop={8}
       onPress={() => {
         const nextOpen = !isOpen;
         toggleSceneVisible(forScene, nextOpen);
@@ -87,40 +158,29 @@ export function ScreenHeaderAccountSwitcher({
         }
       }}>
       {titleTextNode}
-      <View style={styles.wrapperAddressRow}>
+      <View
+        style={[
+          styles.wrapperAddressRow,
+          { width: getAddressRowWidth(windowWidth) },
+        ]}>
         {!isSceneUsingAllAccounts ? (
           !!finalSceneCurrentAccount && (
-            <AddressItem
-              style={styles.addressItem}
-              account={finalSceneCurrentAccount}>
-              {({ WalletIcon }) => {
-                return (
-                  <View style={styles.addressRow}>
-                    <WalletIcon style={styles.walletIcon} />
-                    <View style={styles.nameBox}>
-                      <Text
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                        style={styles.address}>
-                        {finalSceneCurrentAccount.aliasName ||
-                          ellipsisAddress(finalSceneCurrentAccount?.address)}
-                      </Text>
-                    </View>
-                    {!disableSwitch && (
-                      <IconCom
-                        style={[
-                          styles.addressCaretIcon,
-                          isOpen && styles.reverseCaret,
-                        ]}
-                        width={18}
-                        height={18}
-                        color={colors2024['neutral-bg-4']}
-                      />
-                    )}
-                  </View>
-                );
-              }}
-            </AddressItem>
+            <HeaderAccountRow
+              account={finalSceneCurrentAccount}
+              trailing={
+                !disableSwitch && (
+                  <IconCom
+                    style={[
+                      styles.addressCaretIcon,
+                      isOpen && styles.reverseCaret,
+                    ]}
+                    width={18}
+                    height={18}
+                    color={colors2024['neutral-bg-4']}
+                  />
+                )
+              }
+            />
           )
         ) : (
           <>
@@ -141,11 +201,16 @@ export function ScreenHeaderAccountSwitcher({
           </>
         )}
       </View>
-    </TouchableView>
+    </CustomTouchableOpacity>
   );
 }
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
+// The address row keeps a fixed side allowance so the caret never clips, but the
+// width is resolved per render: foldable windows (and the safe-area-adjusted
+// width published by SafeWindowFrame) can change while the app is mounted.
+const ADDRESS_ROW_SIDE_ALLOWANCE = 140;
+const getAddressRowWidth = (windowWidth: number) =>
+  Math.max(0, windowWidth - ADDRESS_ROW_SIDE_ALLOWANCE);
 const getStyle = createGetStyles2024(ctx => {
   return {
     container: {
@@ -157,17 +222,22 @@ const getStyle = createGetStyles2024(ctx => {
       marginTop: -4,
     },
     titleText: {
-      fontFamily: 'SF Pro Rounded',
-      fontWeight: '900',
+      // Resolved Heavy (800) to match the baseline header weight.
+      ...RoundedFontStyles.heavy,
       lineHeight: 24,
       fontSize: 20,
+      // Fabric/Android keeps the platform font padding on the title, which
+      // pushed the account row below it; normalize the text box so the alias
+      // sits right under the title on both architectures (QA 1141).
+      includeFontPadding: false,
+      textAlignVertical: 'center',
       color: ctx.colors2024['neutral-title-1'],
     },
     wrapperAddressRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      width: SCREEN_WIDTH - 140,
+      marginTop: -2,
     },
     addressRow: {
       flexDirection: 'row',
@@ -181,6 +251,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     walletIcon: {
       borderRadius: 4,
+      borderCurve: 'continuous',
       width: 18,
       height: 18,
       marginRight: 4,
@@ -189,7 +260,7 @@ const getStyle = createGetStyles2024(ctx => {
     nameBox: {
       flexShrink: 1,
       minWidth: 0,
-      margin: 4,
+      marginHorizontal: 4,
     },
     address: {
       fontFamily: 'SF Pro Rounded',
@@ -197,6 +268,8 @@ const getStyle = createGetStyles2024(ctx => {
       lineHeight: 20,
       fontSize: 16,
       width: '100%',
+      includeFontPadding: false,
+      textAlignVertical: 'center',
       color: ctx.colors2024['neutral-foot'],
     },
     multipleAddress: {
@@ -206,6 +279,8 @@ const getStyle = createGetStyles2024(ctx => {
       fontWeight: '500',
       lineHeight: 20,
       fontSize: 16,
+      includeFontPadding: false,
+      textAlignVertical: 'center',
       color: ctx.colors2024['neutral-foot'],
     },
     addressCaretIcon: {

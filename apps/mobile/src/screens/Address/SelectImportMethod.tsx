@@ -16,8 +16,6 @@ import {
 } from '@/components2024/GlobalBottomSheetModal';
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { useTranslation } from 'react-i18next';
-import { setReportActionTs } from '@/core/serviceApi/preference';
-import { REPORT_TIMEOUT_ACTION_KEY } from '@/core/utils/reportTimeoutAction';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 
@@ -55,9 +53,6 @@ function SelectImportMethod(): JSX.Element {
     navigation.navigate(RootNames.StackAddress, {
       screen: RootNames.ImportHardwareAddress,
     });
-    void setReportActionTs(
-      REPORT_TIMEOUT_ACTION_KEY.CLICK_CONNECT_HARDWARE,
-    ).catch(console.error);
   }, [navigation]);
 
   const handleTips = React.useCallback(() => {
@@ -180,6 +175,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 20,
     paddingVertical: 24,
     borderRadius: 20,
+    borderCurve: 'continuous',
     marginBottom: 12,
     backgroundColor: ctx.colors2024['neutral-card-1'],
     borderWidth: 0,
@@ -209,11 +205,13 @@ const getStyles = createGetStyles2024(ctx => ({
     width: 20,
     height: 20,
     borderRadius: 7,
+    borderCurve: 'continuous',
   },
   arrowWrapper: {
     width: 26,
     height: 26,
     borderRadius: 100,
+    borderCurve: 'continuous',
     backgroundColor: ctx.colors2024['neutral-bg-2'],
     alignItems: 'center',
     justifyContent: 'center',

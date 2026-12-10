@@ -1,3 +1,4 @@
+import { SecurityEngineScopeProvider } from '../../hooks/useApprovalSecurityEngine';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -50,8 +51,7 @@ import { TransactionActionList } from '../Actions/components/TransactionActionLi
 import { noop } from 'lodash';
 import type { Account } from '@/core/startupServices/preference';
 import type { ParseCommonResponse } from '@rabby-wallet/rabby-api/dist/types';
-import { CHAINS } from '@debank/common';
-import { CHAINS_ENUM } from '@/constant/chains';
+import { getEthChain } from '@/utils/chain';
 import { BalanceChangeWrapper } from '../TxComponents/BalanceChangeWrapper';
 import { Text } from '@/components/Typography';
 import type { SignMessageHighlightToken } from '../signMessageTokenizer';
@@ -62,6 +62,7 @@ export interface MultiActionProps {
   actionList: ParsedTypedDataActionData[] | ParsedTransactionActionData[];
   requireDataList: ActionRequireData[];
   engineResultList: Result[][];
+  securityScopes?: string[];
 }
 const ActionItem = ({
   raw,
@@ -312,7 +313,7 @@ const ActionItem = ({
 const Actions = ({
   data,
   requireData,
-  chain = CHAINS[CHAINS_ENUM.ETH],
+  chain = getEthChain(),
   engineResults,
   raw,
   copyMessage,
@@ -371,17 +372,20 @@ const Actions = ({
         {isMultiAction && multiAction ? (
           (multiAction.actionList as ParsedTypedDataActionData[]).map(
             (action, index) => (
-              <ActionItem
+              <SecurityEngineScopeProvider
                 key={index}
-                data={action}
-                requireData={multiAction.requireDataList[index]}
-                chain={chain}
-                engineResults={multiAction.engineResultList[index]}
-                raw={raw}
-                message={message}
-                account={account}
-                origin={origin}
-              />
+                scope={multiAction.securityScopes?.[index]}>
+                <ActionItem
+                  data={action}
+                  requireData={multiAction.requireDataList[index]}
+                  chain={chain}
+                  engineResults={multiAction.engineResultList[index] || []}
+                  raw={raw}
+                  message={message}
+                  account={account}
+                  origin={origin}
+                />
+              </SecurityEngineScopeProvider>
             ),
           )
         ) : (

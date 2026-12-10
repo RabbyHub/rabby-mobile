@@ -10,7 +10,8 @@ import { useSheetModal } from '@/hooks/useSheetModal';
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dimensions, Keyboard, Pressable, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
+import { useWindowDimensions } from '@/core/dimensions';
 import type {
   SelectAccountSheetModalScreen,
   SelectAccountSheetModalValues,
@@ -31,6 +32,7 @@ import { ScreenPanelScanner } from './modalScreens/ScanQrcode';
 import { Button } from '@/components2024/Button';
 import { Text } from '@/components/Typography';
 import { MODAL_GATE_IDS, useRegisterBlockingModal } from '@/utils/modalGate';
+import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 
 function getDefaultScreenStates(): {
   isScanning: boolean;
@@ -57,10 +59,6 @@ function getDefaultScreenStates(): {
     },
   };
 }
-const maxHeight = Dimensions.get('window').height - 120;
-// const SNAPSHOTS = [1, maxHeight];
-const SNAPSHOTS = [__DEV__ ? maxHeight : maxHeight];
-const SHOW_IDX = SNAPSHOTS.length === 1 ? true : SNAPSHOTS.length - 1;
 export function SheetModalSelectAccountSend({
   type,
   // visible = __DEV__ ? type === 'SendTo' : false,
@@ -74,6 +72,9 @@ export function SheetModalSelectAccountSend({
   onSelectAccount?: SelectAccountSheetModalValues['cbOnSelectedAccount'];
 }) {
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { height: windowHeight } = useWindowDimensions();
+  const SNAPSHOTS = useMemo(() => [windowHeight - 120], [windowHeight]);
+  const SHOW_IDX = SNAPSHOTS.length === 1 ? true : SNAPSHOTS.length - 1;
 
   const { sheetModalRef, toggleShowSheetModal } = useSheetModal(null);
   useRegisterBlockingModal(MODAL_GATE_IDS.accountSelectSheet, !!visible);
@@ -96,7 +97,7 @@ export function SheetModalSelectAccountSend({
       Keyboard.dismiss();
       toggleShowSheetModal(false);
     }
-  }, [visible, toggleShowSheetModal]);
+  }, [visible, toggleShowSheetModal, SNAPSHOTS, SHOW_IDX]);
 
   const { t } = useTranslation();
 
@@ -403,60 +404,70 @@ export function SheetModalSelectAccountSend({
             paddingBottom: safeSizes.containerPb,
           },
         ]}>
-        <AccountSelectModalProvider value={providerValues}>
-          <View style={styles.modalHeader}>
-            <View style={[styles.headerIconPlaceholder, styles.navBack]}>
-              {!!providerValues.computed.canNavBack && (
-                <Pressable
-                  disabled={!providerValues.computed.canNavBack}
-                  onPress={onPressNavBack}>
-                  <RcIconNavLeft
-                    color={screenStyles.title?.color}
-                    width={24}
-                    height={24}
-                  />
-                </Pressable>
-              )}
+        <RenderActivityBoundary
+          active={!!visible}
+          label={`send-account-selector-${type}`}>
+          <AccountSelectModalProvider value={providerValues}>
+            <View style={styles.modalHeader}>
+              <View style={[styles.headerIconPlaceholder, styles.navBack]}>
+                {!!providerValues.computed.canNavBack && (
+                  <Pressable
+                    disabled={!providerValues.computed.canNavBack}
+                    onPress={onPressNavBack}>
+                    <RcIconNavLeft
+                      color={screenStyles.title?.color}
+                      width={24}
+                      height={24}
+                    />
+                  </Pressable>
+                )}
+              </View>
+              <Text style={[styles.title, screenStyles.title]}>
+                {modalTitle}
+              </Text>
+              <View style={[styles.headerIconPlaceholder, styles.rightIcon]}>
+                {!!providerValues.computed.needShowHistory && (
+                  <Pressable
+                    disabled={!providerValues.computed.needShowHistory}
+                    onPress={() => {
+                      touchedFeedback();
+                      fnNavTo('select-from-history');
+                    }}>
+                    <RcIconHistory width={24} height={24} />
+                  </Pressable>
+                )}
+              </View>
             </View>
-            <Text style={[styles.title, screenStyles.title]}>{modalTitle}</Text>
-            <View style={[styles.headerIconPlaceholder, styles.rightIcon]}>
-              {!!providerValues.computed.needShowHistory && (
-                <Pressable
-                  disabled={!providerValues.computed.needShowHistory}
-                  onPress={() => {
-                    touchedFeedback();
-                    fnNavTo('select-from-history');
-                  }}>
-                  <RcIconHistory width={24} height={24} />
-                </Pressable>
+            <View style={styles.mainContainer}>
+              {currentScreen === 'default' && (
+                <AccountsPanelInSheetModal
+                  parentVisible={!!visible}
+                  scene="SendTo"
+                />
               )}
+              {currentScreen === 'enter-addr' && (
+                <ScreenPanelEnterAddress
+                  onCleanupInput={() => {
+                    fnNavTo('default');
+                  }}
+                  newValue={
+                    screenStates.nextInitValues['enter-addr'].inputValue
+                  }
+                />
+              )}
+              {currentScreen === 'add-new-whitelist-addr' && (
+                <ScreenAddNewWhitelistAddress
+                  newValue={
+                    screenStates.nextInitValues['add-new-whitelist-addr']
+                  }
+                />
+              )}
+              {currentScreen === 'select-from-history' && <ScreenSentHistory />}
+              {currentScreen === 'view-sent-tx' && <ScreenHistoryLocalDetail />}
+              {currentScreen === 'scan-qr-code' && <ScreenPanelScanner />}
             </View>
-          </View>
-          <View style={styles.mainContainer}>
-            {currentScreen === 'default' && (
-              <AccountsPanelInSheetModal
-                parentVisible={!!visible}
-                scene="SendTo"
-              />
-            )}
-            {currentScreen === 'enter-addr' && (
-              <ScreenPanelEnterAddress
-                onCleanupInput={() => {
-                  fnNavTo('default');
-                }}
-                newValue={screenStates.nextInitValues['enter-addr'].inputValue}
-              />
-            )}
-            {currentScreen === 'add-new-whitelist-addr' && (
-              <ScreenAddNewWhitelistAddress
-                newValue={screenStates.nextInitValues['add-new-whitelist-addr']}
-              />
-            )}
-            {currentScreen === 'select-from-history' && <ScreenSentHistory />}
-            {currentScreen === 'view-sent-tx' && <ScreenHistoryLocalDetail />}
-            {currentScreen === 'scan-qr-code' && <ScreenPanelScanner />}
-          </View>
-        </AccountSelectModalProvider>
+          </AccountSelectModalProvider>
+        </RenderActivityBoundary>
       </AutoLockView>
     </AppBottomSheetModal>
   );

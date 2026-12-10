@@ -5,7 +5,7 @@ const { Linter } = require('eslint');
 const typescriptParser = require('@typescript-eslint/parser');
 const noFloatingDeferredServiceApiCalls = require('../eslint-rules/no-floating-deferred-service-api-calls');
 const noPersistStoreDirectMutation = require('../eslint-rules/no-persist-store-direct-mutation');
-const noDirectNativeTokenChainSync = require('../eslint-rules/no-direct-native-token-chain-sync');
+const noModuleScopeRegistrationBindings = require('../eslint-rules/no-module-scope-registration-bindings');
 
 const linter = new Linter();
 linter.defineRule(
@@ -17,8 +17,8 @@ linter.defineRule(
   noPersistStoreDirectMutation,
 );
 linter.defineRule(
-  'no-direct-native-token-chain-sync',
-  noDirectNativeTokenChainSync,
+  'no-module-scope-registration-bindings',
+  noModuleScopeRegistrationBindings,
 );
 linter.defineParser('@typescript-eslint/parser', typescriptParser);
 
@@ -212,40 +212,66 @@ invalidPersistStoreCases.forEach((source, index) => {
   assert.strictEqual(messages[0].ruleId, 'no-persist-store-direct-mutation');
 });
 
-const nativeTokenSyncConfig = {
+console.log('service API ESLint rule tests passed');
+
+const moduleScopeBindingConfig = {
+  parser: '@typescript-eslint/parser',
   parserOptions: {
     ecmaVersion: 2022,
     sourceType: 'module',
   },
   rules: {
-    'no-direct-native-token-chain-sync': 'error',
+    'no-module-scope-registration-bindings': 'error',
   },
 };
 
-const nativeTokenSyncSource = `
-  import NativeHelpers from '@/core/native/RNHelpers';
-  NativeHelpers.startNativeTokenChains('0xabc', ['eth'], 'address', true);
-`;
+function verifyModuleScopeBinding(source) {
+  return linter.verify(source, moduleScopeBindingConfig, 'fixture.ts');
+}
 
-assert.deepStrictEqual(
-  linter.verify(
-    nativeTokenSyncSource,
-    nativeTokenSyncConfig,
-    '/workspace/src/store/tokenChainSyncExecutor.ts',
-  ),
-  [],
-  'expected the central token-chain executor to access the native bridge',
-);
+const validModuleScopeBindingCases = [
+  `
+    import { bindKeyringEventSync } from '@/core/serviceApi/keyring';
+    export function start() { return bindKeyringEventSync('lock', () => {}); }
+  `,
+  `
+    import { bindKeyringEventAfterRegistration } from '@/core/serviceApi/keyring';
+    bindKeyringEventAfterRegistration('removedAccount', () => {});
+  `,
+  `
+    import { bindKeyringEventSync } from './other-module';
+    bindKeyringEventSync('lock', () => {});
+  `,
+];
 
-const directNativeSyncMessages = linter.verify(
-  nativeTokenSyncSource,
-  nativeTokenSyncConfig,
-  '/workspace/src/store/tokens.ts',
-);
-assert.strictEqual(directNativeSyncMessages.length, 1);
-assert.strictEqual(
-  directNativeSyncMessages[0].ruleId,
-  'no-direct-native-token-chain-sync',
-);
+const invalidModuleScopeBindingCases = [
+  `
+    import { bindKeyringEventSync } from '@/core/serviceApi/keyring';
+    bindKeyringEventSync('removedAccount', () => {});
+  `,
+  `
+    import { bindKeyringEventSync as bindSync } from '@/core/serviceApi/keyring';
+    bindSync('lock', () => {});
+  `,
+];
 
-console.log('service API ESLint rule tests passed');
+validModuleScopeBindingCases.forEach((source, index) => {
+  assert.deepStrictEqual(
+    verifyModuleScopeBinding(source),
+    [],
+    `expected valid module-scope binding case ${index + 1} to pass`,
+  );
+});
+
+invalidModuleScopeBindingCases.forEach((source, index) => {
+  const messages = verifyModuleScopeBinding(source);
+  assert.strictEqual(
+    messages.length,
+    1,
+    `expected invalid module-scope binding case ${index + 1} to report once`,
+  );
+  assert.strictEqual(
+    messages[0].ruleId,
+    'no-module-scope-registration-bindings',
+  );
+});

@@ -1,17 +1,16 @@
+import { createTokenDisplayExclusion } from './tokenDisplayExclusion';
 import { queryTokensCache } from '@/core/apis/tokenCache';
 import { openapi } from '@/core/request';
 import { zCreate, zMutative } from '@/core/utils/reexports';
 import { TokenItemEntity } from '@/databases/entities/tokenitem';
 import {
-  compileTokenAssetSqlProjection,
-  type TokenAssetSqlProjection,
-  type TokenAssetSqlProjectionRow,
-} from '@/databases/tokenAssetProjection';
-import {
   syncRemoteTokens,
   syncRemoteTokensForAddresses,
 } from '@/databases/sync/assets';
-import { registerSyncAbortHandler } from '@/databases/sync/abort';
+import {
+  getSyncAbortVersion,
+  registerSyncAbortHandler,
+} from '@/databases/sync/abort';
 import { eventBus, EVENT_PATCH_SINGLE_TOKEN } from '@/utils/events';
 import {
   commonTokenFilter,
@@ -42,16 +41,12 @@ import { markStartupPerf } from '@/core/utils/startupPerfMarks';
 import { getSelectedBalanceAddressesSnapshot } from './balance';
 import { uniqBy } from 'lodash';
 import { beginAssetDataLoadDiagnostic } from '@/core/utils/assetDataLoadDiagnostics';
-import {
-  ASSET_REMOTE_ADDRESS_CONCURRENCY,
-  mapSettledWithConcurrency,
-} from '@/core/utils/boundedConcurrency';
-import { isHttpRateLimitedError } from '@/core/utils/rateLimitError';
+import { AddressBatchRefreshCoordinator } from '@/core/utils/addressBatchRefreshCoordinator';
 import { LatestAsyncRequest } from '@/core/utils/latestAsyncRequest';
 import { LatestAddressRequest } from '@/core/utils/latestAddressRequest';
 import {
-  createAddressListCommitBatcher,
   createAddressListSnapshotHydrator,
+  getAddressesWithoutListSnapshot,
   mergeAddressListSnapshots,
 } from './_addressListSnapshot';
 import type { RestoredAssetProjection } from '@/databases/assetProjection';
@@ -73,32 +68,6 @@ import {
   TokenProjectionPersistenceGate,
   type AddressPersistenceTicket,
 } from './tokenProjectionPersistenceGate';
-import {
-  executeTokenChainSync,
-  getTokenChainSyncMode,
-} from './tokenChainSyncExecutor';
-import {
-  selectTokenCacheApplicableAddresses,
-  selectTokenCacheRequestAddresses,
-} from './tokenCacheRequestPolicy';
-import {
-  beginAssetReadModelRefresh,
-  beginAssetReadModelRestore,
-  ensureAssetReadModel,
-  failAssetReadModel,
-  getAssetReadModel,
-  publishAssetReadModel,
-  type AssetReadModelSource,
-} from './assetReadModel';
-import {
-  AssetSyncCoordinator,
-  type AssetSyncTicket,
-  type AssetSyncTrigger,
-} from './assetSyncCoordinator';
-import {
-  registerNativeAssetSyncHandler,
-  type NativeAssetSyncCompletion,
-} from './nativeAssetSyncReceipt';
 
 export type { ITokenItem, TokenAssetsResult } from '@/types/assets';
 
@@ -116,25 +85,9 @@ type TokenAssetsProjectionResult = TokenAssetsResult & {
 };
 
 const multiAddressTokenRequests = new LatestAsyncRequest();
-const tokenAssetSyncCoordinator = new AssetSyncCoordinator();
+const multiAddressTokenBatchRefreshes = new AddressBatchRefreshCoordinator();
 const tokenAddressRequests = new LatestAddressRequest();
 const tokenProjectionPersistenceGate = new TokenProjectionPersistenceGate();
-
-let automaticTokenProjectionSyncSuppressionDepth = 0;
-
-const isAutomaticTokenProjectionSyncSuppressed = () =>
-  automaticTokenProjectionSyncSuppressionDepth > 0;
-
-const withAutomaticTokenProjectionSyncSuppressed = <T>(callback: () => T) => {
-  automaticTokenProjectionSyncSuppressionDepth += 1;
-  try {
-    return callback();
-  } finally {
-    automaticTokenProjectionSyncSuppressionDepth -= 1;
-  }
-};
-
-registerSyncAbortHandler(() => tokenProjectionPersistenceGate.clear());
 
 const buildTokenListMapFromEntities = (
   addresses: string[],
@@ -171,13 +124,14 @@ interface TokenListState {
   batchGetTokenList(
     addresses: string[],
     force?: boolean,
-    trigger?: AssetSyncTrigger,
+    options?: {
+      preferredMultiAssetsProjectionKey?: string;
+    },
   ): Promise<void>;
   getTokenList(
     address: string,
     force?: boolean,
     chainServerId?: string,
-    trigger?: AssetSyncTrigger,
   ): Promise<void>;
   setTokenDisplayMode(mode: TokenDisplayMode): void;
 }
@@ -374,14 +328,8 @@ const isDataExpired = async (address: string) => {
   return isExpired;
 };
 
-const getDataExpirationByAddress = async (addresses: string[]) =>
-  Object.fromEntries(
-    await Promise.all(
-      addresses.map(
-        async address => [address, await isDataExpired(address)] as const,
-      ),
-    ),
-  ) as Record<string, boolean>;
+const getDataExpirationByAddress = (addresses: string[]) =>
+  TokenItemEntity.getExpirationByAddresses(addresses);
 
 const normalizeAddress = (address: string) => address.toLowerCase();
 
@@ -471,6 +419,11 @@ export type TokenStaticIndexItem = {
 };
 
 export type TokenAssetsIndexResult = {
+  // In-memory restore provenance, not source completeness or freshness.
+  restoredAtSyncAbortVersion?: number;
+  // Display-only membership. Never populate the authoritative address index
+  // from a scene projection, which can omit hidden/filtered source tokens.
+  restoredTokenIdsByAddress?: Readonly<Record<string, TokenEntityId[]>>;
   rows: TokenAssetsIndexRow[];
   tokenIds: TokenEntityId[];
   defaultVisibleTokenCount: number;
@@ -561,7 +514,8 @@ export const buildTokenEntityId = (
     token.id.toLowerCase(),
   ].join(':') as TokenEntityId;
 
-const getTokenEntityIdAddress = (tokenId: string) => tokenId.split(':', 1)[0];
+const getTokenEntityIdAddress = (tokenId: string) =>
+  tokenId.split(':', 1)[0] || '';
 
 const getChangedTokenKeys = (
   previousToken: ITokenItem | undefined,
@@ -1026,19 +980,28 @@ export const useTokenIndexStore = zCreate(
         : new Set(Object.keys(tokenListMap).map(normalizeAddress));
 
       const currentState = get();
-      const updates = Array.from(addressSet).map(address => {
+      // 跳过尚未水合且未建立索引的地址，避免把空快照写入索引并清空冷启动投影
+      const targetAddresses = Array.from(addressSet).filter(
+        address =>
+          Object.prototype.hasOwnProperty.call(tokenListMap, address) ||
+          Object.prototype.hasOwnProperty.call(
+            currentState.addressTokenIds,
+            address,
+          ),
+      );
+      if (!targetAddresses.length) {
+        return;
+      }
+      const updates = targetAddresses.map(address => {
         const tokens = tokenListMap[address] || [];
-        const previousTokenIds =
-          currentState.addressTokenIds[address] || EMPTY_TOKEN_ENTITY_IDS;
         const nextTokenIds = buildStableTokenEntityIds(
           sortByUsdValueDesc(tokens),
-          previousTokenIds,
+          currentState.addressTokenIds[address],
         );
         const nextStaticItems = tokens.map(buildTokenStaticIndexItem);
 
         return {
           address,
-          previousTokenIds,
           nextTokenIds,
           nextStaticItems,
           nextStaticTokenIds: new Set(
@@ -1049,13 +1012,7 @@ export const useTokenIndexStore = zCreate(
 
       set(draft => {
         updates.forEach(
-          ({
-            address,
-            previousTokenIds,
-            nextTokenIds,
-            nextStaticItems,
-            nextStaticTokenIds,
-          }) => {
+          ({ address, nextTokenIds, nextStaticItems, nextStaticTokenIds }) => {
             let didChange = false;
             if (draft.addressTokenIds[address] !== nextTokenIds) {
               draft.addressTokenIds[address] = nextTokenIds;
@@ -1074,8 +1031,11 @@ export const useTokenIndexStore = zCreate(
               }
             });
 
-            previousTokenIds.forEach(tokenId => {
-              if (!nextStaticTokenIds.has(tokenId)) {
+            Object.keys(draft.tokenStaticMap).forEach(tokenId => {
+              if (
+                getTokenEntityIdAddress(tokenId) === address &&
+                !nextStaticTokenIds.has(tokenId as TokenEntityId)
+              ) {
                 delete draft.tokenStaticMap[tokenId];
                 didChange = true;
               }
@@ -1135,7 +1095,7 @@ export const selectTokenIdsForTokenSelector = (
   const tokenIds = normalizeAddresses(addresses).flatMap(
     address => state.addressTokenIds[address] || EMPTY_TOKEN_ENTITY_IDS,
   );
-  const normalizedKeyword = keyword?.toLowerCase();
+  const normalizedKeyword = keyword?.trim().toLowerCase();
   const seen = new Set<TokenEntityId>();
   const matchedIds: TokenEntityId[] = [];
 
@@ -1285,7 +1245,7 @@ const getTokenSelectIndexCacheKey = ({
   isLpTokenEnabled?: boolean;
 }) =>
   `${getOrderedAddressesKey(addresses)}::${chainServerId ?? ''}::${
-    keyword?.toLowerCase() ?? ''
+    keyword?.trim().toLowerCase() ?? ''
   }::${isLpTokenEnabled ? '1' : '0'}`;
 
 const getTokenIndexAddressVersionKey = (
@@ -1604,111 +1564,6 @@ const buildTokenAssetsIndexResult = (
   return nextResult;
 };
 
-const createEmptyTokenAssetsProjectionSourceSections =
-  (): TokenAssetsProjectionSourceSections => ({
-    primary: [],
-    additionalDefault: [],
-    additionalLp: [],
-    lowValueDefault: [],
-    lowValueLp: [],
-  });
-
-const buildTokenItemFromSqlProjectionRow = (
-  row: TokenAssetSqlProjectionRow,
-): ITokenItem => {
-  const primaryToken = tokenEntityResourceStore.getValue(
-    row.primaryResourceId as TokenEntityId,
-  );
-  if (!primaryToken) {
-    throw new Error(
-      `Token SQL projection primary entity is missing: ${row.primaryResourceId}`,
-    );
-  }
-  if (!row.groupKey) {
-    return primaryToken;
-  }
-
-  const groupItems = row.memberResourceIds.map(resourceId => {
-    const token = tokenEntityResourceStore.getValue(
-      resourceId as TokenEntityId,
-    );
-    if (!token) {
-      throw new Error(
-        `Token SQL projection member entity is missing: ${resourceId}`,
-      );
-    }
-    return token;
-  });
-  if (
-    !groupItems.some(
-      token => buildTokenEntityId(token) === row.primaryResourceId,
-    )
-  ) {
-    throw new Error(
-      `Token SQL projection primary is not a group member: ${row.primaryResourceId}`,
-    );
-  }
-
-  return {
-    ...primaryToken,
-    amount: row.totalAmount,
-    usd_value: row.totalUsdValue,
-    groupKey: row.groupKey,
-    groupItems,
-  } as AggregatedTokenItem;
-};
-
-const buildTokenAssetsIndexResultFromSqlProjection = ({
-  projection,
-  isLpTokenEnabled,
-  listKey,
-  previousResult,
-}: {
-  projection: TokenAssetSqlProjection;
-  isLpTokenEnabled?: boolean;
-  listKey?: string;
-  previousResult?: TokenAssetsIndexResult;
-}) => {
-  const sourceSections = createEmptyTokenAssetsProjectionSourceSections();
-  projection.rows.forEach(row => {
-    sourceSections[row.segment].push(buildTokenItemFromSqlProjectionRow(row));
-  });
-
-  const additionalTokens = isLpTokenEnabled
-    ? sourceSections.additionalLp
-    : sourceSections.additionalDefault;
-  const lowValueTokens = isLpTokenEnabled
-    ? sourceSections.lowValueLp
-    : sourceSections.lowValueDefault;
-  const hasLpTokens =
-    sourceSections.additionalLp.length + sourceSections.lowValueLp.length > 0;
-  const result: TokenAssetsProjectionResult = {
-    tokens: sourceSections.primary.concat(additionalTokens, lowValueTokens),
-    sourceSections,
-    defaultVisibleTokenCount: sourceSections.primary.length,
-    additionalTokenCount: additionalTokens.length,
-    lowValueTokenCount: lowValueTokens.length,
-    additionalCoreUsdValue: sourceSections.additionalDefault.reduce(
-      (total, token) =>
-        token.is_core ? total + (token.usd_value || 0) : total,
-      0,
-    ),
-    lowValueTokenPreviewLogoUrls: lowValueTokens
-      .slice(0, 3)
-      .map(token => token.logo_url),
-    lpLowValueTokenPreviewLogoUrls: sourceSections.lowValueLp
-      .slice(0, 3)
-      .map(token => token.logo_url),
-    hasAdditionalTokens:
-      sourceSections.additionalDefault.length +
-        sourceSections.lowValueDefault.length >
-        0 || hasLpTokens,
-    hasLpTokens,
-  };
-
-  return buildTokenAssetsIndexResult(result, listKey, previousResult);
-};
-
 type AggregatedTokenItem = ITokenItem & {
   groupKey: string;
   groupItems: ITokenItem[];
@@ -1806,6 +1661,7 @@ export const buildMultiAssetsIndexFromTokenIds = (
   tokenDisplayMode?: TokenDisplayMode,
   listKey?: string,
   previousResult?: TokenAssetsIndexResult,
+  includeToken?: (token: ITokenItem) => boolean,
 ): TokenAssetsIndexResult => {
   if (!tokenIds.length) {
     return createEmptyAssetsIndexResult();
@@ -1813,7 +1669,10 @@ export const buildMultiAssetsIndexFromTokenIds = (
 
   const tokens = tokenIds
     .map(tokenId => tokenEntityResourceStore.getValue(tokenId))
-    .filter((token): token is ITokenItem => !!token);
+    .filter(
+      (token): token is ITokenItem =>
+        !!token && (!includeToken || includeToken(token)),
+    );
 
   return buildTokenAssetsIndexResult(
     computeMultiAssetsFromTokens(
@@ -1894,6 +1753,7 @@ export const buildSingleAssetsIndexFromTokenIds = (
   chainServerId?: string,
   isLpTokenEnabled?: boolean,
   previousResult?: TokenAssetsIndexResult,
+  includeToken?: (token: ITokenItem) => boolean,
 ): TokenAssetsIndexResult => {
   if (!tokenIds.length) {
     return createEmptyAssetsIndexResult();
@@ -1901,7 +1761,10 @@ export const buildSingleAssetsIndexFromTokenIds = (
 
   const tokens = tokenIds
     .map(tokenId => tokenEntityResourceStore.getValue(tokenId))
-    .filter((token): token is ITokenItem => !!token);
+    .filter(
+      (token): token is ITokenItem =>
+        !!token && (!includeToken || includeToken(token)),
+    );
 
   return buildTokenAssetsIndexResult(
     computeSingleAssetsFromTokens(tokens, chainServerId, isLpTokenEnabled),
@@ -1911,6 +1774,9 @@ export const buildSingleAssetsIndexFromTokenIds = (
 };
 
 type TokenAssetsIndexStoreState = {
+  // Keep full results for persistence; these display results only exclude removed tokens.
+  singleDisplayAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
+  multiDisplayAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
   singleAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
   multiAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
   singleAssetsAvailabilityByKey: Record<string, AssetProjectionAvailability>;
@@ -1989,58 +1855,71 @@ const getTokenAssetsProjectionAvailability = (
   });
 };
 
-const getTokenAssetReadModelIdentity = (
-  runtimeKey: string,
-  scene: TokenProjectionScene,
-) => ({
-  kind: 'token' as const,
-  scene,
-  runtimeKey,
-});
-
-const syncTokenAssetReadModel = ({
-  key,
-  scene,
-  config,
-  result,
-  source = 'memory',
-  generation,
-  committedAt,
-  committedRequestId,
-  requestId,
-}: {
-  key: string;
-  scene: TokenProjectionScene;
-  config: SingleTokenAssetsIndexConfig | MultiTokenAssetsIndexConfig;
-  result: TokenAssetsIndexResult;
-  source?: Exclude<AssetReadModelSource, 'none'>;
-  generation?: number;
-  committedAt?: number;
-  committedRequestId?: string;
-  requestId?: string;
-}) => {
-  const identity = getTokenAssetReadModelIdentity(key, scene);
-  ensureAssetReadModel(identity);
-  const addresses = 'address' in config ? [config.address] : config.addresses;
-  const sourceComplete = hasConfirmedAssetProjectionSources(
-    addresses,
-    tokenListStore.getState().sourceSnapshotReadyByAddress,
-  );
-  const availability = getTokenAssetsProjectionAvailability(config, result);
-
-  if (availability !== 'ready') {
-    return;
+const getRestoredTokenProjectionAddresses = (addresses: string[]) => {
+  const restoredAddresses = new Set<string>();
+  if (!addresses.length) {
+    return restoredAddresses;
   }
 
-  publishAssetReadModel(identity, {
-    source,
-    rowCount: result.rows.length,
-    sourceComplete,
-    generation,
-    committedAt,
-    committedRequestId,
-    requestId,
-  });
+  const candidates = new Set(addresses);
+  const retainAddress = (address: string) => {
+    if (candidates.delete(address)) {
+      restoredAddresses.add(address);
+    }
+  };
+  const state = useTokenAssetsIndexStore.getState();
+  const syncAbortVersion = getSyncAbortVersion();
+  // Only inspect registered scene metadata once per cache response. Warm
+  // snapshots bypass this entirely; no token rows or entity maps are scanned.
+  for (const config of Object.values(state.singleAssetsConfigByKey)) {
+    const result = state.singleAssetsResultByKey[config.key];
+    if (result?.restoredAtSyncAbortVersion === syncAbortVersion) {
+      retainAddress(config.address);
+      if (!candidates.size) {
+        return restoredAddresses;
+      }
+    }
+  }
+  for (const config of Object.values(state.multiAssetsConfigByKey)) {
+    const result = state.multiAssetsResultByKey[config.key];
+    if (result?.restoredAtSyncAbortVersion === syncAbortVersion) {
+      config.addresses.forEach(retainAddress);
+      if (!candidates.size) {
+        return restoredAddresses;
+      }
+    }
+  }
+  return restoredAddresses;
+};
+
+const parsePersistedStringList = (value: unknown) => {
+  if (
+    !Array.isArray(value) ||
+    !value.every(item => item == null || typeof item === 'string')
+  ) {
+    return null;
+  }
+
+  // Older JSON snapshots can contain null where an in-memory optional logo
+  // was undefined. The preview is cosmetic, so keep the projection usable.
+  return value.filter((item): item is string => typeof item === 'string');
+};
+
+// 校验视图是否具备完整源数据：从本地恢复的当期投影本身已覆盖全部地址（含空钱包/单地址），新拼视图需全部地址均已建立内存索引
+const hasCompleteTokenProjectionSources = (
+  addresses: string[],
+  result?: TokenAssetsIndexResult,
+) => {
+  if (result?.restoredAtSyncAbortVersion === getSyncAbortVersion()) {
+    return true;
+  }
+  const addressTokenIds = useTokenIndexStore.getState().addressTokenIds;
+  return addresses.every(address =>
+    Object.prototype.hasOwnProperty.call(
+      addressTokenIds,
+      normalizeAddress(address),
+    ),
+  );
 };
 
 const scheduleTokenAssetsProjectionPersistence = (
@@ -2058,6 +1937,9 @@ const scheduleTokenAssetsProjectionPersistence = (
     return;
   }
   const addresses = 'address' in config ? [config.address] : config.addresses;
+  if (!hasCompleteTokenProjectionSources(addresses, result)) {
+    return;
+  }
   const isSourceSnapshotReady = hasConfirmedAssetProjectionSources(
     addresses,
     tokenListStore.getState().sourceSnapshotReadyByAddress,
@@ -2117,8 +1999,10 @@ const scheduleTokenAssetsProjectionPersistence = (
         additionalTokenCount: result.additionalTokenCount,
         lowValueTokenCount: result.lowValueTokenCount,
         additionalCoreUsdValue: result.additionalCoreUsdValue,
-        lowValueTokenPreviewLogoUrls: result.lowValueTokenPreviewLogoUrls,
-        lpLowValueTokenPreviewLogoUrls: result.lpLowValueTokenPreviewLogoUrls,
+        lowValueTokenPreviewLogoUrls:
+          parsePersistedStringList(result.lowValueTokenPreviewLogoUrls) || [],
+        lpLowValueTokenPreviewLogoUrls:
+          parsePersistedStringList(result.lpLowValueTokenPreviewLogoUrls) || [],
         hasAdditionalTokens: result.hasAdditionalTokens,
         hasLpTokens: result.hasLpTokens,
         tokenDisplayMode,
@@ -2140,11 +2024,6 @@ type StagedTokenProjectionRestoreMetadata = {
   lpLowValueTokenPreviewLogoUrls: string[];
   primaryRowCount: number;
 };
-
-const parsePersistedStringList = (value: unknown) =>
-  Array.isArray(value) && value.every(item => typeof item === 'string')
-    ? (value as string[])
-    : null;
 
 const parseStagedTokenProjectionRestoreMetadata = (
   restored: RestoredAssetProjection,
@@ -2238,6 +2117,77 @@ const collectRestoredTokenEntityIds = (
   });
 
   return tokenIds;
+};
+
+// Reader lifetime is local to this restore, never persisted as source readiness.
+const pendingMultiAssetsEntityRestores = new WeakSet<
+  NonNullable<TokenAssetsIndexResult['restoredTokenIdsByAddress']>
+>();
+
+const isMultiAssetsEntityRestorePending = (
+  result: TokenAssetsIndexResult | undefined,
+) =>
+  result?.restoredAtSyncAbortVersion === getSyncAbortVersion() &&
+  !!result.restoredTokenIdsByAddress &&
+  pendingMultiAssetsEntityRestores.has(result.restoredTokenIdsByAddress);
+
+const getMultiAssetsDisplayTokenIds = (
+  addresses: string[],
+  sourceTokenIds: TokenEntityId[],
+  previousResult: TokenAssetsIndexResult | undefined,
+) => {
+  if (!previousResult?.restoredTokenIdsByAddress) {
+    return sourceTokenIds;
+  }
+  const fallback =
+    previousResult.restoredAtSyncAbortVersion === getSyncAbortVersion()
+      ? previousResult.restoredTokenIdsByAddress
+      : undefined;
+  const indexes = useTokenIndexStore.getState().addressTokenIds;
+  return Array.from(
+    new Set(
+      addresses.flatMap(address =>
+        Object.prototype.hasOwnProperty.call(indexes, address)
+          ? indexes[address] || []
+          : fallback?.[address] || [],
+      ),
+    ),
+  );
+};
+
+const retainUnindexedTokenProjectionSources = (
+  result: TokenAssetsIndexResult,
+  previousResult: TokenAssetsIndexResult | undefined,
+  addresses: string[],
+): TokenAssetsIndexResult => {
+  const indexes = useTokenIndexStore.getState().addressTokenIds;
+  if (
+    previousResult?.restoredAtSyncAbortVersion !== getSyncAbortVersion() ||
+    !previousResult.restoredTokenIdsByAddress
+  ) {
+    return result;
+  }
+  if (
+    addresses.every(address =>
+      Object.prototype.hasOwnProperty.call(indexes, address),
+    )
+  ) {
+    if (!result.restoredTokenIdsByAddress) {
+      return result;
+    }
+    const complete = { ...result };
+    delete complete.restoredAtSyncAbortVersion;
+    delete complete.restoredTokenIdsByAddress;
+    return complete;
+  }
+  if (result === previousResult) {
+    return result;
+  }
+  return {
+    ...result,
+    restoredAtSyncAbortVersion: previousResult.restoredAtSyncAbortVersion,
+    restoredTokenIdsByAddress: previousResult.restoredTokenIdsByAddress,
+  };
 };
 
 const buildRestoredTokenAssetsIndexResult = (
@@ -2456,7 +2406,10 @@ const buildRestoredTokenAssetsIndexResult = (
   };
 };
 
-const tokenProjectionRestoreRequests = new Map<string, Promise<void>>();
+const tokenProjectionRestoreRequests = new Map<
+  string,
+  { syncAbortVersion: number; promise: Promise<boolean> }
+>();
 
 const yieldTokenProjectionEntityRestore = () =>
   new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -2464,7 +2417,7 @@ const yieldTokenProjectionEntityRestore = () =>
 const restoreTokenAssetsProjectionIfEmpty = (
   key: string,
   scene: TokenProjectionScene,
-) => {
+): Promise<boolean> => {
   if (
     isAssetProjectionPersistenceActive({
       runtimeKey: key,
@@ -2472,11 +2425,15 @@ const restoreTokenAssetsProjectionIfEmpty = (
       scene,
     })
   ) {
-    return;
+    return Promise.resolve(false);
   }
   const requestKey = `${scene}:${key}`;
-  if (tokenProjectionRestoreRequests.has(requestKey)) {
-    return;
+  const startedSyncAbortVersion = getSyncAbortVersion();
+  const isRestoreCurrent = () =>
+    getSyncAbortVersion() === startedSyncAbortVersion;
+  const activeRequest = tokenProjectionRestoreRequests.get(requestKey);
+  if (activeRequest?.syncAbortVersion === startedSyncAbortVersion) {
+    return activeRequest.promise;
   }
 
   const startedState = useTokenAssetsIndexStore.getState();
@@ -2488,14 +2445,22 @@ const restoreTokenAssetsProjectionIfEmpty = (
     scene === 'single-address'
       ? startedState.singleAssetsConfigByKey[key]
       : startedState.multiAssetsConfigByKey[key];
-  if (!startedConfig || startedResult?.rows.length) {
-    return;
+  if (!startedConfig) {
+    return Promise.resolve(false);
   }
-  const startedSourceMap = tokenListStore.getState().tokenListMap;
   const addresses =
     'address' in startedConfig
       ? [startedConfig.address]
       : startedConfig.addresses;
+  if (
+    startedResult?.rows.length &&
+    hasCompleteTokenProjectionSources(addresses, startedResult) &&
+    (startedResult.restoredAtSyncAbortVersion === undefined ||
+      startedResult.restoredAtSyncAbortVersion === startedSyncAbortVersion)
+  ) {
+    return Promise.resolve(true);
+  }
+  const startedSourceMap = tokenListStore.getState().tokenListMap;
   if (
     addresses.every(address =>
       Object.prototype.hasOwnProperty.call(
@@ -2504,7 +2469,7 @@ const restoreTokenAssetsProjectionIfEmpty = (
       ),
     )
   ) {
-    return;
+    return Promise.resolve(true);
   }
 
   useTokenAssetsIndexStore.setState(draft => {
@@ -2514,7 +2479,6 @@ const restoreTokenAssetsProjectionIfEmpty = (
       draft.multiAssetsAvailabilityByKey[key] = 'restoring';
     }
   });
-  beginAssetReadModelRestore(getTokenAssetReadModelIdentity(key, scene));
   const trace = beginAssetDataLoadDiagnostic(
     'asset-projection-token-restore',
     scene,
@@ -2534,7 +2498,7 @@ const restoreTokenAssetsProjectionIfEmpty = (
     );
     if (!restored) {
       trace.finish({ reason: 'projection-missing' });
-      return;
+      return false;
     }
     trace.mark('projection-restored', { itemCount: restored.rows.length });
 
@@ -2546,7 +2510,7 @@ const restoreTokenAssetsProjectionIfEmpty = (
       : undefined;
     if (usesStagedEntityRestore && !stagedMetadata) {
       trace.finish({ reason: 'staged-metadata-invalid' });
-      return;
+      return false;
     }
 
     const beforeHydrate = useTokenAssetsIndexStore.getState();
@@ -2559,12 +2523,13 @@ const restoreTokenAssetsProjectionIfEmpty = (
         ? beforeHydrate.singleAssetsConfigByKey[key]
         : beforeHydrate.multiAssetsConfigByKey[key];
     if (
+      !isRestoreCurrent() ||
       beforeHydrateConfig !== startedConfig ||
       beforeHydrateResult !== startedResult ||
       tokenListStore.getState().tokenListMap !== startedSourceMap
     ) {
       trace.finish({ reason: 'state-changed-before-hydrate' });
-      return;
+      return false;
     }
 
     const allTokenIds = collectRestoredTokenEntityIds(restored);
@@ -2599,12 +2564,13 @@ const restoreTokenAssetsProjectionIfEmpty = (
           ? latestBeforeEntityPublish.singleAssetsConfigByKey[key]
           : latestBeforeEntityPublish.multiAssetsConfigByKey[key];
       if (
+        !isRestoreCurrent() ||
         latestBeforeEntityConfig !== startedConfig ||
         latestBeforeEntityResult !== startedResult ||
         tokenListStore.getState().tokenListMap !== startedSourceMap
       ) {
         trace.finish({ reason: 'state-changed-before-entity-publish' });
-        return;
+        return false;
       }
       const missingTokens = cachedTokens
         .map(token => tokenItemEntityToTokenItem(token))
@@ -2632,7 +2598,7 @@ const restoreTokenAssetsProjectionIfEmpty = (
     );
     if (!result) {
       trace.finish({ reason: 'projection-invalid' });
-      return;
+      return false;
     }
 
     const latest = useTokenAssetsIndexStore.getState();
@@ -2645,14 +2611,33 @@ const restoreTokenAssetsProjectionIfEmpty = (
         ? latest.singleAssetsConfigByKey[key]
         : latest.multiAssetsConfigByKey[key];
     if (
+      !isRestoreCurrent() ||
       latestConfig !== startedConfig ||
       latestResult !== startedResult ||
       tokenListStore.getState().tokenListMap !== startedSourceMap
     ) {
       trace.finish({ reason: 'state-changed-before-projection-publish' });
-      return;
+      return false;
     }
 
+    result.restoredAtSyncAbortVersion = startedSyncAbortVersion;
+    if (scene === 'multi-address') {
+      result.restoredTokenIdsByAddress = Array.from(allTokenIds).reduce<
+        Record<string, TokenEntityId[]>
+      >((byAddress, tokenId) => {
+        const address = getTokenEntityIdAddress(tokenId);
+        (byAddress[address] ||= []).push(tokenId);
+        return byAddress;
+      }, {});
+    }
+    const remainingTokenIds = stagedMetadata
+      ? Array.from(allTokenIds).filter(
+          tokenId => !tokenEntityResourceStore.getValue(tokenId),
+        )
+      : [];
+    if (remainingTokenIds.length && result.restoredTokenIdsByAddress) {
+      pendingMultiAssetsEntityRestores.add(result.restoredTokenIdsByAddress);
+    }
     useTokenAssetsIndexStore.setState(draft => {
       if (scene === 'single-address') {
         draft.singleAssetsResultByKey[key] = result;
@@ -2662,30 +2647,28 @@ const restoreTokenAssetsProjectionIfEmpty = (
         draft.multiAssetsAvailabilityByKey[key] = 'ready';
       }
     });
-    syncTokenAssetReadModel({
-      key,
-      scene,
-      config: startedConfig,
-      result,
-      source: 'database',
-      generation: restored.generation,
-      committedAt: restored.committedAt,
-    });
     trace.finish({
       itemCount: result.rows.length,
       restoredEntityCount: requiredTokenIds.size,
       path: stagedMetadata ? 'staged' : 'legacy-full',
     });
 
-    if (!stagedMetadata) {
-      return;
-    }
+    const hasPartialAddressSources = () =>
+      scene === 'multi-address' &&
+      addresses.some(address =>
+        Object.prototype.hasOwnProperty.call(
+          useTokenIndexStore.getState().addressTokenIds,
+          address,
+        ),
+      );
 
-    const remainingTokenIds = Array.from(allTokenIds).filter(
-      tokenId => !tokenEntityResourceStore.getValue(tokenId),
-    );
-    if (!remainingTokenIds.length) {
-      return;
+    if (!stagedMetadata || !remainingTokenIds.length) {
+      if (hasPartialAddressSources()) {
+        useTokenAssetsIndexStore
+          .getState()
+          .syncMultiAssetsResultsForAddresses(addresses);
+      }
+      return true;
     }
 
     const backgroundTrace = beginAssetDataLoadDiagnostic(
@@ -2707,13 +2690,18 @@ const restoreTokenAssetsProjectionIfEmpty = (
           ? currentState.singleAssetsResultByKey[key]
           : currentState.multiAssetsResultByKey[key];
       return (
-        currentConfig === startedConfig &&
-        currentResult === result &&
-        tokenListStore.getState().tokenListMap === startedSourceMap
+        isRestoreCurrent() &&
+        !!currentConfig &&
+        (scene === 'multi-address'
+          ? currentResult?.restoredTokenIdsByAddress ===
+            result.restoredTokenIdsByAddress
+          : currentConfig === startedConfig &&
+            currentResult === result &&
+            tokenListStore.getState().tokenListMap === startedSourceMap)
       );
     };
 
-    void (async () => {
+    (async () => {
       await yieldTokenProjectionEntityRestore();
       let restoredCount = 0;
       for (
@@ -2744,7 +2732,20 @@ const restoreTokenAssetsProjectionIfEmpty = (
         const batchIdSet = new Set(batchIds);
         const tokens = cachedTokens
           .map(token => tokenItemEntityToTokenItem(token))
-          .filter(token => batchIdSet.has(buildTokenEntityId(token)));
+          .filter(token => {
+            if (!batchIdSet.has(buildTokenEntityId(token))) {
+              return false;
+            }
+            // A partial refresh may have replaced/cleared this owner while
+            // another owner's staged display entities were still loading.
+            return (
+              scene !== 'multi-address' ||
+              !Object.prototype.hasOwnProperty.call(
+                useTokenIndexStore.getState().addressTokenIds,
+                normalizeAddress(token.owner_addr),
+              )
+            );
+          });
         tokenEntityResourceStore.upsertTokens(tokens, 'hydrate');
         restoredCount += tokens.length;
         backgroundTrace.mark('entity-batch-published', {
@@ -2761,32 +2762,59 @@ const restoreTokenAssetsProjectionIfEmpty = (
         });
         return;
       }
-      const completeResult = buildRestoredTokenAssetsIndexResult(
-        restored,
-        scene === 'multi-address'
-          ? (startedConfig as MultiTokenAssetsIndexConfig).tokenDisplayMode ||
-              'byAddress'
-          : 'byAddress',
-        {
-          requiredEntityIds: allTokenIds,
-          stagedMetadata,
-        },
-      );
+      const completeResult = hasPartialAddressSources()
+        ? useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]
+        : buildRestoredTokenAssetsIndexResult(
+            restored,
+            scene === 'multi-address'
+              ? (startedConfig as MultiTokenAssetsIndexConfig)
+                  .tokenDisplayMode || 'byAddress'
+              : 'byAddress',
+            {
+              requiredEntityIds: allTokenIds,
+              stagedMetadata,
+            },
+          );
+      if (scene === 'multi-address' && completeResult) {
+        // Recheck display exclusions after deferred group members become available.
+        tokenDisplayExclusion.syncRestoredMultiResult(key);
+      }
       backgroundTrace.finish({
         itemCount: remainingTokenIds.length,
         restoredEntityCount: restoredCount,
         groupsReady: !!completeResult,
       });
-    })().catch(error => {
-      backgroundTrace.fail({ reason: 'background-restore-error' });
-      console.error('[tokenProjection] background restore failed', error);
-    });
+    })()
+      .catch(error => {
+        backgroundTrace.fail({ reason: 'background-restore-error' });
+        console.error('[tokenProjection] background restore failed', error);
+      })
+      .finally(() => {
+        if (result.restoredTokenIdsByAddress) {
+          pendingMultiAssetsEntityRestores.delete(
+            result.restoredTokenIdsByAddress,
+          );
+        }
+        // Missing cache rows and failed queries are terminal too. Rebuild
+        // from available display entities plus explicit source indexes; never
+        // leave later authoritative updates waiting for an ended reader.
+        if (isBackgroundRestoreCurrent() && hasPartialAddressSources()) {
+          useTokenAssetsIndexStore
+            .getState()
+            .syncMultiAssetsResultsForAddresses(addresses);
+        }
+      });
+    return true;
   })()
     .catch(error => {
       trace.fail({ reason: 'restore-error' });
       console.error('[tokenProjection] restore failed', error);
+      return false;
     })
     .finally(() => {
+      if (tokenProjectionRestoreRequests.get(requestKey)?.promise !== request) {
+        return;
+      }
       tokenProjectionRestoreRequests.delete(requestKey);
       const state = useTokenAssetsIndexStore.getState();
       const availability =
@@ -2817,7 +2845,30 @@ const restoreTokenAssetsProjectionIfEmpty = (
       });
     });
 
-  tokenProjectionRestoreRequests.set(requestKey, request);
+  tokenProjectionRestoreRequests.set(requestKey, {
+    syncAbortVersion: startedSyncAbortVersion,
+    promise: request,
+  });
+  return request;
+};
+
+const restoreMultiAssetsProjectionForAddresses = (
+  key: string | undefined,
+  addresses: string[],
+) => {
+  if (!key) {
+    return Promise.resolve(false);
+  }
+  const config =
+    useTokenAssetsIndexStore.getState().multiAssetsConfigByKey[key];
+  if (
+    !config ||
+    getAddressesKey(config.addresses) !== getAddressesKey(addresses)
+  ) {
+    return Promise.resolve(false);
+  }
+
+  return restoreTokenAssetsProjectionIfEmpty(key, 'multi-address');
 };
 
 subscribeAssetProjectionDatabaseCommits(() => {
@@ -2892,6 +2943,8 @@ const isMultiTokenAssetsIndexConfigSame = (
 
 export const useTokenAssetsIndexStore = zCreate(
   zMutative<TokenAssetsIndexStoreState>((set, get) => ({
+    singleDisplayAssetsResultByKey: {},
+    multiDisplayAssetsResultByKey: {},
     singleAssetsResultByKey: {},
     multiAssetsResultByKey: {},
     singleAssetsAvailabilityByKey: {},
@@ -2935,12 +2988,6 @@ export const useTokenAssetsIndexStore = zCreate(
             draft.singleAssetsAvailabilityByKey[key] = availability;
           });
         }
-        syncTokenAssetReadModel({
-          key,
-          scene: 'single-address',
-          config: nextConfig,
-          result: nextResult,
-        });
         scheduleTokenAssetsProjectionPersistence(
           key,
           'single-address',
@@ -2960,12 +3007,6 @@ export const useTokenAssetsIndexStore = zCreate(
         draft.singleAssetsAvailabilityByKey[key] =
           getTokenAssetsProjectionAvailability(nextConfig, nextResult);
       });
-      syncTokenAssetReadModel({
-        key,
-        scene: 'single-address',
-        config: nextConfig,
-        result: nextResult,
-      });
       scheduleTokenAssetsProjectionPersistence(
         key,
         'single-address',
@@ -2976,6 +3017,7 @@ export const useTokenAssetsIndexStore = zCreate(
       }
     },
     ensureSingleAssetsResult({ address, chainServerId, isLpTokenEnabled }) {
+      tokenDisplayExclusion.ensureBinding();
       const normalizedAddress = normalizeAddress(address);
       const key = getSingleAssetsCacheKey(
         normalizedAddress,
@@ -3010,12 +3052,6 @@ export const useTokenAssetsIndexStore = zCreate(
             draft.singleAssetsAvailabilityByKey[key] = availability;
           });
         }
-        syncTokenAssetReadModel({
-          key,
-          scene: 'single-address',
-          config: nextConfig,
-          result: state.singleAssetsResultByKey[key],
-        });
         return key;
       }
 
@@ -3029,6 +3065,7 @@ export const useTokenAssetsIndexStore = zCreate(
       isLpTokenEnabled,
       tokenDisplayMode,
     }) {
+      tokenDisplayExclusion.ensureBinding();
       const normalizedAddresses = normalizeAddresses(addresses);
       const key = getMultiAssetsCacheKey(
         normalizedAddresses,
@@ -3050,15 +3087,31 @@ export const useTokenAssetsIndexStore = zCreate(
         tokenDisplayMode,
       };
       const state = get();
+      const previousResult = state.multiAssetsResultByKey[key];
+      // A persisted scene is usable before the complete address indexes are
+      // hydrated. Re-entering that same scope (including an address reorder)
+      // must not replace it with an empty projection built from missing indexes.
+      // Real index/source updates still flow through syncMultiAssetsResult.
+      const canReuseRestoredProjection =
+        !!previousResult?.rows.length &&
+        previousResult.restoredAtSyncAbortVersion === getSyncAbortVersion() &&
+        normalizedAddresses.some(
+          address =>
+            !Object.prototype.hasOwnProperty.call(
+              tokenIndexState.addressTokenIds,
+              address,
+            ),
+        );
 
       // Registered projections are refreshed synchronously on entity changes;
       // this source key covers membership changes and makes mode reuse O(addresses).
       if (
-        state.multiAssetsResultByKey[key] &&
-        isMultiTokenAssetsIndexSourceSame(
-          state.multiAssetsConfigByKey[key],
-          sourceConfig,
-        )
+        previousResult &&
+        (canReuseRestoredProjection ||
+          isMultiTokenAssetsIndexSourceSame(
+            state.multiAssetsConfigByKey[key],
+            sourceConfig,
+          ))
       ) {
         const availability = getTokenAssetsProjectionAvailability(
           state.multiAssetsConfigByKey[key],
@@ -3069,12 +3122,6 @@ export const useTokenAssetsIndexStore = zCreate(
             draft.multiAssetsAvailabilityByKey[key] = availability;
           });
         }
-        syncTokenAssetReadModel({
-          key,
-          scene: 'multi-address',
-          config: state.multiAssetsConfigByKey[key],
-          result: state.multiAssetsResultByKey[key],
-        });
         return key;
       }
 
@@ -3166,17 +3213,7 @@ export const useTokenAssetsIndexStore = zCreate(
           });
         });
       }
-      const publishedState = get();
       Object.entries(projectionResults).forEach(([key, result]) => {
-        const config = publishedState.singleAssetsConfigByKey[key];
-        if (config) {
-          syncTokenAssetReadModel({
-            key,
-            scene: 'single-address',
-            config,
-            result,
-          });
-        }
         scheduleTokenAssetsProjectionPersistence(key, 'single-address', result);
         if (!result.rows.length) {
           restoreTokenAssetsProjectionIfEmpty(key, 'single-address');
@@ -3226,10 +3263,24 @@ export const useTokenAssetsIndexStore = zCreate(
       tokenDisplayMode,
     }) {
       const normalizedAddresses = normalizeAddresses(addresses);
+      const previousResult = get().multiAssetsResultByKey[key];
+      const displayTokenIds = getMultiAssetsDisplayTokenIds(
+        normalizedAddresses,
+        tokenIds,
+        previousResult,
+      );
+      // The active staged reader owns these remaining entity queries. Once
+      // it ends (including missing rows/failure), available entities may rebuild.
+      if (
+        isMultiAssetsEntityRestorePending(previousResult) &&
+        displayTokenIds.some(id => !tokenEntityResourceStore.getValue(id))
+      ) {
+        return;
+      }
       const nextConfig = {
         key,
         addresses: normalizedAddresses,
-        tokenIds,
+        tokenIds: displayTokenIds,
         sourceVersionKey: getMultiTokenAssetsSourceVersionKey(
           useTokenIndexStore.getState(),
           normalizedAddresses,
@@ -3239,7 +3290,6 @@ export const useTokenAssetsIndexStore = zCreate(
         tokenDisplayMode,
       };
       const previousConfig = get().multiAssetsConfigByKey[key];
-      const previousResult = get().multiAssetsResultByKey[key];
       const isConfigSame = isMultiTokenAssetsIndexConfigSame(
         previousConfig,
         nextConfig,
@@ -3255,22 +3305,20 @@ export const useTokenAssetsIndexStore = zCreate(
             draft.multiAssetsAvailabilityByKey[key] = availability;
           });
         }
-        syncTokenAssetReadModel({
-          key,
-          scene: 'multi-address',
-          config: nextConfig,
-          result: previousResult,
-        });
         return;
       }
 
-      const nextResult = buildMultiAssetsIndexFromTokenIds(
-        tokenIds,
-        chainServerId,
-        isLpTokenEnabled,
-        tokenDisplayMode,
-        key,
+      const nextResult = retainUnindexedTokenProjectionSources(
+        buildMultiAssetsIndexFromTokenIds(
+          displayTokenIds,
+          chainServerId,
+          isLpTokenEnabled,
+          tokenDisplayMode,
+          key,
+          previousResult,
+        ),
         previousResult,
+        normalizedAddresses,
       );
 
       set(draft => {
@@ -3280,12 +3328,6 @@ export const useTokenAssetsIndexStore = zCreate(
         draft.multiAssetsResultByKey[key] = nextResult;
         draft.multiAssetsAvailabilityByKey[key] =
           getTokenAssetsProjectionAvailability(nextConfig, nextResult);
-      });
-      syncTokenAssetReadModel({
-        key,
-        scene: 'multi-address',
-        config: nextConfig,
-        result: nextResult,
       });
       scheduleTokenAssetsProjectionPersistence(
         key,
@@ -3334,13 +3376,28 @@ export const useTokenAssetsIndexStore = zCreate(
         }
 
         const previousResult = state.multiAssetsResultByKey[config.key];
-        const nextResult = buildMultiAssetsIndexFromTokenIds(
+        const displayTokenIds = getMultiAssetsDisplayTokenIds(
+          config.addresses,
           config.tokenIds,
-          config.chainServerId,
-          config.isLpTokenEnabled,
-          config.tokenDisplayMode,
-          config.key,
           previousResult,
+        );
+        if (
+          isMultiAssetsEntityRestorePending(previousResult) &&
+          displayTokenIds.some(id => !tokenEntityResourceStore.getValue(id))
+        ) {
+          return;
+        }
+        const nextResult = retainUnindexedTokenProjectionSources(
+          buildMultiAssetsIndexFromTokenIds(
+            displayTokenIds,
+            config.chainServerId,
+            config.isLpTokenEnabled,
+            config.tokenDisplayMode,
+            config.key,
+            previousResult,
+          ),
+          previousResult,
+          config.addresses,
         );
 
         if (previousResult !== nextResult) {
@@ -3353,6 +3410,7 @@ export const useTokenAssetsIndexStore = zCreate(
         if (config.sourceVersionKey !== sourceVersionKey) {
           multiConfigUpdates[config.key] = {
             ...config,
+            tokenIds: displayTokenIds,
             sourceVersionKey,
           };
         }
@@ -3378,27 +3436,10 @@ export const useTokenAssetsIndexStore = zCreate(
         });
       });
       Object.entries(singleResultUpdates).forEach(([key, result]) => {
-        const config = state.singleAssetsConfigByKey[key];
-        if (config) {
-          syncTokenAssetReadModel({
-            key,
-            scene: 'single-address',
-            config,
-            result,
-          });
-        }
         scheduleTokenAssetsProjectionPersistence(key, 'single-address', result);
       });
       Object.entries(multiResultUpdates).forEach(([key, result]) => {
         const config = state.multiAssetsConfigByKey[key];
-        if (config) {
-          syncTokenAssetReadModel({
-            key,
-            scene: 'multi-address',
-            config,
-            result,
-          });
-        }
         scheduleTokenAssetsProjectionPersistence(
           key,
           'multi-address',
@@ -3409,6 +3450,14 @@ export const useTokenAssetsIndexStore = zCreate(
     },
   })),
 );
+
+const tokenDisplayExclusion = createTokenDisplayExclusion({
+  assetsStore: useTokenAssetsIndexStore,
+  tokenEntities: tokenEntityResourceStore,
+  tokenGroups: tokenGroupResourceStore,
+  buildSingleAssetsIndex: buildSingleAssetsIndexFromTokenIds,
+  buildMultiAssetsIndex: buildMultiAssetsIndexFromTokenIds,
+});
 
 export const prepareSingleAddressTokenAssetsProjection = (
   input: SingleTokenAssetsProjectionInput,
@@ -3441,9 +3490,6 @@ useTokenIndexStore.subscribe(state => {
 
   const previousVersions = lastTokenIndexAddressVersions;
   lastTokenIndexAddressVersions = state.addressVersions;
-  if (isAutomaticTokenProjectionSyncSuppressed()) {
-    return;
-  }
   const changedAddresses = getChangedTokenIndexAddresses(
     previousVersions,
     state.addressVersions,
@@ -3512,169 +3558,12 @@ const syncTokenRuntimeStoresFromTokenListMap = (
   return persistenceTicket;
 };
 
-type TokenAssetSyncOutcome = {
-  status: 'complete' | 'partial' | 'superseded';
-  source?: Exclude<AssetReadModelSource, 'none'>;
-};
-
-type TokenAssetReadModelTarget = {
-  key: string;
-  scene: TokenProjectionScene;
-};
-
-const getTokenAssetReadModelTargets = (
-  addresses: string[],
-): TokenAssetReadModelTarget[] => {
-  const addressSet = normalizeAddressSet(addresses);
-  const state = useTokenAssetsIndexStore.getState();
-  const targets: TokenAssetReadModelTarget[] = [];
-
-  Object.values(state.singleAssetsConfigByKey).forEach(config => {
-    if (addressSet.has(normalizeAddress(config.address))) {
-      targets.push({ key: config.key, scene: 'single-address' });
-    }
-  });
-  Object.values(state.multiAssetsConfigByKey).forEach(config => {
-    if (
-      config.addresses.some(address =>
-        addressSet.has(normalizeAddress(address)),
-      )
-    ) {
-      targets.push({ key: config.key, scene: 'multi-address' });
-    }
-  });
-
-  return targets;
-};
-
-const beginTokenAssetReadModelRefresh = (
-  addresses: string[],
-  requestId: string,
-) => {
-  const targets = getTokenAssetReadModelTargets(addresses);
-  targets.forEach(({ key, scene }) => {
-    beginAssetReadModelRefresh(
-      getTokenAssetReadModelIdentity(key, scene),
-      requestId,
-    );
-  });
-  return targets;
-};
-
-const failTokenAssetReadModelRefresh = (
-  targets: TokenAssetReadModelTarget[],
-  requestId: string,
-  error: unknown,
-) => {
-  targets.forEach(({ key, scene }) => {
-    failAssetReadModel(
-      getTokenAssetReadModelIdentity(key, scene),
-      error,
-      requestId,
-    );
-  });
-};
-
-const completeTokenAssetReadModelRefresh = (
-  targets: TokenAssetReadModelTarget[],
-  requestId: string,
-  source?: Exclude<AssetReadModelSource, 'none'>,
-) => {
-  const state = useTokenAssetsIndexStore.getState();
-  targets.forEach(({ key, scene }) => {
-    const config =
-      scene === 'single-address'
-        ? state.singleAssetsConfigByKey[key]
-        : state.multiAssetsConfigByKey[key];
-    const result =
-      scene === 'single-address'
-        ? state.singleAssetsResultByKey[key]
-        : state.multiAssetsResultByKey[key];
-    if (!config || !result) {
-      failAssetReadModel(
-        getTokenAssetReadModelIdentity(key, scene),
-        'projection-unavailable',
-        requestId,
-      );
-      return;
-    }
-
-    const identity = getTokenAssetReadModelIdentity(key, scene);
-    const currentSource = getAssetReadModel(identity).source;
-    syncTokenAssetReadModel({
-      key,
-      scene,
-      config,
-      result,
-      source: source || (currentSource === 'none' ? 'memory' : currentSource),
-      requestId,
-    });
-
-    if (getAssetReadModel(identity).activeRequestId === requestId) {
-      failAssetReadModel(identity, 'source-incomplete', requestId);
-    }
-  });
-};
-
-const runTokenAssetSync = async ({
-  addresses,
-  variant,
-  force,
-  trigger,
-  execute,
-}: {
-  addresses: string[];
-  variant: string;
-  force: boolean;
-  trigger: AssetSyncTrigger;
-  execute: (ticket: AssetSyncTicket) => Promise<TokenAssetSyncOutcome>;
-}) => {
-  let readModelTargets: TokenAssetReadModelTarget[] = [];
-
-  await tokenAssetSyncCoordinator.run({
-    scope: { kind: 'token', addresses, variant },
-    force,
-    trigger,
-    onStart: ticket => {
-      readModelTargets = beginTokenAssetReadModelRefresh(
-        addresses,
-        ticket.requestId,
-      );
-    },
-    onSuccess: (ticket, outcome) => {
-      if (outcome.status === 'complete') {
-        completeTokenAssetReadModelRefresh(
-          readModelTargets,
-          ticket.requestId,
-          outcome.source,
-        );
-        return;
-      }
-      failTokenAssetReadModelRefresh(
-        readModelTargets,
-        ticket.requestId,
-        outcome.status === 'partial'
-          ? 'source-incomplete'
-          : 'request-superseded',
-      );
-    },
-    onError: (ticket, error) => {
-      failTokenAssetReadModelRefresh(
-        readModelTargets,
-        ticket.requestId,
-        error instanceof Error ? error.name : 'asset-sync-failed',
-      );
-    },
-    execute,
-  });
-};
-
 const settleTokenProjectionPersistence = (
   ticket: AddressPersistenceTicket | undefined,
   persistence: Promise<boolean>,
   addresses?: string[],
 ) => {
-  void persistence
+  persistence
     .then(success => {
       tokenProjectionPersistenceGate.settle(ticket, {
         addresses,
@@ -3690,6 +3579,42 @@ const settleTokenProjectionPersistence = (
     });
 };
 
+// 暂存地址全量快照尚未水合期间收到的单币更新，待本地 DB 水合完成时一次性合并
+const pendingTokenPatches = new Map<string, ITokenItem[]>();
+const activeSingleTokenPatchHydrations = new Map<string, number>();
+
+// 仅在没有单币水合在途时清理暂存队列，避免远端全量覆盖后滞留历史零余额补丁
+const clearIdlePendingTokenPatches = (addresses: string[]) => {
+  addresses.forEach(address => {
+    const normalized = normalizeAddress(address);
+    if (!activeSingleTokenPatchHydrations.get(normalized)) {
+      pendingTokenPatches.delete(normalized);
+    }
+  });
+};
+
+// 已直接落到内存快照的新单币更新，从在途暂存队列里原地剔除同币旧补丁，避免旧水合 finally 回放将其覆盖
+const dropSupersededPendingTokenPatch = (
+  normalizedAddress: string,
+  nextToken: ITokenItem,
+) => {
+  const pendingPatches = pendingTokenPatches.get(normalizedAddress);
+  if (!pendingPatches) {
+    return;
+  }
+  const nextChain = nextToken.chain.toLowerCase();
+  for (let i = pendingPatches.length - 1; i >= 0; i -= 1) {
+    const queued = pendingPatches[i];
+    if (
+      queued &&
+      queued.chain.toLowerCase() === nextChain &&
+      isSameAddress(queued.id, nextToken.id)
+    ) {
+      pendingPatches.splice(i, 1);
+    }
+  }
+};
+
 const tokenCacheHydrator = createAddressListSnapshotHydrator<ITokenItem>({
   load: async addresses => {
     const tokens = await TokenItemEntity.batchMultiAddressTokens(addresses);
@@ -3699,6 +3624,17 @@ const tokenCacheHydrator = createAddressListSnapshotHydrator<ITokenItem>({
     );
   },
   apply: (snapshots, addresses) => {
+    // 水合写入内存前，先叠加期间暂存的单币更新，并立即移除队列防止重复消费
+    for (const address of addresses) {
+      const patches = pendingTokenPatches.get(address);
+      if (patches) {
+        pendingTokenPatches.delete(address);
+        snapshots[address] = patches.reduce(
+          applyTokenPatch,
+          snapshots[address] || [],
+        );
+      }
+    }
     const nextTokenListMap = mergeAddressListSnapshots(
       tokenListStore.getState().tokenListMap,
       addresses,
@@ -3716,6 +3652,13 @@ const tokenCacheHydrator = createAddressListSnapshotHydrator<ITokenItem>({
   },
 });
 
+// 清缓存或重置同步时，作废所有在途水合并清空待合并单币更新，防止旧数据回写
+registerSyncAbortHandler(() => {
+  tokenProjectionPersistenceGate.clear();
+  tokenCacheHydrator.invalidateAll();
+  pendingTokenPatches.clear();
+});
+
 const tokenListStore = zCreate<TokenListState>((set, get) => ({
   tokenListMap: {},
   sourceSnapshotReadyByAddress: {},
@@ -3725,7 +3668,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
   isLoadingByAddress: {},
   setTokenDisplayMode(mode) {
     set(() => ({ tokenDisplayMode: mode }));
-    void setPreferenceTokenDisplayMode(mode).catch(console.error);
+    setPreferenceTokenDisplayMode(mode).catch(console.error);
   },
   async initStore() {
     const startedAt = Date.now();
@@ -3744,11 +3687,42 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       new Set(top10Addresses.map(item => item.toLowerCase())),
     );
     const loadStartedAt = Date.now();
-    await tokenCacheHydrator.hydrate(lowerAddresses);
+    const projectionKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: lowerAddresses,
+      tokenDisplayMode: get().tokenDisplayMode,
+    });
+    const projectionRestored = await restoreMultiAssetsProjectionForAddresses(
+      projectionKey,
+      lowerAddresses,
+    );
+    if (projectionRestored) {
+      const projection =
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[
+          projectionKey
+        ];
+      markStartupPerf('tokenListStore', 'load_cache_end', {
+        elapsedMs: Date.now() - loadStartedAt,
+        count: lowerAddresses.length,
+        loadedAddressCount: 0,
+        tokenCount: projection?.tokenIds.length || 0,
+        path: 'projection',
+      });
+      markStartupPerf('tokenListStore', 'initStore_end', {
+        elapsedMs: Date.now() - startedAt,
+        count: lowerAddresses.length,
+      });
+      return;
+    }
+    const missingAddresses = getAddressesWithoutListSnapshot(
+      lowerAddresses,
+      get().tokenListMap,
+    );
+    await tokenCacheHydrator.hydrate(missingAddresses);
     const tokenMap = get().tokenListMap;
     markStartupPerf('tokenListStore', 'load_cache_end', {
       elapsedMs: Date.now() - loadStartedAt,
       count: lowerAddresses.length,
+      loadedAddressCount: missingAddresses.length,
       tokenCount: Object.values(tokenMap).reduce(
         (acc, tokens) => acc + tokens.length,
         0,
@@ -3761,20 +3735,15 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
     });
   },
 
-  async batchGetTokenList(
-    addresses: string[],
-    force = false,
-    trigger: AssetSyncTrigger = 'on-demand',
-  ) {
+  async batchGetTokenList(addresses: string[], force = false, options = {}) {
     const lowerAddresses = Array.from(
       new Set(addresses.map(item => item.toLowerCase())),
     );
-    await runTokenAssetSync({
-      addresses: lowerAddresses,
-      variant: 'multi-address',
+    const preferredProjectionKey = options.preferredMultiAssetsProjectionKey;
+    return multiAddressTokenBatchRefreshes.run(
+      lowerAddresses,
       force,
-      trigger,
-      execute: async ticket => {
+      async ticket => {
         const requestId = multiAddressTokenRequests.next();
         const addressRequest = tokenAddressRequests.reserve(lowerAddresses);
         const trace = beginAssetDataLoadDiagnostic(
@@ -3783,7 +3752,6 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           {
             addressCount: lowerAddresses.length,
             force,
-            trigger: ticket.getTrigger(),
           },
         );
         const isCurrentRequest = () =>
@@ -3792,12 +3760,22 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           isCurrentRequest()
             ? tokenAddressRequests.getCurrentAddresses(addressRequest)
             : [];
-        const isForceRequested = () => ticket.isForceRequested();
+        const isForceRequested = () => force || ticket.isForceRequested();
+        const projectionRestorePromise =
+          preferredProjectionKey && !force
+            ? restoreMultiAssetsProjectionForAddresses(
+                preferredProjectionKey,
+                lowerAddresses,
+              )
+            : Promise.resolve(false);
 
         if (!lowerAddresses.length) {
           set(() => ({ isLoading: true }));
           await new Promise(resolve => setTimeout(resolve, 0));
           if (isCurrentRequest()) {
+            clearIdlePendingTokenPatches(
+              Array.from(pendingTokenPatches.keys()),
+            );
             set(() => ({
               tokenListMap: {},
               sourceSnapshotReadyByAddress: {},
@@ -3805,23 +3783,49 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             }));
           }
           trace.finish({ path: 'empty-addresses' });
-          return { status: 'complete', source: 'database' };
+          return;
         }
 
         try {
           let confirmedLocalAddresses: string[] = [];
-          const completedAddresses = new Set<string>();
           if (!isForceRequested()) {
-            const expirationByAddress = await getDataExpirationByAddress(
-              lowerAddresses,
+            const [expirationByAddress, projectionRestored] = await Promise.all(
+              [
+                getDataExpirationByAddress(lowerAddresses),
+                projectionRestorePromise,
+              ],
             );
             const isExpired = Object.values(expirationByAddress).some(Boolean);
             confirmedLocalAddresses = lowerAddresses.filter(
               address => !expirationByAddress[address],
             );
-            trace.mark('expiry-resolved', { isExpired });
+            trace.mark('expiry-resolved', {
+              isExpired,
+              projectionRestored,
+            });
             if (!isExpired && !isForceRequested()) {
-              await tokenCacheHydrator.hydrate(lowerAddresses);
+              if (projectionRestored && !ticket.isFullSnapshotRequested()) {
+                set(state => ({
+                  sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
+                    state.sourceSnapshotReadyByAddress,
+                    confirmedLocalAddresses,
+                  ),
+                }));
+                const projection = preferredProjectionKey
+                  ? useTokenAssetsIndexStore.getState().multiAssetsResultByKey[
+                      preferredProjectionKey
+                    ]
+                  : undefined;
+                const itemCount = projection?.tokenIds.length || 0;
+                trace.mark('local-projection-loaded', { itemCount });
+                trace.finish({ path: 'local-projection', itemCount });
+                return;
+              }
+              const missingAddresses = getAddressesWithoutListSnapshot(
+                lowerAddresses,
+                get().tokenListMap,
+              );
+              await tokenCacheHydrator.hydrate(missingAddresses);
               set(state => ({
                 sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
                   state.sourceSnapshotReadyByAddress,
@@ -3834,8 +3838,12 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
                 0,
               );
               trace.mark('local-db-loaded', { itemCount });
-              trace.finish({ path: 'local-db', itemCount });
-              return { status: 'complete', source: 'database' };
+              trace.finish({
+                path: missingAddresses.length ? 'local-db' : 'memory-snapshot',
+                itemCount,
+                loadedAddressCount: missingAddresses.length,
+              });
+              return;
             }
             if (!isExpired) {
               confirmedLocalAddresses = [];
@@ -3848,7 +3856,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             !tokenAddressRequests.activate(addressRequest).length
           ) {
             trace.finish({ path: 'stale-before-remote' });
-            return { status: 'superseded' };
+            return;
           }
           tokenCacheHydrator.invalidate(lowerAddresses);
 
@@ -3856,43 +3864,21 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             set(() => ({ isLoading: true }));
           }
 
-          const cacheTokenQueue = new PQueue({
-            concurrency: 5,
-          });
-          const cacheTokenMap: Record<string, ITokenItem[]> = {};
-          const cacheSucceededAddresses = new Set<string>();
-          const tokenListMapBeforeCache = get().tokenListMap;
-          const confirmedLocalAddressSet = new Set(confirmedLocalAddresses);
-          const cacheRequestAddresses = selectTokenCacheRequestAddresses(
-            lowerAddresses,
-            tokenListMapBeforeCache,
-            confirmedLocalAddressSet,
-          );
-          trace.mark('cache-requests-dispatched', {
-            addressCount: cacheRequestAddresses.length,
-            skippedAddressCount:
-              lowerAddresses.length - cacheRequestAddresses.length,
-            candidateAddressCount: lowerAddresses.length,
-            concurrency: 5,
-          });
-          const cacheTokensPromise = Promise.allSettled(
-            cacheRequestAddresses.map(address =>
-              cacheTokenQueue.add(async () => {
-                const list = await queryTokensCache(address);
-                cacheTokenMap[address] = filterInterfaceTokenList(
-                  list.map(item => tokenItemToITokenItem(item, address)),
-                );
-                cacheSucceededAddresses.add(address);
-              }),
-            ),
-          );
-
           const currentTokenListMap = get().tokenListMap;
           const hasMemorySnapshot = lowerAddresses.every(address =>
             Object.prototype.hasOwnProperty.call(currentTokenListMap, address),
           );
-          if (!force && !hasMemorySnapshot) {
-            await tokenCacheHydrator.hydrate(lowerAddresses);
+          const projectionRestored = await projectionRestorePromise;
+          const canRetainProjectionOnly =
+            projectionRestored && !ticket.isFullSnapshotRequested();
+          const shouldHydrateStaleLocalDb =
+            !force && !hasMemorySnapshot && !canRetainProjectionOnly;
+          if (shouldHydrateStaleLocalDb) {
+            const missingAddresses = getAddressesWithoutListSnapshot(
+              lowerAddresses,
+              get().tokenListMap,
+            );
+            await tokenCacheHydrator.hydrate(missingAddresses);
             const localItemCount = lowerAddresses.reduce(
               (count, address) =>
                 count + (get().tokenListMap[address]?.length || 0),
@@ -3900,6 +3886,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             );
             trace.mark('stale-local-db-loaded', {
               itemCount: localItemCount,
+              loadedAddressCount: missingAddresses.length,
             });
             if (getCurrentAddresses().length) {
               trace.mark('stale-local-store-published', {
@@ -3909,12 +3896,10 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           } else {
             trace.mark('memory-snapshot-retained', {
               hasMemorySnapshot,
+              projectionRestored,
             });
           }
           if (confirmedLocalAddresses.length) {
-            confirmedLocalAddresses.forEach(address =>
-              completedAddresses.add(address),
-            );
             set(state => ({
               sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
                 state.sourceSnapshotReadyByAddress,
@@ -3923,32 +3908,74 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             }));
           }
 
-          await cacheTokensPromise;
-          trace.mark('cache-responses-completed', {
-            addressCount: cacheRequestAddresses.length,
-            skippedAddressCount:
-              lowerAddresses.length - cacheRequestAddresses.length,
-            candidateAddressCount: lowerAddresses.length,
-            succeededAddressCount: cacheSucceededAddresses.size,
-            failedAddressCount:
-              cacheRequestAddresses.length - cacheSucceededAddresses.size,
-            itemCount: Object.values(cacheTokenMap).reduce(
-              (count, tokens) => count + tokens.length,
-              0,
-            ),
-          });
+          const stateBeforeCache = get();
+          const missingRemoteAddresses = getAddressesWithoutListSnapshot(
+            lowerAddresses,
+            stateBeforeCache.tokenListMap,
+          );
+          const projectedRemoteAddresses = getRestoredTokenProjectionAddresses(
+            missingRemoteAddresses,
+          );
+          // 仅对既无内存快照、又无冷启动投影且未就绪的地址发 cache_token_list，其余直接跳过
+          const cacheTargetAddresses = missingRemoteAddresses.filter(
+            address =>
+              !stateBeforeCache.sourceSnapshotReadyByAddress[address] &&
+              !projectedRemoteAddresses.has(address),
+          );
+
+          const cacheTokenMap: Record<string, ITokenItem[]> = {};
+          const cacheSucceededAddresses = new Set<string>();
+          if (cacheTargetAddresses.length) {
+            const cacheTokenQueue = new PQueue({
+              concurrency: 5,
+            });
+            trace.mark('cache-requests-dispatched', {
+              addressCount: cacheTargetAddresses.length,
+              concurrency: 5,
+            });
+            await Promise.allSettled(
+              cacheTargetAddresses.map(address =>
+                cacheTokenQueue.add(async () => {
+                  const list = await queryTokensCache(address);
+                  cacheTokenMap[address] = filterInterfaceTokenList(
+                    list.map(item => tokenItemToITokenItem(item, address)),
+                  );
+                  cacheSucceededAddresses.add(address);
+                }),
+              ),
+            );
+            trace.mark('cache-responses-completed', {
+              addressCount: cacheTargetAddresses.length,
+              succeededAddressCount: cacheSucceededAddresses.size,
+              failedAddressCount:
+                cacheTargetAddresses.length - cacheSucceededAddresses.size,
+              itemCount: Object.values(cacheTokenMap).reduce(
+                (count, tokens) => count + tokens.length,
+                0,
+              ),
+            });
+          }
           const currentAddressesAfterCache = getCurrentAddresses();
           if (!currentAddressesAfterCache.length) {
             trace.finish({ path: 'stale-after-cache' });
-            return { status: 'superseded' };
+            return;
           }
-          const latestTokenListMap = get().tokenListMap;
-          const cacheApplicableAddresses = selectTokenCacheApplicableAddresses(
-            currentAddressesAfterCache,
-            latestTokenListMap,
-            cacheTokenMap,
-            cacheSucceededAddresses,
-            confirmedLocalAddressSet,
+          const latestTokenState = get();
+          const latestTokenListMap = latestTokenState.tokenListMap;
+          const addressesWithoutSnapshot = currentAddressesAfterCache.filter(
+            address =>
+              !Object.prototype.hasOwnProperty.call(
+                latestTokenListMap,
+                address,
+              ),
+          );
+          const restoredProjectionAddresses =
+            getRestoredTokenProjectionAddresses(addressesWithoutSnapshot);
+          const cacheApplicableAddresses = addressesWithoutSnapshot.filter(
+            address =>
+              cacheSucceededAddresses.has(address) &&
+              !latestTokenState.sourceSnapshotReadyByAddress[address] &&
+              !restoredProjectionAddresses.has(address),
           );
 
           if (cacheApplicableAddresses.length) {
@@ -3978,9 +4005,6 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
           const realTimeTokenMap: Record<string, ITokenItem[]> = {};
           const completeRealTimeTokenMap: Record<string, ITokenItem[]> = {};
-          const nativeCommittedAddresses = new Set<string>();
-          const nativeCompleteAddresses = new Set<string>();
-          const tokenChainSyncMode = getTokenChainSyncMode();
           const realTimeTokenQueue = new PQueue({
             concurrency: 15,
           });
@@ -3988,101 +4012,78 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           let requestedChainCount = 0;
           trace.mark('remote-address-requests-dispatched', {
             addressCount: lowerAddresses.length,
-            addressConcurrency: ASSET_REMOTE_ADDRESS_CONCURRENCY,
             chainConcurrency: 15,
           });
-          const nativeProjectionBatch =
-            tokenChainSyncMode === 'native'
-              ? nativeTokenCommitBatcher.beginBatch()
-              : undefined;
-          let remoteAddressResults: PromiseSettledResult<void>[];
-          try {
-            remoteAddressResults = await mapSettledWithConcurrency(
-              lowerAddresses,
-              ASSET_REMOTE_ADDRESS_CONCURRENCY,
-              async address => {
-                const chains = await openapi.usedChainList(address);
-                const chainIdList = chains.map(item => item.id);
-                usedChainListSucceededAddressCount += 1;
-                requestedChainCount += chainIdList.length;
-                const syncExecution = await executeTokenChainSync({
-                  mode: tokenChainSyncMode,
-                  address,
-                  chainIds: chainIdList,
-                  replacementScope: 'address',
-                  replaceExisting: true,
-                  executeJs: () =>
-                    Promise.allSettled(
-                      chainIdList.map(async serverId => {
-                        const tokens =
-                          (await realTimeTokenQueue.add(async () => {
-                            const chainTokensRes =
-                              await requestOpenApiWithChainId(
-                                ({ openapi }) =>
-                                  openapi.listToken(address, serverId, true),
-                                {
-                                  isTestnet: false,
-                                },
-                              );
-                            return filterInterfaceTokenList(
-                              chainTokensRes.map(item =>
-                                tokenItemToITokenItem(item, address),
-                              ),
-                            );
-                          })) || [];
-                        return { serverId, tokens };
-                      }),
-                    ),
-                });
-
-                if (syncExecution.mode === 'native') {
-                  nativeCommittedAddresses.add(address);
-                  if (syncExecution.result.outcome === 'complete') {
-                    nativeCompleteAddresses.add(address);
-                  }
-                  return;
-                }
-
-                const res = syncExecution.value;
-
-                const fulfilledChainSnapshots = res.flatMap(result =>
-                  result.status === 'fulfilled' ? [result.value] : [],
-                );
-                const hasFailedChain = res.some(
-                  result => result.status === 'rejected',
-                );
-
-                // A chain failure must not invalidate the other chains of this
-                // address. Keep the last usable snapshot for failed chains and only
-                // mark the address fresh when every requested chain succeeded.
-                if (!fulfilledChainSnapshots.length && hasFailedChain) {
-                  return;
-                }
-
-                const nextTokens = hasFailedChain
-                  ? fulfilledChainSnapshots.reduce(
-                      (tokens, snapshot) =>
-                        replaceTokensByChain(
-                          tokens,
-                          snapshot.tokens,
-                          snapshot.serverId,
+          const remoteAddressResults = await Promise.allSettled(
+            lowerAddresses.map(async address => {
+              const chains = await openapi.usedChainList(address);
+              const chainIdList = chains.map(item => item.id);
+              usedChainListSucceededAddressCount += 1;
+              requestedChainCount += chainIdList.length;
+              const res = await Promise.allSettled(
+                chainIdList.map(async serverId => {
+                  const tokens =
+                    (await realTimeTokenQueue.add(async () => {
+                      const chainTokensRes = await requestOpenApiWithChainId(
+                        ({ openapi: _openapi }) =>
+                          _openapi.listToken(address, serverId, true),
+                        {
+                          isTestnet: false,
+                        },
+                      );
+                      return filterInterfaceTokenList(
+                        chainTokensRes.map(item =>
+                          tokenItemToITokenItem(item, address),
                         ),
-                      get().tokenListMap[address] || [],
-                    )
-                  : fulfilledChainSnapshots.flatMap(
-                      snapshot => snapshot.tokens,
-                    );
+                      );
+                    })) || [];
+                  return { serverId, tokens };
+                }),
+              );
 
-                realTimeTokenMap[address] = nextTokens;
-                if (!hasFailedChain) {
-                  completeRealTimeTokenMap[address] = nextTokens;
-                }
-              },
-              { stopOnError: isHttpRateLimitedError },
-            );
-          } finally {
-            await nativeProjectionBatch?.finish();
-          }
+              const fulfilledChainSnapshots = res.flatMap(result =>
+                result.status === 'fulfilled' ? [result.value] : [],
+              );
+              const hasFailedChain = res.some(
+                result => result.status === 'rejected',
+              );
+
+              // A chain failure must not invalidate the other chains of this
+              // address. Keep the last usable snapshot for failed chains and only
+              // mark the address fresh when every requested chain succeeded.
+              if (!fulfilledChainSnapshots.length && hasFailedChain) {
+                return;
+              }
+
+              if (
+                hasFailedChain &&
+                (canRetainProjectionOnly ||
+                  restoredProjectionAddresses.has(address)) &&
+                !hasMemorySnapshot
+              ) {
+                // Projection-first Home restores do not populate the complete
+                // address map. Hydrate only this failure case so successful
+                // chains can still merge with the last usable failed-chain data.
+                await tokenCacheHydrator.hydrate([address]);
+              }
+              const nextTokens = hasFailedChain
+                ? fulfilledChainSnapshots.reduce(
+                    (tokens, snapshot) =>
+                      replaceTokensByChain(
+                        tokens,
+                        snapshot.tokens,
+                        snapshot.serverId,
+                      ),
+                    get().tokenListMap[address] || [],
+                  )
+                : fulfilledChainSnapshots.flatMap(snapshot => snapshot.tokens);
+
+              realTimeTokenMap[address] = nextTokens;
+              if (!hasFailedChain) {
+                completeRealTimeTokenMap[address] = nextTokens;
+              }
+            }),
+          );
           trace.mark('remote-addresses-settled', {
             addressCount: lowerAddresses.length,
             succeededAddressCount: remoteAddressResults.filter(
@@ -4093,32 +4094,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             ).length,
             usedChainListSucceededAddressCount,
             requestedChainCount,
-            syncMode: tokenChainSyncMode,
-            nativePartialAddressCount:
-              nativeCommittedAddresses.size - nativeCompleteAddresses.size,
           });
-
-          const nativeApplicableAddresses = getCurrentAddresses().filter(
-            address => nativeCommittedAddresses.has(address),
-          );
-          if (nativeApplicableAddresses.length) {
-            trace.mark('native-snapshots-published', {
-              addressCount: nativeApplicableAddresses.length,
-              completeAddressCount: nativeApplicableAddresses.filter(address =>
-                nativeCompleteAddresses.has(address),
-              ).length,
-              itemCount: nativeApplicableAddresses.reduce(
-                (count, address) =>
-                  count + (get().tokenListMap[address]?.length || 0),
-                0,
-              ),
-            });
-            nativeApplicableAddresses.forEach(address => {
-              if (nativeCompleteAddresses.has(address)) {
-                completedAddresses.add(address);
-              }
-            });
-          }
 
           const remoteApplicableAddresses = getCurrentAddresses().filter(
             address =>
@@ -4137,19 +4113,8 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             ),
           });
           if (!remoteApplicableAddresses.length) {
-            trace.finish({
-              path: nativeApplicableAddresses.length
-                ? 'native-remote'
-                : 'stale-after-remote',
-            });
-            return {
-              status: lowerAddresses.every(address =>
-                completedAddresses.has(address),
-              )
-                ? 'complete'
-                : 'partial',
-              source: nativeApplicableAddresses.length ? 'native' : undefined,
-            };
+            trace.finish({ path: 'stale-after-remote' });
+            return;
           }
 
           const nextTokenListMap = mergeAddressListSnapshots(
@@ -4167,15 +4132,13 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             },
           );
           tokenCacheHydrator.invalidate(remoteApplicableAddresses);
+          clearIdlePendingTokenPatches(remoteApplicableAddresses);
           const completeApplicableAddresses = remoteApplicableAddresses.filter(
             address =>
               Object.prototype.hasOwnProperty.call(
                 completeRealTimeTokenMap,
                 address,
               ),
-          );
-          completeApplicableAddresses.forEach(address =>
-            completedAddresses.add(address),
           );
           set(state => ({
             tokenListMap: nextTokenListMap,
@@ -4199,14 +4162,6 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             );
           }
           trace.finish({ path: 'cache-then-remote' });
-          return {
-            status: lowerAddresses.every(address =>
-              completedAddresses.has(address),
-            )
-              ? 'complete'
-              : 'partial',
-            source: 'remote',
-          };
         } catch (error) {
           trace.fail({ phase: 'load' });
           throw error;
@@ -4216,844 +4171,352 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           }
         }
       },
-    });
+      {
+        allowProjectionOnly: !!preferredProjectionKey && !force,
+      },
+    );
   },
 
-  async getTokenList(
-    address: string,
-    force = false,
-    chainServerId?: string,
-    trigger: AssetSyncTrigger = 'on-demand',
-  ) {
+  async getTokenList(address: string, force = false, chainServerId?: string) {
     const normalizedAddress = address.toLowerCase();
-    await runTokenAssetSync({
-      addresses: [normalizedAddress],
-      // A cache-only read must not wait behind (or cancel) an active manual
-      // refresh. Requests with the same strength still share one flight.
-      variant: `single-address:${chainServerId || 'all'}:${
-        force ? 'force' : 'standard'
-      }`,
-      force,
-      trigger,
-      execute: async ticket => {
-        const addressRequest = tokenAddressRequests.reserve([
-          normalizedAddress,
-        ]);
-        const isCurrentRequest = () =>
-          tokenAddressRequests.isCurrent(addressRequest, normalizedAddress);
-        const isForceRequested = () => ticket.isForceRequested();
-        const trace = beginAssetDataLoadDiagnostic(
-          'single-address-token',
-          normalizedAddress,
-          {
-            force,
-            trigger: ticket.getTrigger(),
-            chainServerId: chainServerId || null,
-          },
-        );
-        let isExpired: boolean;
+    const addressRequest = tokenAddressRequests.reserve([normalizedAddress]);
+    const isCurrentRequest = () =>
+      tokenAddressRequests.isCurrent(addressRequest, normalizedAddress);
+    const trace = beginAssetDataLoadDiagnostic(
+      'single-address-token',
+      normalizedAddress,
+      {
+        force,
+        chainServerId: chainServerId || null,
+      },
+    );
+    let isExpired: boolean;
+    try {
+      isExpired = await isDataExpired(normalizedAddress);
+      trace.mark('expiry-resolved', { isExpired });
+    } catch (error) {
+      trace.fail({ phase: 'expiry' });
+      throw error;
+    }
+    const currentStateTokens = get().tokenListMap[normalizedAddress] || [];
+    const hasCurrentAddressTokens = currentStateTokens.length > 0;
+    const hasCurrentAddressSnapshot = Object.prototype.hasOwnProperty.call(
+      get().tokenListMap,
+      normalizedAddress,
+    );
+    const targetChainServerId = chainServerId || undefined;
+
+    // 如果本地有数据且未过期（目的：避免缓存接口的延迟问题），或者本地有数据且指定了链（目的：单链刷新就一个接口，没必要走缓存接口），可跳过缓存接口
+    const isRefreshingWithValidLocalTokens =
+      hasCurrentAddressTokens && (force || !isExpired || !!targetChainServerId);
+
+    /**
+     * 阶段一： 校验有效期，有效期内直接用本地数据
+     */
+    if (!force && !isExpired) {
+      try {
+        if (!hasCurrentAddressSnapshot) {
+          await tokenCacheHydrator.hydrate([normalizedAddress]);
+        }
+        set(state => ({
+          sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
+            state.sourceSnapshotReadyByAddress,
+            [normalizedAddress],
+          ),
+        }));
+        const itemCount = get().tokenListMap[normalizedAddress]?.length || 0;
+        trace.mark('local-db-loaded', { itemCount });
+        trace.mark('local-store-published', { itemCount });
+        trace.finish({ path: 'local-db' });
+        return;
+      } catch (error) {
+        trace.fail({ phase: 'local-db' });
+        throw error;
+      }
+    }
+
+    if (!tokenAddressRequests.activate(addressRequest).length) {
+      trace.finish({ path: 'stale-before-remote' });
+      return;
+    }
+    tokenCacheHydrator.invalidate([normalizedAddress]);
+
+    set(state => ({
+      isLoadingByAddress: {
+        ...state.isLoadingByAddress,
+        [normalizedAddress]: { loading: true, allLoading: true },
+      },
+    }));
+
+    try {
+      const shouldHydrateStaleLocalTokens =
+        !force && isExpired && !hasCurrentAddressSnapshot;
+      const cacheListPromise = isRefreshingWithValidLocalTokens
+        ? null
+        : queryTokensCache(address);
+
+      if (shouldHydrateStaleLocalTokens) {
         try {
-          isExpired = await isDataExpired(normalizedAddress);
-          trace.mark('expiry-resolved', { isExpired });
-        } catch (error) {
-          trace.fail({ phase: 'expiry' });
-          throw error;
-        }
-        const currentStateTokens = get().tokenListMap[normalizedAddress] || [];
-        const hasCurrentAddressTokens = currentStateTokens.length > 0;
-        const hasCurrentAddressSnapshot = Object.prototype.hasOwnProperty.call(
-          get().tokenListMap,
-          normalizedAddress,
-        );
-        const targetChainServerId = chainServerId || undefined;
-
-        // 如果本地有数据且未过期（目的：避免缓存接口的延迟问题），或者本地有数据且指定了链（目的：单链刷新就一个接口，没必要走缓存接口），可跳过缓存接口
-        const isRefreshingWithValidLocalTokens =
-          hasCurrentAddressTokens &&
-          (isForceRequested() || !isExpired || !!targetChainServerId);
-
-        /**
-         * 阶段一： 校验有效期，有效期内直接用本地数据
-         */
-        if (!isForceRequested() && !isExpired) {
-          try {
-            if (!hasCurrentAddressSnapshot) {
-              await tokenCacheHydrator.hydrate([normalizedAddress]);
-            }
-            set(state => ({
-              sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
-                state.sourceSnapshotReadyByAddress,
-                [normalizedAddress],
-              ),
-            }));
-            const itemCount =
-              get().tokenListMap[normalizedAddress]?.length || 0;
-            trace.mark('local-db-loaded', { itemCount });
-            trace.mark('local-store-published', { itemCount });
-            trace.finish({ path: 'local-db' });
-            return { status: 'complete', source: 'database' };
-          } catch (error) {
-            trace.fail({ phase: 'local-db' });
-            throw error;
+          await tokenCacheHydrator.hydrate([normalizedAddress]);
+          if (!isCurrentRequest()) {
+            trace.finish({ path: 'stale-after-hydrate' });
+            return;
           }
-        }
+          const localTokens = get().tokenListMap[normalizedAddress] || [];
+          trace.mark('stale-local-db-loaded', {
+            itemCount: localTokens.length,
+          });
 
-        if (!tokenAddressRequests.activate(addressRequest).length) {
-          trace.finish({ path: 'stale-before-remote' });
-          return { status: 'superseded' };
+          if (localTokens.length > 0) {
+            set(state => ({
+              isLoadingByAddress: {
+                ...state.isLoadingByAddress,
+                [normalizedAddress]: { loading: false, allLoading: true },
+              },
+            }));
+            trace.mark('stale-local-store-published', {
+              itemCount: localTokens.length,
+            });
+          }
+        } catch (error) {
+          trace.mark('stale-local-hydrate-failed');
+          console.error('hydrate stale local token snapshot failed', error);
         }
-        tokenCacheHydrator.invalidate([normalizedAddress]);
+      }
 
+      /**
+       * 阶段二： 从缓存接口中获取数据，注意缓存接口有30s延迟，且不完整（只包含核心token）
+       */
+      if (isRefreshingWithValidLocalTokens) {
         set(state => ({
           isLoadingByAddress: {
             ...state.isLoadingByAddress,
-            [normalizedAddress]: { loading: true, allLoading: true },
+            [normalizedAddress]: { loading: false, allLoading: true },
           },
         }));
+        trace.mark('cache-skipped', {
+          itemCount: currentStateTokens.length,
+        });
+      } else {
+        const cacheList = await cacheListPromise!;
+        if (!isCurrentRequest()) {
+          trace.finish({ path: 'stale-after-cache' });
+          return;
+        }
+        trace.mark('cache-response', { itemCount: cacheList.length });
+        const cacheTokens = filterInterfaceTokenList(
+          cacheList.map(item => tokenItemToITokenItem(item, address)),
+        );
+        const currentState = get();
+        const previousTokens =
+          currentState.tokenListMap[normalizedAddress] || [];
 
-        try {
-          const shouldHydrateStaleLocalTokens =
-            !isForceRequested() && isExpired && !hasCurrentAddressSnapshot;
-          const cacheListPromise = isRefreshingWithValidLocalTokens
-            ? null
-            : queryTokensCache(address);
-
-          if (shouldHydrateStaleLocalTokens) {
-            try {
-              await tokenCacheHydrator.hydrate([normalizedAddress]);
-              if (!isCurrentRequest()) {
-                trace.finish({ path: 'stale-after-hydrate' });
-                return { status: 'superseded' };
-              }
-              const localTokens = get().tokenListMap[normalizedAddress] || [];
-              trace.mark('stale-local-db-loaded', {
-                itemCount: localTokens.length,
-              });
-
-              if (localTokens.length > 0) {
-                set(state => ({
-                  isLoadingByAddress: {
-                    ...state.isLoadingByAddress,
-                    [normalizedAddress]: { loading: false, allLoading: true },
-                  },
-                }));
-                trace.mark('stale-local-store-published', {
-                  itemCount: localTokens.length,
-                });
-              }
-            } catch (error) {
-              trace.mark('stale-local-hydrate-failed');
-              console.error('hydrate stale local token snapshot failed', error);
-            }
-          }
-
-          /**
-           * 阶段二： 从缓存接口中获取数据，注意缓存接口有30s延迟，且不完整（只包含核心token）
-           */
-          if (isRefreshingWithValidLocalTokens) {
-            set(state => ({
-              isLoadingByAddress: {
-                ...state.isLoadingByAddress,
-                [normalizedAddress]: { loading: false, allLoading: true },
-              },
-            }));
-            trace.mark('cache-skipped', {
-              itemCount: currentStateTokens.length,
-            });
-          } else {
-            const cacheList = await cacheListPromise!;
-            if (!isCurrentRequest()) {
-              trace.finish({ path: 'stale-after-cache' });
-              return { status: 'superseded' };
-            }
-            trace.mark('cache-response', { itemCount: cacheList.length });
-            const cacheTokens = filterInterfaceTokenList(
-              cacheList.map(item => tokenItemToITokenItem(item, address)),
-            );
-            const currentState = get();
-            const previousTokens =
-              currentState.tokenListMap[normalizedAddress] || [];
-
-            // 以此弥补cache接口数据不完整，带来的接口列表闪动
-            let noCoreDBTokens: ITokenItem[] = [];
-            if (!previousTokens.some(token => !token.is_core)) {
-              const noCoreDBTokensList =
-                await TokenItemEntity.batchQueryNoCoreTokens(normalizedAddress);
-              if (!isCurrentRequest()) {
-                trace.finish({ path: 'stale-after-non-core-cache' });
-                return { status: 'superseded' };
-              }
-              noCoreDBTokens = filterInterfaceTokenList(
-                noCoreDBTokensList.map(tokenItemEntityToTokenItem),
-              );
-              trace.mark('non-core-db-loaded', {
-                itemCount: noCoreDBTokens.length,
-              });
-            }
-
-            const mergedCacheTokens = replacePreviousCoreTokensWithCacheTokens(
-              previousTokens,
-              cacheTokens,
-              noCoreDBTokens,
-            );
-            const nextTokenListMap = {
-              ...currentState.tokenListMap,
-              [normalizedAddress]: mergedCacheTokens,
-            };
-            syncTokenRuntimeStoresFromTokenListMap(
-              nextTokenListMap,
-              [normalizedAddress],
-              'remote',
-              {
-                markTokenListMapSynced: true,
-                markPersistencePending: true,
-              },
-            );
-            tokenCacheHydrator.invalidate([normalizedAddress]);
-            set(state => ({
-              tokenListMap: nextTokenListMap,
-              isLoadingByAddress: {
-                ...state.isLoadingByAddress,
-                // cache已经拿到，但是不是所有token都拿到
-                [normalizedAddress]: { loading: false, allLoading: true },
-              },
-            }));
-            trace.mark('cache-store-published', {
-              itemCount: mergedCacheTokens.length,
-            });
-          }
-
-          /**
-           * 阶段三： 从链接口中获取数据
-           */
-          let chainIdList: string[] = [];
-          if (targetChainServerId) {
-            chainIdList = [targetChainServerId];
-          } else {
-            // 单地址的查询还是使用 usedChainList，不然担心 token 选择器之类的地方用户找不到自己的 token
-            const chains = await openapi.usedChainList(address);
-            chainIdList = chains.map(item => item.id);
-          }
+        // 以此弥补cache接口数据不完整，带来的接口列表闪动
+        let noCoreDBTokens: ITokenItem[] = [];
+        if (!previousTokens.some(token => !token.is_core)) {
+          const noCoreDBTokensList =
+            await TokenItemEntity.batchQueryNoCoreTokens(normalizedAddress);
           if (!isCurrentRequest()) {
-            trace.finish({ path: 'stale-after-chains' });
-            return { status: 'superseded' };
+            trace.finish({ path: 'stale-after-non-core-cache' });
+            return;
           }
-          trace.mark('remote-chains-resolved', {
-            chainCount: chainIdList.length,
+          noCoreDBTokens = filterInterfaceTokenList(
+            noCoreDBTokensList.map(tokenItemEntityToTokenItem),
+          );
+          trace.mark('non-core-db-loaded', {
+            itemCount: noCoreDBTokens.length,
           });
-          const tokenChainSyncMode = getTokenChainSyncMode();
-          const realTimeTokenQueue = new PQueue({
-            concurrency: 15,
-          });
-          const syncExecution = await executeTokenChainSync({
-            mode: tokenChainSyncMode,
-            address: normalizedAddress,
-            chainIds: chainIdList,
-            replacementScope: targetChainServerId ? 'chains' : 'address',
-            replaceExisting: true,
-            executeJs: async () => {
-              const res = await Promise.allSettled(
-                chainIdList.map(
-                  async serverId =>
-                    await realTimeTokenQueue.add(async () => {
-                      const chainTokensRes = await requestOpenApiWithChainId(
-                        ({ openapi }) =>
-                          openapi.listToken(address, serverId, true),
-                        {
-                          isTestnet: false,
-                        },
-                      );
-                      return filterInterfaceTokenList(
-                        chainTokensRes.map(item =>
-                          tokenItemToITokenItem(item, address),
-                        ),
-                      );
-                    }),
+        }
+
+        const mergedCacheTokens = replacePreviousCoreTokensWithCacheTokens(
+          previousTokens,
+          cacheTokens,
+          noCoreDBTokens,
+        );
+        const nextTokenListMap = {
+          ...currentState.tokenListMap,
+          [normalizedAddress]: mergedCacheTokens,
+        };
+        syncTokenRuntimeStoresFromTokenListMap(
+          nextTokenListMap,
+          [normalizedAddress],
+          'remote',
+          {
+            markTokenListMapSynced: true,
+            markPersistencePending: true,
+          },
+        );
+        tokenCacheHydrator.invalidate([normalizedAddress]);
+        set(state => ({
+          tokenListMap: nextTokenListMap,
+          isLoadingByAddress: {
+            ...state.isLoadingByAddress,
+            // cache已经拿到，但是不是所有token都拿到
+            [normalizedAddress]: { loading: false, allLoading: true },
+          },
+        }));
+        trace.mark('cache-store-published', {
+          itemCount: mergedCacheTokens.length,
+        });
+      }
+
+      /**
+       * 阶段三： 从链接口中获取数据
+       */
+      let chainIdList: string[] = [];
+      if (targetChainServerId) {
+        chainIdList = [targetChainServerId];
+      } else {
+        // 单地址的查询还是使用 usedChainList，不然担心 token 选择器之类的地方用户找不到自己的 token
+        const chains = await openapi.usedChainList(address);
+        chainIdList = chains.map(item => item.id);
+      }
+      if (!isCurrentRequest()) {
+        trace.finish({ path: 'stale-after-chains' });
+        return;
+      }
+      trace.mark('remote-chains-resolved', {
+        chainCount: chainIdList.length,
+      });
+      const realTimeTokenQueue = new PQueue({
+        concurrency: 15,
+      });
+      const res = await Promise.allSettled(
+        chainIdList.map(
+          async serverId =>
+            await realTimeTokenQueue.add(async () => {
+              const chainTokensRes = await requestOpenApiWithChainId(
+                ({ openapi: _openapi }) =>
+                  _openapi.listToken(address, serverId, true),
+                {
+                  isTestnet: false,
+                },
+              );
+              const tokenList = filterInterfaceTokenList(
+                chainTokensRes.map(item =>
+                  tokenItemToITokenItem(item, address),
                 ),
               );
-              const failed = res.find(result => result.status === 'rejected');
-              if (failed?.status === 'rejected') {
-                console.error('ServiceErrorType.Token', failed.reason);
-                return null;
-              }
-              return res
-                .map(result =>
-                  result.status === 'fulfilled' ? result.value : [],
-                )
-                .flat() as ITokenItem[];
-            },
-          });
+              return tokenList;
+            }),
+        ),
+      );
+      const failed = res.find(result => result.status === 'rejected');
+      if (failed?.status === 'rejected') {
+        trace.fail({ phase: 'remote-chain' });
+        console.error('ServiceErrorType.Token', failed.reason);
+        return;
+      }
+      const results = res
+        .map(result => (result.status === 'fulfilled' ? result.value : []))
+        .flat() as ITokenItem[];
+      trace.mark('remote-token-responses', { itemCount: results.length });
+      if (!isCurrentRequest()) {
+        trace.finish({ path: 'stale-after-remote' });
+        return;
+      }
 
-          if (syncExecution.mode === 'native') {
-            if (!isCurrentRequest()) {
-              trace.finish({ path: 'stale-after-native-remote' });
-              return { status: 'superseded' };
-            }
-            const itemCount =
-              get().tokenListMap[normalizedAddress]?.length || 0;
-            trace.mark('native-snapshot-published', {
-              itemCount,
-              committedRowCount: syncExecution.result.committedRowCount,
-              outcome: syncExecution.result.outcome,
-              failedChainCount: syncExecution.result.failedChainIds.length,
-            });
-            trace.finish({ path: 'native-remote', itemCount });
-            return syncExecution.result.outcome === 'complete'
-              ? { status: 'complete', source: 'native' }
-              : { status: 'partial', source: 'native' };
-          }
-
-          const results = syncExecution.value;
-          if (!results) {
-            trace.fail({ phase: 'remote-chain' });
-            return { status: 'partial' };
-          }
-          trace.mark('remote-token-responses', { itemCount: results.length });
-          if (!isCurrentRequest()) {
-            trace.finish({ path: 'stale-after-remote' });
-            return { status: 'superseded' };
-          }
-
-          if (targetChainServerId) {
-            const currentState = get();
-            const previousTokens =
-              currentState.tokenListMap[normalizedAddress] || [];
-            const nextTokenListMap = {
-              ...currentState.tokenListMap,
-              [normalizedAddress]: replaceTokensByChain(
-                previousTokens,
-                results,
-                targetChainServerId,
-              ),
-            };
-            const persistenceTicket = syncTokenRuntimeStoresFromTokenListMap(
-              nextTokenListMap,
-              [normalizedAddress],
-              'remote',
-              {
-                markTokenListMapSynced: true,
-                markPersistencePending: true,
-              },
-            );
-            tokenCacheHydrator.invalidate([normalizedAddress]);
-            set(() => ({
-              tokenListMap: nextTokenListMap,
-            }));
-            settleTokenProjectionPersistence(
-              persistenceTicket,
-              syncRemoteTokens(
-                normalizedAddress,
-                nextTokenListMap[normalizedAddress],
-                {
-                  cleanupStale: false,
-                },
-              ),
-            );
-          } else {
-            const nextTokenListMap = {
-              ...get().tokenListMap,
-              [normalizedAddress]: results,
-            };
-            const persistenceTicket = syncTokenRuntimeStoresFromTokenListMap(
-              nextTokenListMap,
-              [normalizedAddress],
-              'remote',
-              {
-                markTokenListMapSynced: true,
-                markPersistencePending: true,
-              },
-            );
-            tokenCacheHydrator.invalidate([normalizedAddress]);
-            set(state => ({
-              tokenListMap: nextTokenListMap,
-              sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
-                state.sourceSnapshotReadyByAddress,
-                [normalizedAddress],
-              ),
-            }));
-            settleTokenProjectionPersistence(
-              persistenceTicket,
-              syncRemoteTokens(normalizedAddress, results),
-            );
-          }
-          trace.mark('remote-store-published', { itemCount: results.length });
-          trace.finish({ path: 'remote' });
-          return { status: 'complete', source: 'remote' };
-        } catch (error) {
-          trace.fail({ phase: 'refresh' });
-          throw error;
-        } finally {
-          if (isCurrentRequest()) {
-            set(state => ({
-              isLoadingByAddress: {
-                ...state.isLoadingByAddress,
-                [normalizedAddress]: { loading: false, allLoading: false },
-              },
-            }));
-          }
-        }
-      },
-    });
+      if (targetChainServerId) {
+        const currentState = get();
+        const previousTokens =
+          currentState.tokenListMap[normalizedAddress] || [];
+        const nextAddressTokens = replaceTokensByChain(
+          previousTokens,
+          results,
+          targetChainServerId,
+        );
+        const nextTokenListMap = {
+          ...currentState.tokenListMap,
+          [normalizedAddress]: nextAddressTokens,
+        };
+        const persistenceTicket = syncTokenRuntimeStoresFromTokenListMap(
+          nextTokenListMap,
+          [normalizedAddress],
+          'remote',
+          {
+            markTokenListMapSynced: true,
+            markPersistencePending: true,
+          },
+        );
+        tokenCacheHydrator.invalidate([normalizedAddress]);
+        set(() => ({
+          tokenListMap: nextTokenListMap,
+        }));
+        settleTokenProjectionPersistence(
+          persistenceTicket,
+          syncRemoteTokens(normalizedAddress, nextAddressTokens, {
+            cleanupStale: false,
+          }),
+        );
+      } else {
+        const nextTokenListMap = {
+          ...get().tokenListMap,
+          [normalizedAddress]: results,
+        };
+        const persistenceTicket = syncTokenRuntimeStoresFromTokenListMap(
+          nextTokenListMap,
+          [normalizedAddress],
+          'remote',
+          {
+            markTokenListMapSynced: true,
+            markPersistencePending: true,
+          },
+        );
+        tokenCacheHydrator.invalidate([normalizedAddress]);
+        clearIdlePendingTokenPatches([normalizedAddress]);
+        set(state => ({
+          tokenListMap: nextTokenListMap,
+          sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
+            state.sourceSnapshotReadyByAddress,
+            [normalizedAddress],
+          ),
+        }));
+        settleTokenProjectionPersistence(
+          persistenceTicket,
+          syncRemoteTokens(normalizedAddress, results),
+        );
+      }
+      trace.mark('remote-store-published', { itemCount: results.length });
+      trace.finish({ path: 'remote' });
+    } catch (error) {
+      trace.fail({ phase: 'refresh' });
+      throw error;
+    } finally {
+      if (isCurrentRequest()) {
+        set(state => ({
+          isLoadingByAddress: {
+            ...state.isLoadingByAddress,
+            [normalizedAddress]: { loading: false, allLoading: false },
+          },
+        }));
+      }
+    }
   },
 }));
 
-type NativeTokenProjectionTarget =
-  | {
-      key: string;
-      scene: 'single-address';
-      config: SingleTokenAssetsIndexConfig;
-    }
-  | {
-      key: string;
-      scene: 'multi-address';
-      config: MultiTokenAssetsIndexConfig;
-    };
-
-type CompiledNativeTokenProjectionTarget = NativeTokenProjectionTarget & {
-  projection: TokenAssetSqlProjection;
-};
-
-const selectCanonicalTokenEntities = (entities: TokenItemEntity[]) => {
-  const entityByResourceId = new Map<TokenEntityId, TokenItemEntity>();
-  entities.forEach(entity => {
-    const resourceId = buildTokenEntityId(entity);
-    const current = entityByResourceId.get(resourceId);
-    if (
-      !current ||
-      entity._local_updated_at > current._local_updated_at ||
-      (entity._local_updated_at === current._local_updated_at &&
-        entity._db_id < current._db_id)
-    ) {
-      entityByResourceId.set(resourceId, entity);
-    }
-  });
-  return Array.from(entityByResourceId.values());
-};
-
-const getNativeTokenProjectionTargets = (
-  addresses: string[],
-): NativeTokenProjectionTarget[] => {
-  const state = useTokenAssetsIndexStore.getState();
-  const targets: NativeTokenProjectionTarget[] = [];
-  getTokenAssetReadModelTargets(addresses).forEach(({ key, scene }) => {
-    if (scene === 'single-address') {
-      const config = state.singleAssetsConfigByKey[key];
-      if (config) {
-        targets.push({ key, scene, config });
-      }
-      return;
-    }
-    const config = state.multiAssetsConfigByKey[key];
-    if (config) {
-      targets.push({ key, scene, config });
-    }
-  });
-  return targets;
-};
-
-const getNativeTokenProjectionSelectorKey = (
-  target: NativeTokenProjectionTarget,
-) => {
-  const addresses =
-    target.scene === 'single-address'
-      ? [target.config.address]
-      : target.config.addresses;
-  return JSON.stringify([
-    target.scene,
-    addresses.map(normalizeAddress),
-    target.config.chainServerId || '',
-    target.scene === 'multi-address'
-      ? target.config.tokenDisplayMode || 'byAddress'
-      : 'byAddress',
-  ]);
-};
-
-const compileNativeTokenProjectionTargets = async (
-  targets: NativeTokenProjectionTarget[],
-) => {
-  const projectionBySelector = new Map<string, TokenAssetSqlProjection>();
-  const compiledTargets: CompiledNativeTokenProjectionTarget[] = [];
-
-  for (const target of targets) {
-    const selectorKey = getNativeTokenProjectionSelectorKey(target);
-    let projection = projectionBySelector.get(selectorKey);
-    if (!projection) {
-      projection = await compileTokenAssetSqlProjection({
-        addresses:
-          target.scene === 'single-address'
-            ? [target.config.address]
-            : target.config.addresses,
-        chainServerId: target.config.chainServerId,
-        scene: target.scene,
-        tokenDisplayMode:
-          target.scene === 'multi-address'
-            ? target.config.tokenDisplayMode
-            : 'byAddress',
-      });
-      projectionBySelector.set(selectorKey, projection);
-    }
-    compiledTargets.push({ ...target, projection });
-  }
-
-  return compiledTargets;
-};
-
-const getLatestNativeTokenCompletion = (
-  completions: NativeAssetSyncCompletion[],
-) =>
-  completions.reduce((latest, completion) =>
-    completion.committedAt >= latest.committedAt ? completion : latest,
-  );
-
-const getNativeTokenCompletionForTarget = (
-  target: NativeTokenProjectionTarget,
-  completions: NativeAssetSyncCompletion[],
-) => {
-  const targetAddresses = new Set(
-    (target.scene === 'single-address'
-      ? [target.config.address]
-      : target.config.addresses
-    ).map(normalizeAddress),
-  );
-  const targetCompletions = completions.filter(completion =>
-    targetAddresses.has(normalizeAddress(completion.address)),
-  );
-  return getLatestNativeTokenCompletion(
-    targetCompletions.length ? targetCompletions : completions,
-  );
-};
-
-const publishCompiledNativeTokenProjections = ({
-  completions,
-  compiledTargets,
-  projectionTokens,
-}: {
-  completions: NativeAssetSyncCompletion[];
-  compiledTargets: CompiledNativeTokenProjectionTarget[];
-  projectionTokens: ITokenItem[];
-}) => {
-  const publications: Array<{
-    target: NativeTokenProjectionTarget;
-    config: SingleTokenAssetsIndexConfig | MultiTokenAssetsIndexConfig;
-    result: TokenAssetsIndexResult;
-  }> = [];
-  const completedAddresses = completions
-    .filter(completion => completion.replacementScope === 'address')
-    .map(completion => normalizeAddress(completion.address));
-
-  withAutomaticTokenProjectionSyncSuppressed(() => {
-    tokenEntityResourceStore.upsertTokens(projectionTokens, 'hydrate');
-    tokenListStore.setState(state => ({
-      sourceSnapshotReadyByAddress: completedAddresses.length
-        ? markAssetSourceSnapshotsReady(
-            state.sourceSnapshotReadyByAddress,
-            completedAddresses,
-          )
-        : state.sourceSnapshotReadyByAddress,
-    }));
-
-    const projectionState = useTokenAssetsIndexStore.getState();
-    compiledTargets.forEach(target => {
-      const currentConfig =
-        target.scene === 'single-address'
-          ? projectionState.singleAssetsConfigByKey[target.key]
-          : projectionState.multiAssetsConfigByKey[target.key];
-      if (currentConfig !== target.config) {
-        throw new Error(
-          `Token SQL projection config changed before publish: ${target.key}`,
-        );
-      }
-
-      const projectedTokenIds = target.projection
-        .resourceIds as TokenEntityId[];
-      const tokenIds =
-        target.config.tokenIds.length === projectedTokenIds.length &&
-        target.config.tokenIds.every(
-          (tokenId, index) => tokenId === projectedTokenIds[index],
-        )
-          ? target.config.tokenIds
-          : projectedTokenIds;
-      const nextConfig =
-        target.scene === 'single-address'
-          ? { ...target.config, tokenIds }
-          : {
-              ...target.config,
-              tokenIds,
-              sourceVersionKey: getMultiTokenAssetsSourceVersionKey(
-                useTokenIndexStore.getState(),
-                target.config.addresses,
-              ),
-            };
-      const previousResult =
-        target.scene === 'single-address'
-          ? projectionState.singleAssetsResultByKey[target.key]
-          : projectionState.multiAssetsResultByKey[target.key];
-      const result = buildTokenAssetsIndexResultFromSqlProjection({
-        projection: target.projection,
-        isLpTokenEnabled: target.config.isLpTokenEnabled,
-        listKey:
-          target.scene === 'multi-address' ? target.config.key : undefined,
-        previousResult,
-      });
-      publications.push({ target, config: nextConfig, result });
-    });
-
-    useTokenAssetsIndexStore.setState(draft => {
-      publications.forEach(({ target, config, result }) => {
-        const availability = getTokenAssetsProjectionAvailability(
-          config,
-          result,
-        );
-        if (target.scene === 'single-address') {
-          draft.singleAssetsConfigByKey[target.key] =
-            config as SingleTokenAssetsIndexConfig;
-          draft.singleAssetsResultByKey[target.key] = result;
-          draft.singleAssetsAvailabilityByKey[target.key] = availability;
-        } else {
-          draft.multiAssetsConfigByKey[target.key] =
-            config as MultiTokenAssetsIndexConfig;
-          draft.multiAssetsResultByKey[target.key] = result;
-          draft.multiAssetsAvailabilityByKey[target.key] = availability;
-        }
-      });
-    });
-  });
-
-  publications.forEach(({ target, config, result }) => {
-    const completion = getNativeTokenCompletionForTarget(target, completions);
-    syncTokenAssetReadModel({
-      key: target.key,
-      scene: target.scene,
-      config,
-      result,
-      source: 'native',
-      generation: completion.generation,
-      committedAt: completion.committedAt,
-      committedRequestId: completion.requestId,
-    });
-    scheduleTokenAssetsProjectionPersistence(
-      target.key,
-      target.scene,
-      result,
-      target.scene === 'multi-address'
-        ? target.config.tokenDisplayMode
-        : undefined,
-    );
-  });
-};
-
-const scheduleNativeTokenLegacyHydration = (addresses: string[]) => {
-  (async () => {
-    await yieldTokenProjectionEntityRestore();
-    await tokenCacheHydrator.refresh(addresses);
-  })().catch(error => {
-    console.warn('[tokenProjection] deferred legacy hydration failed', error);
-  });
-};
-
-const applyNativeTokenCommitWithJsProjection = async (
-  completions: NativeAssetSyncCompletion[],
-) => {
-  const normalizedAddresses = Array.from(
-    new Set(
-      completions.map(completion => normalizeAddress(completion.address)),
-    ),
-  );
-  await tokenCacheHydrator.refresh(normalizedAddresses);
-  const completedAddresses = completions
-    .filter(completion => completion.replacementScope === 'address')
-    .map(completion => normalizeAddress(completion.address));
-  if (completedAddresses.length) {
-    tokenListStore.setState(state => ({
-      sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
-        state.sourceSnapshotReadyByAddress,
-        completedAddresses,
-      ),
-    }));
-  }
-  useTokenAssetsIndexStore
-    .getState()
-    .syncSingleAssetsResultsForAddresses(normalizedAddresses);
-  useTokenAssetsIndexStore
-    .getState()
-    .syncMultiAssetsResultsForAddresses(normalizedAddresses);
-
-  const projectionState = useTokenAssetsIndexStore.getState();
-  getTokenAssetReadModelTargets(normalizedAddresses).forEach(
-    ({ key, scene }) => {
-      const config =
-        scene === 'single-address'
-          ? projectionState.singleAssetsConfigByKey[key]
-          : projectionState.multiAssetsConfigByKey[key];
-      const result =
-        scene === 'single-address'
-          ? projectionState.singleAssetsResultByKey[key]
-          : projectionState.multiAssetsResultByKey[key];
-      if (!config || !result) {
-        return;
-      }
-      const completion = getNativeTokenCompletionForTarget(
-        { key, scene, config } as NativeTokenProjectionTarget,
-        completions,
-      );
-      syncTokenAssetReadModel({
-        key,
-        scene,
-        config,
-        result,
-        source: 'native',
-        generation: completion.generation,
-        committedAt: completion.committedAt,
-        committedRequestId: completion.requestId,
-      });
-    },
-  );
-};
-
-const publishNativeTokenBatch = async (
-  completions: NativeAssetSyncCompletion[],
-) => {
-  const normalizedAddresses = Array.from(
-    new Set(
-      completions.map(completion => normalizeAddress(completion.address)),
-    ),
-  );
-  const targets = getNativeTokenProjectionTargets(normalizedAddresses);
-  if (!targets.length) {
-    await applyNativeTokenCommitWithJsProjection(completions);
-    return;
-  }
-
-  const latestCompletion = getLatestNativeTokenCompletion(completions);
-  const trace = beginAssetDataLoadDiagnostic(
-    'token-native-sql-projection',
-    latestCompletion.requestId,
-    { addressCount: normalizedAddresses.length, targetCount: targets.length },
-  );
-  try {
-    const compiledTargets = await compileNativeTokenProjectionTargets(targets);
-    trace.mark('projection-compiled', {
-      projectionCount: new Set(
-        compiledTargets.map(getNativeTokenProjectionSelectorKey),
-      ).size,
-      rowCount: compiledTargets.reduce(
-        (count, target) => count + target.projection.rows.length,
-        0,
-      ),
-    });
-
-    tokenCacheHydrator.invalidate(normalizedAddresses);
-    const requiredResourceIds = Array.from(
-      new Set(compiledTargets.flatMap(target => target.projection.resourceIds)),
-    );
-    const projectionEntities = requiredResourceIds.length
-      ? await TokenItemEntity.batchMultiAddressTokensByResourceIds(
-          requiredResourceIds,
-        )
-      : [];
-    const projectionTokensById = new Map(
-      selectCanonicalTokenEntities(projectionEntities as TokenItemEntity[]).map(
-        entity => {
-          const token = tokenItemEntityToTokenItem(entity);
-          return [buildTokenEntityId(token), token] as const;
-        },
-      ),
-    );
-    const projectionTokens = requiredResourceIds
-      .map(resourceId => projectionTokensById.get(resourceId as TokenEntityId))
-      .filter((token): token is ITokenItem => !!token);
-    if (projectionTokens.length !== requiredResourceIds.length) {
-      throw new Error(
-        `Token SQL projection entities are incomplete: ${projectionTokens.length}/${requiredResourceIds.length}`,
-      );
-    }
-
-    publishCompiledNativeTokenProjections({
-      completions,
-      compiledTargets,
-      projectionTokens,
-    });
-    scheduleNativeTokenLegacyHydration(normalizedAddresses);
-    trace.finish({
-      path: 'sql-projection',
-      itemCount: projectionTokens.length,
-      deferredLegacyHydration: true,
-    });
-  } catch (error) {
-    trace.fail({ path: 'js-fallback' });
-    console.warn(
-      '[tokenProjection] native SQL projection failed; using JS fallback',
-      error,
-    );
-    await applyNativeTokenCommitWithJsProjection(completions);
-  }
-};
-
-const pendingNativeTokenCompletions = new Map<
-  string,
-  NativeAssetSyncCompletion
->();
-
-const nativeTokenCommitBatcher = createAddressListCommitBatcher({
-  apply: async addresses => {
-    const completions = addresses
-      .map(address => pendingNativeTokenCompletions.get(address))
-      .filter(
-        (completion): completion is NativeAssetSyncCompletion => !!completion,
-      );
-    if (!completions.length) {
-      return;
-    }
-    try {
-      await publishNativeTokenBatch(completions);
-    } finally {
-      completions.forEach(completion => {
-        const address = normalizeAddress(completion.address);
-        if (pendingNativeTokenCompletions.get(address) === completion) {
-          pendingNativeTokenCompletions.delete(address);
-        }
-      });
-    }
-  },
-});
-
-const applyNativeTokenCommit = (completion: NativeAssetSyncCompletion) => {
-  const normalizedAddress = normalizeAddress(completion.address);
-  pendingNativeTokenCompletions.set(normalizedAddress, completion);
-  return nativeTokenCommitBatcher.enqueue([normalizedAddress]);
-};
-
-registerNativeAssetSyncHandler('token', applyNativeTokenCommit);
-
-const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
-  const normalizedAddress = normalizeAddress(address);
-  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
-
-  const currentState = tokenListStore.getState();
-  const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
+function applyTokenPatch(currentTokens: ITokenItem[], nextToken: ITokenItem) {
   const matchedIndex = currentTokens.findIndex(
     item =>
       item.chain.toLowerCase() === nextToken.chain.toLowerCase() &&
       isSameAddress(item.id, nextToken.id),
   );
   const hasPositiveAmount = (nextToken.amount || 0) > 0;
-  let nextTokens = currentTokens;
-
   if (matchedIndex > -1) {
     if (hasPositiveAmount) {
-      nextTokens = currentTokens.slice();
+      const nextTokens = currentTokens.slice();
       nextTokens[matchedIndex] = nextToken;
-    } else {
-      nextTokens = currentTokens.filter((_, index) => index !== matchedIndex);
+      return nextTokens;
     }
-  } else if (hasPositiveAmount) {
-    nextTokens = [...currentTokens, nextToken];
+    return currentTokens.filter((_, index) => index !== matchedIndex);
   }
+  return hasPositiveAmount ? [...currentTokens, nextToken] : currentTokens;
+}
 
-  if (nextTokens === currentTokens) {
-    return;
-  }
-
+const commitPatchedTokens = (
+  normalizedAddress: string,
+  currentState: TokenListState,
+  nextTokens: ITokenItem[],
+) => {
   const nextTokenListMap = {
     ...currentState.tokenListMap,
     [normalizedAddress]: nextTokens,
@@ -5072,11 +4535,94 @@ const patchSingleTokenInStore = (address: string, token: ITokenItem) => {
   });
 };
 
-eventBus.on(EVENT_PATCH_SINGLE_TOKEN, detail => {
-  patchSingleTokenInStore(
-    detail.address,
-    tokenItemToITokenItem(detail.token, detail.address),
+export const patchSingleTokenInStore = async (
+  address: string,
+  token: Parameters<typeof tokenItemToITokenItem>[0],
+) => {
+  const normalizedAddress = normalizeAddress(address);
+  if (!normalizedAddress) {
+    return;
+  }
+  const nextToken = tokenItemToITokenItem(token, normalizedAddress);
+  const hasPositiveAmount = (nextToken.amount || 0) > 0;
+  const currentState = tokenListStore.getState();
+  const hasAddressSnapshot = Object.prototype.hasOwnProperty.call(
+    currentState.tokenListMap,
+    normalizedAddress,
   );
+
+  if (!hasAddressSnapshot) {
+    const existingEntity = tokenEntityResourceStore.getValue(
+      buildTokenEntityId(nextToken),
+    );
+    // 冷启动投影已展示该币时，先原地刷新实体让页面无闪烁（含余额归零）
+    if (existingEntity) {
+      tokenEntityResourceStore.upsertTokens([nextToken], 'remote');
+    }
+    const patches = pendingTokenPatches.get(normalizedAddress) || [];
+    patches.push(nextToken);
+    pendingTokenPatches.set(normalizedAddress, patches);
+    // 未展示的零余额补丁只暂存不触发读库，避免无意义 IO 并防止后续水合读出旧正余额复活
+    if (!existingEntity && !hasPositiveAmount) {
+      return;
+    }
+
+    const startedAbortVersion = getSyncAbortVersion();
+    const activeCount =
+      activeSingleTokenPatchHydrations.get(normalizedAddress) || 0;
+    activeSingleTokenPatchHydrations.set(normalizedAddress, activeCount + 1);
+    try {
+      await tokenCacheHydrator.hydrate([normalizedAddress]);
+    } finally {
+      const remainingCount =
+        (activeSingleTokenPatchHydrations.get(normalizedAddress) || 1) - 1;
+      if (remainingCount > 0) {
+        activeSingleTokenPatchHydrations.set(normalizedAddress, remainingCount);
+      } else {
+        activeSingleTokenPatchHydrations.delete(normalizedAddress);
+      }
+      if (pendingTokenPatches.get(normalizedAddress) === patches) {
+        pendingTokenPatches.delete(normalizedAddress);
+        const latestState = tokenListStore.getState();
+        // 若等待期间并发远端写好了快照并将本次水合作废，将剩余单币补丁直接合并进内存快照
+        if (
+          getSyncAbortVersion() === startedAbortVersion &&
+          Object.prototype.hasOwnProperty.call(
+            latestState.tokenListMap,
+            normalizedAddress,
+          )
+        ) {
+          const currentLatestTokens =
+            latestState.tokenListMap[normalizedAddress] || [];
+          const nextLatestTokens = patches.reduce(
+            applyTokenPatch,
+            currentLatestTokens,
+          );
+          if (nextLatestTokens !== currentLatestTokens) {
+            commitPatchedTokens(
+              normalizedAddress,
+              latestState,
+              nextLatestTokens,
+            );
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  const currentTokens = currentState.tokenListMap[normalizedAddress] || [];
+  clearIdlePendingTokenPatches([normalizedAddress]);
+  dropSupersededPendingTokenPatch(normalizedAddress, nextToken);
+  const nextTokens = applyTokenPatch(currentTokens, nextToken);
+  if (nextTokens === currentTokens) {
+    return;
+  }
+  commitPatchedTokens(normalizedAddress, currentState, nextTokens);
+};
+
+eventBus.on(EVENT_PATCH_SINGLE_TOKEN, detail => {
+  patchSingleTokenInStore(detail.address, detail.token).catch(console.error);
 });
 
 const getTokenListMapChangedAddresses = (
@@ -5191,13 +4737,7 @@ tokenListStore.subscribe(state => {
   lastTokenSourceSnapshotReadiness = state.sourceSnapshotReadyByAddress;
   if (state.tokenListMap === lastTokenListMapSyncedToRuntime) {
     lastTokenListMapSyncedToRuntime = undefined;
-    if (isAutomaticTokenProjectionSyncSuppressed()) {
-      return;
-    }
     syncKnownTokenProjectionsForAddresses(projectionChangedAddresses);
-    return;
-  }
-  if (isAutomaticTokenProjectionSyncSuppressed()) {
     return;
   }
   if (!tokenListChangedAddresses.size) {
@@ -5218,24 +4758,11 @@ tokenListStore.subscribe(state => {
 });
 
 tokenEntityResourceStore.subscribeTokenChanges(changedTokenIds => {
-  if (isAutomaticTokenProjectionSyncSuppressed()) {
-    return;
-  }
-  useTokenAssetsIndexStore
-    .getState()
-    .syncChangedTokenAssetsResults(changedTokenIds);
+  tokenDisplayExclusion.syncChangedTokens(changedTokenIds, () => {
+    useTokenAssetsIndexStore
+      .getState()
+      .syncChangedTokenAssetsResults(changedTokenIds);
+  });
 });
-
-export async function hydrateCommittedNativeTokenSnapshot(address: string) {
-  const normalizedAddress = normalizeAddress(address);
-  await tokenCacheHydrator.refresh([normalizedAddress]);
-  tokenListStore.setState(state => ({
-    sourceSnapshotReadyByAddress: markAssetSourceSnapshotsReady(
-      state.sourceSnapshotReadyByAddress,
-      [normalizedAddress],
-    ),
-  }));
-  return tokenListStore.getState().tokenListMap[normalizedAddress]?.length || 0;
-}
 
 export default tokenListStore;

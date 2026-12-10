@@ -15,13 +15,16 @@ import { approveToken } from './approvals';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { GasAccountBridgeQuote, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { ITokenItem } from '@/types/assets';
+import { validateGasAccountDepositBridgeQuote } from '@/core/depositBridgeValidation';
+import { readSentTxNonce } from '@/utils/txNonceSequencer';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 
 type GasAccountBridgeToken = Pick<
   ITokenItem,
   'chain' | 'id' | 'decimals' | 'price'
 >;
 
-const getGasAccountBridgeRawAmount = ({
+export const getGasAccountBridgeRawAmount = ({
   token,
   usdValue,
 }: {
@@ -41,22 +44,35 @@ export const fetchGasAccountBridgeQuote = async ({
   token,
   account,
   usdValue,
+  fromTokenRawAmount,
 }: {
   token: GasAccountBridgeToken;
   account: Account;
   usdValue: number;
+  fromTokenRawAmount?: string;
 }) => {
-  const rawAmount = getGasAccountBridgeRawAmount({
-    token,
-    usdValue,
-  });
+  const rawAmount =
+    fromTokenRawAmount ??
+    getGasAccountBridgeRawAmount({
+      token,
+      usdValue,
+    });
 
-  return openapi.getGasAccountBridgeQuote({
+  const quote = await openapi.getGasAccountBridgeQuote({
     user_addr: account.address,
     from_chain_id: token.chain,
     from_token_id: token.id,
     from_token_raw_amount: rawAmount,
   });
+
+  validateGasAccountDepositBridgeQuote(quote, {
+    userAddress: account.address,
+    fromChainId: token.chain,
+    fromTokenId: token.id,
+    fromTokenRawAmount: rawAmount,
+  });
+
+  return quote;
 };
 
 export const buildGasAccountBridgeTxs = async ({
@@ -64,12 +80,28 @@ export const buildGasAccountBridgeTxs = async ({
   account,
   quote,
   usdValue,
+  fromTokenRawAmount,
 }: {
   token: GasAccountBridgeToken;
   account: Account;
   quote: GasAccountBridgeQuote;
   usdValue: number;
+  fromTokenRawAmount?: string;
 }) => {
+  const rawAmount =
+    fromTokenRawAmount ??
+    getGasAccountBridgeRawAmount({
+      token,
+      usdValue,
+    });
+
+  validateGasAccountDepositBridgeQuote(quote, {
+    userAddress: account.address,
+    fromChainId: token.chain,
+    fromTokenId: token.id,
+    fromTokenRawAmount: rawAmount,
+  });
+
   const txs: Tx[] = [];
   const fromChain = findChain({ serverId: token.chain });
   const isNative =
@@ -77,10 +109,6 @@ export const buildGasAccountBridgeTxs = async ({
     isSameAddress(token.id, fromChain.nativeTokenAddress);
 
   if (!isNative && quote.approve_contract_id) {
-    const rawAmount = getGasAccountBridgeRawAmount({
-      token,
-      usdValue,
-    });
     const allowance = await getERC20Allowance(
       token.chain,
       token.id,
@@ -148,6 +176,7 @@ export const topUpGasAccount = async ({
     rawAmount,
     $ctx: {
       gasAccountTopUp: true,
+      ga: { preExecScope: PRE_EXEC_SCOPE.GasAccount },
     },
     account,
   });
@@ -166,7 +195,7 @@ export const topUpGasAccount = async ({
 export const afterTopUpGasAccount = async ({
   to: _to,
   chainServerId,
-  tokenId: _tokenId,
+  tokenId,
   rawAmount: _rawAmount,
   amount,
   tx,
@@ -190,10 +219,19 @@ export const afterTopUpGasAccount = async ({
     throw new Error('please login first');
   }
 
-  const nonce = await transactionHistoryServiceApi.getNonceByChain(
-    account.address,
-    chain!.id,
-  );
+  // Report the nonce the deposit tx was really sent with; the local next
+  // nonce minus one is only a fallback when the tx is not in history yet.
+  const sentNonce = await readSentTxNonce({
+    account,
+    chainId: chain!.id,
+    hash: tx,
+  });
+  const nonce = sentNonce
+    ? sentNonce.toNumber() + 1
+    : await transactionHistoryServiceApi.getNonceByChain(
+        account.address,
+        chain!.id,
+      );
 
   if (tx) {
     await setGasAccountLastDepositAccount(account);
@@ -208,17 +246,15 @@ export const afterTopUpGasAccount = async ({
       nonce: nonce! - 1,
     });
   } else {
-    Sentry.captureException(
-      new Error(
-        'topUp GasAccount tx failed, params: ' +
-          JSON.stringify({
-            userAddr: account.address,
-            gasAccount: accountId,
-            chain: chainServerId,
-            amount,
-          }),
-      ),
-    );
+    // Params go in extra, not the message: beforeSend keeps a token id only
+    // in a structured field, and a fixed title groups one issue.
+    Sentry.captureException(new Error('topUp GasAccount tx failed'), {
+      extra: {
+        chain: chainServerId,
+        tokenId,
+        amount,
+      },
+    });
   }
 };
 

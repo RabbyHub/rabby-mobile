@@ -61,18 +61,16 @@ export function setCurrentMiniApprovalSync(
 
 export function setCurrentRequestDeferFnSync(
   value: Parameters<NotificationService['setCurrentRequestDeferFn']>[0],
+  signingOperationId?: string,
 ) {
-  requireNotificationService().setCurrentRequestDeferFn(value);
-}
-
-export function getNotificationStatsDataSnapshot() {
-  return getRegisteredService('notificationService')?.getStatsData();
-}
-
-export function setNotificationStatsDataSync(
-  ...args: Parameters<NotificationService['setStatsData']>
-) {
-  requireNotificationService().setStatsData(...args);
+  if (signingOperationId === undefined) {
+    requireNotificationService().setCurrentRequestDeferFn(value);
+    return;
+  }
+  requireNotificationService().setCurrentRequestDeferFn(
+    value,
+    signingOperationId,
+  );
 }
 
 export function unlockNotificationSync() {

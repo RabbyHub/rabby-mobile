@@ -1,3 +1,5 @@
+import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useTranslation } from 'react-i18next';
 
 import { RootNames, makeHeadersPresets } from '@/constant/layout';
@@ -43,15 +45,13 @@ export function SettingNavigator() {
       })}>
       <SettingsStack.Screen
         name={RootNames.Settings}
-        component={AuditedSettingsScreen}
+        component={withScreenPropsInjection(AuditedSettingsScreen)}
         options={mergeScreenOptions2024([
           {
             headerTitle: () => (
               <I18nRouteScreenTitle
                 i18nTitle={({ t }) => t('page.setting.screenTitle')}
-                style={{
-                  fontWeight: '900',
-                }}
+                style={RoundedFontStyles.heavy}
               />
             ),
             headerTitleAlign: 'center',
@@ -61,7 +61,7 @@ export function SettingNavigator() {
       />
       <SettingsStack.Screen
         name={RootNames.SetPassword}
-        component={SetPasswordScreen}
+        component={withScreenPropsInjection(SetPasswordScreen)}
         options={{
           title: '',
           headerTitle: '',
@@ -77,7 +77,7 @@ export function SettingNavigator() {
       />
       <SettingsStack.Screen
         name={RootNames.WalletConnect}
-        component={WalletConnectScreen}
+        component={withScreenPropsInjection(WalletConnectScreen)}
         options={mergeScreenOptions({
           title: t('page.walletConnect.screenTitle'),
           headerTitle: t('page.walletConnect.screenTitle'),
@@ -88,24 +88,24 @@ export function SettingNavigator() {
           headerTintColor: colors['neutral-title-2'],
           headerTitleStyle: {
             color: colors['neutral-title-2'],
-            fontWeight: '900',
-            fontFamily: 'SF Pro Rounded',
+            ...RoundedFontStyles.heavy,
           },
         })}
       />
       <SettingsStack.Screen
         name={RootNames.CustomTestnet}
-        component={CustomTestnetScreen}
+        component={withScreenPropsInjection(CustomTestnetScreen)}
         options={{
           title: 'Custom Network',
           headerTitle: 'Custom Network',
           ...headerPresets.withBgCard2,
+          headerShown: false,
         }}
       />
       {__DEV__ && (
         <SettingsStack.Screen
           name={RootNames.ProviderControllerTester}
-          component={ProviderControllerTester}
+          component={withScreenPropsInjection(ProviderControllerTester)}
           options={{
             title: 'Settings',
           }}

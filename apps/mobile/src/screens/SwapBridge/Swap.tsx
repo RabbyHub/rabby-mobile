@@ -1,23 +1,26 @@
+import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
-import { RabbyFeePopup } from '@/components/RabbyFeePopup';
-import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import type { RootNames } from '@/constant/layout';
 import {
-  DEX_WITH_WRAP,
-  getChainDefaultToken,
-  getDefaultSwapToTokenItem,
-} from '@/constant/swap';
+  KeyboardAccessoryOverlay,
+  useBlurKeyboardAccessoryOnRouteBlur,
+  useKeyboardAccessoryInset,
+} from '@/components/KeyboardAccessory';
+import { RabbyFeePopup } from '@/components/RabbyFeePopup';
+import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
+import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
+import {
+  BOTTOM_BUTTON_SINGLE_HEIGHT,
+  BOTTOM_BUTTON_TOP_OFFSET,
+  getBottomButtonBottomOffset,
+  type RootNames,
+} from '@/constant/layout';
+import { DEX_WITH_WRAP, getChainDefaultToken } from '@/constant/swap';
 import { swapServiceApi } from '@/core/serviceApi/swap';
-import { setReportActionTs } from '@/core/serviceApi/preference';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useTheme2024 } from '@/hooks/theme';
-import {
-  getMarketTabActionPrefix,
-  getMarketTabCreateSwapTxAction,
-} from '@/screens/Market/analytics';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { DEX_ENUM, DEX_SPENDER_WHITELIST } from '@rabby-wallet/rabby-swap';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -33,18 +36,20 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
-import { SwapHeader } from '../Swap/components/Header';
 import { LowCreditModal } from '../Swap/components/LowCreditModal';
-import { QuoteList } from '../Swap/components/Quotes';
+import { QuoteList, Quotes } from '../Swap/components/Quotes';
 import { TwpStepApproveModal } from '../Swap/components/TwoStepApproveModal';
 import {
   useDetectLoss,
   useSlippageStore,
+  useSwapScreenRenderState,
   useSwapUnlimitedAllowance,
   useTokenPair,
+  isMEVProtectionSupported,
+  SWAP_FEE_RATE,
 } from '../Swap/hooks';
 import { refreshIdAtom, useRabbyFeeVisible } from '../Swap/hooks/atom';
 import { buildDexSwap, dexSwap } from '../Swap/hooks/swap';
@@ -56,14 +61,17 @@ import {
   useSceneAccountInfo,
 } from '@/hooks/accountsSwitcher';
 import { useSafeSizes } from '@/hooks/useAppLayout';
+import { useRenderActivityProbe } from '@/hooks/storeActivity/useRenderActivityProbe';
 import {
   SwapPendingTransactionsController,
   type SwapPendingTransactionsControllerRef,
 } from '../Swap/components/SwapPendingTransactionsController';
-import { SwapTokenItem } from '../Swap/components/Token';
+import {
+  SwapTokenItem,
+  SWAP_AMOUNT_ACCESSORY_ID,
+} from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
 import { useSwitchSceneAccountOnSelectedTokenWithOwner } from '@/databases/hooks/token';
 import type {
@@ -72,7 +80,6 @@ import type {
   TransactionNavigatorParamList,
 } from '@/navigation-type';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { REPORT_TIMEOUT_ACTION_KEY } from '@/core/utils/reportTimeoutAction';
 import {
   ExternalSwapBridgeDappTips,
   SwapBridgeDappPopup,
@@ -85,8 +92,6 @@ import { ApprovePendingTxItem } from '../Swap/components/PendingTxItem';
 import { toast } from '@/components2024/Toast';
 import { last } from 'lodash';
 import type { SwapTxHistoryItem } from '@/core/services/transactionHistory';
-import { matomoRequestEvent } from '@/utils/analytics';
-import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { useTwoStepSwap } from '../Swap/hooks/twoStepSwap';
 import type { DirectSignBtnMethods } from '@/components2024/DirectSignBtn';
 import { DirectSignBtn } from '@/components2024/DirectSignBtn';
@@ -100,18 +105,11 @@ import {
   selectSignatureGuardFlags,
 } from '@/components2024/MiniSignV2/state/signatureGuardFlags';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
-import { BridgeSlippage } from '../Bridge/components/BridgeSlippage';
 import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
-import { APP_VERSIONS } from '@/constant';
-import { stats } from '@/utils/stats';
 import { Text } from '@/components/Typography';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
-import {
-  FormValuesOnSubmit,
-  createAmountComparer,
-  shouldIgnoreAmountChangeInMaxMode,
-} from '@/utils/form';
+import { FormValuesOnSubmit, createAmountComparer } from '@/utils/form';
 import { useMiniSignerEffectPause } from '@/hooks/useMiniSignerEffectPause';
 import {
   hasQuotePollingPauseReason,
@@ -119,21 +117,16 @@ import {
   updateQuotePollingPauseReason,
 } from '@/utils/quotePolling';
 import ArrowDownSVG from '@/assets/icons/common/arrow-down-cc.svg';
-import {
-  ensureFeatureActivation,
-  markFeatureActivation,
-} from '@/core/utils/featureActivationDiagnostics';
-import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { shouldClearConsumedSwapNavigationParams } from './navigationParams';
+import { SwapActivationDataProbe } from './diagnostics/activation';
+import {
+  useSwapFundedRegression,
+  type SwapFundedBroadcastSuccessPayload,
+} from './diagnostics/useSwapFundedRegression';
 
-const isAndroid = Platform.OS === 'android';
-const BOTTOM_BUTTON_HEIGHT = 52;
-const BOTTOM_BUTTON_TITLE_FONT_SIZE = 18;
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
-const BOTTOM_BUTTON_BOTTOM_OFFSET = 36;
+const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
 const BUILD_SWAP_TXS_DEBOUNCE_MS = 500;
-const DEFAULT_REGRESSION_TARGET_USD = '0.1';
-const DEFAULT_REGRESSION_MAX_TOTAL_USD = '1';
 
 type SwapRouteProps = CompositeScreenProps<
   NativeStackScreenProps<
@@ -144,97 +137,25 @@ type SwapRouteProps = CompositeScreenProps<
 >;
 
 type SwapProps = PropsForAccountSwitchScreen<{
-  disableHeaderRight?: boolean;
-  disableAccountSwitcherModal?: boolean;
   diagnosticActive?: boolean;
   sceneActive?: boolean;
+  tabSelected?: boolean;
 }>;
-
-function SwapActivationDataProbe({
-  currentAddress,
-  payTokenChain,
-  payTokenId,
-  receiveTokenChain,
-  receiveTokenId,
-}: {
-  currentAddress?: string;
-  payTokenChain?: string;
-  payTokenId?: string;
-  receiveTokenChain?: string;
-  receiveTokenId?: string;
-}) {
-  useEffect(() => {
-    if (!currentAddress || !payTokenId || !receiveTokenId) {
-      return;
-    }
-
-    const cycleId = ensureFeatureActivation('swap', 'swap_data_probe');
-    markFeatureActivation('swap', 'data-ready', {
-      cycleId,
-      reason: 'swap_token_pair_ready',
-      detail: `${payTokenChain}:${payTokenId}->${receiveTokenChain}:${receiveTokenId}`,
-    });
-  }, [
-    currentAddress,
-    payTokenChain,
-    payTokenId,
-    receiveTokenChain,
-    receiveTokenId,
-  ]);
-
-  return null;
-}
-
-function readRegressionUsdParam(value: string | undefined, fallback: string) {
-  const parsed = new BigNumber(value || fallback);
-  return parsed.isFinite() && parsed.gt(0) ? parsed : new BigNumber(fallback);
-}
-
-function readRegressionSwapChain(value: string | undefined) {
-  const normalized = (value || 'polygon').toLowerCase();
-  if (normalized === 'polygon' || normalized === 'matic') {
-    return CHAINS_ENUM.POLYGON;
-  }
-  return findChainByServerID(normalized)?.enum || CHAINS_ENUM.POLYGON;
-}
-
-function isSameTokenId(left?: string, right?: string) {
-  return !!left && !!right && left.toLowerCase() === right.toLowerCase();
-}
-
-function formatSafeHash(hash?: string) {
-  if (!hash) {
-    return '';
-  }
-  return `${hash.slice(0, 10)}...${hash.slice(-6)}`;
-}
-
-function isRegressionBroadcastRequested(
-  params: Readonly<Record<string, string>>,
-) {
-  const value = params.broadcast;
-  return !!value && ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
-}
-
-function isSameAmountValue(current: string | undefined, target: BigNumber) {
-  const parsed = new BigNumber(current || 0);
-  return parsed.isFinite() && parsed.eq(target);
-}
 
 const Swap = ({
   isForMultipleAddress = false,
-  disableHeaderRight = false,
-  disableAccountSwitcherModal = false,
   diagnosticActive = false,
   sceneActive = true,
+  tabSelected = true,
 }: SwapProps) => {
+  useRenderActivityProbe('swap.page.render');
   /** Swap form snapshot for validation during auth */
   interface SwapFormSnapshot {
     amount: string;
     amountMode?: FormAmountMode;
   }
 
-  // Form values snapshot for validation before auth submission
+  // ===== 账户与场景 =====
   const formValuesRef = useRef(
     new FormValuesOnSubmit<SwapFormSnapshot>({
       comparers: {
@@ -242,28 +163,32 @@ const Swap = ({
       },
     }),
   );
-
   const { switchAccountOnSelectedToken } =
     useSwitchSceneAccountOnSelectedTokenWithOwner('MakeTransactionAbout');
-
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
-
   const { t } = useTranslation();
-  const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
-
   const { colors2024, styles } = useTheme2024({ getStyle });
+  const { safeOffBottom } = useSafeSizes();
+  const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
+  const accessoryInset = useKeyboardAccessoryInset();
+  useBlurKeyboardAccessoryOnRouteBlur();
   const pendingTransactionsRef =
     useRef<SwapPendingTransactionsControllerRef>(null);
-
+  const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
+  const userAddress = currentAccount?.address;
+  const [hasSwapProgress, setHasSwapProgress] = useState(false);
   const [twoStepApproveModalVisible, setTwoStepApproveModalVisible] =
     useState(false);
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [miniSignLoading, setMiniSignLoading] = useState(false);
+  const [riskChecked, setRiskChecked] = useState(false);
+  const [latestQuoteBtnText, setLatestQuoteBtnText] = useState('');
+  const [swapDappOpen, setSwapDappOpen] = useState(false);
   const [unlimitedAllowance] = useSwapUnlimitedAllowance();
 
-  const userAddress = currentAccount?.address;
-
+  // ===== 表单与报价 =====
   const {
     bestQuoteDex,
     chain,
@@ -290,6 +215,7 @@ const Swap = ({
     isSlippageLow,
 
     feeRate,
+    feeTier,
 
     openQuotesList,
     closeQuotesList,
@@ -305,10 +231,8 @@ const Swap = ({
 
     gasList,
     passGasPrice,
-    slider,
-    onChangeSlider,
-
-    showMoreVisible,
+    amountSlider,
+    isQuoteBlockedBySlider,
 
     lowCreditToken: _lowCreditToken,
     lowCreditVisible,
@@ -319,13 +243,14 @@ const Swap = ({
     clearExpiredTimer,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
-    inSufficientCanGetQuote,
+    quoteRefreshCountdown,
     quoteBlockedByClosedMarket,
 
     autoSuggestSlippage,
   } = useTokenPair({
     account: currentAccount!,
     active: sceneActive,
+    tabSelected,
   });
   const quotePollingPauseReasonsRef = useRef<QuotePollingPauseReasonState>({});
   const setQuotePollingPauseReason = useCallback(
@@ -374,21 +299,56 @@ const Swap = ({
   }, [sceneActive, setQuotePollingPauseReason]);
 
   const chainServerId = useMemo(() => {
-    return findChainByEnum(chain)?.serverId || CHAINS[chain].serverId;
+    return findChainByEnum(chain)!.serverId;
   }, [chain]);
-
   const {
     autoSlippage,
     isCustomSlippage,
     setAutoSlippage,
     setIsCustomSlippage,
   } = useSlippageStore();
-
   const slippage = useMemo(
     () => (autoSlippage ? autoSuggestSlippage : _slippage),
     [_slippage, autoSlippage, autoSuggestSlippage],
   );
-
+  const refresh = useSetAtom(refreshIdAtom);
+  const refreshId = useAtomValue(refreshIdAtom);
+  const [
+    {
+      visible: isShowRabbyFeePopup,
+      compareVisible: isShowCompareFee,
+      feeTier: popupFeeTier,
+      dexName,
+      dexFeeDesc,
+    },
+    setIsShowRabbyFeePopup,
+  ] = useRabbyFeeVisible();
+  const switchPreferMEV = useMemoizedFn((bool: boolean) => {
+    swapServiceApi.setSwapPreferMEVGuarded(bool).catch(error => {
+      console.error('[Swap] persist MEV preference failed', error);
+    });
+    mutateMEVProtection(bool);
+  });
+  const {
+    data: storedMEVProtection,
+    mutate: mutateMEVProtection,
+    run: loadMEVProtection,
+  } = useRequest(
+    async () => {
+      return swapServiceApi.getSwapPreferMEVGuarded();
+    },
+    { manual: true },
+  );
+  useEffect(() => {
+    if (sceneActive) {
+      loadMEVProtection();
+    }
+  }, [loadMEVProtection, sceneActive]);
+  const mevProtection = storedMEVProtection ?? true;
+  const preferMEVGuarded = useMemo(
+    () => (isMEVProtectionSupported(chain) ? mevProtection : false),
+    [chain, mevProtection],
+  );
   const {
     isSupportedChain,
     data: externalDapps,
@@ -396,58 +356,9 @@ const Swap = ({
   } = useExternalSwapBridgeDapps(chain, 'swap', sceneActive);
   const openTab = useMemoizedFn((url: string) => {
     _openTab(url);
-    const origin = safeGetOrigin(url);
-    if (origin) {
-      matomoRequestEvent({
-        category: 'Websites Usage',
-        action: 'Website_Visit_Other',
-        label: origin,
-      });
-    }
-  });
-  const [swapDappOpen, setSwapDappOpen] = useState(false);
-
-  const refresh = useSetAtom(refreshIdAtom);
-  const refreshId = useAtomValue(refreshIdAtom);
-
-  const [
-    { visible: isShowRabbyFeePopup, dexName, dexFeeDesc },
-    setIsShowRabbyFeePopup,
-  ] = useRabbyFeeVisible();
-
-  const showMEVGuardedSwitch = useMemo(
-    () => chain === CHAINS_ENUM.ETH,
-    [chain],
-  );
-
-  const switchPreferMEV = useMemoizedFn((bool: boolean) => {
-    void swapServiceApi.setSwapPreferMEVGuarded(bool).catch(error => {
-      console.error('[Swap] persist MEV preference failed', error);
-    });
-    mutatePreferMEVGuarded(bool);
   });
 
-  const {
-    data: originPreferMEVGuarded,
-    mutate: mutatePreferMEVGuarded,
-    run: loadPreferMEVGuarded,
-  } = useRequest(
-    async () => {
-      return swapServiceApi.getSwapPreferMEVGuarded();
-    },
-    { manual: true },
-  );
-
-  useEffect(() => {
-    if (sceneActive) {
-      loadPreferMEVGuarded();
-    }
-  }, [loadPreferMEVGuarded, sceneActive]);
-
-  const preferMEVGuarded = useMemo(
-    () => (chain === CHAINS_ENUM.ETH ? originPreferMEVGuarded : false),
-    [chain, originPreferMEVGuarded],
-  );
+  // ===== 路由入参与场景初始化 =====
   const route =
     useRoute<
       GetNestedScreenRouteProp<
@@ -456,13 +367,6 @@ const Swap = ({
       >
     >();
   const navState = route.params;
-  const regressionScenario = useRegressionScenario<'SwapBridge'>();
-  const swapFundedAmountAppliedRunIdRef = useRef('');
-  const swapFundedSubmitStartedRunIdRef = useRef('');
-  const regressionBroadcastRequested =
-    regressionScenario.active &&
-    regressionScenario.scenario === 'swap-funded' &&
-    isRegressionBroadcastRequested(regressionScenario.params);
 
   const initialActivationHandledRef = useRef(false);
   useEffect(() => {
@@ -470,9 +374,6 @@ const Swap = ({
       return;
     }
     initialActivationHandledRef.current = true;
-    void setReportActionTs(
-      REPORT_TIMEOUT_ACTION_KEY.CLICK_GO_SWAP_SERVICE,
-    ).catch(console.error);
 
     if (!navState?.chainEnum) {
       return;
@@ -497,33 +398,6 @@ const Swap = ({
   ]);
 
   const navigation = useNavigation<SwapRouteProps['navigation']>();
-
-  const {
-    prefetch: prefetchMiniSigner,
-    openDirect,
-    close: closeMiniSigner,
-    instance,
-  } = useMiniSigner({
-    account: currentAccount!,
-    chainServerId,
-    autoResetGasStoreOnChainChange: true,
-  });
-
-  const signatureGuardFlags = useSignatureStoreOf(
-    instance,
-    selectSignatureGuardFlags,
-  );
-  const miniSignGasFeeTooHigh = isSignatureGasFeeTooHigh(signatureGuardFlags);
-  const canDirectSign = canProcessSignature(signatureGuardFlags);
-
-  const miniSignGa = useMemo(
-    () => ({
-      category: 'Swap',
-      source: 'swap',
-      swapUseSlider,
-    }),
-    [swapUseSlider],
-  );
 
   useEffect(() => {
     if (!sceneActive) {
@@ -586,211 +460,110 @@ const Swap = ({
     sceneActive,
   ]);
 
+  // ===== 表单交互 =====
   useEffect(() => {
-    if (
-      !sceneActive ||
-      !regressionScenario.active ||
-      regressionScenario.scenario !== 'swap-funded'
-    ) {
+    setIsSubmitting(false);
+    if (!payAmount) {
+      setLatestQuoteBtnText('');
+    }
+  }, [payAmount, payToken?.id, receiveToken?.id, chain]);
+  const handlePayAmountChange = useMemoizedFn((value: string) => {
+    if (directSignBtnRef.current?.isAuthInProgress()) {
       return;
     }
-
-    const targetChain = readRegressionSwapChain(
-      regressionScenario.params.chain,
-    );
-    const shouldBroadcast = isRegressionBroadcastRequested(
-      regressionScenario.params,
-    );
-    const targetChainInfo = findChainByEnum(targetChain);
-    const targetPayToken = getChainDefaultToken(targetChain);
-    const targetReceiveToken = getDefaultSwapToTokenItem(targetChain);
-
-    if (
-      chain !== targetChain ||
-      payToken?.chain !== targetChainInfo?.serverId ||
-      !isSameTokenId(payToken?.id, targetPayToken.id)
-    ) {
-      switchChain(targetChain, {
-        payTokenId: targetPayToken.id,
-        changeTo: false,
-        markExplicitSelection: true,
-      });
-      return;
-    }
-
-    if (
-      targetReceiveToken &&
-      (!receiveToken ||
-        receiveToken.chain !== targetReceiveToken.chain ||
-        !isSameTokenId(receiveToken.id, targetReceiveToken.id))
-    ) {
-      setReceiveToken(targetReceiveToken);
-      return;
-    }
-
-    if (swapFundedSubmitStartedRunIdRef.current === regressionScenario.runId) {
-      return;
-    }
-
-    const price = new BigNumber(payToken?.price || 0);
-    if (!price.gt(0)) {
-      return;
-    }
-
-    const targetUsd = readRegressionUsdParam(
-      regressionScenario.params.targetUsd,
-      DEFAULT_REGRESSION_TARGET_USD,
-    );
-    const maxTotalUsd = readRegressionUsdParam(
-      regressionScenario.params.maxTotalUsd,
-      DEFAULT_REGRESSION_MAX_TOTAL_USD,
-    );
-    const amount = targetUsd
-      .div(price)
-      .decimalPlaces(Math.min(payToken?.decimals || 18, 6), BigNumber.ROUND_UP);
-    const actualUsd = amount.times(price);
-    const balance = new BigNumber(payToken?.raw_amount_hex_str || 0, 16).div(
-      new BigNumber(10).pow(payToken?.decimals || 18),
-    );
-
-    if (!amount.gt(0) || actualUsd.gt(maxTotalUsd) || !balance.gt(amount)) {
-      if (regressionScenario.claimOnce('swap-funded-amount-invalid')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-amount-valid',
-          passed: false,
-          chain: targetChainInfo?.serverId,
-          token: payToken?.symbol,
-          targetUsd: targetUsd.toString(10),
-          actualUsd: actualUsd.toString(10),
-          balance: balance.toString(10),
-        });
+    handleAmountChange(value);
+  });
+  const handlePayTokenChange = useMemoizedFn((token: TokenItem) => {
+    const chainItem = findChainByServerID(token.chain);
+    const normalSetChainToken = () => {
+      if (chainItem?.enum !== chain) {
+        switchChain(chainItem?.enum || CHAINS_ENUM.ETH);
+        setReceiveToken(undefined);
       }
+      setPayToken(token, token.amount ? userAddress : undefined);
+    };
+
+    if (!isForMultipleAddress) {
+      normalSetChainToken();
       return;
     }
 
-    if (!isSameAmountValue(payAmount, amount)) {
-      const hasApplied =
-        swapFundedAmountAppliedRunIdRef.current === regressionScenario.runId;
-      const assertion = hasApplied
-        ? 'swap-funded-amount-reapplied'
-        : 'swap-funded-amount-applied';
-      handleAmountChange(amount.toString(10));
-      if (!hasApplied || regressionScenario.claimOnce(assertion)) {
-        regressionScenario.report('assertion', {
-          assertion,
-          passed: true,
-          mode: shouldBroadcast ? 'broadcast' : 'dry-run',
-          chain: targetChainInfo?.serverId,
-          payToken: payToken?.symbol,
-          receiveToken: targetReceiveToken?.symbol,
-          amount: amount.toString(10),
-          targetUsd: targetUsd.toString(10),
-          actualUsd: actualUsd.toString(10),
-        });
-      }
-      swapFundedAmountAppliedRunIdRef.current = regressionScenario.runId;
-      return;
-    }
-
-    if (regressionScenario.claimOnce('swap-funded-form-amount-ready')) {
-      regressionScenario.report('assertion', {
-        assertion: 'swap-funded-form-amount-ready',
-        passed: true,
-        mode: shouldBroadcast ? 'broadcast' : 'dry-run',
-        chain: targetChainInfo?.serverId,
-        payToken: payToken?.symbol,
-        receiveToken: targetReceiveToken?.symbol,
-        amount: payAmount,
-        targetUsd: targetUsd.toString(10),
-        actualUsd: actualUsd.toString(10),
-      });
-    }
-  }, [
-    chain,
-    handleAmountChange,
-    payAmount,
-    payToken,
-    receiveToken,
-    regressionScenario,
-    sceneActive,
-    setReceiveToken,
-    switchChain,
-  ]);
-
-  useEffect(() => {
-    if (
-      !sceneActive ||
-      !regressionScenario.active ||
-      regressionScenario.scenario !== 'swap-funded' ||
-      regressionBroadcastRequested
-    ) {
-      return;
-    }
-
-    if (
-      !payToken ||
-      !receiveToken ||
-      !new BigNumber(payAmount || 0).gt(0) ||
-      quoteLoading ||
-      inSufficient ||
-      !activeProvider?.quote
-    ) {
-      return;
-    }
-
-    if (!regressionScenario.claimOnce('swap-funded-dry-run-ready')) {
-      return;
-    }
-
-    regressionScenario.report('assertion', {
-      assertion: 'swap-funded-dry-run-ready',
-      passed: true,
-      mode: 'dry-run',
-      chain: chainServerId,
-      payToken: payToken.symbol,
-      payTokenId: payToken.id,
-      receiveToken: receiveToken.symbol,
-      receiveTokenId: receiveToken.id,
-      amount: payAmount,
-      provider: activeProvider.name,
-      quoteCount: quoteList.length,
+    switchAccountOnSelectedToken({
+      token,
+      currentAccount,
     });
-  }, [
-    activeProvider?.name,
-    activeProvider?.quote,
-    chainServerId,
-    inSufficient,
-    payAmount,
-    payToken,
-    quoteList.length,
-    quoteLoading,
-    receiveToken,
-    regressionScenario,
-    regressionBroadcastRequested,
-    sceneActive,
-  ]);
-
-  const { safeOffBottom } = useSafeSizes();
-
-  const currentIsCopyTrading = useMemo(() => {
-    if (navState?.type === 'Sell') {
-      return (
-        navState?.isFromCopyTrading &&
-        payToken?.id === navState?.tokenId &&
-        chain === navState.chainEnum
-      );
+    normalSetChainToken();
+  });
+  const handleReceiveTokenChange = useMemoizedFn((token: TokenItem) => {
+    const chainItem = findChainByServerID(token.chain);
+    if (chainItem?.enum !== chain) {
+      switchChain(chainItem?.enum || CHAINS_ENUM.ETH);
+      setPayToken(undefined);
     }
+    setReceiveToken(token);
 
-    return (
-      navState?.isFromCopyTrading &&
-      receiveToken?.id === navState?.tokenId &&
-      chain === navState.chainEnum
-    );
-  }, [navState, receiveToken?.id, chain, payToken?.id]);
+    if (token.low_credit_score) {
+      setLowCreditToken(token);
+      setLowCreditVisible(true);
+    }
+  });
+  const payTokenExcludes = useMemo(
+    () => (receiveToken?.id ? [receiveToken.id] : undefined),
+    [receiveToken?.id],
+  );
+  const receiveTokenExcludes = useMemo(
+    () => (payToken?.id ? [payToken.id] : undefined),
+    [payToken?.id],
+  );
+  const buildFormSnapshot = useCallback(
+    (): SwapFormSnapshot => ({
+      amount: payAmount || '',
+      amountMode: amountSlider.percent === 100 ? 'max' : 'exact',
+    }),
+    [payAmount, amountSlider.percent],
+  );
 
+  // ===== 签名与提交 =====
+  const {
+    prefetch: prefetchMiniSigner,
+    openDirect,
+    close: closeMiniSigner,
+    instance,
+  } = useMiniSigner({
+    account: currentAccount!,
+    chainServerId,
+    autoResetGasStoreOnChainChange: true,
+  });
+  const signatureGuardFlags = useSignatureStoreOf(
+    instance,
+    selectSignatureGuardFlags,
+  );
+  const miniSignGasFeeTooHigh = isSignatureGasFeeTooHigh(signatureGuardFlags);
+  const canDirectSign = canProcessSignature(signatureGuardFlags);
+  const miniSignGa = useMemo(
+    () => ({
+      category: 'Swap',
+      source: 'swap',
+      swapUseSlider,
+    }),
+    [swapUseSlider],
+  );
+  const checkGasFeeTooHighRef = useRef(true);
+  const onChangeCheckGasFeeTooHigh = useCallback((b: boolean) => {
+    checkGasFeeTooHighRef.current = b;
+  }, []);
+
+  // ===== 交易构建 =====
   const gotoSwap = useMemoizedFn(async () => {
-    if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
+    if (
+      !isQuoteBlockedBySlider() &&
+      !inSufficient &&
+      payToken &&
+      receiveToken &&
+      activeProvider?.quote
+    ) {
       try {
+        setIsSubmitting(true);
         setReloadTxRefreshPaused(true);
         const receive_token_amount = new BigNumber(
           activeProvider?.quote.toTokenAmount,
@@ -800,10 +573,6 @@ const Swap = ({
               (activeProvider?.quote.toTokenDecimals || receiveToken.decimals),
           )
           .toNumber();
-        const payTokenUsdValue =
-          typeof payAmount === 'string' && payToken?.price
-            ? (Number(payAmount || 0) * Number(payToken.price || 0)).toString()
-            : '';
         const addSwapTxHistoryObj = {
           chainId: findChainByEnum(chain)?.id || 0,
           address: currentAccount?.address!,
@@ -815,10 +584,6 @@ const Swap = ({
           dexId: activeProvider?.name || 'WrapToken',
           createdAt: Date.now(),
           status: 'pending' as SwapTxHistoryItem['status'],
-          isFromCopyTrading: currentIsCopyTrading,
-          copyTradingExtra: {
-            type: navState?.type || 'Buy',
-          },
         };
         await dexSwap(
           {
@@ -846,11 +611,9 @@ const Swap = ({
                 slippage: new BigNumber(slippage).div(100).toNumber(),
               },
               dex_id: activeProvider?.name || 'WrapToken',
+              fee_rate: Number(feeRate),
             },
             account: currentAccount!,
-            from: navState?.from,
-            payUsdValue: payTokenUsdValue || '',
-            dexId: activeProvider?.name || '',
           },
           {
             ga: {
@@ -862,16 +625,18 @@ const Swap = ({
           },
           addSwapTxHistoryObj,
         );
-        handleAmountChange('');
+        if (!isQuoteBlockedBySlider()) {
+          handleAmountChange('');
+        }
         pendingTransactionsRef.current?.refreshLocal();
-        setTimeout(() => {
-          pendingTransactionsRef.current?.refreshRemote();
-        }, 500);
       } catch (error) {
         console.error(error);
       } finally {
+        setIsSubmitting(false);
         setReloadTxRefreshPaused(false);
-        refresh(e => e + 1);
+        if (!isQuoteBlockedBySlider()) {
+          refresh(e => e + 1);
+        }
       }
     }
   });
@@ -937,7 +702,10 @@ const Swap = ({
   const buildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
     if (!inSufficient && payToken && receiveToken && activeProvider?.quote) {
       const buildKey = expectedBuildKey || activeProviderBuildKeyRef.current;
-      if (expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current) {
+      const buildIsStale = () =>
+        isQuoteBlockedBySlider() ||
+        (!!expectedBuildKey && buildKey !== activeProviderBuildKeyRef.current);
+      if (buildIsStale()) {
         return;
       }
 
@@ -976,6 +744,7 @@ const Swap = ({
                 slippage: new BigNumber(slippage).div(100).toNumber(),
               },
               dex_id: activeProvider?.name || 'WrapToken',
+              fee_rate: Number(feeRate),
             },
             account: currentAccount!,
           },
@@ -988,10 +757,7 @@ const Swap = ({
             },
           },
         );
-        if (
-          expectedBuildKey &&
-          buildKey !== activeProviderBuildKeyRef.current
-        ) {
+        if (buildIsStale()) {
           return;
         }
         builtSwapTxsKeyRef.current = buildKey;
@@ -1067,417 +833,6 @@ const Swap = ({
 
   const [_, setRecentSwapToToken] = useSwapRecentToTokens();
 
-  const canShowDirectSubmit = useMemo(
-    () =>
-      isAccountSupportMiniApproval(currentAccount?.type || '') &&
-      isSupportedChain &&
-      !inSufficient,
-    [currentAccount?.type, inSufficient, isSupportedChain],
-  );
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    setIsSubmitting(false);
-  }, [payAmount, payToken?.id, receiveToken?.id, chain]);
-
-  const checkGasFeeTooHighRef = useRef(true);
-
-  const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
-  const handlePayAmountChange = useMemoizedFn((value: string) => {
-    if (directSignBtnRef.current?.isAuthInProgress()) {
-      return;
-    }
-    handleAmountChange(value);
-  });
-  const handlePayTokenChange = useMemoizedFn((token: TokenItem) => {
-    const chainItem = findChainByServerID(token.chain);
-    const normalSetChainToken = () => {
-      if (chainItem?.enum !== chain) {
-        switchChain(chainItem?.enum || CHAINS_ENUM.ETH);
-        setReceiveToken(undefined);
-      }
-      setPayToken(token);
-    };
-
-    if (!isForMultipleAddress) {
-      normalSetChainToken();
-      return;
-    }
-
-    switchAccountOnSelectedToken({
-      token,
-      currentAccount,
-    });
-    normalSetChainToken();
-  });
-  const handleReceiveTokenChange = useMemoizedFn((token: TokenItem) => {
-    const chainItem = findChainByServerID(token.chain);
-    if (chainItem?.enum !== chain) {
-      switchChain(chainItem?.enum || CHAINS_ENUM.ETH);
-      setPayToken(undefined);
-    }
-    setReceiveToken(token);
-
-    if (token.low_credit_score) {
-      setLowCreditToken(token);
-      setLowCreditVisible(true);
-    }
-  });
-  const payTokenExcludes = useMemo(
-    () => (receiveToken?.id ? [receiveToken.id] : undefined),
-    [receiveToken?.id],
-  );
-  const receiveTokenExcludes = useMemo(
-    () => (payToken?.id ? [payToken.id] : undefined),
-    [payToken?.id],
-  );
-
-  const onChangeCheckGasFeeTooHigh = useCallback((b: boolean) => {
-    checkGasFeeTooHighRef.current = b;
-  }, []);
-
-  const buildFormSnapshot = useCallback(
-    (): SwapFormSnapshot => ({
-      amount: payAmount || '',
-      amountMode: slider === 100 ? 'max' : 'exact',
-    }),
-    [payAmount, slider],
-  );
-
-  const handleSwap = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
-    if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
-      const snapshot = formValuesRef.current.getSnapshot();
-
-      if (!snapshot) {
-        toast.info(t('page.bridge.formChangedAmount'));
-        return;
-      }
-
-      // Check if amount changed during authentication
-      const comparison = formValuesRef.current.compare({
-        amount: payAmount || '',
-      });
-
-      // If amount changed during authentication, close modal and alert user
-      if (comparison.isChanged) {
-        formValuesRef.current.clear();
-        closeMiniSigner();
-        Alert.alert(
-          t('page.bridge.formChangedTitle') || 'Form Changed',
-          t('page.bridge.formChangedAmount'),
-          [{ text: t('global.ok') || 'OK' }],
-        );
-        refresh(e => e + 1);
-        builtSwapTxsKeyRef.current = '';
-        prefetchedSwapTxsKeyRef.current = '';
-        runBuildSwapTxsRef.current = undefined;
-        runBuildSwapTxsKeyRef.current = '';
-        mutateTxs([]);
-        return;
-      }
-    }
-
-    // Clear snapshot after validation
-    formValuesRef.current.clear();
-
-    if (isSubmitting) {
-      return;
-    }
-    if (receiveToken) {
-      setRecentSwapToToken(receiveToken);
-    }
-    if (canShowDirectSubmit) {
-      try {
-        setIsSubmitting(true);
-        setReloadTxRefreshPaused(true);
-
-        if (buildSwapTxsTimerRef.current) {
-          clearTimeout(buildSwapTxsTimerRef.current);
-          buildSwapTxsTimerRef.current = null;
-        }
-
-        const currentBuildKey = activeProviderBuildKeyRef.current;
-        const canReuseCurrentTxs =
-          !!currentBuildKey &&
-          builtSwapTxsKeyRef.current === currentBuildKey &&
-          !!currentTxs?.length;
-        let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
-
-        if (!txsForSigning?.length && currentBuildKey) {
-          const reusableBuildPromise =
-            runBuildSwapTxsKeyRef.current === currentBuildKey
-              ? runBuildSwapTxsRef.current
-              : undefined;
-          const buildPromise =
-            reusableBuildPromise || runBuildSwapTxsForKey(currentBuildKey);
-          const rebuiltTxs = await buildPromise;
-          if (rebuiltTxs?.length) {
-            txsForSigning = rebuiltTxs;
-          }
-        }
-
-        if (!txsForSigning?.length) {
-          toast.info('please retry');
-          throw new Error('no txs');
-        }
-
-        let txHash = '';
-
-        clearExpiredTimer();
-        setMiniSignLoading(true);
-
-        const res = await openDirect({
-          txs: txsForSigning,
-          ga: miniSignGa,
-          checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
-          ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
-        });
-        txHash = last(res) || '';
-
-        await miniSignNextStep(txHash);
-
-        if (!isApprove) {
-          builtSwapTxsKeyRef.current = '';
-          prefetchedSwapTxsKeyRef.current = '';
-          mutateTxs([]);
-          const createdAt = Date.now();
-          await transactionHistoryServiceApi.addSwapTxHistory({
-            hash: txHash,
-            chainId: findChainByEnum(chain)?.id || 0,
-            address: currentAccount?.address!,
-            fromToken: payToken!,
-            toToken: receiveToken!,
-            slippage: new BigNumber(slippage).div(100).toNumber(),
-            fromAmount: Number(payAmount),
-            toAmount: new BigNumber(activeProvider?.quote?.toTokenAmount!)
-              .div(
-                10 **
-                  (activeProvider?.quote?.toTokenDecimals ||
-                    receiveToken!.decimals),
-              )
-              .toNumber(),
-            dexId: activeProvider?.name || 'WrapToken',
-            createdAt,
-            status: 'pending',
-            isFromCopyTrading: currentIsCopyTrading,
-            copyTradingExtra: {
-              type: navState?.type || 'Buy',
-            },
-          });
-          if (
-            regressionBroadcastRequested &&
-            regressionScenario.active &&
-            regressionScenario.scenario === 'swap-funded' &&
-            regressionScenario.claimOnce('swap-funded-broadcast-success')
-          ) {
-            regressionScenario.report('assertion', {
-              assertion: 'swap-funded-broadcast-success',
-              passed: true,
-              mode: 'broadcast',
-              txHash: formatSafeHash(txHash),
-              chain: chainServerId,
-              payToken: payToken?.symbol,
-              payTokenId: payToken?.id,
-              receiveToken: receiveToken?.symbol,
-              receiveTokenId: receiveToken?.id,
-              amount: payAmount,
-              provider: activeProvider?.name,
-            });
-          }
-          handleAmountChange('');
-          setTimeout(() => {
-            pendingTransactionsRef.current?.refreshRemote();
-          }, 1000);
-          pendingTransactionsRef.current?.refreshLocal();
-          const marketTab = navState?.from?.scene
-            ? getMarketTabActionPrefix(navState.from.scene)
-            : null;
-          const createSwapTxAction = navState?.from?.scene
-            ? getMarketTabCreateSwapTxAction(navState.from.scene)
-            : null;
-
-          if (marketTab && createSwapTxAction) {
-            const payTokenUsdValue =
-              typeof payAmount === 'string' && payToken?.price
-                ? (
-                    Number(payAmount || 0) * Number(payToken.price || 0)
-                  ).toString()
-                : '';
-            stats.report('memecoinSwapTx', {
-              chain: chainServerId,
-              tx_id: txHash,
-              dex_id: activeProvider?.name || '',
-              market_tab: marketTab,
-              meme_chain: navState?.from?.chain || '',
-              meme_ca: navState?.from?.id || '',
-              meme_symbol: navState?.from?.symbol || '',
-              user_addr: currentAccount?.address || '',
-              pay_token_usd_value: payTokenUsdValue,
-              create_at: createdAt,
-              address_type: currentAccount?.type || '',
-              app_version: APP_VERSIONS.fromNative || '0',
-            });
-            matomoRequestEvent({
-              category: 'Rabby Market',
-              action: createSwapTxAction,
-            });
-          }
-          void setReportActionTs(
-            REPORT_TIMEOUT_ACTION_KEY.CLICK_SWAP_TO_CONFIRM,
-            {
-              chain: chainServerId,
-            },
-          ).catch(console.error);
-          if (currentIsCopyTrading) {
-            matomoRequestEvent({
-              category: 'CopyTrading',
-              action:
-                navState?.type === 'Sell'
-                  ? 'CopyTrading_SellCreateSwap'
-                  : 'CopyTrading_BuyCreateSwap',
-            });
-          }
-        }
-      } catch (error: any) {
-        console.log('swap mini sign error', error);
-        if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
-          refresh(e => e + 1);
-          builtSwapTxsKeyRef.current = '';
-          prefetchedSwapTxsKeyRef.current = '';
-          mutateTxs([]);
-        } else if (
-          [
-            MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
-            MINI_SIGN_ERROR.CANT_PROCESS,
-          ].includes(error)
-        ) {
-        } else {
-          await gotoSwap();
-        }
-      } finally {
-        setReloadTxRefreshPaused(false);
-        setIsSubmitting(false);
-        setMiniSignLoading(false);
-      }
-    } else {
-      gotoSwap();
-    }
-    void setReportActionTs(
-      REPORT_TIMEOUT_ACTION_KEY.CLICK_SWAP_OR_APPROVE_BTN,
-      {
-        chain: chainServerId,
-      },
-    ).catch(console.error);
-  });
-
-  const amountAvailable = useMemo(
-    () => new BigNumber(payToken?.raw_amount_hex_str || 0, 16).gt(0),
-    [payToken],
-  );
-
-  const lowCreditInit = useRef(false);
-
-  const swapBtnDisabled =
-    quoteLoading ||
-    !payToken ||
-    !receiveToken ||
-    !amountAvailable ||
-    inSufficient ||
-    !activeProvider ||
-    isSubmitting;
-
-  const isShowMoreVisible = useMemo(() => {
-    return (
-      showMoreVisible &&
-      Number(payAmount) > 0 &&
-      inSufficientCanGetQuote &&
-      !!payToken &&
-      activeProvider?.quote &&
-      !!receiveToken
-    );
-  }, [
-    payAmount,
-    inSufficientCanGetQuote,
-    showMoreVisible,
-    payToken,
-    receiveToken,
-    activeProvider?.quote,
-  ]);
-
-  const [showMoreOpen, setShowMoreOpen] = useState(false);
-
-  const [sourceName, sourceLogo] = useMemo(() => {
-    if (activeProvider?.name) {
-      if (isWrapToken) {
-        return [t('page.swap.wrap-contract'), receiveToken?.logo_url];
-      }
-      const currentDex = DEX_WITH_WRAP[activeProvider.name];
-      return [currentDex.name, currentDex.logo];
-    }
-    return ['', ''];
-  }, [activeProvider?.name, isWrapToken, t, receiveToken?.logo_url]);
-
-  const noQuoteOrigin = useMemo(
-    () =>
-      Number(payAmount) > 0 &&
-      inSufficientCanGetQuote &&
-      !quoteBlockedByClosedMarket &&
-      amountAvailable &&
-      !quoteLoading &&
-      !!payToken &&
-      !!receiveToken &&
-      !activeProvider,
-    [
-      payAmount,
-      inSufficientCanGetQuote,
-      quoteBlockedByClosedMarket,
-      amountAvailable,
-      quoteLoading,
-      payToken,
-      receiveToken,
-      activeProvider,
-    ],
-  );
-
-  const noQuote = useDebouncedValue(noQuoteOrigin, 10);
-  const showClosedMarketTip = useMemo(
-    () => (!!payToken || !!receiveToken) && quoteBlockedByClosedMarket,
-    [payToken, receiveToken, quoteBlockedByClosedMarket],
-  );
-
-  const lowCreditToken = useMemo(() => {
-    if (!navState) {
-      return _lowCreditToken;
-    }
-    const isCopyTrading =
-      navState?.isFromCopyTrading &&
-      _lowCreditToken?.id === navState?.tokenId &&
-      _lowCreditToken?.chain === findChainByEnum(navState.chainEnum)?.serverId;
-    if (isCopyTrading) {
-      return undefined;
-    }
-    return _lowCreditToken;
-  }, [_lowCreditToken, navState]);
-
-  const openFeePopup = useCallback(() => {
-    if (isWrapToken) {
-      return;
-    }
-    setIsShowRabbyFeePopup({
-      visible: true,
-      dexName: activeProvider?.name || undefined,
-      dexFeeDesc: activeProvider?.quote?.dexFeeDesc || undefined,
-    });
-  }, [
-    activeProvider?.name,
-    activeProvider?.quote?.dexFeeDesc,
-    isWrapToken,
-    setIsShowRabbyFeePopup,
-  ]);
-
-  const [miniSignLoading, setMiniSignLoading] = useState(false);
-
   const {
     shouldTwoStep: shouldTwoStepSwap,
     currentTxs,
@@ -1493,8 +848,13 @@ const Swap = ({
       !!currentAccount?.type &&
       isAccountSupportMiniApproval(currentAccount?.type),
     type: 'approveSwap',
-    // onApprovePending,
   });
+  const sliderDisabled = !userAddress || isSubmitting || miniSignLoading;
+  const sliderInput = useAmountSliderInput(
+    amountSlider,
+    sliderDisabled,
+    () => !directSignBtnRef.current?.isAuthInProgress(),
+  );
 
   const miniSignNextStep = async (hash: string) => {
     if (isApprove) {
@@ -1513,6 +873,51 @@ const Swap = ({
     setMiniSignLoading(false);
   };
 
+  // ===== 弹窗与辅助 =====
+  const lowCreditInit = useRef(false);
+  const lowCreditToken = useMemo(() => {
+    if (!navState) {
+      return _lowCreditToken;
+    }
+    const isCopyTrading =
+      navState?.isFromCopyTrading &&
+      _lowCreditToken?.id === navState?.tokenId &&
+      _lowCreditToken?.chain === findChainByEnum(navState.chainEnum)?.serverId;
+    if (isCopyTrading) {
+      return undefined;
+    }
+    return _lowCreditToken;
+  }, [_lowCreditToken, navState]);
+
+  useEffect(() => {
+    const clearFeePopups = () => {
+      setIsShowRabbyFeePopup(prev =>
+        prev.visible || prev.compareVisible || prev.feeTier
+          ? { visible: false, compareVisible: false }
+          : prev,
+      );
+    };
+    if (!sceneActive) {
+      clearFeePopups();
+    }
+    return clearFeePopups;
+  }, [sceneActive, setIsShowRabbyFeePopup]);
+
+  const openFeePopup = useCallback(() => {
+    setIsShowRabbyFeePopup({
+      visible: feeTier !== 'default',
+      compareVisible: feeTier === 'default',
+      feeTier,
+      dexName: activeProvider?.name || undefined,
+      dexFeeDesc: activeProvider?.quote?.dexFeeDesc || undefined,
+    });
+  }, [
+    feeTier,
+    activeProvider?.name,
+    activeProvider?.quote?.dexFeeDesc,
+    setIsShowRabbyFeePopup,
+  ]);
+
   const showLoss = useDetectLoss({
     payToken,
     receiveToken,
@@ -1520,10 +925,66 @@ const Swap = ({
     payAmount,
   });
 
-  const showRiskTips =
-    isSlippageLow || isSlippageHigh || showLoss || miniSignGasFeeTooHigh;
-  const showRiskConfirm = showRiskTips && !swapBtnDisabled;
-  const [riskChecked, setRiskChecked] = useState(false);
+  // ===== UI 渲染派生 =====
+  const {
+    canShowDirectSubmit,
+    swapBtnDisabled,
+    isPreviewVisible,
+    noQuote,
+    showClosedMarketTip,
+    showRiskConfirm,
+    showTwoStepApproveProgress,
+    showMEVGuardedSwitch,
+    showPendingSwapProgress,
+  } = useSwapScreenRenderState({
+    form: {
+      payAmount,
+      payToken,
+      receiveToken,
+      inSufficient,
+      quoteBlockedByClosedMarket,
+    },
+    quote: {
+      loading: quoteLoading || amountSlider.pending,
+      activeProvider,
+      isSubmitting,
+    },
+    page: {
+      chain,
+      isSupportedChain,
+    },
+    risk: {
+      isSlippageLow,
+      isSlippageHigh,
+      showLoss,
+      gasFeeTooHigh: miniSignGasFeeTooHigh,
+    },
+    directSign: {
+      accountType: currentAccount?.type,
+    },
+    twoStep: {
+      shouldTwoStep: shouldTwoStepSwap,
+      approveHash,
+      currentTxChainId: currentTxs?.[0]?.chainId,
+      hasCurrentAccount: !!currentAccount?.address,
+    },
+    pending: {
+      hasSwapProgress,
+      approveHash,
+    },
+  });
+
+  const [sourceName, sourceLogo] = useMemo(() => {
+    if (activeProvider?.name) {
+      if (isWrapToken) {
+        return [t('page.swap.wrap-contract'), receiveToken?.logo_url];
+      }
+      const currentDex = DEX_WITH_WRAP[activeProvider.name];
+      return [currentDex.name, currentDex.logo];
+    }
+    return ['', ''];
+  }, [activeProvider?.name, isWrapToken, t, receiveToken?.logo_url]);
+
   const riskConfirmKey = useMemo(
     () =>
       [
@@ -1567,133 +1028,264 @@ const Swap = ({
     setRiskChecked(false);
   }, [riskConfirmKey]);
 
-  useEffect(() => {
-    if (
-      !sceneActive ||
-      !regressionBroadcastRequested ||
-      !regressionScenario.active ||
-      regressionScenario.scenario !== 'swap-funded'
-    ) {
-      return;
-    }
+  const reportBroadcastSuccessRef = useRef<
+    (payload: SwapFundedBroadcastSuccessPayload) => void
+  >(() => undefined);
 
-    if (
-      !payToken ||
-      !receiveToken ||
-      !new BigNumber(payAmount || 0).gt(0) ||
-      quoteLoading ||
-      inSufficient ||
-      !activeProvider?.quote ||
-      swapBtnDisabled
-    ) {
-      return;
-    }
+  const handleSwap = useMemoizedFn(async (p?: { ignoreGasFee?: boolean }) => {
+    if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
+      const snapshot = formValuesRef.current.getSnapshot();
 
-    if (!canShowDirectSubmit) {
-      if (regressionScenario.claimOnce('swap-funded-direct-submit-required')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-direct-submit-required',
-          passed: false,
-          mode: 'broadcast',
-          reason: 'direct-submit-unavailable',
-          chain: chainServerId,
-          payToken: payToken.symbol,
-          receiveToken: receiveToken.symbol,
-        });
+      if (!snapshot) {
+        toast.info(t('page.bridge.formChangedAmount'));
+        return;
       }
-      return;
-    }
 
-    if (slippageChanged) {
-      if (regressionScenario.claimOnce('swap-funded-refresh-slippage')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-refresh-slippage',
-          passed: true,
-          mode: 'broadcast',
-          chain: chainServerId,
-        });
+      // Check if amount changed during authentication
+      const comparison = formValuesRef.current.compare({
+        amount: payAmount || '',
+      });
+
+      // If amount changed during authentication, close modal and alert user
+      if (comparison.isChanged) {
+        formValuesRef.current.clear();
+        closeMiniSigner();
+        Alert.alert(
+          t('page.bridge.formChangedTitle') || 'Form Changed',
+          t('page.bridge.formChangedAmount'),
+          [{ text: t('global.ok') || 'OK' }],
+        );
+        refresh(e => e + 1);
+        builtSwapTxsKeyRef.current = '';
+        prefetchedSwapTxsKeyRef.current = '';
+        runBuildSwapTxsRef.current = undefined;
+        runBuildSwapTxsKeyRef.current = '';
+        mutateTxs([]);
+        return;
       }
-      refresh(e => e + 1);
-      return;
     }
 
-    if (activeProvider?.shouldTwoStepApprove || shouldTwoStepSwap) {
-      if (regressionScenario.claimOnce('swap-funded-two-step-unsupported')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-two-step-unsupported',
-          passed: false,
-          mode: 'broadcast',
-          chain: chainServerId,
-          payToken: payToken.symbol,
-          receiveToken: receiveToken.symbol,
-          provider: activeProvider.name,
+    // Clear snapshot after validation
+    formValuesRef.current.clear();
+
+    if (isSubmitting || isQuoteBlockedBySlider()) {
+      return;
+    }
+    if (receiveToken) {
+      setRecentSwapToToken(receiveToken);
+    }
+    if (canShowDirectSubmit) {
+      try {
+        setIsSubmitting(true);
+        setReloadTxRefreshPaused(true);
+
+        if (buildSwapTxsTimerRef.current) {
+          clearTimeout(buildSwapTxsTimerRef.current);
+          buildSwapTxsTimerRef.current = null;
+        }
+
+        const currentBuildKey = activeProviderBuildKeyRef.current;
+        const canReuseCurrentTxs =
+          !!currentBuildKey &&
+          builtSwapTxsKeyRef.current === currentBuildKey &&
+          !!currentTxs?.length;
+        let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
+
+        if (!txsForSigning?.length && currentBuildKey) {
+          const reusableBuildPromise =
+            runBuildSwapTxsKeyRef.current === currentBuildKey
+              ? runBuildSwapTxsRef.current
+              : undefined;
+          const buildPromise =
+            reusableBuildPromise || runBuildSwapTxsForKey(currentBuildKey);
+          const rebuiltTxs = await buildPromise;
+          if (rebuiltTxs?.length) {
+            txsForSigning = rebuiltTxs;
+          }
+        }
+
+        if (isQuoteBlockedBySlider()) {
+          return;
+        }
+        if (!txsForSigning?.length) {
+          toast.info('please retry');
+          throw new Error('no txs');
+        }
+
+        let txHash = '';
+
+        clearExpiredTimer();
+        setMiniSignLoading(true);
+
+        const res = await openDirect({
+          txs: txsForSigning,
+          ga: miniSignGa,
+          checkGasFeeTooHigh: checkGasFeeTooHighRef.current,
+          ignoreGasFeeTooHigh: p?.ignoreGasFee || false,
         });
+        txHash = last(res) || '';
+
+        await miniSignNextStep(txHash);
+
+        if (!isApprove) {
+          builtSwapTxsKeyRef.current = '';
+          prefetchedSwapTxsKeyRef.current = '';
+          mutateTxs([]);
+          const createdAt = Date.now();
+          await transactionHistoryServiceApi.addSwapTxHistory({
+            hash: txHash,
+            chainId: findChainByEnum(chain)?.id || 0,
+            address: currentAccount?.address!,
+            fromToken: payToken!,
+            toToken: receiveToken!,
+            slippage: new BigNumber(slippage).div(100).toNumber(),
+            fromAmount: Number(payAmount),
+            toAmount: new BigNumber(activeProvider?.quote?.toTokenAmount!)
+              .div(
+                10 **
+                  (activeProvider?.quote?.toTokenDecimals ||
+                    receiveToken!.decimals),
+              )
+              .toNumber(),
+            dexId: activeProvider?.name || 'WrapToken',
+            createdAt,
+            status: 'pending',
+          });
+          reportBroadcastSuccessRef.current({
+            txHash,
+            chainServerId,
+            payToken,
+            receiveToken,
+            payAmount,
+            provider: activeProvider?.name,
+          });
+          handleAmountChange('');
+          pendingTransactionsRef.current?.refreshLocal();
+        }
+      } catch (error: any) {
+        console.log('swap mini sign error', error);
+        if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
+          refresh(e => e + 1);
+          builtSwapTxsKeyRef.current = '';
+          prefetchedSwapTxsKeyRef.current = '';
+          mutateTxs([]);
+        } else if (
+          [
+            MINI_SIGN_ERROR.GAS_FEE_TOO_HIGH,
+            MINI_SIGN_ERROR.CANT_PROCESS,
+          ].includes(error)
+        ) {
+        } else if (!isQuoteBlockedBySlider()) {
+          await gotoSwap();
+        }
+      } finally {
+        setReloadTxRefreshPaused(false);
+        setIsSubmitting(false);
+        setMiniSignLoading(false);
       }
-      return;
+    } else {
+      gotoSwap();
     }
-
-    if (showRiskConfirm && !riskChecked) {
-      if (regressionScenario.claimOnce('swap-funded-risk-confirm-accepted')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-risk-confirm-accepted',
-          passed: true,
-          mode: 'broadcast',
-          chain: chainServerId,
-        });
-      }
-      setRiskChecked(true);
-      return;
-    }
-
-    if (riskConfirmDisabled) {
-      return;
-    }
-
-    if (!regressionScenario.claimOnce('swap-funded-submit-started')) {
-      return;
-    }
-
+  });
+  const saveSwapFormSnapshot = useMemoizedFn(() => {
     formValuesRef.current.save(buildFormSnapshot());
-    swapFundedSubmitStartedRunIdRef.current = regressionScenario.runId;
-    regressionScenario.report('assertion', {
-      assertion: 'swap-funded-submit-started',
-      passed: true,
-      mode: 'broadcast',
-      chain: chainServerId,
-      payToken: payToken.symbol,
-      payTokenId: payToken.id,
-      receiveToken: receiveToken.symbol,
-      receiveTokenId: receiveToken.id,
-      amount: payAmount,
-      provider: activeProvider.name,
-      quoteCount: quoteList.length,
-    });
-    handleSwap({ ignoreGasFee: riskChecked || showRiskConfirm });
-  }, [
-    activeProvider,
-    buildFormSnapshot,
-    canShowDirectSubmit,
+  });
+
+  const { reportBroadcastSuccess } = useSwapFundedRegression({
+    sceneActive,
+    chain,
     chainServerId,
-    formValuesRef,
-    handleSwap,
-    inSufficient,
     payAmount,
     payToken,
-    quoteList.length,
-    quoteLoading,
     receiveToken,
-    refresh,
-    regressionBroadcastRequested,
-    regressionScenario,
-    riskChecked,
-    riskConfirmDisabled,
-    sceneActive,
+    quoteLoading,
+    inSufficient,
+    slippageChanged,
+    activeProvider,
+    quoteListLength: quoteList.length,
+    swapBtnDisabled,
+    canShowDirectSubmit,
     shouldTwoStepSwap,
     showRiskConfirm,
-    slippageChanged,
-    swapBtnDisabled,
-  ]);
+    riskChecked,
+    riskConfirmDisabled,
+    handleAmountChange,
+    switchChain,
+    setReceiveToken,
+    setRiskChecked,
+    refresh,
+    handleSwap,
+    saveFormSnapshot: saveSwapFormSnapshot,
+  });
+  reportBroadcastSuccessRef.current = reportBroadcastSuccess;
 
+  const swapPreviewInfo = isPreviewVisible ? (
+    <BridgeShowMore
+      insufficient={inSufficient}
+      autoSuggestSlippage={autoSuggestSlippage}
+      supportDirectSign={canShowDirectSubmit}
+      openFeePopup={openFeePopup}
+      sourceName={sourceName}
+      sourceLogo={sourceLogo}
+      slippage={slippageState}
+      displaySlippage={slippage}
+      onSlippageChange={setSlippage}
+      fromToken={payToken}
+      toToken={receiveToken}
+      amount={payAmount}
+      toAmount={
+        isWrapToken ? payAmount : activeProvider?.actualReceiveAmount || 0
+      }
+      openQuotesList={openQuotesList}
+      quoteLoading={quoteLoading}
+      slippageError={isSlippageHigh || isSlippageLow}
+      autoSlippage={!!autoSlippage}
+      isCustomSlippage={isCustomSlippage}
+      setAutoSlippage={setAutoSlippage}
+      setIsCustomSlippage={setIsCustomSlippage}
+      type="swap"
+      isWrapToken={isWrapToken}
+      isRabbyFeeFree={feeRate === SWAP_FEE_RATE.FREE}
+      isRabbyFeeHalf={feeRate === SWAP_FEE_RATE.HALF}
+      isBestQuote={
+        !!activeProvider &&
+        !!bestQuoteDex &&
+        bestQuoteDex === activeProvider?.name
+      }
+      showMEVGuardedSwitch={showMEVGuardedSwitch}
+      originPreferMEVGuarded={mevProtection}
+      switchPreferMEV={switchPreferMEV}
+      recommendValue={
+        slippageValidInfo?.is_valid
+          ? undefined
+          : slippageValidInfo?.suggest_slippage
+      }
+      onDepositPopupVisibleChange={setDepositQuoteRefreshPaused}
+      onSlippageOptionsOpenChange={setSlippageOptionsQuoteRefreshPaused}
+      onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}
+      renderSwapQuotes={onSelect =>
+        userAddress && payToken && receiveToken && chain ? (
+          <Quotes
+            list={quoteList}
+            onClose={() => undefined}
+            chain={chain}
+            payToken={payToken}
+            payAmount={payAmount}
+            receiveToken={receiveToken}
+            inSufficient={inSufficient}
+            setActiveProvider={setActiveProvider}
+            currentProvider={activeProvider}
+            onSelect={onSelect}
+            noPadding
+          />
+        ) : null
+      }
+      onRefreshSwapQuotes={() => refresh(e => e + 1)}
+      swapQuotesLoading={quoteLoading}
+    />
+  ) : null;
+
+  // ===== 直连预构建 =====
   const shouldPauseMiniSignerEffects =
     useMiniSignerEffectPause(miniSignLoading);
 
@@ -1909,6 +1501,7 @@ const Swap = ({
     navState,
   ]);
 
+  // ===== 底部按钮 =====
   const originBtnText = useMemo(() => {
     if (!isSupportedChain) {
       return t('component.externalSwapBrideDappPopup.swapOnDapp');
@@ -1945,8 +1538,6 @@ const Swap = ({
     t,
   ]);
 
-  const [latestQuoteBtnText, setLatestQuoteBtnText] = useState('');
-
   const btnText = latestQuoteBtnText || originBtnText;
 
   useDebounce(
@@ -1967,6 +1558,13 @@ const Swap = ({
     [chain, payToken?.id, receiveToken?.id],
   );
 
+  const footerBottomOffset = getBottomButtonBottomOffset(safeOffBottom);
+  const footerReserveHeight =
+    BOTTOM_BUTTON_TOP_OFFSET +
+    BOTTOM_BUTTON_SINGLE_HEIGHT +
+    footerBottomOffset +
+    (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
+
   return (
     <SignatureInstanceProvider instance={instance}>
       <NormalScreenContainer2024 type="bg1">
@@ -1979,27 +1577,21 @@ const Swap = ({
             receiveTokenId={receiveToken?.id}
           />
         ) : null}
-        {isForMultipleAddress && !disableAccountSwitcherModal && (
-          <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
-        )}
         <KeyboardAwareScrollView
           style={[
             styles.container,
-
             {
-              marginBottom:
-                112 +
-                (isAndroid ? 20 + safeOffBottom : 0) +
-                (showRiskTips ? 26 : 0),
+              marginBottom: footerReserveHeight,
             },
           ]}
+          contentContainerStyle={{ paddingBottom: accessoryInset }}
           ref={keyboardAwareRef}
           // contentContainerStyle={styles.container}
           enableOnAndroid
           extraHeight={200}
           keyboardOpeningTime={0}>
           <View style={styles.content}>
-            <Text style={[styles.label, { marginBottom: 12 }]}>
+            <Text style={[styles.label, styles.labelWithBottomSpacing]}>
               {t('page.swap.chain')}
             </Text>
             <ChainInfo2024
@@ -2027,9 +1619,9 @@ const Swap = ({
               <View style={styles.swapTokenCard}>
                 <SwapTokenItem
                   disabled={!isSupportedChain}
+                  sceneActive={sceneActive}
                   inSufficient={inSufficient}
-                  slider={slider}
-                  onChangeSlider={onChangeSlider}
+                  slider={sliderInput}
                   value={payAmount}
                   onValueChange={handlePayAmountChange}
                   token={payToken}
@@ -2067,114 +1659,44 @@ const Swap = ({
                 onPress={exchangeToken}
                 style={styles.arrowWrapper}
                 loading={quoteLoading}
+                refreshCountdown={
+                  sceneActive && activeProvider ? quoteRefreshCountdown : null
+                }
               />
             </View>
 
             {showClosedMarketTip ? (
               <MarketClosedTip />
             ) : noQuote ? (
-              <>
-                <Text style={styles.errorTip}>
-                  {t('page.swap.no-quote-found')}
-                </Text>
-                <View>
-                  <BridgeSlippage
-                    value={slippage}
-                    displaySlippage={slippage}
-                    onChange={setSlippage}
-                    autoSlippage={autoSlippage}
-                    isCustomSlippage={isCustomSlippage}
-                    setAutoSlippage={setAutoSlippage}
-                    setIsCustomSlippage={setIsCustomSlippage}
-                    type="swap"
-                    loading={quoteLoading}
-                    autoSuggestSlippage={autoSuggestSlippage}
-                    onOptionsOpenChange={setSlippageOptionsQuoteRefreshPaused}
-                  />
-                </View>
-              </>
+              <Text style={styles.errorTip}>
+                {t('page.swap.no-quote-found')}
+              </Text>
             ) : null}
 
-            {isShowMoreVisible &&
-              (!shouldTwoStepSwap ||
-                (shouldTwoStepSwap && !approveHash) ||
-                showRiskTips) && (
-                <View
-                  style={{
-                    marginHorizontal: -24,
-                  }}>
-                  <BridgeShowMore
-                    insufficient={inSufficient}
-                    autoSuggestSlippage={autoSuggestSlippage}
-                    supportDirectSign={canShowDirectSubmit}
-                    openFeePopup={openFeePopup}
-                    open={showMoreOpen}
-                    setOpen={setShowMoreOpen}
-                    sourceName={sourceName}
-                    sourceLogo={sourceLogo}
-                    slippage={slippageState}
-                    displaySlippage={slippage}
-                    onSlippageChange={setSlippage}
-                    fromToken={payToken}
-                    toToken={receiveToken}
-                    amount={payAmount}
-                    toAmount={
-                      isWrapToken
-                        ? payAmount
-                        : activeProvider?.actualReceiveAmount || 0
-                    }
-                    openQuotesList={openQuotesList}
-                    quoteLoading={quoteLoading}
-                    slippageError={isSlippageHigh || isSlippageLow}
-                    autoSlippage={!!autoSlippage}
-                    isCustomSlippage={isCustomSlippage}
-                    setAutoSlippage={setAutoSlippage}
-                    setIsCustomSlippage={setIsCustomSlippage}
-                    type="swap"
-                    isWrapToken={isWrapToken}
-                    isBestQuote={
-                      !!activeProvider &&
-                      !!bestQuoteDex &&
-                      bestQuoteDex === activeProvider?.name
-                    }
-                    showMEVGuardedSwitch={showMEVGuardedSwitch}
-                    originPreferMEVGuarded={originPreferMEVGuarded}
-                    switchPreferMEV={switchPreferMEV}
-                    recommendValue={
-                      slippageValidInfo?.is_valid
-                        ? undefined
-                        : slippageValidInfo?.suggest_slippage
-                    }
-                    onDepositPopupVisibleChange={setDepositQuoteRefreshPaused}
-                    onSlippageOptionsOpenChange={
-                      setSlippageOptionsQuoteRefreshPaused
-                    }
-                    onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}
-                  />
-                </View>
-              )}
+            {!showTwoStepApproveProgress ? (
+              <View style={styles.previewInfoBleed}>{swapPreviewInfo}</View>
+            ) : (
+              <View style={styles.twoStepApproveSection}>
+                <ApprovePendingTxItem
+                  type="approveSwap"
+                  isForMultipleAddress={isForMultipleAddress}
+                  address={currentAccount!.address}
+                  hash={approveHash}
+                  chainId={currentTxs![0]!.chainId}
+                  showHeaderDivider={false}
+                  showFooterDivider
+                />
+                <View style={styles.previewInfoBleed}>{swapPreviewInfo}</View>
+              </View>
+            )}
 
             <SwapPendingTransactionsController
               ref={pendingTransactionsRef}
-              disableHeaderRight={disableHeaderRight}
               enabled={sceneActive}
               isForMultipleAddress={isForMultipleAddress}
-              showPendingTransaction={!approveHash && !isShowMoreVisible}
+              showPendingTransaction={showPendingSwapProgress}
+              onProgressChange={setHasSwapProgress}
             />
-
-            {!showRiskTips &&
-            shouldTwoStepSwap &&
-            !!currentAccount?.address &&
-            approveHash &&
-            currentTxs?.[0]?.chainId ? (
-              <ApprovePendingTxItem
-                type="approveSwap"
-                isForMultipleAddress={isForMultipleAddress}
-                address={currentAccount?.address}
-                hash={approveHash}
-                chainId={currentTxs[0]?.chainId}
-              />
-            ) : null}
 
             {!isSupportedChain ? (
               <>
@@ -2193,12 +1715,12 @@ const Swap = ({
             ) : null}
           </View>
         </KeyboardAwareScrollView>
+        <KeyboardAccessoryOverlay />
         <View
           style={[
             styles.buttonContainer,
             {
-              paddingBottom:
-                BOTTOM_BUTTON_BOTTOM_OFFSET + (isAndroid ? safeOffBottom : 0),
+              paddingBottom: footerBottomOffset,
             },
           ]}>
           <Tip
@@ -2210,6 +1732,7 @@ const Swap = ({
             <View>
               {showRiskConfirm ? (
                 <SignRiskWarning
+                  style={styles.riskWarning}
                   checked={riskChecked}
                   onToggle={() => setRiskChecked(checked => !checked)}
                 />
@@ -2219,8 +1742,7 @@ const Swap = ({
                   ref={directSignBtnRef}
                   // refresh  risk check
                   key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
-                  height={BOTTOM_BUTTON_HEIGHT}
-                  titleStyle={styles.bottomButtonTitle}
+                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                   loading={miniSignLoading}
                   loadingType="circle"
                   showTextOnLoading
@@ -2252,8 +1774,7 @@ const Swap = ({
                 />
               ) : (
                 <Button
-                  height={BOTTOM_BUTTON_HEIGHT}
-                  titleStyle={styles.bottomButtonTitle}
+                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                   onPress={() => {
                     if (!isSupportedChain && !externalDapps.length) {
                       return;
@@ -2298,28 +1819,42 @@ const Swap = ({
         {userAddress && payToken && receiveToken && chain ? (
           <QuoteList
             list={quoteList}
-            loading={quoteLoading}
             visible={quotesListVisible}
             onClose={closeQuotesList}
-            userAddress={userAddress}
             chain={chain}
-            slippage={slippage}
             payToken={payToken}
             payAmount={payAmount}
             receiveToken={receiveToken}
-            fee={feeRate}
             inSufficient={inSufficient}
             setActiveProvider={setActiveProvider}
             currentProvider={activeProvider}
-            sortIncludeGasFee
           />
         ) : null}
         <RabbyFeePopup
           type="swap"
+          feeTier={popupFeeTier}
           visible={isShowRabbyFeePopup}
           dexName={dexName}
           dexFeeDesc={dexFeeDesc}
-          onClose={() => setIsShowRabbyFeePopup({ visible: false })}
+          onClose={() =>
+            setIsShowRabbyFeePopup(prev =>
+              prev.visible ? { visible: false, compareVisible: false } : prev,
+            )
+          }
+        />
+
+        <CompareFee
+          type="swap"
+          visible={isShowCompareFee}
+          dexName={dexName}
+          dexFeeDesc={dexFeeDesc}
+          onClose={() =>
+            setIsShowRabbyFeePopup(prev =>
+              prev.compareVisible
+                ? { visible: false, compareVisible: false }
+                : prev,
+            )
+          }
         />
 
         <LowCreditModal
@@ -2331,8 +1866,6 @@ const Swap = ({
     </SignatureInstanceProvider>
   );
 };
-
-Swap.SwapHeader = SwapHeader;
 
 const ForMultipleAddress = (
   props: Omit<
@@ -2366,6 +1899,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingBottom: 30,
   },
   label: {
@@ -2375,12 +1909,22 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-title-1'],
   },
+  labelWithBottomSpacing: {
+    marginBottom: 12,
+  },
+  previewInfoBleed: {
+    marginHorizontal: -24,
+  },
+  twoStepApproveSection: {
+    marginTop: 16,
+  },
   chainArrowIconContainer: {
     width: 26,
     height: 26,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 100,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? 'rgba(0, 0, 0, 0.1)'
       : colors2024['neutral-line'],
@@ -2425,6 +1969,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   swapTokenCard: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-2'],
     overflow: 'hidden',
   },
@@ -2451,6 +1996,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingTop: 4,
     paddingBottom: 16,
     borderRadius: 30,
+    borderCurve: 'continuous',
     justifyContent: 'space-between',
     backgroundColor: colors2024['neutral-bg-2'],
   },
@@ -2485,6 +2031,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingBottom: 16,
     borderColor: colors2024['neutral-line'],
     borderRadius: 24,
+    borderCurve: 'continuous',
     marginTop: 24,
     backgroundColor: colors2024['neutral-bg-1'],
   },
@@ -2524,8 +2071,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     backgroundColor: colors2024['neutral-bg-1'],
     width: '100%',
   },
-  bottomButtonTitle: {
-    fontSize: BOTTOM_BUTTON_TITLE_FONT_SIZE,
+  riskWarning: {
+    marginTop: 12,
+    marginBottom: 12,
   },
   approveContainer: {
     flexDirection: 'row',
@@ -2548,6 +2096,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     padding: 4,
     backgroundColor: colors2024['brand-light-1'],
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   maxButtonText: {
     color: colors2024['brand-default'],

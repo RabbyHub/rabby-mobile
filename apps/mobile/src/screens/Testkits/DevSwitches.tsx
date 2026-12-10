@@ -1,7 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
 import React, {
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -9,14 +8,13 @@ import React, {
 } from 'react';
 import {
   Alert,
-  Dimensions,
-  Keyboard,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 
 import { useTheme2024, useThemeColors } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
@@ -24,7 +22,6 @@ import { createGetStyles2024 } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { NextInput } from '@/components2024/Form/Input';
 import { RcIconCorrectCC } from '@/assets/icons/common';
-import { RcIconScannerCC } from '@/assets/icons/address';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import {
@@ -56,8 +53,6 @@ import {
 } from '@/hooks/appSettings';
 import { HOME_ASSET_TOP_N_OPTIONS } from '@/constant/homeAssetSelection';
 import type { SwitchToggleType } from '@/components';
-import { AppBottomSheetModal } from '@/components';
-import AutoLockView from '@/components/AutoLockView';
 import {
   FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT,
   debugShowSubmitFeedbackByScreenshotModal,
@@ -67,6 +62,7 @@ import {
 } from '@/components/Screenshot/hooks';
 import { getVisibleBlockingModalIds, MODAL_GATE_IDS } from '@/utils/modalGate';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
+import { Tip } from '@/components/Tip';
 import { SwitchAllowScreenshot } from '../Settings/components/SwitchAllowScreenshot';
 import { LabelScreenshotToReport } from '../Settings/components/SwitchScreenshotToReport';
 import { useAutoLockCountDown } from '../Settings/components/LockAbout';
@@ -80,6 +76,7 @@ import {
   deleteAllBackups,
   saveMnemonicToCloud,
 } from '@/core/utils/cloudBackup';
+import { StockHoursSetting } from '@/devtools/stockHoursScenarios/setting';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import {
   useExposureRateGuide,
@@ -93,8 +90,6 @@ import {
   useGuidanceShown,
 } from '@/components2024/Animations/hooks';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { NextSearchBar } from '@/components2024/SearchBar';
 import { toast } from '@/components2024/Toast';
 import RNHelpers from '@/core/native/RNHelpers';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
@@ -103,25 +98,9 @@ import { makeTokenManageSettingMap } from '@/core/_mocks/preferenceMigration';
 import { getKeyring } from '@/core/apis/keyring';
 import type { MockWalletConnectKeyring } from '@/core/keyring-bridge/walletconnect/mock-walletconnect-keyring';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import type { SharedValue } from 'react-native-reanimated';
-import {
-  useAnimatedProps,
-  useAnimatedStyle,
-  useFrameCallback,
-  useSharedValue,
-} from 'react-native-reanimated';
 import { useDappsViewConfig } from '../Dapps/hooks/useDappView';
 import { useResetSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { getScreenshotFeedbackExtra } from '@/components/Screenshot/utils';
-import {
-  get0331SnapshotResetAt,
-  report0331SnapshotScenarioOptions,
-  reset0331ReportSnapshotTracked,
-  reset0331ReportSnapshotTrackedByKeys,
-  type Report0331SnapshotTrackKey,
-  useReport0331SnapshotTrackedState,
-} from '@/utils/analytics0331';
 import { Text, AnimateableText } from '@/components/Typography';
 import { useAppLogFileSwitch } from '@/utils/logging/settings';
 import { APP_LOG_ROOT_PATH, logger } from '@/utils/logger';
@@ -134,255 +113,20 @@ import {
 
 export const makeNoop = () => () => {};
 
-const ANALYTICS_0331_MODAL_HEIGHT = Math.min(
-  Dimensions.get('window').height - 140,
-  720,
-);
-
-function format0331SnapshotResetRemaining(diffMs: number) {
-  'worklet';
-
-  const totalSeconds = Math.max(Math.ceil(diffMs / 1000), 0);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  return [
-    hours ? `${hours}h` : '',
-    hours || minutes ? `${minutes}m` : '',
-    `${seconds}s`,
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-function use0331SnapshotNowTick(active: boolean) {
-  const svNowTs = useSharedValue(Date.now());
-  const svNowSec = useSharedValue(Math.floor(Date.now() / 1000));
-
-  // Keep countdown text updates on the UI thread without React re-renders.
-  const frameTick = useFrameCallback(() => {
-    'worklet';
-
-    const now = Date.now();
-    const nowSec = Math.floor(now / 1000);
-    if (nowSec === svNowSec.value) {
-      return;
-    }
-
-    svNowSec.value = nowSec;
-    svNowTs.value = now;
-  }, false);
-
-  useEffect(() => {
-    const now = Date.now();
-    svNowTs.value = now;
-    svNowSec.value = Math.floor(now / 1000);
-    frameTick.setActive(active);
-
-    return () => {
-      frameTick.setActive(false);
-    };
-  }, [active, frameTick, svNowSec, svNowTs]);
-
-  return svNowTs;
-}
-
-function SnapshotResetStatusText({
-  resetAt,
-  nowTs,
-}: {
-  resetAt: number;
-  nowTs: SharedValue<number>;
-}) {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
-
-  const animatedProps = useAnimatedProps(() => {
-    const remainingMs = Math.max(resetAt - nowTs.value, 0);
-    const text =
-      resetAt > nowTs.value
-        ? `Tracked today · UTC reset in ${format0331SnapshotResetRemaining(
-            remainingMs,
-          )}`
-        : 'Ready to track';
-
-    return {
-      text,
-    };
-  });
-
-  const animatedStyle = useAnimatedStyle(() => {
-    const isTrackedToday = resetAt > nowTs.value;
-
-    return {
-      color: isTrackedToday
-        ? colors2024['orange-default']
-        : colors2024['neutral-foot'],
-    };
-  });
-
-  return (
-    <AnimateableText
-      animatedProps={animatedProps}
-      style={[styles.analyticsScenarioMetaText, animatedStyle]}
-    />
-  );
-}
-
-function Reset0331AnalyticsSnapshotModal({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose(): void;
-}) {
-  const modalRef = useRef<AppBottomSheetModal>(null);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
-  const [searchText, setSearchText] = useState('');
-  const deferredSearchText = useDeferredValue(searchText.trim().toLowerCase());
-  const trackedSnapshotState = useReport0331SnapshotTrackedState();
-  const svNowTs = use0331SnapshotNowTick(visible);
-
-  const filteredScenarioOptions = useMemo(() => {
-    if (!deferredSearchText) {
-      return report0331SnapshotScenarioOptions;
-    }
-
-    return report0331SnapshotScenarioOptions.filter(item => {
-      return [
-        item.title,
-        item.category,
-        item.action,
-        item.trackKey,
-        ...item.keywords,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(deferredSearchText);
-    });
-  }, [deferredSearchText]);
-
-  useEffect(() => {
-    if (visible) {
-      modalRef.current?.present();
-      setSearchText('');
-      return;
-    }
-
-    modalRef.current?.close();
-  }, [visible]);
-
-  const handleDismiss = useCallback(() => {
-    setSearchText('');
-    onClose();
-  }, [onClose]);
-
-  const handleResetAll = useCallback(() => {
-    reset0331ReportSnapshotTracked();
-    toast.success('Reset 0331 snapshot cache done.');
-  }, []);
-
-  const handleResetByKey = useCallback(
-    (trackKey: Report0331SnapshotTrackKey, action: string) => {
-      reset0331ReportSnapshotTrackedByKeys([trackKey]);
-      toast.success(`Reset ${action} snapshot cache.`);
-    },
-    [],
-  );
-
-  return (
-    <AppBottomSheetModal
-      ref={modalRef}
-      index={0}
-      snapPoints={[ANALYTICS_0331_MODAL_HEIGHT]}
-      {...makeBottomSheetProps({
-        colors: colors2024,
-        linearGradientType: isLight ? 'bg0' : 'bg1',
-      })}
-      onDismiss={handleDismiss}
-      enableContentPanningGesture
-      enablePanDownToClose>
-      <AutoLockView as="View" style={styles.analyticsModalContainer}>
-        <Text style={styles.analyticsModalTitle}>0331 Snapshot Cache</Text>
-        <Text style={styles.analyticsModalDesc}>
-          Search a home-active scenario and clear its once-per-day dedupe cache.
-          Use Reset All to re-arm every 0331 snapshot at once.
-        </Text>
-
-        <View style={styles.analyticsModalSearch}>
-          <NextSearchBar
-            as="BottomSheetTextInput"
-            value={searchText}
-            onChangeText={setSearchText}
-            placeholder="Search scenario / action / track key"
-          />
-        </View>
-
-        <Button
-          title={'Reset All 0331 Snapshots'}
-          type="ghost"
-          height={48}
-          containerStyle={styles.analyticsModalResetAll}
-          onPress={handleResetAll}
-        />
-
-        <BottomSheetScrollView
-          style={styles.analyticsScenarioList}
-          contentContainerStyle={styles.analyticsScenarioListContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          onStartShouldSetResponder={() => {
-            Keyboard.dismiss();
-            return false;
-          }}>
-          {filteredScenarioOptions.length ? (
-            filteredScenarioOptions.map((item, idx) => {
-              const resetAt = get0331SnapshotResetAt(
-                trackedSnapshotState[item.trackKey],
-              );
-
-              return (
-                <TouchableOpacity
-                  key={item.trackKey}
-                  style={[
-                    styles.analyticsScenarioItem,
-                    idx > 0 && styles.analyticsScenarioItemGap,
-                  ]}
-                  onPress={() => {
-                    handleResetByKey(item.trackKey, item.action);
-                  }}>
-                  <View style={styles.analyticsScenarioTextBlock}>
-                    <Text style={styles.analyticsScenarioTitle}>
-                      {item.title}
-                    </Text>
-                    <Text style={styles.analyticsScenarioSubtitle}>
-                      {item.category} · {item.action}
-                    </Text>
-                    <SnapshotResetStatusText
-                      resetAt={resetAt}
-                      nowTs={svNowTs}
-                    />
-                  </View>
-                  <Text style={styles.analyticsScenarioResetText}>Reset</Text>
-                </TouchableOpacity>
-              );
-            })
-          ) : (
-            <View style={styles.analyticsScenarioEmpty}>
-              <Text style={styles.analyticsScenarioEmptyText}>
-                No matching scenario
-              </Text>
-            </View>
-          )}
-        </BottomSheetScrollView>
-      </AutoLockView>
-    </AppBottomSheetModal>
-  );
-}
-
 function DevSwitchAboutScreenProtection() {
   const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
   const [debugModalVisible, setDebugModalVisible] = useState(false);
+  const [reproTipVisible, setReproTipVisible] = useState(false);
+  const [emptyTipVisible, setEmptyTipVisible] = useState(false);
+  const reproTipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (reproTipTimerRef.current) {
+        clearTimeout(reproTipTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const { forceAllowScreenshot } = useExpScreenCapture();
   const switchAllowScreenshotRef = useRef<SwitchToggleType>(null);
@@ -495,6 +239,55 @@ function DevSwitchAboutScreenProtection() {
         <Text style={[styles.metaLabel, styles.devModalHint]}>
           iOS repro path: open Modal A, then open screenshot Modal B, close B,
           then close A.
+        </Text>
+
+        <Tip
+          isVisible={reproTipVisible}
+          onClose={() => setReproTipVisible(false)}
+          content="Ungated Tip. The screenshot modal opens in 1.5s."
+          placement="bottom">
+          <Button
+            title={'Open Tip -> Screenshot Modal'}
+            type="ghost"
+            height={48}
+            containerStyle={[styles.rowWrapper, { marginTop: 12 }]}
+            onPress={() => {
+              setReproTipVisible(true);
+              if (reproTipTimerRef.current) {
+                clearTimeout(reproTipTimerRef.current);
+              }
+              reproTipTimerRef.current = setTimeout(() => {
+                reproTipTimerRef.current = null;
+                debugShowSubmitFeedbackByScreenshotModal();
+              }, 1500);
+            }}
+          />
+        </Tip>
+
+        <Text style={[styles.metaLabel, styles.devModalHint]}>
+          Same as the sign page report: the screenshot modal must wait for the
+          Tip to close, then appear. The screen must stay tappable.
+        </Text>
+
+        <Tip
+          isVisible={emptyTipVisible}
+          onClose={() => setEmptyTipVisible(false)}
+          content={<View />}
+          placement="bottom">
+          <Button
+            title={'Open Empty Tip'}
+            type="ghost"
+            height={48}
+            containerStyle={[styles.rowWrapper, { marginTop: 12 }]}
+            onPress={() => {
+              setEmptyTipVisible(true);
+            }}
+          />
+        </Tip>
+
+        <Text style={[styles.metaLabel, styles.devModalHint]}>
+          Opens a Tip whose content has no size, so it never becomes visible.
+          The next tap anywhere must close it. The screen must stay tappable.
         </Text>
 
         <Button
@@ -1124,7 +917,6 @@ function DevTestHomeCenterArea() {
     markConvertDustBannerVisited,
   } = useConvertDustBannerDebugControls();
   const { multiTabs20251205Viewed } = useGuidanceShown();
-  const [isShow0331SnapshotModal, setIsShow0331SnapshotModal] = useState(false);
 
   useEffect(() => {
     if (mockData.forceShowOffchainNotify) {
@@ -1260,32 +1052,6 @@ function DevTestHomeCenterArea() {
           }}
         />
       </View>
-
-      <View style={[styles.secondarySectionHeader, { marginTop: 24 }]}>
-        <Text style={[styles.secondarySectionSubTitle, { marginLeft: 2 }]}>
-          Analytics
-        </Text>
-      </View>
-
-      <View
-        style={[styles.secondarySectionContent, { flexDirection: 'column' }]}>
-        <Button
-          title={'Manage 0331 Home Active Snapshot'}
-          type="ghost"
-          height={48}
-          containerStyle={{ marginTop: 0 }}
-          onPress={() => {
-            setIsShow0331SnapshotModal(true);
-          }}
-        />
-      </View>
-
-      <Reset0331AnalyticsSnapshotModal
-        visible={isShow0331SnapshotModal}
-        onClose={() => {
-          setIsShow0331SnapshotModal(false);
-        }}
-      />
     </View>
   );
 }
@@ -1661,7 +1427,6 @@ function DevSwitchHomeAssetSelection() {
     setTopN,
     setIncludeWatchAddresses,
   } = useHomeAssetSelectionSettings();
-
   return (
     <View style={styles.showCaseRowsContainer}>
       <View style={styles.secondarySectionHeader}>
@@ -1943,9 +1708,7 @@ function DevMock() {
           height={48}
           containerStyle={{ marginTop: 12 }}
           onPress={async () => {
-            const extraInfo = await getScreenshotFeedbackExtra({
-              totalBalanceText: 'testValue',
-            });
+            const extraInfo = await getScreenshotFeedbackExtra();
             console.debug('[debug] Feedback Extra Info:', extraInfo);
           }}
         />
@@ -1983,6 +1746,7 @@ function DevSwitches(): JSX.Element {
 
         <Text style={styles.areaTitle}>Mock</Text>
         <DevMock />
+        <StockHoursSetting />
 
         <Text style={styles.areaTitle}>Security</Text>
         <DevSwitchAboutScreenProtection />
@@ -2025,7 +1789,6 @@ function DevSwitches(): JSX.Element {
   );
 }
 
-const CONTENT_W = Dimensions.get('screen').width - 24;
 const getStyles = createGetStyles2024(ctx =>
   StyleSheet.create({
     screen: {
@@ -2053,6 +1816,7 @@ const getStyles = createGetStyles2024(ctx =>
     heroCard: {
       padding: 20,
       borderRadius: 24,
+      borderCurve: 'continuous',
       backgroundColor: ctx.colors2024['neutral-card-1'],
       borderWidth: 1,
       borderColor: ctx.colors2024['neutral-line'],
@@ -2067,7 +1831,7 @@ const getStyles = createGetStyles2024(ctx =>
     },
     heroTitle: {
       fontSize: 28,
-      fontWeight: '800',
+      fontWeight: '900',
       color: ctx.colors2024['neutral-title-1'],
     },
     heroDescription: {
@@ -2082,6 +1846,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'flex-start',
       padding: 18,
       borderRadius: 20,
+      borderCurve: 'continuous',
       backgroundColor: ctx.colors2024['neutral-card-1'],
       borderWidth: 1,
       borderColor: ctx.colors2024['neutral-line'],
@@ -2177,6 +1942,7 @@ const getStyles = createGetStyles2024(ctx =>
       width: '100%',
       maxWidth: 360,
       borderRadius: 20,
+      borderCurve: 'continuous',
       padding: 20,
       backgroundColor: ctx.colors2024['neutral-bg-1'],
     },
@@ -2200,7 +1966,7 @@ const getStyles = createGetStyles2024(ctx =>
     propertyDesc: {
       flexDirection: 'row',
       width: '100%',
-      maxWidth: CONTENT_W,
+      maxWidth: getDimensionsSnapshot('screen').width - 24,
       flexWrap: 'wrap',
       alignItems: 'flex-start',
       justifyContent: 'flex-start',
@@ -2219,94 +1985,6 @@ const getStyles = createGetStyles2024(ctx =>
     btnOnGroup: {
       flexShrink: 1,
       width: '100%',
-    },
-    analyticsModalContainer: {
-      flex: 1,
-      paddingHorizontal: 16,
-      paddingBottom: 0,
-    },
-    analyticsModalTitle: {
-      fontSize: 20,
-      lineHeight: 24,
-      color: ctx.colors2024['neutral-title-1'],
-      textAlign: 'center',
-      marginTop: 6,
-    },
-    analyticsModalDesc: {
-      fontSize: 14,
-      lineHeight: 20,
-      color: ctx.colors2024['neutral-body'],
-      marginTop: 12,
-      textAlign: 'center',
-    },
-    analyticsModalSearch: {
-      marginTop: 16,
-    },
-    analyticsModalResetAll: {
-      marginTop: 16,
-    },
-    analyticsScenarioList: {
-      marginTop: 16,
-      width: '100%',
-    },
-    analyticsScenarioListContent: {
-      paddingBottom: 48,
-    },
-    analyticsScenarioItem: {
-      width: '100%',
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-      borderRadius: 16,
-      backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-    },
-    analyticsScenarioItemGap: {
-      marginTop: 12,
-    },
-    analyticsScenarioTextBlock: {
-      flex: 1,
-    },
-    analyticsScenarioTitle: {
-      fontSize: 16,
-      lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
-    },
-    analyticsScenarioSubtitle: {
-      fontSize: 13,
-      lineHeight: 18,
-      color: ctx.colors2024['neutral-body'],
-      marginTop: 4,
-    },
-    analyticsScenarioMetaText: {
-      fontSize: 13,
-      lineHeight: 18,
-      marginTop: 6,
-    },
-    analyticsScenarioResetText: {
-      fontSize: 15,
-      lineHeight: 18,
-      color: ctx.colors2024['blue-default'],
-    },
-    analyticsScenarioEmpty: {
-      width: '100%',
-      paddingHorizontal: 16,
-      paddingVertical: 24,
-      borderRadius: 16,
-      backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    analyticsScenarioEmptyText: {
-      fontSize: 14,
-      lineHeight: 20,
-      color: ctx.colors2024['neutral-body'],
     },
   }),
 );

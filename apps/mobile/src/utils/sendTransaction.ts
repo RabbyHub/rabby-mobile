@@ -15,8 +15,6 @@ import { findChain, isTestnet } from './chain';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { whitelistServiceApi } from '@/core/serviceApi/whitelist';
-import { miscServiceApi } from '@/core/serviceApi/misc';
-import { notificationServiceApi } from '@/core/serviceApi/notification';
 import { apiKeyring, apiProvider } from '@/core/apis';
 import { openapi, testOpenapi } from '@/core/request';
 import { INTERNAL_REQUEST_ORIGIN, INTERNAL_REQUEST_SESSION } from '@/constant';
@@ -30,18 +28,16 @@ import {
 } from '@/components/Approval/components/SignTx/calc';
 import { CHAINS_ENUM } from '@/constant/chains';
 import { eventBus, EVENTS } from './events';
+import { toSubmitTxError } from './onekeyError';
 import {
   fetchActionRequiredData,
   parseAction,
 } from '@rabby-wallet/rabby-action';
 import { ALIAS_ADDRESS } from '@/constant/gas';
 import { calcGasLimit } from '@/core/apis/transactions';
-import { stats } from './stats';
-import {
-  KEYRING_CATEGORY_MAP,
-  KEYRING_TYPE,
-} from '@rabby-wallet/keyring-utils';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
+import { resolvePreExecScope } from '@/utils/preExecScope';
 import { getCexInfo } from '@/hooks/useCexSupportList';
 import { isNonPublicProductionEnv } from '@/constant';
 import { getDefaultStore } from 'jotai';
@@ -52,6 +48,7 @@ import {
   buildTempoTransaction,
   isTempoBatchSupportedAccountType,
   isTempoChain,
+  resolveTempoProtocolFallbackGasToken,
   shouldUseTempoTransaction,
   toTempoCallsTx,
 } from './tempo';
@@ -187,6 +184,7 @@ export const sendTransaction = async ({
       from: tx.from,
       chainId: chain.id,
       account,
+      scope: resolvePreExecScope(ga),
       nonceKey: (tx as TxWithTempoExtras<Tx>).nonceKey as
         | string
         | number
@@ -208,21 +206,6 @@ export const sendTransaction = async ({
   }
 
   const signingTxId = await transactionHistoryServiceApi.addSigningTx(tx);
-
-  const reportGasLevel =
-    normalGas.level || miscServiceApi.getCurrentGasLevel() || 'normal';
-
-  stats.report('createTransaction', {
-    type: currentAccount.brandName,
-    category: KEYRING_CATEGORY_MAP[currentAccount.type],
-    chainId: chain.serverId,
-    createdBy: ga ? 'rabby' : 'dapp',
-    source: ga?.source || '',
-    trigger: ga?.trigger || '',
-    networkType: chain?.isTestnet ? 'Custom Network' : 'Integrated Network',
-    swapUseSlider: ga?.swapUseSlider ?? '',
-    gasLevel: reportGasLevel,
-  });
 
   // pre exec tx
   const preExecResult =
@@ -253,6 +236,7 @@ export const sendTransaction = async ({
         recommendNonce,
         address,
         chainId: tx.chainId,
+        scope: resolvePreExecScope(ga),
       }),
     }));
 
@@ -313,6 +297,19 @@ export const sendTransaction = async ({
     gasTokenDecimals: gasToken.token.decimals,
   });
 
+  // Tempo: without feeToken the chain falls back to OUSD when pathUSD cannot
+  // cover the max fee, so check against the token it will actually charge.
+  const chargedGasToken = ignoreGasNotEnoughCheck
+    ? gasToken
+    : await resolveTempoProtocolFallbackGasToken({
+        account,
+        address,
+        chainServerId: chain.serverId,
+        gasTokenBalance: gasToken,
+        txFeeToken: (tx as TxWithTempoExtras<Tx>).feeToken,
+        maxGasCostRawAmount: gasCost.maxGasCostRawAmount,
+      });
+
   // check gas errors
   const checkErrors = ignoreGasNotEnoughCheck
     ? []
@@ -326,9 +323,9 @@ export const sendTransaction = async ({
         isCancel: false,
         tx,
         isGnosisAccount: false,
-        nativeTokenBalance: balance,
+        nativeTokenBalance: chargedGasToken.rawBalance,
         recommendGasLimitRatio,
-        gasTokenDecimals: gasToken.token.decimals,
+        gasTokenDecimals: chargedGasToken.token.decimals,
         checkTxValueInBalance,
       });
 
@@ -585,51 +582,6 @@ export const sendTransaction = async ({
     }
   }
 
-  const handleSendAfter = async () => {
-    const statsData = await notificationServiceApi.getStatsData();
-
-    if (statsData?.signed) {
-      const sData: any = {
-        type: statsData?.type,
-        chainId: statsData?.chainId,
-        category: statsData?.category,
-        success: statsData?.signedSuccess,
-        preExecSuccess: statsData?.preExecSuccess,
-        createdBy: statsData?.createdBy,
-        source: statsData?.source,
-        trigger: statsData?.trigger,
-        networkType: chain?.isTestnet ? 'Custom Network' : 'Integrated Network',
-      };
-      if (statsData.signMethod) {
-        sData.signMethod = statsData.signMethod;
-      }
-      stats.report('signedTransaction', sData);
-    }
-    if (statsData?.submit) {
-      stats.report('submitTransaction', {
-        type: statsData?.type,
-        chainId: statsData?.chainId,
-        category: statsData?.category,
-        success: statsData?.submitSuccess,
-        preExecSuccess: statsData?.preExecSuccess,
-        createdBy: statsData?.createdBy,
-        source: statsData?.source,
-        trigger: statsData?.trigger,
-        networkType: statsData?.networkType || '',
-      });
-    }
-  };
-
-  stats.report('signTransaction', {
-    type: currentAccount.brandName,
-    category: KEYRING_CATEGORY_MAP[currentAccount.type],
-    chainId: chain.serverId,
-    createdBy: ga ? 'rabby' : 'dapp',
-    source: ga?.source || '',
-    trigger: ga?.trigger || '',
-    networkType: chain?.isTestnet ? 'Custom Network' : 'Integrated Network',
-  });
-
   // submit tx
   let hash = '';
   try {
@@ -655,11 +607,8 @@ export const sendTransaction = async ({
       result: undefined,
       account,
     });
-    await handleSendAfter();
   } catch (e) {
-    await handleSendAfter();
-    const err = new Error((e as any).message);
-    err.name = FailedCode.SubmitTxFailed;
+    const err = toSubmitTxError(e);
     eventBus.emit(EVENTS.COMMON_HARDWARE.REJECTED, err.message);
     throw err;
   }
@@ -762,20 +711,6 @@ export const sendTransactionByMiniSignV2 = async ({
 
   const signingTxId = await transactionHistoryServiceApi.addSigningTx(tx);
   onSigningTxCreated?.(signingTxId);
-
-  const reportGasLevel = miscServiceApi.getCurrentGasLevel() || 'normal';
-
-  stats.report('createTransaction', {
-    type: currentAccount.brandName,
-    category: KEYRING_CATEGORY_MAP[currentAccount.type],
-    chainId: chain.serverId,
-    createdBy: ga ? 'rabby' : 'dapp',
-    source: ga?.source || '',
-    trigger: ga?.trigger || '',
-    networkType: chain?.isTestnet ? 'Custom Network' : 'Integrated Network',
-    swapUseSlider: ga?.swapUseSlider ?? '',
-    gasLevel: reportGasLevel,
-  });
 
   const transaction: TxWithTempoExtras<Tx> = {
     from: tx.from,
@@ -932,51 +867,6 @@ export const sendTransactionByMiniSignV2 = async ({
 
   onProgress?.('builded');
 
-  const handleSendAfter = async () => {
-    const statsData = await notificationServiceApi.getStatsData();
-
-    if (statsData?.signed) {
-      const sData: any = {
-        type: statsData?.type,
-        chainId: statsData?.chainId,
-        category: statsData?.category,
-        success: statsData?.signedSuccess,
-        preExecSuccess: statsData?.preExecSuccess,
-        createdBy: statsData?.createdBy,
-        source: statsData?.source,
-        trigger: statsData?.trigger,
-        networkType: statsData?.networkType,
-      };
-      if (statsData.signMethod) {
-        sData.signMethod = statsData.signMethod;
-      }
-      stats.report('signedTransaction', sData);
-    }
-    if (statsData?.submit) {
-      stats.report('submitTransaction', {
-        type: statsData?.type,
-        chainId: statsData?.chainId,
-        category: statsData?.category,
-        success: statsData?.submitSuccess,
-        preExecSuccess: statsData?.preExecSuccess,
-        createdBy: statsData?.createdBy,
-        source: statsData?.source,
-        trigger: statsData?.trigger,
-        networkType: statsData?.networkType || '',
-      });
-    }
-  };
-
-  stats.report('signTransaction', {
-    type: currentAccount.brandName,
-    category: KEYRING_CATEGORY_MAP[currentAccount.type],
-    chainId: chain.serverId,
-    createdBy: ga ? 'rabby' : 'dapp',
-    source: ga?.source || '',
-    trigger: ga?.trigger || '',
-    networkType: chain?.isTestnet ? 'Custom Network' : 'Integrated Network',
-  });
-
   // submit tx
   let hash = '';
   const account = currentAccount;
@@ -1008,11 +898,8 @@ export const sendTransactionByMiniSignV2 = async ({
       result: undefined,
       account: account,
     });
-    await handleSendAfter();
   } catch (e) {
-    await handleSendAfter();
-    const err = new Error((e as any).message);
-    err.name = FailedCode.SubmitTxFailed;
+    const err = toSubmitTxError(e);
     eventBus.emit(EVENTS.COMMON_HARDWARE.REJECTED, err.message);
     throw err;
   }

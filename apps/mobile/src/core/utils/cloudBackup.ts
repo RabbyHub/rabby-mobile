@@ -5,9 +5,16 @@ import type {
   User,
 } from '@react-native-google-signin/google-signin';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { appEncryptorApi } from '@/core/serviceApi/appEncryptor';
+import {
+  appEncryptorApi,
+  encryptCloudBackup,
+} from '@/core/serviceApi/appEncryptor';
 import { isKeyringUnlockedSnapshot } from '@/core/serviceApi/keyring';
-import { APPLICATION_ID, FIREBASE_WEBCLIENT_ID } from '@/constant';
+import {
+  APPLICATION_ID,
+  FIREBASE_WEBCLIENT_ID,
+  isNonPublicProductionEnv,
+} from '@/constant';
 import { getAddressFromMnemonic } from './mnemonic';
 import { getMnemonicByAddress } from '../apis/mnemonic';
 import { sortBy } from 'lodash';
@@ -47,6 +54,32 @@ export type BackupDataWithMnemonic = BackupData & {
 };
 
 /**
+ * Reads the ciphertext of the backup file a new backup would replace.
+ * @returns the stored `mnemonicEncrypted`, '' when the file exists but cannot be
+ * read, or null when there is no backup at this path
+ */
+const readExistingBackupCiphertext = async (path: string) => {
+  if (!(await CloudStorage.exists(path))) {
+    return null;
+  }
+  try {
+    if (IS_IOS) {
+      const downloaded = (await CloudStorage.downloadFile(
+        path,
+      )) as unknown as boolean;
+      if (!downloaded) {
+        return '';
+      }
+    }
+    const { mnemonicEncrypted } = JSON.parse(await CloudStorage.readFile(path));
+    return typeof mnemonicEncrypted === 'string' ? mnemonicEncrypted : '';
+  } catch (e) {
+    console.error(e);
+    return '';
+  }
+};
+
+/**
  * save mnemonic to cloud
  * @param param mnemonic and password
  * @returns filename
@@ -61,14 +94,22 @@ export const saveMnemonicToCloud = async ({
   await loginIfNeeded();
   await makeDirIfNeeded();
 
+  const address = getAddressFromMnemonic(mnemonic, 0);
+  const filename = generateBackupFileName(address);
+  const existingEncrypted = await readExistingBackupCiphertext(
+    `${REMOTE_BACKUP_WALLET_DIR}/${filename}`,
+  );
+
   const data: Omit<BackupData, 'filename'> = {
-    mnemonicEncrypted: await appEncryptorApi.encrypt(password, mnemonic),
-    address: getAddressFromMnemonic(mnemonic, 0),
+    mnemonicEncrypted: await encryptCloudBackup(
+      password,
+      mnemonic,
+      existingEncrypted,
+    ),
+    address,
     createdAt: new Date().getTime() + '',
     version: CURRENT_VERSION,
   };
-
-  const filename = generateBackupFileName(data.address);
 
   devLog(`save ${REMOTE_BACKUP_WALLET_DIR}/${filename}`);
 
@@ -176,7 +217,26 @@ export const checkTokenIsExpired = async () => {
   }
 };
 
+/**
+ * Dev-only override for cloud availability so the "cloud unavailable" branch
+ * can be reproduced deterministically on a device:
+ *   `?_cmd=debug-cloud-availability&value=unavailable|available|auto`
+ * In-memory only: cleared by an app restart, and ignored in production builds.
+ */
+let debugCloudAvailabilityOverride: boolean | null = null;
+
+export function setDebugCloudAvailabilityOverride(value: boolean | null) {
+  if (!isNonPublicProductionEnv) {
+    return;
+  }
+  debugCloudAvailabilityOverride = value;
+  devLog('setDebugCloudAvailabilityOverride', value);
+}
+
 export const detectCloudIsAvailable = async () => {
+  if (debugCloudAvailabilityOverride != null) {
+    return debugCloudAvailabilityOverride;
+  }
   if (!IS_IOS) {
     return true;
   }

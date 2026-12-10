@@ -1,5 +1,4 @@
-import { CHAINS, CHAINS_ENUM } from '@debank/common';
-import { ETH_USDT_CONTRACT } from '@/constant/swap';
+import { CHAINS_ENUM } from '@/types/chain';
 import { formatTokenAmountInput, formatUsdValue } from '@/utils/number';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { findChain, findChainByEnum, findChainByServerID } from '@/utils/chain';
@@ -9,13 +8,16 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
+import { useMemoizedFn } from 'ahooks';
+import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import useDebounce from 'react-use/lib/useDebounce';
-import { stats } from '@/utils/stats';
 import { openapi } from '@/core/request';
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useRefreshId, useSetQuoteVisible, useSetRefreshId } from './context';
 import { getChainDefaultToken } from '@/constant/swap';
 import { tokenAmountBn } from '@/screens/Swap/utils';
@@ -29,13 +31,16 @@ import { useBridgeSlippage } from './slippage';
 import { isNaN } from 'lodash';
 import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
 import { useAggregatorsList, useBridgeSupportedChains } from './atom';
-import { getERC20Allowance } from '@/core/apis/provider';
 import { apiProvider } from '@/core/apis';
 import { getGasTokenBalance } from '@/core/apis/transactions';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import { RootNames } from '@/constant/layout';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
-import { useSwapBridgeSlider } from '@/screens/Swap/hooks/slider';
+import {
+  useSelectedToken,
+  type SelectedTokenOptions,
+} from '@/screens/SwapBridge/hooks/useSelectedToken';
+import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import { eventBus, EVENTS } from '@/utils/events';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
@@ -44,17 +49,18 @@ import { getQuotePollingResumeDelay } from '@/utils/quotePolling';
 import { isTokenMarketClosed } from '@/utils/token';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
 import { getQuoteList as getBridgeQuoteList } from '@rabby-wallet/rabby-bridge';
-import { convert18RawToTokenRaw, isTempoChain } from '@/utils/tempo';
+import {
+  reportBridgeSdkError,
+  reportBridgeSdkException,
+} from '@/core/bridgeSdkReport';
+import { isTempoChain } from '@/utils/tempo';
 import type { SelectedBridgeQuote } from '../types';
 import { createBridgeInitializationController } from '../bridgeInitialization';
-import {
-  getBridgeAllowanceRequestKey,
-  getOrCreateBridgeAllowanceRequest,
-  mergeBridgeQuoteBatch,
-} from '../utils/quoteResultBatch';
+import { getBridgeQuoteApproval } from '../utils/bridgeApproval';
+import { mergeBridgeQuoteBatch } from '../utils/quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
+import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
 
-export const enableInsufficientQuote = true;
 const BRIDGE_QUOTE_REFRESH_INTERVAL = 1000 * 30;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
@@ -131,83 +137,36 @@ const tokenRefreshIdAtom = atom(0);
 const useTokenRefreshId = () => useAtomValue(tokenRefreshIdAtom);
 const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
 
-const useToken = (type: 'from' | 'to', active: boolean) => {
-  const refreshId = useTokenRefreshId();
-
-  const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
-    forScene: 'MakeTransactionAbout',
-  });
-  const userAddress = currentAccount?.address;
-
-  // 使用 useRef 保持 chain 状态，避免账户切换时重置
-  const chainRef = useRef<CHAINS_ENUM | undefined>(undefined);
-  const [chain, setChain] = useState<CHAINS_ENUM | undefined>(chainRef.current);
-
-  // 标记是否已经初始化过 chain，避免重复初始化
-  const isInitializedRef = useRef(false);
-
-  const [token, setToken] = useState<TokenItem & { tokenId?: string }>();
-
-  // 同步 chain 状态到 ref，保持状态持久化
-  useEffect(() => {
-    if (chain) {
-      chainRef.current = chain;
-    }
-  }, [chain]);
-
-  const switchChain: (changeChain?: CHAINS_ENUM, resetToken?: boolean) => void =
-    useCallback(
-      (changeChain?: CHAINS_ENUM, resetToken = true) => {
-        // 同时更新 state 和 ref
-        setChain(changeChain);
-        if (changeChain) {
-          chainRef.current = changeChain;
-          isInitializedRef.current = true; // 标记已初始化
-        }
-        if (resetToken) {
-          if (type === 'from') {
-            setToken(
-              changeChain ? getChainDefaultToken(changeChain) : undefined,
-            );
-          } else {
-            setToken(undefined);
-          }
-        }
-      },
-      [type],
-    );
-
-  const { value, loading, error } = useSceneActiveAsync(
-    async () => {
-      if (userAddress && token?.id && chain) {
-        const data = await openapi.getToken(
-          userAddress,
-          findChainByEnum(chain)!.serverId,
-          token.id,
+/** 管理跨链付款侧或收款侧的选链与选币。 */
+const useBridgeToken = (
+  type: 'from' | 'to',
+  options: Pick<SelectedTokenOptions, 'userAddress' | 'active' | 'refreshId'>,
+) => {
+  const [chain, setChain] = useState<CHAINS_ENUM>();
+  const selection = useSelectedToken({ ...options, chain });
+  const { selectToken } = selection;
+  const switchChain = useCallback(
+    (nextChain?: CHAINS_ENUM, resetToken = true) => {
+      setChain(nextChain);
+      if (resetToken) {
+        selectToken(
+          type === 'from' && nextChain
+            ? getChainDefaultToken(nextChain)
+            : undefined,
         );
-        return { ...data, tokenId: token.id };
       }
     },
-    active,
-    [refreshId, userAddress, token?.id, chain],
+    [selectToken, type],
   );
-
-  useDebounce(
-    () => {
-      if (active && value && !error && !loading) {
-        setToken(value);
-      }
-    },
-    300,
-    [active, value, error, loading],
-  );
-
-  return [chain, token, setToken, switchChain] as const;
+  return { ...selection, chain, switchChain };
 };
 
 export const useBridge = (
   isForMultipleAddress?: boolean,
-  { active = true }: { active?: boolean } = {},
+  {
+    active = true,
+    tabSelected = true,
+  }: { active?: boolean; tabSelected?: boolean } = {},
 ) => {
   const setTokenRefreshId = useSetTokenRefreshId();
 
@@ -219,11 +178,24 @@ export const useBridge = (
 
   const setRefreshId = useSetRefreshId();
 
-  const [fromChain, fromToken, setFromToken, switchFromChain] = useToken(
-    'from',
-    active,
-  );
-  const [toChain, toToken, setToToken, switchToChain] = useToken('to', active);
+  const tokenRefreshId = useTokenRefreshId();
+  const tokenOptions = { userAddress, active, refreshId: tokenRefreshId };
+  const from = useBridgeToken('from', tokenOptions);
+  const to = useBridgeToken('to', tokenOptions);
+  const {
+    chain: fromChain,
+    token: fromToken,
+    selectToken: setFromToken,
+    switchChain: switchFromChain,
+    balanceOwner: fromBalanceOwner,
+  } = from;
+  const {
+    chain: toChain,
+    token: toToken,
+    selectToken: setToToken,
+    switchChain: switchToChain,
+    balanceOwner: toBalanceOwner,
+  } = to;
   const latestFromChainRef = useRef(fromChain);
   latestFromChainRef.current = fromChain;
 
@@ -233,26 +205,50 @@ export const useBridge = (
   const isToChainInitializedRef = useRef(false);
 
   // 包装 switchFromChain，更新初始化标记
-  const wrappedSwitchFromChain = useCallback(
+  const wrappedSwitchFromChain = useMemoizedFn(
     (chain?: CHAINS_ENUM, resetToken?: boolean) => {
       latestFromChainRef.current = chain;
       if (chain) {
         isFromChainInitializedRef.current = true;
       }
+      cancelSlider();
       switchFromChain(chain, resetToken);
     },
-    [switchFromChain],
   );
 
   // 包装 switchToChain，更新初始化标记
   const wrappedSwitchToChain = useCallback(
-    (chain?: CHAINS_ENUM, resetToken?: boolean) => {
+    (chain?: CHAINS_ENUM, resetToken = true) => {
       if (chain) {
         isToChainInitializedRef.current = true;
       }
-      switchToChain(chain, resetToken);
+      switchToChain(chain, false);
+      if (resetToken) {
+        // 入口参数只用于预填，切链时直接选默认币，避免被旧 To 参数拦截。
+        setToToken(chain ? getChainDefaultToken(chain) : undefined);
+      }
     },
-    [switchToChain],
+    [setToToken, switchToChain],
+  );
+
+  // 手动更换目标链或币种才取消拖动，自动补全时保留。
+  const [destinationRevision, markDestinationEdit] = useReducer(
+    (n: number) => n + 1,
+    0,
+  );
+  const changeToChain = useCallback(
+    (chain?: CHAINS_ENUM, resetToken = true) => {
+      markDestinationEdit();
+      wrappedSwitchToChain(chain, resetToken);
+    },
+    [wrappedSwitchToChain],
+  );
+  const changeToToken = useCallback(
+    (token?: TokenItemMaybeWithOwner) => {
+      markDestinationEdit();
+      setToToken(token);
+    },
+    [setToToken],
   );
 
   useEffect(() => {
@@ -265,14 +261,16 @@ export const useBridge = (
 
   const slippageObj = useBridgeSlippage();
 
-  const [recommendFromToken, setRecommendFromToken] = useState<TokenItem>();
-
   const [selectedBridgeQuote, setOriSelectedBridgeQuote] = useState<
     SelectedBridgeQuote | undefined
   >();
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
+  const [quoteRefreshCountdown, setQuoteRefreshCountdown] = useState<{
+    startedAt: number;
+    deadline: number;
+  } | null>(null);
   const autoQuoteRefreshPausedRef = useRef(false);
   const reloadTxRefreshPausedRef = useRef(false);
 
@@ -284,17 +282,13 @@ export const useBridge = (
     [fromToken, amount],
   );
 
-  const inSufficientCanGetQuote = useMemo(
-    () => (enableInsufficientQuote ? true : !inSufficient),
-    [inSufficient],
-  );
   const quoteBlockedByClosedMarket = useMemo(
     () => isTokenMarketClosed(fromToken) || isTokenMarketClosed(toToken),
     [fromToken, toToken],
   );
   const canRequestQuote = useMemo(
-    () => active && inSufficientCanGetQuote && !quoteBlockedByClosedMarket,
-    [active, inSufficientCanGetQuote, quoteBlockedByClosedMarket],
+    () => active && !quoteBlockedByClosedMarket,
+    [active, quoteBlockedByClosedMarket],
   );
 
   const { value: isSameToken, loading: isSameTokenLoading } =
@@ -346,6 +340,13 @@ export const useBridge = (
       >
     >();
   const navState = route.params;
+  const initializationKey = JSON.stringify({
+    account: currentAccount?.address?.toLowerCase() || '',
+    chainEnum: navState?.chainEnum || '',
+    tokenId: navState?.tokenId?.toLowerCase() || '',
+    toChainEnum: navState?.toChainEnum || '',
+    toTokenId: navState?.toTokenId?.toLowerCase() || '',
+  });
 
   useEffect(() => {
     if (
@@ -371,10 +372,12 @@ export const useBridge = (
   const switchToken = useCallback(() => {
     wrappedSwitchFromChain(toChain, false);
     wrappedSwitchToChain(fromChain, false);
-    setFromToken(toToken);
-    setToToken(fromToken);
+    setFromToken(toToken, toBalanceOwner);
+    setToToken(fromToken, fromBalanceOwner);
   }, [
     setFromToken,
+    toBalanceOwner,
+    fromBalanceOwner,
     toToken,
     setToToken,
     fromToken,
@@ -396,6 +399,7 @@ export const useBridge = (
   const clearExpiredTimer = useCallback(() => {
     stopExpiredTimer();
     autoQuoteRefreshDeadlineRef.current = null;
+    setQuoteRefreshCountdown(null);
   }, [stopExpiredTimer]);
 
   const runScheduledQuoteRefresh = useCallback(() => {
@@ -406,13 +410,17 @@ export const useBridge = (
     }
 
     autoQuoteRefreshDeadlineRef.current = null;
+    setQuoteRefreshCountdown(null);
     setRefreshId(e => e + 1);
   }, [setRefreshId]);
 
   const scheduleQuoteRefresh = useCallback(
     (delay: number) => {
       stopExpiredTimer();
-      autoQuoteRefreshDeadlineRef.current = Date.now() + delay;
+      const startedAt = Date.now();
+      const deadline = startedAt + delay;
+      autoQuoteRefreshDeadlineRef.current = deadline;
+      setQuoteRefreshCountdown({ startedAt, deadline });
 
       if (autoQuoteRefreshPausedRef.current) {
         return;
@@ -475,8 +483,27 @@ export const useBridge = (
     reloadTxRefreshPausedRef.current = paused;
   }, []);
 
+  useEffect(() => {
+    return () => {
+      stopExpiredTimer();
+      autoQuoteRefreshDeadlineRef.current = null;
+    };
+  }, [stopExpiredTimer]);
+
   // const aggregatorsList = useBridgeSupportedChains(s => s.bridge.aggregatorsList || []);
   const aggregatorsList = useAggregatorsList();
+  const { feeRate, feeTier } = useMemo(
+    () =>
+      getRabbyFeeInfo({
+        payToken: fromToken,
+        payAmount: amount,
+        payTokenPrice: fromToken?.price || 0,
+        type: 'bridge',
+        receiveToken: toToken,
+        isWrapToken: false,
+      }),
+    [amount, fromToken, toToken],
+  );
 
   const [bestQuoteId, setBestQuoteId] = useState<
     | {
@@ -505,7 +532,7 @@ export const useBridge = (
   }, [fromToken, toToken, amount, selectedBridgeQuote]);
 
   const chainInfo = useMemo(
-    () => findChainByEnum(fromChain) || CHAINS[fromChain || 'ETH'],
+    () => findChainByEnum(fromChain, { fallback: true })!,
     [fromChain],
   );
 
@@ -536,21 +563,32 @@ export const useBridge = (
       ],
     );
 
-  const { value: gasList, loading: isGasMarketLoading } = useSceneActiveAsync(
-    () =>
-      apiProvider.gasMarketV2(
-        {
-          chainId: chainInfo.serverId,
-        },
-        currentAccount!,
-      ),
-    active,
-    [chainInfo.serverId, currentAccount],
-  );
+  const { value: gasMarketState, loading: isGasMarketLoading } =
+    useSceneActiveAsync(
+      async () => {
+        const chainServerId = chainInfo.serverId;
+        const list = await apiProvider.gasMarketV2(
+          {
+            chainId: chainServerId,
+          },
+          currentAccount!,
+        );
+        return {
+          chainServerId,
+          list,
+        };
+      },
+      active,
+      [chainInfo.serverId, currentAccount],
+    );
 
-  const [passGasPrice, setUseGasPrice] = useState(false);
-  const isMaxRef = useRef(false);
-  const [clickMaxBtnCount, setClickMaxBtnCount] = useState(0);
+  const gasList = useMemo(
+    () =>
+      gasMarketState?.chainServerId === chainInfo.serverId
+        ? gasMarketState.list
+        : undefined,
+    [chainInfo.serverId, gasMarketState],
+  );
 
   const normalGasPrice = useMemo(
     () => gasList?.find(e => e.level === 'normal')?.price,
@@ -586,11 +624,6 @@ export const useBridge = (
     return isSameAddress(fromToken.id, tempoGasTokenInfo.token.tokenId);
   }, [fromToken?.id, isTempoBridgeChain, tempoGasTokenInfo?.token.tokenId]);
 
-  const fromTokenIsGasToken = useMemo(
-    () => payTokenIsNativeToken || fromTokenIsTempoFeeToken,
-    [payTokenIsNativeToken, fromTokenIsTempoFeeToken],
-  );
-
   const gasTokenDecimals = useMemo(() => {
     if (payTokenIsNativeToken) {
       return nativeTokenDecimals;
@@ -609,53 +642,47 @@ export const useBridge = (
     tempoGasTokenInfo?.token.decimals,
   ]);
 
-  const handleSlider100 = useCallback(() => {
-    if (!fromToken) {
-      return;
-    }
-
-    setUseGasPrice(false);
-    const fullAmount = tokenAmountBn(fromToken);
-    if (
-      fromTokenIsGasToken &&
-      gasTokenDecimals !== undefined &&
-      normalGasPrice
-    ) {
-      const val = fullAmount.minus(
-        convert18RawToTokenRaw(
-          new BigNumber(gasLimit).times(normalGasPrice),
-          gasTokenDecimals,
-        ).div(new BigNumber(10).pow(gasTokenDecimals)),
-      );
-      if (!val.lt(0)) {
-        setUseGasPrice(true);
-      }
-      setAmount(val.lt(0) ? fullAmount.toString(10) : val.toString(10));
-      return;
-    }
-
-    setAmount(fullAmount.toString(10));
-  }, [
-    fromToken,
-    fromTokenIsGasToken,
-    gasLimit,
-    gasTokenDecimals,
-    normalGasPrice,
-  ]);
-
+  const fetchIdRef = useRef(0);
+  const [quoteRequestId, setQuoteRequestId] = useState(0);
+  const sliderKey = [
+    initializationKey,
+    fromChain,
+    fromToken?.id?.toLowerCase(),
+    destinationRevision,
+  ].join(':');
   const {
-    onChangeSlider,
-    slider,
-    setSlider,
-    useSlider,
-    setUseSlider,
-    isDraggingSlider,
-    setIsDraggingSlider,
-  } = useSwapBridgeSlider({
+    amountSlider,
+    dragging,
+    passGasPrice,
+    cancelSlider,
+    resetSlider,
+    syncToInput,
+    isQuoteBlockedBySlider,
+  } = useAmountSlider({
+    sliderKey,
+    enabled: !!(
+      active &&
+      tabSelected &&
+      userAddress &&
+      fromChain &&
+      fromToken?.chain === chainInfo.serverId
+    ),
+    balanceToken: from.verifiedToken,
+    balanceError: from.error,
+    gasReserve: {
+      decimals: gasTokenDecimals,
+      limit: gasLimit,
+      normalPrice: normalGasPrice,
+      ready:
+        !isGasMarketLoading &&
+        gasMarketState?.chainServerId === chainInfo.serverId &&
+        (!isTempoBridgeChain || !isTempoGasTokenLoading),
+    },
     setAmount,
-    fromToken,
-    handleSlider100,
+    quoteIdRef: fetchIdRef,
+    quoteRequestId,
   });
+  const sliderPending = amountSlider.pending;
 
   const handleAmountChange = useCallback(
     (e: string) => {
@@ -663,84 +690,26 @@ export const useBridge = (
       if (!/^\d*(\.\d*)?$/.test(v)) {
         return;
       }
-      if (fromToken) {
-        const slider = v
-          ? Number(
-              new BigNumber(v || 0)
-                .div(fromToken?.amount ? tokenAmountBn(fromToken) : 1)
-                .times(100)
-                .toFixed(0),
-            )
-          : 0;
-        setSlider(slider < 0 ? 0 : slider > 100 ? 100 : slider);
-        if (!fromToken?.amount) {
-          setSlider(0);
-        }
-      }
-      setUseGasPrice(false);
-      setUseSlider(false);
+      syncToInput(v, fromToken);
       setAmount(v);
       if (Number(v) > 0) {
         setPending(true);
       }
     },
-    [fromToken, setSlider, setUseSlider],
+    [fromToken, syncToInput],
   );
 
-  const handleMax = useCallback(() => {
-    setUseGasPrice(false);
-
-    if (fromToken) {
-      isMaxRef.current = true;
-      setUseSlider(true);
-      handleSlider100();
-      setSlider(100);
-      setClickMaxBtnCount(e => e + 1);
-    }
-  }, [fromToken, handleSlider100, setSlider, setUseSlider]);
+  const resetAmount = useCallback(() => {
+    resetSlider();
+    setAmount('');
+  }, [resetSlider]);
 
   useEffect(() => {
-    if (
-      slider === 100 &&
-      useSlider &&
-      fromToken?.amount &&
-      !isGasMarketLoading &&
-      (!isTempoBridgeChain || !isTempoGasTokenLoading)
-    ) {
-      handleSlider100();
+    if (!tabSelected) {
+      resetAmount();
     }
-  }, [
-    slider,
-    useSlider,
-    fromToken?.amount,
-    isGasMarketLoading,
-    isTempoBridgeChain,
-    isTempoGasTokenLoading,
-    handleSlider100,
-  ]);
+  }, [resetAmount, tabSelected]);
 
-  const fillRecommendFromToken = useCallback(() => {
-    if (recommendFromToken) {
-      const targetChain = findChainByServerID(recommendFromToken?.chain);
-      if (targetChain) {
-        wrappedSwitchFromChain(targetChain.enum, false);
-        setFromToken(recommendFromToken);
-        setAmount('');
-        setSlider(0);
-        setUseSlider(false);
-        setIsDraggingSlider(false);
-      }
-    }
-  }, [
-    recommendFromToken,
-    wrappedSwitchFromChain,
-    setFromToken,
-    setSlider,
-    setUseSlider,
-    setIsDraggingSlider,
-  ]);
-
-  const fetchIdRef = useRef(0);
   const pendingQuoteUpdatesRef = useRef(new Map<string, SelectedBridgeQuote>());
   const quoteFlushFrameRef = useRef<number | null>(null);
 
@@ -791,7 +760,18 @@ export const useBridge = (
     [flushPendingQuoteUpdates],
   );
 
-  const [quoteRequestId, setQuoteRequestId] = useState(0);
+  const canQuoteAmount =
+    canRequestQuote &&
+    !sliderPending &&
+    !!(
+      userAddress &&
+      fromToken?.id &&
+      toToken?.id &&
+      fromChain &&
+      toChain &&
+      Number(amount) > 0 &&
+      aggregatorsList.length
+    );
   const [{ loading: quoteLoading, error: quotesError }, getQuoteList] =
     useAsyncFn(async () => {
       if (!active) {
@@ -801,18 +781,8 @@ export const useBridge = (
       const currentFetchId = fetchIdRef.current;
       setQuoteRequestId(currentFetchId);
 
-      if (
-        canRequestQuote &&
-        userAddress &&
-        fromToken?.id &&
-        toToken?.id &&
-        toToken &&
-        fromChain &&
-        toChain &&
-        Number(amount) > 0 &&
-        aggregatorsList.length > 0 &&
-        !isDraggingSlider
-      ) {
+      if (canQuoteAmount) {
+        recordRenderActivityAuditCycle('bridge.quote');
         setTokenRefreshId(e => e + 1);
 
         setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
@@ -827,121 +797,50 @@ export const useBridge = (
             return;
           }
 
-          let tokenApproved = false;
-          let allowance = '0';
-          const fromFindChain = findChain({ serverId: fromToken?.chain });
-          if (fromToken?.id === fromFindChain?.nativeTokenAddress) {
-            tokenApproved = true;
-          } else if (!quote.approve_contract_id) {
-            tokenApproved = true;
-          } else {
-            const allowanceKey = getBridgeAllowanceRequestKey({
-              chainId: fromToken.chain,
-              tokenId: fromToken.id,
-              spender: quote.approve_contract_id,
-              account: currentAccount.address,
-            });
-            const allowanceRequest = getOrCreateBridgeAllowanceRequest(
-              allowanceRequestCache,
-              allowanceKey,
-              () =>
-                getERC20Allowance(
-                  fromToken.chain,
-                  fromToken.id,
-                  quote.approve_contract_id!,
-                  currentAccount.address,
-                  currentAccount,
-                ),
-            );
-            allowance = await allowanceRequest;
-            tokenApproved = new BigNumber(allowance).gte(
-              new BigNumber(amount).times(10 ** fromToken.decimals),
-            );
-          }
-
-          let shouldTwoStepApprove = false;
-          if (
-            fromFindChain?.enum === CHAINS_ENUM.ETH &&
-            isSameAddress(fromToken.id, ETH_USDT_CONTRACT) &&
-            Number(allowance) !== 0 &&
-            !tokenApproved
-          ) {
-            shouldTwoStepApprove = true;
-          }
+          const approval = await getBridgeQuoteApproval({
+            fromToken,
+            approveContractId: quote.approve_contract_id,
+            amount,
+            account: currentAccount,
+            allowanceCache: allowanceRequestCache,
+          });
 
           return {
             ...quote,
             loading: false,
-            shouldTwoStepApprove,
-            shouldApproveToken: !tokenApproved,
+            ...approval,
           };
         };
 
-        const getQUoteV2 = async (alternativeToken?: TokenItem) =>
+        const getQUoteV2 = async () =>
           await Promise.allSettled(
             aggregatorsList.map(async bridgeAggregator => {
               const data = await getBridgeQuoteList(
                 bridgeAggregator.id,
                 {
                   userAddress,
-                  fromChainId: alternativeToken?.chain || fromToken.chain,
-                  fromTokenId: alternativeToken?.id || fromToken.id,
-                  fromTokenRawAmount: alternativeToken
-                    ? new BigNumber(amount)
-                        .times(fromToken.price)
-                        .div(alternativeToken.price)
-                        .times(10 ** alternativeToken.decimals)
-                        .toFixed(0, 1)
-                        .toString()
-                    : new BigNumber(amount)
-                        .times(10 ** fromToken.decimals)
-                        .toFixed(0, 1)
-                        .toString(),
-                  toChainId: toToken.chain,
-                  toTokenId: toToken.id,
-                  slippage: new BigNumber(slippageObj.slippageState)
-                    .div(100)
-                    .toString(10),
-                },
-                openapi,
-              ).catch(e => {
-                if (
-                  currentFetchId === fetchIdRef.current &&
-                  !alternativeToken
-                ) {
-                  stats.report('bridgeQuoteResult', {
-                    aggregatorIds: bridgeAggregator.id,
-                    fromChainId: fromToken.chain,
-                    fromTokenId: fromToken.id,
-                    toTokenId: toToken.id,
-                    toChainId: toToken.chain,
-                    status: 'fail',
-                  });
-                }
-              });
-
-              if (alternativeToken) {
-                if (
-                  data &&
-                  data?.length &&
-                  currentFetchId === fetchIdRef.current
-                ) {
-                  setRecommendFromToken(alternativeToken);
-                  return;
-                }
-              }
-              if (data && currentFetchId === fetchIdRef.current) {
-                originData.push(...data);
-              }
-              if (currentFetchId === fetchIdRef.current) {
-                stats.report('bridgeQuoteResult', {
-                  aggregatorIds: bridgeAggregator.id,
                   fromChainId: fromToken.chain,
                   fromTokenId: fromToken.id,
-                  toTokenId: toToken.id,
+                  fromTokenRawAmount: new BigNumber(amount)
+                    .times(10 ** fromToken.decimals)
+                    .toFixed(0, 1)
+                    .toString(),
                   toChainId: toToken.chain,
-                  status: data?.length ? 'success' : 'none',
-                });
+                  toTokenId: toToken.id,
+                  slippage: new BigNumber(slippageObj.slippage)
+                    .div(100)
+                    .toString(10),
+                  feeRate: Number(feeRate),
+                  onError: reportBridgeSdkError,
+                },
+                openapi,
+              ).catch(error => {
+                reportBridgeSdkException(error);
+                return undefined;
+              });
+
+              if (data && currentFetchId === fetchIdRef.current) {
+                originData.push(...data);
               }
 
               const validData =
@@ -992,43 +891,13 @@ export const useBridge = (
           setPending(false);
 
           if (data.length < 1) {
-            try {
-              const res = await openapi.getRecommendFromToken({
-                user_addr: userAddress,
-                from_chain_id: fromToken.chain,
-                from_token_id: fromToken.id,
-                from_token_amount: new BigNumber(amount)
-                  .times(10 ** fromToken.decimals)
-                  .toFixed(0, 1)
-                  .toString(),
-                to_chain_id: toToken.chain,
-                to_token_id: toToken.id,
-              });
-              if (res?.token_list?.[0]) {
-                await getQUoteV2(res?.token_list?.[0]);
-              } else {
-                setRecommendFromToken(undefined);
-              }
-            } catch (error) {
-              setRecommendFromToken(undefined);
-            }
-
             setSelectedBridgeQuote(undefined);
           }
-
-          stats.report('bridgeQuoteResult', {
-            aggregatorIds: aggregatorsList.map(e => e.id).join(','),
-            fromChainId: fromToken.chain,
-            fromTokenId: fromToken.id,
-            toTokenId: toToken.id,
-            toChainId: toToken.chain,
-            status: data ? (data?.length === 0 ? 'none' : 'success') : 'fail',
-          });
         }
       }
     }, [
       active,
-      canRequestQuote,
+      canQuoteAmount,
       aggregatorsList,
       refreshId,
       userAddress,
@@ -1037,8 +906,8 @@ export const useBridge = (
       fromChain,
       toChain,
       amount,
+      feeRate,
       slippageObj.slippage,
-      isDraggingSlider,
       flushPendingQuoteUpdates,
       scheduleQuoteUpdates,
     ]);
@@ -1053,7 +922,6 @@ export const useBridge = (
     cancelPendingQuoteFlush();
     setQuoteRequestId(fetchIdRef.current);
     setQuotesList([]);
-    setRecommendFromToken(undefined);
     setSelectedBridgeQuote(undefined);
     setPending(false);
   }, [
@@ -1064,44 +932,37 @@ export const useBridge = (
     fromChain,
     toChain,
     amount,
+    feeRate,
     slippageObj.slippage,
     cancelPendingQuoteFlush,
+    sliderPending,
     setSelectedBridgeQuote,
   ]);
 
   useEffect(() => {
-    if (
-      canRequestQuote &&
-      userAddress &&
-      fromToken?.id &&
-      toToken?.id &&
-      fromChain &&
-      toChain &&
-      Number(amount) > 0 &&
-      aggregatorsList.length > 0
-    ) {
-      setPending(true);
-    } else {
-      setPending(false);
-    }
+    setPending(canQuoteAmount);
   }, [
-    canRequestQuote,
+    canQuoteAmount,
     userAddress,
     fromToken?.id,
     toToken?.id,
     fromChain,
     toChain,
     amount,
+    feeRate,
     aggregatorsList.length,
     refreshId,
   ]);
 
   const [, cancelDebounce] = useDebounce(
     () => {
-      getQuoteList();
+      // 按下前排队的询价可能早于拖动状态更新。
+      if (!isQuoteBlockedBySlider()) {
+        getQuoteList();
+      }
     },
     300,
-    [getQuoteList],
+    [getQuoteList, sliderPending],
   );
 
   useEffect(() => {
@@ -1120,11 +981,11 @@ export const useBridge = (
     [cancelPendingQuoteFlush],
   );
 
-  const hasPendingBridgeQuote = pending || quoteLoading;
+  const hasPendingBridgeQuote = sliderPending || pending || quoteLoading;
   const bridgeQuoteRequestFinished = !hasPendingBridgeQuote;
 
   useEffect(() => {
-    if (!active || !toToken?.id) {
+    if (!active || sliderPending || !toToken?.id) {
       return;
     }
 
@@ -1183,6 +1044,7 @@ export const useBridge = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     active,
+    sliderPending,
     quoteList,
     bridgeQuoteRequestFinished,
     fromToken,
@@ -1202,13 +1064,6 @@ export const useBridge = (
   const initializationControllerRef = useRef(
     createBridgeInitializationController(),
   );
-  const initializationKey = JSON.stringify({
-    account: currentAccount?.address?.toLowerCase() || '',
-    chainEnum: navState?.chainEnum || '',
-    tokenId: navState?.tokenId?.toLowerCase() || '',
-    toChainEnum: navState?.toChainEnum || '',
-    toTokenId: navState?.toTokenId?.toLowerCase() || '',
-  });
 
   useEffect(() => {
     if (!active) {
@@ -1224,10 +1079,7 @@ export const useBridge = (
     const canCommit = () => controller.isCurrent(run);
 
     const initializeBridge = async () => {
-      setAmount('');
-      setSlider(0);
-      setUseSlider(false);
-      setIsDraggingSlider(false);
+      resetAmount();
 
       let effectiveFromChain = latestFromChainRef.current;
       const routeFromChain = navState?.chainEnum
@@ -1247,7 +1099,7 @@ export const useBridge = (
         });
         effectiveFromChain = routeFromChain;
       } else if (!isFromChainInitializedRef.current) {
-        let firstChainEnum = CHAINS_ENUM.ETH;
+        let firstChainEnum: CHAINS_ENUM = CHAINS_ENUM.ETH;
         try {
           const { firstChain } = await fetchOrderedChainList({
             address: currentAccount?.address,
@@ -1368,10 +1220,8 @@ export const useBridge = (
     navState?.toChainEnum,
     navState?.toTokenId,
     setFromToken,
-    setIsDraggingSlider,
-    setSlider,
+    resetAmount,
     setToToken,
-    setUseSlider,
     supportedChains,
     userAddress,
     wrappedSwitchFromChain,
@@ -1380,32 +1230,26 @@ export const useBridge = (
 
   useEffect(() => {
     setQuotesList([]);
-    setRecommendFromToken(undefined);
     setSelectedBridgeQuote(undefined);
   }, [fromToken?.id, toToken?.id, fromChain, toChain, setSelectedBridgeQuote]);
 
   useEffect(() => {
     if (active && !canRequestQuote) {
       setQuotesList([]);
-      setRecommendFromToken(undefined);
       setSelectedBridgeQuote(undefined);
     }
   }, [active, canRequestQuote, setSelectedBridgeQuote]);
 
   useEffect(() => {
-    if (!enableInsufficientQuote || !amount || Number(amount) === 0) {
+    if (!amount || Number(amount) === 0) {
       setQuotesList([]);
-      setRecommendFromToken(undefined);
       setSelectedBridgeQuote(undefined);
     }
   }, [amount, setSelectedBridgeQuote]);
 
   useEffect(() => {
-    setAmount('');
-    setSlider(0);
-    setUseSlider(false);
-    setIsDraggingSlider(false);
-  }, [fromChain, setIsDraggingSlider, setSlider, setUseSlider]);
+    resetAmount();
+  }, [fromChain, resetAmount]);
 
   useFocusEffect(
     useCallback(() => {
@@ -1434,6 +1278,15 @@ export const useBridge = (
     enabled: active,
   });
 
+  const selectCurrentBridgeQuote = useCallback(
+    (quote?: SelectedBridgeQuote) => {
+      if (!isQuoteBlockedBySlider()) {
+        setSelectedBridgeQuote(quote);
+      }
+    },
+    [isQuoteBlockedBySlider, setSelectedBridgeQuote],
+  );
+
   const selectedBridgeQuoteLoaded =
     !!selectedBridgeQuote &&
     quoteList.some(
@@ -1461,18 +1314,16 @@ export const useBridge = (
     switchFromChain: wrappedSwitchFromChain,
     toChain,
     toToken,
-    setToToken,
-    switchToChain: wrappedSwitchToChain,
+    setToToken: changeToToken,
+    switchToChain: changeToChain,
     switchToken,
 
-    recommendFromToken,
-    fillRecommendFromToken,
-
     inSufficient,
-    inSufficientCanGetQuote,
     quoteBlockedByClosedMarket,
     amount,
     handleAmountChange,
+    feeRate,
+    feeTier,
     showLoss,
 
     openQuotesList,
@@ -1485,20 +1336,18 @@ export const useBridge = (
     bestQuoteId,
     selectedBridgeQuote,
 
-    gasLimit,
     gasList,
     passGasPrice,
-    handleMax,
-    clickMaxBtnCount,
-    isMaxRef,
     payTokenIsNativeToken,
 
-    setSelectedBridgeQuote,
+    setSelectedBridgeQuote: selectCurrentBridgeQuote,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
+    quoteRefreshCountdown,
     ...slippageObj,
 
-    onChangeSlider,
-    slider,
+    amountSlider,
+    dragging,
+    isQuoteBlockedBySlider,
   };
 };

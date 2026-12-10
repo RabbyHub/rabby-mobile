@@ -1,39 +1,40 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
-import { useFindAccountByAddress } from '@/screens/Address/components/MultiAssets/hooks/share';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  View,
+  TouchableOpacity,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useShallow } from 'zustand/react/shallow';
 import type { Account } from '@/core/startupServices/preference';
 import type { AssetPosition } from '@rabby-wallet/hyperliquid-sdk';
-import { ClearinghouseState } from '@rabby-wallet/hyperliquid-sdk';
 import RcIconHyperliquid from '@/assets2024/icons/perps/IconHyper.svg';
-// import RcIconHyperliquid from '@/assets2024/icons/perps/IconHyperliquid.svg';
 import { AssetAvatar } from '@/components';
 import { formatUsdValue } from '@/utils/number';
 import { DistanceToLiquidationTag } from '../PerpsPositionSection/DistanceToLiquidationTag';
 import { useTranslation } from 'react-i18next';
-import RcArrowRight2CC from '@/assets2024/icons/perps/IconAssetArrowCC.svg';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { ellipsisAddress } from '@/utils/address';
 import { calculateDistanceToLiquidation } from '../PerpsPositionSection/utils';
-import { useMemoizedFn } from 'ahooks';
 import { PerpsRiskLevelPopup } from '../PerpsPositionSection/PerpsRiskLevelPopup';
-import { RootNames } from '@/constant/layout';
-import { naviPushWithUnderlay } from '@/utils/navigation';
-import { switchPerpsAccountBeforeNavigate } from '@/hooks/perps/usePerpsStore';
+import { useRabbyAppNavigation } from '@/hooks/navigation';
+import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { formatPerpsCoin, getFallbackCoinLogoUrl } from '@/utils/perps';
 import { SvgUri } from 'react-native-svg';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { Text } from '@/components/Typography';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import {
+  areHomePerpsPositionsEqual,
+  selectHomePerpsPositionAddresses,
+  selectHomePerpsPositions,
+} from './positionSelector';
+import { useFindHomePositionAccount } from './useHomePositionAccounts';
+
+/** The Hyperliquid mark beside "Hyperliquid Position", as in the design. */
+const HYPERLIQUID_ICON_WIDTH = 9.74;
+const HYPERLIQUID_ICON_HEIGHT = 7.65;
 
 const calculateMarkPrice = (position: AssetPosition['position']) => {
   const entryPxDecimals = position.entryPx?.split('.')[1]?.length || 2;
@@ -57,6 +58,7 @@ const CoinAvatar = ({ logo, size }: { logo: string; size: number }) => {
       width: size,
       height: size,
       borderRadius: size / 2,
+      borderCurve: 'continuous' as const,
       overflow: 'hidden' as const,
     }),
     [size],
@@ -76,7 +78,7 @@ const CoinAvatar = ({ logo, size }: { logo: string; size: number }) => {
   );
 };
 
-const AssetPositionItem = ({
+const AssetPositionItemInner = ({
   item,
   onShowRiskPopup,
 }: {
@@ -85,6 +87,7 @@ const AssetPositionItem = ({
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
+  const navigation = useRabbyAppNavigation();
   const logoUrl = item.logoUrl;
   const coin = item.assetPositions.position.coin;
   const leverageType = item.assetPositions.position.leverage.type || 'isolated';
@@ -105,39 +108,17 @@ const AssetPositionItem = ({
   const pnlText = `${isUp ? '+' : '-'}${formatUsdValue(absPnlUsd)}`;
 
   const handleHyperliquidPress = useCallback(() => {
-    try {
-      switchPerpsAccountBeforeNavigate(item.account);
-      matomoRequestEvent({
-        category: 'Rabby Perps',
-        action: 'Perps_CardToPerps',
-      });
-      // Backing out of the detail page should land on Perps home first.
-      naviPushWithUnderlay(
-        RootNames.StackTransaction,
-        {
-          screen: RootNames.PerpsMarketDetail,
-          params: {
-            market: coin,
-            fromSource: 'homePagePositionList',
-            showOpenPosition: false,
-          },
-        },
-        {
-          name: RootNames.StackTransaction,
-          params: {
-            screen: RootNames.Perps,
-            params: {
-              dappId: 'hyperliquid',
-              account: item.account,
-              fromSource: 'homePagePositionList',
-            },
-          },
-        },
-      );
-    } catch (error) {
-      console.error('Failed to navigate to Perps screen:', error);
-    }
-  }, [item, coin]);
+    void navigateToPreferredPerps({
+      account: item.account,
+      canonicalMarket: coin,
+      navigation,
+      simpleDetail: {
+        market: coin,
+        showOpenPosition: false,
+      },
+      source: 'home-position-card',
+    });
+  }, [item, navigation, coin]);
 
   return (
     <TouchableOpacity style={styles.card} onPress={handleHyperliquidPress}>
@@ -189,9 +170,9 @@ const AssetPositionItem = ({
           </View>
         </View>
 
-        {/* Right section: price + PnL */}
+        {/* Right section: margin + PnL */}
         <View style={styles.rightSection}>
-          <Text style={styles.priceText}>
+          <Text style={styles.marginText}>
             {formatUsdValue(Number(marginUsed))}
           </Text>
           <Text
@@ -218,7 +199,10 @@ const AssetPositionItem = ({
           </Text>
         </View>
         <View style={styles.bottomNameRow}>
-          <RcIconHyperliquid opacity={0.3} />
+          <RcIconHyperliquid
+            width={HYPERLIQUID_ICON_WIDTH}
+            height={HYPERLIQUID_ICON_HEIGHT}
+          />
           <Text style={styles.hyperliquidText}>
             {t('page.perps.assetPage.hyperliquidPosition')}
           </Text>
@@ -228,147 +212,91 @@ const AssetPositionItem = ({
   );
 };
 
-// export const PerpsSingleAssetPosition: React.FC<{
-//   account?: Account | null;
-// }> = ({ account }) => {
-//   const { clearinghouseStateMap, marketDataMap } = perpsStore(
-//     useShallow(s => ({
-//       clearinghouseStateMap: s.clearinghouseStateMap,
-//       marketDataMap: s.marketDataMap,
-//     })),
-//   );
-//   const [selectedPositionKey, setSelectedPositionKey] = useState<{
-//     address: string;
-//     coin: string;
-//   } | null>(null);
-//   const { styles, colors, colors2024 } = useTheme2024({ getStyle });
-//   const clearinghouseState =
-//     clearinghouseStateMap[account?.address.toLowerCase() || ''];
+/**
+ * Whether a card shows the same of two snapshots of its position. Every push
+ * parses the positions anew, so a push that leaves what the card shows as it
+ * was would otherwise still render it.
+ */
+function showsSamePosition(
+  previous: AssetPosition['position'],
+  next: AssetPosition['position'],
+) {
+  return (
+    previous === next ||
+    (previous.coin === next.coin &&
+      previous.szi === next.szi &&
+      previous.entryPx === next.entryPx &&
+      previous.positionValue === next.positionValue &&
+      previous.liquidationPx === next.liquidationPx &&
+      previous.marginUsed === next.marginUsed &&
+      previous.unrealizedPnl === next.unrealizedPnl &&
+      previous.leverage.type === next.leverage.type &&
+      previous.leverage.value === next.leverage.value)
+  );
+}
 
-//   const dataList = useMemo(() => {
-//     const resList: AssetPositionWithAccount[] = [];
-//     if (!account) {
-//       return resList;
-//     }
+// The card's handlers only read the account and the coin, and the risk popup
+// reads the latest position from the store, so a skipped render keeps no
+// stale value in reach.
+const AssetPositionItem = React.memo(
+  AssetPositionItemInner,
+  (previous, next) =>
+    previous.item.account === next.item.account &&
+    showsSamePosition(
+      previous.item.assetPositions.position,
+      next.item.assetPositions.position,
+    ) &&
+    previous.item.logoUrl === next.item.logoUrl &&
+    previous.item.quoteAsset === next.item.quoteAsset &&
+    previous.item.displayName === next.item.displayName &&
+    previous.onShowRiskPopup === next.onShowRiskPopup,
+);
+AssetPositionItem.displayName = 'AssetPositionItem';
 
-//     if (!clearinghouseState) {
-//       return resList;
-//     }
-//     const assetPositions = clearinghouseState.assetPositions;
-//     assetPositions.forEach(assetPosition => {
-//       resList.push({
-//         account,
-//         assetPositions: assetPosition,
-//         logoUrl: marketDataMap[assetPosition.position.coin]?.logoUrl || '',
-//       });
-//     });
-//     return resList.sort((a, b) => {
-//       return (
-//         Number(b.assetPositions.position.marginUsed) -
-//         Number(a.assetPositions.position.marginUsed)
-//       );
-//     });
-//   }, [clearinghouseState, marketDataMap, account]);
-
-//   const riskPopupData = useMemo(() => {
-//     if (!selectedPositionKey) {
-//       return null;
-//     }
-
-//     const { address, coin } = selectedPositionKey;
-//     const assetPositions = clearinghouseState?.assetPositions || [];
-//     const freshAssetPosition = assetPositions?.find(
-//       p => p.position.coin === coin,
-//     );
-
-//     if (!freshAssetPosition) {
-//       return null;
-//     }
-
-//     const markPrice = Number(calculateMarkPrice(freshAssetPosition.position));
-//     const liquidationPrice = Number(
-//       freshAssetPosition.position.liquidationPx || 0,
-//     );
-
-//     const distanceLiquidation = calculateDistanceToLiquidation(
-//       freshAssetPosition.position.liquidationPx,
-//       markPrice,
-//     );
-
-//     return {
-//       distanceLiquidation,
-//       direction:
-//         Number(freshAssetPosition.position.szi || 0) > 0
-//           ? 'Long'
-//           : ('Short' as 'Long' | 'Short'),
-//       currentPrice: markPrice,
-//       pxDecimals:
-//         freshAssetPosition.position.entryPx?.split('.')[1]?.length || 2,
-//       liquidationPrice,
-//     };
-//   }, [selectedPositionKey, clearinghouseState]);
-
-//   const handleShowRiskPopup = useCallback(
-//     (item: AssetPositionWithAccount) => {
-//       setSelectedPositionKey({
-//         address: item.account.address,
-//         coin: item.assetPositions.position.coin,
-//       });
-//     },
-//     [setSelectedPositionKey],
-//   );
-
-//   const handleCloseRiskPopup = useCallback(() => {
-//     setSelectedPositionKey(null);
-//   }, [setSelectedPositionKey]);
-
-//   return (
-//     <>
-//       {!!dataList.length && (
-//         <View style={[styles.container, styles.singleAssetContainer]}>
-//           {dataList.map(item => {
-//             return (
-//               <AssetPositionItem
-//                 key={`${item.account.address}-${item.assetPositions.position.coin}`}
-//                 isSingleAddress={true}
-//                 item={item}
-//                 onShowRiskPopup={() => handleShowRiskPopup(item)}
-//               />
-//             );
-//           })}
-//         </View>
-//       )}
-//       {riskPopupData && (
-//         <PerpsRiskLevelPopup
-//           direction={riskPopupData.direction}
-//           visible={!!riskPopupData}
-//           pxDecimals={riskPopupData?.pxDecimals || 2}
-//           onClose={handleCloseRiskPopup}
-//           distanceLiquidation={riskPopupData.distanceLiquidation}
-//           currentPrice={riskPopupData.currentPrice}
-//           liquidationPrice={riskPopupData.liquidationPrice}
-//         />
-//       )}
-//     </>
-//   );
-// };
-
-export const PerpsMultiAssetPosition: React.FC = () => {
-  const getAccountByAddress = useFindAccountByAddress();
-  const { clearinghouseStateMap, marketDataMap } = useActivityStore(
+/**
+ * Whether the Home lists a Perps position card: an account of the wallet
+ * holds an open position. Re-renders only when that answer can change, not on
+ * the store's market ticks or PnL updates.
+ */
+export function useHasHomePerpsPositions() {
+  const positionAddresses = useActivityStore(
     perpsStore,
-    useShallow(s => ({
-      clearinghouseStateMap: s.clearinghouseStateMap,
-      marketDataMap: s.marketDataMap,
-    })),
+    selectHomePerpsPositionAddresses,
     Object.is,
+    { storeLabel: 'home-overview-perps-position-presence' },
+  );
+  const getAccountByAddress = useFindHomePositionAccount();
+
+  return useMemo(
+    () =>
+      !!positionAddresses &&
+      positionAddresses
+        .split(',')
+        .some(address => !!getAccountByAddress(address)),
+    [getAccountByAddress, positionAddresses],
+  );
+}
+
+/**
+ * The open Perps positions of every account of the wallet, one card each,
+ * largest margin first. Nothing at all without a position: `style` only
+ * applies to the list.
+ */
+export const PerpsMultiAssetPosition: React.FC<{
+  style?: StyleProp<ViewStyle>;
+}> = ({ style }) => {
+  const getAccountByAddress = useFindHomePositionAccount();
+  const { clearinghouseStateMap, marketMetadataByCoin } = useActivityStore(
+    perpsStore,
+    selectHomePerpsPositions,
+    areHomePerpsPositionsEqual,
     { storeLabel: 'home-overview-perps-positions' },
   );
   const [selectedPositionKey, setSelectedPositionKey] = useState<{
     address: string;
     coin: string;
   } | null>(null);
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
 
   const dataList = useMemo(() => {
     const resList: AssetPositionWithAccount[] = [];
@@ -385,7 +313,8 @@ export const PerpsMultiAssetPosition: React.FC = () => {
       const assetPositions = clearinghouseState?.assetPositions || [];
       assetPositions.forEach(assetPosition => {
         const quoteAsset =
-          marketDataMap[assetPosition.position.coin]?.quoteAsset || 'USDC';
+          marketMetadataByCoin[assetPosition.position.coin]?.quoteAsset ||
+          'USDC';
         resList.push({
           account,
           quoteAsset,
@@ -393,10 +322,10 @@ export const PerpsMultiAssetPosition: React.FC = () => {
           // Meta can be missing while the boot fetch retries — fall back to
           // the bundled PNG, then HL's svg.
           logoUrl:
-            marketDataMap[assetPosition.position.coin]?.logoUrl ||
+            marketMetadataByCoin[assetPosition.position.coin]?.logoUrl ||
             getFallbackCoinLogoUrl(assetPosition.position.coin),
           displayName:
-            marketDataMap[assetPosition.position.coin]?.displayName ||
+            marketMetadataByCoin[assetPosition.position.coin]?.displayName ||
             assetPosition.position.coin,
         });
       });
@@ -408,7 +337,7 @@ export const PerpsMultiAssetPosition: React.FC = () => {
         Number(a.assetPositions.position.marginUsed)
       );
     });
-  }, [clearinghouseStateMap, getAccountByAddress, marketDataMap]);
+  }, [clearinghouseStateMap, getAccountByAddress, marketMetadataByCoin]);
 
   const riskPopupData = useMemo(() => {
     if (!selectedPositionKey) {
@@ -452,7 +381,9 @@ export const PerpsMultiAssetPosition: React.FC = () => {
   const handleShowRiskPopup = useCallback(
     (item: AssetPositionWithAccount) => {
       setSelectedPositionKey({
-        address: item.account.address,
+        // The positions map is keyed by lowercase address; the account keeps
+        // its own spelling.
+        address: item.account.address.toLowerCase(),
         coin: item.assetPositions.position.coin,
       });
     },
@@ -463,31 +394,16 @@ export const PerpsMultiAssetPosition: React.FC = () => {
     setSelectedPositionKey(null);
   }, [setSelectedPositionKey]);
 
-  const hasLoggedEvent = useRef(false);
-
-  const hasPosition = useMemo(() => dataList.length > 0, [dataList.length]);
-
-  useEffect(() => {
-    if (hasPosition && !hasLoggedEvent.current) {
-      matomoRequestEvent({
-        category: 'Rabby Perps',
-        action: 'Perps_ExistPosition',
-      });
-      hasLoggedEvent.current = true;
-    }
-  }, [hasPosition]);
-
   return (
     <>
       {!!dataList.length && (
-        <View
-          style={StyleSheet.flatten([styles.container, styles.homeContainer])}>
+        <View style={[styles.container, style]}>
           {dataList.map(item => {
             return (
               <AssetPositionItem
                 key={`${item.account.address}-${item.assetPositions.position.coin}`}
                 item={item}
-                onShowRiskPopup={() => handleShowRiskPopup(item)}
+                onShowRiskPopup={handleShowRiskPopup}
               />
             );
           })}
@@ -513,27 +429,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   container: {
     width: '100%',
     flexDirection: 'column',
-    gap: 8,
-    marginTop: 0,
+    gap: 12,
     alignItems: 'center',
-    marginBottom: 16,
-  },
-  homeContainer: {
-    marginTop: 24,
-    marginBottom: 0,
-    ...Platform.select({
-      ios: {
-        shadowColor: isLight ? 'rgba(55, 56, 63, 0.12)' : 'rgba(0, 0, 0, 0.4)',
-        shadowOffset: { width: 0, height: isLight ? -6 : -27 },
-        shadowOpacity: 1,
-        shadowRadius: isLight ? 20 : 13,
-      },
-      android: {},
-    }),
-  },
-  singleAssetContainer: {
-    paddingHorizontal: 16,
-    marginBottom: 16,
   },
   card: {
     width: '100%',
@@ -541,9 +438,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
     borderRadius: 16,
-    // paddingHorizontal: 14,
+    borderCurve: 'continuous',
     paddingVertical: 14,
-    paddingBottom: 12,
   },
   mainContent: {
     flexDirection: 'row',
@@ -559,7 +455,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   coinInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   coinInfo: {
     flex: 1,
@@ -571,7 +467,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   bottomNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
   coinName: {
     fontFamily: 'SF Pro Rounded',
@@ -596,6 +492,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
   crossTag: {
     borderRadius: 4,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     justifyContent: 'center',
     alignItems: 'center',
@@ -609,6 +506,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
   leverageTag: {
     borderRadius: 4,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     justifyContent: 'center',
     alignItems: 'center',
@@ -626,22 +524,6 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   shortText: {
     color: colors2024['red-default'],
   },
-  distanceTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: 100,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderWidth: 0.8,
-  },
-  distanceDotContainer: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   bottomSection: {
     flexDirection: 'row',
     marginTop: 10,
@@ -653,32 +535,15 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     paddingHorizontal: 12,
     borderTopColor: colors2024['neutral-bg-5'],
   },
-  distanceDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-  },
-  pnlPctText: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 13,
-    lineHeight: 16,
-    fontWeight: '600',
-  },
-  pnlPctUp: {
-    color: colors2024['green-default'],
-  },
-  pnlPctDown: {
-    color: colors2024['red-default'],
-  },
   rightSection: {
     alignItems: 'flex-end',
     gap: 5,
   },
-  priceText: {
+  marginText: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '700',
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '500',
     color: colors2024['neutral-title-1'],
   },
   pnlText: {
@@ -703,8 +568,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
   address: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 13,
+    fontWeight: '400',
     lineHeight: 16,
     flexShrink: 1,
     color: colors2024['neutral-secondary'],
@@ -714,6 +579,6 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colors2024['neutral-info'],
   },
 }));

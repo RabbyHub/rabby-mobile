@@ -15,8 +15,6 @@ import { UpdateHistoryRejudgeSmallTx1785297040800 } from './20260729';
 import { CreateAssetProjectionTables1786566000000 } from './20260813';
 import { ReplaceNftCacheTable1786566001000 } from './20260813_nft';
 import { ReplaceTokenCacheTable1786867200000 } from './20260816';
-import { ReplaceProtocolCacheTable1786953600000 } from './20260817_protocol';
-import { ReplaceAssetProjectionTables1787040000000 } from './20260818_projection';
 
 export function getMigrations() {
   return [
@@ -37,7 +35,5 @@ export function getMigrations() {
     CreateAssetProjectionTables1786566000000,
     ReplaceNftCacheTable1786566001000,
     ReplaceTokenCacheTable1786867200000,
-    ReplaceProtocolCacheTable1786953600000,
-    ReplaceAssetProjectionTables1787040000000,
   ];
 }

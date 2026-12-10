@@ -1,4 +1,4 @@
-import React, { useCallback, type ReactNode } from 'react';
+import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { InteractionManager, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
@@ -12,8 +12,6 @@ import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
 import { HomeCustomMaterialTabBar } from '@/screens/Home/components/CustomTabBar';
 import { TabsTopHeader } from '@/screens/Home/components/OverviewTopHeader';
-import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { isTabsSwiping } from './hooks';
 import { NFTList } from './NFTList';
@@ -21,12 +19,11 @@ import { ProtocolList } from './ProtocolList';
 import { TokenList } from './TokenList';
 import { IS_IOS } from '@/core/native/utils';
 import { HomeOverview } from '@/screens/Home/components/HomeOverview';
-import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
+import { useIsHomeFeatureEditing } from '@/screens/Home/hooks/homeFeatureLayout';
+import { homeDrawerAnimateMutable } from '@/screens/Home/hooks/useHomeDrawerAnimate';
+import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
+import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
-
-export const TAB_HEADER_FULL_HEIGHT =
-  HOME_TOP_HEADER_SIZES.headerHeight +
-  HOME_TOP_HEADER_SIZES.scrollableListTopOffset;
 
 interface TabMultiAssetsProps {}
 
@@ -91,7 +88,7 @@ function scheduleReadableAccountStoreWarmupForTab(idx: number) {
 }
 
 const onIndexChange = (idx: number) => {
-  apisHomeTabIndex.setTabIndex(idx);
+  apisHomeTabIndex.publishSettledIndex(idx);
   scheduleReadableAccountStoreWarmupForTab(idx);
 };
 
@@ -138,26 +135,48 @@ const HomeTabActivityBoundary = ({
   }, [active, focusedTab, isScreenFocused, name, regressionScenario]);
 
   return (
-    <StoreActivityBoundary active={active} label={`home-multi-assets-${name}`}>
+    <RenderActivityBoundary active={active} label={`home-multi-assets-${name}`}>
       {children}
-    </StoreActivityBoundary>
+    </RenderActivityBoundary>
   );
 };
 
+/**
+ * The asset pages are a swipe away from the first floor only. There is no
+ * swiping to them while the Home's cards are edited (on the overview page),
+ * nor while the second floor is up or on its way: a drag there that the floor
+ * reads as vertical reaches no gesture of the floor's, and the native pager
+ * then took its sideways part, sliding the whole floor over to the asset
+ * list. It is its own component so that these switches render this and
+ * nothing else of the Home's tabs.
+ */
+function HomeTabsSwipeLock() {
+  const isEditing = useIsHomeFeatureEditing();
+  const [isSecondFloorUp, setIsSecondFloorUp] = useState(false);
+
+  useAnimatedReaction(
+    () => homeDrawerAnimateMutable.translateY.value < 0,
+    (up, wasUp) => {
+      if (up !== wasUp) {
+        runOnJS(setIsSecondFloorUp)(up);
+      }
+    },
+  );
+
+  useEffect(() => {
+    homeTabScrollerRef.current?.setSwipeEnabled(!isEditing && !isSecondFloorUp);
+  }, [isEditing, isSecondFloorUp]);
+
+  return null;
+}
+
 export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
   const { styles } = useTheme2024({ getStyle: getStyles });
+  const isScreenFocused = useIsFocused();
 
   const handleTabChange = useCallback(
     ({ prevIndex, index }: { prevIndex: number; index: number }) => {
       // 在前两个tab之间切换
-      const isSwapBetweenOverviewAndOtherTabs =
-        (prevIndex === 0 && index === 1) || (prevIndex === 1 && index === 0);
-      if (isSwapBetweenOverviewAndOtherTabs) {
-        matomoRequestEvent({
-          category: 'HomeTab',
-          action: 'HomeTab_Switch',
-        });
-      }
     },
     [],
   );
@@ -165,8 +184,13 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
 
   return (
     <View style={styles.container}>
-      <TabsTopHeader />
+      <RenderActivityBoundary
+        active={isScreenFocused}
+        label="home-multi-assets-header">
+        <TabsTopHeader />
+      </RenderActivityBoundary>
       <HomeCustomMaterialTabBar />
+      <HomeTabsSwipeLock />
       <MultiAssetsContainer
         ref={homeTabScrollerRef}
         onIndexChange={onIndexChange}

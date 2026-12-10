@@ -1,11 +1,6 @@
 import React, { useMemo } from 'react';
-import {
-  Platform,
-  View,
-  Dimensions,
-  StatusBar,
-  TouchableOpacity,
-} from 'react-native';
+import { Platform, View, StatusBar, TouchableOpacity } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { useTheme2024, useThemeColors, useThemeStyles } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +24,7 @@ import { Text } from '@/components/Typography';
 import {
   BOTTOM_BUTTON_BOTTOM_OFFSET,
   BOTTOM_BUTTON_SINGLE_HEIGHT,
+  BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
   BOTTOM_BUTTON_TITLE_STYLE,
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
@@ -36,6 +32,7 @@ import {
 
 /** @deprecated import from '../layout' directly */
 export { ApprovalsLayouts };
+export { ApprovalsTabView } from './ApprovalsTabView';
 
 const isAndroid = Platform.OS === 'android';
 
@@ -46,47 +43,13 @@ export function getScrollableSectionHeight(options?: {
   const { bottomAreaHeight = A.bottomAreaHeight } = options || {};
 
   return (
-    Dimensions.get('window').height -
+    getDimensionsSnapshot('window').height -
     (StatusBar.currentHeight || 0) -
     A.tabbarHeight -
     bottomAreaHeight -
     A.searchBarHeight -
     A.searchBarMarginOffset * 2 -
     (isAndroid ? 0 : A.contentInsetTopOffset + A.tabbarHeight)
-  );
-}
-
-export function ApprovalsTabView<T extends React.ComponentType<any>>({
-  children,
-  ViewComponent = View,
-  innerStyle,
-  ...props
-}: React.PropsWithChildren<
-  RNViewProps & {
-    ViewComponent?: T;
-    innerStyle?: RNViewProps['style'];
-  } & React.ComponentProps<T>
->) {
-  const {
-    safeSizeInfo: { safeSizes },
-  } = useApprovalsPage();
-  const { safeOffBottom } = useSafeSizes();
-
-  return (
-    <ViewComponent
-      {...props}
-      style={[
-        props?.style,
-        {
-          paddingTop: ApprovalsLayouts.tabbarHeight,
-          paddingBottom:
-            safeSizes.bottomAreaHeight + (isAndroid ? safeOffBottom : 0),
-        },
-      ]}>
-      <View style={[{ height: '100%', width: '100%' }, innerStyle]}>
-        {children}
-      </View>
-    </ViewComponent>
   );
 }
 
@@ -197,6 +160,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 
   buttonContainer: {
     borderRadius: 16,
+    borderCurve: 'continuous',
   },
   disabledButton: {
     opacity: 0.5,
@@ -217,6 +181,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
     backgroundColor: colors2024['neutral-bg-1'],
     borderRadius: 20,
+    borderCurve: 'continuous',
     paddingVertical: 24,
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -432,11 +397,12 @@ const getBottomSheetModalFooterButtonStyles = createGetStyles(colors => {
     },
     buttonStyle: {
       borderRadius: 16,
+      borderCurve: 'continuous',
     },
     footerText: {
       color: colors['neutral-title2'],
       fontSize: BOTTOM_BUTTON_TITLE_STYLE.fontSize,
-      lineHeight: BOTTOM_BUTTON_TITLE_STYLE.lineHeight,
+      lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
       fontWeight: BOTTOM_BUTTON_TITLE_STYLE.fontWeight,
     },
     disabledFooterText: {

@@ -9,7 +9,7 @@ import { formatAmount, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
-import type { Chain } from '@debank/common';
+import type { Chain } from '@/types/chain';
 import type { BatchSwapTaskType } from '../hooks/useBatchSwapTask';
 import { useTranslation } from 'react-i18next';
 
@@ -162,6 +162,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   receiveCard: {
     marginTop: 8,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-2'],
     padding: 16,
     justifyContent: 'center',
@@ -205,7 +206,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 32,
   },
   receiveValueConverting: {

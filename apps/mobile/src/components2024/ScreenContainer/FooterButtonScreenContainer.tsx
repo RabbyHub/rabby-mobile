@@ -1,8 +1,8 @@
 import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Dimensions,
+  Keyboard,
   KeyboardAvoidingView,
   ScrollView,
   StyleProp,
@@ -10,6 +10,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { Button, ButtonProps } from '../Button';
 import { FooterButtonGroup } from '../FooterButtonGroup';
@@ -20,6 +21,7 @@ import {
   ReactNativeViewAsMap,
 } from '@/hooks/common/useReactNativeViews';
 import AuthButton, { IAuthButtonProps } from '../AuthButton';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 
 const getStyle = createGetStyles2024(ctx =>
   StyleSheet.create({
@@ -36,6 +38,14 @@ const getStyle = createGetStyles2024(ctx =>
       position: 'relative',
     },
 
+    keyboardAvoidingMain: {
+      height: 'auto',
+      minHeight: 0,
+    },
+    keyboardAvoidingFooter: {
+      position: 'relative',
+    },
+
     footerContainer: {
       position: 'absolute',
       bottom: 0,
@@ -47,7 +57,7 @@ const getStyle = createGetStyles2024(ctx =>
     },
 
     footerButtonTitle: {
-      fontWeight: '600',
+      fontWeight: '500',
       fontSize: 16,
     },
     footerButtonDisabled: {
@@ -113,11 +123,32 @@ export const FooterButtonScreenContainer = <
     ReactNativeViewAsMap[T]
   >) => {
   const { safeOffHeader, androidOnlyBottomOffset } = useSafeSizes();
+  const columnInset = useSystemColumnInset();
   const { styles } = useTheme2024({ getStyle });
+  const keyboardAvoiding = _as === 'KeyboardAvoidingView';
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    if (!keyboardAvoiding) {
+      return;
+    }
+
+    const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboardVisible(true);
+    });
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardVisible(false);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, [keyboardAvoiding]);
 
   const { winHeight, bottomOffset, headerOffset } = useMemo(() => {
     return {
-      winHeight: Dimensions.get('screen').height,
+      winHeight: getDimensionsSnapshot('screen').height,
       bottomOffset: androidOnlyBottomOffset + footerBottomOffset,
       headerOffset: noHeader ? 0 : safeOffHeader,
     };
@@ -139,6 +170,9 @@ export const FooterButtonScreenContainer = <
       <View
         style={[
           styles.main,
+          keyboardVisible && styles.keyboardAvoidingMain,
+          columnInset.left > 0 && { paddingLeft: columnInset.left },
+          columnInset.right > 0 && { paddingRight: columnInset.right },
           {
             maxHeight:
               winHeight - headerOffset - (footerContainerHeight + bottomOffset),
@@ -150,8 +184,15 @@ export const FooterButtonScreenContainer = <
       <View
         style={[
           styles.footerContainer,
+          keyboardVisible && styles.keyboardAvoidingFooter,
           footerContainerStyle,
-          { bottom: bottomOffset, height: footerContainerHeight },
+          {
+            paddingLeft: 20 + columnInset.left,
+            paddingRight: 20 + columnInset.right,
+          },
+          keyboardVisible
+            ? { height: footerContainerHeight, marginBottom: bottomOffset }
+            : { bottom: bottomOffset, height: footerContainerHeight },
         ]}>
         {buttonGroupProps && <FooterButtonGroup {...buttonGroupProps} />}
         {buttonProps && <Button type={'primary'} {...buttonProps} />}

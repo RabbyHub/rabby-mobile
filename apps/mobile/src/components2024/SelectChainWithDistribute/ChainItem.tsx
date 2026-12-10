@@ -8,7 +8,7 @@ import { RPCStatusBadge } from '@/components/Chain/RPCStatusBadge';
 import type { ChainListItem } from './index';
 import { useFindChain } from '@/hooks/useFindChain';
 import { Text } from '@/components/Typography';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 export default function ChainItem({
   data,
   value,
@@ -56,18 +56,18 @@ export default function ChainItem({
       <View style={styles.contentContainer}>
         <View style={styles.leftBasic}>
           <Text style={styles.nameText}>{chainItem?.name}</Text>
-          {!!data.total && (
+          {!data.isAppended ? (
             <View style={styles.chainSummary}>
               <View style={styles.selectChainItemBalance}>
                 <Text style={styles.usdValueText}>
-                  {formatNetworth(data.total || 0)}
+                  {formatAssetNetworth(data.total || 0)}
                 </Text>
                 <Text style={styles.percentageText}>
                   {`${Math.floor(data.percentage)}%`}
                 </Text>
               </View>
             </View>
-          )}
+          ) : null}
         </View>
         <View style={styles.rightArea}>
           {isSelected ? <RcIconChecked /> : null}
@@ -89,6 +89,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingRight: 16,
     marginBottom: 8,
     borderRadius: 20,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: 'transparent',
   },
@@ -100,6 +101,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 38,
     height: 38,
     borderRadius: 16,
+    borderCurve: 'continuous',
   },
   contentContainer: {
     flexDirection: 'row',

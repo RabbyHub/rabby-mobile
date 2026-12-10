@@ -1,3 +1,5 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, {
@@ -7,7 +9,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { View, Pressable, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
 import AutoLockView from '@/components/AutoLockView';
 import type { PopupDetailProps } from '../../type';
 import { formatAmountValueKMB } from '@/screens/TokenDetail/util';
@@ -33,7 +35,6 @@ import { parseUnits } from 'viem';
 import {
   calculateHFAfterRepay,
   calculateHFAfterRepayWithAToken,
-  hasNonZeroEffectiveLtv,
 } from '../../utils/hfUtils';
 import { getERC20Allowance } from '@/core/apis/provider';
 import { approveToken } from '@/core/apis/approvals';
@@ -43,39 +44,27 @@ import { debounce, last, noop } from 'lodash';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-  LendingReportType,
-  LendingSignType,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { useRefreshHistoryId } from '../../hooks';
-import { APP_VERSIONS, INTERNAL_REQUEST_SESSION } from '@/constant';
+import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { apiProvider } from '@/core/apis';
 import { Button } from '@/components2024/Button';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import {
   API_ETH_MOCK_ADDRESS,
   REPAY_AMOUNT_MULTIPLIER,
+  LENDING_TX_GA,
 } from '../../utils/constant';
-import RepayWithCollateral from './RepayWithCollateralContent';
-import { getCollateralToken, getFromToken } from '../../utils/swap';
-import { isSupportRepayWithCollateral } from './RepayWithCollateralContent/utils';
-import wrapperToken from '../../config/wrapperToken';
-import {
-  displayGhoForMintableMarket,
-  getSupplyCapData,
-} from '../../utils/supply';
+import { displayGhoForMintableMarket } from '../../utils/supply';
 import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
 } from '@/components2024/GlobalBottomSheetModal';
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import type { IAvailableRepayToken } from '../RepayTokenModal';
-import { stats } from '@/utils/stats';
 import { isZeroAmount } from '../../utils/number';
 import { Text } from '@/components/Typography';
 import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
@@ -88,13 +77,11 @@ import {
 } from '@/constant/layout';
 import { naviPush } from '@/utils/navigation';
 import { isUserCancelledError } from '../../utils/error';
-import { useMode } from '../../hooks/useMode';
 
-export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
+const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
   reserve,
   userSummary,
   onClose,
-  source,
 }) => {
   const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
   const [_amount, setAmount] = useState<string | undefined>(undefined);
@@ -104,6 +91,7 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
   const { refresh } = useRefreshHistoryId();
   const [approveTxs, setApproveTxs] = useState<any>(null);
   const [isAtTokenRepay, setIsAtTokenRepay] = useState(false);
+  const buildRequestIdRef = useRef(0);
 
   const { isMainnet, chainInfo, chainEnum, selectedMarketData } =
     useSelectedMarket();
@@ -291,12 +279,17 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
   ]);
 
   const buildTransactions = useCallback(async () => {
-    if (!amount || isZeroAmount(amount) || !currentAccount?.address) {
-      setRepayTx(null);
-      setApproveTxs(null);
-      return;
-    }
-    if (!selectedMarketData || !pools) {
+    const requestId = ++buildRequestIdRef.current;
+    setRepayTx(null);
+    setApproveTxs(null);
+    if (
+      !amount ||
+      isZeroAmount(amount) ||
+      !currentAccount?.address ||
+      !selectedMarketData ||
+      !pools
+    ) {
+      setIsLoading(false);
       return;
     }
     try {
@@ -325,6 +318,9 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
           currentAccount.address,
           currentAccount,
         );
+        if (requestId !== buildRequestIdRef.current) {
+          return;
+        }
 
         requiredAmount = new BigNumber(amount)
           .multipliedBy(_amount === '-1' ? REPAY_AMOUNT_MULTIPLIER : 1)
@@ -389,7 +385,6 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
         };
 
         txs.push(approveTxBuilt);
-        setApproveTxs(txs);
       }
 
       if (!targetPool?.aTokenAddress) {
@@ -406,19 +401,28 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
         useOptimizedPath: optimizedPath(selectedMarketData?.chainId),
         repayWithATokens: isAtTokenRepay,
       });
+      if (requestId !== buildRequestIdRef.current) {
+        return;
+      }
       delete repayResult.gasLimit;
 
+      setApproveTxs(txs);
       setRepayTx({
         ...repayResult,
         chainId: chainInfo.id,
       });
     } catch (error) {
+      if (requestId !== buildRequestIdRef.current) {
+        return;
+      }
       console.error('Build transactions error:', error);
       toast.error('something error');
       setRepayTx(null);
       setApproveTxs(null);
     } finally {
-      setIsLoading(false);
+      if (requestId === buildRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
     //currentAccount is not stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -479,16 +483,12 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
           throw new Error('no txs');
         }
         let results: string[] = [];
-        const signType =
-          canShowDirectSubmit && !forceFullSign
-            ? LendingSignType.Simplified
-            : LendingSignType.Full;
         if (canShowDirectSubmit && !forceFullSign) {
           try {
             results = await openDirect({
               txs: txsForMiniApproval,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY,
               },
             });
@@ -503,24 +503,30 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
             return;
           }
         } else {
-          for (const tx of txsForMiniApproval) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType:
-                      CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: txsForMiniApproval,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType:
+                        CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
         const txId = last(results);
         if (txId && txsForMiniApproval[0]?.chainId) {
@@ -531,34 +537,6 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
             { actionType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_REPAY },
           );
         }
-
-        const poolReserve = formattedPoolReservesAndIncentives.find(item =>
-          isSameAddress(item.underlyingAsset, reserve.underlyingAsset),
-        );
-        const usdValue = poolReserve
-          ? new BigNumber(amount || '0')
-              .multipliedBy(
-                BigNumber(
-                  poolReserve.formattedPriceInMarketReferenceCurrency || '0',
-                ),
-              )
-              .toString()
-          : '0';
-
-        stats.report('aaveInternalTx', {
-          tx_type: isAtTokenRepay
-            ? LendingReportType.RepayWithAToken
-            : LendingReportType.Repay,
-          chain: chainInfo?.serverId || '',
-          tx_id: txId || '',
-          user_addr: currentAccount.address || '',
-          address_type: currentAccount.type || '',
-          usd_value: usdValue,
-          create_at: Date.now(),
-          app_version: APP_VERSIONS.fromNative || '0',
-          signType,
-          ...(source ? { source } : {}),
-        });
 
         refresh();
         toast.success(
@@ -582,15 +560,10 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
       txsForMiniApproval,
       amount,
       canShowDirectSubmit,
-      formattedPoolReservesAndIncentives,
-      isAtTokenRepay,
-      chainInfo?.serverId,
       refresh,
       t,
       onClose,
       openDirect,
-      reserve.underlyingAsset,
-      source,
       buildTransactions,
     ],
   );
@@ -706,6 +679,9 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
 
   useEffect(() => {
     buildTransactions();
+    return () => {
+      buildRequestIdRef.current += 1;
+    };
   }, [buildTransactions]);
 
   useEffect(() => {
@@ -717,6 +693,7 @@ export const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: txsForMiniApproval?.length ? txsForMiniApproval : [],
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
@@ -866,166 +843,20 @@ export const RepayActionPopup: React.FC<PopupDetailProps> = ({
   reserve,
   userSummary,
   onClose,
-  source,
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
-
-  const [repaySource, setRepaySource] = useState<'wallet' | 'collateral'>(
-    'wallet',
-  );
-  const { chainInfo, selectedMarketData } = useSelectedMarket();
-  const { formattedPoolReservesAndIncentives, displayPoolReserves } =
-    useLendingSummary();
-  const { eModes } = useMode();
-  const repayToken = useMemo(() => {
-    const r = formattedPoolReservesAndIncentives.find(item =>
-      isSameAddress(item.underlyingAsset, reserve?.underlyingAsset || ''),
-    );
-    if (!r || !chainInfo?.id) {
-      return undefined;
-    }
-    return getFromToken(r, chainInfo?.id, reserve?.variableBorrows || '0');
-  }, [
-    formattedPoolReservesAndIncentives,
-    chainInfo?.id,
-    reserve?.variableBorrows,
-    reserve?.underlyingAsset,
-  ]);
-
-  const defaultCollateralToken = useMemo(() => {
-    const collateralTokens = displayPoolReserves
-      .filter(
-        item =>
-          !isSameAddress(
-            item.underlyingAsset,
-            reserve?.underlyingAsset || '',
-          ) && !getSupplyCapData(item).supplyCapReached,
-      )
-      .sort((a, b) => {
-        return BigNumber(b.underlyingBalanceUSD).comparedTo(
-          a.underlyingBalanceUSD,
-        );
-      });
-    const isLtvZeroCollateral = (
-      item: (typeof displayPoolReserves)[number],
-    ) => {
-      const emodeEntry = item.reserve.eModes.find(
-        e => e.id === userSummary.userEmodeCategoryId,
-      );
-      return !hasNonZeroEffectiveLtv({
-        baseLTVasCollateral: item.reserve.baseLTVasCollateral,
-        isInEmode: userSummary.userEmodeCategoryId !== 0,
-        emodeEntry,
-        isEModeIsolated: !!eModes[userSummary.userEmodeCategoryId]?.isolated,
-      });
-    };
-    const hasLtvZeroCollateral = collateralTokens
-      .filter(
-        item =>
-          !!item.underlyingBalance &&
-          item.underlyingBalance !== '0' &&
-          item.usageAsCollateralEnabledOnUser,
-      )
-      .some(isLtvZeroCollateral);
-    // 如果有ltv 为 0的抵押物，必须优先还款
-    const displayReserve = hasLtvZeroCollateral
-      ? collateralTokens.find(isLtvZeroCollateral)
-      : collateralTokens[0];
-
-    const r = formattedPoolReservesAndIncentives.find(item => {
-      return isSameAddress(
-        displayReserve?.underlyingAsset || '',
-        API_ETH_MOCK_ADDRESS,
-      )
-        ? isSameAddress(
-            item.underlyingAsset,
-            wrapperToken?.[displayReserve?.chain || CHAINS_ENUM.ETH]?.address,
-          )
-        : isSameAddress(
-            item.underlyingAsset,
-            displayReserve?.underlyingAsset || '',
-          );
-    });
-    if (!r || !chainInfo?.id || r.isFrozen) {
-      return undefined;
-    }
-    return getCollateralToken(
-      r,
-      chainInfo?.id,
-      displayReserve?.underlyingBalance || '0',
-    );
-  }, [
-    displayPoolReserves,
-    formattedPoolReservesAndIncentives,
-    chainInfo?.id,
-    eModes,
-    reserve?.underlyingAsset,
-    userSummary,
-  ]);
-
-  const showSwitch = useMemo(() => {
-    return isSupportRepayWithCollateral(chainInfo?.id || 0, selectedMarketData);
-  }, [chainInfo?.id, selectedMarketData]);
 
   return (
     <AutoLockView style={styles.container}>
       <Text style={styles.title}>
         {t('page.Lending.repayDetail.actions')} {reserve.reserve.symbol}
       </Text>
-      {showSwitch && (
-        <View style={styles.switchContainer}>
-          <Text style={styles.sourceSwitchTitle}>
-            {t('page.Lending.repayDetail.repayWith')}
-          </Text>
-          <View style={styles.sourceSwitchContainer}>
-            <Pressable
-              style={[
-                styles.sourceSwitchTab,
-                repaySource === 'wallet' && styles.sourceSwitchTabActive,
-              ]}
-              onPress={() => setRepaySource('wallet')}>
-              <Text
-                style={[
-                  styles.sourceSwitchTabText,
-                  repaySource === 'wallet' && styles.sourceSwitchTabTextActive,
-                ]}>
-                {t('page.Lending.repayDetail.tabs.wallet')}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.sourceSwitchTab,
-                repaySource === 'collateral' && styles.sourceSwitchTabActive,
-              ]}
-              onPress={() => setRepaySource('collateral')}>
-              <Text
-                style={[
-                  styles.sourceSwitchTabText,
-                  repaySource === 'collateral' &&
-                    styles.sourceSwitchTabTextActive,
-                ]}>
-                {t('page.Lending.repayDetail.tabs.collateral')}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-      {repaySource === 'wallet' ? (
-        <RepayActionPopupContent
-          reserve={reserve}
-          userSummary={userSummary}
-          onClose={onClose}
-          source={source}
-        />
-      ) : repayToken ? (
-        <RepayWithCollateral
-          onClose={onClose}
-          repayToken={repayToken}
-          defaultCollateralToken={defaultCollateralToken}
-          source={source}
-        />
-      ) : null}
+      <RepayActionPopupContent
+        reserve={reserve}
+        userSummary={userSummary}
+        onClose={onClose}
+      />
     </AutoLockView>
   );
 };
@@ -1039,11 +870,6 @@ const getStyles = createGetStyles2024(ctx => ({
     flexDirection: 'column',
     paddingHorizontal: 20,
     backgroundColor: ctx.colors2024['neutral-bg-1'],
-  },
-  switchContainer: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
-    width: '100%',
-    zIndex: 999,
   },
   amountHeader: {
     flexDirection: 'row',
@@ -1113,7 +939,7 @@ const getStyles = createGetStyles2024(ctx => ({
   title: {
     color: ctx.colors2024['neutral-title-1'],
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 24,
     textAlign: 'center',
     marginTop: 0,
@@ -1121,49 +947,6 @@ const getStyles = createGetStyles2024(ctx => ({
     width: '100%',
     backgroundColor: ctx.colors2024['neutral-bg-1'],
     zIndex: 999,
-  },
-  sourceSwitchTitle: {
-    marginTop: 16,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '700',
-    color: ctx.colors2024['neutral-title-1'],
-    fontFamily: 'SF Pro Rounded',
-    textAlign: 'left',
-    width: '100%',
-  },
-  sourceSwitchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    marginTop: 12,
-    paddingHorizontal: 4,
-    paddingVertical: 0,
-    borderRadius: 10,
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
-  },
-  sourceSwitchTab: {
-    flex: 1,
-    height: 34,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  sourceSwitchTabActive: {
-    backgroundColor: ctx.colors2024['neutral-title-1'],
-  },
-  sourceSwitchTabText: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '500',
-    color: ctx.colors2024['neutral-secondary'],
-  },
-  sourceSwitchTabTextActive: {
-    fontWeight: '700',
-    color: ctx.colors2024['neutral-bg-0'],
   },
   buttonContainer: {
     height:

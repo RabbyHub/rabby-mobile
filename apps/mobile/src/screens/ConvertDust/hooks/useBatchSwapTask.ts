@@ -1,10 +1,11 @@
+import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
 import type { Account } from '@/core/startupServices/preference';
 import { DEX } from '@/constant/swap';
-import { eventBus, EVENTS } from '@/utils/events';
-import { getRpcTxReceipt } from '@/core/utils/tx';
+import { waitForTxCompleted } from '@/utils/waitForTxCompleted';
+import { completeLocalTxOnReceipt } from '@/utils/completeLocalTxOnReceipt';
 import { useMiniSigner } from '@/hooks/useSigner';
 import type { findChain } from '@/utils/chain';
-import type { Chain, CHAINS_ENUM } from '@debank/common';
+import type { Chain, CHAINS_ENUM } from '@/types/chain';
 import type {
   ExplainTxResponse,
   TokenItem,
@@ -18,6 +19,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { QuoteProvider, TDexQuoteData } from '../../Swap/hooks';
 import {
+  getRabbyFeeRate,
   isSwapWrapToken,
   useQuoteMethods,
   useSwapSupportedDexList,
@@ -26,11 +28,16 @@ import { twoStepChains } from '../../Swap/hooks/twoStepSwap';
 import { buildDexSwap } from '../../Swap/hooks/swap';
 import { DEFAULT_MAX_GAS_COST, DEFAULT_PRICE_IMPACT } from '../constant';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 export { FailedCode } from '@/utils/sendTransaction';
 
 const TASK_CANCELLED_ERROR_NAME = 'BatchSwapTaskCancelled';
-const TX_RECEIPT_POLL_INTERVAL = 5000;
 const TX_RECEIPT_TIMEOUT = 60 * 1000;
+
+// Marks the sent txs as ConvertDust's own, so its nonce and pre-exec follow
+// only its own pending txs. Prefetch must carry it too: openDirect reuses the
+// prefetched pre-exec.
+const CONVERT_DUST_TX_GA = { preExecScope: PRE_EXEC_SCOPE.ConvertDust };
 
 const getTokenRawAmount = (token: TokenItem) =>
   new BigNumber(token.raw_amount_hex_str || 0, 16);
@@ -46,108 +53,6 @@ const createTaskCancelledError = () => {
     TASK_CANCELLED_ERROR_NAME,
     'Batch swap task cancelled',
   );
-};
-
-const waitForTxCompleted = async ({
-  hash,
-  chainServerId,
-  isTaskCancelled,
-}: {
-  hash: string;
-  chainServerId: string;
-  isTaskCancelled?: () => boolean;
-}) => {
-  return await new Promise((resolve, reject) => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
-    let isSettled = false;
-    let isChecking = false;
-
-    const cleanup = () => {
-      isSettled = true;
-      eventBus.removeListener(EVENTS.TX_COMPLETED, handler);
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-      if (timeoutTimer) {
-        clearTimeout(timeoutTimer);
-        timeoutTimer = null;
-      }
-    };
-
-    const rejectWithCleanup = (error: Error) => {
-      cleanup();
-      reject(error);
-    };
-
-    const rejectIfCancelled = () => {
-      if (!isTaskCancelled?.()) {
-        return false;
-      }
-
-      rejectWithCleanup(createTaskCancelledError());
-      return true;
-    };
-
-    const scheduleNextCheck = () => {
-      if (isSettled || timer) {
-        return;
-      }
-
-      timer = setTimeout(() => {
-        timer = null;
-        checkReceipt();
-      }, TX_RECEIPT_POLL_INTERVAL);
-    };
-
-    const checkReceipt = async () => {
-      if (isSettled || isChecking || rejectIfCancelled()) {
-        return;
-      }
-
-      try {
-        isChecking = true;
-        const res = await getRpcTxReceipt(chainServerId, hash);
-        isChecking = false;
-
-        if (isSettled || rejectIfCancelled()) {
-          return;
-        }
-
-        if (res.code !== 0) {
-          scheduleNextCheck();
-          return;
-        }
-
-        cleanup();
-
-        if (res.status) {
-          resolve(true);
-        } else {
-          reject(new Error('tx failed'));
-        }
-      } catch (error) {
-        isChecking = false;
-        if (isSettled || rejectIfCancelled()) {
-          return;
-        }
-        scheduleNextCheck();
-      }
-    };
-
-    const handler = (res: { hash?: string }) => {
-      if (res?.hash === hash) {
-        checkReceipt();
-      }
-    };
-
-    timeoutTimer = setTimeout(() => {
-      rejectWithCleanup(new Error('tx receipt timeout'));
-    }, TX_RECEIPT_TIMEOUT);
-    eventBus.addListener(EVENTS.TX_COMPLETED, handler);
-    checkReceipt();
-  });
 };
 
 export const getActiveProvider = async ({
@@ -189,6 +94,15 @@ export const getActiveProvider = async ({
     return null;
   }
 
+  const isWrapToken = isSwapWrapToken(payToken.id, receiveToken.id, chain.enum);
+  const feeRate = getRabbyFeeRate({
+    payToken,
+    payAmount,
+    payTokenPrice: payToken.price || 0,
+    receiveToken,
+    isWrapToken,
+  });
+
   const quoteResult = await getSingleQuote({
     dexId,
     userAddress: currentAddress,
@@ -197,9 +111,7 @@ export const getActiveProvider = async ({
     slippage,
     chain: chain.enum,
     payAmount,
-    fee: isSwapWrapToken(payToken.id, receiveToken.id, chain.enum)
-      ? '0'
-      : '0.25',
+    fee: feeRate,
     inSufficient: false,
     account,
   });
@@ -260,6 +172,13 @@ export const buildSwapTxs = async ({
   }
 
   try {
+    const feeRate = getRabbyFeeRate({
+      payToken,
+      payAmount: inputAmount,
+      payTokenPrice: payToken.price || 0,
+      receiveToken,
+      isWrapToken: isSwapWrapToken(payToken.id, receiveToken.id, chain),
+    });
     const toAmount = new BigNumber(quoteResult.toTokenAmount)
       .div(10 ** (quoteResult.toTokenDecimals || receiveToken.decimals))
       .toNumber();
@@ -287,6 +206,7 @@ export const buildSwapTxs = async ({
             slippage: new BigNumber(slippage).div(100).toNumber(),
           },
           dex_id: activeProvider.name || 'WrapToken',
+          fee_rate: Number(feeRate),
         },
         account,
       },
@@ -339,6 +259,18 @@ export const useBatchSwapTask = (options: {
   const { t } = useTranslation();
   const queueRef = React.useRef(
     new PQueue({ concurrency: 1, autoStart: true }),
+  );
+  // Each group waits for the one before it to be mined, but the RPC may
+  // still report the old nonce right after the receipt.
+  const nonceFloor = useMemo(
+    () =>
+      account
+        ? createSentTxNonceFloor({
+            account,
+            scope: CONVERT_DUST_TX_GA.preExecScope,
+          })
+        : undefined,
+    [account],
   );
   const [list, setList] = React.useState<TokenItem[]>([]);
   const [statusDict, setStatusDict] = React.useState<
@@ -545,9 +477,13 @@ export const useBatchSwapTask = (options: {
               ? txs.map(tx => [tx])
               : [txs];
 
-            for (const txsGroup of txsArray) {
+            for (const rawTxsGroup of txsArray) {
+              const txsGroup = nonceFloor
+                ? await nonceFloor.assignGroup(rawTxsGroup)
+                : rawTxsGroup;
               await prefetch({
                 txs: txsGroup,
+                ga: CONVERT_DUST_TX_GA,
                 onPreExecChange(p) {
                   result.preExecResult = p;
                 },
@@ -557,6 +493,7 @@ export const useBatchSwapTask = (options: {
               });
               const res = await openDirect({
                 txs: txsGroup,
+                ga: CONVERT_DUST_TX_GA,
                 onPreExecError() {
                   result.isSimulationFailed = true;
                 },
@@ -570,12 +507,24 @@ export const useBatchSwapTask = (options: {
               // });
 
               result.txHash = last(res) || '';
+              if (result.txHash && txsGroup[0]) {
+                await nonceFloor?.commit(txsGroup[0].chainId, result.txHash);
+              }
               if (result.txHash) {
                 try {
                   await waitForTxCompleted({
                     hash: result.txHash,
                     chainServerId: options.chain.serverId,
                     isTaskCancelled,
+                    createCancelledError: createTaskCancelledError,
+                    timeoutMs: TX_RECEIPT_TIMEOUT,
+                    // The next group's pre-exec replays this task's local
+                    // pending txs: complete this one before moving on, not
+                    // on the watcher's next poll.
+                    onReceipt: completeLocalTxOnReceipt({
+                      address: options.account.address,
+                      chainServerId: options.chain.serverId,
+                    }),
                   });
                 } catch (e) {
                   if ((e as any)?.name === TASK_CANCELLED_ERROR_NAME) {

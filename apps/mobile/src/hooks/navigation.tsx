@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { Alert, AppState, StyleSheet } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { debounce, get, merge } from 'lodash';
-
 import type {
-  NativeStackHeaderLeftProps,
   NativeStackNavigationOptions,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
+
 import { apisTheme, useGetBinaryMode } from '../hooks/theme';
 import {
   getReadyNavigationInstance,
@@ -15,6 +14,19 @@ import {
   naviReplace,
 } from '@/utils/navigation';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
+import {
+  HeaderBackPressable,
+  headerBackStyles,
+  navBack,
+} from '@/components/NavigationHeaderBack';
+export {
+  HeaderBackButton,
+  HeaderBackPressable,
+  navBack,
+} from '@/components/NavigationHeaderBack';
+import { renderFoldableStackHeader } from '@/components/FoldableStackHeader';
+import { isFoldableSideColumnPosture } from '@/core/utils/foldableDevice';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { default as RcIconHeaderBack } from '@/assets/icons/header/back-cc.svg';
 import type { AppRootName } from '@/constant/layout';
@@ -24,20 +36,13 @@ import type { NavigationContainerRef } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
 
 import type { RootStackParamsList } from '@/navigation-type';
-import { setIOSScreenCapture } from './native/security';
-import RNScreenshotPrevent from '@/core/native/RNScreenshotPrevent';
 import * as apisLock from '@/core/apis/lock';
 import * as apisAccount from '@/core/apis/account';
 import { IS_IOS } from '@/core/native/utils';
 import {
-  atSensitiveSceneState,
-  bottomSheetModalSecurityApis,
-} from '@/components2024/GlobalBottomSheetModal/security';
-import {
-  getExpScreenCapture,
-  useIosForceDisableAlertForSensitiveScene,
-} from './appSettings';
-import { cleanSpecialSoloWeightFont } from '@/core/utils/fonts';
+  cleanSpecialSoloWeightFont,
+  RoundedFontStyles,
+} from '@/core/utils/fonts';
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
@@ -47,7 +52,6 @@ import {
 } from '@/core/utils/store';
 import { RefLikeObject } from '@/utils/type';
 import { perfEvents } from '@/core/utils/perf';
-import { useShallow } from 'zustand/react/shallow';
 import type { CollapsibleRef } from 'react-native-collapsible-tab-view';
 import { autoLockEvent } from '@/core/apis/autoLock';
 import { notificationEvents } from '@/core/notifications/data';
@@ -71,6 +75,8 @@ import { findMyAccountByOwnerAddress } from '@/core/notifications/utils';
 import { makeMutable, runOnJS } from 'react-native-reanimated';
 import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
+import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
+import { logger } from '@/utils/logger';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -117,52 +123,28 @@ export function useCurrentRouteName() {
   };
 }
 
-const hitSlop = {
-  top: 10,
-  bottom: 10,
-  left: 10,
-  right: 10,
-};
-
-export function navBack() {
-  const navigation = navigationRef.current;
-  if (navigation?.canGoBack()) {
-    navigation.goBack();
-  } else {
-    navigationRef.resetRoot({
-      index: 0,
-      routes: [{ name: RootNames.Home }],
-    });
-  }
-}
-
-export function HeaderBackPressable({
-  tintColor,
-  style,
-  ...touchableProps
-}: Pick<NativeStackHeaderLeftProps, 'tintColor'> & RNViewProps) {
-  const themeMode = useGetBinaryMode();
-  const { colors2024 } = apisTheme.getColors2024(themeMode);
-  return (
-    <CustomTouchableOpacity
-      {...touchableProps}
-      style={[styles.backButtonStyle, style]}
-      hitSlop={hitSlop}
-      onPress={navBack}>
-      <RcIconHeaderBack
-        width={24}
-        height={24}
-        color={tintColor || colors2024['neutral-body']}
-      />
-    </CustomTouchableOpacity>
-  );
-}
-
 type ScreenOptions = Omit<NativeStackNavigationOptions, 'headerTitleStyle'> & {
   headerTitleStyle: NativeStackNavigationOptions['headerTitleStyle'] & object;
 };
+
+const IOS_LIQUID_GLASS_HEADER_OPTIONS = {
+  headerLeftBackgroundVisible: false,
+  headerRightBackgroundVisible: false,
+} as const;
+
 export const useStackScreenConfig = () => {
   const appThemeMode = useGetBinaryMode();
+  const insets = useSafeAreaInsets();
+  /**
+   * On the Duo outer screen the app tree is full width so backgrounds run
+   * under the system column. react-native-screens cannot place a UIKit bar
+   * item on that wider view, so every stack header becomes the JS replica.
+   * Other devices/postures keep the native header untouched.
+   */
+  const foldableOuter = isFoldableSideColumnPosture({
+    top: insets.top,
+    right: insets.right,
+  });
 
   /** @deprecated for new screen use mergeScreenOptions2024 instead */
   const mergeScreenOptions = useCallback(
@@ -173,7 +155,14 @@ export const useStackScreenConfig = () => {
       const screenOptions: ScreenOptions = {
         animation: IS_IOS ? 'slide_from_right' : 'none',
         animationDuration: 200,
+        ...IOS_LIQUID_GLASS_HEADER_OPTIONS,
         ...headerPresets.onlyTitle,
+        // Native bar button item: UIKit owns the layout (correct on every
+        // device) and hidesSharedBackground keeps the iOS 26 glass capsule off.
+        // The Duo outer posture needs the JS replica instead.
+        unstable_headerLeftItems:
+          IS_IOS && !foldableOuter ? renderNativeBackItems : undefined,
+        ...(foldableOuter ? { header: renderFoldableStackHeader } : {}),
         headerTitleStyle: {
           ...(headerPresets.onlyTitle.headerTitleStyle as object),
           color: colors['neutral-title-1'],
@@ -181,18 +170,26 @@ export const useStackScreenConfig = () => {
         },
         // headerTintColor: colors['neutral-bg-1'],
         headerTintColor: colors['neutral-title-1'],
-        headerLeft: ({ tintColor }) => (
-          <CustomTouchableOpacity
-            style={styles.backButtonStyle}
-            hitSlop={24}
-            onPress={navBack}>
-            <RcIconHeaderBack
-              width={24}
-              height={24}
-              color={tintColor || colors['neutral-body']}
-            />
-          </CustomTouchableOpacity>
-        ),
+        // iOS uses the native bar button item above; Android keeps the custom
+        // headerLeft because `onlyTitle` sets headerBackVisible: false and the
+        // custom control also provides the navBack fallback on first routes.
+        ...(IS_IOS
+          ? {}
+          : {
+              headerLeft: ({ tintColor }: { tintColor?: string }) => (
+                <CustomTouchableOpacity
+                  as="RNGHTouchableOpacity"
+                  style={headerBackStyles.backButtonStyle}
+                  hitSlop={24}
+                  onPress={navBack}>
+                  <RcIconHeaderBack
+                    width={24}
+                    height={24}
+                    color={tintColor || colors['neutral-body']}
+                  />
+                </CustomTouchableOpacity>
+              ),
+            }),
       };
 
       const result = merge(
@@ -207,7 +204,7 @@ export const useStackScreenConfig = () => {
 
       return result;
     },
-    [appThemeMode],
+    [appThemeMode, foldableOuter],
   );
 
   const mergeScreenOptions2024 = useCallback(
@@ -218,18 +215,27 @@ export const useStackScreenConfig = () => {
       const screenOptions: ScreenOptions = {
         animation: IS_IOS ? 'slide_from_right' : 'none',
         animationDuration: 200,
+        ...IOS_LIQUID_GLASS_HEADER_OPTIONS,
         ...headerPresets.onlyTitle,
+        unstable_headerLeftItems:
+          IS_IOS && !foldableOuter ? renderNativeBackItems : undefined,
+        ...(foldableOuter ? { header: renderFoldableStackHeader } : {}),
         headerTitleStyle: {
           ...(headerPresets.onlyTitle.headerTitleStyle as object),
           color: colors2024['neutral-title-1'],
-          fontWeight: '900',
-          fontFamily: 'SF Pro Rounded',
+          ...RoundedFontStyles.heavy,
           fontSize: 20,
         },
         headerTintColor: colors2024['neutral-title-1'],
-        headerLeft: ({ tintColor }) => (
-          <HeaderBackPressable tintColor={tintColor} />
-        ),
+        // iOS uses the native bar button item above; Android keeps the custom
+        // back control for the same reasons as `mergeScreenOptions`.
+        ...(IS_IOS
+          ? {}
+          : {
+              headerLeft: ({ tintColor }: { tintColor?: string }) => (
+                <HeaderBackPressable tintColor={tintColor} />
+              ),
+            }),
       };
 
       const result = merge(
@@ -244,7 +250,7 @@ export const useStackScreenConfig = () => {
 
       return result;
     },
-    [appThemeMode],
+    [appThemeMode, foldableOuter],
   );
 
   return { mergeScreenOptions, mergeScreenOptions2024 };
@@ -267,8 +273,7 @@ export function useBottomTabScreenConfig() {
         headerTitleStyle: {
           ...(headerPresets.onlyTitle.headerTitleStyle as object),
           color: colors2024['neutral-title-1'],
-          fontWeight: '800',
-          fontFamily: 'SF Pro Rounded',
+          ...RoundedFontStyles.heavy,
           fontSize: 20,
         },
         headerTintColor: colors2024['neutral-title-1'],
@@ -295,16 +300,49 @@ export function useBottomTabScreenConfig() {
   return { mergeBottomTabOptions2024 };
 }
 
-const styles = StyleSheet.create({
-  backButtonStyle: {
-    // width: 56,
-    // height: 56,
-    alignItems: 'center',
-    flexDirection: 'row',
-    marginLeft: -16,
-    paddingLeft: 16,
-  },
-});
+// NOTE: `unstable_headerLeftItems` is the native-stack bridge to RNScreens'
+// `headerLeftBarButtonItems`. It gives UIKit ownership of the bar item layout
+// (correct on every device) and lets us pass `hidesSharedBackground` to drop the
+// iOS 26 glass capsule. Re-check this prop name on every @react-navigation
+// upgrade; if it is renamed/removed, fall back to a custom headerLeft with a
+// device-independent layout rather than a fixed offset.
+// The native bar item's leading inset matches the custom header's (16pt), so
+// the only difference was the SF Symbol's own optical padding: it pushed the
+// glyph ~8pt right of the app icon. Use the same 24pt chevron artwork as the
+// JS header so both paths render at the same x on every device.
+const renderNativeBackItems: NonNullable<
+  NativeStackNavigationOptions['unstable_headerLeftItems']
+> = ({ tintColor }) => {
+  // iOS 26 hands the native bar item a ~6pt smaller leading inset than iOS 27
+  // (16pt vs 22pt), so the same artwork lands left of the JS header pages on
+  // iOS 26 (QA 1360: iPhone 15 / iOS 26.5). Pad the artwork by that delta on
+  // iOS 26 only; iOS 27 keeps the original 44pt canvas.
+  const isIOS26 = Platform.OS === 'ios' && Number(Platform.Version) < 27;
+
+  return [
+    {
+      type: 'button',
+      label: '',
+      // A 44x24 image (chevron drawn in the leading 24pt) keeps the standard
+      // 44pt tap target while making the glyph start at the item's leading edge,
+      // which is the same 16pt inset the JS header used. No offset needed.
+      // Keep the PNG alpha anti-aliased: a hard 0/255 alpha export makes UIKit
+      // render the diagonal stroke with visible stair-steps (QA 1359).
+      icon: {
+        type: 'xcasset',
+        name: isIOS26 ? 'HeaderBackChevronIOS26' : 'HeaderBackChevron',
+        // react-native-screens supports `xcasset` icons (it declares the type
+        // itself); @react-navigation/native-stack's re-declared PlatformIconIOS
+        // lags behind and only lists imageSource/sfSymbol, so the runtime-valid
+        // shape needs a cast here.
+      } as any,
+      width: isIOS26 ? 50 : 44,
+      tintColor,
+      hidesSharedBackground: true,
+      onPress: navBack,
+    },
+  ];
+};
 
 export function useRabbyAppNavigation<
   K extends NativeStackScreenProps<RootStackParamsList>['navigation'],
@@ -339,7 +377,14 @@ export const TabbarLabels: {
   [HomeTabName.defi]: { index: 2, label: 'DeFi' },
   [HomeTabName.nft]: { index: 3, label: 'NFT' },
 };
-const homeTabScrollerRef = React.createRef<CollapsibleRef<string>>();
+/**
+ * The Home's tab container: the library's handle, plus a switch for swiping
+ * between its pages. Jumping to a page by its index or name is not affected.
+ */
+export type HomeTabScrollerRef = CollapsibleRef<string> & {
+  setSwipeEnabled: (enabled: boolean) => void;
+};
+const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();
 // const tabIndexRef: RefLikeObject<number> = { current: 0 };
 const tabIndexSvs = {
   current: 0,
@@ -370,14 +415,50 @@ export const apisHomeTabIndex = {
   isHomeAtFirstTab() {
     return tabIndexSvs.svIndexDecimal.value === 0;
   },
-  setTabIndex(val: number, processJump = false) {
+  /**
+   * Command a tab change. The pager owns the visible index: `svIndexDecimal`
+   * must only be written by the pager's own UI-thread index callback, because a
+   * JS write that lands one frame late is exactly what makes the highlight
+   * flash back to the previous tab right after a settle.
+   */
+  setTabIndex(val: number, _processJump = false) {
     'worklet';
-    if (processJump) {
-      homeTabScrollerRef.current?.setIndex(val);
-    } else {
-      tabIndexSvs.svIndexDecimal.value = val;
-      tabIndexSvs.current = val;
-      runOnJS(() => tabIndexStore.setState({ tabIndex: val }))();
+    tabIndexSvs.current = val;
+    runOnJS(() => {
+      if (tabIndexStore.getState().tabIndex !== val) {
+        tabIndexStore.setState({ tabIndex: val });
+      }
+    })();
+    homeTabScrollerRef.current?.setIndex(val);
+  },
+  /**
+   * Reset the home tab while the pager is (re)mounting, e.g. right after a
+   * `navigation.reset` from another screen. The pager cannot report a settle
+   * when it mounts already at `val`, so this also publishes the shared
+   * index/name — otherwise the highlight and `isHomeAtFirstTab()` keep the tab
+   * the user came from (QA: NFT detail -> send -> home showed overview content
+   * with the NFT tab still selected).
+   */
+  resetTabIndex(val: number, tabName?: HomeTabName) {
+    tabIndexSvs.current = val;
+    tabIndexSvs.svIndexDecimal.value = val;
+    if (tabName) {
+      tabIndexSvs.svTabName.value = tabName;
+    }
+    if (tabIndexStore.getState().tabIndex !== val) {
+      tabIndexStore.setState({ tabIndex: val });
+    }
+    homeTabScrollerRef.current?.setIndex(val);
+  },
+  /**
+   * Report a page the pager already settled on. This must never command the
+   * pager: calling `setIndex` from the pager's own commit callback re-enters the
+   * gesture and can overwrite an in-flight settle.
+   */
+  publishSettledIndex(val: number) {
+    tabIndexSvs.current = val;
+    if (tabIndexStore.getState().tabIndex !== val) {
+      tabIndexStore.setState({ tabIndex: val });
     }
   },
 };
@@ -557,21 +638,43 @@ const unlockUIState = {
   finishedUnlockResetNav: false,
   resetNaviOnTopOfHomeWhenUnlockRef: null as null | ResetNaviOnUIUnlockFn,
 };
+const isAppInForeground = () => AppState.currentState !== 'background';
+const autoUnlockGate = createAutoUnlockGate({
+  isAtUnlock: () =>
+    navigationRouteStore.getState().currentRouteName === RootNames.Unlock,
+  isAppActive: isAppInForeground,
+  dispatch: () => perfEvents.emit('AUTO_TRIGGER_UNLOCK'),
+});
+AppState.addEventListener('change', nextAppState => {
+  if (nextAppState === 'active') {
+    autoUnlockGate.dispatchIfReady();
+  }
+});
+perfEvents.addListener('EVENT_ROUTE_CHANGE', ({ currentRouteName }) => {
+  if (currentRouteName === RootNames.Unlock) {
+    autoUnlockGate.dispatchIfReady();
+  }
+});
 bindKeyringEventAfterRegistration('lock', () => {
   unlockUIState.finishedUnlockResetNav = false;
+  autoUnlockGate.clearPending();
 });
 export class UnlockUIManager {
-  static triggerAutoUnlock(delay = 500) {
-    const action = () => {
-      const currentRouteName = navigationRef.current?.getCurrentRoute()?.name;
-      if (!currentRouteName || currentRouteName !== RootNames.Unlock) return;
-      perfEvents.emit('AUTO_TRIGGER_UNLOCK');
-    };
-    if (delay) {
-      setTimeout(action, delay);
-    } else {
-      action();
+  static triggerAutoUnlock(options?: { bypassPresentationReady?: boolean }) {
+    if (!isAppInForeground()) {
+      logger.info('[Unlock] auto unlock waits for the app to be active', {
+        appState: AppState.currentState,
+      });
     }
+    autoUnlockGate.request(options);
+  }
+
+  static setAutoUnlockScreenReady(ready: boolean) {
+    autoUnlockGate.setScreenReady(ready);
+  }
+
+  static setAutoUnlockPresentationReady(ready: boolean) {
+    autoUnlockGate.setPresentationReady(ready);
   }
 
   static markUnlockedOnce() {
@@ -690,196 +793,6 @@ export function usePreventGoBack({
   return {
     registerPreventEffect,
   };
-}
-
-export const enum ProtectType {
-  NONE = 0,
-  SafeTipModal = 1,
-}
-
-export type ProtectedConf = {
-  iosBlurType: ProtectType | null;
-  // alertOnScreenShot?: {
-  //   title: string;
-  //   message: string;
-  // };
-  warningScreenshotBackup: boolean;
-  onOk?: (ctx: { navigation?: NavigationInstance | null }) => void;
-};
-const defaultOnOk = ctx => {
-  ctx.navigation?.goBack();
-};
-const defaultProtectedConf: ProtectedConf = {
-  iosBlurType: ProtectType.NONE,
-  onOk: defaultOnOk,
-  warningScreenshotBackup: false,
-};
-function getProtectedConf() {
-  return {
-    ...defaultProtectedConf,
-    warningScreenshotBackup: true,
-    iosBlurType: ProtectType.SafeTipModal,
-  };
-}
-
-const PROTECTED_SCREENS: {
-  [P in AppRootName]?: ProtectedConf;
-} = {
-  [RootNames.CreateMnemonic]: getProtectedConf(),
-  [RootNames.ImportMnemonic]: getProtectedConf(),
-  [RootNames.ImportPrivateKey]: getProtectedConf(),
-  [RootNames.ImportMnemonic2024]: getProtectedConf(),
-  [RootNames.ImportPrivateKey2024]: getProtectedConf(),
-  [RootNames.CreateMnemonicBackup]: getProtectedConf(),
-  [RootNames.CreateMnemonicVerify]: getProtectedConf(),
-  [RootNames.BackupPrivateKey]: getProtectedConf(),
-  [RootNames.ImportSecret]: getProtectedConf(),
-};
-
-function getAtSensitiveScreenInfo(routeName: string | undefined) {
-  const result = {
-    // $routeName: routeName,
-    $protectedConf: { ...defaultProtectedConf },
-    _atSensitiveScreen: false,
-  };
-
-  if (!routeName || !PROTECTED_SCREENS[routeName]) return result;
-
-  result.$protectedConf = {
-    ...defaultProtectedConf,
-    ...PROTECTED_SCREENS[routeName],
-  };
-
-  result._atSensitiveScreen = !!PROTECTED_SCREENS[routeName];
-
-  return result;
-}
-
-type AtSensitiveScreenInfo = ReturnType<typeof getAtSensitiveScreenInfo>;
-type AtSensitiveScreenState = {
-  anySensitiveModalOpened: boolean;
-  screenInfo: AtSensitiveScreenInfo;
-};
-const atSensitiveScreenStore = zCreate<AtSensitiveScreenState>(() => ({
-  anySensitiveModalOpened: false,
-  screenInfo: getAtSensitiveScreenInfo(undefined),
-}));
-
-function setAtSensitiveScreenInfo(
-  valOrFunc: UpdaterOrPartials<AtSensitiveScreenInfo>,
-) {
-  atSensitiveScreenStore.setState(prev => {
-    const { newVal, changed } = resolveValFromUpdater(
-      prev.screenInfo,
-      valOrFunc,
-      {
-        strict: true,
-      },
-    );
-
-    if (!changed) return prev;
-
-    return { ...prev, screenInfo: newVal };
-  });
-}
-
-perfEvents.addListener('EVENT_ROUTE_CHANGE', ({ currentRouteName }) => {
-  setAtSensitiveScreenInfo(getAtSensitiveScreenInfo(currentRouteName));
-});
-
-atSensitiveSceneState.subscribe(s => {
-  const anySensitiveModalOpened =
-    bottomSheetModalSecurityApis.isAnySensitiveModalOpened(s);
-
-  atSensitiveScreenStore.setState(prev => {
-    if (prev.anySensitiveModalOpened === anySensitiveModalOpened) {
-      return prev;
-    }
-    return {
-      ...prev,
-      anySensitiveModalOpened,
-    };
-  });
-});
-
-export function useAtSensitiveScene() {
-  const { iosForceDisableAlertForSensitiveScene } =
-    useIosForceDisableAlertForSensitiveScene();
-
-  return atSensitiveScreenStore(
-    useShallow(s => {
-      const ret = getAtSensitiveScene(s);
-
-      if (iosForceDisableAlertForSensitiveScene) {
-        ret.atSensitiveScene = false;
-        ret.iosBlurType = ProtectType.NONE;
-        ret.warningScreenshotBackup = false;
-      }
-
-      return ret;
-    }),
-  );
-}
-
-export function getAtSensitiveScene(s = atSensitiveScreenStore.getState()) {
-  const srnInfo = s.screenInfo;
-  const anySensitiveModalOpened = s.anySensitiveModalOpened;
-
-  return {
-    anySensitiveModalOpened,
-    atSensitiveScene: srnInfo._atSensitiveScreen || anySensitiveModalOpened,
-    iosBlurType: srnInfo.$protectedConf.iosBlurType,
-    warningScreenshotBackup: srnInfo.$protectedConf.warningScreenshotBackup,
-    onOk: srnInfo.$protectedConf.onOk,
-  };
-}
-
-export function startSubscribeAtSensitiveScene() {
-  atSensitiveScreenStore.subscribe(s => {
-    const shouldPreventScreenCapturing =
-      getAtSensitiveScene(s).atSensitiveScene &&
-      !getExpScreenCapture().forceAllowScreenshot;
-
-    perfEvents.emit('CHANGE_PREVENT_SCREENSHOT', shouldPreventScreenCapturing);
-  });
-}
-
-export function startSubscribeIOSJustScreenshotted() {
-  const subscription = RNScreenshotPrevent.onUserDidTakeScreenshot(() => {
-    const setScreenshotted = (val?: boolean) =>
-      setIOSScreenCapture(prev => ({ ...prev, isScreenshotJustNow: !!val }));
-
-    setScreenshotted(getAtSensitiveScene().warningScreenshotBackup);
-  });
-
-  return subscription;
-}
-
-export function startSubscribeIOSScreenRecording() {
-  if (!IS_IOS && !__DEV__) return;
-
-  const subscription = RNScreenshotPrevent.iosOnScreenCaptureChanged(ctx => {
-    setIOSScreenCapture(prev => ({
-      ...prev,
-      isBeingCaptured: ctx.isBeingCaptured,
-    }));
-
-    if (!IS_IOS && !__DEV__) return;
-    const atSensitiveInfo = getAtSensitiveScene();
-    if (atSensitiveInfo.iosBlurType === ProtectType.SafeTipModal) return;
-
-    const forceAllowScreenshot = getExpScreenCapture().forceAllowScreenshot;
-    const shouldPreventScreenCapturing =
-      atSensitiveInfo.atSensitiveScene && !forceAllowScreenshot;
-
-    if (ctx.isBeingCaptured && shouldPreventScreenCapturing) {
-      RNScreenshotPrevent.iosProtectFromScreenRecording();
-    } else {
-      RNScreenshotPrevent.iosUnprotectFromScreenRecording();
-    }
-  });
-
-  return subscription;
 }
 
 export function startSubscribeRemoteNotification() {

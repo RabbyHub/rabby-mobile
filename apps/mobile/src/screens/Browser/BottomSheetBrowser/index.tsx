@@ -7,7 +7,6 @@ import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useBrowserHistoryCount } from '@/hooks/browser/useBrowserHistory';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { matomoRequestEvent } from '@/utils/analytics';
 import {
   EVENT_SHOW_BROWSER,
   EVENT_SHOW_BROWSER_MANAGE,
@@ -136,13 +135,6 @@ export const BottomSheetBrowser = () => {
       onChange={index => {
         if (index === -1) {
           // 手动下拉关闭？
-          if (browserState.isShowBrowser && !browserState.isShowSearch) {
-            matomoRequestEvent({
-              category: 'Websites Usage',
-              action: `Website_Exit`,
-              label: 'Drop Down',
-            });
-          }
           setPartialBrowserState({
             isShowBrowser: false,
             isShowSearch: false,
@@ -152,11 +144,6 @@ export const BottomSheetBrowser = () => {
           });
           // onHideBrowser();
           terminateTabs();
-        } else {
-          matomoRequestEvent({
-            category: 'Websites Usage',
-            action: 'Website_Start',
-          });
         }
       }}>
       <AutoLockView as="View" style={styles.customContentStyle}>
@@ -351,6 +338,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       position: 'relative',
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
+      borderCurve: 'continuous',
       overflow: 'hidden',
     },
     customHandleContainer: {
@@ -364,6 +352,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       width: 50,
       height: 6,
       borderRadius: 105,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-bg-5'],
     },
 
@@ -373,6 +362,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
         : colors2024['neutral-bg-1'],
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
+      borderCurve: 'continuous',
     },
     handleIndicatorStyle: {
       backgroundColor: colors2024['neutral-bg-5'],
@@ -394,6 +384,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       paddingVertical: 4,
       paddingHorizontal: 12,
       borderRadius: 19,
+      borderCurve: 'continuous',
       gap: 8,
     },
     placeholder: {

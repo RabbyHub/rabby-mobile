@@ -15,7 +15,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    fontWeight: 'normal',
+    fontWeight: '400',
   },
   icon: {
     width: 16,
@@ -31,6 +31,7 @@ const styles = StyleSheet.create({
     right: -6,
     paddingLeft: 6,
     borderRadius: 3,
+    borderCurve: 'continuous',
     // @ts-expect-error maybe invalid style
     transition: 'all 0.3s',
     maxWidth: 40,

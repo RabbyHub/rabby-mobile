@@ -4,15 +4,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { EthereumProviderError } from 'eth-rpc-errors/dist/classes';
 import * as Sentry from '@sentry/react-native';
 
-// import stats from '@/stats';
 import BigNumber from 'bignumber.js';
 
-import { stats } from '@/utils/stats';
-import { KEYRING_CATEGORY_MAP } from '@rabby-wallet/keyring-utils';
 import { apisAppWin } from './appWin';
 import type { EVENT_NAMES } from '@/components/GlobalBottomSheetModal/types';
-import { findChain } from '@/utils/chain';
 import type { Account } from '@/types/account';
+import { cancelSignComponentAmounted } from '../utils/signEvent';
 
 export interface Approval {
   id: string;
@@ -44,23 +41,6 @@ const QUEUE_APPROVAL_COMPONENTS_WHITELIST = [
   'PrivatekeyWaiting',
   'CoinbaseWaiting',
 ];
-
-export type StatsData = {
-  signed: boolean;
-  signedSuccess: boolean;
-  submit: boolean;
-  submitSuccess: boolean;
-  type: string;
-  chainId: string;
-  category: string;
-  preExecSuccess: boolean;
-  createdBy: string;
-  source: any;
-  trigger: any;
-  reported: boolean;
-  signMethod?: string;
-  networkType?: string;
-};
 
 type RequestApprovalParamBase = {
   approvalComponent: string;
@@ -95,8 +75,8 @@ export class NotificationService extends Events {
   _approvals: Approval[] = [];
   notifyWindowId: null | string = null;
   isLocked = false;
-  currentRequestDeferFn?: (isRetry?: boolean) => void;
-  statsData: StatsData | undefined;
+  currentRequestDeferFn?: (isRetry?: boolean) => Promise<any>;
+  currentRequestDeferSigningOperationId?: string;
   preferenceService: import('../startupServices/preference').PreferenceService;
   transactionHistoryService: import('./transactionHistory').TransactionHistoryService;
 
@@ -167,6 +147,14 @@ export class NotificationService extends Events {
   };
 
   deleteApproval = (approval: Approval | null) => {
+    const signingOperationId = approval?.data.params?.signingOperationId;
+    if (signingOperationId) {
+      cancelSignComponentAmounted(signingOperationId);
+      if (this.currentRequestDeferSigningOperationId === signingOperationId) {
+        this.currentRequestDeferFn = undefined;
+        this.currentRequestDeferSigningOperationId = undefined;
+      }
+    }
     if (approval && this.approvals.length > 1) {
       this.approvals = this.approvals.filter(item => approval.id !== item.id);
     } else {
@@ -206,7 +194,13 @@ export class NotificationService extends Events {
     this.emit('resolve', data);
   };
 
-  rejectApproval = async (err?: string, stay = false, isInternal = false) => {
+  rejectApproval = async (
+    err?: string,
+    stay = false,
+    isInternal = false,
+    approvalId?: string,
+  ) => {
+    if (approvalId && approvalId !== this.currentApproval?.id) return;
     this.addLastRejectDapp();
     const approval = this.currentApproval;
     if (this.approvals.length <= 1) {
@@ -251,31 +245,6 @@ export class NotificationService extends Events {
       }
     }
     const data = inputData as RequestApprovalParamBase;
-    const currentAccount =
-      data.account || this.preferenceService.getFallbackAccount();
-    const reportExplain = (signingTxId?: string) => {
-      const signingTx = signingTxId
-        ? this.transactionHistoryService.getSigningTx(signingTxId)
-        : null;
-      const explain = signingTx?.explain;
-      const chain = findChain({
-        id: signingTx?.rawTx.chainId,
-      });
-
-      if ((explain || chain?.isTestnet) && currentAccount) {
-        stats.report('preExecTransaction', {
-          type: currentAccount.brandName,
-          category: KEYRING_CATEGORY_MAP[currentAccount.type],
-          chainId: chain?.serverId || '',
-          success: explain
-            ? explain.calcSuccess && explain.pre_exec.success
-            : true,
-          createdBy: data?.params.$ctx?.ga ? 'rabby' : 'dapp',
-          source: data?.params.$ctx?.ga?.source || '',
-          trigger: data?.params.$ctx?.ga?.trigger || '',
-        });
-      }
-    };
     return new Promise(async (resolve, reject) => {
       const uuid = uuidv4();
       let signingTxId;
@@ -295,15 +264,9 @@ export class NotificationService extends Events {
         data: data as any,
         winProps,
         resolve(data) {
-          if (this.data.approvalComponent === 'SignTx') {
-            reportExplain(this.signingTxId);
-          }
           resolve(data);
         },
         reject(data) {
-          if (this.data.approvalComponent === 'SignTx') {
-            reportExplain(this.signingTxId);
-          }
           reject(data);
         },
       };
@@ -348,6 +311,12 @@ export class NotificationService extends Events {
   };
 
   clear = async (stay = false) => {
+    this.approvals.forEach(approval => {
+      const signingOperationId = approval.data.params?.signingOperationId;
+      if (signingOperationId) cancelSignComponentAmounted(signingOperationId);
+    });
+    this.currentRequestDeferFn = undefined;
+    this.currentRequestDeferSigningOperationId = undefined;
     this.approvals = [];
     this.currentApproval = null;
     if (this.notifyWindowId !== null && !stay) {
@@ -366,12 +335,16 @@ export class NotificationService extends Events {
   rejectAllApprovals = () => {
     this.addLastRejectDapp();
     this.approvals.forEach(approval => {
+      const signingOperationId = approval.data.params?.signingOperationId;
+      if (signingOperationId) cancelSignComponentAmounted(signingOperationId);
       approval.reject &&
         approval.reject(
           // new EthereumProviderError(4001, 'User rejected the request.'),
           ethErrors.provider.userRejectedRequest('User rejected the request.'),
         );
     });
+    this.currentRequestDeferFn = undefined;
+    this.currentRequestDeferSigningOperationId = undefined;
     this.approvals = [];
     this.currentApproval = null;
     this.transactionHistoryService.removeAllSigningTx();
@@ -404,20 +377,22 @@ export class NotificationService extends Events {
       }) ?? null;
   };
 
-  setCurrentRequestDeferFn = (fn: (isRetry?: boolean) => void) => {
+  setCurrentRequestDeferFn = (
+    fn: (isRetry?: boolean) => Promise<any>,
+    signingOperationId?: string,
+  ) => {
     this.currentRequestDeferFn = fn;
+    this.currentRequestDeferSigningOperationId = signingOperationId;
   };
 
-  callCurrentRequestDeferFn = (isRetry?: boolean) => {
-    return this.currentRequestDeferFn?.(isRetry);
-  };
-
-  setStatsData = (data?: StatsData) => {
-    this.statsData = data;
-  };
-
-  getStatsData = () => {
-    return this.statsData;
+  callCurrentRequestDeferFn = (
+    isRetry?: boolean,
+    signingOperationId?: string,
+  ) => {
+    if (this.currentRequestDeferSigningOperationId !== signingOperationId) {
+      return Promise.resolve(undefined);
+    }
+    return Promise.resolve(this.currentRequestDeferFn?.(isRetry));
   };
 
   private addLastRejectDapp() {

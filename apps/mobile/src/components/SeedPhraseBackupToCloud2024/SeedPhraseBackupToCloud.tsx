@@ -16,9 +16,15 @@ import { RootNames } from '@/constant/layout';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { IS_IOS } from '@/core/native/utils';
 import { useCreateAddressProc } from '@/hooks/address/useNewUser';
+import * as SecretVault from '@/core/utils/secretVault';
 
 interface Props {
   onDone: () => void;
+  /**
+   * Called when cloud backup cannot start (e.g. iCloud unavailable).
+   * Must NOT clear the backup reminder or navigate back as a success.
+   */
+  onUnavailable?: () => void;
   delaySetPassword?: boolean;
   /** Seed phrase for existing user backup (from authentication) */
   seedPhraseData?: string;
@@ -28,6 +34,7 @@ interface Props {
 
 export const SeedPhraseBackupToCloud: React.FC<Props> = ({
   onDone,
+  onUnavailable,
   delaySetPassword,
   seedPhraseData: externalSeedPhrase,
   skipKeyringCreation = false,
@@ -117,8 +124,10 @@ export const SeedPhraseBackupToCloud: React.FC<Props> = ({
               isFirstImport: true,
               isFirstCreate: true,
               address: [address],
-              mnemonics,
-              passphrase,
+              mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
+                mnemonics,
+                passphrase,
+              }),
               isExistedKR: false,
               alias,
             },
@@ -148,10 +157,10 @@ export const SeedPhraseBackupToCloud: React.FC<Props> = ({
         toast.error(
           t('page.newAddress.seedPhrase.backupErrorCloudNotAvailable'),
         );
-        onDone();
+        (onUnavailable || onDone)();
       }
     });
-  }, [onDone, t]);
+  }, [onDone, onUnavailable, t]);
 
   return (
     <View>

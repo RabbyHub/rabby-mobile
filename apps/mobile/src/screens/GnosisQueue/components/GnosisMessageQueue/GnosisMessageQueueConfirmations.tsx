@@ -32,7 +32,7 @@ export const GnosisMessageQueueConfirmations = React.memo(
         <View style={styles.txConfirmHead}>
           {confirmations.length >= threshold ? (
             <Text style={styles.txConfirmTitle}>
-              {t('Enough signature collected')}
+              {t('page.signTx.enoughSafeSigCollected')}
             </Text>
           ) : (
             <Text style={styles.txConfirmTitle}>
@@ -79,6 +79,7 @@ const getStyles = createGetStyles(colors => ({
   txConfirm: {
     backgroundColor: colors['neutral-card-2'],
     borderRadius: 6,
+    borderCurve: 'continuous',
   },
   txConfirmHead: {
     padding: 12,

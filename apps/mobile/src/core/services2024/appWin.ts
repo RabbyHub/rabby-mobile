@@ -24,6 +24,13 @@ globalSheetModalEvents.on(EVENT_NAMES.DISMISS, id => {
   globalBottomSheetSingletonRegistry.releaseId(id);
 });
 
+globalSheetModalEvents.on(EVENT_NAMES.CLOSING, id => {
+  // Release the singleton as soon as the close animation starts. Keeping the
+  // id bound until the native onDismiss means a quick follow-up tap reuses a
+  // sheet that is already closing, and the PRESENT is dropped by the host.
+  globalBottomSheetSingletonRegistry.releaseId(id);
+});
+
 const createGlobalBottomSheetModal = <T extends MODAL_NAMES = MODAL_NAMES>(
   params: CreateParams<T>,
 ) => {
@@ -57,10 +64,13 @@ async function removeGlobalBottomSheetModal(
   const promise = new Promise<string | null>(resolve => {
     const handler = (closedId: string) => {
       if (closedId === id) {
+        globalSheetModalEvents.off(EVENT_NAMES.CLOSED, handler);
         resolve(id);
       }
     };
-    globalSheetModalEvents.once(EVENT_NAMES.CLOSED, handler);
+    // Other sheets may finish closing first. Retain this listener until the
+    // requested sheet closes, and register before REMOVE can close it inline.
+    globalSheetModalEvents.on(EVENT_NAMES.CLOSED, handler);
   });
   globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id, removeParams);
 

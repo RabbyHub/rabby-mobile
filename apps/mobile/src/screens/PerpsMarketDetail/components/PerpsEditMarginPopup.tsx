@@ -106,6 +106,11 @@ export const PerpsEditMarginPopup: React.FC<{
   });
 
   const { t } = useTranslation();
+  const bottomSheetProps = useMemo(
+    () =>
+      makeBottomSheetProps({ colors: colors2024, linearGradientType: 'bg1' }),
+    [colors2024],
+  );
 
   const {
     value: margin,
@@ -289,10 +294,7 @@ export const PerpsEditMarginPopup: React.FC<{
     <>
       <AppBottomSheetModal
         ref={modalRef}
-        {...makeBottomSheetProps({
-          colors: colors2024,
-          linearGradientType: 'bg1',
-        })}
+        {...bottomSheetProps}
         onDismiss={onCancel}
         snapPoints={[maxHeight]}
         keyboardBehavior="interactive"
@@ -560,6 +562,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 16,
       paddingVertical: 18,
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: isLight
         ? colors2024['neutral-bg-1']
         : colors2024['neutral-bg-2'],
@@ -608,8 +611,18 @@ const getStyle = createGetStyles2024(ctx => {
       // fontFamily: 'SF Pro Rounded',
       fontSize: 36,
       paddingVertical: 0,
-      lineHeight: 42,
-      fontWeight: '900',
+      // Android applies lineHeight as a text span narrower than the 36/900
+      // glyph box, so each controlled slider update re-centers the digits.
+      // Keep natural metrics in a fixed 42 box there, as Perps Pro does.
+      ...(isAndroid
+        ? {
+            height: 42,
+            includeFontPadding: false,
+            textAlignVertical: 'center',
+          }
+        : { lineHeight: 42 }),
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
       color: colors2024['neutral-title-1'],
       flex: 1,
       textAlign: 'center',
@@ -625,7 +638,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
-      fontWeight: '900',
+      fontWeight: '800',
       color: colors2024['neutral-title-1'],
       marginBottom: 6,
       textAlign: 'center',
@@ -670,6 +683,7 @@ const getStyle = createGetStyles2024(ctx => {
       borderWidth: 1,
       borderColor: colors2024['neutral-line'],
       borderRadius: 16,
+      borderCurve: 'continuous',
       marginBottom: 8,
     },
     liqPriceRow: {
@@ -721,6 +735,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     list: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-bg-2'],
       marginBottom: 18,
     },
@@ -741,6 +756,7 @@ const getStyle = createGetStyles2024(ctx => {
       padding: 12,
       backgroundColor: colors2024['neutral-bg-2'],
       borderRadius: 6,
+      borderCurve: 'continuous',
       marginTop: 12,
     },
     listSubItem: {
@@ -814,6 +830,7 @@ const getStyle = createGetStyles2024(ctx => {
       padding: 4,
       backgroundColor: colors2024['brand-light-1'],
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     maxButtonText: {
       color: colors2024['brand-default'],
@@ -829,6 +846,7 @@ const getStyle = createGetStyles2024(ctx => {
       flexDirection: 'row',
       marginBottom: 16,
       borderRadius: 8,
+      borderCurve: 'continuous',
       height: 42,
       overflow: 'hidden',
       backgroundColor: colors2024['neutral-bg-2'],
@@ -843,10 +861,12 @@ const getStyle = createGetStyles2024(ctx => {
     directionButtonLeft: {
       borderTopLeftRadius: 8,
       borderBottomLeftRadius: 8,
+      borderCurve: 'continuous',
     },
     directionButtonRight: {
       borderTopRightRadius: 8,
       borderBottomRightRadius: 8,
+      borderCurve: 'continuous',
     },
     directionButtonText: {
       fontSize: 16,
@@ -884,6 +904,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     crossTag: {
       borderRadius: 4,
+      borderCurve: 'continuous',
       paddingHorizontal: 4,
       height: 20,
       justifyContent: 'center',
@@ -942,6 +963,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 16,
       backgroundColor: colors2024['neutral-bg-2'],
       borderRadius: 20,
+      borderCurve: 'continuous',
       paddingBottom: 6,
       marginBottom: 12,
       display: 'flex',
@@ -965,6 +987,7 @@ const getStyle = createGetStyles2024(ctx => {
       padding: 4,
       backgroundColor: 'rgba(80, 210, 193, 0.16)',
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     marginBtnText: {
       fontSize: 14,
@@ -997,6 +1020,7 @@ const getStyle = createGetStyles2024(ctx => {
     leverageContainer: {
       backgroundColor: colors2024['neutral-bg-5'],
       borderRadius: 4,
+      borderCurve: 'continuous',
       paddingHorizontal: 4,
       paddingVertical: 1,
     },
@@ -1045,6 +1069,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     leverageTag: {
       borderRadius: 4,
+      borderCurve: 'continuous',
       paddingHorizontal: 4,
       height: 20,
       justifyContent: 'center',
@@ -1065,6 +1090,7 @@ const getStyle = createGetStyles2024(ctx => {
     card: {
       marginTop: 16,
       borderRadius: 16,
+      borderCurve: 'continuous',
       paddingVertical: 14,
       paddingHorizontal: 12,
       borderWidth: 1,
@@ -1093,6 +1119,7 @@ const getStyle = createGetStyles2024(ctx => {
       width: 46,
       height: 46,
       borderRadius: 1000,
+      borderCurve: 'continuous',
       flexShrink: 0,
     },
     infoContainer: {

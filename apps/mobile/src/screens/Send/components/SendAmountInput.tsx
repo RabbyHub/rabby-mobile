@@ -25,6 +25,10 @@ import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import { DEFAULT_MAX_FONT_SIZE } from '@/components/AutoShrinkAmountTextSizing';
 import { SilentTouchableView } from '@/components/Touchable/TouchableView';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
+import {
+  KeyboardAccessoryHost,
+  useKeyboardAccessoryInput,
+} from '@/components/KeyboardAccessory';
 import { Text, TextInput } from '@/components/Typography';
 import { IS_ANDROID } from '@/core/native/utils';
 import { KeyringAccountWithAlias } from '@/hooks/account';
@@ -89,21 +93,20 @@ function useLoadTokenList({
   const internalInputRef = useRef<TextInput>(null);
   const tokenInputRef =
     ref && typeof ref === 'object' && 'current' in ref ? ref : internalInputRef;
-  const [tokenSelectorVisible, setTokenSelectorVisible] = useState(false);
-
   const handleCurrentTokenChange = useCallback(
     (token: TokenItem) => {
       onTokenChange?.(token);
-      setTokenSelectorVisible(false);
-      tokenInputRef.current?.focus();
     },
-    [onTokenChange, tokenInputRef],
+    [onTokenChange],
   );
+  const handleTokenSelectionClosed = useCallback(() => {
+    tokenInputRef.current?.focus();
+  }, [tokenInputRef]);
 
   return {
     tokenInputRef,
-    tokenSelectorVisible,
     handleCurrentTokenChange,
+    handleTokenSelectionClosed,
   };
 }
 
@@ -233,6 +236,9 @@ function getAmountVerticalLayout(
   };
 }
 
+/** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
+export const SEND_AMOUNT_ACCESSORY_ID = 'send-amount-accessory';
+
 export const SendAmountInput = ({
   token,
   value,
@@ -267,10 +273,18 @@ export const SendAmountInput = ({
   ref?: Ref<TextInput>;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const { tokenInputRef, tokenSelectorVisible, handleCurrentTokenChange } =
-    useLoadTokenList({
-      onTokenChange,
-      ref,
+  const {
+    tokenInputRef,
+    handleCurrentTokenChange,
+    handleTokenSelectionClosed,
+  } = useLoadTokenList({
+    onTokenChange,
+    ref,
+  });
+  const { inputAccessoryViewID: amountAccessoryID, blurInput } =
+    useKeyboardAccessoryInput({
+      baseID: SEND_AMOUNT_ACCESSORY_ID,
+      inputRef: tokenInputRef,
     });
   const unitTextRef = useRef<{
     setNativeProps?: (nativeProps: object) => void;
@@ -304,10 +318,10 @@ export const SendAmountInput = ({
   }, [value]);
 
   useLayoutEffect(() => {
-    if (amountFocus && !tokenSelectorVisible) {
+    if (amountFocus) {
       tokenInputRef.current?.focus();
     }
-  }, [amountFocus, tokenSelectorVisible, tokenInputRef]);
+  }, [amountFocus, tokenInputRef]);
 
   const Linear = useCallback(() => {
     return (
@@ -823,6 +837,11 @@ export const SendAmountInput = ({
                         styles.staticHiddenInput,
                     ]}
                     {...amountInputProps}
+                    inputAccessoryViewID={amountAccessoryID}
+                  />
+                  <KeyboardAccessoryHost
+                    nativeID={amountAccessoryID}
+                    onDone={blurInput}
                   />
                   {hasDisplayValueOverride ? (
                     <Text
@@ -947,6 +966,7 @@ export const SendAmountInput = ({
               token={token}
               disableItemCheck={disableItemCheck}
               onTokenChange={handleCurrentTokenChange}
+              onTokenSelectionClosed={handleTokenSelectionClosed}
               type="send"
               placeholder={placeholder}
               supportChains={[]}
@@ -1048,6 +1068,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
   StyleSheet.create({
     container: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-bg-2'],
       height: AMOUNT_CONTAINER_HEIGHT,
       paddingHorizontal: 16,
@@ -1235,11 +1256,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     },
     tokenSelect: {
       borderRadius: 100,
+      borderCurve: 'continuous',
     },
     maxButtonWrapper: {
       padding: 4,
       backgroundColor: colors2024['brand-light-1'],
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     maxButtonText: {
       color: colors2024['brand-default'],
@@ -1254,6 +1277,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       height: AMOUNT_ROW_HEIGHT,
       width: 120,
       borderRadius: 100,
+      borderCurve: 'continuous',
     },
     skeletonLinear: {
       height: '100%',
@@ -1281,6 +1305,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       height: 16,
       width: 100,
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     measureText: {
       position: 'absolute',

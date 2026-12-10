@@ -1,8 +1,9 @@
 import { StackActions } from '@react-navigation/native';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import BigNumber from 'bignumber.js';
 
 import { RootNames } from '@/constant/layout';
+import { openScreenById } from '@/devtools/screenRegistry';
 import { openapi } from '@/core/request';
 import {
   getLatestStoreActivityScopeDiagnostics,
@@ -14,7 +15,6 @@ import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
 import { getSingleAddressChainProjectionDiagnosticsSnapshot } from '@/screens/Home/singleAddressChainDiagnostics';
 import {
   getAssetDataLoadDiagnosticsSnapshot,
-  summarizeAssetDataLoadSettlements,
   type AssetDataLoadDiagnosticRecord,
   type AssetDataLoadDiagnosticDomain,
 } from '@/core/utils/assetDataLoadDiagnostics';
@@ -32,31 +32,21 @@ import {
   balanceAccountsStore,
   getSelectedBalanceAddressesSnapshot,
 } from '@/store/balance';
-import { addWatchAddress } from '@/core/apis/address';
 import {
   getHomeAssetSelectionSettings,
-  getNativeTokenChainSyncEnabled,
   isHomeAssetSelectionExperimentEnabled,
-  setHomeAssetTopN,
-  setIncludeWatchAddressesInHomeAssetSelection,
-  setNativeTokenChainSyncEnabled,
 } from '@/hooks/appSettings';
 import { ensureAccountBalanceSelectionLifecycle } from '@/store/balanceAccountSelection';
 import { HOME_ASSET_TOP_N_OPTIONS } from '@/constant/homeAssetSelection';
-import accountStore from '@/store/account';
 import { TokenItemEntity } from '@/databases/entities/tokenitem';
 import { findChain, findChainByEnum, makeTokenFromChain } from '@/utils/chain';
 import { navigationRef } from '@/utils/navigation';
 import { addressUtils } from '@rabby-wallet/base-utils';
-import {
-  diffNativeAssetSyncSchedulerDiagnostics,
-  getNativeAssetSyncSchedulerDiagnostics,
-  type NativeAssetSyncSchedulerDiagnostics,
-} from '@/core/native/nativeOpenApiDiagnostic';
 
 import type { RegressionScenarioExecutionContext } from '../scenarioTypes';
 import { runRegressionScenarioComponentAction } from '../componentActions.nonprod';
 import { consumeRegressionWatchAddressFixture } from '../fixture.nonprod';
+import { importHighCardinalityWatchAddresses } from '../../highCardinalityWatchAddressImport.nonprod';
 import {
   compactRegressionScenarioPerformanceSummary,
   createRegressionScenarioPerformanceProbe,
@@ -71,6 +61,7 @@ import {
   startMainRuntimeProfile,
   waitForScenarioAssertion,
 } from './utils';
+import { assertPublicSessionScenarioReady } from './publicSessionPrecondition';
 
 const DEFAULT_FUNDED_TEST_CHAIN = CHAINS_ENUM.POLYGON;
 const DEFAULT_BRIDGE_TO_CHAIN = CHAINS_ENUM.ARBITRUM;
@@ -733,7 +724,6 @@ async function openHomeAssets(
     assetDataLoadStartTimeoutMs?: number;
     assetDataLoadReadinessTimeoutMs?: number;
     waitForAssetDataLoadSettlement?: boolean;
-    assetDataLoadSettlementTimeoutMs?: number;
     deferAssetDataLoadReadinessUntilAfterTabs?: boolean;
     profileTabIndex?: number;
     performanceProbe?: ReturnType<
@@ -741,34 +731,14 @@ async function openHomeAssets(
     >;
   },
 ) {
-  const resetStartedAt = Date.now();
-  options?.performanceProbe?.markPhase('home-reset-root');
   resetToHome();
-  options?.performanceProbe?.recordDuration(
-    'home.reset-root-dispatch',
-    Date.now() - resetStartedAt,
-  );
-
-  const routeReadyStartedAt = Date.now();
-  options?.performanceProbe?.markPhase('home-wait-route-ready');
   await context.waitForRoute(RootNames.Home);
-  options?.performanceProbe?.recordDuration(
-    'home.wait-route-ready',
-    Date.now() - routeReadyStartedAt,
-  );
   // The production pull-down handler is intentionally available only on the
   // overview tab. Make the scenario follow that same user-visible path.
-  const overviewReadyStartedAt = Date.now();
-  options?.performanceProbe?.markPhase('home-wait-overview-tab-ready');
   await selectHomeTabIndex(0);
-  options?.performanceProbe?.recordDuration(
-    'home.wait-overview-tab-ready',
-    Date.now() - overviewReadyStartedAt,
-  );
 
   const startedAt = Date.now();
   const assetDataLoadCursor = getAssetDataLoadDiagnosticsCursor();
-  let requestedAssetDataLoadCursor = assetDataLoadCursor;
   let hasReportedAssetDataLoadDiagnostics = false;
   const reportAssetDataLoadDiagnostics = () => {
     if (hasReportedAssetDataLoadDiagnostics) {
@@ -785,38 +755,27 @@ async function openHomeAssets(
     const waitForRequestedAssetDataLoadReadiness = async () => {
       await waitForHomeAssetDataLoadDomains(
         context,
-        requestedAssetDataLoadCursor,
+        assetDataLoadCursor,
         ['multi-address-token', 'multi-address-protocol'],
         options?.assetDataLoadStartTimeoutMs,
       );
       if (options?.assetDataLoadReadinessPhases) {
         await waitForHomeAssetDataLoadReadiness(
           context,
-          requestedAssetDataLoadCursor,
+          assetDataLoadCursor,
           options.assetDataLoadReadinessPhases,
           options.assetDataLoadReadinessTimeoutMs,
         );
       }
-      if (
-        options?.waitForAssetDataLoadSettlement &&
-        !options.deferAssetDataLoadReadinessUntilAfterTabs
-      ) {
-        await waitForHomeAssetDataLoadSettlement(
-          context,
-          requestedAssetDataLoadCursor,
-          ['multi-address-token', 'multi-address-protocol'],
-          options.assetDataLoadSettlementTimeoutMs,
-        );
+      if (options?.waitForAssetDataLoadSettlement) {
+        await waitForHomeAssetDataLoadSettlement(context, assetDataLoadCursor, [
+          'multi-address-token',
+          'multi-address-protocol',
+        ]);
       }
     };
 
-    const deferredSettlementDomains = new Set<AssetDataLoadDiagnosticDomain>([
-      'multi-address-token',
-      'multi-address-protocol',
-    ]);
-
     if (options?.triggerManualRefresh) {
-      requestedAssetDataLoadCursor = getAssetDataLoadDiagnosticsCursor();
       options.performanceProbe?.markPhase('home-manual-refresh-handler');
       const timing = await runRegressionScenarioComponentAction(
         context.command.runId,
@@ -874,23 +833,16 @@ async function openHomeAssets(
         const expectedAssetDataLoadDomains =
           options?.expectedAssetDataLoadDomainsByTab?.[tabIndex];
         if (expectedAssetDataLoadDomains?.length) {
-          expectedAssetDataLoadDomains.forEach(domain =>
-            deferredSettlementDomains.add(domain),
-          );
           await waitForHomeAssetDataLoadDomains(
             context,
             assetDataLoadCursor,
             expectedAssetDataLoadDomains,
           );
-          if (
-            options?.waitForAssetDataLoadSettlement &&
-            !options.deferAssetDataLoadReadinessUntilAfterTabs
-          ) {
+          if (options?.waitForAssetDataLoadSettlement) {
             await waitForHomeAssetDataLoadSettlement(
               context,
               assetDataLoadCursor,
               expectedAssetDataLoadDomains,
-              options.assetDataLoadSettlementTimeoutMs,
             );
           }
         }
@@ -923,18 +875,6 @@ async function openHomeAssets(
       await waitForRequestedAssetDataLoadReadiness();
     }
 
-    if (
-      options?.waitForAssetDataLoadSettlement &&
-      options.deferAssetDataLoadReadinessUntilAfterTabs
-    ) {
-      await waitForHomeAssetDataLoadSettlement(
-        context,
-        requestedAssetDataLoadCursor,
-        Array.from(deferredSettlementDomains),
-        options.assetDataLoadSettlementTimeoutMs,
-      );
-    }
-
     const visitedTabs = new Set([0, ...requestedTabs]);
     const canVerifyAllTabActivity = HOME_TAB_ACTIVITY_SCOPE_LABELS.every(
       (_, tabIndex) => visitedTabs.has(tabIndex),
@@ -961,15 +901,6 @@ function countUniqueAddresses(accounts: Array<{ address: string }>) {
   return new Set(accounts.map(account => account.address.toLowerCase())).size;
 }
 
-function areAddressSelectionsEqual(left: string[], right: string[]) {
-  return (
-    left.length === right.length &&
-    left.every(
-      (address, index) => address.toLowerCase() === right[index]?.toLowerCase(),
-    )
-  );
-}
-
 function getHighCardinalityFixtureAddressCount(value?: string) {
   const requestedCount = Number(value);
   if (HOME_ASSET_TOP_N_OPTIONS.some(option => option === requestedCount)) {
@@ -977,6 +908,20 @@ function getHighCardinalityFixtureAddressCount(value?: string) {
   }
 
   return 20;
+}
+
+type HighCardinalityAssetProbeMode = 'local' | 'refresh';
+
+function getHighCardinalityAssetProbeMode(
+  value?: string,
+): HighCardinalityAssetProbeMode {
+  if (!value || value === 'refresh') {
+    return 'refresh';
+  }
+  if (value === 'local') {
+    return value;
+  }
+  throw new Error('assetProbeMode must be either local or refresh');
 }
 
 async function waitForHomeAssetSelection(expectedCount: number) {
@@ -1010,24 +955,6 @@ async function openHighCardinalityAssets(
   await context.waitForNavigation();
   await ensureScenarioWalletUnlocked();
 
-  const requestedAssetSyncMode = context.command.params.assetSyncMode;
-  if (
-    requestedAssetSyncMode !== undefined &&
-    requestedAssetSyncMode !== 'js' &&
-    requestedAssetSyncMode !== 'native'
-  ) {
-    throw new Error('assetSyncMode must be either js or native');
-  }
-  if (requestedAssetSyncMode) {
-    setNativeTokenChainSyncEnabled(requestedAssetSyncMode === 'native');
-  }
-  const assetSyncMode = getNativeTokenChainSyncEnabled() ? 'native' : 'js';
-  if (requestedAssetSyncMode && assetSyncMode !== requestedAssetSyncMode) {
-    throw new Error(
-      `high-cardinality-assets could not enable ${requestedAssetSyncMode} asset sync`,
-    );
-  }
-
   const fixtureId = context.command.fixture;
   if (!fixtureId) {
     throw new Error('high-cardinality-assets requires an opaque fixture id');
@@ -1036,6 +963,9 @@ async function openHighCardinalityAssets(
   const fixture = await consumeRegressionWatchAddressFixture(fixtureId);
   const requestedAddressCount = getHighCardinalityFixtureAddressCount(
     context.command.params.addressCount,
+  );
+  const assetProbeMode = getHighCardinalityAssetProbeMode(
+    context.command.params.assetProbeMode,
   );
   const addresses = fixture.addresses.slice(0, requestedAddressCount);
   if (addresses.length !== requestedAddressCount) {
@@ -1051,74 +981,34 @@ async function openHighCardinalityAssets(
   });
   context.report('fixture-removed');
 
-  const beforeAccounts = await accountStore.fetchAccounts({ force: true });
-  const existingAddresses = new Set(
-    beforeAccounts.map(account => account.address.toLowerCase()),
-  );
-  const missingAddresses = addresses.filter(
-    address => !existingAddresses.has(address),
-  );
-
-  // Suspend the capacity policy only while real fixture imports are needed.
-  // Repeated probes must not manufacture two expensive Home selection changes
-  // before their measured action when all fixture accounts already exist.
-  if (missingAddresses.length) {
-    setHomeAssetTopN(10);
-    setIncludeWatchAddressesInHomeAssetSelection(false);
+  const requestedSettings = getHomeAssetSelectionSettings();
+  if (!requestedSettings.includeWatchAddresses) {
+    throw new Error(
+      'high-cardinality-assets requires Watch addresses in Home Asset Selection',
+    );
   }
 
-  let importedCount = 0;
-
-  for (const address of missingAddresses) {
-    await addWatchAddress(address);
-    existingAddresses.add(address);
-    importedCount += 1;
-  }
-
-  const accounts = await accountStore.fetchAccounts({ force: true });
-  const visibleAddresses = new Set(
-    accounts.map(account => account.address.toLowerCase()),
-  );
-  const fixtureAddressCount = addresses.filter(address =>
-    visibleAddresses.has(address),
-  ).length;
-  if (fixtureAddressCount !== addresses.length) {
+  const importResult = await importHighCardinalityWatchAddresses(addresses);
+  const { accounts, fixtureAddressCount, importedCount } = importResult;
+  if (
+    fixtureAddressCount !== addresses.length ||
+    importResult.failedCount > 0
+  ) {
     throw new Error('One or more fixture watch addresses are not visible');
   }
 
-  // Import through the regular Watch-address API first. Enabling the
-  // experimental selection while each address is being added would make Home
-  // start a separate data refresh for every intermediate account count, which
-  // measures fixture setup rather than the requested Top-N pressure state.
-  // The final selection is still activated before any measured asset action.
-  const selectionBeforeActivation = [
-    ...balanceAccountsStore.getState().selectedAddresses,
-  ];
-  let nativeSchedulerBefore: NativeAssetSyncSchedulerDiagnostics | null = null;
-  if (assetSyncMode === 'native') {
-    try {
-      nativeSchedulerBefore = await getNativeAssetSyncSchedulerDiagnostics();
-    } catch {
-      context.report('perf-mark', {
-        mark: 'native-asset-sync-scheduler-unavailable',
-      });
-    }
-  }
-  const selectionTransitionStartedAt = Date.now();
-  const currentSettings = getHomeAssetSelectionSettings();
-  if (currentSettings.topN !== requestedAddressCount) {
-    setHomeAssetTopN(requestedAddressCount);
-  }
-  if (!currentSettings.includeWatchAddresses) {
-    setIncludeWatchAddressesInHomeAssetSelection(true);
-  }
+  // The importer temporarily isolates Home while it uses the regular
+  // Watch-address API, then restores the operator-selected policy once. The
+  // scenario must not conflate fixture size with the independently selected
+  // Top-N pressure level.
   const settings = getHomeAssetSelectionSettings();
   if (
-    !settings.includeWatchAddresses ||
-    settings.topN !== requestedAddressCount
+    settings.includeWatchAddresses !==
+      requestedSettings.includeWatchAddresses ||
+    settings.topN !== requestedSettings.topN
   ) {
     throw new Error(
-      'high-cardinality-assets could not apply its requested Home Asset Selection policy',
+      'high-cardinality-assets did not preserve the selected Home Asset Selection policy',
     );
   }
 
@@ -1128,10 +1018,6 @@ async function openHighCardinalityAssets(
     countUniqueAddresses(accounts),
   );
   const selection = await waitForHomeAssetSelection(expectedSelectionCount);
-  const selectionChanged = !areAddressSelectionsEqual(
-    selectionBeforeActivation,
-    selection.selectedAddresses,
-  );
 
   context.report('precondition-ready', {
     walletUnlocked: true,
@@ -1142,7 +1028,7 @@ async function openHighCardinalityAssets(
     expectedSelectionCount,
     homeAssetTopN: settings.topN,
     includeWatchAddresses: settings.includeWatchAddresses,
-    assetSyncMode,
+    assetProbeMode,
   });
   context.report('assertion', {
     assertion: 'high-cardinality-address-selection-ready',
@@ -1164,92 +1050,45 @@ async function openHighCardinalityAssets(
       : requestedAddressCount >= 50
       ? 120_000
       : 60_000;
-  const assetDataLoadSettlementTimeoutMs =
-    requestedAddressCount >= 100
-      ? 600_000
-      : requestedAddressCount >= 50
-      ? 360_000
-      : requestedAddressCount >= 20
-      ? 240_000
-      : 180_000;
   const probe = createRegressionScenarioPerformanceProbe();
   try {
     const visualReadyStartedAt = Date.now();
     await openHomeAssets(context, {
-      defaultTabs: '1,2,3',
-      triggerManualRefresh: true,
+      defaultTabs: '1,2',
+      triggerManualRefresh: assetProbeMode === 'refresh',
       waitForTabReadyAssertions: false,
-      expectedAssetDataLoadDomainsByTab: {
-        1: ['multi-address-token'],
-        2: ['multi-address-protocol'],
-        3: ['multi-address-nft'],
-      },
+      expectedAssetDataLoadDomainsByTab:
+        assetProbeMode === 'refresh'
+          ? {
+              1: ['multi-address-token'],
+              2: ['multi-address-protocol'],
+            }
+          : undefined,
       assetDataLoadStartTimeoutMs,
-      waitForAssetDataLoadSettlement: true,
-      assetDataLoadSettlementTimeoutMs,
-      deferAssetDataLoadReadinessUntilAfterTabs: true,
       profileTabIndex: 1,
       performanceProbe: probe,
     });
     probe.markPhase('home-wait-defi-renderable');
-    const renderableEvent = await waitForScenarioAssertion(
+    await waitForScenarioAssertion(
       context,
       'high-cardinality-defi-rows-renderable',
       120_000,
-      selectionChanged ? selectionTransitionStartedAt : 0,
     );
-    const renderableAt = renderableEvent.timestamp;
     probe.recordDuration(
       'home.defi-renderable',
-      Math.max(0, renderableAt - visualReadyStartedAt),
+      Date.now() - visualReadyStartedAt,
     );
-    context.report('perf-mark', {
-      mark: 'high-cardinality-defi-renderable',
-      alreadyRenderable: renderableAt < visualReadyStartedAt,
-      selectionChanged,
-      elapsedMs: Math.max(0, renderableAt - visualReadyStartedAt),
-    });
   } finally {
     probe.markPhase('complete');
     context.report('perf-mark', {
       mark: 'high-cardinality-assets-performance-summary',
       ...compactRegressionScenarioPerformanceSummary(probe.stop()),
     });
-    if (nativeSchedulerBefore) {
-      try {
-        const nativeSchedulerAfter =
-          await getNativeAssetSyncSchedulerDiagnostics();
-        context.report('perf-mark', {
-          mark: 'native-asset-sync-scheduler-delta',
-          ...diffNativeAssetSyncSchedulerDiagnostics(
-            nativeSchedulerBefore,
-            nativeSchedulerAfter,
-          ),
-        });
-      } catch {
-        context.report('perf-mark', {
-          mark: 'native-asset-sync-scheduler-unavailable-after-run',
-        });
-      }
-    }
   }
-  const finalSettings = getHomeAssetSelectionSettings();
-  const finalSelectedAddressCount =
-    getSelectedBalanceAddressesSnapshot().length;
-  context.report('assertion', {
-    assertion: 'high-cardinality-address-selection-stable',
-    passed:
-      finalSettings.topN === requestedAddressCount &&
-      finalSettings.includeWatchAddresses &&
-      finalSelectedAddressCount === expectedSelectionCount,
-    expectedSelectionCount,
-    selectedAddressCount: finalSelectedAddressCount,
-    homeAssetTopN: finalSettings.topN,
-    includeWatchAddresses: finalSettings.includeWatchAddresses,
-  });
   context.report('postcondition-ready', {
     route: navigationRef.getCurrentRoute()?.name || null,
-    selectedAddressCount: finalSelectedAddressCount,
+    selectedAddressCount: getSelectedBalanceAddressesSnapshot().length,
+    assetProbeMode,
   });
 }
 
@@ -1575,13 +1414,43 @@ async function waitForHomeAssetDataLoadSettlement(
   timeoutMs = 90_000,
 ) {
   const startedAt = Date.now();
+  const requestIdsByDomain = new Map<AssetDataLoadDiagnosticDomain, number>();
 
   while (Date.now() - startedAt < timeoutMs) {
-    const settlements = summarizeAssetDataLoadSettlements(
-      getAssetDataLoadDiagnosticsSnapshot().records,
-      cursor,
-      expectedDomains,
+    const records = getAssetDataLoadDiagnosticsSnapshot().records.filter(
+      record => record.id > cursor,
     );
+
+    for (const domain of expectedDomains) {
+      if (requestIdsByDomain.has(domain)) {
+        continue;
+      }
+      const started = records.find(
+        record => record.domain === domain && record.phase === 'started',
+      );
+      if (started) {
+        requestIdsByDomain.set(domain, started.requestId);
+      }
+    }
+
+    const settlements = expectedDomains.map(domain => {
+      const requestId = requestIdsByDomain.get(domain);
+      const terminal = requestId
+        ? records.find(
+            record =>
+              record.domain === domain &&
+              record.requestId === requestId &&
+              (record.phase === 'completed' || record.phase === 'failed'),
+          )
+        : undefined;
+      return {
+        domain,
+        requestId: requestId || null,
+        phase: terminal?.phase || null,
+        elapsedMs: terminal?.elapsedMs || null,
+        path: terminal?.details?.path || null,
+      };
+    });
 
     if (settlements.every(item => item.phase)) {
       const failedDomains = settlements
@@ -1610,21 +1479,23 @@ async function waitForHomeAssetDataLoadSettlement(
     await delay(100);
   }
 
-  const settlements = summarizeAssetDataLoadSettlements(
-    getAssetDataLoadDiagnosticsSnapshot().records,
-    cursor,
-    expectedDomains,
-  );
+  const observedRequests = expectedDomains.map(domain => ({
+    domain,
+    requestId: requestIdsByDomain.get(domain) || null,
+  }));
   reportHomeAssetDataLoadDiagnostics(context, cursor, startedAt, {
     mark: 'home-assets-data-load-settlement-timeout',
     summary: {
-      settlements,
+      settlements: expectedDomains.map(domain => ({
+        domain,
+        requestId: requestIdsByDomain.get(domain) || null,
+      })),
     },
   });
   context.report('assertion', {
     assertion: 'home-assets-data-load-settled',
     passed: false,
-    settlements,
+    observedRequests,
     elapsedMs: Date.now() - startedAt,
   });
   throw new Error(
@@ -2006,12 +1877,14 @@ async function openTokenDetail(
     throw new Error('Ethereum native token metadata is unavailable');
   }
 
-  navigationRef.dispatch(
-    StackActions.push(RootNames.TokenDetail, {
+  openScreenById(
+    RootNames.TokenDetail,
+    {
       token,
       isSingleAddress: true,
       account,
-    }),
+    },
+    { push: true },
   );
   await context.waitForRoute(RootNames.TokenDetail);
   context.report('assertion', {
@@ -2362,15 +2235,34 @@ export async function executeRegressionScenario(
 
   if (context.command.scenario === 'home-assets') {
     await context.waitForNavigation();
-    await ensureScenarioWalletUnlocked();
+    const access = assertPublicSessionScenarioReady('home-assets');
     context.report('precondition-ready', {
-      walletUnlocked: true,
+      ...access,
       accountCount: getSelectedBalanceAddressesSnapshot().length,
     });
     context.report('action-started', {
       action: context.command.action,
     });
     await openHomeAssets(context);
+    context.report('postcondition-ready', {
+      route: navigationRef.getCurrentRoute()?.name || null,
+    });
+    return;
+  }
+
+  if (context.command.scenario === 'token-detail') {
+    await context.waitForNavigation();
+    assertPublicSessionScenarioReady('token-detail');
+    const accounts = await getScenarioAccounts();
+    // Account metadata can load asynchronously; do not navigate if the
+    // authenticated browsing session expired while it was being prepared.
+    const access = assertPublicSessionScenarioReady('token-detail');
+    context.report('precondition-ready', {
+      ...access,
+      accountCount: accounts.length,
+    });
+    context.report('action-started', { action: context.command.action });
+    await openTokenDetail(context, accounts[0]!);
     context.report('postcondition-ready', {
       route: navigationRef.getCurrentRoute()?.name || null,
     });
@@ -2438,9 +2330,6 @@ export async function executeRegressionScenario(
       await openSingleAddress(context, singleAddressAccount);
       break;
     }
-    case 'token-detail':
-      await openTokenDetail(context, account);
-      break;
     case 'send-receive':
       await openSendReceive(context, account);
       break;

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
@@ -138,7 +139,7 @@ const ManageEmodeOverView: React.FC<{
       title: '',
       titleStyle: {
         marginTop: 0,
-        fontWeight: '900',
+        ...RoundedFontStyles.heavy,
       },
       sectionStyle: {
         marginTop: 8,
@@ -324,6 +325,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderWidth: 1,
     borderColor: colors2024['neutral-line'],
     borderRadius: 16,
+    borderCurve: 'continuous',
   },
   item: {
     width: '100%',
@@ -384,6 +386,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 4,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     alignSelf: 'flex-start',
   },
@@ -414,6 +417,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-bg-5'],
     paddingHorizontal: 12,
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingVertical: 8,
   },
   tableBody: {

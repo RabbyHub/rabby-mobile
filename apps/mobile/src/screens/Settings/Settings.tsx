@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
+import RNFS from '@rabby-wallet/react-native-fs';
 import {
   Alert,
   Linking,
@@ -32,13 +33,14 @@ import {
   RcScreenshotReport,
   RcIconCurrency,
   RcNotification,
-  RcWalletConnect,
+  RcScanToConnect,
   RcAutolock,
   RcDataAnalysis,
   RcBugReport,
   RcManageWallet,
 } from '@/assets/icons/settings';
 import RcFooterLogo from '@/assets/icons/settings/footer-logo.svg';
+import RcIconInfoFillCC from '@/assets2024/icons/common/info-fill-cc.svg';
 
 import {
   APP_RUNTIME_ENV,
@@ -49,6 +51,7 @@ import {
   IS_METRO_CACHE_ENABLED,
 } from '@/constant/env';
 import { E2E_ID } from '@/constant/e2e';
+import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { isNonPublicProductionEnv, NEED_DEVSETTINGBLOCKS } from '@/constant';
 import { RootNames } from '@/constant/layout';
 import {
@@ -100,15 +103,10 @@ import ThemeSelectorModal, {
 } from './sheetModals/ThemeSelector';
 import { RABBY_GENESIS_NFT_DATA } from '../SendNFT/testData';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
-import { ScreenSpecificStatusBar } from '@/components/FocusAwareStatusBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DevForceLocalVersionSelector, {
   useLocalVersionSelectorModalVisible,
 } from './sheetModals/DevForceLocalVersionSelector';
-import InnerDappPreloadStrategySelector, {
-  useInnerDappPreloadStrategySelectorModalVisible,
-} from './sheetModals/InnerDappPreloadStrategySelector';
-import { useInnerDappPreloadRetention } from '@/config/innerDappPreloadRetention';
 import { useShowUserAgreementLikeModal } from '../ManagePassword/components/UserAgreementLikeModalInner';
 import WalletLockTestItemModal, {
   useWalletLockTestItemModalVisible,
@@ -132,11 +130,14 @@ import {
   dropAppDataSourceAndQuitApp,
 } from '@/databases/imports';
 import { AppCacheSizeText } from './components/SpecialText';
+import * as apisKeychain from '@/core/apis/keychain';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import { abortAllSyncTasks } from '@/databases/sync/_task';
 import { resetUpdateHistoryTime } from '@/hooks/historyTokenDict';
 import { sendRequest } from '@/core/apis/sendRequest';
 import { ClearPendingPopup } from './components/ClearPendingPopup';
+import { DataAnalysisInfoPopup } from './components/DataAnalysisInfoPopup';
+import { RemovedTokenSettingItem } from './components/RemovedTokenSettingItem';
 import { OpenApiPopup } from './components/OpenApiPopup';
 import {
   getFallbackAccountSnapshot,
@@ -154,6 +155,7 @@ import {
   useScreenshotToReportEnabled,
 } from '@/components/Screenshot/hooks';
 import { SwitchScreenshotToReport } from './components/SwitchScreenshotToReport';
+import { SwitchEntryFreeze } from './components/SwitchEntryFreeze';
 import {
   CurrencySelectorPopup,
   useCurrentCurrencyVisible,
@@ -166,19 +168,13 @@ import {
 } from '@/hooks/appNotification';
 import type { SwitchToggleType } from '@/components/customized/Switch2024';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
-import type { SupportedLang } from '@/utils/i18n';
-import type { CurrencyItem } from '@rabby-wallet/rabby-api/dist/types';
-import {
-  trackSettingsCurrency,
-  trackSettingsFaceId,
-  trackSettingsLanguage,
-  trackSettingsLockTime,
-  trackSettingsScreenshotToBug,
-  trackSettingsTxNotification,
-} from '@/utils/analytics0331';
 import { Text } from '@/components/Typography';
 import { useAppSecurityChain } from '@/hooks/global';
 import { useToggleShowUnlockStatusBar } from '@/hooks/appSettings';
+import {
+  getEntryFreezeEnabled,
+  setEntryFreezeEnabled,
+} from '@/store/entryFreeze';
 import { SwitchShowFloatingUnlockStatusBar } from './components/SwitchFloatingView';
 import {
   SwitchDataAnalysis,
@@ -202,18 +198,11 @@ const CLEAR_APP_CACHE_EXIT_DELAY_MS = 2000;
 
 const isIOS = Platform.OS === 'ios';
 
-function TrackedTransactionNotificationSwitch() {
+function TransactionNotificationSwitch() {
   const { value } = useAppNotificationEnabled();
 
   const handleToggle = useCallback(async (nextEnabled: boolean) => {
-    const finalValue = await setEnableTransactionNofification(nextEnabled);
-    if (typeof finalValue !== 'boolean') {
-      return;
-    }
-
-    trackSettingsTxNotification(finalValue).catch(error => {
-      console.error('trackSettingsTxNotification failed', error);
-    });
+    await setEnableTransactionNofification(nextEnabled);
   }, []);
 
   return (
@@ -226,22 +215,117 @@ function TrackedTransactionNotificationSwitch() {
   );
 }
 
-function getInnerDappPreloadStrategyLabel(strategy: string) {
-  switch (strategy) {
-    case 'legacy':
-      return 'Legacy';
-    case 'screen':
-      return 'Screen';
-    default:
-      return strategy;
+function getBuildInfoErrorMessage(error: unknown) {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+
+  return String(error);
+}
+
+function formatBuildInfoBoolean(value: boolean | null | undefined) {
+  if (typeof value !== 'boolean') {
+    return 'unknown';
+  }
+
+  return value ? 'Yes' : 'No';
+}
+
+function formatAndroidAuthenticatorCapability(
+  capability: apisKeychain.AndroidAuthenticatorCapability | null | undefined,
+) {
+  if (!capability) {
+    return 'unknown';
+  }
+
+  const statusLabel = capability.statusLabel || 'unknown';
+  return `${capability.available ? 'Yes' : 'No'} (${statusLabel})`;
+}
+
+async function getAndroidBiometricsBuildInfoLines() {
+  if (!IS_ANDROID) {
+    return [];
+  }
+
+  try {
+    const keychainState = await apisKeychain.getKeychainDebugState();
+
+    if (keychainState.platform !== 'android') {
+      return [];
+    }
+
+    const hardware = keychainState.androidBiometricHardware;
+    const capabilities = keychainState.androidAuthenticatorCapabilities;
+
+    return [
+      'Android Biometrics:',
+      `  Supported Type: ${keychainState.supportedBiometryType || '-'}`,
+      `  Face Hardware: ${formatBuildInfoBoolean(hardware?.face)}`,
+      `  Fingerprint Hardware: ${formatBuildInfoBoolean(
+        hardware?.fingerprint,
+      )}`,
+      `  Legacy Fingerprint Hardware: ${formatBuildInfoBoolean(
+        hardware?.legacyFingerprintHardwareDetected,
+      )}`,
+      `  Legacy Fingerprint Enrolled: ${formatBuildInfoBoolean(
+        hardware?.legacyFingerprintEnrolled,
+      )}`,
+      `  Biometric Permission Gate: ${formatBuildInfoBoolean(
+        hardware?.permissionsGranted,
+      )}`,
+      `  AndroidX Strong/Weak Status: ${
+        hardware?.androidXStrongStatusCode ?? 'unknown'
+      }/${hardware?.androidXWeakStatusCode ?? 'unknown'}`,
+      `  Effective Strong: ${formatBuildInfoBoolean(
+        hardware?.effectiveStrongAvailable,
+      )} (${hardware?.effectiveStrongSource || 'unknown'})`,
+      `  API 29 Fingerprint Prompt Probe: ${formatBuildInfoBoolean(
+        hardware?.api29FingerprintPromptProbeEligible,
+      )}`,
+      `  Iris Hardware: ${formatBuildInfoBoolean(hardware?.iris)}`,
+      `  BIOMETRIC_STRONG: ${formatAndroidAuthenticatorCapability(
+        capabilities?.biometricStrong,
+      )}`,
+      `  BIOMETRIC_WEAK: ${formatAndroidAuthenticatorCapability(
+        capabilities?.biometricWeak,
+      )}`,
+      `  STRONG_OR_CREDENTIAL: ${formatAndroidAuthenticatorCapability(
+        capabilities?.biometricStrongOrDeviceCredential,
+      )}`,
+      `  DEVICE_CREDENTIAL: ${formatAndroidAuthenticatorCapability(
+        capabilities?.deviceCredential,
+      )}`,
+      `  Prompt Gate: ${
+        capabilities?.apiLevel === 29
+          ? hardware?.effectiveStrongAvailable ||
+            hardware?.api29FingerprintPromptProbeEligible
+            ? 'BIOMETRIC_STRONG -> DEVICE_CREDENTIAL fallback'
+            : 'DEVICE_CREDENTIAL'
+          : 'BIOMETRIC_STRONG + DEVICE_CREDENTIAL'
+      }`,
+    ];
+  } catch (error) {
+    return [
+      `Android Biometrics: unavailable (${getBuildInfoErrorMessage(error)})`,
+    ];
   }
 }
 
-function AlertBuildInfo({
+async function AlertBuildInfo({
   rabbitCodeLen,
 }: {
   rabbitCodeLen?: number | null;
 } = {}) {
+  const androidBiometricsInfos = await getAndroidBiometricsBuildInfoLines();
   const commonInfos = [
     `Build Channel: ${BUILD_CHANNEL}`,
     `Runtime Env: ${APP_RUNTIME_ENV}`,
@@ -258,6 +342,8 @@ function AlertBuildInfo({
       isOnlineWorkerThreadEnabled() ? 'Enabled' : 'Disabled'
     }`,
     `Worker Thread Running: ${isWorkerThreadRunning() ? 'Yes' : 'No'}`,
+    androidBiometricsInfos.length > 0 && '   ',
+    ...androidBiometricsInfos,
   ];
 
   if (isNonPublicProductionEnv) {
@@ -317,6 +403,7 @@ function ClearAppCacheSettingItem() {
     try {
       abortAllSyncTasks('clear-app-cache-ios');
       resetUpdateHistoryTime();
+      await RNFS.clearSafeSvgCache();
       await clearAppDataSource();
       Alert.alert(
         t('page.settingModal.clearAppCache.iOSToastTitle'),
@@ -344,6 +431,7 @@ function ClearAppCacheSettingItem() {
       await sleep(50);
       abortAllSyncTasks('clear-app-cache-android');
       resetUpdateHistoryTime();
+      await RNFS.clearSafeSvgCache();
       await dropAppDataSourceAndQuitApp({
         exitDelayMs: CLEAR_APP_CACHE_EXIT_DELAY_MS,
       });
@@ -400,7 +488,11 @@ function ClearAppCacheSettingItem() {
                     <CustomSkeleton
                       width={64}
                       height={16}
-                      style={{ borderRadius: 8, marginRight: 8 }}
+                      style={{
+                        borderRadius: 8,
+                        borderCurve: 'continuous',
+                        marginRight: 8,
+                      }}
                     />
                   ) : (
                     <AppCacheSizeText
@@ -420,12 +512,17 @@ function ClearAppCacheSettingItem() {
   );
 }
 
+// The info icon is 14pt wide; the slop gives it a usable touch target without
+// reaching the row's switch.
+const DATA_ANALYSIS_INFO_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 12 };
+
 function SettingsBlocks() {
   const { colors, styles, isLight, colors2024 } = useTheme2024({
     getStyle: getStyles,
   });
 
   const [isShowClearPendingPopup, setIsShowClearPendingPopup] = useState(false);
+  const [isShowDataAnalysisInfo, setIsShowDataAnalysisInfo] = useState(false);
 
   const { shouldRedirectToSetPasswordBefore } = useSetPasswordFirst();
   // const selectAutolockTimeRef = useRef<BottomSheetModal>(null);
@@ -514,54 +611,29 @@ function SettingsBlocks() {
   const { clearBrowserData } = useClearBrowserData();
 
   const { toggleScreenshotToReport } = useScreenshotToReportEnabled();
-  const handleBiometricsToggleSuccess = useCallback((enabled: boolean) => {
-    trackSettingsFaceId(enabled).catch(error => {
-      console.error('trackSettingsFaceId failed', error);
-    });
-  }, []);
-
   const handleTransactionNotificationToggle = useCallback(async () => {
     if (!APP_FEATURE_SWITCH.transactionNotification) {
       return;
     }
 
-    const finalValue = await setEnableTransactionNofification(prev => !prev);
-    if (typeof finalValue !== 'boolean') {
-      return;
-    }
-
-    trackSettingsTxNotification(finalValue).catch(error => {
-      console.error('trackSettingsTxNotification failed', error);
-    });
+    await setEnableTransactionNofification(prev => !prev);
   }, []);
 
   const handleScreenshotToBugToggle = useCallback(
     (enabled?: boolean) => {
-      const nextEnabled = toggleScreenshotToReport(enabled);
-      trackSettingsScreenshotToBug(nextEnabled).catch(error => {
-        console.error('trackSettingsScreenshotToBug failed', error);
-      });
+      toggleScreenshotToReport(enabled);
     },
     [toggleScreenshotToReport],
   );
 
-  const handleAutoLockSelect = useCallback((ms: number) => {
-    trackSettingsLockTime(ms).catch(error => {
-      console.error('trackSettingsLockTime failed', error);
-    });
-  }, []);
-
-  const handleLanguageSelect = useCallback((lang: SupportedLang) => {
-    trackSettingsLanguage(lang).catch(error => {
-      console.error('trackSettingsLanguage failed', error);
-    });
-  }, []);
-
-  const handleCurrencySelect = useCallback((item: CurrencyItem) => {
-    trackSettingsCurrency(item.code).catch(error => {
-      console.error('trackSettingsCurrency failed', error);
-    });
-  }, []);
+  const allowAppLaunchLockToggle = useCallback(
+    (nextEnabled: boolean) =>
+      !nextEnabled ||
+      !shouldRedirectToSetPasswordBefore({
+        onSettingsAction: 'setAppLaunchLock',
+      }),
+    [shouldRedirectToSetPasswordBefore],
+  );
 
   const toggleDataAnalysisRef = useRef<SwitchToggleType>(null);
   const switchAppLaunchLockRef = useRef<SwitchToggleType>(null);
@@ -600,19 +672,11 @@ function SettingsBlocks() {
 
   const settingsBlocks: Record<string, SettingBlock> = (() => {
     return {
-      features: {
-        label: t('page.setting.features'),
+      scanToConnect: {
         items: [
           {
-            label: t('page.setting.manageWallets'),
-            icon: RcManageWallet,
-            onPress: () => {
-              handleWalletsListPress();
-            },
-          },
-          {
-            label: 'WalletConnect',
-            icon: RcWalletConnect,
+            label: t('page.walletConnect.screenTitle'),
+            icon: RcScanToConnect,
             onPress: () => {
               navigation.dispatch(
                 StackActions.push(RootNames.StackSettings, {
@@ -627,6 +691,13 @@ function SettingsBlocks() {
         label: t('page.setting.screenTitle'),
         items: [
           {
+            label: t('page.setting.manageWallets'),
+            icon: RcManageWallet,
+            onPress: () => {
+              handleWalletsListPress();
+            },
+          },
+          {
             label: biometricsComputed.systemAuthSettingsLabel,
             icon: isUsingDevicePasscodeForSettings
               ? RcAutolock
@@ -636,7 +707,6 @@ function SettingsBlocks() {
             rightNode: (
               <SwitchBiometricsAuthentication
                 ref={switchBiometricsRef}
-                onToggleSuccess={handleBiometricsToggleSuccess}
                 onUnavailablePress={showBiometricsUnavailableToast}
               />
             ),
@@ -652,7 +722,7 @@ function SettingsBlocks() {
           {
             label: t('page.setting.transactionNotification'),
             icon: RcNotification,
-            rightNode: <TrackedTransactionNotificationSwitch />,
+            rightNode: <TransactionNotificationSwitch />,
             visible: APP_FEATURE_SWITCH.transactionNotification,
             onPress: () => {
               handleTransactionNotificationToggle();
@@ -669,7 +739,12 @@ function SettingsBlocks() {
           {
             label: t('page.setting.appLaunchLock'),
             icon: RcAutolock,
-            rightNode: <SwitchAppLaunchLock ref={switchAppLaunchLockRef} />,
+            rightNode: (
+              <SwitchAppLaunchLock
+                ref={switchAppLaunchLockRef}
+                onBeforeToggle={allowAppLaunchLockToggle}
+              />
+            ),
             onPress: () => {
               switchAppLaunchLockRef.current?.toggle();
             },
@@ -724,6 +799,10 @@ function SettingsBlocks() {
           //   },
           // },
           {
+            key: 'removed-token',
+            render: () => <RemovedTokenSettingItem />,
+          },
+          {
             visible: SHOULD_SUPPORT_DARK_MODE,
             label: t('page.setting.themeMode'),
             icon: RcThemeMode,
@@ -737,15 +816,7 @@ function SettingsBlocks() {
           {
             label: t('page.setting.screenshotReportSwitch'),
             icon: RcScreenshotReport,
-            rightNode: (
-              <SwitchScreenshotToReport
-                onToggleSuccess={enabled => {
-                  trackSettingsScreenshotToBug(enabled).catch(error => {
-                    console.error('trackSettingsScreenshotToBug failed', error);
-                  });
-                }}
-              />
-            ),
+            rightNode: <SwitchScreenshotToReport />,
             onPress: () => {
               handleScreenshotToBugToggle();
             },
@@ -762,6 +833,16 @@ function SettingsBlocks() {
           },
           {
             label: t('page.setting.dataAnalysis'),
+            labelSuffix: (
+              <TouchableOpacity
+                hitSlop={DATA_ANALYSIS_INFO_HIT_SLOP}
+                onPress={() => {
+                  setIsShowDataAnalysisInfo(true);
+                }}
+                {...makeTestIDProps(E2E_ID.settings.dataAnalysisInfo)}>
+                <RcIconInfoFillCC color={colors2024['neutral-info']} />
+              </TouchableOpacity>
+            ),
             icon: RcDataAnalysis,
             onPress: () => {
               toggleDataAnalysisRef?.current?.toggle();
@@ -898,6 +979,10 @@ function SettingsBlocks() {
             key={l1key}
             label={block.label}
             style={[
+              idx === 0 &&
+                !block.label && {
+                  marginTop: 8,
+                },
               idx > 0 &&
                 !!block.label && {
                   marginTop: 16,
@@ -933,14 +1018,18 @@ function SettingsBlocks() {
         }}
       />
 
-      <SelectAutolockTimeBottomSheetModal
-        ref={selectAutolockTimeRef}
-        onSelectTimeMs={handleAutoLockSelect}
+      <DataAnalysisInfoPopup
+        visible={isShowDataAnalysisInfo}
+        onClose={() => {
+          setIsShowDataAnalysisInfo(false);
+        }}
       />
 
-      <CurrentLanguageSelectorModal onSelectLanguage={handleLanguageSelect} />
+      <SelectAutolockTimeBottomSheetModal ref={selectAutolockTimeRef} />
 
-      <CurrencySelectorPopup onSelectCurrency={handleCurrencySelect} />
+      <CurrentLanguageSelectorModal />
+
+      <CurrencySelectorPopup />
     </>
   );
 }
@@ -968,16 +1057,6 @@ function DevSettingsBlocks({
 
   const { currentLocalVersion, setLocalVersionSelectorModalVisible } =
     useLocalVersionSelectorModalVisible();
-  const {
-    currentStrategy: innerDappPreloadStrategy,
-    setVisible: setInnerDappPreloadStrategySelectorVisible,
-  } = useInnerDappPreloadStrategySelectorModalVisible();
-  const innerDappPreloadRetention = useInnerDappPreloadRetention();
-  const innerDappRetentionLabel =
-    innerDappPreloadStrategy === 'screen' ? 1 : innerDappPreloadRetention;
-  const innerDappPreloadLabel = `${getInnerDappPreloadStrategyLabel(
-    innerDappPreloadStrategy,
-  )} · ${innerDappRetentionLabel}`;
 
   const { setWalletTestItemModalVisible } = useWalletLockTestItemModalVisible();
   const { setDevUIPlaygroundModalVisible } = useDevUIPlaygroundModalVisible();
@@ -1072,19 +1151,6 @@ function DevSettingsBlocks({
               visible: NEED_DEVSETTINGBLOCKS,
             },
             {
-              label: 'Inner Dapp Preload',
-              icon: RcCode,
-              onPress: () => {
-                setInnerDappPreloadStrategySelectorVisible(true);
-              },
-              rightTextNode: (
-                <Text style={{ color: colors['neutral-body'] }}>
-                  {innerDappPreloadLabel}
-                </Text>
-              ),
-              visible: NEED_DEVSETTINGBLOCKS,
-            },
-            {
               label: 'Backend Service URL',
               icon: RcCode,
               onPress: async () => {
@@ -1108,6 +1174,17 @@ function DevSettingsBlocks({
                 <SwitchShowFloatingUnlockStatusBar
                   onPress={evt => evt.stopPropagation()}
                 />
+              ),
+              visible: NEED_DEVSETTINGBLOCKS,
+            },
+            {
+              label: `Entry Freeze (app ${APP_VERSIONS.fromJs})`,
+              icon: RcCode,
+              onPress: () => {
+                setEntryFreezeEnabled(!getEntryFreezeEnabled());
+              },
+              rightNode: (
+                <SwitchEntryFreeze onPress={evt => evt.stopPropagation()} />
               ),
               visible: NEED_DEVSETTINGBLOCKS,
             },
@@ -1180,18 +1257,6 @@ function DevSettingsBlocks({
           label: 'Dev Lab',
           icon: RcEarth,
           items: [
-            {
-              label: 'Inner Dapp Preload',
-              icon: RcCode,
-              onPress: () => {
-                setInnerDappPreloadStrategySelectorVisible(true);
-              },
-              rightTextNode: (
-                <Text style={{ color: colors['neutral-body'] }}>
-                  {innerDappPreloadLabel}
-                </Text>
-              ),
-            },
             // {
             //   label: 'WebView Test',
             //   icon: RcEarth,
@@ -1325,7 +1390,6 @@ function DevSettingsBlocks({
       })}
 
       <DevForceLocalVersionSelector />
-      <InnerDappPreloadStrategySelector />
 
       <WalletLockTestItemModal />
       <DevUIPlaygroundModal />
@@ -1347,7 +1411,7 @@ export default function SettingsScreen(): JSX.Element {
   const { rabbitCode } = useAppSecurityChain();
   const rabbitCodeLen = rabbitCode?.length ?? null;
   const handleShowBuildInfo = useCallback(() => {
-    AlertBuildInfo({ rabbitCodeLen });
+    void AlertBuildInfo({ rabbitCodeLen });
   }, [rabbitCodeLen]);
 
   useFocusEffect(
@@ -1374,7 +1438,6 @@ export default function SettingsScreen(): JSX.Element {
           paddingBottom: safeSizes.containerPaddingBottom,
         },
       ]}>
-      <ScreenSpecificStatusBar screenName={RootNames.Settings} />
       <ScrollView
         style={[styles.scrollableView]}
         contentContainerStyle={[

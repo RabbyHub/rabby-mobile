@@ -16,7 +16,8 @@ import { findAccountByPriority } from '@/utils/account';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { naviPush } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
-import { CHAINS_ENUM } from '@debank/common';
+import { makeHistoryDetailColors } from './detailColors';
+import { CHAINS_ENUM } from '@/types/chain';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils/src/types';
 import { StackActions } from '@react-navigation/native';
@@ -29,7 +30,6 @@ import { HistoryItemCateType } from './type';
 
 interface ItemProps {
   status: number;
-  className?: string;
   type: HistoryItemCateType;
   chain: string;
   receives: HistoryDisplayItem['receives'];
@@ -205,9 +205,7 @@ const getStyle = createGetStyles2024(
       paddingTop: 12,
       paddingHorizontal: 20,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-      backgroundColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).footer,
       position: 'relative',
       flexShrink: 0,
       width: '100%',

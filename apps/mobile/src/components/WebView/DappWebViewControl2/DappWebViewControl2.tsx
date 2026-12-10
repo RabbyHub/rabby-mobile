@@ -6,14 +6,8 @@ import React, {
   useState,
 } from 'react';
 import type { Ref } from 'react';
-import {
-  StyleSheet,
-  View,
-  Dimensions,
-  StyleProp,
-  ViewStyle,
-  Platform,
-} from 'react-native';
+import { StyleSheet, View, StyleProp, ViewStyle, Platform } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import WebView from 'react-native-webview';
 
 import { stringUtils, urlUtils } from '@rabby-wallet/base-utils';
@@ -35,7 +29,6 @@ import { APP_UA_PARIALS } from '@/constant';
 import { createGetStyles2024 } from '@/utils/styles';
 import AutoLockView from '@/components/AutoLockView';
 import { checkShouldStartLoadingWithRequestForDappWebView } from '../utils';
-import { FontNames } from '@/core/utils/fonts';
 import { DappWebViewHideContext } from '@/screens/Dapps/hooks/useDappView';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useMemoizedFn } from 'ahooks';
@@ -163,7 +156,7 @@ const DappWebViewControl2 = ({
   headerNode,
   navControlContent,
   webviewProps,
-  webviewContainerMaxHeight = Dimensions.get('screen').height,
+  webviewContainerMaxHeight = getDimensionsSnapshot('screen').height,
   webviewNode,
   style,
 }: DappWebViewControlProps & { ref?: Ref<DappWebViewControl2Type> }) => {
@@ -325,7 +318,7 @@ const DappWebViewControl2 = ({
         webviewRef={webviewRef}
         webviewIdRef={webviewIdRef}
         siteInfoRefs={{ urlRef, titleRef, iconRef }}>
-        {({ onLoadStart, onMessage: onBridgeMessage }) => {
+        {({ bridgeHardenScript, onLoadStart, onMessage: onBridgeMessage }) => {
           if (!entryScriptWeb3Loaded) {
             return null;
           }
@@ -359,6 +352,9 @@ const DappWebViewControl2 = ({
               injectedJavaScriptBeforeContentLoadedBuiltinScriptIds={
                 beforeContentLoadedBuiltinScriptIds
               }
+              injectedJavaScriptBeforeContentLoaded={`${bridgeHardenScript}\n${
+                webviewProps?.injectedJavaScriptBeforeContentLoaded ?? ''
+              }`}
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={true}
               injectedJavaScriptBuiltinScriptIds={documentEndBuiltinScriptIds}
               onNavigationStateChange={webviewActions.onNavigationStateChange}
@@ -370,6 +366,9 @@ const DappWebViewControl2 = ({
               onShouldStartLoadWithRequest={nativeEvent => {
                 return checkShouldStartLoadingWithRequestForDappWebView(
                   nativeEvent,
+                  {
+                    enforceWalletConnectOrigin: true,
+                  },
                 );
               }}
               onError={errorLog}
@@ -446,7 +445,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'space-between',
       alignItems: 'center',
       width: '100%',
-      maxWidth: Dimensions.get('window').width,
+      maxWidth: getDimensionsSnapshot('window').width,
       height: ScreenLayouts2.dappWebViewControlHeaderHeight,
       paddingHorizontal: 20,
       paddingVertical: 0,
@@ -476,7 +475,7 @@ const getStyles = createGetStyles2024(ctx =>
     },
     HeadTitleOrigin: {
       fontSize: 20,
-      fontFamily: FontNames.sf_pro_rounded_bold,
+      fontFamily: 'SF Pro Rounded',
       fontWeight: '800',
       textAlign: 'center',
       color: ctx.colors['neutral-title-1'],
@@ -503,7 +502,7 @@ const getStyles = createGetStyles2024(ctx =>
       flex: 1,
       height: '100%',
       // maxHeight:
-      //   Dimensions.get('window').height -
+      //   getDimensionsSnapshot('window').height -
       //   ScreenLayouts2.dappWebViewControlHeaderHeight -
       //   ScreenLayouts2.dappWebViewControlNavHeight,
       width: '100%',

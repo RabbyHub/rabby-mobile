@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 
 import { toggleFeedbackHistoryVisible } from '../hooks';
 
@@ -66,6 +67,7 @@ export function FeedbackHistoryHeaderEntry({ style }: RNViewProps) {
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   iconContainer: {
     height: '100%',
+    justifyContent: 'center',
   },
 
   icon: {
@@ -84,6 +86,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     width: 4,
     height: 4,
     borderRadius: 1000,
+    borderCurve: 'continuous',
   },
 
   mainContainer: {
@@ -133,6 +136,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     width: 16,
     height: 16,
     borderRadius: 16,
+    borderCurve: 'continuous',
     flexShrink: 0,
     position: 'absolute',
     backgroundColor: colors2024['brand-default'],
@@ -162,6 +166,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   contentWrapper: {
     marginLeft: -2,
     borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-2'],
     width: '100%',
     padding: 12,

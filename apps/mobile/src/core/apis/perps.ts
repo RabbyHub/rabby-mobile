@@ -1,4 +1,7 @@
-import { HyperliquidSDK } from '@rabby-wallet/hyperliquid-sdk';
+import {
+  ExternalSignUserCancelledError,
+  HyperliquidSDK,
+} from '@rabby-wallet/hyperliquid-sdk';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
 import { withWalletUnlock } from '@/utils/walletUnlockGuard';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
@@ -6,16 +9,23 @@ import { apisKeyring } from './keyring';
 import { PERPS_AGENT_NAME } from '@/constant/perps';
 import type { Account } from '../startupServices/preference';
 import type { ApproveSignatures } from '@/core/services/perpsService';
+import { isWalletUnlockCancelled } from '@/utils/walletUnlockError';
+import {
+  installPerpsSdkTimeoutReport,
+  attachPerpsWsReconnectReport,
+} from './perpsSdkNetworkReport';
 
 let sdkInstance: HyperliquidSDK | null = null;
 
 class ApisPerps {
   getPerpsSDK() {
     if (!sdkInstance) {
+      installPerpsSdkTimeoutReport();
       sdkInstance = new HyperliquidSDK({
         isTestnet: false,
         timeout: 10000,
       });
+      attachPerpsWsReconnectReport(sdkInstance.ws);
       return sdkInstance;
     }
 
@@ -66,13 +76,14 @@ class ApisPerps {
   setHasDoneNewUserProcess = (hasDone: boolean) =>
     perpsServiceApi.setHasDoneNewUserProcess(hasDone);
   getHasDoneNewUserProcess = () => perpsServiceApi.getHasDoneNewUserProcess();
-  setHasShownPerpsGuidePopup = (value: boolean) =>
-    perpsServiceApi.setHasShownPerpsGuidePopup(value);
-  getHasShownPerpsGuidePopup = () =>
-    perpsServiceApi.getHasShownPerpsGuidePopup();
   setHasClosedLearnMoreCard = (value: boolean) =>
     perpsServiceApi.setHasClosedLearnMoreCard(value);
   getHasClosedLearnMoreCard = () => perpsServiceApi.getHasClosedLearnMoreCard();
+  getSimpleChartPreference = () => perpsServiceApi.getSimpleChartPreference();
+  setSimpleChartPreference = (
+    value: Parameters<typeof perpsServiceApi.setSimpleChartPreference>[0],
+  ) => perpsServiceApi.setSimpleChartPreference(value);
+
   setSelectedKlineInterval = (
     value: Parameters<typeof perpsServiceApi.setSelectedKlineInterval>[0],
   ) => perpsServiceApi.setSelectedKlineInterval(value);
@@ -131,10 +142,21 @@ class ApisPerps {
    */
   private makePerpsExternalSign =
     (account: Account) =>
-    async (typedData: any): Promise<string> =>
-      apisKeyring.signTypedData(account.type, account.address, typedData, {
-        version: 'V4',
-      });
+    async (typedData: any): Promise<string> => {
+      try {
+        return await apisKeyring.signTypedData(
+          account.type,
+          account.address,
+          typedData,
+          { version: 'V4' },
+        );
+      } catch (error) {
+        if (isWalletUnlockCancelled(error)) {
+          throw new ExternalSignUserCancelledError();
+        }
+        throw error;
+      }
+    };
 
   // Configure the SDK's signing identity for an account. NO top-level
   // withWalletUnlock: self-sign just installs the signer (reads no key), staying

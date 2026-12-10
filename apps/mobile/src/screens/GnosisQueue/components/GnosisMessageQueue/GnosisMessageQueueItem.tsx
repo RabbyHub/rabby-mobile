@@ -63,13 +63,15 @@ export const GnosisMessageQueueItem = ({
   }
   if (ago.hour < 24) {
     if (ago.hour > 0) {
-      agoText += `${ago.hour} ${t('hour')}`;
+      agoText += t(ago.hour === 1 ? 'global.time.hour' : 'global.time.hours', {
+        t: ago.hour,
+      });
     }
     if (ago.minute > 0) {
       if (agoText) agoText += ' ';
-      agoText += `${ago.minute} ${t('min')}`;
+      agoText += t('global.time.mins', { t: ago.minute });
     }
-    agoText += ` ${t('ago')}`;
+    agoText = t('global.time.ago', { time: agoText });
   } else {
     const date = dayjs(data.created);
     agoText = date.format('YYYY/MM/DD');
@@ -155,6 +157,7 @@ export const GnosisMessageQueueItem = ({
 const getStyles = createGetStyles(colors => ({
   queueItem: {
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingHorizontal: 12,
     paddingTop: 12,
     paddingBottom: 16,

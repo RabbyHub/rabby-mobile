@@ -1,5 +1,6 @@
+import * as Sentry from '@sentry/react-native';
 import { DEX_ENUM } from '@rabby-wallet/rabby-swap';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import cloneDeep from 'lodash/cloneDeep';
 import type { Draft } from 'mutative';
 import type { GasCache, ChainGas } from '../startupServices/preference';
@@ -29,7 +30,7 @@ export type SwapServiceStore = {
   selectedChain: CHAINS_ENUM | null;
   selectedFromToken?: TokenItem;
   selectedToToken?: TokenItem;
-  preferMEVGuarded: boolean;
+  mevProtection: boolean;
   recentToTokens?: TokenItem[];
   openSwapHistoryTs: Record<string, number>;
 
@@ -117,7 +118,7 @@ export class SwapService extends StoreServiceBase<
         unlimitedAllowance: false,
         viewList: {} as SwapServiceStore['viewList'],
         tradeList: {} as SwapServiceStore['tradeList'],
-        preferMEVGuarded: false,
+        mevProtection: true,
         sortIncludeGasFee: true,
         recentToTokens: [],
         openSwapHistoryTs: {},
@@ -135,7 +136,8 @@ export class SwapService extends StoreServiceBase<
 
       if (
         draft.selectedChain &&
-        !SWAP_SUPPORT_CHAINS.includes(draft.selectedChain)
+        (!SWAP_SUPPORT_CHAINS.includes(draft.selectedChain) ||
+          !findChainByEnum(draft.selectedChain))
       ) {
         draft.selectedChain = null;
         draft.selectedFromToken = undefined;
@@ -170,7 +172,8 @@ export class SwapService extends StoreServiceBase<
     this.mutateStore(draft => {
       if (
         draft.selectedChain &&
-        !SWAP_SUPPORT_CHAINS.includes(draft.selectedChain)
+        (!SWAP_SUPPORT_CHAINS.includes(draft.selectedChain) ||
+          !findChainByEnum(draft.selectedChain))
       ) {
         draft.selectedChain = null;
         draft.selectedFromToken = undefined;
@@ -334,17 +337,29 @@ export class SwapService extends StoreServiceBase<
         ...quoteInfo,
         tx,
         tx_id: hash,
+      }).catch(err => {
+        // The cause carries the error detail, and the ignore list still sees
+        // it through linked errors, without putting it in the title. Quote
+        // fields go in extra so beforeSend keeps the token ids readable;
+        // quoteInfo has no tx, so no user address rides along.
+        Sentry.captureException(new Error('postSwap failed', { cause: err }), {
+          extra: {
+            quote: quoteInfo.quote,
+            dex_id: quoteInfo.dex_id,
+            fee_rate: quoteInfo.fee_rate,
+          },
+        });
       });
     }
   };
 
   getSwapPreferMEVGuarded = () => {
-    return this.store.preferMEVGuarded ?? false;
+    return this.store.mevProtection ?? true;
   };
 
   setSwapPreferMEVGuarded = (bool: boolean) => {
     this.mutateStore(draft => {
-      draft.preferMEVGuarded = bool;
+      draft.mevProtection = bool;
     });
   };
 

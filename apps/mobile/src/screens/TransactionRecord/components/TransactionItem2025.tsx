@@ -1,6 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
 import type { TransactionGroup } from '@/core/services/transactionHistory';
-import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type {
   ApproveAction,
   ApproveNFTAction,
@@ -8,7 +7,6 @@ import type {
   SendAction,
   TokenItem,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { GasLevel } from '@rabby-wallet/rabby-api/dist/types';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -17,17 +15,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TxChange } from '@/screens/Transaction/components/TokenChange';
 import type {
   ApproveTokenRequireData,
-  ReceiveTokenItem,
   SendRequireData,
   SwapRequireData,
 } from '@rabby-wallet/rabby-action';
-import { ParsedTransactionActionData } from '@rabby-wallet/rabby-action';
-import TokenLabel from '@/screens/Transaction/components/TokenLabel';
 import { getTokenSymbol } from '@/utils/token';
 import { ellipsisOverflowedText } from '@/utils/text';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { RootNames } from '@/constant/layout';
 import { TxStatusItem } from '@/screens/Transaction/components/TxStatusItem';
+import { pickLocalSwapReceiveToken } from '@/screens/Transaction/utils/localSwapReceive';
 import { getAliasName } from '@/core/apis/contact';
 import { findChain } from '@/utils/chain';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
@@ -61,7 +56,6 @@ export const TransactionItem = ({
   historySuccessList,
   data,
   canCancel,
-  onRefresh,
   isForMultipleAddress,
   isInSendHistory,
   onPressItem,
@@ -72,7 +66,7 @@ export const TransactionItem = ({
 }: {
   historySuccessList?: string[];
   isForMultipleAddress?: boolean;
-  getCexInfoByAddress?: (address: string) => ProjectItem;
+  getCexInfoByAddress?: (address: string) => ProjectItem | undefined;
   data: TransactionGroup;
   canCancel?: boolean;
   onRefresh?: () => void;
@@ -84,14 +78,11 @@ export const TransactionItem = ({
 }) => {
   const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const isCanceled =
-    data.isCompleted &&
-    isSameAddress(data?.maxGasTx?.rawTx?.from, data?.maxGasTx?.rawTx?.to);
   const [showSuccess, setShowSuccess] = useState(false);
   const isShowSuccess = useMemo(
     () =>
       historySuccessList?.includes(
-        `${data.maxGasTx.address}-${data.maxGasTx.hash}` || '',
+        `${data.maxGasTx?.address}-${data.maxGasTx?.hash}` || '',
       ) || showSuccess,
     [data.maxGasTx, historySuccessList, showSuccess],
   );
@@ -161,8 +152,6 @@ export const TransactionItem = ({
       } = balance_change;
       const noNft =
         receive_nft_list?.length === 0 && send_nft_list?.length === 0;
-      const noToken =
-        receive_token_list?.length === 0 && send_token_list?.length === 0;
       const noSend =
         send_token_list?.length === 0 && send_nft_list?.length === 0;
       const noReceive =
@@ -220,10 +209,8 @@ export const TransactionItem = ({
         actionData?.unWrapToken ||
         actionData?.wrapToken)!;
       const send = swapData?.payToken!;
-      const receive =
-        'minReceive' in swapData
-          ? swapData.minReceive
-          : swapData?.receiveToken!;
+      // no synced lookup: lists drop a local row once its tx is synced
+      const receive = pickLocalSwapReceiveToken(swapData?.receiveToken);
       resToken.push({
         token: send!,
         amount: send?.amount!,
@@ -232,7 +219,7 @@ export const TransactionItem = ({
       });
       resToken.push({
         token: receive!,
-        amount: (receive?.amount || (receive as ReceiveTokenItem)?.min_amount)!,
+        amount: receive?.amount!,
         type: 'receive',
         token_id: receive?.id!,
       });
@@ -382,7 +369,13 @@ export const TransactionItem = ({
         } else {
           if (cexInfo) {
             address = (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  flexShrink: 1,
+                  minWidth: 0,
+                }}>
                 <Text
                   style={[styles.describeText, { flexShrink: 0 }]}
                   numberOfLines={1}>
@@ -394,6 +387,7 @@ export const TransactionItem = ({
                     width: 14,
                     height: 14,
                     borderRadius: 4,
+                    borderCurve: 'continuous',
                     marginHorizontal: 4,
                   }}
                 />
@@ -528,29 +522,13 @@ export const TransactionItem = ({
     };
   }, [data, isInSendHistory]);
 
-  const noNeedTokenChangeType = useMemo(
-    () =>
-      [
-        HistoryItemCateType.Cancel,
-        HistoryItemCateType.Approve,
-        HistoryItemCateType.Revoke,
-      ].includes(formatType),
-    [formatType],
-  );
-
   const isFailed = useMemo(() => {
     return data.isFailed || data.isSubmitFailed || data.isWithdrawed;
   }, [data]);
 
   return (
     <TouchableOpacity onPress={handlePressItem} style={[styles.card]}>
-      <View
-        style={[
-          styles.leftContent,
-          {
-            width: noNeedTokenChangeType ? '95%' : '50%',
-          },
-        ]}>
+      <View style={styles.leftContent}>
         <HistoryItemTokenArea
           type={formatType as HistoryItemCateType}
           tokenChangeData={tokenChangeData}
@@ -591,6 +569,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     paddingRight: 16,
     paddingVertical: 14,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
@@ -608,11 +587,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     minWidth: 0,
     flexShrink: 1,
   },
+  // takes whatever the token change column leaves; a fixed width (95% for
+  // cancel/approve/revoke) pushed that column past the card's edge whenever
+  // such a row still had token changes
   leftContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    // width: '50%',
+    flex: 1,
+    minWidth: 0,
   },
   approveText: {
     color: colors2024['neutral-title-1'],
@@ -624,6 +607,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
   textBox: {
     flexDirection: 'column',
     justifyContent: 'center',
+    flex: 1,
+    minWidth: 0,
   },
   titleBox: {
     flexDirection: 'row',
@@ -636,6 +621,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '500',
+    flexShrink: 1,
+    minWidth: 0,
   },
   describeText: {
     color: colors2024['neutral-secondary'],
@@ -643,6 +630,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
+    flexShrink: 1,
   },
   textNegative: {
     color: colors['neutral-body'],

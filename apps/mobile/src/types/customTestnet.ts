@@ -1,4 +1,4 @@
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 
 export interface TestnetChainBase {
   id: number;
@@ -24,6 +24,12 @@ export interface TestnetChain extends TestnetChainBase {
   needEstimateGas?: boolean;
   severity: number;
 }
+
+/** Detected from the chain itself, kept apart from the user-entered config. */
+export type CustomTestnetEip1559Detection = {
+  supported: boolean;
+  checkedAt: number;
+};
 
 export interface CustomTestnetTokenBase {
   id: string;

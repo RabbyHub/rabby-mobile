@@ -10,7 +10,6 @@ import {
   ViewStyle,
 } from 'react-native';
 interface TxAvatarProps {
-  className?: string;
   src?: string | null;
   cateId?: string | null;
   style?: StyleProp<ImageStyle>;
@@ -45,5 +44,6 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 2,
+    borderCurve: 'continuous',
   },
 });

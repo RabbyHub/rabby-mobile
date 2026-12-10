@@ -3,23 +3,20 @@ import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useFocusEffect, useRoute } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
 import { useInterval } from 'ahooks';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ScreenHeaderAccountSwitcher } from '@/components/AccountSwitcher/OnScreenHeader';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useMyAccounts } from '@/hooks/account';
-import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { findAccountByPriority } from '@/utils/account';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
-import { useTranslation } from 'react-i18next';
 import { ApproveNFT } from './components/Actions/ApproveNFT';
 import { ApproveNFTCollection } from './components/Actions/ApproveNFTCollection';
 import { ApproveToken } from './components/Actions/ApproveToken';
@@ -32,7 +29,6 @@ import { Send } from './components/Actions/Send';
 import { Swap } from './components/Actions/Swap';
 import { UnknownAction } from './components/Actions/UnknownAction';
 import { HistoryItemCateType } from './components/type';
-import { Text } from '@/components/Typography';
 
 function HistoryLocalDetailScreen(): JSX.Element {
   const route =
@@ -46,16 +42,13 @@ function HistoryLocalDetailScreen(): JSX.Element {
     data: _data,
     // canCancel,
     isForMultipleAddress,
-    title,
     type,
     onPressAddToWhitelistButton,
-    account,
   } = route.params || {};
   const [data, setData] = React.useState<TransactionGroup>(_data);
   const isPending = useMemo(() => data.isPending, [data]);
   const isFailed = useMemo(() => data.isFailed, [data]);
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
 
   const fetchRefreshData = useCallback(async () => {
     if (!isPending) {
@@ -79,21 +72,6 @@ function HistoryLocalDetailScreen(): JSX.Element {
 
   useInterval(fetchRefreshData, 5000);
 
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
-  const getHeaderTitle = React.useCallback(() => {
-    return (
-      <ScreenHeaderAccountSwitcher
-        forScene="HistoryDetail"
-        titleText={
-          <Text style={styles.headerTitleStyle} numberOfLines={1}>
-            {title || t('page.transactions.itemTitle.Default')}
-          </Text>
-        }
-        disableSwitch={true}
-      />
-    );
-  }, [styles.headerTitleStyle, title, t]);
-
   useEffect(() => {
     if (!data.isPending) {
       const rawId = `${data.address.toLowerCase()}-${data.maxGasTx?.hash}`;
@@ -107,12 +85,6 @@ function HistoryLocalDetailScreen(): JSX.Element {
         });
     }
   }, [data]);
-
-  useEffect(() => {
-    setNavigationOptions({
-      headerTitle: getHeaderTitle,
-    });
-  }, [setNavigationOptions, getHeaderTitle]);
 
   const needUseSwap = useMemo(() => {
     if (type === HistoryItemCateType.Swap) {
@@ -141,20 +113,6 @@ function HistoryLocalDetailScreen(): JSX.Element {
     }
     return account;
   }, [accounts, data.address, data.keyringType]);
-
-  const currentAccount = useMemo(() => {
-    return account && isSameAddress(account.address, data.address)
-      ? account
-      : accounts.find(item => isSameAddress(item.address, data.address));
-  }, [account, accounts, data.address]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (currentAccount) {
-        switchSceneCurrentAccount('HistoryDetail', currentAccount);
-      }
-    }, [currentAccount]),
-  );
 
   const actionElement = data.maxGasTx?.action?.actionData?.approveToken ? (
     <ApproveToken
@@ -238,6 +196,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
     marginTop: 20,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-1'],
   },
   ghostButton: {
@@ -257,6 +216,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   iconSwitchArrow: {
     backgroundColor: colors2024['neutral-bg-2'],
     borderRadius: 200,
+    borderCurve: 'continuous',
     width: 45,
     height: 45,
     alignItems: 'center',
@@ -292,6 +252,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-1'],
     flex: 1,
     height: 110,
@@ -302,6 +263,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-1'],
     flex: 1,
     height: 110,
@@ -313,6 +275,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
     alignContent: 'center',
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 12,
     paddingVertical: 16,
     flexDirection: 'row',
@@ -322,7 +285,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   mutliBox: {
     width: '100%',
@@ -330,6 +293,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
     alignContent: 'center',
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 12,
     paddingVertical: 16,
     // flexDirection: 'row',
@@ -385,13 +349,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-  },
-  headerTitleStyle: {
-    color: colors2024['neutral-title-1'],
-    fontWeight: '800',
-    fontSize: 20,
-    fontFamily: 'SF Pro Rounded',
-    lineHeight: 24,
   },
 
   statuItemText: {

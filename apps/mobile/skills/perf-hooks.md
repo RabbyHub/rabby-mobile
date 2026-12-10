@@ -5,16 +5,31 @@ description: When editing stores, hooks, lists, Home-path logic, or mounted-but-
 
 # Mobile Perf Hooks
 
+> Implementation playbook. For the review taxonomy and specialist routing, read
+> [`skills/rabby-mobile-performance-review/SKILL.md`](../../../skills/rabby-mobile-performance-review/SKILL.md).
+
 When changes involve the areas below, design hooks, selectors, and store APIs with this guide in mind:
 
 - `src/store/**`
 - `src/hooks/**`
 - `src/screens/Home/**`
 
+This guide owns subscription and render shape, not state-library choice.
+New state must use Zustand/`zCreate`; Jotai is deprecated. Read
+`apps/mobile/skills/state-management.md` before adding or migrating state.
+
 The goal is not to make store state easier to grab. The goal is to keep
 subscription boundaries small, place updates at the narrowest stable owner,
 pause React publication when a mounted scene is inactive, and keep render
 impact predictable.
+
+## Review Routing
+
+Home page performance is owned by `richardo2016x`: any change that reaches the
+Home Screen, its stores, hooks, selectors, lists, render fan-out, or shared code
+that runs while Home is visible must request `@richardo2016x` as a reviewer,
+even when the code looks safe. See
+`skills/rabby-mobile-performance-review/SKILL.md`.
 
 ## Core Principle
 
@@ -145,6 +160,35 @@ For Home, audit the overview and all asset tabs. Position cards, balances,
 24-hour changes, badges, selectors, and hidden tab content can each retain a
 broad subscription even after the main list is optimized.
 
+#### Bottom Sheet And Render-Gate Boundaries
+
+For a mounted Bottom Sheet or Portal subtree, default to pausing global Store
+publication, not freezing the whole component's props.
+
+- Prefer `StoreActivityBoundary` plus `useActivityStore` for expensive Store
+  consumers. Well-designed parents and modal hosts should not subscribe to or
+  reshape high-frequency Store data merely to pass it into a hidden child.
+- Keep control-plane state outside any render gate: controlled `visible`,
+  native `onChange`/`onDismiss`, Android back handling, imperative refs,
+  navigation focus cleanup, and synchronous Portal destruction must continue
+  converging while the sheet is hidden.
+- Use `RenderActivityBoundary` only after measurement shows that parent-driven
+  props still create meaningful hidden rendering and those props are safe to
+  retain as an inactive snapshot. Wrap the expensive render/data region, not
+  the Bottom Sheet host or its lifecycle owner.
+- If native sheet visibility and controlled React visibility settle at
+  different times, do not freeze between those transitions. Keep the render
+  gate active until both sources reach the final closed state, or use a
+  Store-only boundary.
+- A stale BackHandler closure can consume every Android back gesture while iOS
+  navigation still appears correct. Validate `native close -> delayed
+controlled close -> Android back bubbles`, followed by reopen and close.
+
+The TokenSelector regression in issue 921 is the reference failure mode: a
+native close deactivated a whole-subtree render gate before delayed
+`visible=false` reached the child, leaving its Android BackHandler permanently
+captured with `visible=true`.
+
 ### 6. Collapse Derived Computation Into One Pass
 
 - When multiple flags, counters, and totals come from the same input list, derive them in one pass whenever practical.
@@ -224,6 +268,220 @@ Good APIs naturally steer callers toward:
 - more stable derived results
 - less repeated computation
 - less repeated rendering
+
+## Page-Level Data-Cycle Render Audit
+
+A page can look fast in a static screenshot and still re-render its whole tree on
+every background data cycle (quote refresh, price tick, allowance check, history
+poll). Use the render audit to make that visible and to prove a fix.
+
+### Target
+
+For one background data cycle (for example one 20s swap quote refresh):
+
+- **page component renders: <= 2** (start and end of the cycle);
+- quote/price leaves may render as often as their data changes;
+- a page that does not display the data must render **0** times.
+
+Use both signals the audit reports:
+
+- `probes[].renders` — function-level renders of the page component (call
+  `useRenderActivityProbe('<page>.render')` at the top of the page). **This is
+  the `<= 2` target.**
+- `scopes[].updateCommits` — every commit in the boundary subtree, including
+  leaves. It is a diagnostic: after the migration the page probe can be 0 while
+  this stays non-zero because quote/price leaves update.
+
+Use a small probe taxonomy so a low page number never hides a leaf storm:
+
+- `<page>.render` — acceptance probe; the `<= 2` target;
+- `<page>.quoteRows` / `<page>.preview` / `<page>.submit` — leaf health probes
+  that should keep counting while their data changes;
+- `<page>.<other>` — any other region whose render churn you need to attribute.
+
+If the page probe is low but a leaf probe is unexpectedly high, optimize that
+leaf next; do not treat "page 0" as the whole result.
+
+Attribute tooling (render counts, mount counts) is how we find the wrong
+owner. Frame timing (`App Deadline Missed`, dropped frames) remains the
+user-facing acceptance signal.
+
+### Attribution: why did the page render?
+
+The audit answers "how many"; when the page probe is high but the obvious
+values look unchanged, add a temporary render-reason probe:
+
+1. Log a small signature (active provider identity, token price/balance,
+   loading/request flags, build-tx length, button state) at the top of the page;
+2. Run one cycle and keep only the renders whose signature did not change;
+3. For those `<none>` renders, bisect the page-level setters/subscriptions:
+   `useRequest` loading/data, atom subscriptions (`useAtomValue`), debounced
+   setters, `useSceneActiveAsync`, and store snapshots are the usual sources;
+4. Remove the probe once the owner is found; record the finding in the PR or
+   the investigation notes.
+
+### Measure without gestures
+
+Never reproduce a data cycle by hand-dragging the UI. The default is the
+**idle audit**: open the page, let it sit, and count the commits it produces on
+its own.
+
+1. Wrap the page with `RenderActivityAuditBoundary` (or
+   `withScreenRenderActivityAudit` for a navigator screen). The audit is
+   dev/non-production only and is a no-op elsewhere.
+2. Run one idle window. Prefer **quiet settle** over a fixed delay: the window
+   opens only after no probe/cycle/scope counter changes for `quietMs`
+   (bounded by `maxSettleMs`), so a slow cold-start mount burst cannot leak into
+   the measurement. `durationMs` is how long the page stays untouched:
+
+```
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=idle&label=swap.page&quietMs=2000&maxSettleMs=30000&requireCycles=1&durationMs=60000
+```
+
+On Android, quote the whole remote command so the device shell does not split
+the URL at `&`:
+
+```bash
+adb shell "am start -a android.intent.action.VIEW -d 'rabbygo-debug://...&quietMs=2000&requireCycles=1'"
+```
+
+On iOS, `devicectl --payload-url` only delivers the URL on a (re)launch; attach
+the audit link to the launch instead of sending it to an already running app.
+
+`settleMs` remains available as a fixed-delay fallback:
+
+```
+...&action=idle&label=swap.page&settleMs=8000&durationMs=60000
+```
+
+The result is one log line:
+
+```
+[render-audit] idle result: {"label":"swap.page","settleMode":"quiet","settleMs":4200,
+  "settleTimedOut":false,"durationMs":60000,
+  "scopes":[{"label":"swap.page","updateCommits":6,"activeUpdateCommits":6,
+  "updateCommitsPerMinute":6.0,"activeUpdateCommitsPerMinute":6.0,...}],
+  "probes":[{"label":"swap.page.render","renders":2,"rendersPerMinute":2.0,
+  "rendersPerCycle":2.0}],
+  "cycles":[{"label":"swap.quote","cycles":1}],
+  "summary":{"pageRenders":2,"subtreeCommits":6,"cycles":1,
+  "rendersPerCycle":2.0,"valid":true}}
+```
+
+### Cycle health check (required for a valid result)
+
+An idle window is only meaningful when the page actually runs data cycles. A
+page can legitimately be at 0 page renders because its production polling
+stopped (for example, Swap stops refreshing once the best provider is stable).
+That 0 is **not** a pass.
+
+Record a cycle at the start of every real data request, using the same label
+from the scenario:
+
+```ts
+import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
+
+recordRenderActivityAuditCycle('swap.quote');
+```
+
+`summary.cycles` / `cycles[]` report the cycles that ran inside the window;
+`rendersPerCycle` is the per-cycle number the `<= 2` target refers to. Pass
+`requireCycles=1` (or `requireCycles: true` in code) so a window with
+`cycles: 0` returns `summary.valid: false, reason: "no-cycles"`. If the
+scenario's production polling can stop, drive it through a deterministic
+non-production entry point instead of idling forever.
+
+If a scenario needs precise manual boundaries instead, use an explicit window:
+
+```
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-start&label=swap.page
+# ... wait for 2-3 data cycles ...
+rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-render-audit&action=window-end
+```
+
+`action=dump` prints the current counters, `action=reset` clears them. Logs use
+the `[render-audit]` prefix, so `adb logcat -s ReactNativeJS` or the Metro
+console both work.
+
+3. For active interaction checks, drive the change with an existing
+   non-production entry point instead of idle time. Examples:
+   - Swap: seed the amount, then let the 20s quote poll run;
+   - Bridge: toggle the amount between two fixed values to force consecutive
+     quote cycles;
+   - other screens: the scene's own `debug-*` action or a lifecycle-E2E
+     scenario parameter.
+
+The lifecycle-E2E status already returns `renderActivityAudit`; use it when the
+cycle belongs to a regression scenario.
+
+### Idle baseline
+
+Keep the device awake (`adb shell svc power stayon true`), use the same
+debug/newArch build and locale, and never count `settleMs` or the mount commit.
+Swap/Bridge are mounted in a pager, so their label must come from the scene
+activity (`sceneActive && tabSelected`), not from screen focus.
+
+| Page (visible, no input)        | Reference                                                      |
+| ------------------------------- | -------------------------------------------------------------- |
+| `swap.page`, 60s                | <= 2 page commits per 20s quote cycle (~6 per minute)          |
+| `bridge.page`, 60s              | <= 2 per quote cycle when a cycle is running; 0 when it is not |
+| Either page hidden on Home, 60s | `inactiveSubtreeCommitCount` must stay 0                       |
+
+First measured baseline (Pixel 10 Pro debug, develop `c1d1b5914c`, 2026-12-07):
+
+| Window                                                            | Result                                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `bridge.page` idle 60s, no amount                                 | 0 page commits                                                              |
+| `bridge.page` idle 60s, amount set, right after the quote request | **60 page commits/min (the quote-request burst, ~30 per cycle-equivalent)** |
+| same page fully settled, quote visible, no refresh running        | 0 page commits                                                              |
+| `swap.page` while Bridge is visible                               | 0 commits                                                                   |
+| `home-screen` behind the SwapBridge screen                        | 12 inactive commits/min                                                     |
+
+The ~30 commits per quote-request burst is the canonical symptom: quote
+batches, allowance results and gas refreshes still publish through page-level
+state, so every partial update reconciles the page. Split the quote-driven
+regions into leaves before touching the data path itself.
+
+Post-#2455 reference (Pixel 10 Pro debug, 2026-12-08, quiet-settled idle,
+one quote refresh per 20s):
+
+| Page                        | Page renders / 65s | Per cycle | Notes                                             |
+| --------------------------- | ------------------ | --------- | ------------------------------------------------- |
+| Bridge `bridge.page.render` | 2                  | 1         | quote rows/source/best moved to leaves            |
+| Swap `swap.page.render`     | 6                  | 2         | both are the selected-token balance/price refresh |
+| Hidden page                 | 0                  | 0         | scene activity pauses quote work                  |
+
+These are the expected shape after the leaf migration: a low page count plus
+live leaf probes. If a scenario still shows the old burst, do not start with
+the data layer; split the page-level subscriptions first.
+
+### Migration recipe
+
+1. Move each high-frequency field out of page state into a scene-scoped store
+   (`createStore` from `zustand/vanilla`), including transient flags
+   (`loading`, `requestId`, countdown, auto-suggested values).
+2. Leave the page with layout/selection fields only. Every render-only consumer
+   (to-amount card, quote list, source/best label, action bar, countdown)
+   subscribes to the exact selector it displays.
+3. Convert quote/build side work into controllers that use
+   `store.subscribe(...)` plus refs, instead of re-running through page renders.
+4. Delete the temporary "one big snapshot" subscription from the page.
+5. Re-run the audit window and compare with the baseline; keep the change only
+   when the numbers move and the business flows still pass.
+
+Anti-patterns seen in real migrations:
+
+- one selector returning the whole store object, so every field update
+  re-renders the page;
+- returning `active ? data : EMPTY` from a selector (two renders, and long
+  lists lose their previous rows);
+- multiple independent `setState` calls spread across timer/promise callbacks,
+  producing one page render per quote batch;
+- passing quote state through every ancestor "because a leaf needs it".
+
+Reference implementation: the Swap/Bridge quote store and leaves in PR #2455
+(`perf(swap-bridge): keep the Swap/Bridge page out of the quote-refresh render
+path`).
 
 ## Recommended Decision Order
 

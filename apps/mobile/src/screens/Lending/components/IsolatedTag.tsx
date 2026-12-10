@@ -1,4 +1,5 @@
 import React from 'react';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme2024 } from '@/hooks/theme';
@@ -28,7 +29,7 @@ const IsolatedTag = ({
       title: isGlobal ? undefined : t('page.Lending.modalDesc.isolatedTitle'),
       titleStyle: {
         marginTop: 12,
-        fontWeight: '900',
+        ...RoundedFontStyles.heavy,
       },
       sectionStyle: {
         marginTop: 8,
@@ -88,6 +89,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderWidth: 0.8,
     borderColor: colors2024['orange-light-2'],
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     paddingVertical: 2,
     backgroundColor: colors2024['orange-light-1'],

@@ -2,30 +2,28 @@ package com.debank.rabbymobile;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.PersistableBundle;
 import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 
+import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactMethod;
-import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableMap;
-import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableArray;
-import com.facebook.react.bridge.Arguments;
-import com.facebook.react.modules.core.DeviceEventManagerModule;
-import com.rabbywallet.nativeopenapi.NativeOpenApiDiagnosticCallback;
-import com.rabbywallet.nativeopenapi.NativeOpenApiDiagnosticResult;
-import com.rabbywallet.nativeopenapi.NativeAddressAssetSyncCallback;
-import com.rabbywallet.nativeopenapi.NativeAddressAssetSyncResult;
-import com.rabbywallet.nativeopenapi.NativeTokenSyncCallback;
-import com.rabbywallet.nativeopenapi.NativeTokenSyncResult;
-import com.rabbywallet.nativeopenapi.NativeTokenCacheWriteDiagnosticCallback;
-import com.rabbywallet.nativeopenapi.NativeTokenCacheWriteDiagnosticResult;
-import com.rabbywallet.nativeopenapi.RabbyNativeOpenApiRuntime;
+
+import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
+import com.google.mlkit.vision.barcode.BarcodeScanning;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.common.InputImage;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -38,14 +36,14 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.Set;
 
-public class RNHelpersModule extends EventEmitterPackageSpec {
+public class RNHelpersModule extends SimplePackageSpec {
   public static final String NAME = "RNHelpers";
-  private static final String NATIVE_ASSET_SYNC_COMPLETED_EVENT =
-    "@RabbyNativeAssetSyncCompleted";
+  private static final int MAX_QR_CODE_PAYLOADS = 10;
   private final ReactApplicationContext reactContext;
 
   public RNHelpersModule(ReactApplicationContext reactContext) {
@@ -57,67 +55,6 @@ public class RNHelpersModule extends EventEmitterPackageSpec {
   @NonNull
   public String getName() {
     return NAME;
-  }
-
-  private void emitNativeAssetSyncCompletion(
-    String requestId,
-    String replacementScope,
-    String[] chainIds,
-    NativeTokenSyncResult result
-  ) {
-    String actualReplacementScope = result.getOutcome().equals("partial")
-      ? "chains"
-      : replacementScope;
-    WritableArray receiptChainIds = Arguments.createArray();
-    for (String chainId : result.getSuccessfulChainIds()) {
-      receiptChainIds.pushString(chainId);
-    }
-    WritableArray failedChainIds = Arguments.createArray();
-    for (String chainId : result.getFailedChainIds()) {
-      failedChainIds.pushString(chainId);
-    }
-    WritableMap receipt = Arguments.createMap();
-    receipt.putInt("schemaVersion", 2);
-    receipt.putString("requestId", requestId);
-    receipt.putString("kind", "token");
-    receipt.putBoolean("success", result.getSuccess());
-    receipt.putString("outcome", result.getOutcome());
-    receipt.putString("address", result.getAddress());
-    receipt.putDouble("generation", result.getGeneration());
-    receipt.putDouble("committedAt", result.getCommittedAtMs());
-    receipt.putString("replacementScope", actualReplacementScope);
-    receipt.putArray("chainIds", receiptChainIds);
-    receipt.putArray("failedChainIds", failedChainIds);
-    receipt.putDouble("committedRowCount", result.getCommittedRowCount());
-    receipt.putString("stage", result.getStage());
-    receipt.putString("error", result.getError());
-    reactContext
-      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter.class)
-      .emit(NATIVE_ASSET_SYNC_COMPLETED_EVENT, receipt);
-  }
-
-  private void emitNativeAddressAssetSyncCompletion(
-    String requestId,
-    NativeAddressAssetSyncResult result
-  ) {
-    WritableMap receipt = Arguments.createMap();
-    receipt.putInt("schemaVersion", 2);
-    receipt.putString("requestId", requestId);
-    receipt.putString("kind", result.getKind());
-    receipt.putBoolean("success", result.getSuccess());
-    receipt.putString("outcome", result.getSuccess() ? "complete" : "failed");
-    receipt.putString("address", result.getAddress());
-    receipt.putDouble("generation", result.getGeneration());
-    receipt.putDouble("committedAt", result.getCommittedAtMs());
-    receipt.putString("replacementScope", "address");
-    receipt.putArray("chainIds", Arguments.createArray());
-    receipt.putArray("failedChainIds", Arguments.createArray());
-    receipt.putDouble("committedRowCount", result.getCommittedRowCount());
-    receipt.putString("stage", result.getStage());
-    receipt.putString("error", result.getError());
-    reactContext
-      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter.class)
-      .emit(NATIVE_ASSET_SYNC_COMPLETED_EVENT, receipt);
   }
 
   @Override
@@ -174,6 +111,11 @@ public class RNHelpersModule extends EventEmitterPackageSpec {
   }
 
   @ReactMethod
+  public void measureViewRelativeTo(double anchorTag, double viewportTag, Promise promise) {
+    NativeViewGeometry.measureRelativeTo(reactContext, (int) anchorTag, (int) viewportTag, promise);
+  }
+
+  @ReactMethod
   public void androidTraceInstant(String name) {
     RabbyStartupTrace.instant(name);
   }
@@ -204,400 +146,6 @@ public class RNHelpersModule extends EventEmitterPackageSpec {
   }
 
   @ReactMethod
-  public void runNativeOpenApiDiagnostic(String address, Promise promise) {
-    if (!RabbyStartupTrace.isEnabled()) {
-      promise.reject(
-        "E_NATIVE_OPENAPI_DIAGNOSTIC_DISABLED",
-        "Native OpenAPI diagnostics are disabled in production builds"
-      );
-      return;
-    }
-
-    RabbyNativeOpenApiRuntime.runDiagnostic(
-      reactContext,
-      BuildConfig.APPLICATION_ID,
-      BuildConfig.VERSION_NAME,
-      address,
-      new NativeOpenApiDiagnosticCallback() {
-        @Override
-        public void onComplete(NativeOpenApiDiagnosticResult result) {
-          WritableMap output = Arguments.createMap();
-          output.putBoolean("success", result.getSuccess());
-          output.putString("error", result.getError());
-          output.putInt("firstStatusCode", result.getFirstStatusCode());
-          output.putInt("secondStatusCode", result.getSecondStatusCode());
-          output.putDouble("firstDurationMs", result.getFirstDurationMs());
-          output.putDouble("secondDurationMs", result.getSecondDurationMs());
-          output.putDouble("firstBodyBytes", result.getFirstBodyBytes());
-          output.putDouble("secondBodyBytes", result.getSecondBodyBytes());
-          output.putString(
-            "firstCredentialDisposition",
-            result.getFirstCredentialDisposition()
-          );
-          output.putString(
-            "secondCredentialDisposition",
-            result.getSecondCredentialDisposition()
-          );
-          output.putDouble(
-            "firstRequestCredentialRevision",
-            result.getFirstRequestCredentialRevision()
-          );
-          output.putDouble(
-            "firstCurrentCredentialRevision",
-            result.getFirstCurrentCredentialRevision()
-          );
-          output.putDouble(
-            "secondRequestCredentialRevision",
-            result.getSecondRequestCredentialRevision()
-          );
-          output.putDouble(
-            "secondCurrentCredentialRevision",
-            result.getSecondCurrentCredentialRevision()
-          );
-          output.putBoolean(
-            "secondUsedLatestAvailableCredential",
-            result.getSecondUsedLatestAvailableCredential()
-          );
-          promise.resolve(output);
-        }
-      }
-    );
-  }
-
-  @ReactMethod
-  public void getNativeAssetSyncSchedulerDiagnostics(Promise promise) {
-    if (!RabbyStartupTrace.isEnabled()) {
-      promise.reject(
-        "E_NATIVE_ASSET_SYNC_DIAGNOSTICS_DISABLED",
-        "Native asset sync diagnostics are disabled in production builds"
-      );
-      return;
-    }
-
-    try {
-      long[] values =
-        RabbyNativeOpenApiRuntime.getAssetSyncSchedulerDiagnostics();
-      if (values == null || values.length != 9) {
-        promise.reject(
-          "E_NATIVE_ASSET_SYNC_DIAGNOSTICS_INVALID",
-          "Native asset sync diagnostics returned an invalid snapshot"
-        );
-        return;
-      }
-      WritableMap output = Arguments.createMap();
-      output.putDouble("realRequestDispatchCount", values[0]);
-      output.putDouble("completedRequestCount", values[1]);
-      output.putDouble("http429ResponseCount", values[2]);
-      output.putDouble("queuedSynthetic429Count", values[3]);
-      output.putDouble("cooldownSynthetic429Count", values[4]);
-      output.putDouble("activeRequestCount", values[5]);
-      output.putDouble("queuedRequestCount", values[6]);
-      output.putDouble("queuedProcessingTaskCount", values[7]);
-      output.putDouble("cooldownRemainingMs", values[8]);
-      promise.resolve(output);
-    } catch (Throwable error) {
-      promise.reject(
-        "E_NATIVE_ASSET_SYNC_DIAGNOSTICS_FAILED",
-        "Native asset sync diagnostics could not be read",
-        error
-      );
-    }
-  }
-
-  @ReactMethod
-  public void runNativeTokenCacheSyncDiagnostic(
-    String address,
-    boolean replaceExisting,
-    Promise promise
-  ) {
-    if (!RabbyStartupTrace.isEnabled()) {
-      promise.reject(
-        "E_NATIVE_TOKEN_SYNC_DISABLED",
-        "Native token sync diagnostics are disabled in production builds"
-      );
-      return;
-    }
-
-    RabbyNativeOpenApiRuntime.syncTokenCache(
-      reactContext,
-      BuildConfig.APPLICATION_ID,
-      BuildConfig.VERSION_NAME,
-      address,
-      replaceExisting,
-      new NativeTokenSyncCallback() {
-        @Override
-        public void onComplete(NativeTokenSyncResult result) {
-          WritableMap output = Arguments.createMap();
-          output.putBoolean("success", result.getSuccess());
-          output.putString("outcome", result.getOutcome());
-          output.putString("address", result.getAddress());
-          output.putDouble("generation", result.getGeneration());
-          output.putString("stage", result.getStage());
-          output.putDouble("chainCount", result.getChainCount());
-          output.putDouble("sourceTokenCount", result.getSourceTokenCount());
-          output.putDouble("filteredTokenCount", result.getFilteredTokenCount());
-          output.putDouble("committedRowCount", result.getCommittedRowCount());
-          WritableArray successfulChainIds = Arguments.createArray();
-          for (String chainId : result.getSuccessfulChainIds()) {
-            successfulChainIds.pushString(chainId);
-          }
-          output.putArray("successfulChainIds", successfulChainIds);
-          WritableArray failedChainIds = Arguments.createArray();
-          for (String chainId : result.getFailedChainIds()) {
-            failedChainIds.pushString(chainId);
-          }
-          output.putArray("failedChainIds", failedChainIds);
-          output.putDouble("committedAtMs", result.getCommittedAtMs());
-          output.putDouble("durationMs", result.getDurationMs());
-          output.putString("error", result.getError());
-          promise.resolve(output);
-        }
-      }
-    );
-  }
-
-  @ReactMethod
-  public void startNativeTokenChains(
-    String address,
-    ReadableArray chainIds,
-    String replacementScope,
-    boolean replaceExisting,
-    Promise promise
-  ) {
-    int replacementKind;
-    if ("address".equals(replacementScope)) {
-      replacementKind = 0;
-    } else if ("chains".equals(replacementScope)) {
-      replacementKind = 1;
-    } else {
-      promise.reject(
-        "E_NATIVE_TOKEN_SYNC_SCOPE",
-        "Native token sync replacement scope is invalid"
-      );
-      return;
-    }
-
-    String[] nativeChainIds = new String[chainIds.size()];
-    for (int index = 0; index < chainIds.size(); index += 1) {
-      nativeChainIds[index] = chainIds.getString(index);
-    }
-    String requestId = UUID.randomUUID().toString().toLowerCase();
-    RabbyNativeOpenApiRuntime.syncTokenChains(
-      reactContext,
-      BuildConfig.APPLICATION_ID,
-      BuildConfig.VERSION_NAME,
-      address,
-      nativeChainIds,
-      replacementKind,
-      replaceExisting,
-      new NativeTokenSyncCallback() {
-        @Override
-        public void onComplete(NativeTokenSyncResult result) {
-          emitNativeAssetSyncCompletion(
-            requestId,
-            replacementScope,
-            nativeChainIds,
-            result
-          );
-        }
-      }
-    );
-    WritableMap startResult = Arguments.createMap();
-    startResult.putString("requestId", requestId);
-    promise.resolve(startResult);
-  }
-
-  @ReactMethod
-  public void runNativeProtocolCacheSyncDiagnostic(
-    String address,
-    boolean replaceExisting,
-    Promise promise
-  ) {
-    if (!RabbyStartupTrace.isEnabled()) {
-      promise.reject(
-        "E_NATIVE_PROTOCOL_SYNC_DISABLED",
-        "Native protocol sync diagnostics are disabled in production builds"
-      );
-      return;
-    }
-
-    RabbyNativeOpenApiRuntime.syncProtocolCache(
-      reactContext,
-      BuildConfig.APPLICATION_ID,
-      BuildConfig.VERSION_NAME,
-      address,
-      replaceExisting,
-      new NativeAddressAssetSyncCallback() {
-        @Override
-        public void onComplete(NativeAddressAssetSyncResult result) {
-          WritableMap output = Arguments.createMap();
-          output.putString("kind", result.getKind());
-          output.putBoolean("success", result.getSuccess());
-          output.putString("address", result.getAddress());
-          output.putDouble("generation", result.getGeneration());
-          output.putString("stage", result.getStage());
-          output.putDouble("sourceItemCount", result.getSourceItemCount());
-          output.putDouble("committedRowCount", result.getCommittedRowCount());
-          output.putDouble("committedAtMs", result.getCommittedAtMs());
-          output.putDouble("durationMs", result.getDurationMs());
-          output.putString("error", result.getError());
-          promise.resolve(output);
-        }
-      }
-    );
-  }
-
-  @ReactMethod
-  public void startNativeProtocolSync(
-    String address,
-    boolean replaceExisting,
-    Promise promise
-  ) {
-    String requestId = UUID.randomUUID().toString().toLowerCase();
-    RabbyNativeOpenApiRuntime.syncProtocolCache(
-      reactContext,
-      BuildConfig.APPLICATION_ID,
-      BuildConfig.VERSION_NAME,
-      address,
-      replaceExisting,
-      new NativeAddressAssetSyncCallback() {
-        @Override
-        public void onComplete(NativeAddressAssetSyncResult result) {
-          emitNativeAddressAssetSyncCompletion(requestId, result);
-        }
-      }
-    );
-    WritableMap startResult = Arguments.createMap();
-    startResult.putString("requestId", requestId);
-    promise.resolve(startResult);
-  }
-
-  @ReactMethod
-  public void runNativeNftCacheSyncDiagnostic(
-    String address,
-    boolean replaceExisting,
-    Promise promise
-  ) {
-    if (!RabbyStartupTrace.isEnabled()) {
-      promise.reject(
-        "E_NATIVE_NFT_SYNC_DISABLED",
-        "Native NFT sync diagnostics are disabled in production builds"
-      );
-      return;
-    }
-
-    RabbyNativeOpenApiRuntime.syncNftCache(
-      reactContext,
-      BuildConfig.APPLICATION_ID,
-      BuildConfig.VERSION_NAME,
-      address,
-      replaceExisting,
-      new NativeAddressAssetSyncCallback() {
-        @Override
-        public void onComplete(NativeAddressAssetSyncResult result) {
-          WritableMap output = Arguments.createMap();
-          output.putString("kind", result.getKind());
-          output.putBoolean("success", result.getSuccess());
-          output.putString("address", result.getAddress());
-          output.putDouble("generation", result.getGeneration());
-          output.putString("stage", result.getStage());
-          output.putDouble("sourceItemCount", result.getSourceItemCount());
-          output.putDouble("committedRowCount", result.getCommittedRowCount());
-          output.putDouble("committedAtMs", result.getCommittedAtMs());
-          output.putDouble("durationMs", result.getDurationMs());
-          output.putString("error", result.getError());
-          promise.resolve(output);
-        }
-      }
-    );
-  }
-
-  @ReactMethod
-  public void startNativeNftSync(
-    String address,
-    boolean replaceExisting,
-    Promise promise
-  ) {
-    String requestId = UUID.randomUUID().toString().toLowerCase();
-    RabbyNativeOpenApiRuntime.syncNftCache(
-      reactContext,
-      BuildConfig.APPLICATION_ID,
-      BuildConfig.VERSION_NAME,
-      address,
-      replaceExisting,
-      new NativeAddressAssetSyncCallback() {
-        @Override
-        public void onComplete(NativeAddressAssetSyncResult result) {
-          emitNativeAddressAssetSyncCompletion(requestId, result);
-        }
-      }
-    );
-    WritableMap startResult = Arguments.createMap();
-    startResult.putString("requestId", requestId);
-    promise.resolve(startResult);
-  }
-
-  @ReactMethod
-  public void runNativeTokenCacheWriteDiagnostic(Promise promise) {
-    if (!RabbyStartupTrace.isEnabled()) {
-      promise.reject(
-        "E_NATIVE_TOKEN_CACHE_WRITE_DIAGNOSTIC_DISABLED",
-        "Native token cache write diagnostics are disabled in production builds"
-      );
-      return;
-    }
-
-    RabbyNativeOpenApiRuntime.runTokenCacheWriteDiagnostic(
-      reactContext,
-      new NativeTokenCacheWriteDiagnosticCallback() {
-        @Override
-        public void onComplete(NativeTokenCacheWriteDiagnosticResult result) {
-          WritableMap output = Arguments.createMap();
-          output.putBoolean("success", result.getSuccess());
-          output.putString("stage", result.getStage());
-          output.putDouble(
-            "attemptedRowCount",
-            result.getAttemptedRowCount()
-          );
-          output.putDouble("durationMs", result.getDurationMs());
-          output.putString("error", result.getError());
-          promise.resolve(output);
-        }
-      }
-    );
-  }
-
-  @ReactMethod
-  public void cancelNativeProtocolCacheSync(String address) {
-    RabbyNativeOpenApiRuntime.cancelProtocolCacheSync(address);
-  }
-
-  @ReactMethod
-  public void cancelAllNativeProtocolCacheSyncs() {
-    RabbyNativeOpenApiRuntime.cancelAllProtocolCacheSyncs();
-  }
-
-  @ReactMethod
-  public void cancelNativeNftCacheSync(String address) {
-    RabbyNativeOpenApiRuntime.cancelNftCacheSync(address);
-  }
-
-  @ReactMethod
-  public void cancelAllNativeNftCacheSyncs() {
-    RabbyNativeOpenApiRuntime.cancelAllNftCacheSyncs();
-  }
-
-  @ReactMethod
-  public void cancelNativeTokenCacheSync(String address) {
-    RabbyNativeOpenApiRuntime.cancelTokenCacheSync(address);
-  }
-
-  @ReactMethod
-  public void cancelAllNativeTokenCacheSyncs() {
-    RabbyNativeOpenApiRuntime.cancelAllTokenCacheSyncs();
-  }
-
-  @ReactMethod
   public void moveTaskToBack(Promise promise) {
     Activity activity = getCurrentActivity();
     if (activity == null) {
@@ -615,6 +163,23 @@ public class RNHelpersModule extends EventEmitterPackageSpec {
         promise.reject("E_MOVE_TASK_TO_BACK", error);
       }
     });
+  }
+
+  @ReactMethod
+  public void setSensitiveClipboard(String text, Promise promise) {
+    try {
+      ClipData clip = ClipData.newPlainText(null, text);
+      PersistableBundle extras = new PersistableBundle();
+      extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+      clip.getDescription().setExtras(extras);
+      ClipboardManager clipboard =
+        (ClipboardManager) reactContext.getSystemService(Context.CLIPBOARD_SERVICE);
+      // Android 13+ handles expiry with a system-controlled timeout.
+      clipboard.setPrimaryClip(clip);
+      promise.resolve(null);
+    } catch (Exception error) {
+      promise.reject("E_CLIPBOARD", "Failed to copy sensitive content");
+    }
   }
 
   @ReactMethod
@@ -677,14 +242,7 @@ public class RNHelpersModule extends EventEmitterPackageSpec {
         return;
       }
 
-      for (ResolveInfo resolveInfo : resolvedActivities) {
-        this.reactContext.grantUriPermission(
-          resolveInfo.activityInfo.packageName,
-          uri,
-          Intent.FLAG_GRANT_READ_URI_PERMISSION
-        );
-      }
-
+      // Let the chooser grant temporary access only to the selected recipient.
       Intent chooserIntent = Intent.createChooser(intent, chooserTitle);
       chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
       this.reactContext.startActivity(chooserIntent);
@@ -692,6 +250,56 @@ public class RNHelpersModule extends EventEmitterPackageSpec {
     } catch (Exception error) {
       promise.reject("E_SHARE_FILE", error);
     }
+  }
+
+  @ReactMethod
+  public void decodeQRCodeFromImageFile(String fileUri, boolean deleteAfterDecode, Promise promise) {
+    Uri uri = Uri.parse(fileUri);
+    InputImage image;
+    try {
+      image = InputImage.fromFilePath(reactContext, uri);
+    } catch (IOException | RuntimeException error) {
+      if (deleteAfterDecode) {
+        deleteCachedFile(uri);
+      }
+      promise.reject("E_QRCODE_READ_IMAGE", "Failed to read image");
+      return;
+    }
+
+    BarcodeScanner scanner = BarcodeScanning.getClient(
+      new BarcodeScannerOptions.Builder()
+        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+        .build()
+    );
+    scanner.process(image)
+      .addOnCompleteListener(task -> {
+        scanner.close();
+        if (deleteAfterDecode) {
+          deleteCachedFile(uri);
+        }
+
+        if (!task.isSuccessful()) {
+          promise.reject("E_QRCODE_DECODE", "Failed to decode QR code");
+          return;
+        }
+
+        Set<String> payloads = new LinkedHashSet<>();
+        for (Barcode barcode : task.getResult()) {
+          String payload = barcode.getRawValue();
+          if (payload != null && !payload.isEmpty()) {
+            payloads.add(payload);
+          }
+          if (payloads.size() >= MAX_QR_CODE_PAYLOADS) {
+            break;
+          }
+        }
+
+        WritableArray result = Arguments.createArray();
+        for (String payload : payloads) {
+          result.pushString(payload);
+        }
+        promise.resolve(result);
+      });
   }
 
   private void copyFile(File sourceFile, File targetFile) throws IOException {
@@ -711,6 +319,24 @@ public class RNHelpersModule extends EventEmitterPackageSpec {
       }
 
       outputStream.flush();
+    }
+  }
+
+  // Only remove files inside this app's cache directory, e.g. the copy
+  // react-native-image-picker writes after the user picks a photo.
+  private void deleteCachedFile(Uri uri) {
+    if (!"file".equals(uri.getScheme()) || uri.getPath() == null) {
+      return;
+    }
+
+    try {
+      String cachePath = reactContext.getCacheDir().getCanonicalPath() + File.separator;
+      File file = new File(uri.getPath()).getCanonicalFile();
+      if (file.getPath().startsWith(cachePath) && file.isFile()) {
+        file.delete();
+      }
+    } catch (IOException ignored) {
+      // Cache files are also cleaned by the system when storage is low.
     }
   }
 }

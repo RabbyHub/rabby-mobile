@@ -31,7 +31,6 @@ interface LowCreditModalProps {
   visible: boolean;
   onConfirm?: () => void;
   onCancel?: () => void;
-  className?: string;
   token?: TokenItem;
 }
 
@@ -40,7 +39,7 @@ export const LowCreditModal: React.FC<LowCreditModalProps> = ({
   onCancel,
   token,
 }) => {
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colors } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const openTokenAddress = () => {
@@ -122,6 +121,7 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
     marginHorizontal: 20,
     backgroundColor: colors['neutral-bg1'],
     borderRadius: 20,
+    borderCurve: 'continuous',
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
@@ -182,6 +182,7 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
     width: '100%',
     height: 48,
     borderRadius: 100,
+    borderCurve: 'continuous',
   },
   titleStyle: {
     width: '100%',
@@ -195,6 +196,7 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
   buttonStyle: {
     backgroundColor: colors['blue-default'],
     borderRadius: 6,
+    borderCurve: 'continuous',
     width: '100%',
     height: '100%',
   },

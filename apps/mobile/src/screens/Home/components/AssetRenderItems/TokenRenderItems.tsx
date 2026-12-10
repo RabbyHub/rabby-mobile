@@ -28,7 +28,7 @@ import { formatUsdValueKMB } from '../../utils/price';
 import { ellipsisAddress } from '@/utils/address';
 import { ExchangeLogos } from './ExchangeLogos';
 import { useCexSupportList } from '@/hooks/useCexSupportList';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { StyleProp } from 'react-native';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { AccountOverview } from '../AccountOverview';
@@ -38,8 +38,9 @@ import { isLpToken } from '@/utils/lpToken';
 import LpTokenIcon from '../LpTokenIcon';
 import LpTokenSwitch from '../LpTokenSwitch';
 import { colord } from 'colord';
-import { isNumber } from 'lodash';
+import { isNumber, noop } from 'lodash';
 import { Text } from '@/components/Typography';
+import { IS_IOS } from '@/core/native/utils';
 
 export const formatPercentage = (x: number, ignoreSign = false) => {
   if (Math.abs(x) < 0.00001) {
@@ -62,6 +63,7 @@ export const TokenRowV2 = memo(
     account,
     scene = 'default',
     hideChainLogo = false,
+    hasContextMenu = false,
   }: {
     data: ITokenItem;
     style?: ViewStyle;
@@ -69,6 +71,7 @@ export const TokenRowV2 = memo(
     logoSize?: number;
     chainLogoSize?: number;
     hideChainLogo?: boolean;
+    hasContextMenu?: boolean;
     getMenuActions?: (token: ITokenItem) => MenuAction[];
     hideFoldTag?: boolean;
     disableMenu?: boolean;
@@ -109,7 +112,9 @@ export const TokenRowV2 = memo(
     return (
       <TouchableOpacity
         style={StyleSheet.flatten([styles.tokenRowWrap, style])}
-        delayLongPress={200}
+        delayLongPress={IS_IOS ? 150 : 200}
+        // A long-press callback also makes RN suppress onPress on release.
+        onLongPress={IS_IOS && hasContextMenu ? noop : undefined}
         onPress={onPressToken}>
         <View pointerEvents="none" style={styles.tokenRowWrapV2InnerBorder} />
         <View style={styles.tokenRowTokenWrap}>
@@ -149,7 +154,7 @@ export const TokenRowV2 = memo(
               styles.tokenRowAmount,
               scene === 'portfolio' && !data.is_core ? styles.exclude : null,
             ]}>
-            {formatNetworth(data.usd_value || 0)}
+            {formatAssetNetworth(data.usd_value || 0)}
           </Text>
           {showAccount ? (
             <View style={styles.priceInfo}>
@@ -356,7 +361,7 @@ export const ExternalTokenRow = memo(
     );
     const topRightText = useMemo(() => {
       if (rightInfoMode === 'balance') {
-        return formatNetworth(data.usd_value);
+        return formatAssetNetworth(data.usd_value);
       }
       return `${decimalPrecision ? '$' : ''}${(decimalPrecision
         ? formatPrice
@@ -459,7 +464,10 @@ export const ExternalTokenRow = memo(
                 <View style={styles.priceInfo}>
                   {bottomRightText &&
                     (rightInfoMode === 'balance' ? (
-                      <Text style={styles.searchAmountStr}>
+                      <Text
+                        style={styles.searchAmountStr}
+                        numberOfLines={1}
+                        ellipsizeMode="tail">
                         {bottomRightText}
                       </Text>
                     ) : isNumber(data.price_24h_change) ? (
@@ -610,6 +618,7 @@ const getStyles = createGetStyles2024(ctx => ({
       ? colord(ctx.colors2024['neutral-bg-1']).alpha(0.9).toRgbString()
       : ctx.colors2024['neutral-bg-2'],
     borderRadius: TOKEN_ROW_BORDER_RADIUS,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     paddingLeft: 12,
     paddingRight: 16,
@@ -622,6 +631,7 @@ const getStyles = createGetStyles2024(ctx => ({
     bottom: 0,
     left: 0,
     borderRadius: TOKEN_ROW_BORDER_RADIUS,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: ctx.isLight
       ? ctx.colors2024['neutral-bg-1']
@@ -702,6 +712,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 0,
     paddingVertical: 2,
     borderRadius: 12,
+    borderCurve: 'continuous',
     paddingRight: 4,
   },
   fourMemeIcon: {
@@ -733,6 +744,7 @@ const getStyles = createGetStyles2024(ctx => ({
       ? ctx.colors2024['neutral-bg-2']
       : ctx.colors2024['neutral-bg-1'],
     borderRadius: 8,
+    borderCurve: 'continuous',
     // marginTop: 12,
     position: 'relative',
   },
@@ -816,6 +828,7 @@ const getStyles = createGetStyles2024(ctx => ({
     width: 70,
     marginTop: 2,
     borderRadius: 6,
+    borderCurve: 'continuous',
     backgroundColor: ctx.colors2024['brand-light-1'],
     flexDirection: 'row',
     justifyContent: 'center',
@@ -832,6 +845,7 @@ const getStyles = createGetStyles2024(ctx => ({
     width: 100,
     justifyContent: 'center',
     borderRadius: 100,
+    borderCurve: 'continuous',
     display: 'flex',
     backgroundColor: ctx.isLight
       ? ctx.colors2024['neutral-bg-1']

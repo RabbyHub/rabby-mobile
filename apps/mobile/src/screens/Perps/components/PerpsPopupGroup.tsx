@@ -4,9 +4,7 @@ import { useMemoizedFn } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
 import { apisPerps } from '@/core/apis';
 import { usePerpsAccount } from '@/hooks/perps/usePerpsAccount';
-import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { HYPE_SEND_ASSET_TOKEN_MAP } from '@/constant/perps';
-import type { PerpBridgeHistory } from './PerpsDepositPopup';
 import { usePerpsPopupState } from '../hooks/usePerpsPopupState';
 import { PerpsAccountSelectorPopup } from './PerpsAccountSelectorPopup';
 import { PerpsAccountLogoutPopup } from './PerpsAccountLogoutPopup';
@@ -32,12 +30,6 @@ type Props = {
   onLogin: (account: Account) => Promise<void>;
   onLogout: () => void;
   onDeleteAgent: () => Promise<void>;
-  onDeposit: (
-    txs: Tx[],
-    amount: string,
-    cacheBridgeHistory?: PerpBridgeHistory,
-    options?: { skipHistory?: boolean; isHypeDeposit?: boolean },
-  ) => Promise<string | undefined>;
   onWithdraw: (
     amount: number | string,
     isHypeWithdraw: boolean,
@@ -58,7 +50,6 @@ const PerpsPopupGroupComponent: React.FC<Props> = ({
   onLogin,
   onLogout,
   onDeleteAgent,
-  onDeposit,
   onWithdraw,
   onSpotOrder,
   onApproveStatus,
@@ -94,20 +85,6 @@ const PerpsPopupGroupComponent: React.FC<Props> = ({
   });
   const closeDeposit = useMemoizedFn(() =>
     setPopupState(prev => ({ ...prev, isShowDepositPopup: false })),
-  );
-  const handleDeposit = useMemoizedFn(
-    async (
-      txs: Tx[],
-      amount: string,
-      cacheBridgeHistory?: PerpBridgeHistory,
-      options?: { skipHistory?: boolean; isHypeDeposit?: boolean },
-    ) => {
-      try {
-        return await onDeposit(txs, amount, cacheBridgeHistory, options);
-      } catch (e) {
-        console.error(e);
-      }
-    },
   );
   const closeWithdraw = useMemoizedFn(() =>
     setPopupState(prev => ({ ...prev, isShowWithdrawPopup: false })),
@@ -164,7 +141,6 @@ const PerpsPopupGroupComponent: React.FC<Props> = ({
         account={currentPerpsAccount}
         visible={popupState.isShowDepositPopup}
         onClose={closeDeposit}
-        onDeposit={handleDeposit}
       />
       <PerpsWithdrawPopup
         visible={popupState.isShowWithdrawPopup}

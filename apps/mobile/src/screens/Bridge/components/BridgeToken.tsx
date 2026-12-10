@@ -1,21 +1,13 @@
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import BigNumber from 'bignumber.js';
 import { tokenAmountBn } from '@/screens/Swap/utils';
-import { useBridgeSupportedChains } from '../hooks';
 import { ChainInfo } from './ChainInfo';
 import BridgeToTokenSelect from './BridgeToTokenSelect';
 import { findChainByEnum } from '@/utils/chain';
-import type { CHAINS_ENUM } from '@debank/common';
+import type { CHAINS_ENUM } from '@/types/chain';
 import {
   formatTokenAmount,
   formatTokenAmountInput,
@@ -24,12 +16,20 @@ import {
 import TokenSelect from '@/screens/Swap/components/TokenSelect';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import { Skeleton, Slider } from '@rneui/themed';
+import { GestureSlider as Slider } from '@/components/GestureSlider';
+import {
+  useAmountSliderPreview,
+  type AmountSlider,
+} from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import LinearGradient from 'react-native-linear-gradient';
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import type { Account } from '@/core/startupServices/preference';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
+import {
+  KeyboardAccessoryHost,
+  useKeyboardAccessoryInput,
+} from '@/components/KeyboardAccessory';
 import useAutoFocusInput from '@/hooks/useAutoFocusInput';
 import { SliderBubblePortal } from '@/screens/Swap/components/Slider';
 import { Text } from '@/components/Typography';
@@ -38,36 +38,29 @@ import {
   AutoShrinkAmountTextInput,
 } from '@/components/AutoShrinkAmountTextInput';
 
-const hiddenSlider = false;
+/** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
+export const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
 
 const BridgeTokenInner = ({
   type = 'from',
   token,
   account,
   chain,
-  excludeChains,
   onChangeToken,
   onChangeChain,
-  value,
+  value: committedAmount,
   onInputChange,
   valueLoading,
   fromChainId,
   fromTokenId,
   noQuote,
-  inSufficient,
-  clickMaxBtnCount,
-  isMaxRef,
-  handleMax,
+  inSufficient: committedInsufficient,
   skeletonLoading,
   disabled,
+  sceneActive = true,
   clearOnDisabled,
   slider,
-  onChangeSlider,
-  onSliderScrollEnabledChange,
 }: {
-  clickMaxBtnCount?: number;
-  handleMax?: () => void;
-  isMaxRef?: React.MutableRefObject<boolean>;
   account: Account | null;
   chain?: CHAINS_ENUM;
   excludeChains?: CHAINS_ENUM[];
@@ -82,23 +75,22 @@ const BridgeTokenInner = ({
   inSufficient?: boolean;
   skeletonLoading?: boolean;
   disabled?: boolean;
+  sceneActive?: boolean;
   clearOnDisabled?: boolean;
-  slider?: number;
-  onChangeSlider?: (value: number, syncAmount?: boolean) => void;
-  onSliderScrollEnabledChange?: (enabled: boolean) => void;
 } & (
   | {
       type?: 'from';
+      slider: AmountSlider;
       token?: TokenItemMaybeWithOwner;
     }
   | {
-      type?: 'to';
+      type: 'to';
+      slider?: never;
       token?: TokenItem;
     }
 )) => {
   const { t } = useTranslation();
 
-  const supportedChains = useBridgeSupportedChains();
   const { colors2024, styles } = useTheme2024({ getStyle });
 
   const isFromToken = type === 'from';
@@ -106,34 +98,22 @@ const BridgeTokenInner = ({
 
   const name = isFromToken ? t('page.bridge.From') : t('page.bridge.To');
   const chainObj = findChainByEnum(chain);
-  const { inputCallbackRef, inputRef } = useAutoFocusInput(
-    // !(isFromToken && !isMaxRef?.current),
-    true,
-  );
-
-  useLayoutEffect(() => {
-    isMaxRef && (isMaxRef.current = false);
-  }, [value, isFromToken, isMaxRef]);
-
-  useLayoutEffect(() => {
-    if (clickMaxBtnCount) {
-      handleScroll();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clickMaxBtnCount]);
-
-  const handleScroll = () => {
-    // setTimeout(() => {
-    // scrollRef.current?.scrollTo({ y: 0, animated: true });
-    inputRef.current?.blur();
-    // }, 200);
-  };
+  const { inputCallbackRef, inputRef: bridgeInputRef } =
+    useAutoFocusInput(true);
+  const { inputAccessoryViewID: amountAccessoryID, blurInput } =
+    useKeyboardAccessoryInput({
+      baseID: BRIDGE_AMOUNT_ACCESSORY_ID,
+      inputRef: bridgeInputRef,
+    });
 
   const showNoQuote = useMemo(
     () => isToToken && !!noQuote,
     [noQuote, isToToken],
   );
 
+  const preview = useAmountSliderPreview(slider, sceneActive, !!token?.amount);
+  const value = preview.amount ?? committedAmount;
+  const inSufficient = !preview.visible && committedInsufficient;
   const useValue = useMemo(() => {
     if (token && value) {
       return formatUsdValue(
@@ -162,25 +142,7 @@ const BridgeTokenInner = ({
     );
   }, [colors2024]);
 
-  const [isSliderBubbleVisible, setIsSliderBubbleVisible] = useState(false);
-  const sliderThumbRef = useRef<View>(null);
-
-  const onSlidingStart = useCallback(() => {
-    if (!disabled) {
-      setIsSliderBubbleVisible(true);
-      onSliderScrollEnabledChange?.(false);
-    }
-  }, [disabled, onSliderScrollEnabledChange]);
-
-  const onAfterChangeSlider = useCallback(
-    (v: number) => {
-      onChangeSlider?.(v, true);
-      setIsSliderBubbleVisible(false);
-      onSliderScrollEnabledChange?.(true);
-    },
-    [onChangeSlider, onSliderScrollEnabledChange],
-  );
-
+  const sliderTrackRef = useRef<View>(null);
   useEffect(() => {
     if (isFromToken && disabled && clearOnDisabled) {
       onInputChange?.('');
@@ -201,39 +163,46 @@ const BridgeTokenInner = ({
           // excludeChains={excludeChains}
           // supportChains={supportedChains}
         />
-        {isFromToken && !hiddenSlider && (
+        {/*
+          Keep the slider on screen for the whole pager transition; only the
+          native gesture detaches while the scene is inactive (Fabric recycling).
+        */}
+        {slider && (
           <View style={styles.sliderContainer}>
-            <Slider
-              key={`${token?.id}-${token?.chain}`}
-              allowTouchTrack={!disabled}
-              disabled={disabled}
-              style={styles.slider}
-              value={slider}
-              onSlidingStart={onSlidingStart}
-              onValueChange={onChangeSlider}
-              onSlidingComplete={onAfterChangeSlider}
-              minimumValue={0}
-              maximumValue={100}
-              minimumTrackTintColor={colors2024['brand-default']}
-              maximumTrackTintColor={colors2024['neutral-line']}
-              step={1}
-              thumbStyle={styles.thumbStyle}
-              thumbProps={{
-                children: (
-                  <View>
-                    <View ref={sliderThumbRef} style={styles.outerThumb}>
-                      <View style={styles.innerThumb} />
+            <View
+              ref={sliderTrackRef}
+              collapsable={false}
+              style={styles.slider}>
+              <Slider
+                key={slider.key}
+                allowTouchTrack={!disabled && !slider.disabled}
+                disabled={disabled || slider.disabled}
+                {...preview.gestureProps}
+                style={styles.sliderInner}
+                minimumValue={0}
+                maximumValue={100}
+                minimumTrackTintColor={colors2024['brand-default']}
+                maximumTrackTintColor={colors2024['neutral-line']}
+                step={1}
+                thumbStyle={styles.thumbStyle}
+                thumbProps={{
+                  children: (
+                    <View>
+                      <View style={styles.outerThumb}>
+                        <View style={styles.innerThumb} />
+                      </View>
                     </View>
-                  </View>
-                ),
-              }}
-            />
+                  ),
+                }}
+              />
+            </View>
             <SliderBubblePortal
-              anchorRef={sliderThumbRef}
-              slide={slider || 0}
-              visible={isSliderBubbleVisible}
+              ref={preview.bubbleRef}
+              trackRef={sliderTrackRef}
+              slide={preview.percent}
+              visible={preview.visible}
             />
-            <Text style={styles.sliderValue}>{slider}%</Text>
+            <Text style={styles.sliderValue}>{preview.percent}%</Text>
           </View>
         )}
       </View>
@@ -260,6 +229,7 @@ const BridgeTokenInner = ({
           ) : (
             <View style={[styles.inputBox]}>
               <AutoShrinkAmountTextInput
+                inputAccessoryViewID={amountAccessoryID}
                 contextMenuHidden={disabled}
                 editable={!disabled}
                 numberOfLines={1}
@@ -279,18 +249,14 @@ const BridgeTokenInner = ({
                 onChangeText={inputChange}
                 ref={inputCallbackRef}
               />
+              <KeyboardAccessoryHost
+                nativeID={amountAccessoryID}
+                onDone={blurInput}
+              />
             </View>
           )}
           <View style={styles.vecticalLine} />
           <View style={styles.tokenSelectBox}>
-            {/* {isFromToken && !value && (
-              <TouchableOpacity
-                activeOpacity={disabled ? 1 : undefined}
-                onPress={disabled ? undefined : handleMax}
-                style={styles.maxBtnBox}>
-                <Text style={styles.maxBtnText}>MAX</Text>
-              </TouchableOpacity>
-            )} */}
             {isToToken ? (
               <BridgeToTokenSelect
                 fromChainId={fromChainId!}
@@ -384,19 +350,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-  },
-  maxBtnBox: {
-    borderRadius: 8,
-    padding: 4,
-    backgroundColor: colors2024['brand-light-1'],
-    marginRight: 8,
-  },
-  maxBtnText: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
-    fontWeight: '700',
   },
   header: {
     flexDirection: 'row',
@@ -525,6 +478,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   slider: {
     maxWidth: 126,
     flex: 1,
+    height: 4,
+  },
+  sliderInner: {
+    width: '100%',
     height: 4,
   },
   sliderValue: {

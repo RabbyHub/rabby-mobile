@@ -11,7 +11,7 @@ import { formatApy } from '../../utils/format';
 import { formatUsdValueKMB } from '@/screens/Home/utils/price';
 import { DisplayPoolReserveInfo } from '../../type';
 import { openLendingActionPopup } from '../../utils/actionPopup';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { useSelectedMarket } from '../../hooks';
 import { API_ETH_MOCK_ADDRESS } from '@aave/contract-helpers';
 import { CustomMarket } from '../../config/market';
@@ -128,6 +128,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     position: 'relative',
     gap: 12,
     borderRadius: 16,
+    borderCurve: 'continuous',
     marginBottom: 120,
     marginTop: 12,
     //backgroundColor: colors2024['neutral-bg-1'],
@@ -138,6 +139,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingBottom: 4,
     backgroundColor: colors2024['neutral-bg-1'],
     borderRadius: 14,
+    borderCurve: 'continuous',
   },
   listHeader: {
     flexDirection: 'row',

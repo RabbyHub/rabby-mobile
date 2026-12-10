@@ -23,9 +23,9 @@ import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { WarningText } from './WarningText';
 import { Text } from '@/components/Typography';
 
-export const BRIDGE_SLIPPAGE = ['0.5', '1'];
+const BRIDGE_SLIPPAGE = ['0.5', '1'];
 
-export const SWAP_SLIPPAGE = ['1', '5'];
+const SWAP_SLIPPAGE = ['1', '5'];
 
 const BRIDGE_MAX_SLIPPAGE = 10;
 
@@ -57,27 +57,6 @@ const SlippageItem = (props: TouchableOpacityProps & { active?: boolean }) => {
       style={[styles.item, props.active && styles.itemActive, props.style]}
     />
   );
-};
-
-export const useSlippageTooLowOrTooHigh = (params: {
-  type: 'swap' | 'bridge';
-  value?: string;
-}) => {
-  const { type, value } = params;
-  const [minimumSlippage, maximumSlippage] = useMemo(() => {
-    if (type === 'swap') {
-      return [0.1, 10];
-    }
-    return [0.2, 3];
-  }, [type]);
-
-  const [isLow, isHigh] = useMemo(() => {
-    return [
-      value?.trim() !== '' && Number(value || 0) < minimumSlippage,
-      value?.trim() !== '' && Number(value || 0) > maximumSlippage,
-    ];
-  }, [maximumSlippage, minimumSlippage, value]);
-  return isLow || isHigh;
 };
 
 export const BridgeSlippage = (props: SlippageProps) => {
@@ -273,9 +252,11 @@ export const BridgeSlippage = (props: SlippageProps) => {
     return (
       <View style={styles.container}>
         <Text style={styles.text}>{t('page.swap.slippage-tolerance')}</Text>
-        <Text style={styles.wrapSlippage}>
-          {t('page.swap.no-slippage-for-wrap')}
-        </Text>
+        <View style={styles.valueContainer}>
+          <Text style={styles.wrapSlippage}>
+            {t('page.swap.no-slippage-for-wrap')}
+          </Text>
+        </View>
       </View>
     );
   }
@@ -427,6 +408,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    height: 20,
   },
   text: {
     fontSize: 14,
@@ -439,16 +421,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    height: 20,
   },
   autoSlippageSkeleton: {
     width: 131,
-    height: 24,
+    height: 20,
     borderRadius: 100,
+    borderCurve: 'continuous',
   },
   value: {
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
+    lineHeight: 18,
     color: colors2024['brand-default'],
   },
   warning: {
@@ -481,6 +466,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 40,
     width: 68,
     borderRadius: 6,
+    borderCurve: 'continuous',
   },
   itemActive: {
     backgroundColor: colors2024['brand-light-1'],
@@ -503,6 +489,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
+    lineHeight: 18,
   },
   activeText: {
     color: colors2024['brand-default'],

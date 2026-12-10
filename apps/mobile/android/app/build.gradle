@@ -1,3 +1,20 @@
+if (!gradle.extensions.extraProperties.has("rabbyReactNativeArchitecture")) {
+    throw new GradleException(
+        "[react-native-architecture] settings.gradle did not resolve the architecture before project configuration.",
+    )
+}
+def resolvedReactNativeArchitecture = gradle.extensions.extraProperties.get(
+    "rabbyReactNativeArchitecture",
+).toString()
+def requestedNewArchitecture = resolvedReactNativeArchitecture == "new"
+
+// settings.gradle resolves and validates the architecture before autolinking.
+// Mirror that value into the Android Gradle property before applying the React
+// plugin so native source selection uses the same dependency graph as Metro.
+def normalizedNewArchitecture = requestedNewArchitecture.toString()
+rootProject.extensions.extraProperties.set("newArchEnabled", normalizedNewArchitecture)
+project.extensions.extraProperties.set("newArchEnabled", normalizedNewArchitecture)
+
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
@@ -8,6 +25,10 @@ def metroNodeMaxOldSpaceSize = System.getenv("RABBY_MOBILE_METRO_NODE_MAX_OLD_SP
 def metroBundleCli = file("../../scripts/metro-bundle-cli.js")
 def metroNodeExecutableAndArgs = ["node"]
 def metroExtraPackagerArgs = []
+
+def isNewArchitectureEnabled() {
+    return rootProject.hasProperty("newArchEnabled") && rootProject.getProperty("newArchEnabled").toString().toBoolean()
+}
 
 if (metroNodeMaxOldSpaceSize) {
     metroNodeExecutableAndArgs += ["--max-old-space-size=${metroNodeMaxOldSpaceSize}"]
@@ -128,6 +149,67 @@ tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
  */
 def enableProguardInReleaseBuilds = true
 
+def reactNativeArchitectures() {
+    def value = project.getProperties().get("reactNativeArchitectures")
+    return value ? value.split(",").collect { it.trim() }.findAll { it } : ["armeabi-v7a", "arm64-v8a"]
+}
+
+/**
+ * ccache for the native (CMake) build.
+ *
+ * CMake fails the configure step when CMAKE_C_COMPILER_LAUNCHER points at a
+ * binary that does not exist ("that program was not found"), so the launcher is
+ * only injected when ccache is actually resolvable. Select with
+ * -PrabbYAndroidCcache=<auto|true|false> or RABBY_MOBILE_ANDROID_CCACHE:
+ *   auto (default)  enable when ccache is found, otherwise silently skip
+ *   true            require it; fail the build with a clear message if missing
+ *   false           never use it
+ * CCACHE_PATH overrides the lookup, otherwise PATH and the usual Homebrew paths
+ * are searched.
+ */
+def resolveCcacheBinary() {
+    def setting = (
+        findProperty('rabbYAndroidCcache')
+            ?: System.getenv('RABBY_MOBILE_ANDROID_CCACHE')
+            ?: 'auto'
+    ).toString().trim().toLowerCase()
+    if (['false', 'off', '0'].contains(setting)) {
+        return null
+    }
+
+    def candidates = []
+    def explicit = System.getenv('CCACHE_PATH')
+    if (explicit) {
+        candidates << new File(explicit)
+    }
+    (System.getenv('PATH') ?: '').split(File.pathSeparator).each { dir ->
+        if (dir) {
+            candidates << new File(dir, 'ccache')
+        }
+    }
+    ['/opt/homebrew/bin/ccache', '/usr/local/bin/ccache', '/usr/bin/ccache'].each {
+        candidates << new File(it)
+    }
+
+    def found = candidates.find { it.canExecute() }
+    if (found) {
+        return found.absolutePath
+    }
+    if (['true', 'on', '1'].contains(setting)) {
+        throw new GradleException(
+            "rabbYAndroidCcache=${setting} but no ccache binary was found; " +
+            "install ccache, set CCACHE_PATH, or use -PrabbYAndroidCcache=false"
+        )
+    }
+    return null
+}
+
+def rabbyCcacheBinary = resolveCcacheBinary()
+logger.lifecycle("[rabby] android ccache=${rabbyCcacheBinary ?: 'disabled'}")
+
+// Resolved by the root build.gradle ABI profile (defaults to arm64 for
+// Regression/SignOnly builds, everything for release).
+
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
@@ -158,12 +240,19 @@ android {
         applicationId "com.debank.rabbymobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 100240
-        versionName "0.6.85"
+        versionCode 100279
+        versionName "0.7.3"
         missingDimensionStrategy "store", "play"
+        ndk {
+          abiFilters (*reactNativeArchitectures())
+        }
         externalNativeBuild {
           cmake {
             arguments "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+            if (rabbyCcacheBinary) {
+              arguments "-DCMAKE_C_COMPILER_LAUNCHER=${rabbyCcacheBinary}",
+                        "-DCMAKE_CXX_COMPILER_LAUNCHER=${rabbyCcacheBinary}"
+            }
           }
         }
     }
@@ -216,7 +305,7 @@ android {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.release
-            // shrinkResources enableProguardInReleaseBuilds
+            shrinkResources enableProguardInReleaseBuilds
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
@@ -226,19 +315,75 @@ android {
           proguardFile "proguard-hashcheck.pro"
           matchingFallbacks = ['release']
         }
+        // Unsigned production variant used by scripts/reproduce: the artifact is
+        // hashed, cross-checked on a second machine, and only signed afterwards.
+        releaseUnsigned {
+          initWith release
+          signingConfig null
+          matchingFallbacks = ['release']
+        }
         regression {
             initWith release
             applicationIdSuffix ".regression"
             matchingFallbacks = ['release']
         }
+        // Unsigned regression-like variant used by the sign-only workflow.
+        signonly {
+            initWith regression
+            signingConfig null
+            matchingFallbacks = ['regression', 'release']
+        }
     }
-    buildTypes.each {
-        it.buildConfigField 'String', 'rabbitCode', "\"$System.env.RABBY_MOBILE_CODE\""
+    def requestedTasks = gradle.startParameter.taskNames.join(' ').toLowerCase()
+    def packagingRequested = requestedTasks.contains('assemble') ||
+            requestedTasks.contains('bundle') ||
+            requestedTasks.contains('install')
+    buildTypes.each { buildType ->
+        def rabbitCode = (System.getenv('RABBY_MOBILE_CODE') ?: '').trim()
+        def invalidRabbitCode = !rabbitCode ||
+                rabbitCode == 'null' ||
+                rabbitCode == 'undefined' ||
+                (rabbitCode == 'RABBY_MOBILE_CODE_DEV' && System.getenv('APP_ENV') != 'hashing')
+        if (buildType.name == 'debug') {
+            // Local debug builds keep the documented DEV fallback.
+            if (invalidRabbitCode) {
+                rabbitCode = 'RABBY_MOBILE_CODE_DEV'
+            }
+        } else if (invalidRabbitCode) {
+            // Only the build type actually being packaged has to fail. A plain
+            // `./gradlew assembleDebug` configures every build type, so keying
+            // this off `packagingRequested` alone broke local debug builds.
+            def packagingThisBuildType =
+                    packagingRequested && requestedTasks.contains(buildType.name.toLowerCase())
+            if (packagingThisBuildType) {
+                throw new GradleException(
+                        "RABBY_MOBILE_CODE is missing or invalid for '${buildType.name}'; " +
+                                "export the real value before building."
+                )
+            }
+            // IDE sync / help / configuration-only tasks must not bake a package.
+            rabbitCode = 'RABBY_MOBILE_CODE_DEV'
+        }
+        buildType.buildConfigField 'String', 'rabbitCode', "\"${rabbitCode}\""
     }
     sourceSets {
+        // The sign-only variant must keep the regression identity (name, icon,
+        // deep links); build types do not inherit another build type's source
+        // set, so point it at the regression resources explicitly.
+        signonly {
+            res.srcDirs += "src/regression/res"
+            manifest.srcFile "src/regression/AndroidManifest.xml"
+        }
         main {
             assets.srcDir generatedBuildInfoAssetsDir
-            java.srcDirs += ["src/oldarch"]
+            if (isNewArchitectureEnabled()) {
+                java.srcDirs += [
+                    "src/newarch",
+                    "${project.buildDir}/generated/source/codegen/java",
+                ]
+            } else {
+                java.srcDirs += ["src/oldarch"]
+            }
         }
     }
 }
@@ -246,6 +391,16 @@ android {
 tasks.configureEach {
     if (name == "preBuild" || (name.startsWith("merge") && name.endsWith("Assets"))) {
         dependsOn(generateRabbyBuildInfo)
+    }
+}
+
+// The signonly build type reuses the regression identity, but the Google
+// Services plugin resolves google-services.json by the literal build-type
+// name. Point the signonly task at the already-tracked regression file instead
+// of committing a second plaintext copy of the same client configuration.
+gradle.projectsEvaluated {
+    tasks.matching { it.name == "processSignonlyGoogleServices" }.configureEach {
+        it.googleServicesJsonFiles.set([file("src/regression/google-services.json")])
     }
 }
 
@@ -288,5 +443,4 @@ dependencies {
     // implementation project(':isudaji_react-native-install-apk')
 
     implementation 'pl.droidsonroids.gif:android-gif-drawable:1.2.29'
-    implementation 'com.android.billingclient:billing:7.0.0'
 }

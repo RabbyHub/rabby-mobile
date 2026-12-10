@@ -1,26 +1,33 @@
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View } from 'react-native';
 
-import type { Account } from '@/core/startupServices/preference';
 import { Text } from '@/components/Typography';
-import { HeaderBackPressable, useRabbyAppNavigation } from '@/hooks/navigation';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HeaderBackPressable } from '@/hooks/navigation';
+import { useCustomHeaderTop } from '@/hooks/useAppLayout';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import RcIconAAVE from '@/assets2024/icons/lending/IconAAVE.svg';
 import { LendingHistoryHeader } from './Header';
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 
 const HEADER_HEIGHT = 58;
 
-const LendingHeaderContent: React.FC<{
-  onPendingClear?: () => void;
-}> = ({ onPendingClear }) => {
+const LendingHeaderContent = () => {
   const { styles } = useTheme2024({ getStyle });
-  const { top } = useSafeAreaInsets();
+  const headerTop = useCustomHeaderTop();
+  const columnInset = useSystemColumnInset();
 
   return (
-    <View style={[styles.headerOuter, { marginTop: top }]}>
+    <View
+      style={[
+        styles.headerOuter,
+        {
+          marginTop: headerTop,
+          paddingLeft: 12 + columnInset.left,
+          paddingRight: 16 + columnInset.right,
+        },
+      ]}>
       <View style={styles.headerInner}>
         <View style={styles.headerLeft}>
           <HeaderBackPressable />
@@ -33,32 +40,16 @@ const LendingHeaderContent: React.FC<{
             forScene="Lending"
             style={styles.headerAccountSwitcher}
           />
-          <LendingHistoryHeader onPendingClear={onPendingClear} />
+          <LendingHistoryHeader />
         </View>
       </View>
     </View>
   );
 };
 
-export const LendingNativeHeader: React.FC<{
-  account?: Account | null;
-  onPendingClear?: () => void;
-}> = ({ onPendingClear }) => {
-  const { colors2024 } = useTheme2024({ getStyle });
-  const navigation = useRabbyAppNavigation();
-
-  useEffect(() => {
-    navigation.setOptions({
-      // eslint-disable-next-line react/no-unstable-nested-components
-      header: () => <LendingHeaderContent onPendingClear={onPendingClear} />,
-      headerStyle: {
-        backgroundColor: colors2024['neutral-bg-1'],
-      },
-    });
-  }, [navigation, colors2024, onPendingClear]);
-
-  return null;
-};
+export function renderLendingHeader() {
+  return <LendingHeaderContent />;
+}
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   headerOuter: {
@@ -85,7 +76,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     color: colors2024['neutral-title-1'],
   },
   headerRight: {

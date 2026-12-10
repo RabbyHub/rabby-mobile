@@ -1,3 +1,4 @@
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Platform,
@@ -10,6 +11,7 @@ import {
 import RcCloseIconLight from '@/assets/icons/feedback/close.svg';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { Text } from '@/components/Typography';
+import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { Slider } from '@rneui/themed';
 import FastImage from 'react-native-fast-image';
 import {
@@ -399,7 +401,7 @@ export function FeedbackMediaPreview({
 
   return (
     <TrackedModal
-      modalId="feedback-history-media-preview"
+      modalId={MODAL_GATE_IDS.feedbackHistoryMediaPreview}
       visible
       transparent
       animationType="fade"
@@ -522,6 +524,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: 12,
     borderRadius: 12,
+    borderCurve: 'continuous',
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.52)',
@@ -552,6 +555,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 16,
     borderRadius: 2,
+    borderCurve: 'continuous',
     backgroundColor: '#fff',
   },
   videoSlider: {
@@ -562,19 +566,20 @@ const styles = StyleSheet.create({
   videoSliderTrack: {
     height: 3,
     borderRadius: 2,
+    borderCurve: 'continuous',
   },
   videoSliderThumb: {
     width: 12,
     height: 12,
     borderRadius: 6,
+    borderCurve: 'continuous',
     backgroundColor: '#fff',
   },
   videoTimeText: {
     minWidth: 38,
-    fontFamily: 'SF Pro Rounded',
+    ...RoundedFontStyles.medium,
     fontSize: 12,
     lineHeight: 14,
-    fontWeight: '500',
     color: '#fff',
     textAlign: 'center',
   },

@@ -10,7 +10,6 @@ import RcIconExternalCC from '@/assets2024/icons/common/external-link-cc.svg';
 import { AppBottomSheetModal } from '../customized/BottomSheet';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { Text } from '@/components/Typography';
 
@@ -203,6 +202,7 @@ const getStyle = createGetStyles2024(ctx => ({
   tipContainer: {
     backgroundColor: ctx.colors2024['orange-light-1'],
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: 16,
     paddingVertical: 8,
     paddingLeft: 42,
@@ -235,6 +235,7 @@ const getStyle = createGetStyles2024(ctx => ({
     padding: 16,
     paddingRight: 20,
     borderRadius: 20,
+    borderCurve: 'continuous',
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,

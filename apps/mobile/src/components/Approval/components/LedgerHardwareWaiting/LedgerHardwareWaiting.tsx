@@ -1,3 +1,4 @@
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import * as Sentry from '@sentry/react-native';
 import { toast } from '@/components2024/Toast';
 import { notificationServiceApi } from '@/core/serviceApi/notification';
@@ -14,16 +15,13 @@ import { StyleSheet, View } from 'react-native';
 import LedgerSVG from '@/assets/icons/wallet/ledger.svg';
 import type { AppColorsVariants } from '@/constant/theme';
 import { useThemeColors } from '@/hooks/theme';
-import { stats } from '@/utils/stats';
-import {
-  KEYRING_CATEGORY_MAP,
-  KEYRING_CLASS,
-} from '@rabby-wallet/keyring-utils';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { adjustV } from '@/utils/gnosis';
 import { apisSafe } from '@/core/apis/safe';
-import { emitSignComponentAmounted } from '@/core/utils/signEvent';
-import { findChain } from '@/utils/chain';
+import {
+  cancelSignComponentAmounted,
+  emitSignComponentAmounted,
+} from '@/core/utils/signEvent';
+import { listenForSignFinished } from '@/core/utils/signingOperation';
 import type { RetryUpdateType } from '@/utils/errorTxRetry';
 import {
   getTxFailedResult,
@@ -35,9 +33,11 @@ import {
 import useAsync from 'react-use/lib/useAsync';
 import { useUnmount } from 'ahooks';
 import { Text } from '@/components/Typography';
+import { useRetryMinPending } from '@/components/Approval/hooks/useRetryMinPending';
 
 interface ApprovalParams {
   address: string;
+  signingOperationId: string;
   chainId?: number;
   isGnosis?: boolean;
   data?: string[];
@@ -77,9 +77,8 @@ const getStyles = (colors: AppColorsVariants) =>
     },
     content: {
       fontSize: 20,
-      fontWeight: '900',
       lineHeight: 24,
-      fontFamily: 'SF Pro Rounded',
+      ...RoundedFontStyles.heavy,
     },
     contentWrapper: {
       flexDirection: 'row',
@@ -105,9 +104,6 @@ export const LedgerHardwareWaiting = ({
     APPROVAL_STATUS_MAP.WAITING,
   );
   const [getApproval, resolveApproval, rejectApproval] = useApproval();
-  const chain = findChain({
-    id: params.chainId || 1,
-  })!;
   const { t } = useTranslation();
   const [isSignText, setIsSignText] = React.useState(false);
   const [result, setResult] = React.useState('');
@@ -122,8 +118,13 @@ export const LedgerHardwareWaiting = ({
   const showDueToStatusChangeRef = React.useRef(false);
 
   const cancelRef = useRef(false);
+  const operationActiveRef = useRef(true);
+  const signFinishedSubscriptionRef = useRef<(() => void) | undefined>(
+    undefined,
+  );
 
   const handleCancel = () => {
+    operationActiveRef.current = false;
     cancelRef.current = true;
     rejectApproval('user cancel');
   };
@@ -136,6 +137,8 @@ export const LedgerHardwareWaiting = ({
 
   const [isRetrying, setIsRetrying] = React.useState(false);
 
+  const { markRetryStarted, afterMinPending } = useRetryMinPending();
+
   const handleRetry = async (showToast = true) => {
     if (isRetrying) {
       return;
@@ -146,6 +149,7 @@ export const LedgerHardwareWaiting = ({
     }
     setIsRetrying(true);
     setConnectStatus(APPROVAL_STATUS_MAP.WAITING);
+    markRetryStarted();
     retryTxReset();
     if (params.nonce && params.chainId && params.from && account) {
       setRetryTxType(retryUpdateType);
@@ -160,11 +164,14 @@ export const LedgerHardwareWaiting = ({
         } catch (error) {}
       }
     }
-    await notificationServiceApi.callCurrentRequestDeferFn(true);
+    // Fire and forget: this resolves only when signing ends, and a failed
+    // attempt is reported through SIGN_FINISHED instead.
+    void notificationServiceApi
+      .callCurrentRequestDeferFn(true, params.signingOperationId)
+      .catch(console.error);
     if (showToast) {
       toast.success(t('page.signFooterBar.ledger.resent'));
     }
-    emitSignComponentAmounted();
     setIsRetrying(false);
   };
 
@@ -172,7 +179,8 @@ export const LedgerHardwareWaiting = ({
 
   const init = async () => {
     const account = params.isGnosis ? params.account! : $account;
-    const approval = (await getApproval())!;
+    const approval = await getApproval();
+    if (!approval || !operationActiveRef.current) return;
 
     const isSignText = params.isGnosis
       ? true
@@ -197,28 +205,10 @@ export const LedgerHardwareWaiting = ({
           setErrorMessage(t('page.signFooterBar.qrcode.failedToGetExplain'));
           return;
         }
-
-        const explain = signingTx.explain;
-
-        stats.report('signTransaction', {
-          type: account.brandName,
-          chainId: chain.serverId,
-          category: KEYRING_CATEGORY_MAP[account.type],
-          preExecSuccess: explain
-            ? explain?.calcSuccess && explain?.pre_exec?.success
-            : true,
-          createdBy: params?.$ctx?.ga ? 'rabby' : 'dapp',
-          source: params?.$ctx?.ga?.source || '',
-          trigger: params?.$ctx?.ga?.trigger || '',
-        });
       }
-    } else {
-      stats.report('startSignText', {
-        type: account.brandName,
-        category: KEYRING_CATEGORY_MAP[account.type],
-        method: params?.extra?.signTextMethod,
-      });
     }
+    if (!operationActiveRef.current) return;
+
     eventBus.addListener(EVENTS.COMMON_HARDWARE.REJECTED, async data => {
       setErrorMessage(data);
       setConnectStatus(APPROVAL_STATUS_MAP.REJECTED);
@@ -226,57 +216,58 @@ export const LedgerHardwareWaiting = ({
     eventBus.addListener(EVENTS.TX_SUBMITTING, async () => {
       setConnectStatus(APPROVAL_STATUS_MAP.SUBMITTING);
     });
-    eventBus.addListener(EVENTS.SIGN_FINISHED, async data => {
-      if (data.success) {
-        cancelRef.current = true;
-        let sig = data.data;
-        setResult(sig);
-        setConnectStatus(APPROVAL_STATUS_MAP.SUBMITTED);
-        try {
-          if (params.isGnosis) {
-            sig = adjustV('eth_signTypedData', sig);
-            const safeMessage = params.safeMessage;
-            if (safeMessage) {
-              await apisSafe.handleGnosisMessage({
-                signature: data.data,
-                signerAddress: params.account!.address!,
-              });
-            } else {
-              const sigs = await apisSafe.getGnosisTransactionSignatures();
-              if (sigs.length > 0) {
-                await apisSafe.gnosisAddConfirmation(account.address, sig);
+    signFinishedSubscriptionRef.current = listenForSignFinished(
+      params.signingOperationId,
+      () => operationActiveRef.current,
+      async data => {
+        if (data.success) {
+          let sig = data.data;
+          setResult(sig);
+          setConnectStatus(APPROVAL_STATUS_MAP.SUBMITTED);
+          try {
+            if (params.isGnosis) {
+              sig = adjustV('eth_signTypedData', sig);
+              const safeMessage = params.safeMessage;
+              if (safeMessage) {
+                await apisSafe.handleGnosisMessage({
+                  signature: data.data,
+                  signerAddress: params.account!.address!,
+                });
               } else {
-                await apisSafe.gnosisAddSignature(account.address, sig);
-                await apisSafe.postGnosisTransaction();
+                const sigs = await apisSafe.getGnosisTransactionSignatures();
+                if (sigs.length > 0) {
+                  await apisSafe.gnosisAddConfirmation(account.address, sig);
+                } else {
+                  await apisSafe.gnosisAddSignature(account.address, sig);
+                  await apisSafe.postGnosisTransaction();
+                }
               }
             }
+          } catch (e) {
+            Sentry.captureException(e);
+            setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
+            return;
           }
-        } catch (e) {
-          Sentry.captureException(e);
-          setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
-          return;
+
+          operationActiveRef.current = false;
+          cancelRef.current = true;
+          setSignFinishedData({
+            data: sig,
+            approvalId: approval.id,
+          });
+        } else {
+          Sentry.captureException(
+            new Error('Ledger sign error: ' + JSON.stringify(data)),
+          );
+          afterMinPending(() => {
+            setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
+            setErrorMessage(data.errorMsg || '');
+          });
         }
+      },
+    );
 
-        matomoRequestEvent({
-          category: 'Transaction',
-          action: 'Submit',
-          label: KEYRING_CLASS.HARDWARE.LEDGER,
-        });
-
-        setSignFinishedData({
-          data: sig,
-          approvalId: approval.id,
-        });
-      } else {
-        Sentry.captureException(
-          new Error('Ledger sign error: ' + JSON.stringify(data)),
-        );
-        setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
-        setErrorMessage(data.errorMsg);
-      }
-    });
-
-    emitSignComponentAmounted();
+    emitSignComponentAmounted(params.signingOperationId);
   };
 
   React.useEffect(() => {
@@ -288,9 +279,12 @@ export const LedgerHardwareWaiting = ({
     mountedRef.current = true;
 
     return () => {
+      operationActiveRef.current = false;
+      signFinishedSubscriptionRef.current?.();
+      signFinishedSubscriptionRef.current = undefined;
+      cancelSignComponentAmounted(params.signingOperationId);
       eventBus.removeAllListeners(EVENTS.COMMON_HARDWARE.REJECTED);
       eventBus.removeAllListeners(EVENTS.TX_SUBMITTING);
-      eventBus.removeAllListeners(EVENTS.SIGN_FINISHED);
     };
 
     // eslint-disable-next-line react-hooks/exhaustive-deps

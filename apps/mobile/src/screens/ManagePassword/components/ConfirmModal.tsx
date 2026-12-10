@@ -32,6 +32,7 @@ const getConfirmSetPasswordModalStyles = createGetStyles(colors => {
     modalContent: {
       position: 'relative',
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: colors['neutral-bg1'],
       width: '100%',
       maxWidth: LAYOUTS.contentMaxWidth,
@@ -43,7 +44,7 @@ const getConfirmSetPasswordModalStyles = createGetStyles(colors => {
     },
     modalTitle: {
       fontSize: 20,
-      fontWeight: '600',
+      fontWeight: '500',
       color: colors['neutral-title1'],
     },
     modalBody: {
@@ -86,6 +87,7 @@ const getConfirmSetPasswordModalStyles = createGetStyles(colors => {
     },
     buttonContainer: {
       borderRadius: 8,
+      borderCurve: 'continuous',
       width: '100%',
     },
     button: {
@@ -96,7 +98,7 @@ const getConfirmSetPasswordModalStyles = createGetStyles(colors => {
     buttonTitle: {
       fontSize: 18,
       lineHeight: 22,
-      fontWeight: '600',
+      fontWeight: '500',
     },
     cancelTitleStyle: {},
     confirmTitleStyle: {},

@@ -15,6 +15,10 @@ import RcIconLock from '@/assets2024/icons/bridge/IconLock.svg';
 // import RcIconDurationCC from '@/assets/icons/bridge/duration.svg';
 import { Text } from '@/components/Typography';
 import { bridgeQuoteEstimatedValueBn } from '../utils/bridgeQuote';
+import {
+  formatBridgeDuration,
+  getBridgeDurationColor,
+} from '../utils/duration';
 
 interface QuoteItemProps extends SelectedBridgeQuote {
   payAmount: string;
@@ -24,7 +28,6 @@ interface QuoteItemProps extends SelectedBridgeQuote {
   isTopAmount?: boolean;
   bestQuoteUsd: string;
   setSelectedBridgeQuote?: (quote?: SelectedBridgeQuote) => void;
-  onlyShow?: boolean;
   loading?: boolean;
   inSufficient?: boolean;
   currentSelectedQuote?: SelectedBridgeQuote;
@@ -32,14 +35,11 @@ interface QuoteItemProps extends SelectedBridgeQuote {
 
 export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   const { currentSelectedQuote, ...others } = props;
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const openBridgeQuote = useSetQuoteVisible();
 
   const { isTopAmount, diffPercent } = React.useMemo(() => {
-    if (props.onlyShow) {
-      return { isTopAmount: false, diffPercent: '' };
-    }
     if (props.isTopAmount) {
       return { isTopAmount: true, diffPercent: '0.00%' };
     }
@@ -78,27 +78,19 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   const containerStyle = StyleSheet.flatten([
     styles.container,
     !props.inSufficient && styles.enabledAggregator,
-    props.onlyShow
-      ? styles.onlyShow
-      : props.inSufficient
+    props.inSufficient
       ? styles.insufficient
       : isActive
       ? styles.active
       : styles.normal,
   ]);
 
-  const durationColor = useMemo(() => {
-    const mins = Math.ceil(props.duration / 60);
-    if (mins > 10) {
-      return colors2024['red-default'];
-    }
-    if (mins > 3) {
-      return colors2024['orange-default'];
-    }
-    return colors2024['brand-default'];
-  }, [colors2024, props.duration]);
+  const durationColor = useMemo(
+    () => getBridgeDurationColor(props.duration, colors2024),
+    [colors2024, props.duration],
+  );
 
-  const disabled = props.inSufficient || props.onlyShow;
+  const disabled = props.inSufficient;
 
   return (
     <TouchableOpacity
@@ -111,7 +103,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
             <QuoteLogo
               logo={props.aggregator.logo_url}
               bridgeLogo={props.bridge.logo_url}
-              isLoading={props.onlyShow ? false : props.loading}
+              isLoading={props.loading}
             />
             <Text style={styles.aggregatorName}>{props.aggregator.name}</Text>
             <Text
@@ -129,7 +121,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
                 />
               </Tip>
             )}
-            {!props.onlyShow && props.isBestQuote && (
+            {props.isBestQuote && (
               <View style={styles.bestInlineTag}>
                 <Text style={styles.bestInlineTagText}>
                   {t('page.bridge.best')}
@@ -161,9 +153,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
             style={[styles.icon, styles.durationIcon]}
           /> */}
             <Text style={[styles.feeText, { color: durationColor }]}>
-              {t('page.bridge.duration', {
-                duration: Math.ceil(props.duration / 60),
-              })}
+              {formatBridgeDuration(props.duration, t)}
             </Text>
           </View>
           <View
@@ -182,20 +172,16 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
           </View>
         </View>
 
-        {!props.onlyShow && (
-          <View
-            style={[
-              styles.badge,
-              isTopAmount ? styles.bestBadge : styles.diffBadge,
-            ]}>
-            <Text
-              style={
-                isTopAmount ? styles.bestQuoteText : styles.otherQuoteText
-              }>
-              {diffPercent}
-            </Text>
-          </View>
-        )}
+        <View
+          style={[
+            styles.badge,
+            isTopAmount ? styles.bestBadge : styles.diffBadge,
+          ]}>
+          <Text
+            style={isTopAmount ? styles.bestQuoteText : styles.otherQuoteText}>
+            {diffPercent}
+          </Text>
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -206,6 +192,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     flexDirection: 'column',
     justifyContent: 'center',
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderWidth: 1,
@@ -216,11 +203,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     overflow: 'hidden',
   },
   enabledAggregator: {},
-  onlyShow: {
-    height: 'auto',
-    padding: 0,
-    paddingTop: 0,
-  },
   insufficient: {
     backgroundColor: 'transparent',
     borderWidth: 1,
@@ -337,6 +319,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     borderRadius: 0,
     borderBottomLeftRadius: 8,
     borderBottomRightRadius: 0,
+    borderCurve: 'continuous',
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
@@ -364,6 +347,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   bestInlineTag: {
     backgroundColor: colors2024['brand-default'],
     borderRadius: 4,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     height: 18,
     alignItems: 'center',

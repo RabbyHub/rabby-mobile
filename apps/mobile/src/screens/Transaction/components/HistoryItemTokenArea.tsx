@@ -46,12 +46,8 @@ const Avatar = ({
         <Media
           failedPlaceholder={<IconDefaultNFT width={size} height={size} />}
           type={item?.token?.content_type || 'image_url'}
-          src={
-            item?.token?.content?.endsWith('.svg') ? '' : item?.token?.content
-          }
-          thumbnail={
-            item?.token?.content?.endsWith('.svg') ? '' : item?.token?.content
-          }
+          src={item?.token?.content}
+          thumbnail={item?.token?.content}
           mediaStyle={{
             width: size,
             height: size,
@@ -179,9 +175,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 58,
     height: 58,
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   media: {
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   fromTokenBox: {
     position: 'absolute',

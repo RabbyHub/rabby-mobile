@@ -1,36 +1,33 @@
 import { openapi } from '@/core/request';
 import type { SwapItem } from '@rabby-wallet/rabby-api/dist/types';
 import useInfiniteScroll from 'ahooks/lib/useInfiniteScroll';
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { uniqBy } from 'lodash';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import useAsync from 'react-use/lib/useAsync';
+import { useCallback, useEffect, useState } from 'react';
+import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { refreshIdAtom } from './atom';
-import { useInterval, useMount, useRequest } from 'ahooks';
+import { useInterval } from 'ahooks';
 import { swapServiceApi } from '@/core/serviceApi/swap';
 import {
   getTransactionHistoryRecentPendingSnapshot,
   getTransactionHistoryRecentTxSnapshot,
 } from '@/core/serviceApi/transactionHistory';
-import { findChain } from '@/utils/chain';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import type {
   SwapTxHistoryItem,
   SendTxHistoryItem,
-  TransactionGroup,
 } from '@/core/services/transactionHistory';
 import { useTransactionHistoryServiceReady } from '@/core/serviceApi/transactionHistoryHooks';
-const swapTxHistoryVisibleAtom = atom(false);
+const SWAP_HISTORY_PAGE_SIZE = 20;
 
-export const useSwapTxHistoryVisible = () => {
-  const [visible, setVisible] = useAtom(swapTxHistoryVisibleAtom);
-  return {
-    visible,
-    setVisible,
-  };
-};
+const swapHistoryKey = (item: SwapItem) =>
+  `${item.chain}:${item.tx_id.toLowerCase()}`;
 
-const getSwapList = async (addr: string, start = 0, limit = 5) => {
+const getSwapList = async (
+  addr: string,
+  start = 0,
+  limit = SWAP_HISTORY_PAGE_SIZE,
+) => {
   const data = await openapi.getSwapTradeList({
     user_addr: addr,
     start: `${start}`,
@@ -40,6 +37,9 @@ const getSwapList = async (addr: string, start = 0, limit = 5) => {
     list: data?.history_list,
     last: data,
     totalCount: data?.total_cnt,
+    // 后端按数据库行 offset，返回前会丢掉无法展示的行。
+    // 下一页必须按本次请求的行数推进，不能用已经展示的条数。
+    nextStart: start + limit,
   };
 };
 
@@ -49,8 +49,7 @@ export const useSwapHistory = () => {
   });
   const addr = currentAccount?.address || '';
 
-  const refreshSwapTxListCount = useAtomValue(refreshIdAtom);
-  const refreshSwapListTx = useSetAtom(refreshIdAtom);
+  const refreshId = useAtomValue(refreshIdAtom);
 
   if (!addr) {
     throw new Error('no addr');
@@ -65,42 +64,54 @@ export const useSwapHistory = () => {
     mutate,
     reload,
   } = useInfiniteScroll(
-    d =>
-      getSwapList(
+    async d => {
+      const page = await getSwapList(
         addr,
-        d?.list?.length && d?.list?.length > 1 ? d?.list?.length : 0,
-        20,
-      ),
+        d?.nextStart ?? 0,
+        SWAP_HISTORY_PAGE_SIZE,
+      );
+      if (!d?.list?.length || !page.list?.length) {
+        return page;
+      }
+      const seen = new Set(d.list.map(swapHistoryKey));
+      return {
+        ...page,
+        list: page.list.filter(item => !seen.has(swapHistoryKey(item))),
+      };
+    },
     {
       isNoMore(data) {
-        if (data) {
-          return data?.list.length >= data?.totalCount;
+        if (!data || typeof data.totalCount !== 'number') {
+          return !data;
         }
-        return true;
+        return (data.nextStart ?? 0) >= data.totalCount;
       },
       manual: !addr,
     },
   );
 
-  const { value } = useAsync(async () => {
-    if (addr) {
-      return getSwapList(addr, 0, 20);
-    }
-  }, [addr, refreshSwapTxListCount]);
+  const [{ value }, refreshFirstPage] = useAsyncFn(
+    () => getSwapList(addr, 0, SWAP_HISTORY_PAGE_SIZE),
+    [addr],
+  );
+  useEffect(() => {
+    refreshFirstPage();
+  }, [refreshFirstPage, refreshId]);
 
   useEffect(() => {
     if (value?.list) {
       mutate(d => {
         if (!d) {
-          return;
+          return value;
         }
         return {
           last: d?.last,
-          totalCount: d?.totalCount,
+          totalCount: value.totalCount ?? d?.totalCount,
+          nextStart: d.nextStart,
           list: uniqBy(
             [...(value.list || []), ...(d?.list || [])],
-            e => `${e.chain}-${e.tx_id}`,
-          ) as SwapItem[],
+            swapHistoryKey,
+          ),
         };
       });
     }
@@ -113,14 +124,14 @@ export const useSwapHistory = () => {
       !loadingMore &&
       txList?.list?.some(e => e.status !== 'Finished')
     ) {
-      timer = setTimeout(refreshSwapListTx, 2000);
+      timer = setTimeout(refreshFirstPage, 2000);
     }
     return () => {
       if (timer) {
         clearTimeout(timer);
       }
     };
-  }, [loading, loadingMore, txList?.list, refreshSwapListTx]);
+  }, [loading, loadingMore, txList?.list, refreshFirstPage]);
 
   return {
     loading,
@@ -132,14 +143,7 @@ export const useSwapHistory = () => {
   };
 };
 
-export const swapPendingCountAtom = atom(0);
-export const swapPendingTxDataAtom = atom<SwapItem | null>(null);
-export const swapHistoryRedDotAtom = atom(false);
-export const useReadPendingCount = () => {
-  return useAtomValue(swapPendingCountAtom);
-};
-
-export const fetchLocalSwapPendingTx = (address: string) => {
+const fetchLocalSwapPendingTx = (address: string) => {
   return getTransactionHistoryRecentPendingSnapshot(
     address,
     'swap',
@@ -170,16 +174,7 @@ export const fetchRefreshLocalData = (
   }
 };
 
-export const usePendingTxData = () => {
-  return useAtomValue(swapPendingCountAtom);
-};
-
-export const useReadSwapHistoryRedDot = () => {
-  return useAtomValue(swapHistoryRedDotAtom);
-};
-
 export const useClearSwapHistoryRedDot = () => {
-  const setSwapHistoryRedDot = useSetAtom(swapHistoryRedDotAtom);
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
@@ -189,73 +184,22 @@ export const useClearSwapHistoryRedDot = () => {
       return 0;
     }
 
-    setSwapHistoryRedDot(false);
     const currentTs = await swapServiceApi.getOpenSwapHistoryTs(
       currentAccount.address,
     );
     await swapServiceApi.setOpenSwapHistoryTs(currentAccount.address);
     return currentTs;
-  }, [currentAccount?.address, setSwapHistoryRedDot]);
+  }, [currentAccount?.address]);
 };
 
-export const usePollSwapPendingNumber = (timer = 10000, enabled = true) => {
+export const usePollSwapPendingNumber = (enabled = true) => {
   const transactionHistoryReady = useTransactionHistoryServiceReady();
-  const [, setCount] = useAtom(swapPendingCountAtom);
-  const [, setTxData] = useAtom(swapPendingTxDataAtom);
   const [localPendingTxData, setLocalPendingTxData] = useState<
     SwapTxHistoryItem | SendTxHistoryItem | null
   >(null);
-  const [, setSwapHistoryRedDot] = useAtom(swapHistoryRedDotAtom);
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
-  const res = useRequest(
-    async () => {
-      if (!enabled) {
-        return null;
-      }
-      const account = currentAccount;
-      if (!account?.address) {
-        return null;
-      }
-
-      const data = await openapi.getSwapTradeList({
-        user_addr: account!.address,
-        start: '0',
-        limit: '20',
-      });
-
-      const txData = data?.history_list
-        ?.filter(item => item?.status === 'Pending')
-        .sort((a, b) => b.create_at - a.create_at);
-
-      const openModalTs = await swapServiceApi.getOpenSwapHistoryTs(
-        account.address,
-      );
-      const ts = data?.history_list
-        ?.filter(item => item?.status !== 'Pending')
-        .sort((a, b) => b.finished_at - a.finished_at);
-      if (openModalTs) {
-        setSwapHistoryRedDot(ts?.[0]?.finished_at > openModalTs / 1000);
-      } else {
-        await swapServiceApi.setOpenSwapHistoryTs(account.address);
-      }
-      // judge if the tx is in local storage todo
-      setTxData(txData?.[0] || null);
-
-      return txData?.[0] || null;
-    },
-    {
-      onSuccess(v) {
-        setTxData(v);
-      },
-      refreshDeps: [currentAccount, enabled],
-    },
-  );
-
-  const timerRef = useRef<NodeJS.Timeout>(undefined);
-
-  const { loading, error, data: value, runAsync } = res;
 
   const runFetchLocalPendingTx = useCallback(() => {
     if (enabled && transactionHistoryReady && currentAccount?.address) {
@@ -281,62 +225,20 @@ export const usePollSwapPendingNumber = (timer = 10000, enabled = true) => {
           'swap',
         ) as SwapTxHistoryItem;
         if (refreshTx) {
-          // if (refreshTx.maxGasTx.action?.actionData?.cancelTx) {
-          //   setLocalPendingTxData(null);
-          // } else {
           setLocalPendingTxData(refreshTx);
-          setSwapHistoryRedDot(true);
-          // }
         }
       }
     },
-    enabled ? 1000 : undefined,
+    enabled && localPendingTxData?.status === 'pending' ? 1000 : undefined,
   );
 
   const clearLocalPendingTxData = () => {
     setLocalPendingTxData(null);
   };
 
-  useEffect(() => {
-    if (enabled && ((!loading && value !== undefined) || error)) {
-      timerRef.current && clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        runAsync();
-      }, timer);
-    } else if (!enabled) {
-      timerRef.current && clearTimeout(timerRef.current);
-    }
-
-    return () => {
-      timerRef.current && clearTimeout(timerRef.current);
-    };
-  }, [enabled, loading, value, error, timer, runAsync]);
-
-  useEffect(() => {
-    return () => {
-      timerRef.current && clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const clearSwapHistoryRedDot = useCallback(async () => {
-    setSwapHistoryRedDot(false);
-    const currentTs = await swapServiceApi.getOpenSwapHistoryTs(
-      currentAccount?.address!,
-    );
-    await swapServiceApi.setOpenSwapHistoryTs(currentAccount?.address!);
-    return currentTs;
-  }, [setSwapHistoryRedDot, currentAccount?.address]);
-
-  useEffect(() => {
-    timerRef.current && clearTimeout(timerRef.current);
-  }, [currentAccount?.address]);
-
   return {
-    runAsync,
     localPendingTxData,
     clearLocalPendingTxData,
     runFetchLocalPendingTx,
-    setSwapHistoryRedDot,
-    clearSwapHistoryRedDot,
   };
 };

@@ -128,14 +128,14 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'dapp-browser': {
     id: 'dapp-browser',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description: 'Open a configured Dapp URL in the in-app browser.',
   },
   'dapp-connect': {
     id: 'dapp-connect',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description:
       'Open a configured Dapp URL and verify connected Dapp permission state.',
@@ -143,7 +143,7 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'dapp-switch-chain': {
     id: 'dapp-switch-chain',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description:
       'Send a deterministic Dapp wallet_switchEthereumChain request and verify the connected Dapp chain changes.',
@@ -151,7 +151,7 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'dapp-disconnect': {
     id: 'dapp-disconnect',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description:
       'Connect a deterministic Dapp, revoke eth_accounts permission through provider flow, and verify it is disconnected.',
@@ -159,7 +159,7 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'dapp-sign-tx': {
     id: 'dapp-sign-tx',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description:
       'Send a deterministic Dapp eth_sendTransaction request and verify SignTx approval opens without broadcasting.',
@@ -167,7 +167,7 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'dapp-sign-text': {
     id: 'dapp-sign-text',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description:
       'Send a deterministic Dapp personal_sign request and verify SignText approval opens without signing.',
@@ -175,7 +175,7 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'dapp-sign-typed-data': {
     id: 'dapp-sign-typed-data',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description:
       'Send a deterministic Dapp eth_signTypedData_v4 request and verify SignTypedData approval opens without signing.',
@@ -183,7 +183,7 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'dapp-cancel-signing': {
     id: 'dapp-cancel-signing',
     kind: 'focused',
-    screens: ['BrowserScreen'],
+    screens: ['DappWebViewStubOnHome'],
     requiresFixture: false,
     description:
       'Open a deterministic Dapp signing approval, cancel it, and verify the approval queue is cleared.',
@@ -243,9 +243,9 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'market-entry': {
     id: 'market-entry',
     kind: 'focused',
-    screens: ['Market'],
+    screens: ['Watchlist'],
     requiresFixture: false,
-    description: 'Open the Market screen from the home non-tab stack.',
+    description: 'Open the Watchlist screen from the home non-tab stack.',
   },
   'approvals-entry': {
     id: 'approvals-entry',
@@ -267,6 +267,22 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
     screens: ['ConvertDust'],
     requiresFixture: false,
     description: 'Open the Convert Dust screen.',
+  },
+  'worker-thread': {
+    id: 'worker-thread',
+    kind: 'focused',
+    screens: [],
+    requiresFixture: false,
+    description:
+      'Verify the packaged computation worker starts and responds through the native thread bridge.',
+  },
+  'crypto-compatibility': {
+    id: 'crypto-compatibility',
+    kind: 'focused',
+    screens: [],
+    requiresFixture: false,
+    description:
+      'Verify installed Base64 and password encryption against public test vectors without accessing wallet data.',
   },
 });
 

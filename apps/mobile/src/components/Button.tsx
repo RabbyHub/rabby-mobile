@@ -232,6 +232,11 @@ export const Button = ({
       style={[styles.container, containerStyle, !height ? {} : { height }]}
       testID="RABBY_BUTTON_WRAPPER">
       <TouchableComponentInternal
+        // RN 0.81's background ripple can leave dynamic background colors stale.
+        // Keep native feedback without sharing the button's background drawable.
+        {...(TouchableComponentInternal === TouchableNativeFeedback
+          ? { useForeground: true }
+          : {})}
         onPress={handleOnPress}
         delayPressIn={0}
         activeOpacity={0.3}
@@ -314,6 +319,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: 0,
     width: '100%',
     // height: '100%',
@@ -338,6 +344,7 @@ const styles = StyleSheet.create({
   primaryButtonContainer: {
     width: '100%',
     borderRadius: 26,
+    borderCurve: 'continuous',
   },
   primaryButton: {
     height: 52,
@@ -345,7 +352,7 @@ const styles = StyleSheet.create({
   primaryButtonTitle: {
     fontSize: 18,
     lineHeight: 22,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });
 
@@ -377,6 +384,7 @@ const getMiniButtonStyle = createGetStyles2024(({ colors, colors2024 }) => {
       paddingHorizontal: 8,
       backgroundColor: colors2024['brand-light-2'],
       borderRadius: 4,
+      borderCurve: 'continuous',
     },
     miniBtnTextView: {
       color: colors2024['brand-default'],

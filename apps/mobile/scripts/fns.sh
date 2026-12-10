@@ -254,19 +254,36 @@ EOF
   return 1
 }
 
+is_valid_rabbit_code() {
+  case "${1:-}" in
+    '' | null | NULL | undefined | UNDEFINED | RABBY_MOBILE_CODE_DEV)
+      return 1
+      ;;
+  esac
+  return 0
+}
+
+validate_rabbit_code() {
+  if [ "${APP_ENV:-}" = "hashing" ] && [ "${RABBY_MOBILE_CODE:-}" = "RABBY_MOBILE_CODE_DEV" ]; then
+    return 0
+  fi
+
+  if ! is_valid_rabbit_code "${RABBY_MOBILE_CODE:-}"; then
+    echo "[RabbyMobileBuild] RABBY_MOBILE_CODE is missing or invalid (${RABBY_MOBILE_CODE:-<empty>}); export the real value before building." >&2
+    return 1
+  fi
+}
+
 check_build_params() {
-  load_env_var_from_candidate_files RABBY_MOBILE_KR_PWD
-  load_env_var_from_candidate_files RABBY_MOBILE_CODE
+  load_env_var_from_candidate_files RABBY_MOBILE_KR_PWD || true
+  load_env_var_from_candidate_files RABBY_MOBILE_CODE || true
 
   if [ -z $RABBY_MOBILE_KR_PWD ]; then
     echo "RABBY_MOBILE_KR_PWD is not set"
     exit 1;
   fi
 
-  if [ -z $RABBY_MOBILE_CODE ]; then
-    echo "RABBY_MOBILE_CODE is not set"
-    exit 1;
-  fi
+  validate_rabbit_code || exit 1
 }
 
 resolve_ios_info_plist_path() {
@@ -1758,22 +1775,12 @@ reset_builtin_assets() {
   local script_dir="$RABBY_FNS_SCRIPT_DIR"
   local project_dir=$(dirname $script_dir)
 
-  # local targets=(
-  #   # $project_dir/android/app/src/main/assets/fonts
-  #   $project_dir/ios/RabbyMobile/Resources/
-  # )
-  # for target in "${targets[@]}"
-  # do
-  #   echo "cleanup and copy fonts to $target..."
-  #   rm -rf $target && mkdir -p $target;
-  #   cp $project_dir/assets/fonts/* $target
-  # done
-
-  # iOS
-  local ios_target=$project_dir/ios/RabbyMobile/Resources/
-  echo "cleanup and copy fonts to $ios_target..."
-  rm -rf $ios_target && mkdir -p $ios_target;
-  cp $project_dir/assets/fonts/* $ios_target
+  # iOS resolves SF Pro Rounded through UIKit. Remove only the generated
+  # copies left by older builds; never copy Apple fonts into the iOS bundle.
+  local font_weight
+  for font_weight in Regular Medium Bold Heavy; do
+    rm -f "$project_dir/ios/RabbyMobile/Resources/SF-Pro-Rounded-$font_weight.otf"
+  done
 
   # Android
   mkdir -p $project_dir/android/app/src/main/assets/fonts && \
@@ -1798,14 +1805,33 @@ reset_builtin_assets() {
     echo "haven't build $project_dir/assets/android/builtin-pages/, skipped copy";
   fi
 
-  # rm -f $android_assets_target/sf_pro_all.ttf && cp $project_dir/assets/fonts/* $ios_target
 }
 
 ensure_inpage_bridge_assets() {
   local current_project_dir
   current_project_dir=$(resolve_mobile_project_dir)
 
-  local missing_targets=""
+  local expected_sha1=""
+  local manifest_path
+  for manifest_path in \
+    "$current_project_dir/ios/link-assets-manifest.json" \
+    "$current_project_dir/android/link-assets-manifest.json"
+  do
+    [ -s "$manifest_path" ] || continue
+    expected_sha1=$(
+      node -e '
+        const fs = require("fs");
+        const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+        const entry = Array.isArray(manifest.data)
+          ? manifest.data.find(item => item && item.path === "assets/custom/InpageBridgeWeb3.js")
+          : null;
+        if (entry && typeof entry.sha1 === "string") process.stdout.write(entry.sha1);
+      ' "$manifest_path"
+    )
+    [ -n "$expected_sha1" ] && break
+  done
+
+  local stale_targets=""
   local target
 
   for target in \
@@ -1813,17 +1839,33 @@ ensure_inpage_bridge_assets() {
     "$current_project_dir/src/core/bridges/InpageBridgeWeb3.js"
   do
     if [ ! -s "$target" ]; then
-      missing_targets="${missing_targets}${target}
+      stale_targets="${stale_targets}missing: ${target}
 "
+      continue
+    fi
+
+    if [ -n "$expected_sha1" ]; then
+      local actual_sha1
+      actual_sha1=$(
+        node -e '
+          const crypto = require("crypto");
+          const fs = require("fs");
+          process.stdout.write(crypto.createHash("sha1").update(fs.readFileSync(process.argv[1])).digest("hex"));
+        ' "$target"
+      )
+      if [ "$actual_sha1" != "$expected_sha1" ]; then
+        stale_targets="${stale_targets}stale (${actual_sha1} != ${expected_sha1}): ${target}
+"
+      fi
     fi
   done
 
-  if [ -z "$missing_targets" ]; then
+  if [ -z "$stale_targets" ]; then
     return 0
   fi
 
-  echo "[ensure_inpage_bridge_assets] regenerate inpage bridge assets because these targets are missing:"
-  printf '%s' "$missing_targets" | while IFS= read -r target; do
+  echo "[ensure_inpage_bridge_assets] regenerate inpage bridge assets because these targets are missing or stale:"
+  printf '%s' "$stale_targets" | while IFS= read -r target; do
     [ -n "$target" ] || continue
     printf '[ensure_inpage_bridge_assets]   - %s\n' "$target"
   done
@@ -1840,21 +1882,31 @@ build_worker_if_not_exist() {
 
   # ./assets/ios/threads/worker.thread.jsbundle
   local ios_target=$project_dir/assets/ios/threads/worker.thread.jsbundle
-  if [ ! -f $ios_target ]; then
+  # ./android/app/src/main/assets/threads/worker.thread.bundle
+  local android_target=$project_dir/android/app/src/main/assets/threads/worker.thread.bundle
+
+  local ios_rc=0
+  local android_rc=0
+  local ios_pid=''
+  local android_pid=''
+
+  if [ ! -f "$ios_target" ]; then
     echo "[build_worker_if_not_exist] $ios_target not exist, building..."
-    yarn buildworker:prod:ios
+    yarn buildworker:prod:ios & ios_pid=$!
   else
     echo "[build_worker_if_not_exist] $ios_target exist, skipped."
   fi
 
-  # ./android/app/src/main/assets/threads/worker.thread.bundle
-  local android_target=$project_dir/android/app/src/main/assets/threads/worker.thread.bundle
-  if [ ! -f $android_target ]; then
+  if [ ! -f "$android_target" ]; then
     echo "[build_worker_if_not_exist] $android_target not exist, building..."
-    yarn buildworker:prod:android
+    yarn buildworker:prod:android & android_pid=$!
   else
     echo "[build_worker_if_not_exist] $android_target exist, skipped."
   fi
+
+  [ -n "$ios_pid" ] && { wait "$ios_pid" || ios_rc=$?; }
+  [ -n "$android_pid" ] && { wait "$android_pid" || android_rc=$?; }
+  [ "$ios_rc" -eq 0 ] && [ "$android_rc" -eq 0 ]
 }
 
 print_cmd_upload_changelog() {
@@ -1942,8 +1994,15 @@ if [ ! -z $func_to_exec ]; then
       build_worker_if_not_exist
       ;;
     "build_worker")
-      yarn buildworker:prod:ios
-      yarn buildworker:prod:android
+      # The two platform bundles are independent; run them concurrently so the
+      # prep phase costs one bundle instead of two back-to-back.
+      yarn buildworker:prod:ios & worker_ios_pid=$!
+      yarn buildworker:prod:android & worker_android_pid=$!
+      worker_ios_rc=0
+      worker_android_rc=0
+      wait $worker_ios_pid || worker_ios_rc=$?
+      wait $worker_android_pid || worker_android_rc=$?
+      [ "$worker_ios_rc" -eq 0 ] && [ "$worker_android_rc" -eq 0 ]
       ;;
     "run_upload_changelog")
       run_upload_changelog

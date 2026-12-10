@@ -1,26 +1,20 @@
 import { eventBus, EVENTS } from '@/utils/events';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-export const twoStepChains = [
-  'HYPER' as CHAINS_ENUM,
-  'MONAD' as CHAINS_ENUM,
-  'RSK' as CHAINS_ENUM,
-];
+export const twoStepChains = ['RSK' as CHAINS_ENUM];
 
 export const useTwoStepSwap = ({
   chain,
   txs: _txs,
   enable,
   type,
-  onApprovePending,
 }: {
   chain: CHAINS_ENUM;
   txs?: Tx[];
   enable: boolean;
   type: 'approveSwap' | 'approveBridge' | 'approveDeposit';
-  onApprovePending?: () => void;
 }) => {
   const shouldTwoStep = enable
     ? twoStepChains.includes(chain) && !!_txs?.length && _txs?.length > 1
@@ -48,11 +42,10 @@ export const useTwoStepSwap = ({
     (hash: string) => {
       if (hash && shouldTwoStep && currentTxs?.[0]) {
         setApproveHash(hash);
-        onApprovePending?.();
         setApprovePending(true);
       }
     },
-    [shouldTwoStep, currentTxs, onApprovePending],
+    [shouldTwoStep, currentTxs],
   );
 
   const [approvePending, setApprovePending] = useState(false);
@@ -75,7 +68,7 @@ export const useTwoStepSwap = ({
         eventBus.removeListener(EVENTS.INNER_HISTORY_ITEM_COMPLETE, complete);
       };
     }
-  }, [_txs, type, shouldTwoStep, chain, onApprovePending, approveHash]);
+  }, [_txs, type, shouldTwoStep, chain, approveHash]);
 
   return {
     shouldTwoStep,

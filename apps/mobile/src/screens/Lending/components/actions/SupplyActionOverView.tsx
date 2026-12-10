@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { Pressable, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -58,7 +59,7 @@ const SupplyActionOverView: React.FC<
       title: t('page.Lending.modalDesc.availableToBorrow'),
       titleStyle: {
         marginTop: 12,
-        fontWeight: '900',
+        ...RoundedFontStyles.heavy,
       },
       sectionStyle: {
         marginTop: 8,
@@ -200,6 +201,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderWidth: 1,
     borderColor: colors2024['neutral-line'],
     borderRadius: 16,
+    borderCurve: 'continuous',
   },
   item: {
     width: '100%',
@@ -274,6 +276,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 4,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     alignSelf: 'flex-start',
   },

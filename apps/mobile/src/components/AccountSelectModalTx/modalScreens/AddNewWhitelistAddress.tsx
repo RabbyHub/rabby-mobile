@@ -55,7 +55,6 @@ import {
 } from '@/utils/cex';
 import { useAtom } from 'jotai';
 import { toast } from '@/components2024/Toast';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { ellipsisAddress } from '@/utils/address';
 import { useAccounts } from '@/hooks/account';
 import { useMemoizedFn } from 'ahooks';
@@ -139,8 +138,7 @@ export const ScreenAddNewWhitelistAddress = ({
         setLoading(true);
         Keyboard.dismiss();
 
-        const { inWhitelist, account, isImported } =
-          findAccountWithoutBalance(address);
+        const { inWhitelist, account } = findAccountWithoutBalance(address);
         if (inWhitelist) {
           toast.show(t('page.whitelist.alreadyAdded'));
         } else {
@@ -171,12 +169,6 @@ export const ScreenAddNewWhitelistAddress = ({
                 removeGlobalBottomSheetModal2024(confirmModalIRef.current);
               confirmModalIRef.current = null;
 
-              matomoRequestEvent({
-                category: 'Send Usage',
-                action: isImported
-                  ? 'Send_AddWhitelist_imported'
-                  : 'Send_AddWhitelist_notImported',
-              });
               if (confirmedCex) {
                 setCexId(address, confirmedCex.id);
               } else {
@@ -390,6 +382,7 @@ export const ScreenAddNewWhitelistAddress = ({
             containerStyle={Object.assign(
               {
                 borderRadius: 16,
+                borderCurve: 'continuous' as const,
               },
               error
                 ? {}
@@ -667,6 +660,7 @@ const getStyles = createGetStyles2024(ctx => ({
   editContainer: {
     backgroundColor: ctx.colors2024['neutral-bg-2'],
     borderRadius: 16,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: 'transparent',
     flexDirection: 'row',
@@ -689,6 +683,7 @@ const getStyles = createGetStyles2024(ctx => ({
   selectCex: {
     backgroundColor: ctx.colors2024['neutral-bg-2'],
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingVertical: 16,
     paddingHorizontal: 20,
   },
@@ -714,7 +709,7 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     gap: 8,
   },
-  logo: { borderRadius: 6, width: 24, height: 24 },
+  logo: { borderRadius: 6, borderCurve: 'continuous', width: 24, height: 24 },
   name: {
     fontSize: 16,
     lineHeight: 20,
@@ -724,6 +719,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   nameInput: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     borderColor: 'transparent',
   },
 

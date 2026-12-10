@@ -182,15 +182,16 @@ const getStyles = createGetStyles2024(ctx => {
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 6,
+      borderCurve: 'continuous',
     },
     headerBtnTitle: {
       fontSize: 13,
-      fontWeight: '600',
+      fontWeight: '500',
       color: ctx.colors2024['brand-default'],
     },
     headerCount: {
       fontSize: 14,
-      fontWeight: '600',
+      fontWeight: '500',
       color: ctx.colors2024['neutral-title-1'],
     },
     list: {
@@ -245,6 +246,7 @@ const getStyles = createGetStyles2024(ctx => {
       backgroundColor: ctx.colors2024['neutral-bg-2'],
       padding: 8,
       borderRadius: 8,
+      borderCurve: 'continuous',
       overflow: 'hidden',
     },
   };

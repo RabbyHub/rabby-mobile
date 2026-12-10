@@ -1,5 +1,11 @@
-import { Dimensions, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '@/components/Typography';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { MiniFooterBar } from './MiniFooterBar';
+import {
+  canPayWithMiniSignGasAccount,
+  getMiniSignGaslessDisplay,
+} from '@/components2024/MiniSignV2/state/gasPaymentState';
 import BalanceChange from '../TxComponents/BalanceChange';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BalanceChangeLoading } from './BalanceChangeLoanding';
@@ -74,7 +80,7 @@ const MiniSignTxV2 = ({
   stateOverride?: SignatureFlowState;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles, colors2024 } = useTheme2024({
     getStyle: getSheetStyles,
   });
 
@@ -99,6 +105,9 @@ const MiniSignTxV2 = ({
   const [manualGasMethod, setManualGasMethod] = useState<
     ApprovalGasMethod | undefined
   >(undefined);
+  const effectiveGasMethod = config?.inlineDeposit
+    ? ctx?.gasMethod
+    : manualGasMethod ?? ctx?.gasMethod;
   const manualGasScopeKey = useMemo(() => {
     if (!currentAccount?.address || !ctx?.chainId) {
       return '';
@@ -230,7 +239,7 @@ const MiniSignTxV2 = ({
   const showTempoGasTokenSelector =
     !!chain &&
     isTempoChain(chain.serverId) &&
-    (manualGasMethod ?? ctx?.gasMethod) !== 'gasAccount' &&
+    effectiveGasMethod !== 'gasAccount' &&
     isTempoBatchSupportedAccountType(currentAccount?.type);
 
   const getCachedTokenItems = useCallback(() => {
@@ -515,34 +524,19 @@ const MiniSignTxV2 = ({
     );
   };
 
-  const canUseGasLess = !!ctx?.gasless?.is_gasless;
-  let gasLessConfig =
-    canUseGasLess && ctx?.gasless?.promotion
-      ? ctx?.gasless?.promotion?.config
-      : undefined;
-  if (
-    gasLessConfig &&
-    ctx?.gasless?.promotion?.id === '0ca5aaa5f0c9217e6f45fe1d109c24fb'
-  ) {
-    gasLessConfig = { ...gasLessConfig, dark_color: '', theme_color: '' };
-  }
+  const { canUseGasLess, gasLessConfig, showGasLess, useGasLess } =
+    getMiniSignGaslessDisplay(ctx, config);
+  const isGasNotEnough = !!ctx.isGasNotEnough;
+  const preferredGaslessSelected = !!config.inlineDeposit && useGasLess;
 
-  const isGasNotEnough = !!ctx?.isGasNotEnough;
-
-  const useGasLess =
-    (isGasNotEnough || !!gasLessConfig) && !!canUseGasLess && !!ctx?.useGasless;
-
-  const showGasLess = isReady && (isGasNotEnough || !!gasLessConfig);
-
-  const noCustomRPC = ctx?.noCustomRPC ?? true;
-  const effectiveGasMethod = manualGasMethod ?? ctx?.gasMethod;
-
-  const canGotoUseGasAccount =
-    // isSupportedAddr &&
-    noCustomRPC &&
-    !!ctx?.gasAccount?.balance_is_enough &&
-    !ctx?.gasAccount.chain_not_support &&
-    !!ctx?.gasAccount.is_gas_account;
+  const noCustomRPC = ctx.noCustomRPC ?? true;
+  const gasAccountPayable = canPayWithMiniSignGasAccount(ctx);
+  const canGotoUseGasAccount = config.inlineDeposit
+    ? gasAccountPayable
+    : noCustomRPC &&
+      !!ctx.gasAccount?.balance_is_enough &&
+      !ctx.gasAccount.chain_not_support &&
+      !!ctx.gasAccount.is_gas_account;
 
   const canDepositUseGasAccount =
     // isSupportedAddr &&
@@ -553,12 +547,9 @@ const MiniSignTxV2 = ({
 
   const gasAccountCanPay =
     effectiveGasMethod === 'gasAccount' &&
-    // isSupportedAddr &&
-    noCustomRPC &&
-    !!ctx?.gasAccount?.balance_is_enough &&
-    !ctx?.gasAccount.chain_not_support &&
-    !!ctx?.gasAccount.is_gas_account &&
-    !(ctx?.gasAccount as any).err_msg;
+    (config.inlineDeposit
+      ? gasAccountPayable
+      : canGotoUseGasAccount && !ctx.gasAccount?.err_msg);
 
   // mock mini sign task
   const task = {
@@ -613,7 +604,8 @@ const MiniSignTxV2 = ({
     !!loading ||
     !ctx?.txsCalc?.length ||
     !!ctx.checkErrors?.some(e => e.level === 'forbidden');
-  const nativeTokenInsufficient = !!ctx.checkErrors?.some(e => e.code === 3001);
+  const nativeTokenInsufficient =
+    !preferredGaslessSelected && !!ctx.checkErrors?.some(e => e.code === 3001);
   if (synGasHeaderInfo) {
     return null;
   }
@@ -689,7 +681,9 @@ const MiniSignTxV2 = ({
                 gasMethod={effectiveGasMethod}
                 onChangeGasMethod={setGasMethod}
                 onAutoChangeGasMethod={handleAutoChangeGasMethod}
-                disableAutoGasLevelSwitch={!!manualGasMethod}
+                disableAutoGasLevelSwitch={
+                  !!config.inlineDeposit || !!manualGasMethod
+                }
                 showGasMethodShortcut
                 pushType={pushType}
                 isDisabledGasPopup={task.status !== 'idle'}
@@ -723,7 +717,15 @@ const MiniSignTxV2 = ({
                 onSelectTempoGasToken={handleSelectTempoGasToken}
                 tempoGasTokenLoading={tempoGasTokenLoading}
                 gasPriceMedian={gasPriceMedian}
-                gas={totalGasCost}
+                gas={
+                  preferredGaslessSelected
+                    ? {
+                        ...totalGasCost,
+                        gasCostUsd: new BigNumber(0),
+                        gasCostAmount: new BigNumber(0),
+                      }
+                    : totalGasCost
+                }
                 gasCalcMethod={gasCalcMethod}
                 directSubmit={true}
                 checkGasLevelIsNotEnough={checkGasLevelIsNotEnough}
@@ -731,6 +733,21 @@ const MiniSignTxV2 = ({
                 nativeTokenInsufficient={nativeTokenInsufficient}
                 freeGasAvailable={canUseGasLess}
               />
+              {config.inlineDeposit &&
+              status === 'error' &&
+              ctx.gasPaymentPending ? (
+                <View>
+                  <Text style={{ color: colors2024['red-default'] }}>
+                    {t('page.signTx.failToFetchGasCost')}
+                  </Text>
+                  <Text
+                    accessibilityRole="button"
+                    onPress={handleRetry}
+                    style={{ color: colors2024['brand-default'] }}>
+                    {t('global.refresh')}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           </View>
         }
@@ -740,7 +757,9 @@ const MiniSignTxV2 = ({
         gasAccountCost={gasAccountCost}
         isFirstGasCostLoading={!ctx?.txsCalc.length}
         isFirstGasLessLoading={!ctx?.txsCalc.length}
-        disableAutoGasAccountSwitch={!!manualGasMethod}
+        disableAutoGasAccountSwitch={
+          !!config.inlineDeposit || !!manualGasMethod
+        }
         gasAccountCanPay={gasAccountCanPay}
         canGotoUseGasAccount={canGotoUseGasAccount}
         canDepositUseGasAccount={canDepositUseGasAccount}
@@ -787,7 +806,10 @@ const MiniSignTxV2 = ({
         }
         disabledProcess={disabledProcess}
         disableSignBtn={
-          !!disableSignBtn || (config.checkGasFeeTooHigh && ctx.gasFeeTooHigh)
+          !!disableSignBtn ||
+          (config.inlineDeposit &&
+            (ctx.disabledProcess || status !== 'ui-open')) ||
+          (config.checkGasFeeTooHigh && ctx.gasFeeTooHigh)
         }
         showCheckSecurityBtn={config?.showCheck}
         showCheckSecurity={showCheckSecurity}
@@ -801,7 +823,7 @@ const MiniSignTxV2 = ({
 const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
   wrapper: {
     backgroundColor: colors2024['neutral-bg-0'],
-    height: Dimensions.get('screen').height * 0.85,
+    height: getDimensionsSnapshot('screen').height * 0.85,
   },
   approvalTx: {
     paddingHorizontal: 15,
@@ -824,6 +846,7 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    borderCurve: 'continuous',
   },
 
   simulateChangeContainer: {
@@ -832,7 +855,7 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 16,
   },
   balanceChangeScrollContainer: {
-    maxHeight: Dimensions.get('screen').height * 0.45,
+    maxHeight: getDimensionsSnapshot('screen').height * 0.45,
     backgroundColor: colors2024['neutral-bg-2'],
     marginTop: 0,
     marginBottom: 16,
@@ -840,6 +863,7 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 12,
     paddingBottom: 0,
     borderRadius: 8,
+    borderCurve: 'continuous',
   },
   balanceChangeContainer: {
     backgroundColor: colors2024['neutral-bg-2'],

@@ -10,8 +10,9 @@ import {
   DEFAULT_GAS_LIMIT_RATIO,
   MINIMUM_GAS_LIMIT,
 } from '@/constant/gas';
-import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { findChain } from '@/utils/chain';
+import { getScopedLocalNextNonce } from '@/core/apis/scopedNonce';
+import type { PreExecScope } from '@/utils/preExecScope';
 import type { Account } from '@/core/startupServices/preference';
 import i18n from '@/utils/i18n';
 import { getEIP7702MiniGasLimit } from '@/utils/7702';
@@ -54,10 +55,13 @@ export const getRecommendNonce = async ({
   tx,
   chainId,
   account,
+  scope,
 }: {
   tx: Tx;
   chainId: number;
   account: Account;
+  /** The feature sending the tx; leave it out for dapp txs. */
+  scope?: PreExecScope | null;
 }) => {
   const chain = findChain({
     id: chainId,
@@ -121,17 +125,20 @@ export const getRecommendNonce = async ({
     return `0x${onChainNonce.toString(16)}`;
   }
 
-  const onChainNonce = await apiProvider.requestETHRpc(
-    {
-      method: 'eth_getTransactionCount',
-      params: [tx.from, 'latest'],
-    },
-    chain.serverId,
-    account,
-  );
-  const localNonce =
-    (await transactionHistoryServiceApi.getNonceByChain(tx.from, chainId)) || 0;
-  return `0x${BigNumber.max(onChainNonce, localNonce).toString(16)}`;
+  // As in core/apis/recommendNonce: the chain's count, raised past the same
+  // feature's own local txs only.
+  const [onChainNonce, scopedLocalNonce] = await Promise.all([
+    apiProvider.requestETHRpc(
+      {
+        method: 'eth_getTransactionCount',
+        params: [tx.from, 'latest'],
+      },
+      chain.serverId,
+      account,
+    ),
+    getScopedLocalNextNonce({ address: tx.from, chainId, scope }),
+  ]);
+  return `0x${BigNumber.max(onChainNonce, scopedLocalNonce ?? 0).toString(16)}`;
 };
 
 export const getGasTokenBalance = async ({
@@ -164,6 +171,7 @@ export const getGasTokenBalance = async ({
         decimals: feeToken.decimals,
         logoUrl: feeToken.logoUrl,
       },
+      isTempoUserFeeTokenPreference: feeToken.isUserPreference,
     };
   }
 
@@ -315,10 +323,14 @@ export const useExplainGas = ({
         gasLimit,
         account,
         gasTokenDecimals,
-      }).then(data => {
-        setResult(data);
-        setIsLoading(false);
-      });
+      })
+        .then(data => {
+          setResult(data);
+          setIsLoading(false);
+        })
+        // Stay loading on failure instead of exposing a zero gas cost to the
+        // balance check; l1 fee failures are reported in fetchEstimatedL1Fee.
+        .catch(e => console.warn('[useExplainGas] explainGas', e));
     }
   }, [
     gasUsed,

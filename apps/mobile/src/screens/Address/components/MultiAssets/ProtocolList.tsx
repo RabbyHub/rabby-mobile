@@ -47,6 +47,7 @@ import { TabsFlatList } from '@/components/customized/react-native-collapsible-t
 import {
   pulldownRefreshSizes,
   RefreshPlaceholderIOS,
+  useSuspendedVisibleAnchor,
   setPulldownRefreshStage,
   usePulldownRefreshGesture,
   usePulldownRefreshStyles,
@@ -60,7 +61,7 @@ import {
 } from '@/devtools/regressionScenarios/react';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
-import { useAssetProjectionPresentation } from '@/hooks/useAssetProjectionPresentation';
+import { resolveAssetProjectionViewState } from '@/store/assetProjectionAvailability';
 
 const MemoizedFullDefiRenderItem = React.memo(FullDefiRenderItem);
 const MemoizedEmptyAssets = React.memo(EmptyAssets);
@@ -147,21 +148,14 @@ export const ProtocolList = () => {
     regressionScenarioId === 'high-cardinality-assets' &&
     !!regressionScenarioRunId &&
     !!regressionScenarioReport;
-  const requestedHighCardinalityAddressCount = regressionScenario.active
-    ? Number(regressionScenario.params.addressCount)
-    : 0;
 
   const { myTop10Accounts, myTop10Addresses } = useHomeAssetAccountInfo();
-  const hasExpectedHighCardinalityAddressSelection =
-    Number.isInteger(requestedHighCardinalityAddressCount) &&
-    requestedHighCardinalityAddressCount > 0 &&
-    myTop10Addresses.length === requestedHighCardinalityAddressCount;
   const selectedChainItem = useSelectedChainItem();
   const chain = selectedChainItem?.chain;
   const [showAllProtocols, setShowAllProtocols] = useState(false);
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.defi);
 
-  useScrollToTopOnChainChange({
+  const suspendVisibleAnchor = useScrollToTopOnChainChange({
     chain,
     isCurrentTab: isFocusing,
   });
@@ -196,17 +190,10 @@ export const ProtocolList = () => {
     Object.is,
     { storeLabel: 'home-multi-assets-defi-loading' },
   );
-  const { viewState: protocolProjectionViewState } =
-    useAssetProjectionPresentation({
-      identity: {
-        kind: 'protocol',
-        scene: 'multi-address',
-        runtimeKey: multiProtocolsKey,
-      },
-      availability: protocolProjection.availability,
-      hasData: protocolIndex.protocolIds.length > 0,
-      storeLabel: 'home-multi-assets-defi-read-model',
-    });
+  const protocolProjectionViewState = resolveAssetProjectionViewState({
+    availability: protocolProjection.availability,
+    hasData: protocolIndex.protocolIds.length > 0,
+  });
 
   // The high-cardinality probe intentionally selects Watch addresses. Keep the
   // assertion at the final entity-to-row boundary so it catches a future
@@ -222,7 +209,6 @@ export const ProtocolList = () => {
     if (
       !isHighCardinalityRegressionScenario ||
       !regressionScenarioRunId ||
-      !hasExpectedHighCardinalityAddressSelection ||
       protocolProjectionViewState !== 'data' ||
       !highCardinalityRenderableProtocolIds.length
     ) {
@@ -269,7 +255,6 @@ export const ProtocolList = () => {
     return protocolEntityResourceStore.subscribe(checkRenderableRows);
   }, [
     getAccountByAddress,
-    hasExpectedHighCardinalityAddressSelection,
     highCardinalityRenderableProtocolIds,
     isHighCardinalityRegressionScenario,
     protocolIndex.protocolIds.length,
@@ -694,6 +679,12 @@ export const ProtocolList = () => {
       return onRefresh();
     },
   });
+  // Keep the native visible anchor from pinning rows to a stale offset while
+  // RefreshPlaceholderIOS changes the list header height.
+  // #1285: re-enabling the native visible anchor in the frame the placeholder
+  // collapses re-anchors the first row against the pre-collapse layout and
+  // leaves a transient blank at the top; wait for the layout to settle.
+  const isPullRefreshVisible = useSuspendedVisibleAnchor(pullDistance);
 
   useEffect(() => {
     console.debug(
@@ -736,13 +727,18 @@ export const ProtocolList = () => {
               ]
             : portfolioListData
         }
+        key={isFocused ? 'defi-focused' : 'defi-unfocused'}
         renderItem={renderItem}
         initialNumToRender={10}
         windowSize={5}
         maxToRenderPerBatch={8}
         updateCellsBatchingPeriod={32}
         removeClippedSubviews={IS_ANDROID}
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        {...(!IS_ANDROID &&
+          !suspendVisibleAnchor &&
+          !isPullRefreshVisible && {
+            maintainVisibleContentPosition: { minIndexForVisible: 0 },
+          })}
         onLayout={onHighCardinalityListLayout}
         onContentSizeChange={onHighCardinalityListContentSizeChange}
         onViewableItemsChanged={onHighCardinalityViewableItemsChanged}

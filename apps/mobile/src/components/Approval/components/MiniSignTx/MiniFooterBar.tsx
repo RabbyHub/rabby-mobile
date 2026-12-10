@@ -1,3 +1,4 @@
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import type { Chain } from '@/constant/chains';
 import { RootNames } from '@/constant/layout';
 import { SecurityEngineLevel } from '@/constant/security';
@@ -12,7 +13,6 @@ import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import type { GasAccountCheckResult } from '@rabby-wallet/rabby-api/dist/types';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
-import clsx from 'clsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useApprovalSecurityEngine } from '../../hooks/useApprovalSecurityEngine';
@@ -114,11 +114,13 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
     width: 24,
     height: 24,
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   chainLogo: {
     width: 14,
     height: 14,
     borderRadius: 100,
+    borderCurve: 'continuous',
     position: 'absolute',
     bottom: -5,
     right: -5,
@@ -161,6 +163,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
   securityLevelTip: {
     marginTop: 10,
     borderRadius: 4,
+    borderCurve: 'continuous',
     paddingVertical: 6,
     paddingHorizontal: 8,
     display: 'flex',
@@ -214,7 +217,7 @@ export const MiniFooterBar: React.FC<Props> = ({
   securityLevel,
   engineResults = [],
   hasUnProcessSecurityResult,
-  hasShadow = false,
+  hasShadow: _hasShadow = false,
   showGasLess = false,
   useGasLess = false,
   canUseGasLess = false,
@@ -364,11 +367,7 @@ export const MiniFooterBar: React.FC<Props> = ({
 
   return (
     <View style={styles.container}>
-      <View
-        style={styles.wrapper}
-        className={clsx({
-          // 'has-shadow': !isDarkTheme && hasShadow,
-        })}>
+      <View style={styles.wrapper}>
         {Header}
         <View>
           {!isInited ? null : (
@@ -487,10 +486,9 @@ export const MiniFooterBar: React.FC<Props> = ({
                   <Text
                     style={{
                       color: colors2024['neutral-secondary'],
-                      fontFamily: 'SF Pro Rounded',
+                      ...RoundedFontStyles.medium,
                       fontSize: 14,
                       fontStyle: 'normal',
-                      fontWeight: '500',
                       lineHeight: 18,
                     }}>
                     {t('global.check')}

@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
@@ -21,6 +20,7 @@ const getStyles = (colors: AppColorsVariants) =>
       justifyContent: 'space-between',
       backgroundColor: colors['neutral-card-2'],
       borderRadius: 6,
+      borderCurve: 'continuous',
     },
     text: {
       fontSize: 14,
@@ -36,7 +36,7 @@ export const CancelItem: React.FC<Props> = ({ children, onClick }) => {
   return (
     <TouchableOpacity onPress={onClick} style={styles.wrapper}>
       <Text style={styles.text}>{children}</Text>
-      <RcIconArrowRight className="w-20" />
+      <RcIconArrowRight width={20} height={20} />
     </TouchableOpacity>
   );
 };

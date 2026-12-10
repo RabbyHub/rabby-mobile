@@ -1,4 +1,4 @@
-import type { Chain } from '@debank/common';
+import type { Chain, CHAINS_ENUM } from '@/types/chain';
 import { SupportedChain } from '@rabby-wallet/rabby-api/dist/types';
 
 const intToHex = (n: number) => {
@@ -8,99 +8,31 @@ const intToHex = (n: number) => {
   return `0x${n.toString(16)}`;
 };
 
+// Chains whose enum is not serverId.toUpperCase(): older names that user
+// data still stores
+const CHAIN_ENUM_BY_SERVER_ID: Record<string, CHAINS_ENUM> = {
+  xdai: 'GNOSIS',
+  matic: 'POLYGON',
+  arb: 'ARBITRUM',
+  mtr: 'METER',
+  pls: 'PULSE',
+  ron: 'RONIN',
+  mnt: 'MANTLE',
+};
+
+/**
+ * @description the enum a chain gets in the chain list, even before the list
+ * has that chain: `serverId.toUpperCase()`, except for the chains in
+ * CHAIN_ENUM_BY_SERVER_ID.
+ */
+export function serverIdToChainEnum(serverId: string): CHAINS_ENUM {
+  return CHAIN_ENUM_BY_SERVER_ID[serverId] || serverId.toUpperCase();
+}
+
 export function supportedChainToChain(item: SupportedChain): Chain {
-  const chainServerIdEnumDict = {
-    eth: 'ETH',
-    bsc: 'BSC',
-    xdai: 'GNOSIS',
-    matic: 'POLYGON',
-    ftm: 'FTM',
-    okt: 'OKT',
-    heco: 'HECO',
-    avax: 'AVAX',
-    arb: 'ARBITRUM',
-    op: 'OP',
-    celo: 'CELO',
-    movr: 'MOVR',
-    cro: 'CRO',
-    boba: 'BOBA',
-    metis: 'METIS',
-    btt: 'BTT',
-    aurora: 'AURORA',
-    mobm: 'MOBM',
-    sbch: 'SBCH',
-    hmy: 'HMY',
-    fuse: 'FUSE',
-    astar: 'ASTAR',
-    klay: 'KLAY',
-    rsk: 'RSK',
-    iotx: 'IOTX',
-    kcc: 'KCC',
-    wan: 'WAN',
-    sgb: 'SGB',
-    evmos: 'EVMOS',
-    dfk: 'DFK',
-    tlos: 'TLOS',
-    nova: 'NOVA',
-    canto: 'CANTO',
-    doge: 'DOGE',
-    step: 'STEP',
-    kava: 'KAVA',
-    mada: 'MADA',
-    cfx: 'CFX',
-    brise: 'BRISE',
-    ckb: 'CKB',
-    tomb: 'TOMB',
-    pze: 'PZE',
-    era: 'ERA',
-    eos: 'EOS',
-    core: 'CORE',
-    flr: 'FLR',
-    wemix: 'WEMIX',
-    mtr: 'METER',
-    etc: 'ETC',
-    fsn: 'FSN',
-    pls: 'PULSE',
-    rose: 'ROSE',
-    ron: 'RONIN',
-    oas: 'OAS',
-    zora: 'ZORA',
-    linea: 'LINEA',
-    base: 'BASE',
-    mnt: 'MANTLE',
-    tenet: 'TENET',
-    lyx: 'LYX',
-    opbnb: 'OPBNB',
-    loot: 'LOOT',
-    shib: 'SHIB',
-    manta: 'MANTA',
-    scrl: 'SCRL',
-    fx: 'FX',
-    beam: 'BEAM',
-    pego: 'PEGO',
-    zkfair: 'ZKFAIR',
-    fon: 'FON',
-    bfc: 'BFC',
-    alot: 'ALOT',
-    xai: 'XAI',
-    zeta: 'ZETA',
-    rari: 'RARI',
-    hubble: 'HUBBLE',
-    mode: 'MODE',
-    merlin: 'MERLIN',
-    dym: 'DYM',
-    eon: 'EON',
-    blast: 'BLAST',
-    sx: 'SX',
-    platon: 'PLATON',
-    map: 'MAP',
-    frax: 'FRAX',
-    aze: 'AZE',
-    karak: 'KARAK',
-  };
   return {
     id: item.community_id,
-    enum: chainServerIdEnumDict[item.id] || item.id.toUpperCase(),
+    enum: serverIdToChainEnum(item.id),
     name: item.name,
     serverId: item.id,
     hex: intToHex(item.community_id),

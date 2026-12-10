@@ -7,12 +7,19 @@ import { eventBus, EVENT_ACTIVE_WINDOW } from '@/utils/events';
 import React, { useCallback } from 'react';
 import { useApprovalPopup } from './useApprovalPopup';
 import { useDeviceConnect } from './useDeviceConnect';
+import {
+  ApprovalIdentityContext,
+  matchesApprovalIdentity,
+} from './approvalIdentity';
 
-export const useApproval = () => {
+export const useApproval = (security?: { canResolve: () => boolean }) => {
+  const identity = React.useContext(ApprovalIdentityContext);
+  const bound = !!security || !!identity;
   const getApproval: () => Promise<Approval | null> = useCallback(async () => {
     const approval = await notificationServiceApi.getApproval();
+    if (bound && !matchesApprovalIdentity(approval, identity)) return null;
     return approval;
-  }, []);
+  }, [bound, identity]);
   const { showPopup, enablePopup, closePopup } = useApprovalPopup();
   const deviceConnect = useDeviceConnect();
 
@@ -22,6 +29,7 @@ export const useApproval = () => {
     forceReject = false,
     approvalId?: string,
   ) => {
+    if (security && (!identity || !security.canResolve())) return;
     // handle connect
     if (!deviceConnect(data)) {
       return;
@@ -29,11 +37,18 @@ export const useApproval = () => {
 
     const approval = await getApproval();
 
+    if (
+      bound &&
+      (!matchesApprovalIdentity(approval, identity) ||
+        (security && !security.canResolve()))
+    )
+      return;
+
     if (approval) {
       await notificationServiceApi.resolveApproval(
         data,
         forceReject,
-        approvalId,
+        identity?.id || approvalId,
       );
     }
     if (stay) {
@@ -62,7 +77,12 @@ export const useApproval = () => {
     }
 
     if (approval) {
-      await notificationServiceApi.rejectApproval(err, stay, isInternal);
+      await notificationServiceApi.rejectApproval(
+        err,
+        stay,
+        isInternal,
+        identity?.id,
+      );
     }
     if (!stay) {
       eventBus.emit(EVENT_ACTIVE_WINDOW, currentNotificationId);

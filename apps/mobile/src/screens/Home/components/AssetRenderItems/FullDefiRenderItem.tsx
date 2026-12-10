@@ -7,34 +7,33 @@ import { WrapperDappActionsMemoItem } from '../../components/ProtocolMoreItem';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import type { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import BigNumber from 'bignumber.js';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { ellipsisAddress } from '@/utils/address';
 import { useBrowser } from '@/hooks/browser/useBrowser';
-import { switchPerpsAccountBeforeNavigate } from '@/hooks/perps/usePerpsStore';
+import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { isAppChain } from '../../utils/appchain';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { AccountOverview } from '../AccountOverview';
-import {
-  isAave3Portfolio,
-  useProtocolConfig,
-} from '../../utils/protocolConfig';
+import { useProtocolConfig } from '../../utils/protocolConfig';
 import JumpIconCC from '@/assets2024/icons/home/jump-cc.svg';
 import { resetFetchHistoryTxCount } from '../../hooks/history';
 import { setRefreshHistoryId } from '../../SingleHomeRightArea';
 import { ensureDappServiceReady, patchDappsSync } from '@/core/serviceApi/dapp';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { findChain } from '@/utils/chain';
 import RcExpandCC from '@/assets/icons/home/defi-expand.svg';
-import { isBlacklistMethod, isWhitelistSpender } from '../DappActions/hook';
+import {
+  parseActionAbi,
+  isBlacklistMethodName,
+  isWhitelistSpender,
+} from '../DappActions/hook';
 import type { IProtocolItem, IProtocolPortfolio } from '@/store/protocols';
 import { formatUsdValue } from '@/utils/number';
 import useProtocols from '@/store/protocols';
 import { Text } from '@/components/Typography';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
-import { RootNames } from '@/constant/layout';
 
 type SectionListItem = {
   data: IProtocolPortfolio[];
@@ -74,10 +73,10 @@ export const FullDefiRenderItem = ({
   const handleOpenSite = useCallback(async () => {
     if (data?.site_url) {
       if (data?.id === 'hyperliquid' && account) {
-        switchPerpsAccountBeforeNavigate(account);
-        navigation.push(RootNames.StackTransaction, {
-          screen: RootNames.Perps,
-          params: {},
+        await navigateToPreferredPerps({
+          account,
+          navigation,
+          source: 'defi-protocol-site',
         });
       } else {
         const origin = safeGetOrigin(data?.site_url);
@@ -97,13 +96,6 @@ export const FullDefiRenderItem = ({
           console.error('[FullDefiRenderItem] persist dapp failed', error);
         }
         openTab(data?.site_url);
-        if (origin) {
-          matomoRequestEvent({
-            category: 'Websites Usage',
-            action: 'Website_Visit_Defi Detail',
-            label: origin,
-          });
-        }
       }
     }
   }, [
@@ -144,7 +136,7 @@ export const FullDefiRenderItem = ({
       return pre.plus(cur.totalUsdValue);
     }, new BigNumber(0));
     return res
-      ? formatNetworth(res.toNumber())
+      ? formatAssetNetworth(res.toNumber())
       : formatUsdValue(data?.netWorth) || 0;
   }, [data?.netWorth, sectionsMultiProject]);
 
@@ -183,15 +175,6 @@ export const FullDefiRenderItem = ({
       }
     }
 
-    const isAave3 = isAave3Portfolio(data?.id);
-    const isLending = data._portfolios.some(
-      item => item.name?.toLowerCase() === 'lending',
-    );
-    // 这个是内置 lending 的withdraw入口，直接跳转到 lending 页面的
-    if (isAave3 && isLending) {
-      result.add('Withdraw');
-    }
-
     for (let i = 0; i < data._portfolios.length; i++) {
       if (result.size >= 3 || !data.chain) {
         break; // 最多只有 3 个标签，发现标签足够就不需要再继续遍历下去了
@@ -200,19 +183,27 @@ export const FullDefiRenderItem = ({
       const actions = item?._originPortfolio?.withdraw_actions || [];
       for (let k = 0; k < actions.length; k++) {
         const action = actions[k];
+        if (!action) {
+          continue;
+        }
         if (
-          action?.need_approve?.to &&
-          !isWhitelistSpender(action.need_approve?.to, data.chain)
+          action.need_approve?.to &&
+          !isWhitelistSpender(action.need_approve.to, data.chain)
         ) {
           continue; // 需要 approve 但不在白名单内，直接跳过
         }
-        if (action?.func && isBlacklistMethod(action?.func)) {
+        try {
+          const abi = parseActionAbi(action.func);
+          if (isBlacklistMethodName(abi.name)) {
+            continue;
+          }
+        } catch (error) {
           continue;
         }
-        if (action?.type && ['withdraw', 'queue'].includes(action?.type)) {
+        if (['withdraw', 'queue'].includes(action.type)) {
           result.add('Withdraw');
         }
-        if (action?.type === 'claim') {
+        if (action.type === 'claim') {
           result.add('Claim');
         }
       }
@@ -327,7 +318,6 @@ export const FullDefiRenderItem = ({
               item={item}
               chain={data?.chain}
               protocolLogo={data?.logo}
-              protocolName={data?.name}
               onRefresh={handleRefresh}
               address={account.address}
               addressType={account.type}
@@ -337,12 +327,6 @@ export const FullDefiRenderItem = ({
                 config?.[data.id]?.showManage &&
                 config[data.id]?.showManage?.(item, account)
                   ? config[data.id]?.onManage
-                  : undefined
-              }
-              tokenManageAction={
-                config?.[data.id]?.showManage &&
-                config[data.id]?.showManage?.(item, account)
-                  ? config[data.id]?.onTokenManage
                   : undefined
               }
               key={`${item.id}-${account.address}-${item.netWorth}`}
@@ -402,6 +386,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
   assetIcon: {
     borderRadius: 40,
+    borderCurve: 'continuous',
   },
   chainLogo: {
     borderWidth: 1.5,
@@ -437,6 +422,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
       : colors2024['neutral-bg-3'],
     marginHorizontal: 12,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingTop: 14,
     paddingBottom: 14,
   },
@@ -461,6 +447,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
   protocolActionsItemWrapper: {
     borderRadius: 4,
+    borderCurve: 'continuous',
     paddingHorizontal: 4,
     backgroundColor: colors2024['brand-light-1'],
   },

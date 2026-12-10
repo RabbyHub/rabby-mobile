@@ -33,6 +33,15 @@ interface NativeModulesStatic {
     exitAppForSecurity(): void;
   };
   RNHelpers: NativeModule & {
+    getConstants?(): {
+      buildInfo?: {
+        BUILD_GIT_HASH?: string;
+        BUILD_GIT_HASH_TIME?: string;
+        BUILD_TIME?: string;
+        BUILD_GIT_COMMITOR?: string;
+        METRO_CACHE_ENABLED?: boolean;
+      };
+    };
     buildInfo?: {
       BUILD_GIT_HASH?: string;
       BUILD_GIT_HASH_TIME?: string;
@@ -41,6 +50,10 @@ interface NativeModulesStatic {
       METRO_CACHE_ENABLED?: boolean;
     };
     forceExitApp(): void;
+    measureViewRelativeTo(
+      anchorTag: number,
+      viewportTag: number,
+    ): Promise<{ x: number; y: number; width: number; height: number }>;
     androidTraceInstant?(name: string): void;
     androidTraceBeginSection?(name: string): void;
     androidTraceEndSection?(): void;
@@ -48,6 +61,7 @@ interface NativeModulesStatic {
     androidTraceEndAsyncSection?(name: string, cookie: number): void;
     androidTraceCounter?(name: string, value: number): void;
     moveTaskToBack?(): Promise<boolean>;
+    setSensitiveClipboard(text: string): Promise<void>;
     shareFile?(options: {
       filePath: string;
       mimeType?: string;
@@ -169,6 +183,10 @@ interface NativeModulesStatic {
      * @param filePath
      */
     iosExcludeFileFromBackup?(filePath: string): Promise<boolean>;
+    decodeQRCodeFromImageFile(
+      fileUri: string,
+      deleteAfterDecode: boolean,
+    ): Promise<string[]>;
     // /**
     //  * @description try to set a directory's files(including files in subdirectories) to not be backed up by iCloud
     //  */
@@ -215,13 +233,14 @@ if (IS_ANDROID) {
 
 export function resolveNativeModule<T extends keyof NativeModulesStatic>(
   name: T,
+  codegenModule?: unknown,
 ) {
   const NATIVE_ERROR =
     `The native module '${name}' doesn't seem to be added. Make sure: \n\n` +
     '- You rebuilt the app after native code changed\n' +
     '- You are not using Expo managed workflow\n';
 
-  const nModule = NativeModules[name];
+  const nModule = codegenModule || NativeModules[name];
 
   const module: NativeModulesStatic[T] = nModule
     ? nModule

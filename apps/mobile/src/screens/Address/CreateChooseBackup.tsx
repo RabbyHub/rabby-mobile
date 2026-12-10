@@ -28,8 +28,6 @@ import {
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import LinearGradient from 'react-native-linear-gradient';
 import { IS_IOS } from '@/core/native/utils';
-import { setReportActionTs } from '@/core/serviceApi/preference';
-import { REPORT_TIMEOUT_ACTION_KEY } from '@/core/utils/reportTimeoutAction';
 import { Text } from '@/components/Typography';
 
 function MainListBlocks() {
@@ -57,10 +55,6 @@ function MainListBlocks() {
         removeGlobalBottomSheetModal2024(id);
       },
     });
-    state?.delaySetPassword &&
-      void setReportActionTs(
-        REPORT_TIMEOUT_ACTION_KEY.CLICK_ICLOUD_BACKUP,
-      ).catch(console.error);
   }, [state]);
 
   const handleBackupToPaper = React.useCallback(() => {
@@ -77,10 +71,6 @@ function MainListBlocks() {
         removeGlobalBottomSheetModal2024(id);
       },
     });
-    state?.delaySetPassword &&
-      void setReportActionTs(
-        REPORT_TIMEOUT_ACTION_KEY.CLICK_MANUAL_BACKUP,
-      ).catch(console.error);
   }, [state]);
 
   return (
@@ -201,6 +191,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginTop: -12,
     marginBottom: -68,
     borderRadius: 16,
+    borderCurve: 'continuous',
   },
   modalNextButtonText: {
     fontFamily: 'SF Pro Rounded',
@@ -224,6 +215,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     padding: 4,
     paddingHorizontal: 6,
     borderRadius: 8,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     backgroundColor: colors2024['brand-light-1'],
   },
@@ -232,6 +224,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
     marginBottom: 12,
     borderRadius: 30,
+    borderCurve: 'continuous',
     display: 'flex',
     alignItems: 'flex-start',
     height: 88,

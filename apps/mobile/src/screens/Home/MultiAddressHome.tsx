@@ -1,39 +1,29 @@
-import { RootNames } from '@/constant/layout';
-import { useAppThemeConfig, useTheme2024 } from '@/hooks/theme';
-import { trackGasAccountActiveStatusOncePerDay } from '@/utils/gasAccountAnalytics';
+import { useTheme2024 } from '@/hooks/theme';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { autoLoginGasAccountIfNeeded } from '@/utils/autoLoginGasAccount';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect } from 'react';
-import { AppState, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import * as apisAccount from '@/core/apis/account';
-import {
-  browserServiceApi,
-  getBrowserBookmarks,
-} from '@/core/serviceApi/browser';
-import {
-  getPinnedTokenSnapshot,
-  getPreferenceSnapshot,
-  setPreference,
-} from '@/core/serviceApi/preference';
 import {
   resetHomeStartupReady,
   scheduleHomeStartupReady,
   traceHomeStartupReady,
   useHomePostStartupReady,
 } from '@/core/utils/homeStartupReady';
-import { apisHomeTabIndex, resetNavigationTo } from '@/hooks/navigation';
-import { matomoRequestEvent } from '@/utils/analytics';
+import {
+  apisHomeTabIndex,
+  HomeTabName,
+  resetNavigationTo,
+} from '@/hooks/navigation';
 import { getReadyNavigationInstance } from '@/utils/navigation';
-import { ScreenSpecificStatusBar } from '@/components/FocusAwareStatusBar';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { HomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
-import { useTrack0331HomeActiveSnapshots } from '@/utils/analytics0331';
 import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
-import dayjs from 'dayjs';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
 import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAssets';
 import { useInitDetectDBAssets } from '../Search/useAssets';
@@ -177,7 +167,6 @@ function startHomeDbLowPriorityHold() {
 
 function HomeDeferredLifecycle() {
   useInitDetectDBAssets();
-  useTrack0331HomeActiveSnapshots();
 
   return null;
 }
@@ -255,13 +244,7 @@ function HomeReadableAccountStoresBootstrap() {
   return null;
 }
 
-function HomePostStartupEffects({
-  appThemeConfig,
-  trackGasAccountActive,
-}: {
-  appThemeConfig: ReturnType<typeof useAppThemeConfig>;
-  trackGasAccountActive: () => void;
-}) {
+function HomePostStartupEffects() {
   const homePostStartupReady = useHomePostStartupReady();
 
   useEffect(() => {
@@ -302,26 +285,6 @@ function HomePostStartupEffects({
         return;
       }
 
-      trackGasAccountActive();
-
-      const subscription = AppState.addEventListener('change', state => {
-        if (state === 'active') {
-          trackGasAccountActive();
-        }
-      });
-
-      return () => {
-        subscription.remove();
-      };
-    }, [homePostStartupReady, trackGasAccountActive]),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!homePostStartupReady) {
-        return;
-      }
-
       let cancelled = false;
       import('../GasAccount/hooks/atom')
         .then(({ storeApiGasAccount }) => {
@@ -346,57 +309,6 @@ function HomePostStartupEffects({
     }, [homePostStartupReady]),
   );
 
-  useEffect(() => {
-    if (!homePostStartupReady) {
-      return;
-    }
-
-    matomoRequestEvent({
-      category: 'ThemeMode',
-      action: `ThemeMode_${appThemeConfig}`,
-    });
-  }, [appThemeConfig, homePostStartupReady]);
-
-  useEffect(() => {
-    if (!homePostStartupReady) {
-      return;
-    }
-
-    const lastReportTime = getPreferenceSnapshot('lastReportTime') || 0;
-    if (!lastReportTime || !dayjs(lastReportTime).isToday()) {
-      void Promise.all([
-        browserServiceApi.getBrowserTabs(),
-        getBrowserBookmarks(),
-      ])
-        .then(([browserTabs, browserBookmarks]) => {
-          matomoRequestEvent({
-            category: 'Websites Usage',
-            action: 'Website_LikeStatus',
-            label: `LikeDapp:${browserBookmarks.ids.length}`,
-          });
-
-          matomoRequestEvent({
-            category: 'Websites Usage',
-            action: 'Website_TabStatus',
-            label: `TabNumber:${browserTabs.tabs.length}`,
-          });
-
-          matomoRequestEvent({
-            category: 'Watchlist Usage',
-            action: 'Watchlist_LikeStatus',
-            label: `LikeToken:${getPinnedTokenSnapshot().length}`,
-          });
-
-          return setPreference({
-            lastReportTime: Date.now(),
-          });
-        })
-        .catch(error => {
-          console.error('[Home] report daily local state failed', error);
-        });
-    }
-  }, [homePostStartupReady]);
-
   if (!homePostStartupReady) {
     return null;
   }
@@ -409,22 +321,28 @@ function HomePostStartupEffects({
   );
 }
 
+// Pixel size of up-home.png / loss-home.png. The overview background box
+// follows this ratio so cover does not crop a shorter asset.
+const HOME_OVERVIEW_BG_IMAGE_WIDTH = 786;
+const HOME_OVERVIEW_BG_IMAGE_HEIGHT = 434;
+
 function MultiAddressHome(): JSX.Element {
   const { styles, colors2024, isLight } = useTheme2024({
     getStyle,
   });
-  const appThemeConfig = useAppThemeConfig();
+  const { width: windowWidth } = useWindowDimensions();
+  const bgImageHeight =
+    (windowWidth * HOME_OVERVIEW_BG_IMAGE_HEIGHT) /
+    HOME_OVERVIEW_BG_IMAGE_WIDTH;
+  const { safeHeaderTop } = useSafeSizes();
   const isLoss = useHome24hProjection(state => !!state.value?.isLoss);
   useRendererDetect({ name: 'MultiAddressHome' });
 
-  const trackGasAccountActive = useCallback(() => {
-    trackGasAccountActiveStatusOncePerDay().catch(error => {
-      console.error('trackGasAccountActiveStatusOncePerDay error', error);
-    });
-  }, []);
-
   useEffect(() => {
-    apisHomeTabIndex.setTabIndex(0);
+    // The pager mounts already at index 0, so it never reports a settle here;
+    // publish the reset so the shared index/name cannot keep the tab the user
+    // came from.
+    apisHomeTabIndex.resetTabIndex(0, HomeTabName.overview);
   }, []);
 
   return (
@@ -436,6 +354,7 @@ function MultiAddressHome(): JSX.Element {
           ? require('@/assets2024/singleHome/loss-home.png')
           : require('@/assets2024/singleHome/up-home.png')
       }
+      bgImageHeight={bgImageHeight}
       linearProp={{
         colors: isLight
           ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-2']]
@@ -444,9 +363,11 @@ function MultiAddressHome(): JSX.Element {
         start: { x: 0.5, y: 0 },
         end: { x: 0.5, y: 0.26 },
       }}
-      overwriteStyle={styles.screenContainer}>
-      <ScreenSpecificStatusBar screenName={RootNames.Home} />
-
+      // Start the whole home scroll area below the status-bar inset. On the
+      // Duo outer screen safe-area-context reports `top = 0` while the native
+      // header still reserves ~38pt, so use the same effective value as the
+      // container instead of the raw safe-area top.
+      overwriteStyle={{ paddingTop: safeHeaderTop }}>
       <View
         style={[styles.paddingContainer]}
         onTouchStart={() => {
@@ -458,27 +379,19 @@ function MultiAddressHome(): JSX.Element {
       <HomeStartupReadyScheduler />
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />
-      <HomePostStartupEffects
-        appThemeConfig={appThemeConfig}
-        trackGasAccountActive={trackGasAccountActive}
-      />
+      <HomePostStartupEffects />
 
       <TmpHomeRefresher />
     </NormalScreenContainer2024>
   );
 }
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    screenContainer: {
-      paddingTop: safeAreaInsets.top,
-    },
-    paddingContainer: {
-      paddingHorizontal: 0,
-      flex: 1,
-      flexGrow: 1,
-    },
-  }),
-);
+const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+  paddingContainer: {
+    paddingHorizontal: 0,
+    flex: 1,
+    flexGrow: 1,
+  },
+}));
 
 export default MultiAddressHome;

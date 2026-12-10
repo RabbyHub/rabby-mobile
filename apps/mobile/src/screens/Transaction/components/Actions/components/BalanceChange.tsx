@@ -14,7 +14,7 @@ import { View } from 'react-native';
 // import LogoWithText from '../Actions/components/LogoWithText';
 // import * as Values from '../Actions/components/Values';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue } from '@/utils/number';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 // import useCommonStyle from '../../hooks/useCommonStyle';
 import { IconDefaultNFT } from '@/assets/icons/nft';
@@ -26,6 +26,7 @@ import { useTokenDetailSheetModalOnApprovals } from '@/components/TokenDetailPop
 import { RootNames } from '@/constant/layout';
 import { naviPush } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
+import { makeHistoryDetailColors } from '../../detailColors';
 import { useMemoizedFn } from 'ahooks';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import type { Account } from '@/core/startupServices/preference';
@@ -95,10 +96,8 @@ const NFTBalanceChange = ({
                     <IconDefaultNFT width="100%" height="100%" />
                   }
                   type={item?.content_type}
-                  src={item?.content?.endsWith('.svg') ? '' : item?.content}
-                  thumbnail={
-                    item?.content?.endsWith('.svg') ? '' : item?.content
-                  }
+                  src={item?.content}
+                  thumbnail={item?.content}
                   playIconSize={18}
                   mediaStyle={styles.nftIcon}
                   style={styles.nftIcon}
@@ -141,10 +140,8 @@ const NFTBalanceChange = ({
                     <IconDefaultNFT width="100%" height="100%" />
                   }
                   type={item?.content_type}
-                  src={item?.content?.endsWith('.svg') ? '' : item?.content}
-                  thumbnail={
-                    item?.content?.endsWith('.svg') ? '' : item?.content
-                  }
+                  src={item?.content}
+                  thumbnail={item?.content}
                   playIconSize={18}
                   mediaStyle={styles.nftIcon}
                   style={styles.nftIcon}
@@ -274,7 +271,7 @@ export const BalanceChange = ({
             <View style={styles.listItemRight}>
               <Text style={styles.usdValue}>
                 ≈{' '}
-                {formatUsdValue(
+                {formatAssetUsdValue(
                   new BigNumber(token.amount).times(token.price).toFixed(),
                 )}
               </Text>
@@ -308,7 +305,7 @@ export const BalanceChange = ({
             <View style={styles.listItemRight}>
               <Text style={styles.usdValue}>
                 ≈{' '}
-                {formatUsdValue(
+                {formatAssetUsdValue(
                   new BigNumber(token.amount).times(token.price).toFixed(),
                 )}
               </Text>
@@ -330,10 +327,9 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
       paddingVertical: 16,
       paddingLeft: 16,
       paddingRight: 12,
-      backgroundColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       borderRadius: 16,
+      borderCurve: 'continuous',
     },
     tokenBalanceChangeHeader: {
       marginBottom: 16,
@@ -382,7 +378,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
-      fontWeight: '800',
+      fontWeight: '700',
       flexShrink: 1,
       minWidth: 0,
     },
@@ -418,6 +414,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
       width: 34,
       height: 34,
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     tokenChainIcon: {
       position: 'absolute',
@@ -426,10 +423,9 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
       width: 14,
       height: 14,
       borderWidth: 1,
-      borderColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      borderColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       borderRadius: 1000,
+      borderCurve: 'continuous',
     },
   };
 });

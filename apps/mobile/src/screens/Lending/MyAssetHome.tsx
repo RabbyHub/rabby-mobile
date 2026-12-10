@@ -3,13 +3,10 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import BigNumber from 'bignumber.js';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, View } from 'react-native';
-import {
-  useIsFocused,
-  useNavigation,
-  useRoute,
-} from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RouteProp } from '@react-navigation/native';
+import { useIsFocused } from '@react-navigation/native';
+import { getMainnetChainList } from '@/constant/chains';
+import { DEFAULT_CHAIN_LIST } from '@/constant/default-chain-data';
+import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 
 import { useTheme2024 } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
@@ -22,6 +19,7 @@ import {
 } from '@/components2024/GlobalBottomSheetModal';
 
 import { ChainSelector } from './ChainSelector';
+import { CustomMarket } from './config/market';
 import wrapperToken from './config/wrapperToken';
 import { API_ETH_MOCK_ADDRESS } from './utils/constant';
 import { assetCanBeBorrowedByUser } from './utils/borrow';
@@ -48,10 +46,8 @@ import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
   BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
   BOTTOM_BUTTON_TEXT_SIZE,
-  RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import type { TransactionNavigatorParamList } from '@/navigation-type';
 import {
   clearLendingActionPopupState,
   consumeLendingActionPopupToRestore,
@@ -59,16 +55,6 @@ import {
   openLendingActionPopup,
   peekLendingActionPopupToRestore,
 } from './utils/actionPopup';
-
-type LendingRouteProp = RouteProp<
-  TransactionNavigatorParamList,
-  typeof RootNames.Lending
->;
-
-type LendingNavigationProp = NativeStackNavigationProp<
-  TransactionNavigatorParamList,
-  typeof RootNames.Lending
->;
 
 type MyAssetItem =
   | {
@@ -86,16 +72,14 @@ type MyAssetItem =
 const MyAssetHome: React.FC = () => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const { chainEnum, marketKey } = useSelectedMarket();
+  const { chainEnum, marketKey, selectedMarketData, setMarketKey } =
+    useSelectedMarket();
   const { reserves } = useLendingRemoteData();
   const { loading: isFetching } = useLendingIsLoading();
   const { fetchData } = useFetchLendingData();
   const { refreshWalletBalances } = useRefreshLendingWalletBalances();
   const { displayPoolReserves, iUserSummary, apyInfo } = useLendingSummary();
-  const route = useRoute<LendingRouteProp>();
-  const navigation = useNavigation<LendingNavigationProp>();
   const isFocused = useIsFocused();
-  const openedRouteActionKeyRef = useRef<string | null>(null);
   const restoringPopupRefreshKeyRef = useRef<string | null>(null);
   const [activeUnderlyingAsset, setActiveUnderlyingAsset] = useState('');
 
@@ -280,8 +264,26 @@ const MyAssetHome: React.FC = () => {
   );
 
   React.useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    if (!isFocused) {
+      return;
+    }
+    let active = true;
+    fetchData().finally(() => {
+      const chains = getMainnetChainList();
+      // Only a synced list can tell us that the backend dropped a chain.
+      if (
+        active &&
+        chains !== DEFAULT_CHAIN_LIST &&
+        selectedMarketData &&
+        !chains.some(chain => chain.id === selectedMarketData.chainId)
+      ) {
+        setMarketKey(CustomMarket.proto_mainnet_v3);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchData, isFocused, selectedMarketData, setMarketKey]);
 
   const findReserveByTokenAddress = useCallback(
     (tokenAddress: string) => {
@@ -322,9 +324,7 @@ const MyAssetHome: React.FC = () => {
       return;
     }
 
-    const restoreKey = `${popupToRestore.popup}-${
-      popupToRestore.tokenAddress
-    }-${popupToRestore.source || ''}`;
+    const restoreKey = `${popupToRestore.popup}-${popupToRestore.tokenAddress}`;
     if (restoringPopupRefreshKeyRef.current !== restoreKey) {
       restoringPopupRefreshKeyRef.current = restoreKey;
       refreshWalletBalances(true).catch(() => {
@@ -344,7 +344,6 @@ const MyAssetHome: React.FC = () => {
       reserve,
       userSummary: iUserSummary,
       colors2024,
-      source: popupToRestore.source,
     });
     restoringPopupRefreshKeyRef.current = null;
     consumeLendingActionPopupToRestore();
@@ -355,75 +354,6 @@ const MyAssetHome: React.FC = () => {
     isFocused,
     loading,
     refreshWalletBalances,
-  ]);
-
-  React.useEffect(() => {
-    const tokenAddress = route.params?.tokenAddress;
-    const direction = route.params?.direction;
-    const source = route.params?.source;
-    if (!tokenAddress || !direction || loading || !iUserSummary) {
-      return;
-    }
-
-    const reserve = findReserveByTokenAddress(tokenAddress);
-
-    if (!reserve) {
-      return;
-    }
-
-    const actionKey = `${marketKey}-${direction}-${tokenAddress}`;
-    if (openedRouteActionKeyRef.current === actionKey) {
-      return;
-    }
-    openedRouteActionKeyRef.current = actionKey;
-
-    if (direction !== 'supply' && direction !== 'borrow') {
-      return;
-    }
-
-    if (direction === 'borrow') {
-      openLendingActionPopup({
-        popup: 'repay',
-        reserve,
-        userSummary: iUserSummary,
-        colors2024,
-        source,
-      });
-    } else {
-      const modalId = createGlobalBottomSheetModal2024({
-        name: MODAL_NAMES.WITHDRAW_ACTION_DETAIL,
-        reserve,
-        userSummary: iUserSummary,
-        source: source === 'Portfolio Defi' ? source : undefined,
-        onClose: () => {
-          removeGlobalBottomSheetModal2024(modalId);
-        },
-        bottomSheetModalProps: {
-          enableContentPanningGesture: true,
-          enablePanDownToClose: true,
-          enableDismissOnClose: true,
-          handleStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
-          },
-        },
-      });
-    }
-
-    navigation.setParams({
-      tokenAddress: undefined,
-      direction: undefined,
-      source: undefined,
-    });
-  }, [
-    colors2024,
-    findReserveByTokenAddress,
-    iUserSummary,
-    loading,
-    marketKey,
-    navigation,
-    route.params?.direction,
-    route.params?.source,
-    route.params?.tokenAddress,
   ]);
 
   const handleRefresh = useCallback(() => {
@@ -451,6 +381,7 @@ const MyAssetHome: React.FC = () => {
         key={marketKey}
         data={loading ? [] : myAssetList}
         showsVerticalScrollIndicator={false}
+        scrollsToTop={SCROLL_TO_TOP_POLICY['lending.home'].statusBar}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.listContentContainer}
         renderItem={renderItem}
@@ -547,6 +478,7 @@ const getStyle = createGetStyles2024(
     },
     actionButton: {
       borderRadius: 12,
+      borderCurve: 'continuous',
       height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
     },
     normalButton: {

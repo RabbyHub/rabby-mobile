@@ -35,7 +35,6 @@ const LogoWithText = ({
   logoRadius?: number;
   logoSize?: number;
   textStyle?: TextStyle;
-  className?: string;
   textNode?: ReactNode;
 }) => {
   const colors = useThemeColors();
@@ -56,6 +55,7 @@ const LogoWithText = ({
           style={{
             ...styles.logo,
             borderRadius: logoRadius,
+            borderCurve: 'continuous',
             width: logoSize,
             height: logoSize,
           }}
@@ -65,6 +65,7 @@ const LogoWithText = ({
           style={{
             ...styles.logo,
             borderRadius: logoRadius,
+            borderCurve: 'continuous',
             width: logoSize,
             height: logoSize,
           }}

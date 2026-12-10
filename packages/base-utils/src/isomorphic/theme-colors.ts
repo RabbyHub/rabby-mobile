@@ -86,6 +86,13 @@ export const themeColorsNext2024 = {
     'brand-default': 'rgba(76, 101, 255, 1)',
     'brand-default-light': 'rgba(76, 101, 255, 0.7)',
     'brand-default-icon': 'rgba(64, 86, 221, 1)',
+    'trading-down': '#E85046',
+    'market-post': '#9968FF',
+    'market-tab-selected': '#131416',
+    'market-tooltip': '#3A3F4A',
+    'perps-accent': '#23C0B0',
+    'perps-card-start': 'rgba(80, 210, 193, 0.2)',
+    'perps-card-end': 'rgba(80, 210, 193, 0.1)',
 
     'brand-light-1': 'rgba(76, 101, 255, 0.12)',
     'brand-light-2': 'rgba(76, 101, 255, 0.25)',
@@ -125,6 +132,7 @@ export const themeColorsNext2024 = {
     'neutral-bg-4': 'rgba(235, 237, 240, 1)',
     'neutral-bg-5': 'rgba(224, 229, 236, 0.5)',
     'neutral-line': 'rgba(224, 229, 236, 1)',
+    'neutral-sheet-handle': 'rgba(209, 212, 219, 1)',
     'neutral-title-1': 'rgba(25, 41, 69, 1)',
     /** @deprecated just for compability, use classcial's, not next's */
     'neutral-title-2': 'rgba(255, 255, 255, 1)',
@@ -144,6 +152,13 @@ export const themeColorsNext2024 = {
     'brand-default': 'rgba(112, 132, 255, 1)',
     'brand-default-light': 'rgba(112, 132, 255, 0.7)',
     'brand-default-icon': 'rgba(82, 103, 232, 1)',
+    'trading-down': '#E85046',
+    'market-post': '#9968FF',
+    'market-tab-selected': '#FFFFFF',
+    'market-tooltip': '#3A3F4A',
+    'perps-accent': '#23C0B0',
+    'perps-card-start': 'rgba(80, 210, 193, 0.2)',
+    'perps-card-end': 'rgba(80, 210, 193, 0.1)',
 
     'brand-light-1': 'rgba(112, 132, 255, 0.12)',
     'brand-light-2': 'rgba(112, 132, 255, 0.25)',
@@ -183,6 +198,7 @@ export const themeColorsNext2024 = {
     'neutral-bg-4': 'rgba(56, 59, 65, 1)',
     'neutral-bg-5': 'rgba(47, 49, 53, 0.5)',
     'neutral-line': 'rgba(47, 49, 53, 1)',
+    'neutral-sheet-handle': 'rgba(47, 49, 53, 1)',
     'neutral-title-1': 'rgba(247, 250, 252, 1)',
     /** @deprecated just for compability, use classcial's, not next's */
     'neutral-title-2': 'rgba(255, 255, 255, 1)',

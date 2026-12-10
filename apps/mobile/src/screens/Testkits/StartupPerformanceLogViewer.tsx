@@ -247,7 +247,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   title: {
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: '900',
     color: ctx.colors2024['neutral-title-1'],
   },
   description: {
@@ -258,6 +258,7 @@ const getStyles = createGetStyles2024(ctx => ({
   section: {
     padding: 16,
     borderRadius: 8,
+    borderCurve: 'continuous',
     backgroundColor: ctx.colors2024['neutral-card-1'],
     borderWidth: 1,
     borderColor: ctx.colors2024['neutral-line'],
@@ -273,7 +274,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   statusLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: ctx.colors2024['neutral-foot'],
   },
   statusValue: {

@@ -1,3 +1,4 @@
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import {
   AppColors2024Variants,
@@ -6,19 +7,25 @@ import {
   ThemeColors2024,
 } from './theme';
 import { IS_ANDROID } from '@/core/native/utils';
-import { Dimensions } from 'react-native';
 
 export const BOTTOM_BUTTON_BOTTOM_OFFSET = 36;
 export const BOTTOM_BUTTON_TOP_OFFSET = 12;
 export const BOTTOM_BUTTON_GAP = 12;
 export const BOTTOM_BUTTON_SINGLE_HEIGHT = 52;
+export const BOTTOM_BUTTON_COMPACT_HEIGHT = 36;
 export const BOTTOM_BUTTON_DOUBLE_HEIGHT = 48;
 export const BOTTOM_BUTTON_TEXT_SIZE = 18;
 export const BOTTOM_BUTTON_TEXT_LINE_HEIGHT = 22;
+// 标题样式不带 lineHeight。Button 在传入 height 时自己居中：iOS 用
+// BOTTOM_BUTTON_TEXT_LINE_HEIGHT，Android 不设行高。非 Button 的 Text 需要
+// 固定行高时用 BOTTOM_BUTTON_TEXT_LINE_HEIGHT。
 export const BOTTOM_BUTTON_TITLE_STYLE = {
   fontSize: BOTTOM_BUTTON_TEXT_SIZE,
-  lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
   fontWeight: '700',
+} as const;
+export const BOTTOM_BUTTON_COMPACT_TITLE_STYLE = {
+  fontSize: 16,
+  fontWeight: '500',
 } as const;
 export const BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE = {
   fontSize: BOTTOM_BUTTON_TEXT_SIZE,
@@ -44,8 +51,6 @@ export const ScreenLayouts = {
   dappWebViewNavBottomSheetHeight: 302,
   inConnectedDappWebViewNavBottomSheetHeight: 302 /*  - 120 */,
 };
-const SCREEN_WIDTH = Dimensions.get('window').width - 32;
-export const DEFI_CARD_WIDTH = (SCREEN_WIDTH - 12) / 2;
 export const ASSETS_ITEM_HEIGHT = 68;
 export const ASSETS_ITEM_HEIGHT_NEW = 70;
 export const DEFI_ITEM_HEIGHT = 200;
@@ -63,6 +68,70 @@ export const SWITCH_HEADER_GAP = 16;
 export const ADDRESS_ENTRY_HEIGHT = 78;
 export const ADDRESS_ENTRY_GAP = 12;
 export const TOGGLE_SPLIT_HEIGHT = 24;
+
+/**
+ * iPhone logical screen sizes in portrait (points), grouped by width tier.
+ *
+ * Source: Apple device specifications, compiled at
+ * https://www.ios-resolution.com/ (checked 2026-11-20).
+ *
+ * Width is the dimension that matters for horizontal layout. When a style
+ * needs a narrow-screen variant, gate it with `isNarrowScreenWidth()` (or
+ * compare against `NARROW_SCREEN_MAX_WIDTH`) so wider screens keep the
+ * regular layout untouched. Heights are listed only to identify the tier.
+ *
+ * Android phones can be narrower than 375dp too (Galaxy S series is 360dp),
+ * so anything `<= 375` takes the narrow variant on both platforms.
+ */
+export const IPHONE_SCREEN_TIERS = [
+  {
+    width: 320,
+    heights: [480, 568],
+    models: ['iPhone 4/4S', 'iPhone 5/5S/5C/SE 1st'],
+  },
+  {
+    width: 375,
+    heights: [667, 812],
+    models: [
+      'iPhone 6/6s/7/8/SE 2nd/SE 3rd',
+      'iPhone X/XS/11 Pro/12 mini/13 mini',
+    ],
+  },
+  {
+    width: 390,
+    heights: [844],
+    models: ['iPhone 12/12 Pro/13/13 Pro/14/16e/17e'],
+  },
+  { width: 393, heights: [852], models: ['iPhone 14 Pro/15/15 Pro/16'] },
+  { width: 402, heights: [874], models: ['iPhone 16 Pro/17/17 Pro/18 Pro'] },
+  {
+    width: 414,
+    heights: [736, 896],
+    models: ['iPhone 6/7/8 Plus', 'iPhone XR/XS Max/11/11 Pro Max'],
+  },
+  { width: 420, heights: [912], models: ['iPhone Air'] },
+  {
+    width: 428,
+    heights: [926],
+    models: ['iPhone 12/13 Pro Max', 'iPhone 14 Plus'],
+  },
+  {
+    width: 430,
+    heights: [932],
+    models: ['iPhone 14 Pro Max/15 Plus/15 Pro Max/16 Plus'],
+  },
+  {
+    width: 440,
+    heights: [956],
+    models: ['iPhone 16 Pro Max/17 Pro Max/18 Pro Max'],
+  },
+] as const;
+
+/** Narrowest tier that still ships: iPhone SE 2nd/3rd and the mini line. */
+export const NARROW_SCREEN_MAX_WIDTH = 375;
+
+export const isNarrowScreenWidth = (width?: number) =>
+  typeof width === 'number' && width > 0 && width <= NARROW_SCREEN_MAX_WIDTH;
 
 export const FOLD_ASSETS_HEADER_HEIGHT = 64;
 export const FOLD_ASSETS_HEADER_HEIGHT_WITH_PADDING = 64 + 32;
@@ -111,15 +180,13 @@ export const RootNames = {
   StackBottom: 'StackBottom',
   Home: 'Home',
   Points: 'Points',
-  Prediction: 'Prediction',
 
   StackDapps: 'StackDapps',
   Dapps: 'Dapps',
   FavoriteDapps: 'FavoriteDapps',
   Search: 'Search',
-  Market: 'Market',
+  Stocks: 'Stocks',
   Watchlist: 'Watchlist',
-  Meme: 'Meme',
   Lending: 'Lending',
 
   StackSettings: 'StackSettings',
@@ -138,14 +205,17 @@ export const RootNames = {
   StackTestkits: 'StackTestkits',
   DevUIFontShowCase: 'DevUIFontShowCase',
   DevUIAnimatedTextAndView: 'DevUIAnimatedTextAndView',
+  DevUIAutoFitTitlePlayground: 'DevUIAutoFitTitlePlayground',
   DevUIFormShowCase: 'DevUIFormShowCase',
   DevUIAccountShowCase: 'DevUIAccountShowCase',
   DevUIComponents2024ShowCase: 'DevUIComponents2024ShowCase',
+  DevUISafeSvgMedia: 'DevUISafeSvgMedia',
   DevUIScreenContainerShowCase: 'DevUIScreenContainerShowCase',
   DevUIToast: 'DevUIToast',
   DevUINotifications: 'DevUINotifications',
   DevUIDapps: 'DevUIDapps',
   DevDataSQLite: 'DevDataSQLite',
+  DevWatchAddressFixtureImport: 'DevWatchAddressFixtureImport',
   DevDataKeychain: 'DevDataKeychain',
   DevDataKeyringVault: 'DevDataKeyringVault',
   DevDataContactService: 'DevDataContactService',
@@ -155,6 +225,7 @@ export const RootNames = {
   DevUIWalletConnect: 'DevUIWalletConnect',
   DevCapabilityFile: 'DevCapabilityFile',
   DevSwitches: 'DevSwitches',
+  DevScreenInjectionProbe: 'DevScreenInjectionProbe',
   DevPerf: 'DevPerf',
   DebugLogViewer: 'DebugLogViewer',
   StartupPerformanceLogViewer: 'StartupPerformanceLogViewer',
@@ -176,15 +247,20 @@ export const RootNames = {
   BatchRevoke: 'BatchRevoke',
   History: 'History',
   HistoryDetail: 'HistoryDetail',
+  BridgeDetail: 'BridgeDetail',
   HistoryLocalDetail: 'HistoryLocalDetail',
   MultiAddressHistory: 'MultiAddressHistory',
   LendingHistory: 'LendingHistory',
   ConvertDust: 'ConvertDust',
+  MemeCoin: 'MemeCoin',
+  MemeCoinBuy: 'MemeCoinBuy',
+  MemeCoinExecute: 'MemeCoinExecute',
   GasAccount: 'GasAccount',
   Perps: 'Perps',
   PerpsMarketList: 'PerpsMarketList',
   PerpsMarketDetail: 'PerpsMarketDetail',
   PerpsHistory: 'PerpsHistory',
+  PerpsProHistory: 'PerpsProHistory',
   PerpsSearch: 'PerpsSearch',
   AccountTransaction: 'AccountTransaction',
   /** @deprecated */
@@ -260,10 +336,9 @@ export type AppRootName = keyof typeof RootNames;
 
 type NonStackAppRootName = Exclude<AppRootName, `Stack${string}`>;
 
-export type ScreenStatusBarConf = {
-  barStyle?: 'light-content' | 'dark-content';
-  iosStatusBarStyle?: NativeStackNavigationOptions['statusBarStyle'];
-  androidStatusBarBg?: string;
+export type ScreenSystemBarConfig = {
+  statusBarStyle: 'light-content' | 'dark-content';
+  statusBarBackgroundColor: string;
 };
 
 // function rgbaToAlphaHex(rgba: string) {
@@ -282,92 +357,69 @@ export function makeTxPageBackgroundColors({
 
 function makeScreenSpecConfig() {
   type ThemeType = {
-    '@default': ScreenStatusBarConf;
-    '@bg1default': ScreenStatusBarConf;
-    '@openeddapp': ScreenStatusBarConf;
-  } & Record<NonStackAppRootName, ScreenStatusBarConf>;
+    '@default': ScreenSystemBarConfig;
+    '@bg1default': ScreenSystemBarConfig;
+    '@openeddapp': ScreenSystemBarConfig;
+  } & Record<NonStackAppRootName, ScreenSystemBarConfig>;
 
   const [dark, light] = [true, false].map(isDarkTheme => {
-    const adaptiveStatusBarStyle = isDarkTheme
+    const statusBarStyle = isDarkTheme
       ? ('light-content' as const)
       : ('dark-content' as const);
-
-    // const adaptiveIosStatusBarStyle = isDarkTheme
-    //   ? 'dark' as const
-    //   : 'light' as const;
-    const adaptiveIosStatusBarStyle = isDarkTheme
-      ? ('light' as const)
-      : ('dark' as const);
 
     const colors = ThemeColors[isDarkTheme ? 'dark' : 'light'];
     const colors2024 = ThemeColors2024[
       isDarkTheme ? 'dark' : 'light'
     ] as AppColors2024Variants;
 
-    const bg1DefaultConf = <ScreenStatusBarConf>{
-      barStyle: adaptiveStatusBarStyle,
-      iosStatusBarStyle: adaptiveIosStatusBarStyle,
-      androidStatusBarBg: colors['neutral-bg-1'],
+    const bg1DefaultConf = <ScreenSystemBarConfig>{
+      statusBarStyle,
+      statusBarBackgroundColor: colors['neutral-bg-1'],
     };
 
-    const bg1Default2024Conf = <ScreenStatusBarConf>{
-      barStyle: adaptiveStatusBarStyle,
-      iosStatusBarStyle: adaptiveIosStatusBarStyle,
-      androidStatusBarBg: colors2024['neutral-bg-1'],
+    const bg1Default2024Conf = <ScreenSystemBarConfig>{
+      statusBarStyle,
+      statusBarBackgroundColor: colors2024['neutral-bg-1'],
     };
 
-    const bg2Default2024Conf = <ScreenStatusBarConf>{
-      barStyle: adaptiveStatusBarStyle,
-      iosStatusBarStyle: adaptiveIosStatusBarStyle,
-      androidStatusBarBg: colors2024['neutral-bg-2'],
+    const bg2Default2024Conf = <ScreenSystemBarConfig>{
+      statusBarStyle,
+      statusBarBackgroundColor: colors2024['neutral-bg-2'],
     };
 
-    const historyPageConf = <ScreenStatusBarConf>{
+    const historyPageConf = <ScreenSystemBarConfig>{
       ...bg2Default2024Conf,
-      androidStatusBarBg: makeTxPageBackgroundColors({
+      statusBarBackgroundColor: makeTxPageBackgroundColors({
         isLight: !isDarkTheme,
         colors2024,
       }),
     };
 
-    const transparentDefault2024Conf = <ScreenStatusBarConf>{
-      barStyle: adaptiveStatusBarStyle,
-      iosStatusBarStyle: adaptiveIosStatusBarStyle,
-      androidStatusBarBg: 'transparent',
+    const bridgeDetailPageConf = <ScreenSystemBarConfig>{
+      statusBarStyle,
+      statusBarBackgroundColor:
+        colors2024[isDarkTheme ? 'neutral-bg-1' : 'neutral-bg-0'],
     };
 
-    // const bg2DefaultConf = <ScreenStatusBarConf>{
-    //   barStyle: adaptiveStatusBarStyle,
-    //   iosStatusBarStyle: adaptiveIosStatusBarStyle,
-    //   androidStatusBarBg: colors['neutral-bg2'],
-    // };
-
-    const card2DefaultConf = <ScreenStatusBarConf>{
-      barStyle: adaptiveStatusBarStyle,
-      iosStatusBarStyle: adaptiveIosStatusBarStyle,
-      androidStatusBarBg: colors['neutral-card2'],
+    const transparentDefault2024Conf = <ScreenSystemBarConfig>{
+      statusBarStyle,
+      statusBarBackgroundColor: 'transparent',
     };
 
-    // const blueDefaultConf = <ScreenStatusBarConf>{
-    //   barStyle: adaptiveStatusBarStyle,
-    //   iosStatusBarStyle: adaptiveIosStatusBarStyle,
-    //   androidStatusBarBg: colors['blue-default'],
-    // };
+    const card2DefaultConf = <ScreenSystemBarConfig>{
+      statusBarStyle,
+      statusBarBackgroundColor: colors['neutral-card2'],
+    };
 
-    const blueLightConf = <ScreenStatusBarConf>{
-      barStyle: 'light-content',
-      iosStatusBarStyle: adaptiveIosStatusBarStyle,
-      androidStatusBarBg: colors['blue-default'],
+    const blueLightConf = <ScreenSystemBarConfig>{
+      statusBarStyle: 'light-content',
+      statusBarBackgroundColor: colors['blue-default'],
     };
 
     const themeSpecs: ThemeType = {
       '@default': bg1Default2024Conf,
       '@bg1default': { ...bg1DefaultConf },
-      '@openeddapp': {
-        barStyle: adaptiveStatusBarStyle,
-        iosStatusBarStyle: adaptiveIosStatusBarStyle,
-        androidStatusBarBg: colors['neutral-bg-1'],
-      },
+      '@openeddapp': bg1DefaultConf,
 
       // StackGetStarted
       [RootNames.GetStarted]: bg1DefaultConf,
@@ -379,24 +431,22 @@ function makeScreenSpecConfig() {
       [RootNames.Unlock]: bg1DefaultConf,
 
       // StackBottom
-      [RootNames.Home]: bg1Default2024Conf,
-      [RootNames.Points]: bg1Default2024Conf,
-      [RootNames.Prediction]: bg1Default2024Conf,
+      [RootNames.Home]: transparentDefault2024Conf,
+      [RootNames.Points]: transparentDefault2024Conf,
 
       // StackDapps
       [RootNames.Dapps]: bg1Default2024Conf,
       [RootNames.FavoriteDapps]: bg1Default2024Conf,
       [RootNames.Search]: bg1Default2024Conf,
-      [RootNames.Market]: bg1Default2024Conf,
+      [RootNames.Stocks]: bg1Default2024Conf,
       [RootNames.Watchlist]: bg1Default2024Conf,
-      [RootNames.Meme]: bg1Default2024Conf,
-      [RootNames.Lending]: bg1Default2024Conf,
+      [RootNames.Lending]: transparentDefault2024Conf,
 
       // StackSettings
-      [RootNames.Settings]: historyPageConf,
+      [RootNames.Settings]: transparentDefault2024Conf,
       [RootNames.SetPassword]: blueLightConf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
-      [RootNames.CustomTestnet]: bg1Default2024Conf,
+      [RootNames.CustomTestnet]: card2DefaultConf,
       [RootNames.CustomRPC]: bg1Default2024Conf,
       [RootNames.SetBiometricsAuthentication]: bg1DefaultConf,
       [RootNames.ProviderControllerTester]: bg1Default2024Conf,
@@ -404,14 +454,17 @@ function makeScreenSpecConfig() {
       // StackTestkits
       [RootNames.DevUIFontShowCase]: bg1Default2024Conf,
       [RootNames.DevUIAnimatedTextAndView]: bg1Default2024Conf,
+      [RootNames.DevUIAutoFitTitlePlayground]: bg1Default2024Conf,
       [RootNames.DevUIFormShowCase]: bg1Default2024Conf,
       [RootNames.DevUIAccountShowCase]: bg1Default2024Conf,
       [RootNames.DevUIComponents2024ShowCase]: bg1Default2024Conf,
+      [RootNames.DevUISafeSvgMedia]: bg1Default2024Conf,
       [RootNames.DevUIToast]: bg1Default2024Conf,
       [RootNames.DevUINotifications]: bg1Default2024Conf,
       [RootNames.DevUIScreenContainerShowCase]: bg1Default2024Conf,
       [RootNames.DevUIDapps]: bg1Default2024Conf,
       [RootNames.DevDataSQLite]: bg1Default2024Conf,
+      [RootNames.DevWatchAddressFixtureImport]: bg1Default2024Conf,
       [RootNames.DevDataKeychain]: bg1Default2024Conf,
       [RootNames.DevDataKeyringVault]: bg1Default2024Conf,
       [RootNames.DevDataContactService]: bg1Default2024Conf,
@@ -421,6 +474,7 @@ function makeScreenSpecConfig() {
       [RootNames.DevUIWalletConnect]: bg1Default2024Conf,
       [RootNames.DevCapabilityFile]: bg1Default2024Conf,
       [RootNames.DevSwitches]: bg1Default2024Conf,
+      [RootNames.DevScreenInjectionProbe]: bg1Default2024Conf,
       [RootNames.DevPerf]: bg1Default2024Conf,
       [RootNames.DebugLogViewer]: bg1Default2024Conf,
       [RootNames.StartupPerformanceLogViewer]: bg1Default2024Conf,
@@ -432,7 +486,7 @@ function makeScreenSpecConfig() {
       [RootNames.MultiSend]: bg1Default2024Conf,
       [RootNames.SendNFT]: !isDarkTheme ? card2DefaultConf : bg1DefaultConf,
       [RootNames.MultiSendNFT]: bg1Default2024Conf,
-      [RootNames.Receive]: !isDarkTheme ? card2DefaultConf : bg1DefaultConf,
+      [RootNames.Receive]: transparentDefault2024Conf,
       [RootNames.SwapBridge]: bg1Default2024Conf,
       [RootNames.MultiSwapBridge]: bg1Default2024Conf,
       [RootNames.GnosisTransactionQueue]: card2DefaultConf,
@@ -440,15 +494,20 @@ function makeScreenSpecConfig() {
       [RootNames.BatchRevoke]: transparentDefault2024Conf,
       [RootNames.History]: historyPageConf,
       [RootNames.HistoryDetail]: historyPageConf,
+      [RootNames.BridgeDetail]: bridgeDetailPageConf,
       [RootNames.HistoryLocalDetail]: historyPageConf,
       [RootNames.MultiAddressHistory]: historyPageConf,
       [RootNames.LendingHistory]: bg1Default2024Conf,
       [RootNames.ConvertDust]: bg1Default2024Conf,
-      [RootNames.GasAccount]: !isDarkTheme ? card2DefaultConf : bg1DefaultConf,
-      [RootNames.Perps]: bg1Default2024Conf,
+      [RootNames.MemeCoin]: transparentDefault2024Conf,
+      [RootNames.MemeCoinBuy]: transparentDefault2024Conf,
+      [RootNames.MemeCoinExecute]: transparentDefault2024Conf,
+      [RootNames.GasAccount]: transparentDefault2024Conf,
+      [RootNames.Perps]: transparentDefault2024Conf,
       [RootNames.PerpsMarketList]: bg1Default2024Conf,
       [RootNames.PerpsMarketDetail]: bg1Default2024Conf,
       [RootNames.PerpsHistory]: bg1Default2024Conf,
+      [RootNames.PerpsProHistory]: bg1Default2024Conf,
       [RootNames.PerpsSearch]: bg1Default2024Conf,
       [RootNames.AccountTransaction]: bg1Default2024Conf,
       [RootNames.MyBundle]: bg1Default2024Conf,
@@ -498,12 +557,11 @@ function makeScreenSpecConfig() {
       [RootNames.SingleAddressHome]: transparentDefault2024Conf,
 
       [RootNames.DappWebViewStubOnHome]: {
-        barStyle: adaptiveStatusBarStyle,
-        iosStatusBarStyle: adaptiveIosStatusBarStyle,
-        androidStatusBarBg: colors['neutral-bg-1'],
+        statusBarStyle,
+        statusBarBackgroundColor: colors['neutral-bg-1'],
       },
       [RootNames.TokenDetail]: transparentDefault2024Conf,
-      [RootNames.TokenMarketInfo]: bg1Default2024Conf,
+      [RootNames.TokenMarketInfo]: transparentDefault2024Conf,
       [RootNames.ReceiveAddressList]: bg1Default2024Conf,
 
       [RootNames.SyncExtensionPassword]: bg1Default2024Conf,
@@ -530,24 +588,42 @@ function makeScreenSpecConfig() {
 }
 const ScreenSpecs = makeScreenSpecConfig();
 
-export function getScreenStatusBarConf(options: {
+type GetScreenSystemBarConfigOptions = {
   screenName: string | AppRootName;
   isDarkTheme?: boolean;
   isShowingDappCard?: boolean;
-}) {
+};
+
+export function getOwnScreenSystemBarConfig(
+  options: Omit<GetScreenSystemBarConfigOptions, 'isShowingDappCard'>,
+) {
+  const { screenName, isDarkTheme } = options;
+  const rootSpecs = ScreenSpecs[isDarkTheme ? 'dark' : 'light'];
+
+  return rootSpecs[screenName as AppRootName];
+}
+
+export function getScreenContentBackgroundColor(
+  options: Omit<GetScreenSystemBarConfigOptions, 'isShowingDappCard'>,
+) {
+  return (
+    getOwnScreenSystemBarConfig(options)?.statusBarBackgroundColor ||
+    'transparent'
+  );
+}
+
+export function getScreenSystemBarConfig(
+  options: GetScreenSystemBarConfigOptions,
+) {
   const { screenName, isDarkTheme, isShowingDappCard } = options || {};
   const rootSpecs = ScreenSpecs[isDarkTheme ? 'dark' : 'light'];
 
   const screenSpec = isShowingDappCard
     ? rootSpecs['@openeddapp']
-    : rootSpecs[screenName as AppRootName] || rootSpecs['@default'];
+    : getOwnScreenSystemBarConfig({ screenName, isDarkTheme }) ||
+      rootSpecs['@default'];
 
-  return {
-    rootSpecs,
-    screenSpec,
-    navStatusBarBackground: screenSpec.androidStatusBarBg,
-    navStatusBarStyle: screenSpec.iosStatusBarStyle,
-  };
+  return screenSpec;
 }
 
 export const DEFAULT_NAVBAR_FONT_SIZE = 18;
@@ -589,8 +665,7 @@ export function makeHeadersPresets({
       },
       headerTitleStyle: {
         color: colors?.['neutral-title-1'],
-        fontWeight: '700' as const,
-        fontFamily: 'SF Pro Rounded',
+        ...RoundedFontStyles.bold,
         fontSize: DEFAULT_NAVBAR_FONT_SIZE,
       },
       headerTintColor: colors?.['neutral-title-1'],
@@ -601,8 +676,7 @@ export function makeHeadersPresets({
       },
       headerTitleStyle: {
         color: colors?.['neutral-title-1'],
-        fontWeight: '700' as const,
-        fontFamily: 'SF Pro Rounded',
+        ...RoundedFontStyles.bold,
         fontSize: DEFAULT_NAVBAR_FONT_SIZE,
       },
       headerTintColor: colors?.['neutral-title-1'],
@@ -613,16 +687,14 @@ export function makeHeadersPresets({
       },
       headerTitleStyle: {
         color: colors?.['neutral-title-1'],
-        fontWeight: '700' as const,
-        fontFamily: 'SF Pro Rounded',
+        ...RoundedFontStyles.bold,
         fontSize: DEFAULT_NAVBAR_FONT_SIZE,
       },
       headerTintColor: colors?.['neutral-title-1'],
     },
     titleFont_2024: {
       color: colors2024?.['neutral-title-1'],
-      fontWeight: '700' as const,
-      fontFamily: 'SF Pro Rounded',
+      ...RoundedFontStyles.bold,
       fontSize: 20,
     },
   };

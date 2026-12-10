@@ -9,7 +9,6 @@ import FastImage from 'react-native-fast-image';
 
 type RNViewProps = {
   style?: import('react').ComponentProps<typeof View>['style'];
-  className?: string;
 };
 
 export const GnosisScrollableChainList = ({
@@ -87,6 +86,7 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     backgroundColor: ctx.colors2024['neutral-bg-2'],
     borderRadius: 8,
+    borderCurve: 'continuous',
     padding: 6,
     height: 32,
     marginRight: 8,
@@ -96,6 +96,7 @@ const getStyles = createGetStyles2024(ctx => ({
     width: 18,
     height: 18,
     borderRadius: 9,
+    borderCurve: 'continuous',
     marginRight: 6,
   },
   chainName: {

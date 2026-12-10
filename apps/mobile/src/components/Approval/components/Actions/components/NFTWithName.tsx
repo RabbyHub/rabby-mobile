@@ -32,6 +32,7 @@ const getStyles = (colors: AppColorsVariants) =>
       width: 18,
       height: 18,
       borderRadius: 2,
+      borderCurve: 'continuous',
       marginRight: 6,
     },
     name: {
@@ -70,8 +71,8 @@ const NFTWithName = ({
           <Media
             failedPlaceholder={<IconDefaultNFT width="100%" height="100%" />}
             type={nft?.content_type}
-            src={nft?.content?.endsWith('.svg') ? '' : nft?.content}
-            thumbnail={nft?.content?.endsWith('.svg') ? '' : nft?.content}
+            src={nft?.content}
+            thumbnail={nft?.content}
             playIconSize={18}
             mediaStyle={styles.media}
             style={styles.media}

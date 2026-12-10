@@ -14,20 +14,19 @@ import { StyleSheet, View } from 'react-native';
 import TrezorSVG from '@/assets/icons/wallet/trezor.svg';
 import type { AppColorsVariants } from '@/constant/theme';
 import { useThemeColors } from '@/hooks/theme';
-import { stats } from '@/utils/stats';
-import {
-  KEYRING_CATEGORY_MAP,
-  KEYRING_CLASS,
-} from '@rabby-wallet/keyring-utils';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { adjustV } from '@/utils/gnosis';
 import { apisSafe } from '@/core/apis/safe';
-import { emitSignComponentAmounted } from '@/core/utils/signEvent';
-import { findChain } from '@/utils/chain';
+import {
+  cancelSignComponentAmounted,
+  emitSignComponentAmounted,
+} from '@/core/utils/signEvent';
+import { listenForSignFinished } from '@/core/utils/signingOperation';
 import { Text } from '@/components/Typography';
+import { useRetryMinPending } from '@/components/Approval/hooks/useRetryMinPending';
 
 interface ApprovalParams {
   address: string;
+  signingOperationId: string;
   chainId?: number;
   isGnosis?: boolean;
   data?: string[];
@@ -90,9 +89,6 @@ export const TrezorHardwareWaiting = ({
     APPROVAL_STATUS_MAP.WAITING,
   );
   const [getApproval, resolveApproval, rejectApproval] = useApproval();
-  const chain = findChain({
-    id: params.chainId || 1,
-  })!;
   const { t } = useTranslation();
   const [isSignText, setIsSignText] = React.useState(false);
   const [result, setResult] = React.useState('');
@@ -106,9 +102,19 @@ export const TrezorHardwareWaiting = ({
   const mountedRef = React.useRef(false);
   const showDueToStatusChangeRef = React.useRef(false);
 
+  const cancelRef = React.useRef(false);
+  const operationActiveRef = React.useRef(true);
+  const signFinishedSubscriptionRef = React.useRef<(() => void) | undefined>(
+    undefined,
+  );
+
   const handleCancel = () => {
+    operationActiveRef.current = false;
+    cancelRef.current = true;
     rejectApproval('user cancel');
   };
+
+  const { markRetryStarted, afterMinPending } = useRetryMinPending();
 
   const handleRetry = async (showToast = true) => {
     if (connectStatus === APPROVAL_STATUS_MAP.SUBMITTING) {
@@ -116,16 +122,21 @@ export const TrezorHardwareWaiting = ({
       return;
     }
     setConnectStatus(APPROVAL_STATUS_MAP.WAITING);
-    await notificationServiceApi.callCurrentRequestDeferFn();
+    markRetryStarted();
+    // Fire and forget: this resolves only when signing ends, and a failed
+    // attempt is reported through SIGN_FINISHED instead.
+    void notificationServiceApi
+      .callCurrentRequestDeferFn(false, params.signingOperationId)
+      .catch(console.error);
     if (showToast) {
       toast.success(t('page.signFooterBar.ledger.resent'));
     }
-    emitSignComponentAmounted();
   };
 
   const init = async () => {
     const account = params.isGnosis ? params.account! : $account;
-    const approval = (await getApproval())!;
+    const approval = await getApproval();
+    if (!approval || !operationActiveRef.current) return;
 
     const isSignText = params.isGnosis
       ? true
@@ -142,28 +153,10 @@ export const TrezorHardwareWaiting = ({
           setErrorMessage(t('page.signFooterBar.qrcode.failedToGetExplain'));
           return;
         }
-
-        const explain = signingTx.explain;
-
-        stats.report('signTransaction', {
-          type: account.brandName,
-          chainId: chain.serverId,
-          category: KEYRING_CATEGORY_MAP[account.type],
-          preExecSuccess: explain
-            ? explain?.calcSuccess && explain?.pre_exec?.success
-            : true,
-          createdBy: params?.$ctx?.ga ? 'rabby' : 'dapp',
-          source: params?.$ctx?.ga?.source || '',
-          trigger: params?.$ctx?.ga?.trigger || '',
-        });
       }
-    } else {
-      stats.report('startSignText', {
-        type: account.brandName,
-        category: KEYRING_CATEGORY_MAP[account.type],
-        method: params?.extra?.signTextMethod,
-      });
     }
+    if (!operationActiveRef.current) return;
+
     eventBus.addListener(EVENTS.COMMON_HARDWARE.REJECTED, async data => {
       setErrorMessage(data);
       setConnectStatus(APPROVAL_STATUS_MAP.REJECTED);
@@ -171,59 +164,61 @@ export const TrezorHardwareWaiting = ({
     eventBus.addListener(EVENTS.TX_SUBMITTING, async () => {
       setConnectStatus(APPROVAL_STATUS_MAP.SUBMITTING);
     });
-    eventBus.addListener(EVENTS.SIGN_FINISHED, async data => {
-      if (data.success) {
-        let sig = data.data;
-        setResult(sig);
-        setConnectStatus(APPROVAL_STATUS_MAP.SUBMITTED);
-        try {
-          if (params.isGnosis) {
-            sig = adjustV('eth_signTypedData', sig);
-            const safeMessage = params.safeMessage;
-            if (safeMessage) {
-              await apisSafe.handleGnosisMessage({
-                signature: data.data,
-                signerAddress: params.account!.address!,
-              });
-            } else {
-              const sigs = await apisSafe.getGnosisTransactionSignatures();
-              if (sigs.length > 0) {
-                await apisSafe.gnosisAddConfirmation(
-                  account.address,
-                  data.data,
-                );
+    signFinishedSubscriptionRef.current = listenForSignFinished(
+      params.signingOperationId,
+      () => operationActiveRef.current,
+      async data => {
+        if (data.success) {
+          let sig = data.data;
+          setResult(sig);
+          setConnectStatus(APPROVAL_STATUS_MAP.SUBMITTED);
+          try {
+            if (params.isGnosis) {
+              sig = adjustV('eth_signTypedData', sig);
+              const safeMessage = params.safeMessage;
+              if (safeMessage) {
+                await apisSafe.handleGnosisMessage({
+                  signature: data.data,
+                  signerAddress: params.account!.address!,
+                });
               } else {
-                await apisSafe.gnosisAddSignature(account.address, data.data);
-                await apisSafe.postGnosisTransaction();
+                const sigs = await apisSafe.getGnosisTransactionSignatures();
+                if (sigs.length > 0) {
+                  await apisSafe.gnosisAddConfirmation(
+                    account.address,
+                    data.data,
+                  );
+                } else {
+                  await apisSafe.gnosisAddSignature(account.address, data.data);
+                  await apisSafe.postGnosisTransaction();
+                }
               }
             }
+          } catch (e: any) {
+            setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
+            setErrorMessage(e.message);
+            return;
           }
-        } catch (e: any) {
-          setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
-          setErrorMessage(e.message);
-          return;
+
+          operationActiveRef.current = false;
+          cancelRef.current = true;
+          setSignFinishedData({
+            data: sig,
+            approvalId: approval.id,
+          });
+        } else {
+          Sentry.captureException(
+            new Error('Trezor sign error: ' + JSON.stringify(data)),
+          );
+          afterMinPending(() => {
+            setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
+            setErrorMessage(data.errorMsg || '');
+          });
         }
+      },
+    );
 
-        matomoRequestEvent({
-          category: 'Transaction',
-          action: 'Submit',
-          label: KEYRING_CLASS.HARDWARE.TREZOR,
-        });
-
-        setSignFinishedData({
-          data: sig,
-          approvalId: approval.id,
-        });
-      } else {
-        Sentry.captureException(
-          new Error('Trezor sign error: ' + JSON.stringify(data)),
-        );
-        setConnectStatus(APPROVAL_STATUS_MAP.FAILED);
-        setErrorMessage(data.errorMsg);
-      }
-    });
-
-    emitSignComponentAmounted();
+    emitSignComponentAmounted(params.signingOperationId);
   };
 
   React.useEffect(() => {
@@ -236,9 +231,12 @@ export const TrezorHardwareWaiting = ({
     mountedRef.current = true;
 
     return () => {
+      operationActiveRef.current = false;
+      signFinishedSubscriptionRef.current?.();
+      signFinishedSubscriptionRef.current = undefined;
+      cancelSignComponentAmounted(params.signingOperationId);
       eventBus.removeAllListeners(EVENTS.COMMON_HARDWARE.REJECTED);
       eventBus.removeAllListeners(EVENTS.TX_SUBMITTING);
-      eventBus.removeAllListeners(EVENTS.SIGN_FINISHED);
     };
 
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -87,6 +87,10 @@ class ResultHandlerInteractiveBiometricManualRetry(
 
   /** Trigger interactive authentication without invoking another waitResult() */
   protected fun retryAuthentication() {
+    if (isCompleted()) {
+      // The operation already ended, for example after a timeout.
+      return
+    }
     Log.d(LOG_TAG, "Retrying biometric authentication.")
 
     val activity = getCurrentActivity()

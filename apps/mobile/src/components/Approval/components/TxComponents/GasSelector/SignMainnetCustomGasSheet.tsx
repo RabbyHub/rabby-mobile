@@ -64,7 +64,11 @@ const useExplainGas = ({
   const [result, setResult] = useState<GasCalcResult>(value);
 
   useEffect(() => {
-    method(price).then(setResult);
+    // Keep the last result on failure: an l1 fee failure is already reported
+    // once per chain in fetchEstimatedL1Fee, and must not read as a zero fee.
+    method(price)
+      .then(setResult)
+      .catch(e => console.warn('[SignMainnetCustomGasSheet] explainGas', e));
   }, [method, price]);
 
   return result;
@@ -510,13 +514,19 @@ export const SignMainnetCustomGasSheet = ({
                       source={{ uri: resolvedGasToken.logoUrl }}
                       width={16}
                       height={16}
-                      style={StyleSheet.flatten({ borderRadius: 16 })}
+                      style={StyleSheet.flatten({
+                        borderRadius: 16,
+                        borderCurve: 'continuous',
+                      })}
                     />
                   ) : (
                     <RcIconUnknown
                       width={16}
                       height={16}
-                      style={StyleSheet.flatten({ borderRadius: 16 })}
+                      style={StyleSheet.flatten({
+                        borderRadius: 16,
+                        borderCurve: 'continuous',
+                      })}
                     />
                   )}
                   <Text style={styles.gasSelectorModalUsd}>
@@ -631,7 +641,9 @@ export const SignMainnetCustomGasSheet = ({
                   }>
                   <BottomSheetTextInput
                     style={styles.feeInput}
-                    value={maxPriorityFee?.toString()}
+                    // Stay controlled when cleared: with an undefined value
+                    // native keeps the last text, and the next key appends to it.
+                    value={maxPriorityFee ?? ''}
                     onChange={e =>
                       handleMaxPriorityFeeChange(e.nativeEvent.text)
                     }

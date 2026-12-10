@@ -20,14 +20,10 @@ import {
 import { useRoute } from '@react-navigation/native';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import type { GetRootScreenRouteProp } from '@/navigation-type';
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
-import { ellipsisOverflowedText } from '@/utils/text';
 import { createGetStyles2024 } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 import { useTranslation } from 'react-i18next';
 import { naviPush } from '@/utils/navigation';
-import { useMemoizedFn } from 'ahooks';
-import FastImage from 'react-native-fast-image';
 import { useMyAccounts } from '@/hooks/account';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -62,63 +58,8 @@ const ListItem = (props: {
 export const NFTDetailScreen = () => {
   const { styles, colors, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
   const route = useRoute<GetRootScreenRouteProp<'NftDetail'>>();
   const { token, isSingleAddress, account: routeAccount } = route.params || {};
-  type NonListType = Exclude<typeof token, TokenItem[]>;
-
-  const chain = getCHAIN_ID_LIST().get((token as NonListType).chain);
-  const isSvgURL = (token as NonListType)?.content?.endsWith('.svg');
-  const iconUri = chain?.logo;
-
-  const TokenDetailHeaderArea = useMemoizedFn(() => {
-    return (
-      <View style={styles.headerArea}>
-        <View style={styles.avator}>
-          <View
-            style={StyleSheet.flatten([
-              styles.imagesView,
-              {
-                width: 40,
-                height: 40,
-              },
-            ])}>
-            <Media
-              failedPlaceholder={<IconDefaultNFT width="100%" height="100%" />}
-              type="image_url"
-              src={isSvgURL ? '' : (token as NFTItem)?.thumbnail_url}
-              thumbnail={isSvgURL ? '' : (token as NFTItem)?.thumbnail_url}
-              mediaStyle={styles.imagesAvatar}
-              style={styles.imagesAvatar}
-              playIconSize={36}
-            />
-          </View>
-          {iconUri ? (
-            <FastImage
-              source={{
-                uri: iconUri,
-              }}
-              style={styles.chainIcon}
-            />
-          ) : null}
-        </View>
-        <Text style={styles.tokenSymbol} numberOfLines={1} ellipsizeMode="tail">
-          {/* {token?.name} */}
-          {ellipsisOverflowedText(
-            (token as NFTItem)?.name || t('global.unknownNFT'),
-            20,
-          )}
-        </Text>
-      </View>
-    );
-  });
-
-  React.useEffect(() => {
-    setNavigationOptions({
-      headerTitle: TokenDetailHeaderArea,
-      headerTitleAlign: 'center',
-    });
-  }, [TokenDetailHeaderArea, setNavigationOptions]);
 
   const calPrice = useCallback((iToken: NFTItem) => {
     if (iToken?.usd_price) {
@@ -266,7 +207,7 @@ export const NFTDetailScreen = () => {
     (type: KEYRING_TYPE, aliasName: string, address?: string) => {
       return (
         <View style={styles.accountBox}>
-          <View className="relative">
+          <View style={styles.relative}>
             <WalletIcon
               type={type as KEYRING_TYPE}
               address={address}
@@ -281,7 +222,7 @@ export const NFTDetailScreen = () => {
         </View>
       );
     },
-    [styles.accountBox, styles.titleText, styles.walletIcon],
+    [styles.accountBox, styles.relative, styles.titleText, styles.walletIcon],
   );
 
   const renderSingeleNft = useCallback(
@@ -303,15 +244,18 @@ export const NFTDetailScreen = () => {
           {type && aliasName
             ? renderAccountHeader(type, aliasName, address)
             : null}
-          <Media
-            failedPlaceholder={<IconDefaultNFT width={'100%'} height={360} />}
-            type={iToken?.content_type}
-            src={iToken?.content}
-            style={styles.images}
-            mediaStyle={styles.innerImages}
-            playable={true}
-            poster={iToken?.content}
-          />
+          <View style={styles.imageContainer}>
+            <Media
+              failedPlaceholder={<IconDefaultNFT width={'100%'} height={360} />}
+              type={iToken?.content_type}
+              src={iToken?.content}
+              safeSvgVariant="detail"
+              style={styles.images}
+              mediaStyle={styles.innerImages}
+              playable={true}
+              poster={iToken?.thumbnail_url}
+            />
+          </View>
           <View style={styles.bottom}>
             <View style={styles.titleView}>
               <Text style={styles.title} numberOfLines={1}>
@@ -443,6 +387,10 @@ const getStyle = createGetStyles2024(
       width: 18,
       height: 18,
       borderRadius: 4,
+      borderCurve: 'continuous',
+    },
+    relative: {
+      position: 'relative',
     },
     buttonContainer: {
       width: '100%',
@@ -455,19 +403,19 @@ const getStyle = createGetStyles2024(
     },
     imagesView: {
       borderRadius: 4,
+      borderCurve: 'continuous',
       justifyContent: 'center',
       alignItems: 'center',
       position: 'relative',
       marginBottom: 0,
     },
-    headerArea: {
-      width: '100%',
-      height: 'auto',
-      marginLeft: 8,
-      display: 'flex',
-      flexDirection: 'row',
-      gap: 8,
+    headerBack: {
+      marginLeft: 0,
+      paddingLeft: 0,
+      width: 24,
+      height: 24,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     tokenSymbol: {
       flexShrink: 1,
@@ -486,33 +434,42 @@ const getStyle = createGetStyles2024(
     },
     innerImages: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       // width: '100%',
       // height: 'auto',
     },
     avator: {
-      width: 40,
-      height: 40,
-      borderColor: 'red',
+      width: 44,
+      height: 44,
       position: 'relative',
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     chainIcon: {
       width: 16,
       height: 16,
       borderRadius: 16,
+      borderCurve: 'continuous',
       position: 'absolute',
-      bottom: -2,
-      right: -2,
+      bottom: 0,
+      right: 0,
     },
     imagesAvatar: {
       width: '100%',
       height: '100%',
       borderRadius: 8,
+      borderCurve: 'continuous',
+    },
+    imageContainer: {
+      width: '100%',
+      // Keep page spacing outside Media so its absolute loading layer and
+      // normal-flow image/fallback share the same content bounds.
+      paddingHorizontal: 16,
     },
     images: {
       width: '100%',
       height: 360,
       // flex: 1,
-      paddingHorizontal: 16,
       borderRadius: 0,
       resizeMode: 'cover',
       backgroundColor: 'transparent',

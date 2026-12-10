@@ -138,14 +138,7 @@ const SendHistoryContent = ({
       {/* <BottomSheetScrollView> */}
       <AppBottomSheetModalTitle
         title={title || t('page.sendPoly.SendHistory')}
-        style={{
-          paddingTop: ModalLayouts.titleTopOffset,
-          fontFamily: 'SF Pro Rounded',
-          fontWeight: '800',
-          fontSize: 20,
-          lineHeight: 24,
-          marginBottom: 10,
-        }}
+        style={styles.historyTitle}
       />
       {Boolean(!isForMultipleAddress && currentAccount) && (
         <AddressItem account={currentAccount!}>
@@ -203,6 +196,14 @@ export const SendHistory = (props: IProps) => {
 };
 
 const getStyles = createGetStyles2024(({ colors2024 }) => ({
+  historyTitle: {
+    paddingTop: ModalLayouts.titleTopOffset,
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '800',
+    fontSize: 20,
+    lineHeight: 24,
+    marginBottom: 10,
+  },
   container: {
     paddingHorizontal: 15,
   },
@@ -219,6 +220,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   walletIcon: {
     borderRadius: 4,
+    borderCurve: 'continuous',
     width: 18,
     height: 18,
     marginRight: 4,

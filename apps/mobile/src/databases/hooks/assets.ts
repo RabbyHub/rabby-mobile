@@ -8,19 +8,16 @@ import type { NftSnapshotLoadOptions } from '@/databases/hooks/nft';
 import {
   batchLoadProjects,
   loadPortfolioSnapshot,
-  type PortfolioSnapshotRequestDetails,
-  type PortfolioSnapshotRequestPhase,
 } from '@/core/apis/portfolio';
 
 import { TokenItemEntity } from '../entities/tokenitem';
 import { formatAppChain, isAppChain } from '@/utils/appchain';
 import type { IProtocolItem } from '@/types/assets';
 import { complexProtocol2ProtocolItem } from '@/utils/protocol';
-import { useAppChainStore } from '@/store/appchain';
 import {
-  ASSET_REMOTE_ADDRESS_CONCURRENCY,
-  mapWithConcurrency,
-} from '@/core/utils/boundedConcurrency';
+  loadAppChainsForAddressesWithFallback,
+  loadAppChainsWithFallback,
+} from '@/store/appchain';
 
 export function useAssetsBasicInfo({ enableAutoFetch = false }) {
   const [assetsInfo, setInfo] = useState<{
@@ -55,31 +52,48 @@ export function useAssetsBasicInfo({ enableAutoFetch = false }) {
 export const loadAppChainComplexProtocols = async (
   userAddr: string,
   force = false,
-) => {
-  try {
-    // 从 appchain store 读取数据
-    const lowerAddr = userAddr.toLowerCase();
-    await useAppChainStore.getState().getAppChains(lowerAddr, force);
-    const appChainMap = useAppChainStore.getState().appChainMap;
-    const appChains = appChainMap[lowerAddr] || [];
-
-    const protocols: ComplexProtocol[] = appChains.map(app =>
-      formatAppChain(app),
-    );
-
-    // store 中只存储成功的数据，没有 error_apps
-    const errorAppIds: string[] = [];
-    return { protocols, errorAppIds };
-  } catch (error) {
-    //  just ignore the data
-    console.error('app chain list load failed', error);
-    return { protocols: [], errorAppIds: [] };
-  }
+): Promise<ComplexProtocol[]> => {
+  const appChains = await loadAppChainsWithFallback(userAddr, force);
+  return appChains.map(app => formatAppChain(app));
 };
+
+async function loadNormalProtocolsWithFallback(
+  normalizedAddress: string,
+  shouldFetchRemote: boolean,
+): Promise<{
+  protocols: IProtocolItem[];
+  remoteProtocols?: ComplexProtocol[];
+}> {
+  if (!shouldFetchRemote) {
+    const protocols = await ProtocolItemEntity.batchQueryProtocols(
+      normalizedAddress,
+    );
+    return { protocols };
+  }
+
+  try {
+    const snapshotRes = (await loadPortfolioSnapshot(normalizedAddress)) || [];
+    return {
+      protocols: snapshotRes.map(p =>
+        complexProtocol2ProtocolItem(p, normalizedAddress),
+      ),
+      remoteProtocols: snapshotRes,
+    };
+  } catch (error) {
+    console.error(
+      `Failed to load remote protocols for ${normalizedAddress}, falling back to local cache:`,
+      error,
+    );
+    const cachedProtocols = await ProtocolItemEntity.batchQueryProtocols(
+      normalizedAddress,
+    );
+    return { protocols: cachedProtocols };
+  }
+}
 
 export const loadProtocols = async (
   address: string,
-  force?: boolean,
+  force = false,
 ): Promise<LoadedProtocolResult> => {
   if (!address) {
     return {
@@ -87,30 +101,24 @@ export const loadProtocols = async (
       protocols: [],
     };
   }
-  const normalizedAddress = address.toLowerCase();
-  const isExpired = await ProtocolItemEntity.isExpired(normalizedAddress);
 
-  if (!isExpired && !force) {
-    const protocols = await ProtocolItemEntity.batchQueryProtocols(
-      normalizedAddress,
-    );
-    return {
-      address: normalizedAddress,
-      protocols,
-    };
-  }
-  const snapshotRes = (await loadPortfolioSnapshot(normalizedAddress)) || [];
-  const { protocols: appChainProtocols } = await loadAppChainComplexProtocols(
-    normalizedAddress,
-    force,
+  const normalizedAddress = address.toLowerCase();
+  const shouldFetchRemote =
+    force || (await ProtocolItemEntity.isExpired(normalizedAddress));
+
+  const [normalResult, appChainProtocols] = await Promise.all([
+    loadNormalProtocolsWithFallback(normalizedAddress, shouldFetchRemote),
+    loadAppChainComplexProtocols(normalizedAddress, force),
+  ]);
+
+  const formattedAppChains = appChainProtocols.map(p =>
+    complexProtocol2ProtocolItem(p, normalizedAddress),
   );
-  const protocols = [...snapshotRes, ...appChainProtocols];
+
   return {
     address: normalizedAddress,
-    protocols: protocols.map(p =>
-      complexProtocol2ProtocolItem(p, normalizedAddress),
-    ),
-    remoteProtocols: snapshotRes,
+    protocols: [...normalResult.protocols, ...formattedAppChains],
+    remoteProtocols: normalResult.remoteProtocols,
   };
 };
 
@@ -120,80 +128,6 @@ export type LoadedProtocolResult = {
   remoteProtocols?: ComplexProtocol[];
 };
 
-async function loadProtocolsForSync(
-  address: string,
-  force?: boolean,
-  diagnostics?: ProtocolAddressLoadDiagnostics,
-): Promise<LoadedProtocolResult> {
-  if (!address) {
-    return {
-      address,
-      protocols: [],
-    };
-  }
-
-  const normalizedAddress = address.toLowerCase();
-  const isExpired = await ProtocolItemEntity.isExpired(normalizedAddress);
-
-  if (!isExpired && !force) {
-    const protocols = await ProtocolItemEntity.batchQueryProtocols(
-      normalizedAddress,
-    );
-    return {
-      address: normalizedAddress,
-      protocols,
-    };
-  }
-
-  const snapshotRes =
-    (await loadPortfolioSnapshot(normalizedAddress, (phase, details) => {
-      diagnostics?.markPortfolioRequest(phase, details);
-    })) || [];
-  diagnostics?.mark('portfolio-payload-ready', {
-    itemCount: snapshotRes.length,
-  });
-  const appChainStartedAt = Date.now();
-  const { protocols: appChainProtocols } = await loadAppChainComplexProtocols(
-    normalizedAddress,
-    force,
-  );
-  diagnostics?.mark('appchain-completed', {
-    elapsedMs: Date.now() - appChainStartedAt,
-    itemCount: appChainProtocols.length,
-  });
-  const protocols = [...snapshotRes, ...appChainProtocols];
-  const conversionStartedAt = Date.now();
-  const convertedProtocols = protocols.map(p =>
-    complexProtocol2ProtocolItem(p, normalizedAddress),
-  );
-  diagnostics?.mark('protocol-conversion-completed', {
-    elapsedMs: Date.now() - conversionStartedAt,
-    itemCount: convertedProtocols.length,
-  });
-
-  return {
-    address: normalizedAddress,
-    protocols: convertedProtocols,
-    remoteProtocols: snapshotRes,
-  };
-}
-
-type ProtocolLoadDiagnosticDetails = Readonly<
-  Record<string, string | number | boolean | null | undefined>
->;
-
-export type ProtocolLoadDiagnostics = {
-  mark: (phase: string, details?: ProtocolLoadDiagnosticDetails) => void;
-};
-
-type ProtocolAddressLoadDiagnostics = {
-  mark: (phase: string, details?: ProtocolLoadDiagnosticDetails) => void;
-  markPortfolioRequest: (
-    phase: PortfolioSnapshotRequestPhase,
-    details: PortfolioSnapshotRequestDetails,
-  ) => void;
-};
-
 export type LoadedProtocolMapResult = {
   protocolMap: Record<string, IProtocolItem[]>;
   remoteProtocolMap: Record<string, ComplexProtocol[]>;
@@ -201,8 +135,8 @@ export type LoadedProtocolMapResult = {
 
 export const loadProtocolsForAddresses = async (
   addresses: string[],
-  force?: boolean,
-  diagnostics?: ProtocolLoadDiagnostics,
+  force = false,
+  expirationByAddress?: Record<string, boolean>,
 ): Promise<LoadedProtocolMapResult> => {
   const lowerAddresses = Array.from(
     new Set(addresses.map(address => address.toLowerCase()).filter(Boolean)),
@@ -214,34 +148,49 @@ export const loadProtocolsForAddresses = async (
     };
   }
 
-  let settledAddressCount = 0;
-  const results = await mapWithConcurrency(
-    lowerAddresses,
-    ASSET_REMOTE_ADDRESS_CONCURRENCY,
-    (address, addressIndex) => {
-      const mark = (phase: string, details?: ProtocolLoadDiagnosticDetails) =>
-        diagnostics?.mark(phase, {
-          addressIndex,
-          addressCount: lowerAddresses.length,
-          ...details,
-        });
-      return loadProtocolsForSync(address, force, {
-        mark,
-        markPortfolioRequest: (phase, details) =>
-          mark(`portfolio-${phase}`, details),
-      }).finally(() => {
-        settledAddressCount += 1;
-        mark('address-settled', { settledAddressCount });
-      });
-    },
-  );
+  let resolvedExpiration = expirationByAddress;
+  if (!force && !resolvedExpiration) {
+    resolvedExpiration = await ProtocolItemEntity.getExpirationByAddresses(
+      lowerAddresses,
+    );
+  }
+
+  const [settledNormalResults, appChainsByAddress] = await Promise.all([
+    Promise.allSettled(
+      lowerAddresses.map(address =>
+        loadNormalProtocolsWithFallback(
+          address,
+          force || (resolvedExpiration?.[address] ?? true),
+        ),
+      ),
+    ),
+    loadAppChainsForAddressesWithFallback(lowerAddresses, force),
+  ]);
+
   const protocolMap: Record<string, IProtocolItem[]> = {};
   const remoteProtocolMap: Record<string, ComplexProtocol[]> = {};
 
-  results.forEach(result => {
-    protocolMap[result.address] = result.protocols;
-    if (result.remoteProtocols) {
-      remoteProtocolMap[result.address] = result.remoteProtocols;
+  settledNormalResults.forEach((settled, index) => {
+    const address = lowerAddresses[index];
+    if (!address) {
+      return;
+    }
+    if (settled.status !== 'fulfilled') {
+      console.error(
+        `Failed to load protocols for ${address}, retaining existing snapshot:`,
+        settled.reason,
+      );
+      return;
+    }
+
+    const normalResult = settled.value;
+    const appChainProtocols = (appChainsByAddress[address] || []).map(item =>
+      complexProtocol2ProtocolItem(formatAppChain(item), address),
+    );
+
+    protocolMap[address] = [...normalResult.protocols, ...appChainProtocols];
+    if (normalResult.remoteProtocols) {
+      remoteProtocolMap[address] = normalResult.remoteProtocols;
     }
   });
 
@@ -263,29 +212,24 @@ export const syncSpecificProtocol = async (
   const isAppChainProtocol = isAppChain(chain);
   let projects: ComplexProtocol[] = [];
   if (isAppChainProtocol) {
-    const { protocols: appChainProtocols, errorAppIds } =
-      await loadAppChainComplexProtocols(address);
-    if (errorAppIds.includes(protocolId)) {
-      throw new Error('App chain protocol error');
-    }
+    const appChainProtocols = await loadAppChainComplexProtocols(address, true);
     projects = appChainProtocols.filter(i => i.id === protocolId);
   } else {
     projects = (
       await batchLoadProjects(address, [protocolId], false, true)
     ).filter(i => !!i) as ComplexProtocol[];
   }
-  if (
-    !projects?.length ||
-    !projects[0] ||
-    !projects[0].portfolio_item_list?.length
-  ) {
-    syncRemoteProtocol(address, null, { deleteId: protocolId });
+  const targetProject = projects[0];
+  if (!targetProject?.portfolio_item_list?.length) {
+    if (!isAppChainProtocol) {
+      syncRemoteProtocol(address, null, { deleteId: protocolId });
+    }
     return undefined;
   }
   if (!isAppChainProtocol) {
-    syncRemoteProtocol(address, projects[0]);
+    syncRemoteProtocol(address, targetProject);
   }
-  return complexProtocol2ProtocolItem(projects[0], address);
+  return complexProtocol2ProtocolItem(targetProject, address);
 };
 
 export const syncNFTs = async (

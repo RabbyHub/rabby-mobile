@@ -4,7 +4,6 @@ import { initCoreServices } from '@/core/serviceApi/init';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
 import { customTestnetServiceApi } from '@/core/serviceApi/customTestnet';
 import { initApis } from '@/core/apis/init';
-import { sendUserAddressEvent } from '@/core/apis/analytics';
 import { apisLock, apisPerps } from '@/core/apis';
 import { accountEvents } from '@/core/apis/account';
 import { loadSecurityChain } from './global';
@@ -51,7 +50,6 @@ const syncCustomTestChainList = () => {
 };
 
 const WEBVIEW_BEFORE_CONTENT_LOADED_BUILTIN_SCRIPT_IDS = [
-  'rabby-jsbridge-harden',
   'rabby-inpage-web3',
   'rabby-browser-script-base',
   ...(__DEV__ ? ['rabby-dev-window-info-after-load'] : []),
@@ -112,8 +110,6 @@ export function useInitializeAppOnTop() {
       traceAndroidInstant('global_task.post_unlock_ui_ready.start', {
         source: 'useBootstrap',
       });
-      sendUserAddressEvent();
-
       doInitializeApis();
       getBootstrapAccountFlags().then(accountFlags => {
         storeApiLock.setAppLock(prev => ({
@@ -187,7 +183,9 @@ export function useInitializeAppOnTop() {
 
   React.useEffect(() => {
     const onUnlock = async () => {
-      apisSafe.syncAllGnosisNetworks();
+      void apisSafe.syncAllGnosisNetworks().catch(error => {
+        console.error('[useBootstrap] sync Safe networks failed', error);
+      });
       doInitializeApis();
     };
     const sub = perfEvents.subscribe('POST_UNLOCK_UI_READY', onUnlock);

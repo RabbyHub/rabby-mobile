@@ -1,11 +1,13 @@
 import React from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import { toast, toastWithIcon } from '@/components2024/Toast';
 import { Text } from '@/components/Typography';
 
 export const showToast = (
   msg: string,
   type: 'success' | 'error' = 'success',
+  lifecycle?: { onHidden?: () => void },
 ) => {
   const msgText = String(msg);
   const content: Parameters<ReturnType<typeof toastWithIcon>>[0] =
@@ -18,7 +20,7 @@ export const showToast = (
                 styles.text,
                 styles.selfDefinedContent,
                 {
-                  maxWidth: Dimensions.get('window').width - 100,
+                  maxWidth: getDimensionsSnapshot('window').width - 100,
                 },
               ]}>
               {msgText}
@@ -28,12 +30,14 @@ export const showToast = (
       : msgText;
 
   const options = {
+    onHidden: lifecycle?.onHidden,
     position: toast.positions.CENTER,
+    standalone: !!lifecycle?.onHidden,
   };
 
   if (type === 'success') {
-    toast.success(content, options);
+    return toast.success(content, options);
   } else {
-    toast.error(content, options);
+    return toast.error(content, options);
   }
 };

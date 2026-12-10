@@ -1,5 +1,4 @@
 import { AssetAvatar } from '@/components';
-import ChainIconImage from '@/components/Chain/ChainIconImage';
 import { RootNames } from '@/constant/layout';
 import type {
   SwapTxHistoryItem,
@@ -11,48 +10,65 @@ import {
   transactionHistoryServiceApi,
 } from '@/core/serviceApi/transactionHistory';
 import { swapServiceApi } from '@/core/serviceApi/swap';
-import { SendRequireData } from '@rabby-wallet/rabby-action/dist/types/actionRequireData';
-import { getAliasName } from '@/core/apis/contact';
-import type { TransactionGroup } from '@/core/services/transactionHistory';
-import {
-  switchSceneCurrentAccount,
-  useSceneAccountInfo,
-} from '@/hooks/accountsSwitcher';
+import { HistoryItemEntity } from '@/databases/entities/historyItem';
+import { ensureHistoryListItemFromDb } from '@/utils/historyDisplay';
+import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
 import { TxStatusItem } from '@/screens/Transaction/components/TxStatusItem';
-import { ellipsisAddress } from '@/utils/address';
 import { findChain } from '@/utils/chain';
 import { naviPush } from '@/utils/navigation';
 import { formatTokenAmount } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
-import BigNumber from 'bignumber.js';
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import { sendToken } from '@/core/apis/token';
 import { useMemoizedFn } from 'ahooks';
 import { HistoryItemCateType } from '@/screens/Transaction/components/type';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { noop } from 'lodash';
-import useAsync from 'react-use/lib/useAsync';
 import useMount from 'react-use/lib/useMount';
 import { Text } from '@/components/Typography';
 import type { Account } from '@/types/account';
+
+export const PendingTxDivider = ({
+  placement = 'top',
+}: {
+  placement?: 'top' | 'bottom';
+}) => {
+  const { styles } = useTheme2024({ getStyle: getStyles });
+
+  return (
+    <View
+      style={[
+        styles.divider,
+        placement === 'top' ? styles.dividerTop : styles.dividerBottom,
+      ]}>
+      <View style={styles.dottedLine} />
+      <View style={styles.dot} />
+      <View style={styles.dottedLine} />
+    </View>
+  );
+};
+
 export const PendingTxItem = ({
   data,
   clearLocalPendingTxData,
   isForMultipleAddress,
   type,
   account,
+  showHeaderDivider = true,
+  showFooterDivider = false,
 }: {
   data: SwapTxHistoryItem | SendTxHistoryItem | ApproveTokenTxHistoryItem;
   clearLocalPendingTxData: () => void;
   isForMultipleAddress: boolean;
   type: 'send' | 'swap' | 'approveSwap';
   account?: Account | null;
+  showHeaderDivider?: boolean;
+  showFooterDivider?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const chainItem = React.useMemo(
@@ -63,16 +79,15 @@ export const PendingTxItem = ({
     [data?.chainId],
   );
   const isPending = data.status === 'pending';
-  const chainName = chainItem?.name || '';
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
   });
 
-  const handlePress = useMemoizedFn(() => {
+  const handlePress = useMemoizedFn(async () => {
     if (!isPending) {
       clearLocalPendingTxData();
       type === 'send' &&
-        void swapServiceApi
+        swapServiceApi
           .setOpenSwapHistoryTs(currentAccount?.address ?? '')
           .catch(error => {
             console.error(
@@ -91,6 +106,32 @@ export const PendingTxItem = ({
         item.chainId === data.chainId &&
         item.txs.find(tx => tx.hash === data.hash),
     );
+
+    // the synced row has the amount that arrived; the local record only knows the quote
+    if (!isPending && type === 'swap' && chainItem?.serverId) {
+      const syncedItem = await HistoryItemEntity.findOwnerTx(
+        data.address,
+        chainItem.serverId,
+        groupData?.maxGasTx.hash || data.hash,
+      ).catch(error => {
+        console.error('[PendingTxItem] synced history lookup failed', error);
+        return null;
+      });
+      if (syncedItem) {
+        naviPush(RootNames.StackTransaction, {
+          screen: RootNames.HistoryDetail,
+          params: {
+            isForMultipleAddress,
+            data: ensureHistoryListItemFromDb(syncedItem),
+            title: t('page.transactions.itemTitle.Swap'),
+            treatSmallAssetsAsScam: true,
+            account,
+          },
+        });
+        return;
+      }
+    }
+
     if (!groupData) {
       return;
     }
@@ -144,11 +185,7 @@ export const PendingTxItem = ({
 
   return (
     <>
-      <View style={styles.header}>
-        <View style={styles.dottedLine} />
-        <View style={styles.dot} />
-        <View style={styles.dottedLine} />
-      </View>
+      {showHeaderDivider ? <PendingTxDivider placement="top" /> : null}
       <TouchableOpacity style={styles.container} onPress={handlePress}>
         <View style={styles.leftContainer}>
           <View style={styles.mainContainer}>
@@ -241,6 +278,7 @@ export const PendingTxItem = ({
           )}
         </View>
       </TouchableOpacity>
+      {showFooterDivider ? <PendingTxDivider placement="bottom" /> : null}
     </>
   );
 };
@@ -251,13 +289,16 @@ export const ApprovePendingTxItem = ({
   isForMultipleAddress,
   hash,
   chainId,
-}: // hash,
-{
+  showHeaderDivider = true,
+  showFooterDivider = false,
+}: {
   type: 'approveSwap';
   isForMultipleAddress: boolean;
   address: string;
   chainId: number;
   hash: string;
+  showHeaderDivider?: boolean;
+  showFooterDivider?: boolean;
 }) => {
   const [{ value: data }, getApproveItem] = useAsyncFn(async () => {
     const v = await transactionHistoryServiceApi.getRecentTxHistory(
@@ -295,6 +336,8 @@ export const ApprovePendingTxItem = ({
       data={data}
       clearLocalPendingTxData={noop}
       isForMultipleAddress={isForMultipleAddress}
+      showHeaderDivider={showHeaderDivider}
+      showFooterDivider={showFooterDivider}
     />
   );
 };
@@ -323,6 +366,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     left: 0,
     top: 0,
     borderRadius: 30,
+    borderCurve: 'continuous',
   },
   rightIcon: {
     borderWidth: 2,
@@ -331,6 +375,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     right: -2,
     bottom: -3,
     borderRadius: 40,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-1'],
   },
   arrow: {
@@ -345,6 +390,19 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     marginTop: 18,
     justifyContent: 'center',
   },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dividerTop: {
+    marginTop: 18,
+    marginBottom: 12,
+  },
+  dividerBottom: {
+    marginTop: 12,
+    marginBottom: 12,
+  },
   dottedLine: {
     flex: 1,
     borderBottomWidth: 1,
@@ -355,6 +413,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     width: 4,
     height: 4,
     borderRadius: 2,
+    borderCurve: 'continuous',
     marginHorizontal: 16,
     backgroundColor: colors2024['neutral-info'],
   },

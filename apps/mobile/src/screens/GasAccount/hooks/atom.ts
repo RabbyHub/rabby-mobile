@@ -10,13 +10,12 @@ import {
   getGasAccountPendingHardwareAccountSnapshot,
   getGasAccountServiceGenerationSnapshot,
   setGasAccountAccountsWithBalanceSync,
-  setGasAccountCurrentBalanceStateSync,
   setGasAccountHasClaimedGiftSync,
   setGasAccountPendingHardwareAccountSync,
   setGasAccountSigSync,
 } from '@/core/serviceApi/gasAccount';
 import {
-  bindKeyringEventSync,
+  bindKeyringEventAfterRegistration,
   keyringServiceApi,
 } from '@/core/serviceApi/keyring';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
@@ -37,7 +36,6 @@ import { runStartupTask } from '@/core/utils/startupScheduler';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { eventBus, EVENTS } from '@/utils/events';
-import { handleGasAccountLoginSuccess } from '@/utils/gasAccountAnalytics';
 import { setGasAccountStoreApi } from '@/utils/gasAccountStoreApiBridge';
 import { sendPersonalMessage } from '@/utils/sendPersonalMessage';
 import {
@@ -51,6 +49,7 @@ import type { KeyringEventAccount } from '@rabby-wallet/service-keyring';
 import pRetry from 'p-retry';
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { assertGasAccountSignText } from '../utils/signText';
 import type {
   GasAccountBalanceAccount,
   GasAccountSessionAccount,
@@ -391,7 +390,7 @@ const syncDeleteGasAccount = async ({
     }
   }
 };
-bindKeyringEventSync('removedAccount', syncDeleteGasAccount);
+bindKeyringEventAfterRegistration('removedAccount', syncDeleteGasAccount);
 
 export const useGasAccountSign = () => {
   return gasAccountStore(
@@ -410,7 +409,6 @@ const setGasAccount = (
 ) => {
   setGasAccountSigSync(sig, account);
   if (!sig || !account) {
-    setGasAccountCurrentBalanceStateSync();
     gasAccountStore.setState(prev => invalidateSessionState(prev));
     return;
   }
@@ -777,17 +775,6 @@ const performSnapshotRefresh = async ({
     if (result.account.id) {
       const hasBalance = Number(result.account.balance || 0) > 0;
       measureGasAccountStoreSyncStep(
-        'refresh_snapshot_set_current_balance_state',
-        () => {
-          setGasAccountCurrentBalanceStateSync(accountId, hasBalance);
-        },
-        {
-          reason,
-          requestId,
-          hasBalance,
-        },
-      );
-      measureGasAccountStoreSyncStep(
         'refresh_snapshot_finish_set_state',
         () => {
           gasAccountStore.setState(prev =>
@@ -876,13 +863,6 @@ const refreshSnapshot = async (
       reason,
       requestId,
     });
-    measureGasAccountStoreSyncStep(
-      'refresh_snapshot_clear_balance_state',
-      () => {
-        setGasAccountCurrentBalanceStateSync();
-      },
-      { reason, requestId },
-    );
     return undefined;
   }
 
@@ -1357,7 +1337,6 @@ export const storeApiGasAccount = {
   loadMoreHistory,
   invalidateSession(options?: { recheckAccounts?: boolean }) {
     setGasAccountSigSync();
-    setGasAccountCurrentBalanceStateSync();
     gasAccountStore.setState(prev => invalidateSessionState(prev));
     if (options?.recheckAccounts) {
       triggerReLoginAfterInvalidSession();
@@ -1401,13 +1380,14 @@ export const storeApiGasAccount = {
       throw new Error('background.error.noCurrentAccount');
     }
     await ensureGasAccountRuntimeReady();
+    const { text } = await openapi.getGasAccountSignText(selectAccount.address);
+    assertGasAccountSignText(text, selectAccount.address);
     gasAccountStore.setState(prev =>
       updateSessionState(prev, {
         status: 'logging_in',
       }),
     );
     console.debug('selectAccount', selectAccount);
-    const { text } = await openapi.getGasAccountSignText(selectAccount.address);
 
     const noSignType =
       selectAccount.type === KEYRING_CLASS.PRIVATE_KEY ||
@@ -1458,7 +1438,6 @@ export const storeApiGasAccount = {
       );
 
       if (result?.success) {
-        handleGasAccountLoginSuccess(signature, selectAccount);
         storeApiGasAccount.setGasAccount(signature, selectAccount);
         setGasAccountHasClaimedGiftSync(true);
         storeApiGasAccount.clearPendingHardwareAccount();

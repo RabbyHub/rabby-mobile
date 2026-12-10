@@ -26,7 +26,7 @@ import RcIconSmallWalletCC from '@/assets2024/icons/home/IconSmallWalletCC.svg';
 import RcIconSmallArrowCC from '@/assets2024/icons/home/IconSmallArrowCC.svg';
 import { E2E_ID } from '@/constant/e2e';
 import Svg, { Path } from 'react-native-svg';
-import { refreshDayCurve } from '@/store/curve24h';
+import { refreshDayCurve, sceneCurve24hStore } from '@/store/curve24h';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
@@ -34,7 +34,8 @@ import { useHomeStartupReady } from '@/core/utils/homeStartupReady';
 import { Text, AnimateableText } from '@/components/Typography';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { useShallow } from 'zustand/react/shallow';
-import RefreshNudgedTickerText from '@/components/Animated/RefreshNudgedTickerText';
+import TabFocusedTickerText from '@/components/Animated/TabFocusedTickerText';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import {
   EMPTY_HOME_CURVE_LIST,
   getHomeCurveProjectionList,
@@ -52,29 +53,24 @@ const CHART_HORIZONTAL_INSET = 66;
 const MAX_NETWORTH_FS = 38;
 const MIN_NETWORTH_FS = 24;
 const NETWORTH_FIT_LEN = 9;
-
-const EMPTY_CHANGE_DATA = {
-  rawChange: 0,
-  changePercent: '',
-  isLoss: false,
+const NETWORTH_FONT_SIZE_OPTIONS = {
+  maxFontSize: MAX_NETWORTH_FS,
+  minFontSize: MIN_NETWORTH_FS,
+  threshold: NETWORTH_FIT_LEN,
 };
 
 const svIsFoldMultiChart = makeMutable(true);
 
 export function setIsFoldMultiChart(valOrFunc: UpdaterOrPartials<boolean>) {
-  'worklet';
-  const { newVal } = resolveValFromUpdater(
-    svIsFoldMultiChart.value,
-    valOrFunc,
-    {
-      strict: false,
-    },
-  );
+  const { newVal } = resolveValFromUpdater(getIsFoldMultiChart(), valOrFunc, {
+    strict: false,
+  });
+  sceneCurve24hStore.setHomeCurveExpanded(!newVal);
   svIsFoldMultiChart.value = newVal;
 }
 
 export function getIsFoldMultiChart() {
-  return !!svIsFoldMultiChart.value;
+  return !sceneCurve24hStore.getHomeCurveExpanded();
 }
 
 const ChartContent = memo(function ChartContent({
@@ -115,15 +111,19 @@ const ChartContent = memo(function ChartContent({
 
   return (
     <Animated.View style={[animatedContainerStyle]}>
-      {!chartsData.length ? null : !isAnyAddrLoading ? (
+      {isAnyAddrLoading ? (
+        <CurveLoader
+          {...makeTestIDProps(E2E_ID.home.portfolioCurveLoading)}
+          style={styles.loading}
+        />
+      ) : chartsData.length ? (
         <LineChart
           height={CHART_HEIGHT}
           width={winWidth - CHART_HORIZONTAL_INSET}
           shape={d3Shape.curveCatmullRom}
           style={[
             styles.relative,
-            (hideType === 'HIDE' || hideType === 'HALF_HIDE') &&
-              styles.balanceOpacity,
+            hideType === 'HIDE' && styles.balanceOpacity,
           ]}>
           <LineChart.Path showInactivePath={false} color={pathColor} width={2}>
             <LineChart.Gradient color={pathColor} />
@@ -135,33 +135,32 @@ const ChartContent = memo(function ChartContent({
             size={8}
           />
         </LineChart>
-      ) : (
-        <CurveLoader
-          {...makeTestIDProps(E2E_ID.home.portfolioCurveLoading)}
-          style={styles.loading}
-        />
-      )}
+      ) : null}
     </Animated.View>
   );
 });
 
 export const MultiChart = memo(function MultiChart({
+  tabName,
   hideType,
   style,
   onPressNetWorth,
   onPressWalletList,
 }: {
+  tabName: string;
   hideType: BALANCE_HIDE_TYPE;
   onPressNetWorth?: () => void;
   onPressWalletList?: () => void;
 } & RNViewProps) {
   const { styles } = useTheme2024({ getStyle });
-  const { curveAvailability, curveList } = useHomeCurveProjection(
-    useShallow(state => ({
-      curveAvailability: state.availability,
-      curveList: getHomeCurveProjectionList(state),
-    })),
-  );
+  const { curveAvailability, curveList, isCurveFetchingRemote } =
+    useHomeCurveProjection(
+      useShallow(state => ({
+        curveAvailability: state.availability,
+        curveList: getHomeCurveProjectionList(state),
+        isCurveFetchingRemote: state.activity.isFetchingRemote,
+      })),
+    );
   const { matteredAccountLength, isPendingMatteredAccountLength } =
     useHomeAccountProjection(
       useShallow(state => ({
@@ -169,29 +168,17 @@ export const MultiChart = memo(function MultiChart({
         isPendingMatteredAccountLength: state.isPendingMatteredAccountLength,
       })),
     );
-  const { balanceAvailability, totalBalance } = useHomeBalanceProjection(
-    useShallow(state => ({
-      balanceAvailability: state.availability,
-      totalBalance: state.value?.totalBalance || 0,
-    })),
-  );
-  const { changeAvailability, changeData } = useHome24hProjection(
-    useShallow(state => ({
-      changeAvailability: state.availability,
-      changeData: state.value || EMPTY_CHANGE_DATA,
-    })),
-  );
+  const isLoss = useHome24hProjection(state => state.value?.isLoss || false);
   const startupReady = useHomeStartupReady();
 
   useRendererDetect({ name: 'MultiAssets-MultiChart' });
 
   const chartsData = startupReady ? curveList : EMPTY_HOME_CURVE_LIST;
-  const showBalanceLoading =
-    !startupReady || isHomeProjectionWaitingForValue(balanceAvailability);
-  const showChangeLoading =
-    !startupReady || isHomeProjectionWaitingForValue(changeAvailability);
   const isCurveLoading =
-    !startupReady || isHomeProjectionWaitingForValue(curveAvailability);
+    startupReady &&
+    (isCurveFetchingRemote ||
+      (chartsData.length > 0 &&
+        isHomeProjectionWaitingForValue(curveAvailability)));
 
   return (
     <View
@@ -199,32 +186,26 @@ export const MultiChart = memo(function MultiChart({
       onTouchStart={e => {
         e.stopPropagation();
       }}>
-      <View
-        style={[
-          styles.chartContainer,
-          hideType === 'HALF_HIDE' && styles.balanceOpacity,
-        ]}>
+      <View style={styles.chartContainer}>
         <LineChart.Provider data={chartsData}>
-          <ChartHeader
-            rawNetWorth={totalBalance}
-            rawChange={changeData.rawChange}
-            changePercent={changeData.changePercent}
-            isLoss={changeData.isLoss}
-            data={chartsData}
-            hideType={hideType}
-            matteredAccountCount={matteredAccountLength}
-            isMatteredAccountCountPending={
-              !startupReady || isPendingMatteredAccountLength
-            }
-            showBalanceLoadingWithoutLocal={showBalanceLoading}
-            showChangeLoadingWithoutLocal={showChangeLoading}
-            onPressNetWorth={onPressNetWorth}
-            onPressWalletList={onPressWalletList}
-          />
+          {/* Keep the summary current even after leaving Home. */}
+          <StoreActivityBoundary active label="home-overview-balance">
+            <ChartHeader
+              tabName={tabName}
+              data={chartsData}
+              hideType={hideType}
+              matteredAccountCount={matteredAccountLength}
+              isMatteredAccountCountPending={
+                !startupReady || isPendingMatteredAccountLength
+              }
+              onPressNetWorth={onPressNetWorth}
+              onPressWalletList={onPressWalletList}
+            />
+          </StoreActivityBoundary>
           <ChartContent
             data={chartsData}
             hideType={hideType}
-            isLoss={changeData.isLoss}
+            isLoss={isLoss}
             isAnyAddrLoading={isCurveLoading}
           />
         </LineChart.Provider>
@@ -234,44 +215,50 @@ export const MultiChart = memo(function MultiChart({
 });
 
 interface IHeaderProps {
-  rawNetWorth: number;
-  rawChange: number;
-  changePercent: string;
-  isLoss: boolean;
+  tabName: string;
   data: CurvePoint[];
   hideType: BALANCE_HIDE_TYPE;
   matteredAccountCount: number;
   isMatteredAccountCountPending: boolean;
-  showBalanceLoadingWithoutLocal: boolean;
-  showChangeLoadingWithoutLocal: boolean;
   onPressNetWorth?: () => void;
   onPressWalletList?: () => void;
 }
 const ChartHeader = React.memo(
   ({
-    rawNetWorth,
-    rawChange,
-    changePercent: _changePercent,
-    isLoss,
+    tabName,
     hideType,
     data: _data,
     matteredAccountCount,
     isMatteredAccountCountPending,
-    showBalanceLoadingWithoutLocal,
-    showChangeLoadingWithoutLocal,
     onPressNetWorth,
     onPressWalletList,
   }: IHeaderProps) => {
+    const { balanceAvailability, rawNetWorth } = useHomeBalanceProjection(
+      useShallow(state => ({
+        balanceAvailability: state.availability,
+        rawNetWorth: state.value?.totalBalance || 0,
+      })),
+    );
+    const { changeAvailability, rawChange, rawChangePercent, isLoss } =
+      useHome24hProjection(
+        useShallow(state => ({
+          changeAvailability: state.availability,
+          rawChange: state.value?.rawChange ?? 0,
+          rawChangePercent: state.value?.changePercent ?? '',
+          isLoss: state.value?.isLoss ?? false,
+        })),
+      );
+    const startupReady = useHomeStartupReady();
+    const showNetWorthLoading =
+      !startupReady || isHomeProjectionWaitingForValue(balanceAvailability);
+    const showChangeLoading =
+      showNetWorthLoading ||
+      isHomeProjectionWaitingForValue(changeAvailability);
     const { styles, colors2024 } = useTheme2024({ getStyle });
     const { currentIndex } = LineChart.useChart();
     const { currency } = useCurrency();
     const debouncedRawChange = useDebouncedValue(rawChange, 300);
-    const showNetWorthLoading = useMemo(() => {
-      return showBalanceLoadingWithoutLocal;
-    }, [showBalanceLoadingWithoutLocal]);
-    const changePercent = useDebouncedValue(_changePercent, 300);
-    const showChangeLoading =
-      showNetWorthLoading || showChangeLoadingWithoutLocal;
+    const changePercent = useDebouncedValue(rawChangePercent, 300);
     const displayMatteredAccountCount =
       matteredAccountCount >= 10 ? '10' : String(matteredAccountCount);
 
@@ -404,7 +391,6 @@ const ChartHeader = React.memo(
     const isHidden = useMemo(() => {
       return hideType === 'HIDE';
     }, [hideType]);
-
     return (
       <Animated.View style={styles.charHeader}>
         <View style={styles.netWorthContainer}>
@@ -415,34 +401,28 @@ const ChartHeader = React.memo(
             ]}
             onPress={onPressNetWorth}
             {...makeTestIDProps(E2E_ID.home.portfolioBalanceValue)}>
-            <RefreshNudgedTickerText
+            <TabFocusedTickerText
+              tabName={tabName}
               value={formatNetWorth}
               animateWidth={false}
+              fitWidth
               maxLength={24}
               lineHeight={42}
               duration={320}
-              style={[
-                styles.netWorth,
-                hideType === 'HALF_HIDE' ? styles.balanceOpacity : null,
-              ]}
-              fontSizeByLength={{
-                maxFontSize: MAX_NETWORTH_FS,
-                minFontSize: MIN_NETWORTH_FS,
-                threshold: NETWORTH_FIT_LEN,
-              }}
+              style={styles.netWorth}
+              fontSizeByLength={NETWORTH_FONT_SIZE_OPTIONS}
             />
           </Pressable>
 
-          <Skeleton
-            {...makeTestIDProps(E2E_ID.home.portfolioBalanceLoading)}
-            width={181}
-            height={42}
-            style={[
-              styles.skeletonNetWorth,
-              !showNetWorthLoading && styles.hidden,
-            ]}
-            LinearGradientComponent={LoadingLinear}
-          />
+          {showNetWorthLoading && (
+            <Skeleton
+              {...makeTestIDProps(E2E_ID.home.portfolioBalanceLoading)}
+              width={181}
+              height={42}
+              style={styles.skeletonNetWorth}
+              LinearGradientComponent={LoadingLinear}
+            />
+          )}
 
           <Pressable
             style={({ pressed }) => [
@@ -480,8 +460,8 @@ const ChartHeader = React.memo(
             {...makeTestIDProps(E2E_ID.home.portfolioCurveToggle)}
             onPress={e => {
               e.stopPropagation();
-              const nextValue = !svIsFoldMultiChart.value;
-              svIsFoldMultiChart.value = nextValue;
+              const nextValue = !getIsFoldMultiChart();
+              setIsFoldMultiChart(nextValue);
               if (!nextValue) {
                 refreshDayCurve({
                   force: false,
@@ -491,40 +471,41 @@ const ChartHeader = React.memo(
             }}
             hitSlop={10}
             pressRetentionOffset={10}
-            style={[
-              styles.changeSection,
-              hideType === 'HALF_HIDE' ? styles.balanceOpacity : null,
-            ]}>
-            {isHidden ? (
-              <Text style={{ color: colors2024['neutral-title-1'] }}>***</Text>
-            ) : (
-              <>
-                <AnimateableText
-                  style={lossStyleProps}
-                  animatedProps={percentChangeAnimatedProps}
-                />
-                <AnimateableText
-                  style={styles.changeTime}
-                  animatedProps={dateTimeAnimatedProps}
-                />
-                <View style={styles.percentChangeContainer}>
-                  <AnimatedSVG
-                    style={animatedSvgStyle}
-                    width={16}
-                    height={16}
-                    viewBox="0 0 24 24"
-                    fill="none">
-                    <AnimatedPath
-                      d="M8.4 4.80005L15.6 12L8.4 19.2"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      animatedProps={arrowStrokeProps}
-                    />
-                  </AnimatedSVG>
-                </View>
-              </>
-            )}
+            style={styles.changeSection}>
+            {/* The whole row (percent + 24h + arrow) is the touch target; the
+                animated texts must not swallow the press. */}
+            <View pointerEvents="none" style={styles.changeRowContent}>
+              {isHidden ? (
+                <Text style={styles.changeHidden}>***</Text>
+              ) : (
+                <>
+                  <AnimateableText
+                    style={lossStyleProps}
+                    animatedProps={percentChangeAnimatedProps}
+                  />
+                  <AnimateableText
+                    style={styles.changeTime}
+                    animatedProps={dateTimeAnimatedProps}
+                  />
+                  <View style={styles.percentChangeContainer}>
+                    <AnimatedSVG
+                      style={animatedSvgStyle}
+                      width={16}
+                      height={16}
+                      viewBox="0 0 24 24"
+                      fill="none">
+                      <AnimatedPath
+                        d="M8.4 4.80005L15.6 12L8.4 19.2"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        animatedProps={arrowStrokeProps}
+                      />
+                    </AnimatedSVG>
+                  </View>
+                </>
+              )}
+            </View>
           </Pressable>
         )}
       </Animated.View>
@@ -543,12 +524,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   skeletonNetWorth: {
     borderRadius: 8,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
   },
   skeletonChange: {
     borderRadius: 8,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
@@ -560,21 +543,36 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
   },
   changeSection: {
+    // Same height for the shown row and the hidden `***` placeholder so the
+    // card cannot jump between hide/show (QA 1175).
+    height: 18,
     flexDirection: 'row',
     gap: 2,
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
+  changeRowContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  changeHidden: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+    fontFamily: 'SF Pro Rounded',
+    color: colors2024['neutral-title-1'],
+  },
   changePercent: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: '600',
+    fontWeight: '500',
     color: colors2024['green-default'],
     fontFamily: 'SF Pro Rounded',
   },
   changeTime: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     lineHeight: 18,
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
@@ -601,11 +599,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     opacity: 0.2,
   },
   netWorthContainer: {
+    // Fixed height: the ticker swaps font sizes by character count, and the
+    // hidden value (`******`) is shorter than a real balance. Without this the
+    // card grows while that transition renders (QA 1175).
+    height: 42,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    // ...makeDebugBorder('orange'),
-    lineHeight: 42,
   },
   netWorthTextContainer: {
     flex: 1,
@@ -619,6 +619,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     padding: 8,
     paddingLeft: 11,
     borderRadius: 10,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-line']
       : colors2024['brand-default'],
@@ -647,6 +648,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   accountCountSkeleton: {
     marginLeft: 6,
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   percentChangeContainer: {
     // flexDirection: 'row',

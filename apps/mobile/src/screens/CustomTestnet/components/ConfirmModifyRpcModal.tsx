@@ -68,7 +68,6 @@ export const ConfirmModifyRpcModal = ({
           />
           <Button
             type="primary"
-            className="w-[172px]"
             onPress={onConfirm}
             title={t('global.Confirm')}
             containerStyle={styles.button}
@@ -83,6 +82,7 @@ const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     dialog: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       padding: 0,
       backgroundColor: colors['neutral-bg-1'],
       width: 353,

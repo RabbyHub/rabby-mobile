@@ -14,7 +14,11 @@ import {
 } from '@rabby-wallet/rabby-api/dist/types';
 import { nanoid } from 'nanoid';
 import { Object as ObjectType } from 'ts-toolbelt';
-import { findMaxGasTx, getRpcTxReceipt } from '../utils/tx';
+import {
+  findMaxGasTx,
+  getRpcTxReceipt,
+  type TxReceiptResult,
+} from '../utils/tx';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { sortBy, minBy, maxBy, uniqBy, flatten, cloneDeep } from 'lodash';
 import { openapi, testOpenapi } from '../request';
@@ -24,7 +28,6 @@ import {
   ParsedActionData,
 } from '@rabby-wallet/rabby-action';
 import { DappInfo } from './dappService';
-import { stats } from '@/utils/stats';
 import { findChain } from '@/utils/chain';
 import { KeyringTypeName } from '@rabby-wallet/keyring-utils';
 import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
@@ -34,9 +37,7 @@ import {
   loadTxSaveFromLocalStore,
   txDonePatchTokenAmountInDb,
 } from '@/databases/sync/history';
-import { REPORT_TIMEOUT_ACTION_KEY } from '@/core/utils/reportTimeoutAction';
 import { updateExpiredTime } from '@/databases/sync/utils';
-import { matomoRequestEvent } from '@/utils/analytics';
 import {
   CUSTOM_HISTORY_ACTION,
   CUSTOM_HISTORY_TITLE_TYPE,
@@ -115,12 +116,14 @@ export interface BridgeTxHistoryItem {
   status: 'pending' | 'fromSuccess' | 'fromFailed' | 'allSuccess' | 'failed';
   acceleratedHash?: string;
   hash: string;
-  estimatedDuration: number; // ms from server
+  estimatedDuration: number; // seconds from server
   createdAt: number;
   fromTxCompleteTs?: number;
   completedAt?: number;
   actualToToken?: TokenItem; // actual token, may be not toToken
   actualToAmount?: number; // actual amount
+  toTxId?: string;
+  isCanceled?: boolean;
 }
 
 export interface SwapTxHistoryItem {
@@ -136,10 +139,6 @@ export interface SwapTxHistoryItem {
   hash: string;
   createdAt: number;
   completedAt?: number;
-  isFromCopyTrading?: boolean;
-  copyTradingExtra?: {
-    type: 'Buy' | 'Sell';
-  };
 }
 
 export interface SendTxHistoryItem {
@@ -219,6 +218,21 @@ const removeFeaturePendingFromDraft = (
       ),
   );
 };
+
+const isGroupableNumber = (value: unknown): value is number =>
+  typeof value === 'number' && !Number.isNaN(value);
+
+/**
+ * Only well-formed txs get an index key, so a key hit matches exactly the
+ * groups the strict `isSameAddress` / `===` comparison would match.
+ */
+const getTxGroupKey = (tx: TransactionHistoryItem) =>
+  typeof tx.address === 'string' &&
+  tx.address &&
+  isGroupableNumber(tx.chainId) &&
+  isGroupableNumber(tx.nonce)
+    ? `${tx.address.toLowerCase()}:${tx.chainId}:${tx.nonce}`
+    : null;
 
 // TODO
 export class TransactionHistoryService extends StoreServiceBase<
@@ -359,8 +373,11 @@ export class TransactionHistoryService extends StoreServiceBase<
   }
 
   getSucceedCount(address?: string) {
+    const normalizedAddress = address?.toLowerCase();
     return this.store.successList.filter(item =>
-      address ? item.startsWith(address) : true,
+      normalizedAddress
+        ? item.toLowerCase().startsWith(normalizedAddress)
+        : true,
     ).length;
   }
   getSucceedList() {
@@ -380,8 +397,11 @@ export class TransactionHistoryService extends StoreServiceBase<
   }
 
   getFailedCount(address?: string) {
+    const normalizedAddress = address?.toLowerCase();
     return this.store.failList.filter(item =>
-      address ? item.startsWith(address) : true,
+      normalizedAddress
+        ? item.toLowerCase().startsWith(normalizedAddress)
+        : true,
     ).length;
   }
 
@@ -469,6 +489,12 @@ export class TransactionHistoryService extends StoreServiceBase<
     });
   }
 
+  getBridgeTxHistory(address: string) {
+    return this.getStoreFieldSnapshot('bridgeTxHistory').filter(item =>
+      isSameAddress(item.address, address),
+    );
+  }
+
   getRecentPendingTxHistory(
     address: string,
     type: 'swap' | 'send' | 'bridge' | 'approveSwap' | 'approveBridge',
@@ -517,7 +543,6 @@ export class TransactionHistoryService extends StoreServiceBase<
       chainId,
     });
 
-    const copyTradingActions: Array<'Buy' | 'Sell'> = [];
     this.mutateStore(draft => {
       const histories = [
         draft.swapTxHistory,
@@ -538,29 +563,17 @@ export class TransactionHistoryService extends StoreServiceBase<
         if (!item) return;
 
         if ('fromChainId' in item) {
-          item.status = status === 'success' ? 'fromSuccess' : 'fromFailed';
+          item.isCanceled = Boolean(completedTx.action?.actionData?.cancelTx);
+          item.status =
+            status === 'success' && !item.isCanceled
+              ? 'fromSuccess'
+              : 'fromFailed';
           item.fromTxCompleteTs = Date.now();
           item.acceleratedHash = completedTx.hash || item.hash;
         } else {
           item.status = status;
           item.completedAt = Date.now();
         }
-
-        if ('isFromCopyTrading' in item && item.isFromCopyTrading) {
-          copyTradingActions.push(
-            item.copyTradingExtra?.type === 'Sell' ? 'Sell' : 'Buy',
-          );
-        }
-      });
-    });
-
-    copyTradingActions.forEach(copyTradingAction => {
-      matomoRequestEvent({
-        category: 'CopyTrading',
-        action:
-          copyTradingAction === 'Sell'
-            ? 'CopyTrading_SellFinishSwap'
-            : 'CopyTrading_BuyFinishSwap',
       });
     });
   }
@@ -573,12 +586,21 @@ export class TransactionHistoryService extends StoreServiceBase<
   ) {
     this.mutateStore(draft => {
       draft.bridgeTxHistory.forEach(item => {
-        if (item.fromChainId !== chainId || item.hash !== from_tx_id) return;
+        if (
+          item.fromChainId !== chainId ||
+          (item.hash !== from_tx_id && item.acceleratedHash !== from_tx_id) ||
+          item.isCanceled
+        ) {
+          return;
+        }
 
         item.status = status;
         item.completedAt = Date.now();
-        item.actualToToken = cloneDeep(bridgeTx?.to_actual_token);
-        item.actualToAmount = bridgeTx?.actual?.receive_token_amount;
+        if (bridgeTx) {
+          item.actualToToken = cloneDeep(bridgeTx.to_actual_token);
+          item.actualToAmount = bridgeTx.actual?.receive_token_amount;
+          item.toTxId = bridgeTx.to_tx?.tx_id || item.toTxId;
+        }
       });
     });
   }
@@ -594,15 +616,16 @@ export class TransactionHistoryService extends StoreServiceBase<
   }
 
   clearSuccessAndFailList(address?: string) {
+    const normalizedAddress = address?.toLowerCase();
     this.mutateStore(draft => {
-      if (address) {
+      if (normalizedAddress) {
         draft.successList = draft.successList.filter(
-          item => !item.startsWith(address),
+          item => !item.toLowerCase().startsWith(normalizedAddress),
         );
         draft.failList = draft.failList.filter(
-          item => !item.startsWith(address),
+          item => !item.toLowerCase().startsWith(normalizedAddress),
         );
-        draft.clearSuccessAndFailListTsObj[address.toLowerCase()] = Date.now();
+        draft.clearSuccessAndFailListTsObj[normalizedAddress] = Date.now();
         return;
       }
 
@@ -638,34 +661,46 @@ export class TransactionHistoryService extends StoreServiceBase<
   }) {
     const { address, chainId, nonce } = args || {};
     const groups: TransactionGroup[] = [];
+    const groupByKey = new Map<string, TransactionGroup>();
 
-    this.getStoreFieldSnapshot('transactions').forEach(tx => {
-      if (address != null && !isSameAddress(address, tx.address)) {
+    // Filter on the read-only store snapshot and clone only matched txs, so
+    // callers still get mutable copies without cloning the whole history.
+    this.store.transactions.forEach(storeTx => {
+      if (address != null && !isSameAddress(address, storeTx.address)) {
         return;
       }
-      if (chainId != null && tx.chainId !== chainId) {
+      if (chainId != null && storeTx.chainId !== chainId) {
         return;
       }
-      if (nonce != null && tx.nonce !== nonce) {
+      if (nonce != null && storeTx.nonce !== nonce) {
         return;
       }
       if (
         !findChain({
-          id: tx.chainId,
+          id: storeTx.chainId,
         })
       ) {
         return;
       }
-      const group = groups.find(
-        g =>
-          g.address === tx.address &&
-          g.nonce === tx.nonce &&
-          g.chainId === tx.chainId,
-      );
+      const tx = cloneDeep(storeTx) as TransactionHistoryItem;
+      const key = getTxGroupKey(tx);
+      const group = key
+        ? groupByKey.get(key)
+        : // Malformed txs keep the original strict-equality matching.
+          groups.find(
+            g =>
+              isSameAddress(g.address, tx.address) &&
+              g.nonce === tx.nonce &&
+              g.chainId === tx.chainId,
+          );
       if (group) {
         group.txs.push(tx);
       } else {
-        groups.push(new TransactionGroup({ txs: [tx] }));
+        const newGroup = new TransactionGroup({ txs: [tx] });
+        groups.push(newGroup);
+        if (key) {
+          groupByKey.set(key, newGroup);
+        }
       }
     });
 
@@ -971,31 +1006,70 @@ export class TransactionHistoryService extends StoreServiceBase<
 
     if (chain) {
       // TODO $ctx
-      stats.report('completeTransaction', {
-        chainId: chain.serverId,
-        success,
-        preExecSuccess: chain.isTestnet
-          ? true
-          : target.maxGasTx.explain
-          ? Boolean(
-              target.maxGasTx?.explain?.pre_exec?.success &&
-                target.maxGasTx?.explain?.calcSuccess,
-            )
-          : true,
-        source: target?.$ctx?.ga?.source || '',
-        trigger: target?.$ctx?.ga?.trigger || '',
-        networkType: chain?.isTestnet ? 'Custom Network' : 'Integrated Network',
-      });
-
-      target?.$ctx?.ga?.category === 'Swap' &&
-        this.preferenceService?.setReportActionTs(
-          REPORT_TIMEOUT_ACTION_KEY.SWAP_ACTION_HAVE_DONE,
-          {
-            chain: chain.serverId,
-          },
-        );
     }
     this.clearBefore({ address, chainId, nonce });
+  }
+
+  private applyTxReceipt(target: TransactionGroup, receipt: TxReceiptResult) {
+    const lowerHash = receipt.hash?.toLowerCase();
+    const completedTx = target.txs.find(
+      tx => !!tx.hash && tx.hash.toLowerCase() === lowerHash,
+    );
+    if (!completedTx) {
+      return;
+    }
+    const { address, chainId, nonce, txs } = target;
+    const success = receipt.status === 1;
+
+    this.completeTx({
+      address,
+      chainId,
+      nonce,
+      hash: completedTx.hash,
+      success,
+      reqId: completedTx.reqId,
+      gasUsed: receipt.gas_used,
+    });
+    this.completeRecentTxHistory(
+      txs,
+      chainId,
+      success ? 'success' : 'failed',
+      completedTx,
+    );
+    eventBus.emit(EVENTS.RELOAD_TX, {
+      addressList: [address],
+    });
+    return receipt.gas_used;
+  }
+
+  /**
+   * Completes the local tx this receipt belongs to right away.
+   *
+   * For built-in flows that read the receipt themselves and send their next
+   * tx right after it: the watcher completes the local tx only on its next
+   * poll, and until then the next pre-exec would replay the mined tx as one
+   * of its pending txs.
+   */
+  completeTxByReceipt({
+    address,
+    chainId,
+    receipt,
+  }: {
+    address: string;
+    chainId: number;
+    receipt: TxReceiptResult;
+  }) {
+    if (receipt.code !== 0 || !receipt.hash) {
+      return;
+    }
+    const lowerHash = receipt.hash.toLowerCase();
+    const target = this.getTransactionGroups({ address, chainId }).find(group =>
+      group.txs.some(tx => !!tx.hash && tx.hash.toLowerCase() === lowerHash),
+    );
+    if (!target || target.isCompleted) {
+      return;
+    }
+    return this.applyTxReceipt(target, receipt);
   }
 
   async reloadTx(
@@ -1015,8 +1089,13 @@ export class TransactionHistoryService extends StoreServiceBase<
       chainId,
       nonce,
     })?.[0];
-    if (!target || target.isCompleted) {
+    if (!target) {
       return;
+    }
+    if (target.isCompleted) {
+      // A flow may have completed it from its own receipt already
+      // (completeTxByReceipt): the watcher still reports the gas used.
+      return target.txs.find(tx => tx.isCompleted)?.gasUsed;
     }
 
     const chain = findChain({
@@ -1058,27 +1137,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         }
         return;
       }
-      const completedTx = txs.find(tx => tx.hash === completed.hash)!;
-
-      this.completeTx({
-        address,
-        chainId,
-        nonce,
-        hash: completedTx.hash,
-        success: completed.status === 1,
-        reqId: completedTx.reqId,
-        gasUsed: completed.gas_used,
-      });
-      this.completeRecentTxHistory(
-        txs,
-        chainId,
-        completed.status === 1 ? 'success' : 'failed',
-        completedTx,
-      );
-      eventBus.emit(EVENTS.RELOAD_TX, {
-        addressList: [address],
-      });
-      return completed.gas_used;
+      return this.applyTxReceipt(target, completed);
     } catch (e) {
       if (
         duration !== false &&

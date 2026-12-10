@@ -6,14 +6,13 @@ import ArrowSVG from '@/assets2024/icons/common/arrow-right-cc.svg';
 import { TouchableOpacity } from 'react-native';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '../GlobalBottomSheetModal';
+import { createGlobalBottomSheetModal2024 } from '../GlobalBottomSheetModal';
 import { MODAL_NAMES } from '../GlobalBottomSheetModal/types';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { Text } from '@/components/Typography';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
+import * as SecretVault from '@/core/utils/secretVault';
+import { dismissImportMoreAddressPopup } from '@/hooks/useShowImportMoreAddressPopup';
 
 interface Props {
   account: KeyringAccountWithAlias;
@@ -43,15 +42,17 @@ export const SeedPhraseBar: React.FC<Props> = ({ account, onCancel }) => {
       name: MODAL_NAMES.IMPORT_MORE_ADDRESS,
       params: {
         type: KEYRING_TYPE.HdKeyring,
-        mnemonics,
-        passphrase,
+        mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
+          mnemonics,
+          passphrase: passphrase || '',
+        }),
         keyringId: keyringId || undefined,
         isExistedKR: result.isExistedKR,
         account,
         brandName: KEYRING_CLASS.MNEMONIC,
       },
-      onCancel: () => {
-        removeGlobalBottomSheetModal2024(id);
+      onCancel: async () => {
+        await dismissImportMoreAddressPopup(id);
         onCancel();
       },
     });
@@ -62,7 +63,12 @@ export const SeedPhraseBar: React.FC<Props> = ({ account, onCancel }) => {
       <Text style={styles.text}>
         {t('page.addressDetail.manage-addresses-under-this-seed-phrase')}{' '}
       </Text>
-      <ArrowSVG color={colors2024['neutral-foot']} width={16} height={16} />
+      <ArrowSVG
+        style={styles.arrow}
+        color={colors2024['neutral-foot']}
+        width={16}
+        height={16}
+      />
     </TouchableOpacity>
   );
 };
@@ -72,15 +78,24 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flex: 1,
     backgroundColor: colors2024['neutral-bg-2'],
     borderRadius: 8,
+    borderCurve: 'continuous',
     padding: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     flexDirection: 'row',
+    gap: 8,
   },
   text: {
     fontSize: 16,
     color: colors2024['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 20,
+    // Let long locales wrap and grow the bar naturally; the arrow keeps its
+    // fixed slot on the right, so only the text side absorbs the width.
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  arrow: {
+    flexShrink: 0,
   },
 }));

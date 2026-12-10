@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -55,10 +56,8 @@ export const TokenChainAndContract: React.FC<Props> = ({
     };
   }, [token]);
 
-  const handleCopyAddress = useMemoizedFn<
-    React.ComponentProps<typeof TouchableOpacity>['onPress'] & object
-  >(evt => {
-    evt.stopPropagation();
+  const handleCopyAddress = useMemoizedFn((evt?: GestureResponderEvent) => {
+    evt?.stopPropagation?.();
     if (!token?.id) {
       return;
     }
@@ -107,7 +106,8 @@ export const TokenChainAndContract: React.FC<Props> = ({
               <Text style={styles.titleTexet}>
                 {t('page.sendToken.ContractAddress')}
               </Text>
-              <TouchableOpacity
+              <CustomTouchableOpacity
+                as="RNGHTouchableOpacity"
                 style={styles.iconJump}
                 onPress={() => {
                   openTxExternalUrl({
@@ -119,9 +119,10 @@ export const TokenChainAndContract: React.FC<Props> = ({
                   style={styles.icon}
                   color={colors2024['neutral-foot']}
                 />
-              </TouchableOpacity>
+              </CustomTouchableOpacity>
             </View>
-            <TouchableOpacity
+            <CustomTouchableOpacity
+              as="RNGHTouchableOpacity"
               onPress={handleCopyAddress}
               style={[styles.token, styles.bgContainer]}>
               <Text
@@ -136,14 +137,15 @@ export const TokenChainAndContract: React.FC<Props> = ({
                   color={colors2024['neutral-foot']}
                 />
               </View>
-            </TouchableOpacity>
+            </CustomTouchableOpacity>
           </View>
         )}
         {
           <View style={styles.itemContainer}>
             <View style={styles.helpContent}>
               <Text style={styles.titleTexet}>{t('page.tokenDetail.fdv')}</Text>
-              <TouchableOpacity
+              <CustomTouchableOpacity
+                as="RNGHTouchableOpacity"
                 onPress={() => {
                   const modalId = createGlobalBottomSheetModal2024({
                     name: MODAL_NAMES.DESCRIPTION,
@@ -178,7 +180,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
                   height={20}
                   color={colors2024['neutral-info']}
                 />
-              </TouchableOpacity>
+              </CustomTouchableOpacity>
             </View>
             <View style={styles.token}>
               <Text
@@ -220,6 +222,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
     borderRadius: 16,
+    borderCurve: 'continuous',
     // borderColor: ctx.colors2024['neutral-line'],
     // borderWidth: 1,
     paddingHorizontal: 16,
@@ -236,7 +239,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
-    fontWeight: '900',
+    fontWeight: '800',
   },
 
   header: {
@@ -297,6 +300,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
       ? colors2024['neutral-bg-2']
       : colors2024['neutral-bg-1'],
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: 10,
     paddingVertical: 8,
     gap: 4,

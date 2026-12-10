@@ -2,15 +2,28 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const { FileStore } = require('metro-cache');
+
+// Metro's default cache store lives under os.tmpdir(), which on CI is a per-job
+// temporary directory, so the transform cache never survives a run. Point it at
+// a persistent directory when the build asks for one; cacheVersion still
+// invalidates entries when babel/architecture inputs change.
+const metroCacheDir = process.env.RABBY_MOBILE_METRO_CACHE_DIR;
 const { withSentryConfig } = require('@sentry/react-native/metro');
 const { withRozenite } = require('@rozenite/metro');
 const {
   wrapWithReanimatedMetroConfig,
 } = require('react-native-reanimated/metro-config');
+const { createWardenSerializer } = require('warden.rn');
 
 const {
   createI18nLivePreviewSerializer,
 } = require('./scripts/i18n-live-preview/metro-serializer');
+const {
+  isLegacyReactNativeArchitecture,
+  resolveReactNativeArchitecture,
+} = require('./scripts/react-native-architecture.cjs');
+const { resolveCryptoModule } = require('./scripts/crypto-architecture.cjs');
 
 const withI18nLivePreview = config => {
   if (!['1', 'true'].includes(process.env.I18N_LIVE_PREVIEW || '')) {
@@ -28,11 +41,37 @@ const withI18nLivePreview = config => {
   };
 };
 
+const withWarden = config => ({
+  ...config,
+  serializer: {
+    ...config.serializer,
+    customSerializer: createWardenSerializer(
+      config.serializer?.customSerializer,
+      {
+        dev: false,
+        harden: false,
+        hardenDynamicCode: false,
+        protectModuleImports: false,
+        trustedRuntimePackages: [
+          'react-native-gesture-handler',
+          'react-native-reanimated',
+        ],
+        rootDir: './',
+        sourceRoot: './src',
+        policyDir: './Warden-RN',
+      },
+    ),
+  },
+});
+
 const defaultConfig = getDefaultConfig(__dirname);
 const { assetExts, sourceExts } = defaultConfig.resolver;
 
 const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, '../..');
+const reactNativeArchitecture = resolveReactNativeArchitecture();
+const isLegacyArchitecture = isLegacyReactNativeArchitecture();
+const legacyMMKVPackageName = 'react-native-mmkv-legacy';
 const babelTransformEnvironmentKeys = [
   'APP_ENV',
   'BABEL_ENV',
@@ -40,11 +79,15 @@ const babelTransformEnvironmentKeys = [
   'NODE_ENV',
   'RABBY_MOBILE_BUILD_CHANNEL',
   'RABBY_MOBILE_BUILD_ENV',
+  'RABBY_MOBILE_CODE',
   'RABBY_MOBILE_E2E_SILENT_LOGS',
-  'RABBY_MOBILE_FE_SERVICE_URL',
   'RABBY_MOBILE_KR_PWD',
+  'RABBY_MOBILE_SAFE_API_KEY',
   'RABBY_MOBILE_MODULE_LOADING_MODE',
+  'RABBY_STARTUP_PROFILER_DEFER_WORKER',
   'RABBY_MOBILE_WALLETCONNECT_PROJECT_ID',
+  'RCT_NEW_ARCH_ENABLED',
+  'ORG_GRADLE_PROJECT_newArchEnabled',
   'WITH_ROZENITE',
   'buildchannel',
 ];
@@ -52,6 +95,8 @@ const babelTransformInputFiles = [
   path.resolve(projectRoot, 'babel.config.js'),
   path.resolve(projectRoot, 'package.json'),
   path.resolve(projectRoot, 'scripts/loadables-aliases.generated.cjs'),
+  path.resolve(projectRoot, 'scripts/react-native-architecture.cjs'),
+  path.resolve(projectRoot, 'scripts/crypto-architecture.cjs'),
   path.resolve(workspaceRoot, 'package.json'),
   path.resolve(workspaceRoot, 'yarn.lock'),
   ...fs
@@ -98,6 +143,46 @@ const resolveMobileReactRuntimeModule = moduleName => {
   return require.resolve(moduleName, {
     paths: [projectRoot],
   });
+};
+const resolveLegacyMMKVModule = moduleName => {
+  if (
+    !isLegacyArchitecture ||
+    (moduleName !== 'react-native-mmkv' &&
+      !moduleName.startsWith('react-native-mmkv/'))
+  ) {
+    return undefined;
+  }
+
+  const legacyModuleName = moduleName.replace(
+    'react-native-mmkv',
+    legacyMMKVPackageName,
+  );
+
+  try {
+    if (moduleName === 'react-native-mmkv') {
+      const packageJsonPath = require.resolve(
+        `${legacyMMKVPackageName}/package.json`,
+        { paths: [projectRoot] },
+      );
+      const legacyPackage = require(packageJsonPath);
+      const reactNativeEntry =
+        legacyPackage['react-native'] ||
+        legacyPackage.module ||
+        legacyPackage.main;
+
+      return require.resolve(
+        path.resolve(path.dirname(packageJsonPath), reactNativeEntry),
+      );
+    }
+
+    return require.resolve(legacyModuleName, {
+      paths: [projectRoot],
+    });
+  } catch (error) {
+    throw new Error(
+      `[metro] Legacy Architecture requires ${legacyMMKVPackageName}. Run yarn install before bundling. ${error.message}`,
+    );
+  }
 };
 // Keep these exceptions explicit so resolution stays deterministic and cacheable.
 // Resolve lazily because not every bundle target installs or consumes every alias.
@@ -184,15 +269,6 @@ const resolverSourceAliasCandidates = new Map([
     ],
   ],
   ['p-queue', ['p-queue/dist/index.js']],
-  [
-    'react-native-quick-crypto',
-    [
-      // Match the package's React Native entry; our CryptoKey polyfill patch
-      // is applied to this build.
-      'react-native-quick-crypto/lib/module/index.js',
-      'react-native-quick-crypto/lib/commonjs/index.js',
-    ],
-  ],
 ]);
 const resolveSourceFileAlias = moduleName => {
   const relativeCandidates = resolverSourceAliasCandidates.get(moduleName);
@@ -259,48 +335,77 @@ const createModuleIdFactory = () => {
     }
 
     const result = Number(hash);
-    // 日志记录逻辑
-    const logEntry = `${_path}\t${result}\n`;
-    try {
-      fs.appendFileSync(LOG_FILE, logEntry, 'utf8');
-    } catch (err) {
-      console.error('写入日志失败:', err);
+    // The id log is a hashing-lane diagnostic; production builds must not
+    // leave a workspace artifact behind.
+    if (process.env.APP_ENV === 'hashing') {
+      const logEntry = `${_path}\t${result}\n`;
+      try {
+        fs.appendFileSync(LOG_FILE, logEntry, 'utf8');
+      } catch (err) {
+        console.error('写入日志失败:', err);
+      }
     }
     return result;
   };
 };
 
 /**
- * Higher-order function to enable stable hashing configuration.
- * Returns a new config object with stable hashing settings.
+ * Stable module ids for every build, so two machines produce the same byte
+ * code for the same sources. (The hashing lane used to be the only consumer;
+ * cross-machine reproducibility needs it in production too.)
  * @param {import('metro-config').MetroConfig} config - Input config (immutable)
- * @returns {import('metro-config').MetroConfig} New config with stable hashing
+ * @returns {import('metro-config').MetroConfig} New config with stable ids
  */
-const withStableHash = config => {
+// Stable module ids are safe for every build: they only change how ids are
+// derived, not when modules are evaluated.
+const withStableModuleIds = config => {
+  return {
+    ...config,
+    serializer: {
+      ...config.serializer,
+      createModuleIdFactory,
+    },
+  };
+};
+
+// The reproducibility lane is what produces the shipped artifact, so it pins
+// the remaining knobs. Ordinary builds keep their previous transform behavior
+// (lazy requires, injected minifier switches) and Sentry's Debug ID serializer.
+const withReproducibleTransforms = config => {
   return {
     ...config,
     serializer: {
       ...config.serializer,
       // hash 一致性时，防止 sentry 或其他来源干扰
       customSerializer: undefined,
-      createModuleIdFactory,
     },
     transformer: {
       ...config.transformer,
       minifierConfig: {
+        ...(config.transformer?.minifierConfig || {}),
         compress: {
+          ...(config.transformer?.minifierConfig?.compress || {}),
           switches: false, // 禁用 switches 优化
         },
       },
       getTransformOptions: async () => ({
         transform: {
           experimentalImportSupport: false,
-          inlineRequires: false,
+          // Keep RN's normal inline-require transform: disabling it makes every
+          // module eager, which massively slows startup and changes when
+          // module-scope side effects run. Reproducibility is covered by the
+          // cold/warm bundle check instead.
+          inlineRequires: true,
         },
       }),
     },
   };
 };
+
+const withReproducibleLane = config =>
+  process.env.RABBY_MOBILE_UNSIGNED_BUILD === 'true'
+    ? withReproducibleTransforms(config)
+    : config;
 
 /**
  * Higher-order function to disable package exports.
@@ -329,7 +434,10 @@ const withPackageExportsDisabled = config => {
  * @type {import('metro-config').MetroConfig}
  */
 const config = {
-  cacheVersion: `${defaultConfig.cacheVersion}:${babelTransformCacheVersion}`,
+  ...(metroCacheDir
+    ? { cacheStores: [new FileStore({ root: metroCacheDir })] }
+    : {}),
+  cacheVersion: `${defaultConfig.cacheVersion}:${babelTransformCacheVersion}:react-native-architecture=${reactNativeArchitecture}`,
   projectRoot,
   transformer: {
     babelTransformerPath: require.resolve('./webview-raw-transformer'),
@@ -358,11 +466,26 @@ const config = {
     extraNodeModules: {
       ...require('node-libs-react-native'),
       assert: require.resolve('assert'),
-      crypto: require.resolve('react-native-quick-crypto'),
       stream: require.resolve('readable-stream'),
       'react-native': path.resolve(projectRoot, 'node_modules/react-native'),
     },
     resolveRequest: (context, moduleName, platform) => {
+      const cryptoModule = resolveCryptoModule(moduleName, {
+        architecture: reactNativeArchitecture,
+        projectRoot,
+      });
+      if (cryptoModule) {
+        return { filePath: cryptoModule, type: 'sourceFile' };
+      }
+
+      const legacyMMKVModule = resolveLegacyMMKVModule(moduleName);
+      if (legacyMMKVModule) {
+        return {
+          filePath: legacyMMKVModule,
+          type: 'sourceFile',
+        };
+      }
+
       const mobileReactRuntimeModule =
         resolveMobileReactRuntimeModule(moduleName);
       if (mobileReactRuntimeModule) {
@@ -370,6 +493,24 @@ const config = {
           filePath: mobileReactRuntimeModule,
           type: 'sourceFile',
         };
+      }
+
+      // Workspace packages resolve these from the root node_modules while the
+      // app resolves its own copy. Two instances make `Gesture` undefined in
+      // the scene pager, so pin both to the app copy.
+      if (
+        moduleName === 'react-native-gesture-handler' ||
+        moduleName === 'react-native-reanimated'
+      ) {
+        return context.resolveRequest(
+          {
+            ...context,
+            originPackage: undefined,
+            originModulePath: path.join(projectRoot, 'index.js'),
+          },
+          moduleName,
+          platform,
+        );
       }
 
       if (moduleName === '@walletconnect/keyvaluestorage') {
@@ -399,14 +540,16 @@ const config = {
 
 const mergedConfig = compose(
   withI18nLivePreview,
-  process.env.APP_ENV === 'hashing' ? withStableHash : withSentryConfig,
+  withReproducibleLane,
+  withStableModuleIds,
+  withSentryConfig,
   wrapWithReanimatedMetroConfig,
   withPackageExportsDisabled,
 )(mergeConfig(defaultConfig, config));
 
 const rozeniteEnabled = process.env.WITH_ROZENITE === 'true';
 
-module.exports = rozeniteEnabled
+const configWithRozenite = rozeniteEnabled
   ? withRozenite(mergedConfig, {
       enabled: true,
       include: [
@@ -417,3 +560,5 @@ module.exports = rozeniteEnabled
       ],
     })
   : mergedConfig;
+
+module.exports = withWarden(configWithRozenite);

@@ -1,14 +1,15 @@
 import { useThemeColors } from '@/hooks/theme';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Dimensions,
   Image,
   Linking,
   StyleProp,
   StyleSheet,
+  TextStyle,
   View,
   ViewStyle,
 } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import {
   CameraRuntimeError,
   Code,
@@ -32,8 +33,12 @@ import Animated, {
 interface CameraViewProps {
   onCodeScanned?: (code: Code[]) => void;
   containerStyle?: StyleProp<ViewStyle>;
+  /** Style for the clipped preview layer, e.g. to change its corner radius. */
+  cameraWrapStyle?: StyleProp<ViewStyle>;
   size?: number;
   showScanLine?: boolean;
+  /** Pauses the camera without unmounting it, e.g. while a photo is picked. */
+  active?: boolean;
 }
 
 const getStyles = (colors: AppColorsVariants) =>
@@ -41,18 +46,23 @@ const getStyles = (colors: AppColorsVariants) =>
     container: {
       borderWidth: 1,
       borderColor: colors['neutral-line'],
+      backgroundColor: colors['neutral-black'],
       width: 200,
       height: 200,
       borderRadius: 8,
+      borderCurve: 'continuous',
       padding: 15,
     },
     camera: {
       width: '100%',
       height: '100%',
+      backgroundColor: colors['neutral-black'],
     },
     cameraWrap: {
       position: 'relative',
       borderRadius: 8,
+      borderCurve: 'continuous',
+      backgroundColor: colors['neutral-black'],
       overflow: 'hidden',
       filter: 'blur(4px)',
     },
@@ -61,8 +71,10 @@ const getStyles = (colors: AppColorsVariants) =>
 export const CameraView = ({
   onCodeScanned,
   containerStyle,
-  size = Dimensions.get('window').width - 70,
+  cameraWrapStyle,
+  size = getDimensionsSnapshot('window').width - 70,
   showScanLine,
+  active = true,
 }: CameraViewProps) => {
   const colors = useThemeColors();
   const [initialized, setInitialized] = useState(false);
@@ -89,7 +101,7 @@ export const CameraView = ({
 
   const scanLineStyle = useAnimatedStyle(() => ({
     position: 'absolute',
-    width: size - 30,
+    width: '100%',
     height: 30,
     left: 0,
     top: 0,
@@ -138,7 +150,7 @@ export const CameraView = ({
 
   return (
     <View style={StyleSheet.flatten([styles.container, containerStyle])}>
-      <View style={styles.cameraWrap}>
+      <View style={[styles.cameraWrap, cameraWrapStyle]}>
         {device != null && (
           <VisionCamera
             ref={cameraRef}
@@ -146,7 +158,7 @@ export const CameraView = ({
             video={false}
             audio={false}
             device={device}
-            isActive={initialized && isActive}
+            isActive={initialized && isActive && active}
             style={styles.camera}
             onError={onError}
             codeScanner={codeScanner}
@@ -167,9 +179,14 @@ export const CameraView = ({
     </View>
   );
 };
-export interface QRCodeScannerProps extends CameraViewProps {}
+export interface QRCodeScannerProps extends CameraViewProps {
+  permissionTipStyle?: StyleProp<TextStyle>;
+}
 
-export const QRCodeScanner = (props: QRCodeScannerProps) => {
+export const QRCodeScanner = ({
+  permissionTipStyle,
+  ...props
+}: QRCodeScannerProps) => {
   const { hasPermission, requestPermission } = useCameraPermission();
   const appState = useAppState();
   const colors = useThemeColors();
@@ -183,14 +200,17 @@ export const QRCodeScanner = (props: QRCodeScannerProps) => {
   if (!hasPermission) {
     return (
       <Text
-        style={{
-          maxWidth: 300,
-          color: '#FFFFFF',
-        }}>
+        style={[
+          {
+            maxWidth: 300,
+            color: '#FFFFFF',
+          },
+          permissionTipStyle,
+        ]}>
         Camera permission is not granted. You can grant it on
         <Text
           onPress={() => Linking.openSettings()}
-          style={{ color: '#FFFFFF' }}>
+          style={[{ color: '#FFFFFF' }, permissionTipStyle]}>
           {' '}
           Settings
         </Text>

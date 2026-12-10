@@ -1,3 +1,5 @@
+import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   DarkTheme,
@@ -17,8 +19,12 @@ import { useAppTheme, useThemeColors } from '@/hooks/theme';
 
 import { navigationRef } from '@/utils/navigation';
 import { RootNames } from './constant/layout';
-import { apisHomeTabIndex, useStackScreenConfig } from './hooks/navigation';
-import { analytics, matomoLogScreenView } from './utils/analytics';
+import {
+  apisHomeTabIndex,
+  UnlockUIManager,
+  useStackScreenConfig,
+} from './hooks/navigation';
+import { analytics } from './utils/analytics';
 
 import { AppStatusBar } from './components/AppStatusBar';
 import AutoLockView from './components/AutoLockView';
@@ -44,17 +50,24 @@ import {
   TokenDetailScreen,
   TokenMarketInfoScreen,
 } from '@/perfs/loadables/screens';
+import { NftDetailHeader } from '@/screens/NftDetail/NftDetailHeader';
 import UnlockScreen from '@/screens/Unlock/Unlock';
+import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
 import SetupWallet from '@/screens/Address/SetupWallet';
 import SelectImportMethod from '@/screens/Address/SelectImportMethod';
 import ImportRabbyWallet from '@/screens/Address/ImportRabbyWallet';
-import { ImportSecret } from '@/screens/Address/ImportSecret';
+import {
+  ImportSecret,
+  ImportSecretHeader,
+} from '@/screens/Address/ImportSecret';
 import MoreImportMethods from '@/screens/Address/MoreImportMethods';
 import SelectAddMethod from '@/screens/Address/SelectAddMethod';
+import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
 import Backup from '@/screens/Address/Backup';
 import BiometricsStubModal from './components/AuthenticationModal/BiometricsStubModal';
 import { ScreenshotFeedbackHost } from './components/Screenshot/SubmitFeedback/GlobalHost';
 import { perfEvents } from './core/utils/perf';
+import { hasBootSplashExited } from './core/utils/bootSplashExit';
 import { RefLikeObject } from './utils/type';
 import { useRendererDetect } from './components/Perf/PerfDetector';
 import { useTranslation } from 'react-i18next';
@@ -77,7 +90,6 @@ import {
   GlobalSecurityTipStubModal,
   GlobalSignerPortal,
   GlobalTipsPopup,
-  InnerDappWebViewPreloadEntry,
   QrCodeModal,
   ToggleCollateralModal,
   UpgradePromptModal,
@@ -100,10 +112,21 @@ import { startReadableAccountBootstrapWarmups } from './setup-app-before-render'
 import { useHomePostStartupReady } from './core/utils/homeStartupReady';
 import { FeedbackHistoryHost } from './components/Screenshot/FeedbackHistory/GlobalHost';
 import { setServiceRuntimeDiagnosticsContextProvider } from './core/serviceApi/serviceRuntimeDiagnostics';
-import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
+import {
+  withRegressionScenario,
+  withScreenErrorBoundary,
+} from '@/devtools/regressionScenarios/react';
+import { createAutoUnlockPresentationPolicy } from '@/utils/autoUnlockPresentationPolicy';
+import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
 const AccountStack = createNativeStackNavigator<AccountNavigatorParamList>();
+const autoUnlockPresentationPolicy = createAutoUnlockPresentationPolicy({
+  isIOS: IS_IOS,
+  bootSplashExited: hasBootSplashExited(),
+  setPresentationReady: ready =>
+    UnlockUIManager.setAutoUnlockPresentationReady(ready),
+});
 const RegressionUnlockScreen = withRegressionScenario(UnlockScreen, {
   screen: 'Unlock',
   injectProps: context => ({
@@ -240,6 +263,9 @@ const onRouteChange = (
     currentRouteName,
     previousRouteName: previousRouteName ?? undefined,
   });
+  autoUnlockPresentationPolicy.onRouteChange(
+    currentRouteName === RootNames.Unlock,
+  );
 };
 
 const onStateChange: React.ComponentProps<
@@ -253,10 +279,9 @@ const onStateChange: React.ComponentProps<
     onRouteChange(currentRouteName, previousRouteName);
 
     analytics.logScreenView({
-      screen_name: routeNameRef.current || '',
-      screen_class: routeNameRef.current || '',
+      screen_name: currentRouteName || '',
+      screen_class: currentRouteName || '',
     });
-    matomoLogScreenView({ name: currentRouteName! });
   }
   routeNameRef.current = currentRouteName;
 };
@@ -406,7 +431,6 @@ function AppNavigationPostUnlockGlobals({ enabled }: { enabled: boolean }) {
   return (
     <>
       <ApprovalTokenDetailSheetModalStub />
-      <InnerDappWebViewPreloadEntry />
       <BottomSheetBrowser />
       <BrowserManagePopup />
       <BrowserFavoritePopup />
@@ -455,6 +479,22 @@ export default function AppNavigation() {
     useRenderDeferredGlobalsAfterFirstUnlock(isAppUnlocked);
   const shouldRenderPostUnlockGlobals =
     shouldRenderDeferredGlobals || isUnlockSessionValid;
+
+  React.useEffect(() => {
+    const onBootSplashExited = () => {
+      autoUnlockPresentationPolicy.onBootSplashExited(
+        navigationRef.getCurrentRoute()?.name === RootNames.Unlock,
+      );
+    };
+    const sub = perfEvents.subscribe('BOOT_SPLASH_EXITED', onBootSplashExited);
+
+    if (hasBootSplashExited()) {
+      onBootSplashExited();
+    }
+
+    return () => sub.remove();
+  }, []);
+
   useReadableAccountWarmupsOnHomeVisible({
     shouldWarmupReadableAccounts: !isAppUnlocked && isUnlockSessionValid,
     hasVisibleAccounts,
@@ -469,12 +509,14 @@ export default function AppNavigation() {
       readyRootName,
     });
     onRouteChange(readyRootName);
+    autoUnlockPresentationPolicy.onInitialRouteReady(
+      readyRootName === RootNames.Unlock,
+    );
 
     analytics.logScreenView({
       screen_name: readyRootName,
       screen_class: readyRootName,
     });
-    matomoLogScreenView({ name: readyRootName });
   }, []);
 
   useDetermineExitAppOnPressBack();
@@ -485,7 +527,7 @@ export default function AppNavigation() {
     return (
       <AutoLockView.ForAppNav
         style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
-        <AppStatusBar __isTop__ />
+        <AppStatusBar />
       </AutoLockView.ForAppNav>
     );
   }
@@ -493,7 +535,7 @@ export default function AppNavigation() {
   return (
     <AutoLockView.ForAppNav
       style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
-      <AppStatusBar __isTop__ />
+      <AppStatusBar />
       <GlobalBottomSheetModal />
       <GlobalBottomSheetModal2024 />
       {/* <GlobalAccountSwitcherStub /> */}
@@ -511,248 +553,372 @@ export default function AppNavigation() {
                 slot="navigation-pre"
                 enabled={shouldRenderPostUnlockGlobals}
               />
-              <RootStack.Navigator
-                screenOptions={{
-                  ...RootAnimOptions,
-                  headerShown: false,
-                  navigationBarColor: 'transparent',
-                  freezeOnBlur: false,
-                }}
-                initialRouteName={initialRouteName}>
-                <RootStack.Screen
-                  name={RootNames.StackGetStarted}
-                  component={GetStartedNavigator}
-                />
-                <RootStack.Screen
-                  name={RootNames.StackRoot}
-                  component={HomeScreenNavigator}
-                  options={{
+              <RootNavigatorSlot>
+                <RootStack.Navigator
+                  screenOptions={{
                     ...RootAnimOptions,
-                    // Hidden Home state updates should not compete with the pushed screen.
-                    freezeOnBlur: true,
+                    headerShown: false,
+                    navigationBarColor: 'transparent',
+                    freezeOnBlur: false,
                   }}
-                />
-                <RootStack.Screen
-                  name={RootNames.StackHomeNonTab}
-                  component={HomeNonTabNavigator}
-                  options={RootAnimOptions}
-                />
-                <RootStack.Screen
-                  name={RootNames.SingleAddressStack}
-                  component={SingleAddressNavigator}
-                />
-                <RootStack.Screen
-                  name={RootNames.Unlock}
-                  component={RegressionUnlockScreen}
-                  options={mergeScreenOptions({
-                    title: '',
-                    // another valid composition
-                    // animationTypeForReplace: isSlideFromGetStarted ? 'push' : 'pop',
-                    // animation: isSlideFromGetStarted ? 'fade_from_bottom' : 'slide_from_left',
-                    // animationTypeForReplace: 'push',
-                    animation: 'fade_from_bottom',
-                    headerTitle: '',
-                    headerBackVisible: false,
-                    headerShadowVisible: false,
-                    // headerShown: true,
-                    headerTransparent: true,
-                    headerStyle: {
-                      // backgroundColor: colors['neutral-bg1'],
+                  screenListeners={({ route }) => ({
+                    transitionStart: event => {
+                      autoUnlockPresentationPolicy.onTransitionStart({
+                        isUnlockRoute: route.name === RootNames.Unlock,
+                        closing: event.data.closing,
+                      });
+                    },
+                    transitionEnd: event => {
+                      autoUnlockPresentationPolicy.onTransitionEnd({
+                        isUnlockRoute: route.name === RootNames.Unlock,
+                        closing: event.data.closing,
+                      });
                     },
                   })}
-                />
-                <RootStack.Screen
-                  name={RootNames.NotFound}
-                  component={NotFoundScreen}
-                  options={mergeScreenOptions({
-                    title: 'Rabby Wallet',
-                    headerShadowVisible: false,
-                    headerShown: true,
-                    headerTransparent: false,
-                    headerStyle: {
-                      backgroundColor: colors['neutral-bg1'],
-                    },
-                  })}
-                />
-                <RootStack.Screen
-                  name={RootNames.StackTestkits}
-                  component={TestkitsNavigator}
-                />
-                <RootStack.Screen
-                  name={RootNames.AccountTransaction}
-                  component={AccountNavigator}
-                />
-                <RootStack.Screen
-                  name={RootNames.StackTransaction}
-                  component={TransactionNavigator}
-                />
-                <RootStack.Screen
-                  name={RootNames.StackSettings}
-                  component={SettingNavigator}
-                />
-                <RootStack.Screen
-                  name={RootNames.StackAddress}
-                  component={AddressNavigator}
-                />
-                <RootStack.Screen
-                  name={RootNames.SetupWallet}
-                  component={SetupWallet}
-                  options={{ headerShown: false }}
-                />
-                <RootStack.Screen
-                  name={RootNames.SelectImportMethod}
-                  component={SelectImportMethod}
-                  options={mergeScreenOptions2024([
-                    {
-                      headerShown: true,
-                      headerTitle: t('screens.addressStackTitle.ImportMethods'),
-                    },
-                  ])}
-                />
-                <RootStack.Screen
-                  name={RootNames.ImportRabbyWallet}
-                  component={ImportRabbyWallet}
-                  options={mergeScreenOptions2024([
-                    {
-                      headerShown: true,
-                      headerTitle: t(
-                        'page.newUserOnboarding.restoreWallet.title',
-                      ),
-                    },
-                  ])}
-                />
-                <RootStack.Screen
-                  name={RootNames.ImportSecret}
-                  component={ImportSecret}
-                  options={mergeScreenOptions2024([
-                    {
-                      headerShown: true,
-                    },
-                  ])}
-                />
-                <RootStack.Screen
-                  name={RootNames.MoreImportMethods}
-                  component={MoreImportMethods}
-                  options={mergeScreenOptions2024([
-                    {
-                      headerShown: true,
-                      headerTitle: t(
-                        'screens.addressStackTitle.MoreImportMethods',
-                      ),
-                    },
-                  ])}
-                />
-                <RootStack.Screen
-                  name={RootNames.SelectAddMethod}
-                  component={SelectAddMethod}
-                  options={mergeScreenOptions2024([
-                    {
-                      headerShown: true,
-                      headerTitle: t(
-                        'page.nextComponent.addAddress.selectAddMethod',
-                      ),
-                    },
-                  ])}
-                />
-                <RootStack.Screen
-                  name={RootNames.Backup}
-                  component={Backup}
-                  options={mergeScreenOptions2024([
-                    {
-                      headerShown: true,
-                      headerTitle: t('screens.addressStackTitle.ChooseBackup'),
-                    },
-                  ])}
-                />
-                <RootStack.Screen
-                  name={RootNames.StackDapps}
-                  component={DappsNavigator}
-                />
-                <RootStack.Group
-                  screenOptions={
-                    {
-                      // freezeOnBlur: true,
-                    }
-                  }>
+                  initialRouteName={initialRouteName}>
                   <RootStack.Screen
-                    name={RootNames.NftDetail}
-                    component={NFTDetailScreen}
-                    options={mergeScreenOptions({
-                      headerShown: true,
-                      headerTitleAlign: 'center',
-                      headerTitle: '',
-                      headerStyle: {
-                        // backgroundColor: colors['neutral-bg-2'],
-                        backgroundColor: 'transparent',
-                      },
-                    })}
+                    name={RootNames.StackGetStarted}
+                    component={withScreenPropsInjection(GetStartedNavigator)}
                   />
                   <RootStack.Screen
-                    name={RootNames.TokenDetail}
-                    component={TokenDetailScreen}
-                    options={mergeScreenOptions({
-                      headerShown: true,
-                      headerTitleAlign: 'left',
-                      headerTitle: '',
-                      headerStyle: {
-                        // backgroundColor: colors['neutral-bg-2'],
-                        backgroundColor: 'transparent',
-                      },
-                    })}
-                    getId={({ params }) => {
-                      const idStr = [
-                        params.token.id,
-                        params.isSwapToTokenDetail ? 'swapTo' : 'normal',
-                        params.tokenSelectType,
-                      ]
-                        .filter(Boolean)
-                        .join('-');
-                      return idStr || undefined;
+                    name={RootNames.StackRoot}
+                    component={withScreenPropsInjection(HomeScreenNavigator)}
+                    options={{
+                      ...RootAnimOptions,
+                      // Home keeps animated pagers mounted across nested add-wallet
+                      // routes. Fabric freezing detaches their animated views, so
+                      // returning from a second pushed screen can leave Home blank.
+                      freezeOnBlur: false,
                     }}
                   />
                   <RootStack.Screen
-                    name={RootNames.TokenMarketInfo}
-                    component={TokenMarketInfoScreen}
-                    options={mergeScreenOptions({
-                      headerShown: true,
-                      headerTitleAlign: 'left',
-                      headerTitle: '',
-                      headerStyle: {
-                        // backgroundColor: colors['neutral-bg-2'],
-                        backgroundColor: 'transparent',
-                      },
-                    })}
-                    getId={({ params }) => {
-                      const idStr = [
-                        params.token.id,
-                        params.isSwapToTokenDetail ? 'swapTo' : 'normal',
-                        params.tokenSelectType,
-                      ]
-                        .filter(Boolean)
-                        .join('-');
-                      return idStr || undefined;
-                    }}
+                    name={RootNames.StackHomeNonTab}
+                    component={withScreenPropsInjection(HomeNonTabNavigator)}
+                    options={RootAnimOptions}
                   />
                   <RootStack.Screen
-                    name={RootNames.Scanner}
-                    component={ScannerScreen}
+                    name={RootNames.SingleAddressStack}
+                    component={withScreenPropsInjection(SingleAddressNavigator)}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.Unlock}
+                    component={withScreenPropsInjection(RegressionUnlockScreen)}
                     options={mergeScreenOptions({
-                      title: 'Scan',
+                      title: '',
+                      // another valid composition
+                      // animationTypeForReplace: isSlideFromGetStarted ? 'push' : 'pop',
+                      // animation: isSlideFromGetStarted ? 'fade_from_bottom' : 'slide_from_left',
+                      // animationTypeForReplace: 'push',
+                      animation: 'fade_from_bottom',
+                      headerTitle: '',
+                      headerBackVisible: false,
+                      headerShadowVisible: false,
+                      // headerShown: true,
+                      headerTransparent: true,
+                      headerStyle: {
+                        // backgroundColor: colors['neutral-bg1'],
+                      },
+                    })}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.NotFound}
+                    component={withScreenPropsInjection(NotFoundScreen)}
+                    options={mergeScreenOptions({
+                      title: 'Rabby Wallet',
                       headerShadowVisible: false,
                       headerShown: true,
+                      headerTransparent: false,
                       headerStyle: {
-                        backgroundColor: colors['neutral-black'],
-                      },
-                      headerTintColor: colors['neutral-title-2'],
-                      headerTitleStyle: {
-                        color: colors['neutral-title-2'],
-                        fontWeight: '900',
-                        fontFamily: 'SF Pro Rounded',
+                        backgroundColor: colors['neutral-bg1'],
                       },
                     })}
                   />
-                </RootStack.Group>
-              </RootStack.Navigator>
+                  <RootStack.Screen
+                    name={RootNames.StackTestkits}
+                    component={withScreenPropsInjection(TestkitsNavigator)}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.AccountTransaction}
+                    component={withScreenPropsInjection(AccountNavigator)}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.StackTransaction}
+                    component={withScreenPropsInjection(TransactionNavigator)}
+                    listeners={({ route, navigation }) => ({
+                      transitionEnd: event => {
+                        browserPerpsNavigation.onTransitionEnd({
+                          requestId: route.params?.browserPerpsNavigationId,
+                          closing: event.data.closing,
+                          isFocused: navigation.isFocused(),
+                        });
+                      },
+                    })}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.StackSettings}
+                    component={withScreenPropsInjection(SettingNavigator)}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.StackAddress}
+                    component={withScreenPropsInjection(AddressNavigator)}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.SetupWallet}
+                    component={withScreenPropsInjection(SetupWallet)}
+                    options={{ headerShown: false }}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.SelectImportMethod}
+                    component={withScreenPropsInjection(SelectImportMethod)}
+                    options={mergeScreenOptions2024([
+                      {
+                        headerShown: true,
+                        headerTitle: t(
+                          'screens.addressStackTitle.ImportMethods',
+                        ),
+                      },
+                    ])}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.ImportRabbyWallet}
+                    component={withScreenPropsInjection(ImportRabbyWallet)}
+                    options={mergeScreenOptions2024([
+                      {
+                        headerShown: true,
+                        // Same native-title overflow as SelectAddMethod (QA 1352).
+                        header: () => (
+                          <AutoFitCenterHeader
+                            title={t(
+                              'page.newUserOnboarding.restoreWallet.title',
+                            )}
+                            titleKey="page.newUserOnboarding.restoreWallet.title"
+                          />
+                        ),
+                      },
+                    ])}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.ImportSecret}
+                    component={withScreenPropsInjection(ImportSecret)}
+                    options={mergeScreenOptions2024([
+                      {
+                        headerShown: true,
+                        // Fully custom header: fixed leading/trailing slots keep
+                        // the segmented toggle centred on every device (QA 1344).
+                        header: () => <ImportSecretHeader />,
+                      },
+                    ])}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.MoreImportMethods}
+                    component={withScreenPropsInjection(MoreImportMethods)}
+                    options={mergeScreenOptions2024([
+                      {
+                        headerShown: true,
+                        // Same native-title overflow as SelectAddMethod (QA 1352).
+                        header: () => (
+                          <AutoFitCenterHeader
+                            title={t(
+                              'screens.addressStackTitle.MoreImportMethods',
+                            )}
+                            titleKey="screens.addressStackTitle.MoreImportMethods"
+                          />
+                        ),
+                      },
+                    ])}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.SelectAddMethod}
+                    component={withScreenPropsInjection(SelectAddMethod)}
+                    options={mergeScreenOptions2024([
+                      {
+                        headerShown: true,
+                        // Production keeps this title left-aligned next to the
+                        // back control; the native header centred the long pt-BR
+                        // translation and pushed it past the trailing edge
+                        // (QA 1352).
+                        header: () => (
+                          <AutoFitCenterHeader
+                            title={t(
+                              'page.nextComponent.addAddress.selectAddMethod',
+                            )}
+                            titleKey="page.nextComponent.addAddress.selectAddMethod"
+                          />
+                        ),
+                      },
+                    ])}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.Backup}
+                    component={withScreenPropsInjection(Backup)}
+                    options={mergeScreenOptions2024([
+                      {
+                        headerShown: true,
+                        title: t('screens.addressStackTitle.ChooseBackup'),
+                        // Native iOS headers shift a long title away from the
+                        // back button (QA 1439 on the SE: the English title sat
+                        // +20pt right, the shorter Chinese one stayed centred).
+                        // The JS header keeps equal leading/trailing slots.
+                        header: () => (
+                          <AutoFitCenterHeader
+                            title={t('screens.addressStackTitle.ChooseBackup')}
+                            titleKey="screens.addressStackTitle.ChooseBackup"
+                          />
+                        ),
+                      },
+                    ])}
+                  />
+                  <RootStack.Screen
+                    name={RootNames.StackDapps}
+                    component={withScreenPropsInjection(DappsNavigator)}
+                  />
+                  <RootStack.Group
+                    screenOptions={
+                      {
+                        // freezeOnBlur: true,
+                      }
+                    }>
+                    <RootStack.Screen
+                      name={RootNames.NftDetail}
+                      component={withScreenPropsInjection(NFTDetailScreen)}
+                      options={({ route }) =>
+                        mergeScreenOptions({
+                          headerShown: true,
+                          // QA 1343: the row draws its own back button, so the
+                          // native item must not exist even for the first frame
+                          // of the push transition.
+                          headerBackVisible: false,
+                          headerLeft: () => null,
+                          unstable_headerLeftItems: () => [],
+                          header: () => (
+                            <NftDetailHeader
+                              token={route.params?.token as any}
+                            />
+                          ),
+                          headerStyle: {
+                            backgroundColor: 'transparent',
+                          },
+                        })
+                      }
+                    />
+                    <RootStack.Screen
+                      name={RootNames.TokenDetail}
+                      component={withScreenPropsInjection(TokenDetailScreen)}
+                      options={({ route }) =>
+                        mergeScreenOptions({
+                          headerShown: true,
+                          headerTitleAlign: 'left',
+                          // QA 1343: the title row renders its own back button,
+                          // so the native item must not exist even for the first
+                          // frame of the push transition.
+                          headerBackVisible: false,
+                          headerLeft: () => null,
+                          unstable_headerLeftItems: () => [],
+                          // Build the row from route params so token detail and
+                          // token market detail render the same header from the
+                          // first frame, with no layout shift between them.
+                          // Custom header: fixed leading/middle/trailing slots
+                          // owned by us, so the row does not depend on the
+                          // native title-slot origin (QA 1343).
+                          header: () => (
+                            <TokenDetailHeader
+                              token={
+                                (route.params as { token?: any } | undefined)
+                                  ?.token
+                              }
+                              isCustomTestnetToken={
+                                (
+                                  route.params as {
+                                    isCustomTestnetToken?: boolean;
+                                  }
+                                )?.isCustomTestnetToken
+                              }
+                            />
+                          ),
+                          headerStyle: {
+                            // backgroundColor: colors['neutral-bg-2'],
+                            backgroundColor: 'transparent',
+                          },
+                        })
+                      }
+                      getId={({ params }) => {
+                        const idStr = [
+                          params.token.id,
+                          params.isSwapToTokenDetail ? 'swapTo' : 'normal',
+                          params.tokenSelectType,
+                        ]
+                          .filter(Boolean)
+                          .join('-');
+                        return idStr || undefined;
+                      }}
+                    />
+                    <RootStack.Screen
+                      name={RootNames.TokenMarketInfo}
+                      component={withScreenPropsInjection(
+                        TokenMarketInfoScreen,
+                      )}
+                      options={({ route }) =>
+                        mergeScreenOptions({
+                          headerShown: true,
+                          headerTitleAlign: 'left',
+                          headerBackVisible: false,
+                          headerLeft: () => null,
+                          unstable_headerLeftItems: () => [],
+                          // Custom header: fixed leading/middle/trailing slots
+                          // owned by us, so the row does not depend on the
+                          // native title-slot origin (QA 1343).
+                          header: () => (
+                            <TokenDetailHeader
+                              token={
+                                (route.params as { token?: any } | undefined)
+                                  ?.token
+                              }
+                              isCustomTestnetToken={
+                                (
+                                  route.params as {
+                                    isCustomTestnetToken?: boolean;
+                                  }
+                                )?.isCustomTestnetToken
+                              }
+                            />
+                          ),
+                          headerStyle: {
+                            // backgroundColor: colors['neutral-bg-2'],
+                            backgroundColor: 'transparent',
+                          },
+                        })
+                      }
+                      getId={({ params }) => {
+                        const idStr = [
+                          params.token.id,
+                          params.isSwapToTokenDetail ? 'swapTo' : 'normal',
+                          params.tokenSelectType,
+                        ]
+                          .filter(Boolean)
+                          .join('-');
+                        return idStr || undefined;
+                      }}
+                    />
+                    <RootStack.Screen
+                      name={RootNames.Scanner}
+                      component={withScreenPropsInjection(ScannerScreen)}
+                      options={mergeScreenOptions({
+                        title: 'Scan',
+                        headerShadowVisible: false,
+                        headerShown: true,
+                        headerStyle: {
+                          backgroundColor: colors['neutral-black'],
+                        },
+                        headerTintColor: colors['neutral-title-2'],
+                        headerTitleStyle: {
+                          color: colors['neutral-title-2'],
+                          ...RoundedFontStyles.heavy,
+                        },
+                      })}
+                    />
+                  </RootStack.Group>
+                </RootStack.Navigator>
+              </RootNavigatorSlot>
               <AppNavigationDeferredGlobals
                 slot="navigation-post"
                 enabled={shouldRenderDeferredGlobals}
@@ -787,6 +953,17 @@ const appNavigationStyles = StyleSheet.create({
   },
 });
 
+// Non-production only: keeps a single failing screen from unmounting the whole
+// navigation tree (and the universal-link hook with it). Production is the
+// identity function, so this adds no wrapper at all.
+const ScreenRenderBoundary = withScreenErrorBoundary(
+  ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+);
+const RootNavigatorSlot =
+  ScreenRenderBoundary as unknown as React.ComponentType<{
+    children?: React.ReactNode;
+  }>;
+
 function AccountNavigator() {
   const { mergeScreenOptions } = useStackScreenConfig();
   const colors = useThemeColors();
@@ -801,12 +978,12 @@ function AccountNavigator() {
         },
         headerTitleStyle: {
           color: colors['neutral-title-1'],
-          fontWeight: 'normal',
+          fontWeight: '400',
         },
       })}>
       <AccountStack.Screen
         name={RootNames.MyBundle}
-        component={MyBundleScreen}
+        component={withScreenPropsInjection(MyBundleScreen)}
         options={{
           title: 'My Bundle',
         }}

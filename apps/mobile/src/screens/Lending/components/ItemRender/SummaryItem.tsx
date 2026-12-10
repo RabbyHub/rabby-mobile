@@ -3,7 +3,7 @@ import { Pressable, TouchableOpacity, View } from 'react-native';
 
 import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { estDaily, formatApy } from '../../utils/format';
 import { getHealthStatusColor, isHFEmpty } from '../../utils';
 import { useTranslation } from 'react-i18next';
@@ -105,7 +105,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                 {t('page.Lending.totalSupplied')}
               </Text>
               <Text style={styles.metricValue}>
-                {formatNetworth(Number(supplied || '0'))}
+                {formatAssetNetworth(Number(supplied || '0'))}
               </Text>
             </View>
             <View style={styles.metricItem}>
@@ -138,7 +138,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   {t('page.Lending.netWorth')}
                 </Text>
                 <Text style={styles.metricValue}>
-                  {formatNetworth(Number(netWorth || '0'))}
+                  {formatAssetNetworth(Number(netWorth || '0'))}
                 </Text>
               </View>
               <View style={styles.metricItem}>
@@ -146,7 +146,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   {t('page.Lending.totalBorrowed')}
                 </Text>
                 <Text style={styles.metricValue}>
-                  {formatNetworth(Number(borrowed || '0'))}
+                  {formatAssetNetworth(Number(borrowed || '0'))}
                 </Text>
               </View>
               <View style={styles.metricItem}>
@@ -154,7 +154,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   {t('page.Lending.totalSupplied')}
                 </Text>
                 <Text style={styles.metricValue}>
-                  {formatNetworth(Number(supplied || '0'))}
+                  {formatAssetNetworth(Number(supplied || '0'))}
                 </Text>
               </View>
             </View>
@@ -164,10 +164,11 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                 style={[
                   styles.metricItem,
                   styles.metricItemCompact,
+                  styles.healthMetric,
                   isHFEmpty(Number(healthFactor || '0')) && styles.hidden,
                 ]}>
                 <Pressable
-                  style={[styles.metricItem, { paddingHorizontal: 0 }]}
+                  style={styles.healthMetricBody}
                   onPress={handleShowHFDescription}>
                   <View style={styles.healthFactorHeader}>
                     <Text style={styles.metricLabel}>
@@ -242,12 +243,17 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
               </View>
             </View>
             {!!extraInfo && (
-              <View style={[styles.extraContainer]}>
+              <View style={styles.extraContainer}>
                 <View style={styles.extraLeft}>
-                  <Text style={styles.extraLeftText}>
+                  <Text
+                    numberOfLines={2}
+                    ellipsizeMode="tail"
+                    style={styles.extraLeftText}>
                     {t('page.Lending.summary.lq')}
                   </Text>
-                  <TouchableOpacity onPress={handleShowHFDescription}>
+                  <TouchableOpacity
+                    style={styles.extraMore}
+                    onPress={handleShowHFDescription}>
                     <Text style={styles.extraLeftMore}>
                       {t('page.Lending.summary.more')}
                     </Text>
@@ -282,6 +288,7 @@ export default withLendingService(SummaryItem);
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   container: {
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? 'rgba(255, 255, 255, 0.9)'
       : colors2024['neutral-bg-2'],
@@ -301,6 +308,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   rowCompact: {
     justifyContent: 'flex-start',
+    alignItems: 'flex-end',
   },
   metricItem: {
     flex: 1,
@@ -310,6 +318,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   metricItemCompact: {
     flex: 0,
     width: '33.33%',
+  },
+  healthMetric: {
+    alignSelf: 'stretch',
+    justifyContent: 'flex-end',
+  },
+  healthMetricBody: {
+    gap: 6,
   },
   hidden: {
     display: 'none',
@@ -345,6 +360,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 4,
     paddingVertical: 2,
     borderRadius: 4,
+    borderCurve: 'continuous',
   },
   healthTagText: {
     fontSize: 12,
@@ -381,36 +397,50 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderRadius: 12,
+    borderCurve: 'continuous',
     paddingHorizontal: 12,
     paddingRight: 16,
+    paddingVertical: 10,
     marginHorizontal: 12,
-    height: 40,
+    minHeight: 40,
   },
   extraLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    flexShrink: 1,
     gap: 6,
   },
   extraLeftText: {
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-foot'],
+    flexShrink: 1,
+  },
+  extraMore: {
+    flexShrink: 0,
   },
   extraLeftMore: {
     fontSize: 12,
-    fontWeight: '900',
+    lineHeight: 16,
+    fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-title-1'],
   },
   extraClose: {
     marginLeft: 8,
+    flexShrink: 0,
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   triangle: {
     position: 'absolute',
     bottom: -16,
     left: '50%',
-    color: 'black',
     transform: [{ translateX: -6 }],
   },
 }));

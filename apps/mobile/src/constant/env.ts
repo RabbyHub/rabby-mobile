@@ -2,7 +2,6 @@ import { NativeModules } from 'react-native';
 import {
   DEV_CONSOLE_URL as DEV_CONSOLE_URL_,
   RABBY_MOBILE_E2E_SILENT_LOGS as RABBY_MOBILE_E2E_SILENT_LOGS_,
-  RABBY_MOBILE_FE_SERVICE_URL as RABBY_MOBILE_FE_SERVICE_URL_,
   RABBY_MOBILE_WALLETCONNECT_PROJECT_ID as RABBY_MOBILE_WALLETCONNECT_PROJECT_ID_,
 } from '@env';
 
@@ -28,8 +27,25 @@ type AppBuildGitInfo = {
   METRO_CACHE_ENABLED?: boolean;
 };
 
-const nativeBuildInfo = (NativeModules?.RNHelpers?.buildInfo ||
-  {}) as Partial<AppBuildGitInfo>;
+function getNativeBuildInfo(): Partial<AppBuildGitInfo> {
+  const legacyBuildInfo = NativeModules?.RNHelpers?.buildInfo;
+  if (legacyBuildInfo) {
+    return legacyBuildInfo as Partial<AppBuildGitInfo>;
+  }
+
+  try {
+    const nativeRNHelpers = require('@/core/native/specs/NativeRNHelpers')
+      .default as
+      | { getConstants?: () => { buildInfo?: Partial<AppBuildGitInfo> } }
+      | undefined;
+
+    return nativeRNHelpers?.getConstants?.().buildInfo || {};
+  } catch {
+    return {};
+  }
+}
+
+const nativeBuildInfo = getNativeBuildInfo();
 
 export const BUILD_GIT_INFO: AppBuildGitInfo = {
   BUILD_GIT_HASH: 'unknown',
@@ -55,9 +71,6 @@ export const IS_ROZENITE_ENABLED = process.env.WITH_ROZENITE === 'true';
 export const IS_METRO_CACHE_ENABLED =
   BUILD_GIT_INFO.METRO_CACHE_ENABLED === true;
 export const DEFAULT_RABBY_MOBILE_CODE = 'RABBY_MOBILE_CODE_DEV';
-
-export const RABBY_MOBILE_FE_SERVICE_URL =
-  RABBY_MOBILE_FE_SERVICE_URL_ || process.env.RABBY_MOBILE_FE_SERVICE_URL || '';
 
 export const RABBY_MOBILE_WALLETCONNECT_PROJECT_ID =
   RABBY_MOBILE_WALLETCONNECT_PROJECT_ID_ ||

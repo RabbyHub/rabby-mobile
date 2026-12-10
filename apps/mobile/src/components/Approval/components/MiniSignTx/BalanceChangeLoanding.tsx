@@ -1,3 +1,4 @@
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -17,14 +18,14 @@ export const BalanceChangeLoading = () => {
           paddingHorizontal: 12,
           backgroundColor: colors2024['neutral-bg-2'],
           borderRadius: 8,
+          borderCurve: 'continuous',
           marginBottom: 16,
         },
         title: {
           color: colors2024['neutral-title-1'],
-          fontFamily: 'SF Pro Rounded',
+          ...RoundedFontStyles.bold,
           fontSize: 14,
           fontStyle: 'normal',
-          fontWeight: '700',
           lineHeight: 18,
         },
         row: {
@@ -44,11 +45,19 @@ export const BalanceChangeLoading = () => {
       </Text>
       <View style={styles.row}>
         <CustomSkeleton circle width={24} height={24} />
-        <CustomSkeleton width={158} height={20} style={{ borderRadius: 8 }} />
+        <CustomSkeleton
+          width={158}
+          height={20}
+          style={{ borderRadius: 8, borderCurve: 'continuous' }}
+        />
       </View>
       <View style={styles.row}>
         <CustomSkeleton circle width={24} height={24} />
-        <CustomSkeleton width={158} height={20} style={{ borderRadius: 8 }} />
+        <CustomSkeleton
+          width={158}
+          height={20}
+          style={{ borderRadius: 8, borderCurve: 'continuous' }}
+        />
       </View>
     </View>
   );

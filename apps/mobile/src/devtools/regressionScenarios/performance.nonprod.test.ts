@@ -157,6 +157,13 @@ describe('regression scenario performance probe', () => {
             phase: 'expand-list',
           },
         ],
+        largestJsGaps: [
+          {
+            elapsedMs: 190,
+            gapMs: 190,
+            phase: 'expand-list',
+          },
+        ],
         actions: {
           'list.expand': { waitMs: 3, handlerMs: 8, totalMs: 11 },
         },

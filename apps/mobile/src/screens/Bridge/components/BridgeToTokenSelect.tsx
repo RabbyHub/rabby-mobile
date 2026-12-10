@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useRef,
-  useCallback,
-} from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { uniqBy } from 'lodash';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -64,20 +58,21 @@ const BridgeToTokenSelect = ({
   const [_queryConds, setQueryConds] = useState({
     keyword: '',
   });
-  const queryConds = useDebouncedValue(_queryConds, 250);
+  const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
+  const queryConds = useMemo(
+    () => ({
+      ..._queryConds,
+      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+    }),
+    [_queryConds, debouncedKeyword],
+  );
 
   const bridgeSupportedChains = useBridgeSupportedChains();
   const {
     visible: tokenSelectorVisible,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
-  } = useTokenSelectorModalVisible({
-    onVisibleChanged: useMemoizedFn(visible => {
-      if (!visible) {
-        return;
-      }
-    }),
-  });
+  } = useTokenSelectorModalVisible();
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -141,7 +136,7 @@ const BridgeToTokenSelect = ({
       from_chain_id: fromChainId,
       from_token_id: fromTokenId,
       to_chain_id: chainId,
-      q: queryConds.keyword,
+      q: queryConds.keyword.trim(),
       user_addr: address,
     });
     return list?.token_list || [];
@@ -226,15 +221,8 @@ const BridgeToTokenSelect = ({
     handleTokenSelectorClose,
   );
 
-  useEffect(() => {
-    setQueryConds(prev => ({
-      ...prev,
-      chainServerId: chainId,
-    }));
-  }, [chainId]);
-
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
   const [_, setLongPressToken] = useLongPressTokenAtom();
 
   const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
@@ -341,6 +329,7 @@ const BridgeToTokenSelect = ({
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   wrapper: {
     borderRadius: 100,
+    borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-line'],
     padding: 4,
     paddingHorizontal: 8,
@@ -384,7 +373,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   selectText: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-title-1'],
   },

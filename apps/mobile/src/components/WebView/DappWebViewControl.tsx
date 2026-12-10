@@ -6,14 +6,8 @@ import React, {
   useImperativeHandle,
 } from 'react';
 import type { Ref } from 'react';
-import {
-  StyleSheet,
-  View,
-  Dimensions,
-  StyleProp,
-  ViewStyle,
-  Platform,
-} from 'react-native';
+import { StyleSheet, View, StyleProp, ViewStyle, Platform } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import WebView from 'react-native-webview';
 
 import {
@@ -68,7 +62,6 @@ function BottomSheetMoreLayout({ children }: React.PropsWithChildren) {
   // if (Platform.OS !== 'ios') {
   //   return (
   //     <View
-  //       className={clsx('absolute left-[0] h-[100%] w-[100%]')}
   //       style={{
   //         // BottomSheetModalProvider is provided isolated from the main app below, the start point on vertical axis is
   //         // the parent of this component
@@ -338,7 +331,7 @@ const DappWebViewControl = ({
 
   const { cutOffSizes } = useSafeAndroidBottomSizes({
     webviewNodeContainerMaxH:
-      Dimensions.get('window').height -
+      getDimensionsSnapshot('window').height -
       ScreenLayouts.dappWebViewControlHeaderHeight,
   });
 
@@ -349,7 +342,7 @@ const DappWebViewControl = ({
         webviewRef={webviewRef}
         webviewIdRef={webviewIdRef}
         siteInfoRefs={{ urlRef, titleRef, iconRef }}>
-        {({ onLoadStart, onMessage: onBridgeMessage }) => {
+        {({ bridgeHardenScript, onLoadStart, onMessage: onBridgeMessage }) => {
           if (!entryScriptWeb3Loaded) {
             return null;
           }
@@ -383,6 +376,9 @@ const DappWebViewControl = ({
               injectedJavaScriptBeforeContentLoadedBuiltinScriptIds={
                 beforeContentLoadedBuiltinScriptIds
               }
+              injectedJavaScriptBeforeContentLoaded={`${bridgeHardenScript}\n${
+                webviewProps?.injectedJavaScriptBeforeContentLoaded ?? ''
+              }`}
               injectedJavaScriptBeforeContentLoadedForMainFrameOnly={true}
               injectedJavaScriptBuiltinScriptIds={documentEndBuiltinScriptIds}
               onNavigationStateChange={webviewActions.onNavigationStateChange}
@@ -476,7 +472,7 @@ const getStyles = createGetStyles(colors =>
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       width: '100%',
-      maxWidth: Dimensions.get('window').width,
+      maxWidth: getDimensionsSnapshot('window').width,
       minHeight: ScreenLayouts.dappWebViewControlHeaderHeight,
       paddingHorizontal: 20,
       paddingVertical: 0,

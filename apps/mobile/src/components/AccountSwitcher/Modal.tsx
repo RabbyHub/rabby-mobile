@@ -25,6 +25,7 @@ import {
   type DappAccountSwitcherServiceInjectedProps,
 } from './dappAccountSwitcherServices';
 import type { Account } from '@/types/account';
+import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 
 export function AccountSwitcherModal({
   forScene,
@@ -43,9 +44,10 @@ export function AccountSwitcherModal({
 }>) {
   const { isVisible, toggleSceneVisible } = useAccountSceneVisible(forScene);
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const { toggleShowSheetModal } = useSheetModals({
-    selectAddress: modalRef,
-  });
+  // Stable, so the effect below runs only on open/close: rerunning it on every
+  // render would close the keyboard of a dialog opened over the switcher.
+  const sheetModalRefs = useMemo(() => ({ selectAddress: modalRef }), []);
+  const { toggleShowSheetModal } = useSheetModals(sheetModalRefs);
 
   const { styles, colors2024 } = useTheme2024({ getStyle: getModalStyle });
 
@@ -92,13 +94,17 @@ export function AccountSwitcherModal({
       <BottomSheetScrollView ref={scrollViewRef}>
         <AutoLockView style={[styles.container]}>
           <View style={[styles.panelContainer]}>
-            <AccountsPanelInModal
-              linearContainerProps={panelLinearGradientProps}
-              forScene={forScene}
-              scrollToBottom={scrollToBottom}
-              token={token}
-              getAccountDisabledTips={getAccountDisabledTips}
-            />
+            <RenderActivityBoundary
+              active={!!isVisible}
+              label={`account-switcher-modal-${forScene}`}>
+              <AccountsPanelInModal
+                linearContainerProps={panelLinearGradientProps}
+                forScene={forScene}
+                scrollToBottom={scrollToBottom}
+                token={token}
+                getAccountDisabledTips={getAccountDisabledTips}
+              />
+            </RenderActivityBoundary>
           </View>
         </AutoLockView>
       </BottomSheetScrollView>
@@ -144,9 +150,9 @@ function AccountSwitcherModalInDappWebViewImpl({
     '@ActiveDappWebViewModal',
   );
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const { toggleShowSheetModal } = useSheetModals({
-    selectAddress: modalRef,
-  });
+  // stable for the same reason as in AccountSwitcherModal
+  const sheetModalRefs = useMemo(() => ({ selectAddress: modalRef }), []);
+  const { toggleShowSheetModal } = useSheetModals(sheetModalRefs);
 
   const { styles, colors2024 } = useTheme2024({
     getStyle: getModalInDappWebViewStyle,
@@ -209,18 +215,22 @@ function AccountSwitcherModalInDappWebViewImpl({
       <BottomSheetScrollView ref={scrollViewRef}>
         <AutoLockView style={[styles.container]}>
           <View style={[styles.panelContainer]}>
-            <AccountsPanelInModal
-              allowNullCurrentAccount={false}
-              forScene={'@ActiveDappWebViewModal'}
-              onSwitchSceneAccount={async ctx => {
-                if (!activeDappId) {
-                  return;
-                }
-                setDappCurrentAccount(activeDappId, ctx.sceneAccount);
-                await ctx.switchAction();
-              }}
-              scrollToBottom={scrollToBottom}
-            />
+            <RenderActivityBoundary
+              active={!!isVisible}
+              label="account-switcher-modal-active-dapp">
+              <AccountsPanelInModal
+                allowNullCurrentAccount={false}
+                forScene={'@ActiveDappWebViewModal'}
+                onSwitchSceneAccount={async ctx => {
+                  if (!activeDappId) {
+                    return;
+                  }
+                  setDappCurrentAccount(activeDappId, ctx.sceneAccount);
+                  await ctx.switchAction();
+                }}
+                scrollToBottom={scrollToBottom}
+              />
+            </RenderActivityBoundary>
           </View>
         </AutoLockView>
       </BottomSheetScrollView>

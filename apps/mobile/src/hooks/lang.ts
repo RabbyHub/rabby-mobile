@@ -136,6 +136,14 @@ const setCurrentLanguage = async (lang: SupportedLang) => {
   gSetCurrentLanguage(makeLangSetting(nextVal));
 };
 
+/**
+ * Force the app language from non-production automation (QA 1352).
+ * Accepts the same tags the settings screen uses, e.g. `pt-BR` or `en-US`.
+ */
+export function setAppLanguage(lang: string) {
+  return setCurrentLanguage(lang as SupportedLang);
+}
+
 export function useAppLanguage() {
   const lang = langStore(s => s.lang);
 
@@ -145,6 +153,15 @@ export function useAppLanguage() {
     currentLanguage,
     setCurrentLanguage,
   };
+}
+
+/**
+ * Synchronous snapshot of the app language. Use it from style factories or
+ * other non-reactive build paths; components should keep using
+ * `useAppLanguage()` (or `useTheme2024`, which passes it to style factories).
+ */
+export function getAppLanguage(): SupportedLang {
+  return filterSupportedLang(langStore.getState().lang);
 }
 
 function i18nChange(lang: SupportedLang) {

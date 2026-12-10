@@ -98,7 +98,8 @@ export const GasAccountTips: React.FC<{
   } else if (shouldSignWithPendingHardware) {
     tip = t('page.signFooterBar.gasAccount.signWithHardwareWalletToUse', {
       brand:
-        pendingHardwareBrandLabel || t('page.home.addAddress.hardwareWallet'),
+        pendingHardwareBrandLabel ||
+        t('page.nextComponent.addAddress.hardwareWallet'),
     });
     button = {
       text: t('page.signFooterBar.signAndSubmitButton'),
@@ -202,6 +203,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       paddingLeft: 12,
       paddingRight: 5,
       borderRadius: 8,
+      borderCurve: 'continuous',
       position: 'relative',
       marginBottom: 8,
       marginTop: 5,
@@ -269,6 +271,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       height: 28,
       backgroundColor: colors2024['brand-default'],
       borderRadius: 6,
+      borderCurve: 'continuous',
       flexShrink: 0,
       paddingHorizontal: 12,
     },

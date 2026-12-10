@@ -101,6 +101,7 @@ const getStyles = (colors: AppColorsVariants) =>
       alignItems: 'center',
       padding: 14,
       borderRadius: 8,
+      borderCurve: 'continuous',
       backgroundColor: colors['neutral-card-2'],
       marginBottom: 12,
       gap: 8,
@@ -123,7 +124,7 @@ const getStyles = (colors: AppColorsVariants) =>
     nameAndAddress: { flex: 1, minWidth: 0 },
     name: {
       fontSize: 16,
-      fontWeight: '600',
+      fontWeight: '500',
       lineHeight: 18,
       color: colors['neutral-title-1'],
       marginRight: 8,

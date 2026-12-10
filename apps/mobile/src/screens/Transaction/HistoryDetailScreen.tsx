@@ -8,24 +8,22 @@ import { ScrollView, TouchableOpacity, View } from 'react-native';
 
 import RcIconJumpCC from '@/assets2024/icons/history/IconJumpCC.svg';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
-import { ScreenHeaderAccountSwitcher } from '@/components/AccountSwitcher/OnScreenHeader';
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
-import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
 import { findAccountByPriority } from '@/utils/account';
 import { ellipsisAddress } from '@/utils/address';
 import { getChain } from '@/utils/chain';
 import { formatAmount } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
+import { makeHistoryDetailColors } from './components/detailColors';
 import { formatIntlTimestamp } from '@/utils/time';
 import { openTxExternalUrl } from '@/utils/transaction';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
-import { useFocusEffect, useRoute } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { RevokeTokenBtn } from './components/Actions/components/RevokeTokenBtn';
 import { AddressItemInDetail } from './components/AddressItemInDetail';
@@ -43,33 +41,13 @@ function HistoryDetailScreen(): JSX.Element {
     useRoute<
       GetNestedScreenRouteProp<'TransactionNavigatorParamList', 'HistoryDetail'>
     >();
-  const { data, isForMultipleAddress, title, account } = route.params || {};
+  const { data, isForMultipleAddress } = route.params || {};
 
   const { t } = useTranslation();
   const status = useMemo(() => data.tx?.status ?? 1, [data]);
 
   const isScam = data.is_scam;
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
-  const getHeaderTitle = React.useCallback(() => {
-    return (
-      <ScreenHeaderAccountSwitcher
-        forScene="HistoryDetail"
-        titleText={
-          <Text style={styles.headerTitleStyle} numberOfLines={1}>
-            {title || t('page.transactions.itemTitle.Default')}
-          </Text>
-        }
-        disableSwitch={true}
-      />
-    );
-  }, [styles.headerTitleStyle, title, t]);
-
-  React.useEffect(() => {
-    setNavigationOptions({
-      headerTitle: getHeaderTitle,
-    });
-  }, [setNavigationOptions, getHeaderTitle]);
 
   const { chainItem, touchable } = useMemo(() => {
     const info =
@@ -183,20 +161,6 @@ function HistoryDetailScreen(): JSX.Element {
     }
     return account;
   }, [accounts, data.address]);
-
-  const currentAccount = useMemo(() => {
-    return account && isSameAddress(account.address, data.address)
-      ? account
-      : accounts.find(item => isSameAddress(item.address, data.address));
-  }, [account, accounts, data.address]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (currentAccount) {
-        switchSceneCurrentAccount('HistoryDetail', currentAccount);
-      }
-    }, [currentAccount]),
-  );
 
   const contractInfo = useMemo(() => {
     if (data.cate_id === 'send' || data.cate_id === 'receive') {
@@ -534,9 +498,8 @@ const getStyle = createGetStyles2024(
       width: '100%',
       marginTop: 12,
       borderRadius: 16,
-      backgroundColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      borderCurve: 'continuous',
+      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       paddingTop: 12,
       paddingBottom: 4,
     },
@@ -558,10 +521,10 @@ const getStyle = createGetStyles2024(
     extraItem: {
       flexDirection: 'row',
       padding: 12,
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 })
+        .cardInner,
       borderRadius: 12,
+      borderCurve: 'continuous',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       marginHorizontal: 12,
@@ -593,18 +556,12 @@ const getStyle = createGetStyles2024(
     operationText: {
       textTransform: 'capitalize',
     },
-    headerTitleStyle: {
-      color: colors2024['neutral-title-1'],
-      fontWeight: '800',
-      fontSize: 20,
-      fontFamily: 'SF Pro Rounded',
-      lineHeight: 24,
-    },
     scamContainerWrapper: {
       paddingHorizontal: PADDING_HORIZONTAL,
     },
     scamContainer: {
       borderRadius: 6,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-bg-5'],
       paddingHorizontal: 16,
       paddingVertical: 6,

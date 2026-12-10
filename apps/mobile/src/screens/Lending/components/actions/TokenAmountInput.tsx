@@ -10,7 +10,7 @@ import { AutoShrinkAmountTextInput } from '@/components/AutoShrinkAmountTextInpu
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import LinearGradient from 'react-native-linear-gradient';
 import TokenIcon from '../TokenIcon';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import { RcIconSwapBottomArrow } from '@/assets/icons/swap';
 import { Text } from '@/components/Typography';
 
@@ -24,7 +24,6 @@ interface TokenAmountInputProps {
   onChange?(amount: string): void;
   handleClickMaxButton?: () => Promise<void> | void;
   inlinePrize?: boolean;
-  className?: string;
   placeholder?: string;
   isEstimatingGas?: boolean;
   onClickToken?: () => void;
@@ -229,6 +228,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
   return {
     container: {
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-bg-2'],
       height: 98,
       flexDirection: 'row',
@@ -287,6 +287,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       padding: 4,
       backgroundColor: colors2024['neutral-line'],
       borderRadius: 8,
+      borderCurve: 'continuous',
     },
     maxButtonText: {
       color: colors2024['neutral-title-1'],
@@ -302,12 +303,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       height: 36,
       width: 120,
       borderRadius: 100,
+      borderCurve: 'continuous',
     },
     tokenInfoContainer: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
       borderRadius: 12,
+      borderCurve: 'continuous',
       backgroundColor: colors2024['neutral-line'],
       padding: 4,
       justifyContent: 'space-between',

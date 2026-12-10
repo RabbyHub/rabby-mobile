@@ -14,7 +14,6 @@ import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
 import { useTheme2024 } from '@/hooks/theme';
 import { useDapps } from '@/hooks/useDapps';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
@@ -280,11 +279,6 @@ const DappInfoPopupContent: React.FC<DappInfoPopupProps> = ({
         url,
         name: displayName || origin,
         createdAt: Date.now(),
-      });
-      matomoRequestEvent({
-        category: 'Websites Usage',
-        action: 'Website_Favorite',
-        label: origin,
       });
     }
   });
@@ -555,6 +549,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
   return {
     popupStyle: {
       borderRadius: 32,
+      borderCurve: 'continuous',
       overflow: 'hidden',
     },
     handleStyle: {
@@ -564,6 +559,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       backgroundColor: colors2024['neutral-bg-1'],
       borderTopLeftRadius: 32,
       borderTopRightRadius: 32,
+      borderCurve: 'continuous',
     },
     handleIndicatorStyle: {
       backgroundColor: colors2024['neutral-bg-5'],
@@ -685,6 +681,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       width: 12,
       height: 12,
       borderRadius: 1000,
+      borderCurve: 'continuous',
     },
     listByMore: {
       fontFamily: 'SF Pro Rounded',
@@ -712,6 +709,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight: _isLight }) => {
       paddingHorizontal: 4,
       paddingVertical: 1,
       borderRadius: 4,
+      borderCurve: 'continuous',
       minWidth: 38,
     },
     tagText: {

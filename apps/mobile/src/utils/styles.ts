@@ -1,10 +1,6 @@
 import { AppColorsVariants, AppColors2024Variants } from '@/constant/theme';
-import { IS_IOS } from '@/core/native/utils';
-import {
-  FontNames,
-  FontWeightEnum,
-  getFontWeightType,
-} from '@/core/utils/fonts';
+import { FontNames, getRoundedFontStyle } from '@/core/utils/fonts';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import {
   ImageStyle,
   ScaledSize,
@@ -49,6 +45,21 @@ type CreateStyles2024Options = {
    * @description safe area inset value
    */
   safeAreaInsets: EdgeInsets;
+  /**
+   * Live window size in dp.
+   *
+   * Filled by `useTheme2024` / `getTheme2024`; direct `getStyles(ctx)` callers
+   * (tests, one-off builders) may omit them and get a `Dimensions` snapshot.
+   */
+  windowWidth?: number;
+  windowHeight?: number;
+  /**
+   * Resolved app language (e.g. `en-US`).
+   *
+   * Filled by `useTheme2024` / `getTheme2024`; omitted values stay undefined
+   * for direct callers so a factory can fall back to its own default.
+   */
+  language?: string;
 };
 type CreateStyles2024WithReanimatedOptions = Pick<
   CreateStyles2024Options,
@@ -114,8 +125,17 @@ export function createGetStyles2024(...args: any[]) {
 
   const stylesFn = input?.styles || styles || DefaultGetStyles;
 
-  const getStyles = (ctx: CreateStyles2024Options) =>
-    StyleSheet.create(mutateStyles(stylesFn(ctx)));
+  const getStyles = (ctx: CreateStyles2024Options) => {
+    // Keep direct callers working: fill the layout snapshot while leaving an
+    // explicitly supplied value untouched.
+    const { width, height } = getDimensionsSnapshot('window');
+    const withLayout: CreateStyles2024Options = {
+      ...ctx,
+      windowWidth: ctx.windowWidth ?? width,
+      windowHeight: ctx.windowHeight ?? height,
+    };
+    return StyleSheet.create(mutateStyles(stylesFn(withLayout)));
+  };
   const reanimatedStyles = input?.reanimatedStyles || {};
 
   return {
@@ -219,50 +239,10 @@ export function mutateStyles<T extends NamedStyles<any>>(input: T): T {
         console.debug(`[mutateStyles] ${key} fontFamily:`, tInput.fontFamily);
       }
 
-      const fwTypeResult = getFontWeightType(fontWeight);
-
       // like sf pro rounded
       if (lcFontFamily && /^sf(.?)pro(.?)rounded$/i.test(lcFontFamily)) {
-        switch (fwTypeResult.supertype) {
-          case FontWeightEnum.heavy: {
-            if (IS_IOS) {
-              tInput.fontFamily = 'SF Pro Rounded';
-            } else {
-              tInput.fontFamily = FontNames.sf_pro_rounded_heavy;
-              delete tInput.fontWeight;
-            }
-            break;
-          }
-          case FontWeightEnum.bold: {
-            if (IS_IOS) {
-              tInput.fontFamily = 'SF Pro Rounded';
-            } else {
-              tInput.fontFamily = FontNames.sf_pro_rounded_bold;
-              delete tInput.fontWeight;
-            }
-            break;
-          }
-          case FontWeightEnum.medium: {
-            if (IS_IOS) {
-              tInput.fontFamily = 'SF Pro Rounded';
-            } else {
-              tInput.fontFamily = FontNames.sf_pro_rounded_medium;
-              delete tInput.fontWeight;
-            }
-            break;
-          }
-          case FontWeightEnum.normal:
-          default: {
-            if (IS_IOS) {
-              tInput.fontFamily = 'SF Pro Rounded';
-            } else {
-              tInput.fontFamily = FontNames.sf_pro_rounded_regular;
-              delete tInput.fontWeight;
-            }
-            break;
-          }
-        }
-      } else if (lcFontFamily && /sf(.?)pro(.?)/i.test(lcFontFamily)) {
+        Object.assign(tInput, getRoundedFontStyle(fontWeight));
+      } else if (lcFontFamily && /^sf(.?)pro$/i.test(lcFontFamily)) {
         tInput.fontFamily = FontNames.sf_pro;
       }
 

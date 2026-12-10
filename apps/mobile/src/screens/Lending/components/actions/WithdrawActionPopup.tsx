@@ -1,3 +1,5 @@
+import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
+import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, {
@@ -37,6 +39,7 @@ import {
   API_ETH_MOCK_ADDRESS,
   HF_RISK_CHECKBOX_THRESHOLD,
   MAX_CLICK_WITHDRAW_HF_THRESHOLD,
+  LENDING_TX_GA,
 } from '../../utils/constant';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 import { CheckBoxRect } from '@/components2024/CheckBox';
@@ -44,24 +47,18 @@ import { useMiniSigner } from '@/hooks/useSigner';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import {
-  CUSTOM_HISTORY_ACTION,
-  CUSTOM_HISTORY_TITLE_TYPE,
-  LendingReportType,
-  LendingSignType,
-} from '@/screens/Transaction/components/type';
+import { CUSTOM_HISTORY_TITLE_TYPE } from '@/screens/Transaction/components/type';
 import { useRefreshHistoryId } from '../../hooks';
 import wrapperToken from '../../config/wrapperToken';
 import { calculateMaxWithdrawAmount } from '../../utils/calculateMaxWithdrawAmount';
-import { APP_VERSIONS, INTERNAL_REQUEST_SESSION } from '@/constant';
+import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { apiProvider } from '@/core/apis';
 import { Button } from '@/components2024/Button';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
-import { CHAINS_ENUM } from '@debank/common';
+import { CHAINS_ENUM } from '@/types/chain';
 import type { ReserveDataHumanized } from '@aave/contract-helpers';
-import { stats } from '@/utils/stats';
 import { isZeroAmount } from '../../utils/number';
 import { Text } from '@/components/Typography';
 import { useZeroLTVBlockingWithdraw } from '../../hooks/useZeroLTVBlockingWithdraw';
@@ -91,7 +88,6 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
   reserve,
   userSummary,
   onClose,
-  source,
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
   const [_amount, setAmount] = useState<string | undefined>(undefined);
@@ -452,16 +448,12 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
           throw new Error('no txs');
         }
         let results: string[] = [];
-        const signType =
-          canShowDirectSubmit && !forceFullSign
-            ? LendingSignType.Simplified
-            : LendingSignType.Full;
         if (canShowDirectSubmit && !forceFullSign) {
           try {
             results = await openDirect({
               txs: activeTxs,
               ga: {
-                customAction: CUSTOM_HISTORY_ACTION.LENDING,
+                ...LENDING_TX_GA,
                 customActionTitleType:
                   CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
               },
@@ -477,24 +469,30 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
             return;
           }
         } else {
-          for (const tx of activeTxs) {
-            const result = await apiProvider.sendRequest({
-              data: {
-                method: 'eth_sendTransaction',
-                params: [tx],
-                $ctx: {
-                  ga: {
-                    customAction: CUSTOM_HISTORY_ACTION.LENDING,
-                    customActionTitleType:
-                      CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
+          // Each tx opens its own signing page before the previous one is
+          // mined, so their nonces are preset in order.
+          const sentHashes = await sendTxsWithPresetNonce({
+            txs: activeTxs,
+            account: currentAccount,
+            scope: PRE_EXEC_SCOPE.Lending,
+            send: tx =>
+              apiProvider.sendRequest({
+                data: {
+                  method: 'eth_sendTransaction',
+                  params: [tx],
+                  $ctx: {
+                    ga: {
+                      ...LENDING_TX_GA,
+                      customActionTitleType:
+                        CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW,
+                    },
                   },
                 },
-              },
-              session: INTERNAL_REQUEST_SESSION,
-              account: currentAccount,
-            });
-            results.push(result);
-          }
+                session: INTERNAL_REQUEST_SESSION,
+                account: currentAccount,
+              }),
+          });
+          results.push(...sentHashes);
         }
 
         const txId = last(results);
@@ -506,43 +504,6 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
             { actionType: CUSTOM_HISTORY_TITLE_TYPE.LENDING_WITHDRAW },
           );
         }
-
-        const targetPool = formattedPoolReservesAndIncentives.find(item => {
-          return isSameAddress(
-            currentReserve.underlyingAsset,
-            API_ETH_MOCK_ADDRESS,
-          )
-            ? isSameAddress(
-                item.underlyingAsset,
-                wrapperToken?.[currentReserve.chain]?.address,
-              )
-            : isSameAddress(
-                item.underlyingAsset,
-                currentReserve.underlyingAsset,
-              );
-        });
-        const usdValue = targetPool
-          ? new BigNumber(amount || '0')
-              .multipliedBy(
-                BigNumber(
-                  targetPool.formattedPriceInMarketReferenceCurrency || '0',
-                ),
-              )
-              .toString()
-          : '0';
-
-        stats.report('aaveInternalTx', {
-          tx_type: LendingReportType.Withdraw,
-          chain: chainInfo?.serverId || '',
-          tx_id: txId || '',
-          user_addr: currentAccount.address || '',
-          address_type: currentAccount.type || '',
-          usd_value: usdValue,
-          create_at: Date.now(),
-          app_version: APP_VERSIONS.fromNative || '0',
-          signType,
-          ...(source ? { source } : {}),
-        });
 
         refresh();
         toast.success(
@@ -566,15 +527,10 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
       activeTxs,
       amount,
       canShowDirectSubmit,
-      formattedPoolReservesAndIncentives,
-      chainInfo?.serverId,
       refresh,
       t,
       onClose,
       openDirect,
-      currentReserve.underlyingAsset,
-      currentReserve.chain,
-      source,
       isZeroLTVWithdrawBlocked,
       buildTransactions,
     ],
@@ -614,6 +570,7 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
     ) {
       prefetchMiniSigner({
         txs: activeTxs,
+        ga: LENDING_TX_GA,
         synGasHeaderInfo: true,
       });
     }
@@ -853,7 +810,7 @@ const getStyles = createGetStyles2024(ctx => ({
   title: {
     color: ctx.colors2024['neutral-title-1'],
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     lineHeight: 24,
     textAlign: 'center',
     marginTop: 0,
@@ -898,6 +855,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
+    borderCurve: 'continuous',
     marginBottom: 4,
   },
   warningText: {

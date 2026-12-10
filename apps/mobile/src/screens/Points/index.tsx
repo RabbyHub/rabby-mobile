@@ -27,12 +27,13 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
     color: ctx.colors2024['neutral-title-1'],
   },
   banner: {
     borderRadius: 20,
+    borderCurve: 'continuous',
     padding: 20,
     backgroundColor: ctx.isLight
       ? ctx.colors2024['brand-light-1']
@@ -49,11 +50,12 @@ const getStyles = createGetStyles2024(ctx => ({
   bannerDesc: {
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '600',
+    fontWeight: '700',
     color: ctx.colors2024['neutral-title-1'],
   },
   card: {
     borderRadius: 20,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: ctx.colors2024['neutral-line'],
     backgroundColor: ctx.colors2024['neutral-bg-1'],
@@ -75,11 +77,12 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 999,
+    borderCurve: 'continuous',
     backgroundColor: ctx.colors2024['brand-light-1'],
   },
   pillText: {
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '600',
+    fontWeight: '700',
     fontSize: 12,
     color: ctx.colors2024['brand-default'],
   },
@@ -90,7 +93,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 12,
     color: ctx.colors2024['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '600',
+    fontWeight: '700',
   },
   row: {
     flexDirection: 'row',
@@ -102,7 +105,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 14,
     color: ctx.colors2024['neutral-body'],
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '600',
+    fontWeight: '700',
   },
   rowAmount: {
     flex: 1,
@@ -117,11 +120,12 @@ const getStyles = createGetStyles2024(ctx => ({
     textAlign: 'right',
     fontSize: 14,
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '600',
+    fontWeight: '700',
     color: ctx.colors2024['neutral-title-1'],
   },
   claimCard: {
     borderRadius: 20,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: ctx.colors2024['neutral-line'],
     backgroundColor: ctx.colors2024['neutral-bg-1'],
@@ -159,6 +163,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 10,
+    borderCurve: 'continuous',
     backgroundColor: ctx.colors2024['brand-light-1'],
   },
   claimButtonText: {

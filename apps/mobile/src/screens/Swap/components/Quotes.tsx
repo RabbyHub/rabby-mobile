@@ -12,8 +12,13 @@ import BigNumber from 'bignumber.js';
 import { useSetAtom } from 'jotai';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, TouchableOpacity, View } from 'react-native';
-import { TDexQuoteData, useSwapSettings, useSwapViewDexIdList } from '../hooks';
+import { TouchableOpacity, View } from 'react-native';
+import {
+  getSwapQuoteScore,
+  TDexQuoteData,
+  useSwapSettings,
+  useSwapViewDexIdList,
+} from '../hooks';
 import { refreshIdAtom } from '../hooks/atom';
 import { isSwapWrapToken } from '../utils';
 import { QuoteListLoading, QuoteLoading } from './loading';
@@ -24,6 +29,7 @@ import {
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { IS_ANDROID } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
+import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 
 interface QuotesProps
   extends Omit<
@@ -37,16 +43,17 @@ interface QuotesProps
     | 'quoteProviderInfo'
   > {
   list?: TDexQuoteData[];
-  activeName?: string;
-  visible: boolean;
   onClose: () => void;
+  onSelect?: () => void;
+  noPadding?: boolean;
 }
 
 export const Quotes = ({
   list,
   inSufficient,
-  visible: _visible,
   onClose,
+  onSelect,
+  noPadding,
   ...other
 }: QuotesProps) => {
   const colors = useThemeColors();
@@ -57,35 +64,15 @@ export const Quotes = ({
   const sortedList = useMemo(
     () =>
       [...(list || [])].sort((a, b) => {
-        const getNumber = (quote: typeof a) => {
-          const price = other.receiveToken.price ? other.receiveToken.price : 0;
-          if (inSufficient) {
-            return new BigNumber(quote.data?.toTokenAmount || 0)
-              .div(
-                10 **
-                  (quote.data?.toTokenDecimals || other.receiveToken.decimals),
-              )
-              .times(price);
-          }
-          if (!quote.preExecResult) {
-            return new BigNumber(Number.MIN_SAFE_INTEGER);
-          }
-          const receiveTokenAmount =
-            new BigNumber(quote?.data?.toTokenAmount || 0)
-              .div(
-                10 **
-                  (quote?.data?.toTokenDecimals || other.receiveToken.decimals),
-              )
-              .toString() || 0;
-          if (sortIncludeGasFee) {
-            return new BigNumber(receiveTokenAmount)
-              .times(price)
-              .minus(quote?.preExecResult?.gasUsdValue || 0);
-          }
+        const getScore = (quote: typeof a) =>
+          getSwapQuoteScore({
+            quote,
+            receiveToken: other.receiveToken,
+            inSufficient,
+            sortIncludeGasFee,
+          }) || new BigNumber(Number.MIN_SAFE_INTEGER);
 
-          return new BigNumber(receiveTokenAmount).times(price);
-        };
-        return getNumber(b).minus(getNumber(a)).toNumber();
+        return getScore(b).minus(getScore(a)).toNumber();
       }),
     [inSufficient, list, other.receiveToken, sortIncludeGasFee],
   );
@@ -114,21 +101,22 @@ export const Quotes = ({
             )
             .toString(10)
         : receiveTokenAmount,
-      bestQuote?.isDex ? bestQuote.preExecResult?.gasUsdValue || '0' : '0',
+      bestQuote?.preExecResult?.gasUsdValue || '0',
     ];
   }, [inSufficient, other?.receiveToken, sortedList]);
 
   const fetchedList = useMemo(() => list?.map(e => e.name) || [], [list]);
 
   if (isSwapWrapToken(other.payToken.id, other.receiveToken.id, other.chain)) {
-    const dex = sortedList.find(e => e.isDex) as TDexQuoteData | undefined;
+    const dex = sortedList[0];
 
     return (
-      <View style={{ paddingHorizontal: 12 }}>
+      <View style={{ paddingHorizontal: noPadding ? 0 : 12 }}>
         {dex ? (
           <DexQuoteItemOld
             inSufficient={inSufficient}
             preExecResult={dex?.preExecResult}
+            isSdkPass={dex?.isSdkPass}
             quote={dex?.data}
             name={dex?.name}
             isBestQuote
@@ -147,6 +135,7 @@ export const Quotes = ({
               logo: other?.receiveToken?.logo_url,
             }}
             onCloseQuoteList={onClose}
+            onSelect={onSelect}
             {...other}
           />
         ) : (
@@ -171,19 +160,17 @@ export const Quotes = ({
     );
   }
   return (
-    <View style={{ paddingHorizontal: 12 }}>
+    <View style={{ paddingHorizontal: noPadding ? 0 : 12 }}>
       <View style={{ gap: 12 }}>
         {sortedList.map((params, idx) => {
-          const { name, data, isDex } = params;
-          if (!isDex) {
-            return null;
-          }
+          const { name, data } = params;
           return (
             <DexQuoteItemOld
               onErrQuote={setErrorQuoteDEXs}
               key={name}
               inSufficient={inSufficient}
               preExecResult={params.preExecResult}
+              isSdkPass={params.isSdkPass}
               quote={data as unknown as any}
               name={name}
               isBestQuote={idx === 0}
@@ -194,6 +181,7 @@ export const Quotes = ({
                 DEX_WITH_WRAP[name as keyof typeof DEX_WITH_WRAP]
               }
               onCloseQuoteList={onClose}
+              onSelect={onSelect}
               {...other}
             />
           );
@@ -260,10 +248,7 @@ export const Quotes = ({
           errorQuoteDEXs.length === 0 ? { display: 'none' } : {},
         ]}>
         {sortedList.map((params, idx) => {
-          const { name, data, isDex } = params;
-          if (!isDex) {
-            return null;
-          }
+          const { name, data } = params;
           return (
             <DexQuoteItemOld
               key={name}
@@ -271,6 +256,7 @@ export const Quotes = ({
               onlyShowErrorQuote
               inSufficient={inSufficient}
               preExecResult={params.preExecResult}
+              isSdkPass={params.isSdkPass}
               quote={data as unknown as any}
               name={name}
               isBestQuote={idx === 0}
@@ -290,8 +276,11 @@ export const Quotes = ({
   );
 };
 
-export const QuoteList = (props: QuotesProps) => {
-  const { visible, onClose, loading } = props;
+export const QuoteList = ({
+  visible,
+  ...props
+}: QuotesProps & { visible: boolean }) => {
+  const { onClose } = props;
   const bottomRef = useRef<BottomSheetModalMethods>(null);
   const presentedRef = useRef(false);
 
@@ -325,27 +314,6 @@ export const QuoteList = (props: QuotesProps) => {
     isLight,
   } = useTheme2024({ getStyle });
 
-  const spinValue = useRef(new Animated.Value(0)).current;
-  const spin = spinValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
-
-  useEffect(() => {
-    if (loading) {
-      Animated.loop(
-        Animated.timing(spinValue, {
-          toValue: 1,
-          duration: 1600,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ).start();
-    } else {
-      spinValue.resetAnimation();
-    }
-  }, [loading, spinValue]);
-
   return (
     <AppBottomSheetModal
       snapPoints={['78%']}
@@ -357,7 +325,10 @@ export const QuoteList = (props: QuotesProps) => {
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}>
       <View style={{ flex: 1, position: 'relative' }}>
-        <TouchableOpacity onPress={refreshQuote} style={styles.refreshIconBtn}>
+        <TouchableOpacity
+          hitSlop={10}
+          onPress={refreshQuote}
+          style={styles.refreshIconBtn}>
           <RcIconRefreshCC color={colors2024['neutral-body']} />
         </TouchableOpacity>
         <Text style={styles.headerText}>
@@ -368,7 +339,9 @@ export const QuoteList = (props: QuotesProps) => {
         </Text>
 
         <BottomSheetScrollView style={styles.flex1}>
-          <Quotes {...props} />
+          <RenderActivityBoundary active={visible} label="swap-quotes-modal">
+            <Quotes {...props} />
+          </RenderActivityBoundary>
           <View style={{ height: IS_ANDROID ? 40 : 20 }} />
         </BottomSheetScrollView>
       </View>

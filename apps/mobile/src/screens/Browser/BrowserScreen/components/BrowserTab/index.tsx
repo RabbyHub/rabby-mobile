@@ -6,10 +6,12 @@ import React, {
   useRef,
   useState,
   useImperativeHandle,
+  useLayoutEffect,
 } from 'react';
 import type { Ref } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { Dimensions, Linking, Platform, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import type { WebViewProps } from 'react-native-webview';
 import WebView from 'react-native-webview';
 
@@ -23,24 +25,23 @@ import { APP_UA_PARIALS } from '@/constant';
 import { DESKTOP_MODE_UA, USER_AGENT } from '@/constant/browser';
 import { parsePossibleURL } from '@/constant/dappView';
 import { isNonPublicProductionEnv } from '@/constant';
+import { onBrowserEval } from '@/devtools/screenRegistry/browserEval';
 import { BackgroundBridgeBoundary } from '@/core/bridges/BackgroundBridgeBoundary';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import { saveBrowserScreenshot } from '@/core/serviceApi/browser';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
-import { getDappSnapshot } from '@/core/serviceApi/dapp';
 import { setHasShowAsterPopup } from '@/core/serviceApi/preference';
 import type { Tab } from '@/core/services/browserService';
-import { FontNames } from '@/core/utils/fonts';
 import {
+  canBrowserTabOpenExternalUrl,
   useBrowser,
   useBrowserActiveTabState,
 } from '@/hooks/browser/useBrowser';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
 import { useJavaScriptBeforeContentLoaded } from '@/hooks/useBootstrap';
 import { useDappAccountResolver, useDapps } from '@/hooks/useDapps';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { sleep } from '@/utils/async';
-import { isGoogle, isValidAppStoreUrl } from '@/utils/browser';
+import { isValidAppStoreUrl } from '@/utils/browser';
 import { coerceInteger } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { urlUtils } from '@rabby-wallet/base-utils';
@@ -106,7 +107,7 @@ export const BrowserTab = ({
   embedHtml,
   url,
   webviewProps,
-  webviewContainerMaxHeight = Dimensions.get('screen').height,
+  webviewContainerMaxHeight = getDimensionsSnapshot('screen').height,
   style,
   tabsCount,
   onUpdateTab,
@@ -128,6 +129,17 @@ export const BrowserTab = ({
   const { browserState, setPartialBrowserState } = useBrowser();
   const debounceProgress = useDebounce(progress, { wait: 500 });
   const [, setBrowserActiveTabState] = useBrowserActiveTabState();
+  const mountedRef = useRef(false);
+  useLayoutEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const canOpenExternalUrl = useCallback(
+    () => mountedRef.current && canBrowserTabOpenExternalUrl(tabId),
+    [tabId],
+  );
 
   const {
     webviewRef,
@@ -143,6 +155,16 @@ export const BrowserTab = ({
   } = useWebViewControl({ initialTabId: tabId });
   const [contentMode, setContentMode] =
     useState<WebViewProps['contentMode']>('mobile');
+
+  React.useEffect(() => {
+    if (!isNonPublicProductionEnv) {
+      return;
+    }
+    return onBrowserEval(code => {
+      webviewRef.current?.injectJavaScript(code);
+      console.log('[debug-dapp-eval] injected', code.slice(0, 120));
+    });
+  }, [webviewRef]);
 
   // const navigation = useRabbyAppNavigation();
   const { dapps, disconnectDapp, setDapp } = useDapps();
@@ -208,7 +230,7 @@ export const BrowserTab = ({
       }
 
       const change = () => {
-        const screenWidth = Dimensions.get('screen').width;
+        const screenWidth = getDimensionsSnapshot('screen').width;
         const pageWidth = Math.max(screenWidth, 1440); // Ensure at least 1440px width
         const initScale = coerceInteger(screenWidth / pageWidth, 1);
 
@@ -249,11 +271,6 @@ export const BrowserTab = ({
         url: webviewState.resolvedUrl,
         name: webviewState.title,
         createdAt: Date.now(),
-      });
-      matomoRequestEvent({
-        category: 'Websites Usage',
-        action: 'Website_Favorite',
-        label: safeGetOrigin(webviewState.resolvedUrl),
       });
     }
   });
@@ -342,6 +359,9 @@ export const BrowserTab = ({
   });
 
   const handleOpenInBrowser = useMemoizedFn(() => {
+    if (!canOpenExternalUrl()) {
+      return;
+    }
     Linking.openURL(webviewState.resolvedUrl);
   });
 
@@ -366,19 +386,13 @@ export const BrowserTab = ({
     setPartialBrowserState({
       isShowBrowser: false,
     });
-
-    matomoRequestEvent({
-      category: 'Websites Usage',
-      action: 'Website_Exit',
-      label: 'Click Home',
-    });
   });
 
   const handleOnOpenWindow = useMemoizedFn(
     (syntheticEvent: { nativeEvent: { targetUrl: string } }) => {
       const { nativeEvent } = syntheticEvent;
       const { targetUrl } = nativeEvent;
-      if (!targetUrl) {
+      if (!targetUrl || !canOpenExternalUrl()) {
         return;
       }
 
@@ -418,26 +432,6 @@ export const BrowserTab = ({
       handleViewShot();
     }
   }, [debounceProgress, handleViewShot, isActive]);
-
-  useEffect(() => {
-    if (!browserState.isShowBrowser || browserState.isShowSearch) {
-      return;
-    }
-    const origin = urlInfo?.origin;
-    if (isActive && origin && dappInfo?.isConnected) {
-      matomoRequestEvent({
-        category: 'Websites Usage',
-        action: 'Website_Connected',
-        label: origin,
-      });
-    }
-  }, [
-    browserState.isShowBrowser,
-    browserState.isShowSearch,
-    isActive,
-    dappInfo?.isConnected,
-    urlInfo?.origin,
-  ]);
 
   React.useImperativeHandle(
     ref,
@@ -601,7 +595,11 @@ export const BrowserTab = ({
                 webviewRef={webviewRef}
                 webviewIdRef={webviewIdRef}
                 siteInfoRefs={{ urlRef, titleRef, iconRef }}>
-                {({ onLoadStart, onMessage: onWebViewMessage }) =>
+                {({
+                  bridgeHardenScript,
+                  onLoadStart,
+                  onMessage: onWebViewMessage,
+                }) =>
                   !url ||
                   !/^https?:\/\//.test(url) ||
                   !entryScriptWeb3Loaded ? null : (
@@ -643,6 +641,10 @@ export const BrowserTab = ({
                         injectedJavaScriptBeforeContentLoadedBuiltinScriptIds={
                           beforeContentLoadedBuiltinScriptIds
                         }
+                        injectedJavaScriptBeforeContentLoaded={`${bridgeHardenScript}\n${
+                          webviewProps?.injectedJavaScriptBeforeContentLoaded ??
+                          ''
+                        }`}
                         injectedJavaScriptBeforeContentLoadedForMainFrameOnly={
                           true
                         }
@@ -760,23 +762,18 @@ export const BrowserTab = ({
                           // }
                         }}
                         onFileDownload={e => {
+                          if (!canOpenExternalUrl()) {
+                            return;
+                          }
                           Linking.openURL(e.nativeEvent.downloadUrl);
                         }}
                         onShouldStartLoadWithRequest={nativeEvent => {
-                          const origin = safeGetOrigin(nativeEvent.url);
-                          if (
-                            isGoogle(webviewState.resolvedUrl) &&
-                            getDappSnapshot(origin)?.isDapp &&
-                            origin
-                          ) {
-                            matomoRequestEvent({
-                              category: 'Websites Usage',
-                              action: 'Website_Visit_Page Link',
-                              label: origin,
-                            });
-                          }
                           return checkShouldStartLoadingWithRequestForDappWebView(
                             nativeEvent,
+                            {
+                              enforceWalletConnectOrigin: true,
+                              canOpenExternalUrl,
+                            },
                           );
                         }}
                         onContentProcessDidTerminate={syntheticEvent => {
@@ -1078,7 +1075,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'space-between',
       alignItems: 'center',
       width: '100%',
-      maxWidth: Dimensions.get('window').width,
+      maxWidth: getDimensionsSnapshot('window').width,
       height: ScreenLayouts2.dappWebViewControlHeaderHeight,
       paddingHorizontal: 20,
       paddingVertical: 0,
@@ -1108,7 +1105,7 @@ const getStyles = createGetStyles2024(ctx =>
     },
     HeadTitleOrigin: {
       fontSize: 20,
-      fontFamily: FontNames.sf_pro_rounded_bold,
+      fontFamily: 'SF Pro Rounded',
       fontWeight: '800',
       textAlign: 'center',
       color: ctx.colors['neutral-title-1'],
@@ -1136,7 +1133,7 @@ const getStyles = createGetStyles2024(ctx =>
       flex: 1,
       height: '100%',
       // maxHeight:
-      //   Dimensions.get('window').height -
+      //   getDimensionsSnapshot('window').height -
       //   ScreenLayouts2.dappWebViewControlHeaderHeight -
       //   ScreenLayouts2.TabbedDappWebViewControlNavHeight,
       width: '100%',

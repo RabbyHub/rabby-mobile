@@ -1,4 +1,3 @@
-import { SQLiteDriverType } from '@/core/databases/driverKind';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { safeParseJSON } from '@rabby-wallet/base-utils/dist/isomorphic/string';
 import BigNumber from 'bignumber.js';
@@ -117,8 +116,7 @@ export const bigNumberTransformer: ValueTransformer = {
   from: (val: any) => new BigNumber(val),
 };
 
-export const RECOMMENDED_DEFAULT_QUERY_LIMIT =
-  SQLiteDriverType === 'RNSQLiteStorage' ? 200 : 500;
+export const RECOMMENDED_DEFAULT_QUERY_LIMIT = 500;
 
 export type OrmEventBusListeners = {
   [`account_info:removed`]: (ctx: { deleteResult: DeleteResult }) => void;

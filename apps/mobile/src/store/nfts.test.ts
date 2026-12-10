@@ -17,21 +17,21 @@ jest.mock('@/databases/entities/nftItem', () => ({
   NFTItemEntity: {
     batchMultiAddressNFTsByResourceIds: jest.fn(async () => []),
     batchMultAddressNFTs: jest.fn(async () => []),
+    getExpirationByAddresses: jest.fn(async (addresses: string[]) =>
+      Object.fromEntries(addresses.map(address => [address, true])),
+    ),
   },
 }));
-jest.mock('@/databases/nftAssetProjection', () => ({
-  compileNftAssetSqlProjection: jest.fn(),
-}));
 jest.mock('@/store/balance', () => ({
-  getSelectedBalanceAddressesSnapshot: () =>
-    mockGetSelectedBalanceAddressesSnapshot(),
+  getSelectedBalanceAddressesSnapshot: (...args: unknown[]) =>
+    mockGetSelectedBalanceAddressesSnapshot(...args),
 }));
 jest.mock('@/core/apis/account', () => ({
-  getTop10MyAccounts: () => mockGetTop10MyAccounts(),
+  getTop10MyAccounts: (...args: unknown[]) => mockGetTop10MyAccounts(...args),
 }));
 jest.mock('@/hooks/appSettings', () => ({
-  isHomeAssetSelectionExperimentEnabled: () =>
-    mockIsHomeAssetSelectionExperimentEnabled(),
+  isHomeAssetSelectionExperimentEnabled: (...args: unknown[]) =>
+    mockIsHomeAssetSelectionExperimentEnabled(...args),
 }));
 jest.mock('@/core/utils/assetDataLoadDiagnostics', () => ({
   beginAssetDataLoadDiagnostic: jest.fn(() => ({
@@ -46,17 +46,10 @@ jest.mock('./assetProjectionPersistence', () => ({
   scheduleAssetProjectionPersistence: jest.fn(),
   subscribeAssetProjectionDatabaseCommits: jest.fn(),
 }));
-jest.mock('./nftSyncExecutor', () => ({
-  getNftSyncMode: jest.fn(() => 'js'),
-  executeNftSync: jest.fn(async ({ executeJs }) => ({
-    mode: 'js',
-    value: await executeJs(),
-  })),
-}));
 
+import PQueue from 'p-queue';
 import { syncNFTs } from '@/databases/hooks/assets';
 import { NFTItemEntity } from '@/databases/entities/nftItem';
-import { compileNftAssetSqlProjection } from '@/databases/nftAssetProjection';
 import { syncRemoteNFTs } from '@/databases/sync/assets';
 import nftListStore, {
   buildNftEntityId,
@@ -68,8 +61,6 @@ import {
   restoreAssetProjection,
   scheduleAssetProjectionPersistence,
 } from './assetProjectionPersistence';
-import { getAssetReadModel, resetAssetReadModels } from './assetReadModel';
-import { dispatchNativeAssetSyncCompletion } from './nativeAssetSyncReceipt';
 
 const mockedSyncNFTs = jest.mocked(syncNFTs);
 const mockedNftEntity = jest.mocked(NFTItemEntity);
@@ -78,16 +69,13 @@ const mockedScheduleAssetProjectionPersistence = jest.mocked(
   scheduleAssetProjectionPersistence,
 );
 const mockedRestoreAssetProjection = jest.mocked(restoreAssetProjection);
-const mockedCompileNftAssetSqlProjection = jest.mocked(
-  compileNftAssetSqlProjection,
-);
 const ADDRESS = '0xabc';
 const cachedNft = {
   id: 'cached',
   inner_id: 'cached-inner',
   owner_addr: ADDRESS,
   chain: 'eth',
-} as unknown as DisplayNftItem;
+} as DisplayNftItem;
 
 const createDeferred = <T>() => {
   let resolve!: (value: T) => void;
@@ -130,9 +118,13 @@ describe('NFT list refresh semantics', () => {
     mockedNftEntity.batchMultiAddressNFTsByResourceIds.mockResolvedValue([]);
     mockedNftEntity.batchMultAddressNFTs.mockReset();
     mockedNftEntity.batchMultAddressNFTs.mockResolvedValue([]);
+    mockedNftEntity.getExpirationByAddresses.mockReset();
+    mockedNftEntity.getExpirationByAddresses.mockImplementation(
+      async (addresses: string[]) =>
+        Object.fromEntries(addresses.map(address => [address, true])),
+    );
     mockedSyncRemoteNFTs.mockReset();
     mockedSyncRemoteNFTs.mockResolvedValue(undefined);
-    mockedCompileNftAssetSqlProjection.mockReset();
     mockedScheduleAssetProjectionPersistence.mockClear();
     mockGetSelectedBalanceAddressesSnapshot.mockReset();
     mockGetSelectedBalanceAddressesSnapshot.mockReturnValue([]);
@@ -142,7 +134,6 @@ describe('NFT list refresh semantics', () => {
     });
     mockIsHomeAssetSelectionExperimentEnabled.mockReset();
     mockIsHomeAssetSelectionExperimentEnabled.mockReturnValue(false);
-    resetAssetReadModels();
     clearResourceStore(nftEntityResourceStore);
     clearResourceStore(nftCollectionResourceStore);
     useNftListComputedStore.setState({
@@ -239,85 +230,6 @@ describe('NFT list refresh semantics', () => {
       'ServiceErrorType.NFT',
       expect.any(Error),
     );
-  });
-
-  it('keeps the usable NFT projection visible while a remote refresh is pending', async () => {
-    const remote = createDeferred<{
-      status: 'snapshot';
-      nfts: DisplayNftItem[];
-      remoteNfts: DisplayNftItem[];
-    }>();
-    const remoteNft = { ...cachedNft, id: 'remote' };
-    const key = useNftListComputedStore.getState().registerSingleNfts(ADDRESS);
-    mockedSyncNFTs.mockImplementation(
-      async (_address, _force, _only, options) => {
-        expect(options?.beforeRemote?.()).toBe(true);
-        return remote.promise;
-      },
-    );
-
-    const request = nftListStore.getState().getNFTList(ADDRESS, true);
-    await waitFor(() => mockedSyncNFTs.mock.calls.length === 1);
-
-    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([cachedNft]);
-    expect(
-      useNftListComputedStore.getState().singleNftsIndexCache[key]?.rows,
-    ).toHaveLength(1);
-    expect(
-      getAssetReadModel({
-        kind: 'nft',
-        scene: 'single-address',
-        runtimeKey: key,
-      }),
-    ).toMatchObject({
-      phase: 'refreshing',
-      source: 'memory',
-      hasSnapshot: true,
-      rowCount: 1,
-    });
-
-    remote.resolve({
-      status: 'snapshot',
-      nfts: [remoteNft],
-      remoteNfts: [remoteNft],
-    });
-    await request;
-
-    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([remoteNft]);
-    expect(
-      getAssetReadModel({
-        kind: 'nft',
-        scene: 'single-address',
-        runtimeKey: key,
-      }),
-    ).toMatchObject({
-      phase: 'ready',
-      source: 'remote',
-      hasSnapshot: true,
-      rowCount: 1,
-    });
-  });
-
-  it('marks a usable NFT projection stale when its refresh fails', async () => {
-    const key = useNftListComputedStore.getState().registerSingleNfts(ADDRESS);
-    mockedSyncNFTs.mockRejectedValue(new Error('network failed'));
-
-    await nftListStore.getState().getNFTList(ADDRESS, true);
-
-    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([cachedNft]);
-    expect(
-      getAssetReadModel({
-        kind: 'nft',
-        scene: 'single-address',
-        runtimeKey: key,
-      }),
-    ).toMatchObject({
-      phase: 'stale',
-      source: 'memory',
-      hasSnapshot: true,
-      rowCount: 1,
-      lastError: 'source-incomplete',
-    });
   });
 
   it('does not let an older remote result overwrite or persist after a newer request', async () => {
@@ -650,109 +562,246 @@ describe('NFT list refresh semantics', () => {
     );
   });
 
-  it('resolves a native completion only after the committed SQL projection is published', async () => {
-    jest.useFakeTimers();
-    try {
-      const committed = {
-        ...cachedNft,
-        address: ADDRESS,
-        collection: null,
-        collection_id: '',
-        id: 'native-committed',
-        inner_id: 'native-committed-inner',
-      } as DisplayNftItem;
-      const nftId = buildNftEntityId(committed);
-      const pendingLegacySnapshot = createDeferred<DisplayNftItem[]>();
-      mockedNftEntity.batchMultiAddressNFTsByResourceIds.mockResolvedValueOnce([
-        committed,
-      ] as never);
-      mockedNftEntity.batchMultAddressNFTs.mockReturnValueOnce(
-        pendingLegacySnapshot.promise as never,
-      );
-      mockedCompileNftAssetSqlProjection.mockImplementation(
-        async ({ scene }) => ({
-          ruleVersion: 1,
-          scene,
-          rows: [{ type: 'nft', nftId }],
-          resourceIds: [nftId],
-          defaultVisibleRowCount: 1,
-        }),
-      );
-      nftListStore.setState({
-        nftsMap: {},
-        sourceSnapshotReadyByAddress: {},
+  it('fetches multiple addresses concurrently within PQueue limits in batchGetNFTList', async () => {
+    const addresses = [
+      '0xaddr-1',
+      '0xaddr-2',
+      '0xaddr-3',
+      '0xaddr-4',
+      '0xaddr-5',
+      '0xaddr-6',
+    ];
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    mockedSyncNFTs.mockImplementation(
+      async (_address, _force, _only, options) => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        options?.beforeRemote?.();
+        await new Promise(resolve => setTimeout(resolve, 20));
+        inFlight -= 1;
+        return { status: 'snapshot', nfts: [], remoteNfts: [] };
+      },
+    );
+
+    await nftListStore
+      .getState()
+      .batchGetNFTList(true, { realTimeAddresses: addresses });
+
+    expect(mockedSyncNFTs).toHaveBeenCalledTimes(addresses.length);
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(4);
+    expect(mockedNftEntity.getExpirationByAddresses).not.toHaveBeenCalled();
+  });
+
+  it('batches expiration and skips syncNFTs for fresh addresses during non-force batchGetNFTList', async () => {
+    const freshAddr = '0xfresh';
+    const expiredAddr = '0xexpired';
+    const expiredNft = {
+      ...cachedNft,
+      id: 'remote-nft',
+      owner_addr: expiredAddr,
+    };
+    nftListStore.setState({
+      nftsMap: {
+        [freshAddr]: [cachedNft],
+        [expiredAddr]: [],
+      },
+      sourceSnapshotReadyByAddress: {},
+    });
+    mockedNftEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [freshAddr]: false,
+      [expiredAddr]: true,
+    });
+    mockedSyncNFTs.mockImplementationOnce(
+      async (_address, _force, _only, options) => {
+        options?.beforeRemote?.();
+        return {
+          status: 'snapshot',
+          nfts: [expiredNft],
+          remoteNfts: [expiredNft],
+        };
+      },
+    );
+
+    await nftListStore.getState().batchGetNFTList(false, {
+      realTimeAddresses: [freshAddr, expiredAddr],
+    });
+
+    expect(mockedNftEntity.getExpirationByAddresses).toHaveBeenCalledTimes(1);
+    expect(mockedNftEntity.getExpirationByAddresses).toHaveBeenCalledWith([
+      freshAddr,
+      expiredAddr,
+    ]);
+    expect(mockedSyncNFTs).toHaveBeenCalledTimes(1);
+    expect(mockedSyncNFTs).toHaveBeenCalledWith(
+      expiredAddr,
+      false,
+      true,
+      expect.objectContaining({
+        isExpiredOverride: true,
+      }),
+    );
+    expect(nftListStore.getState().sourceSnapshotReadyByAddress).toEqual({
+      [freshAddr]: true,
+      [expiredAddr]: true,
+    });
+    expect(nftListStore.getState().nftsMap[expiredAddr]).toEqual([expiredNft]);
+  });
+
+  it('skips DB hydration in getNFTListWithCache when force is false and store already has snapshot', async () => {
+    mockedSyncNFTs.mockResolvedValueOnce({ status: 'unchanged' });
+
+    await nftListStore.getState().getNFTListWithCache(ADDRESS, false);
+
+    expect(mockedNftEntity.batchMultAddressNFTs).not.toHaveBeenCalled();
+  });
+
+  it('hydrates from DB in getNFTListWithCache when force is false and store lacks snapshot', async () => {
+    nftListStore.setState({
+      nftsMap: {},
+      sourceSnapshotReadyByAddress: {},
+    });
+    mockedNftEntity.batchMultAddressNFTs.mockResolvedValueOnce([
+      cachedNft,
+    ] as never);
+    mockedSyncNFTs.mockResolvedValueOnce({ status: 'unchanged' });
+
+    await nftListStore.getState().getNFTListWithCache(ADDRESS, false);
+
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledTimes(1);
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledWith([
+      ADDRESS,
+    ]);
+    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([cachedNft]);
+  });
+
+  it('skips DB hydration in getNFTListWithCache when force is true even if store lacks snapshot', async () => {
+    nftListStore.setState({
+      nftsMap: {},
+      sourceSnapshotReadyByAddress: {},
+    });
+    const remoteNft = { ...cachedNft, id: 'remote-force' };
+    mockedSyncNFTs.mockImplementationOnce(
+      async (_address, _force, _only, options) => {
+        options?.beforeRemote?.();
+        return {
+          status: 'snapshot',
+          nfts: [remoteNft],
+          remoteNfts: [remoteNft],
+        };
+      },
+    );
+
+    await nftListStore.getState().getNFTListWithCache(ADDRESS, true);
+
+    expect(mockedNftEntity.batchMultAddressNFTs).not.toHaveBeenCalled();
+    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([remoteNft]);
+  });
+
+  it('hydrates only missing addresses from DB during non-force batchGetNFTList', async () => {
+    const cachedAddr = '0xcached';
+    const missingAddr = '0xmissing';
+    nftListStore.setState({
+      nftsMap: {
+        [cachedAddr]: [cachedNft],
+      },
+      sourceSnapshotReadyByAddress: {},
+    });
+    mockedNftEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [cachedAddr]: false,
+      [missingAddr]: false,
+    });
+    mockedNftEntity.batchMultAddressNFTs.mockResolvedValueOnce([
+      { ...cachedNft, id: 'missing-db', owner_addr: missingAddr },
+    ] as never);
+
+    await nftListStore.getState().batchGetNFTList(false, {
+      realTimeAddresses: [cachedAddr, missingAddr],
+    });
+
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledTimes(1);
+    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledWith(
+      [missingAddr],
+      undefined,
+      undefined,
+    );
+    expect(nftListStore.getState().nftsMap[cachedAddr]).toEqual([cachedNft]);
+    expect(nftListStore.getState().nftsMap[missingAddr]).toEqual([
+      { ...cachedNft, id: 'missing-db', owner_addr: missingAddr },
+    ]);
+  });
+
+  it('preempts superseded queued tasks with higher priority in batchGetNftQueue', async () => {
+    // Wait out any prior test's 1s rate-limit window on the shared queue.
+    await new Promise(resolve => setTimeout(resolve, 1050));
+
+    const addSpy = jest.spyOn(PQueue.prototype, 'add');
+    const oldDeferred = Array.from({ length: 4 }, () =>
+      createDeferred<{
+        status: 'snapshot';
+        nfts: DisplayNftItem[];
+        remoteNfts: DisplayNftItem[];
+      }>(),
+    );
+    const oldAddresses = [
+      '0xold-1',
+      '0xold-2',
+      '0xold-3',
+      '0xold-4',
+      '0xold-5',
+      '0xold-6',
+    ];
+    const newAddress = '0xnew-1';
+    let batch1Completed = false;
+    let batch2Completed = false;
+
+    mockedSyncNFTs.mockImplementation(
+      async (address, _force, _only, options) => {
+        options?.beforeRemote?.();
+        const oldIdx = oldAddresses.indexOf(address);
+        if (oldIdx >= 0 && oldIdx < 4) {
+          return oldDeferred[oldIdx]!.promise;
+        }
+        return { status: 'snapshot', nfts: [], remoteNfts: [] };
+      },
+    );
+
+    const batch1 = nftListStore
+      .getState()
+      .batchGetNFTList(true, { realTimeAddresses: oldAddresses })
+      .then(() => {
+        batch1Completed = true;
+      });
+    await waitFor(() => mockedSyncNFTs.mock.calls.length === 4);
+
+    const batch2 = nftListStore
+      .getState()
+      .batchGetNFTList(true, { realTimeAddresses: [newAddress] })
+      .then(() => {
+        batch2Completed = true;
       });
 
-      const key = useNftListComputedStore
-        .getState()
-        .registerSingleNfts(ADDRESS);
-      const completion = dispatchNativeAssetSyncCompletion({
-        schemaVersion: 2,
-        requestId: 'nft-native-publish-1',
-        kind: 'nft',
-        success: true,
-        outcome: 'complete',
-        address: ADDRESS,
-        generation: 1,
-        committedAt: 100,
-        replacementScope: 'address',
-        chainIds: [],
-        failedChainIds: [],
-        committedRowCount: 1,
-        stage: 'persistence',
-        error: '',
-      });
+    const oldPriority = addSpy.mock.calls[0]?.[1]?.priority;
+    const newPriority = addSpy.mock.calls[6]?.[1]?.priority;
+    expect(typeof oldPriority).toBe('number');
+    expect(newPriority).toBeGreaterThan(oldPriority!);
 
-      await Promise.resolve();
-      jest.advanceTimersByTime(20);
-      await completion;
-
-      expect(nftListStore.getState().nftsMap[ADDRESS]).toBeUndefined();
-      expect(nftEntityResourceStore.getValue(nftId)).toEqual(
-        expect.objectContaining(committed),
-      );
-      expect(
-        useNftListComputedStore.getState().singleNftsIndexCache[key],
-      ).toEqual({
-        rows: [{ type: 'nft', nftId }],
-        defaultVisibleRowCount: 1,
-      });
-      expect(mockedCompileNftAssetSqlProjection).toHaveBeenCalledWith({
-        addresses: [ADDRESS],
-        chainServerId: undefined,
-        scene: 'single-address',
-        previousRowKeys: [],
-      });
-      expect(
-        mockedNftEntity.batchMultiAddressNFTsByResourceIds,
-      ).toHaveBeenCalledWith([nftId]);
-      expect(
-        getAssetReadModel({
-          kind: 'nft',
-          scene: 'single-address',
-          runtimeKey: key,
-        }),
-      ).toMatchObject({
-        phase: 'ready',
-        source: 'native',
-        hasSnapshot: true,
-        rowCount: 1,
-        generation: 1,
-        committedAt: 100,
-        committedRequestId: 'nft-native-publish-1',
-      });
-
-      jest.advanceTimersByTime(1);
-      await waitFor(
-        () => mockedNftEntity.batchMultAddressNFTs.mock.calls.length === 1,
-      );
-      pendingLegacySnapshot.resolve([committed]);
-      await waitFor(
-        () => nftListStore.getState().nftsMap[ADDRESS]?.length === 1,
-      );
-      expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([committed]);
-    } finally {
-      jest.useRealTimers();
-    }
+    oldDeferred.forEach(deferred =>
+      deferred.resolve({ status: 'snapshot', nfts: [], remoteNfts: [] }),
+    );
+    await batch2;
+    expect(batch2Completed).toBe(true);
+    expect(batch1Completed).toBe(false);
+    expect(mockedSyncNFTs).toHaveBeenCalledTimes(5);
+    expect(mockedSyncNFTs).toHaveBeenCalledWith(
+      newAddress,
+      true,
+      false,
+      expect.any(Object),
+    );
+    await batch1;
+    addSpy.mockRestore();
   });
 });

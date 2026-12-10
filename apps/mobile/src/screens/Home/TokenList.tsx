@@ -12,6 +12,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { RefreshControl } from 'react-native-gesture-handler';
+import { CollapsibleRefreshControl } from '@/components/customized/ScrollViewLike/CollapsibleRefreshControl';
 import { useTranslation } from 'react-i18next';
 import {
   Tabs,
@@ -64,20 +65,20 @@ import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
 import { isWatchOrSafeAccount } from '@/utils/account';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { TokenRowContextMenu } from './components/TokenRowContextMenu';
+import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import {
   useRegressionScenario,
   useRegressionScenarioAssertion,
 } from '@/devtools/regressionScenarios/react';
 import { IS_ANDROID } from '@/core/native/utils';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
   TokenProjectionSectionList,
   type TokenProjectionSectionItem,
   type TokenProjectionSectionSpec,
 } from './components/TokenProjectionSectionList';
-import type { AssetSyncTrigger } from '@/store/assetSyncCoordinator';
-import { useAssetProjectionPresentation } from '@/hooks/useAssetProjectionPresentation';
 
 type TokenListExtraItem =
   | {
@@ -111,18 +112,20 @@ type TokenListExtraItem =
 
 type TokenListItem = TokenProjectionSectionItem<TokenListExtraItem>;
 
-const TokenResourceRow = React.memo(
+type TokenResourceRowProps = {
+  tokenId: TokenEntityId;
+  tokenStyle?: ViewStyle;
+  loaderStyle?: ViewStyle;
+  onTokenPress(token: ITokenItem): void;
+};
+
+const TokenResourceRowContent = React.memo(
   ({
     tokenId,
     tokenStyle,
     loaderStyle,
     onTokenPress,
-  }: {
-    tokenId: TokenEntityId;
-    tokenStyle?: ViewStyle;
-    loaderStyle?: ViewStyle;
-    onTokenPress(token: ITokenItem): void;
-  }) => {
+  }: TokenResourceRowProps) => {
     const token = useActivityStore(
       tokenEntityResourceStore.useStore,
       state => state.valueMap[tokenId],
@@ -137,12 +140,40 @@ const TokenResourceRow = React.memo(
     return (
       <TokenRowV2
         data={token}
+        hasContextMenu
         style={tokenStyle}
         onTokenPress={onTokenPress}
-        //logoSize={46}
-        //chainLogoSize={18}
         scene="portfolio"
       />
+    );
+  },
+);
+
+const TokenResourceRow = React.memo(
+  ({
+    onRemoveToken,
+    ...rowProps
+  }: TokenResourceRowProps & {
+    onRemoveToken(token: ITokenItem): void;
+  }) => {
+    const { tokenId, loaderStyle } = rowProps;
+    // Balance/price updates belong to the content, not the native menu host.
+    const hasToken = useActivityStore(
+      tokenEntityResourceStore.useStore,
+      state => !!state.valueMap[tokenId],
+      Object.is,
+      { storeLabel: 'single-address-token-entities' },
+    );
+
+    if (!hasToken) {
+      return <ItemLoader style={loaderStyle} />;
+    }
+
+    const content = <TokenResourceRowContent {...rowProps} />;
+    return (
+      <TokenRowContextMenu tokenId={tokenId} onRemoveToken={onRemoveToken}>
+        {content}
+      </TokenRowContextMenu>
     );
   },
 );
@@ -210,7 +241,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   const [isTokenListRequestSettled, setIsTokenListRequestSettled] =
     useState(false);
   const tokenListRequestIdRef = useRef(0);
-  const lastTokenScopeRef = useRef<string | null>(null);
   const customTestnetAddTokenModalIdRef = useRef<ReturnType<
     typeof createGlobalBottomSheetModal2024
   > | null>(null);
@@ -221,7 +251,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     return focusedTab === 'tokens';
   }, [focusedTab]);
 
-  useScrollToTopOnChainChange({
+  const suspendVisibleAnchor = useScrollToTopOnChainChange({
     chain: selectedChain,
     isCurrentTab: isFocused,
   });
@@ -282,17 +312,24 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     return getSingleAssetsCacheKey(lowerAddress, selectedChain, false);
   }, [lowerAddress, selectedChain]);
 
+  const isTokenProjectionReady = useActivityStore(
+    useTokenAssetsIndexStore,
+    state =>
+      !!singleAssetsKey &&
+      !!state.singleAssetsConfigByKey[singleAssetsKey] &&
+      !!state.singleDisplayAssetsResultByKey[singleAssetsKey],
+    Object.is,
+    { storeLabel: 'single-address-token-assets-index-readiness' },
+  );
+
   const tokenProjectionMetadata = useActivityStore(
     useTokenAssetsIndexStore,
     useShallow(state => {
       const result =
         (singleAssetsKey
-          ? state.singleAssetsResultByKey[singleAssetsKey]
+          ? state.singleDisplayAssetsResultByKey[singleAssetsKey]
           : undefined) || EMPTY_TOKEN_ASSETS_INDEX_RESULT;
       return {
-        availability: singleAssetsKey
-          ? state.singleAssetsAvailabilityByKey[singleAssetsKey] || 'unresolved'
-          : 'unresolved',
         additionalCoreUsdValue: result.additionalCoreUsdValue,
         lowValueTokenPreviewLogoUrls: result.lowValueTokenPreviewLogoUrls,
         lpLowValueTokenPreviewLogoUrls: result.lpLowValueTokenPreviewLogoUrls,
@@ -311,7 +348,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     { storeLabel: 'single-address-token-assets-index' },
   );
   const {
-    availability: tokenProjectionAvailability,
     additionalCoreUsdValue,
     lowValueTokenPreviewLogoUrls,
     lpLowValueTokenPreviewLogoUrls,
@@ -337,7 +373,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     selectedAdditionalTokenCount +
     selectedLowValueTokenCount;
   const additionalTokenUsdValue = useMemo(
-    () => formatNetworth(additionalCoreUsdValue),
+    () => formatAssetNetworth(additionalCoreUsdValue),
     [additionalCoreUsdValue],
   );
   const { isLoading, isAllLoading } = useActivityStore(
@@ -358,27 +394,11 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     Object.is,
     { storeLabel: 'single-address-token-list' },
   );
-  const hasDefaultTokenData = projectedTokenCount > 0;
-  const { viewState: tokenProjectionViewState } =
-    useAssetProjectionPresentation({
-      identity: singleAssetsKey
-        ? {
-            kind: 'token',
-            scene: 'single-address',
-            runtimeKey: singleAssetsKey,
-          }
-        : null,
-      availability: tokenProjectionAvailability,
-      hasData: hasDefaultTokenData,
-      hasSettledRequest:
-        hasRequestedTokenList &&
-        isTokenListRequestSettled &&
-        !isLoading &&
-        !isAllLoading,
-      storeLabel: 'single-address-token-read-model',
-    });
+  const hasDefaultTokenData = projectedTokenCount > 0 || hasLpTokens;
+  const isTokenProjectionLoading = !!singleAssetsKey && !isTokenProjectionReady;
   const shouldHideCustomTestnetSectionsWhileLoading =
-    tokenProjectionViewState === 'loading' && !hasDefaultTokenData;
+    (isLoading || isAllLoading || isTokenProjectionLoading) &&
+    !hasDefaultTokenData;
   const visibleCustomTestnetSections =
     shouldShowCustomTestnetSections &&
     customTestnetHydrationState === 'ready' &&
@@ -389,7 +409,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   const hasVisibleTokenContent =
     hasDefaultTokenData || visibleCustomTestnetSections.length > 0;
   const isTokenContentReady =
-    tokenProjectionViewState !== 'loading' &&
+    isTokenProjectionReady &&
     !isCustomTestnetSnapshotPending &&
     (hasVisibleTokenContent ||
       (hasRequestedTokenList &&
@@ -398,44 +418,34 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
         !isAllLoading));
   const getTokenList = useTokenList.getState().getTokenList;
 
-  const refreshTokenList = useCallback(
-    (trigger: AssetSyncTrigger) => {
-      if (!currentAddress) {
-        return;
-      }
-      const requestId = tokenListRequestIdRef.current + 1;
-      tokenListRequestIdRef.current = requestId;
-      setHasRequestedTokenList(true);
-      setIsTokenListRequestSettled(false);
-      void getTokenList(currentAddress, false, undefined, trigger).then(
-        () => {
-          if (tokenListRequestIdRef.current === requestId) {
-            setIsTokenListRequestSettled(true);
-          }
-        },
-        () => {
-          if (tokenListRequestIdRef.current === requestId) {
-            setIsTokenListRequestSettled(true);
-          }
-        },
-      );
-    },
-    [currentAddress, getTokenList],
-  );
+  const refreshTokenList = useCallback(() => {
+    if (!currentAddress) {
+      return;
+    }
+    const requestId = tokenListRequestIdRef.current + 1;
+    tokenListRequestIdRef.current = requestId;
+    setHasRequestedTokenList(true);
+    setIsTokenListRequestSettled(false);
+    void getTokenList(currentAddress).then(
+      () => {
+        if (tokenListRequestIdRef.current === requestId) {
+          setIsTokenListRequestSettled(true);
+        }
+      },
+      () => {
+        if (tokenListRequestIdRef.current === requestId) {
+          setIsTokenListRequestSettled(true);
+        }
+      },
+    );
+  }, [currentAddress, getTokenList]);
 
   useEffect(() => {
     if (!isFocused) {
       return;
     }
-    const nextScope = currentAddress?.toLowerCase() || '';
-    const trigger: AssetSyncTrigger = lastTokenScopeRef.current
-      ? lastTokenScopeRef.current === nextScope
-        ? 'on-demand'
-        : 'scope-change'
-      : 'initial';
-    lastTokenScopeRef.current = nextScope;
-    refreshTokenList(trigger);
-  }, [currentAddress, isFocused, refreshTokenList]);
+    refreshTokenList();
+  }, [isFocused, refreshTokenList]);
 
   useAppForeground({
     enabled: isFocused,
@@ -444,7 +454,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
         return;
       }
       onForeground?.();
-      refreshTokenList('resume');
+      refreshTokenList();
     },
   });
 
@@ -497,9 +507,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     : ('lowValueDefault' as const);
   const hasAdditionalSection = hasAdditionalTokens || isLpTokenEnabled;
   const shouldShowInitialLoading =
-    (isLoading ||
-      tokenProjectionViewState === 'loading' ||
-      isCustomTestnetSnapshotPending) &&
+    (isLoading || isTokenProjectionLoading || isCustomTestnetSnapshotPending) &&
     projectedTokenCount === 0 &&
     visibleCustomTestnetSections.length === 0;
   const shouldShowLpLoading =
@@ -694,12 +702,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     setIsManualRefreshing(true);
     try {
       const balanceRefresh = Promise.resolve().then(() => onRefresh?.());
-      const tokenRefresh = getTokenList(
-        currentAddress,
-        true,
-        undefined,
-        'pull-refresh',
-      );
+      const tokenRefresh = getTokenList(currentAddress, true);
       withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
         console.error('Refresh balance failed:', error);
       });
@@ -717,6 +720,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
           tokenStyle={tokenRowStyle}
           loaderStyle={styles.removeLeft}
           onTokenPress={handleOpenTokenDetail}
+          onRemoveToken={createRemoveTokenConfirmPopup}
         />
       </View>
     ),
@@ -860,23 +864,9 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   );
 
   const keyExtractor = useCallback(getTokenListItemKey, []);
-  const ListRenderSeparator = useCallback(() => {
-    return <View style={{ height: SPACING_HEIGHT }} />;
-  }, []);
-  const ListRenderSectionSeparator = useCallback(
-    ({
-      leadingSection,
-      trailingSection,
-    }: {
-      leadingSection?: unknown;
-      trailingSection?: unknown;
-    }) => {
-      return leadingSection && trailingSection ? (
-        <View style={{ height: SPACING_HEIGHT }} />
-      ) : null;
-    },
-    [],
-  );
+  const ListSeparator = useCallback(() => {
+    return <View style={styles.spacing} />;
+  }, [styles.spacing]);
 
   const ListRenderFooter = useCallback(() => {
     return <View style={{ height: FOOTER_HEIGHT }} />;
@@ -913,16 +903,19 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
         maxToRenderPerBatch={TOKEN_LIST_RENDER_BATCH_SIZE}
         updateCellsBatchingPeriod={TOKEN_LIST_BATCHING_PERIOD_MS}
         removeClippedSubviews={IS_ANDROID}
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-        ItemSeparatorComponent={ListRenderSeparator}
-        SectionSeparatorComponent={ListRenderSectionSeparator}
+        maintainVisibleContentPosition={
+          suspendVisibleAnchor ? undefined : { minIndexForVisible: 0 }
+        }
+        ItemSeparatorComponent={ListSeparator}
+        renderSectionFooter={ListSeparator}
         stickySectionHeadersEnabled={false}
         ListFooterComponent={ListRenderFooter}
         showsVerticalScrollIndicator={showScrollIndicator}
         showsHorizontalScrollIndicator={false}
         style={[styles.bgContainer, styles.list]}
         refreshControl={
-          <RefreshControl
+          <CollapsibleRefreshControl
+            as={RefreshControl}
             style={styles.bgContainer}
             onRefresh={handleRefresh}
             refreshing={isScreenFocused && isManualRefreshing}
@@ -953,6 +946,7 @@ const getStyles = createGetStyles2024(ctx => ({
   renderItemWrapper: {
     backgroundColor: ctx.colors2024['neutral-bg-1'],
     borderRadius: 14,
+    borderCurve: 'continuous',
     height: ASSETS_ITEM_HEIGHT_NEW,
     paddingLeft: 12,
     width: '100%',
@@ -964,6 +958,9 @@ const getStyles = createGetStyles2024(ctx => ({
     backgroundColor: ctx.colors2024['neutral-bg-gray'],
     // paddingRight: 8,
     height: ASSETS_SECTION_HEADER,
+  },
+  spacing: {
+    height: SPACING_HEIGHT,
   },
   buttonHeader: {
     backgroundColor: ctx.colors2024['neutral-bg-1'],

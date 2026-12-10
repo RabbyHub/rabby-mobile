@@ -1,12 +1,11 @@
 import React from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme2024 } from '@/hooks/theme';
 import { toast } from '@/components2024/Toast';
 import { createGetStyles2024 } from '@/utils/styles';
-import { default as RcIconEyeCC } from '@/assets/icons/receive/eye-cc.svg';
-import { default as RcIconEyeCloseCC } from '@/assets/icons/receive/eye-close-cc.svg';
+import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 
 const historyHitSlop = {
@@ -19,7 +18,11 @@ const historyHitSlop = {
 interface Props {
   setIsShowAll: (value: React.SetStateAction<boolean>) => void;
   isShowAll: boolean;
-  handleSwitchShowAll: (value: boolean) => void;
+  /**
+   * Optional side effect for the owner of the data: the route-level header only
+   * publishes `isShowAll`, so it does not need to run anything itself.
+   */
+  handleSwitchShowAll?: (value: boolean) => void;
 }
 
 export const HistoryFilterMenu = ({
@@ -27,7 +30,7 @@ export const HistoryFilterMenu = ({
   isShowAll,
   handleSwitchShowAll,
 }: Props) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const switchShowAll = (e: boolean) => {
     setIsShowAll(prev => {
@@ -38,28 +41,21 @@ export const HistoryFilterMenu = ({
       }
       return !prev;
     });
-    handleSwitchShowAll(e);
+    handleSwitchShowAll?.(e);
   };
   return (
     <View style={styles.container}>
-      {/* <TouchableOpacity hitSlop={historyHitSlop} onPress={switchShowAll}> */}
-      <AppSwitch2024 value={!isShowAll} onValueChange={e => switchShowAll(e)} />
-      {/* {isShowAll ? (
-          <RcIconEyeCC
-            color={colors2024['neutral-foot']}
-            style={styles.filterIcon}
-            width={24}
-            height={24}
-          />
-        ) : (
-          <RcIconEyeCloseCC
-            color={colors2024['neutral-foot']}
-            style={styles.filterIcon}
-            width={24}
-            height={24}
-          />
-        )} */}
-      {/* </TouchableOpacity> */}
+      <CustomTouchableOpacity
+        as="RNGHTouchableOpacity"
+        hitSlop={historyHitSlop}
+        activeOpacity={1}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: !isShowAll }}
+        onPress={() => switchShowAll(isShowAll)}>
+        <View pointerEvents="none">
+          <AppSwitch2024 value={!isShowAll} accessible={false} />
+        </View>
+      </CustomTouchableOpacity>
     </View>
   );
 };
@@ -111,5 +107,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 12,
     paddingVertical: 16,
     borderRadius: 16,
+    borderCurve: 'continuous',
   },
 }));

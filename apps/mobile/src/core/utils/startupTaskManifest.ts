@@ -147,6 +147,18 @@ export const STARTUP_TASKS = {
     idleTimeoutMs: 5000,
     budgetMs: 450,
   }),
+  homeBridgeHistoryWarmup: defineStartupTask({
+    label: 'home.bridgeHistoryWarmup',
+    owner: 'home-history',
+    reason:
+      'warm bridge mappings for recent multi-address history after Home is idle so the history page renders bridge cards on first frame',
+    stage: 'homePostStartupIdle',
+    priority: 'low',
+    delayMs: 3000,
+    fallbackMs: 10000,
+    idleTimeoutMs: 5000,
+    budgetMs: 120,
+  }),
   homeReceiveAddressListWarmup: defineStartupTask({
     label: 'home.receiveAddressListWarmup',
     owner: 'home-receive',
@@ -169,6 +181,15 @@ export const STARTUP_TASKS = {
     fallbackMs: 10000,
     idleTimeoutMs: 5000,
     budgetMs: 600,
+  }),
+  homeMemeHoldingsWarmup: defineStartupTask({
+    label: 'home.memeHoldingsWarmup',
+    owner: 'memecoin',
+    reason:
+      'load the Memecoin entry balance as soon as Home is entered, like the Perps entry',
+    stage: 'homeEntryReady',
+    priority: 'normal',
+    budgetMs: 120,
   }),
   cexSupportListFetch: defineStartupTask({
     label: 'cex.supportListFetch',
@@ -246,7 +267,16 @@ export const STARTUP_TASKS = {
     label: 'setup.runtimeSecuritySubscriptions',
     owner: 'security',
     reason:
-      'register screenshot and sensitive-scene guards after Home is usable',
+      'register screenshot, screen-recording, and app-switcher guards before protected routes are usable',
+    stage: 'registration',
+    priority: 'critical',
+    budgetMs: 40,
+  }),
+  setupRuntimeScreenshotFeedbackSubscription: defineStartupTask({
+    label: 'setup.runtimeScreenshotFeedbackSubscription',
+    owner: 'screenshot-feedback',
+    reason:
+      'load screenshot feedback capture after Home without delaying security guards',
     stage: 'homePostStartupReady',
     priority: 'normal',
     fallbackMs: 5000,
@@ -324,6 +354,30 @@ export const STARTUP_TASKS = {
     delayMs: 3000,
     fallbackMs: 8000,
     budgetMs: 200,
+  }),
+  stocksListWarmup: defineStartupTask({
+    label: 'stocks.listWarmup',
+    owner: 'stocks',
+    reason:
+      'fetch one shared public stock list after Home is interactive without subscribing Home to quotes',
+    stage: 'homePostStartupIdle',
+    priority: 'low',
+    delayMs: 3000,
+    fallbackMs: 8000,
+    idleTimeoutMs: 5000,
+    budgetMs: 120,
+  }),
+  perpsProAffinityWarmup: defineStartupTask({
+    label: 'perps.proAffinityWarmup',
+    owner: 'perps',
+    reason:
+      'warm one exact Pro target active-asset cache for persisted Pro users after Home is idle',
+    stage: 'homePostStartupIdle',
+    priority: 'low',
+    delayMs: 3000,
+    fallbackMs: 8000,
+    idleTimeoutMs: 5000,
+    budgetMs: 120,
   }),
   perpsPersistedPositionSubscription: defineStartupTask({
     label: 'perps.persistedPositionSubscription',

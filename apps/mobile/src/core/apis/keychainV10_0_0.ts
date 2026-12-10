@@ -17,15 +17,19 @@ import {
   getAuthenticationType,
   getAuthenticationTypeLabel,
   isAuthenticatedByBiometrics,
+  isBiometricPromptNotShownError,
+  isBiometricsKeyInvalidatedError,
   isBrokenBiometricsEntryError,
   makeKeyChainError,
   parseKeychainError,
+  usesAndroidAuthBoundKey,
   type DebugDecryptedKeychainPayload,
   type DebugGenericPasswordDecryptResult,
   type KeychainBusinessApi,
   type KeychainBusinessRequestResult,
   type KeychainCompatibleModule,
   type KeychainDebugState,
+  type KeychainEntryState,
   type KeychainSupportedBiometryType,
   type SecureKeyChainInstance,
 } from './keychainCommon';
@@ -57,14 +61,18 @@ export {
   getAuthenticationType,
   getAuthenticationTypeLabel,
   isAuthenticatedByBiometrics,
+  isBiometricPromptNotShownError,
+  isBiometricsKeyInvalidatedError,
   isBrokenBiometricsEntryError,
   makeKeyChainError,
   parseKeychainError,
+  usesAndroidAuthBoundKey,
   type DebugDecryptedKeychainPayload,
   type DebugGenericPasswordDecryptResult,
   type KeychainBusinessApi,
   type KeychainBusinessRequestResult,
   type KeychainDebugState,
+  type KeychainEntryState,
   type KeychainSupportedBiometryType,
   type SecureKeyChainInstance,
 };
@@ -74,8 +82,11 @@ export const makeSecureKeyChainInstance =
   keychainApi.makeSecureKeyChainInstance;
 export const requestGenericPassword = keychainApi.requestGenericPassword;
 export const getSupportedBiometryType = keychainApi.getSupportedBiometryType;
+export const shouldRequireBiometricProofForSetup =
+  keychainApi.shouldRequireBiometricProofForSetup;
 export const isPasscodeAuthAvailable = keychainApi.isPasscodeAuthAvailable;
 export const getKeychainDebugState = keychainApi.getKeychainDebugState;
+export const getKeychainEntryState = keychainApi.getKeychainEntryState;
 export const debugRemoveCurrentCipherStorageMarker =
   keychainApi.debugRemoveCurrentCipherStorageMarker;
 export const getSupportedStorageTypes = keychainApi.getSupportedStorageTypes;

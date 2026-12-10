@@ -3,10 +3,13 @@ import { RcIconRightCC } from '@/assets/icons/common';
 import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
+import { makeHistoryDetailColors } from '../detailColors';
+import { HistoryDetailArrow } from '../HistoryDetailArrow';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import React, { useMemo } from 'react';
 import RcIconJumpCC from '@/assets2024/icons/history/IconJumpCC.svg';
-import { Dimensions, ScrollView, TouchableOpacity, View } from 'react-native';
+import { ScrollView, TouchableOpacity, View } from 'react-native';
+import { getDimensionsSnapshot } from '@/core/dimensions';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 
 import RcIconSwitchArrow from '@/assets2024/icons/history/IconSwitchArrow.svg';
@@ -25,10 +28,7 @@ import { naviPush } from '@/utils/navigation';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { openTxExternalUrl } from '@/utils/transaction';
 import { formatTokenAmount } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
-import type {
-  ReceiveTokenItem,
-  SwapRequireData,
-} from '@rabby-wallet/rabby-action';
+import type { SwapRequireData } from '@rabby-wallet/rabby-action';
 import { ParsedTransactionActionData } from '@rabby-wallet/rabby-action';
 import { useMemoizedFn } from 'ahooks';
 import { unionBy } from 'lodash';
@@ -48,13 +48,14 @@ import { HistoryItemTokenPrice } from '../HistoryItemTokenPrice';
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { ellipsisOverflowedText } from '@/utils/text';
-import RcIconSingleArrow from '@/assets2024/icons/history/IconSingleArrow.svg';
 import {
   ActionDetailItem,
   ActionDetailSection,
 } from './components/ActionDetailSection';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
+import { useSyncedHistoryReceives } from '../../hooks/useSyncedHistoryReceives';
+import { pickLocalSwapReceiveToken } from '../../utils/localSwapReceive';
 
 interface Props {
   data: TransactionGroup;
@@ -63,7 +64,7 @@ interface Props {
 }
 
 export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useTheme2024({ getStyle });
 
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
@@ -136,19 +137,20 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
     );
   }, [accounts, data]);
 
-  const receiveToken: ReceiveTokenItem | TokenItem | undefined = useMemo(() => {
-    if (actionData && 'minReceive' in actionData) {
-      return (
-        (actionData?.minReceive as ReceiveTokenItem) ||
+  const syncedReceives = useSyncedHistoryReceives(data, chain?.serverId);
+  const receiveToken = useMemo(
+    () =>
+      pickLocalSwapReceiveToken(
         actionData?.receiveToken ||
-        data.maxGasTx?.explain?.balance_change?.receive_token_list[0]
-      );
-    }
-    return (
-      actionData?.receiveToken ||
-      data.maxGasTx?.explain?.balance_change?.receive_token_list[0]
-    );
-  }, [actionData, data.maxGasTx?.explain?.balance_change?.receive_token_list]);
+          data.maxGasTx?.explain?.balance_change?.receive_token_list[0],
+        syncedReceives,
+      ),
+    [
+      actionData,
+      data.maxGasTx?.explain?.balance_change?.receive_token_list,
+      syncedReceives,
+    ],
+  );
 
   const payToken: TokenItem | undefined =
     actionData?.payToken ||
@@ -189,16 +191,8 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
                               <IconDefaultNFT width={45} height={45} />
                             }
                             type="image_url"
-                            src={
-                              token?.content?.endsWith('.svg')
-                                ? ''
-                                : token?.content
-                            }
-                            thumbnail={
-                              token?.content?.endsWith('.svg')
-                                ? ''
-                                : token?.content
-                            }
+                            src={token?.content}
+                            thumbnail={token?.content}
                             mediaStyle={styles.media}
                             style={styles.media}
                             playIconSize={12}
@@ -247,11 +241,7 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
                         alignItems: 'center',
                         width: 26,
                       }}>
-                      <RcIconSingleArrow
-                        width={26}
-                        height={26}
-                        color={colors2024['neutral-bg-2']}
-                      />
+                      <HistoryDetailArrow />
                     </View>
                   </View>
                 </TouchableOpacity>
@@ -279,16 +269,8 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
                               <IconDefaultNFT width={45} height={45} />
                             }
                             type="image_url"
-                            src={
-                              token?.content?.endsWith('.svg')
-                                ? ''
-                                : token?.content
-                            }
-                            thumbnail={
-                              token?.content?.endsWith('.svg')
-                                ? ''
-                                : token?.content
-                            }
+                            src={token?.content}
+                            thumbnail={token?.content}
                             mediaStyle={styles.media}
                             style={styles.media}
                             playIconSize={12}
@@ -334,11 +316,7 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
                         alignItems: 'center',
                         width: 26,
                       }}>
-                      <RcIconSingleArrow
-                        width={26}
-                        height={26}
-                        color={colors2024['neutral-bg-2']}
-                      />
+                      <HistoryDetailArrow />
                     </View>
                   </View>
                 </TouchableOpacity>
@@ -417,6 +395,7 @@ const getStyle = createGetStyles2024(
         ? colors2024['neutral-bg-1']
         : colors2024['neutral-bg-2'],
       borderRadius: 200,
+      borderCurve: 'continuous',
       width: 45,
       height: 45,
       alignItems: 'center',
@@ -455,6 +434,7 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: !isLight
         ? colors2024['neutral-bg-2']
         : colors2024['neutral-bg-1'],
@@ -467,6 +447,7 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 16,
+      borderCurve: 'continuous',
       backgroundColor: !isLight
         ? colors2024['neutral-bg-2']
         : colors2024['neutral-bg-1'],
@@ -480,6 +461,7 @@ const getStyle = createGetStyles2024(
       justifyContent: 'space-between',
       alignContent: 'center',
       borderRadius: 16,
+      borderCurve: 'continuous',
       padding: 16,
       flexDirection: 'row',
     },
@@ -488,7 +470,7 @@ const getStyle = createGetStyles2024(
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
-      fontWeight: '800',
+      fontWeight: '700',
     },
     usdValue: {
       color: colors2024['neutral-secondary'],
@@ -504,10 +486,9 @@ const getStyle = createGetStyles2024(
       flexDirection: 'column',
       position: 'relative',
 
-      backgroundColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       borderRadius: 16,
+      borderCurve: 'continuous',
       padding: 16,
     },
     swapTitle: {
@@ -520,7 +501,7 @@ const getStyle = createGetStyles2024(
     },
     singleColomnBox: {
       // flex: 1,
-      width: Dimensions.get('window').width - 160,
+      width: getDimensionsSnapshot('window').width - 160,
       flexDirection: 'column',
       // alignItems: 'center',
     },
@@ -548,15 +529,14 @@ const getStyle = createGetStyles2024(
       width: 33,
       height: 33,
       borderRadius: 4,
+      borderCurve: 'continuous',
     },
 
     buttonContainer: {
       paddingTop: 12,
       paddingHorizontal: 20,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-      backgroundColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).footer,
     },
     itemAddressText: {
       color: colors2024['neutral-secondary'],
@@ -579,10 +559,9 @@ const getStyle = createGetStyles2024(
       width: 20,
       height: 20,
       borderWidth: 1,
-      borderColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+      borderColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
       borderRadius: 1000,
+      borderCurve: 'continuous',
     },
   }),
 );

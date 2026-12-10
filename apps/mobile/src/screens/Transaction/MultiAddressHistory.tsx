@@ -1,13 +1,10 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { makeTxPageBackgroundColors, RootNames } from '@/constant/layout';
-import { HistoryItemEntity } from '@/databases/entities/historyItem';
+import { makeTxPageBackgroundColors } from '@/constant/layout';
+import {
+  HistoryItemEntity,
+  type HistoryPageCursor,
+} from '@/databases/entities/historyItem';
 import { openapi } from '@/core/request';
 import {
   getTransactionHistoryListSnapshot,
@@ -22,17 +19,14 @@ import {
   useInterval,
   useMemoizedFn,
   useRequest,
+  useUpdateEffect,
 } from 'ahooks';
 import PQueue from 'p-queue';
-import { last, unionBy, orderBy, debounce } from 'lodash';
+import { last, orderBy, debounce } from 'lodash';
 import { View } from 'react-native';
-import { useFocusEffect, useRoute } from '@react-navigation/native';
-import type {
-  TxAllHistoryResult,
-  TxHistoryResult,
-} from '@rabby-wallet/rabby-api/dist/types';
-import { HistoryList } from './components/HistoryGroupList';
-import { ScreenSpecificStatusBar } from '@/components/FocusAwareStatusBar';
+import { useRoute } from '@react-navigation/native';
+import type { TxHistoryResult } from '@rabby-wallet/rabby-api/dist/types';
+import { BridgeAwareHistoryList } from './components/BridgeAwareHistoryList';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { BottomSheetModalTokenDetail } from '@/components/TokenDetailPopup/BottomSheetModalTokenDetail';
 import { useGeneralTokenDetailSheetModal } from '@/components/TokenDetailPopup/hooks';
@@ -44,10 +38,7 @@ import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalSc
 import { toast } from '@/components2024/Toast';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
-import { AssetAvatar } from '@/components';
-import { ScreenHeaderAccountSwitcher } from '@/components/AccountSwitcher/OnScreenHeader';
 import { syncTop10History, syncSingleAddress } from '@/databases/hooks/history';
-import { HistoryFilterMenu } from './components/HistoryFilterMenu';
 import { useHistoryLoading } from '@/hooks/historyTokenDict';
 import {
   useTransactionHistoryServiceReady,
@@ -61,31 +52,23 @@ import {
 } from './components/utils';
 import { useAppOrmSyncEvents } from '@/databases/sync/_event';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
-import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { useTranslation } from 'react-i18next';
 import { useAccountInfo } from '../Address/components/MultiAssets/hooks';
-import { Text } from '@/components/Typography';
 import type { HistoryDisplayItem } from '@/types/history';
+import { isSupportDBAccount } from '@/utils/account';
+import { useSyncSafeHistoryOnFocus } from './hooks/useSyncSafeHistoryOnFocus';
+import { getHistoryTrustedSigners } from './utils/historyTrustedSigners';
 
 export type { HistoryDisplayItem } from '@/types/history';
 
-const _PAGE_COUNT = 200;
-const REALL_TIME_API_PAGE_COUNT = 20;
+const HISTORY_API_PAGE_COUNT = 20;
 
 interface IFetchHistory {
   last: number;
   list: HistoryDisplayItem[];
 }
 
-const waitQueueFinished = (q: PQueue) => {
-  return new Promise(resolve => {
-    q.on('empty', () => {
-      if (q.pending <= 0) {
-        resolve(null);
-      }
-    });
-  });
-};
+const waitQueueFinished = (q: PQueue) => q.onIdle();
 
 function HistoryContent({
   isTestnet = false,
@@ -94,7 +77,11 @@ function HistoryContent({
   isTestnet?: boolean;
   isForMultipleAddress: boolean;
 }): JSX.Element {
-  const { myTop10Addresses, list: accountList } = useAccountInfo();
+  const {
+    myTop10Addresses,
+    list: accountList,
+    rawAllAccounts,
+  } = useAccountInfo();
   const route =
     useRoute<
       GetNestedScreenRouteProp<
@@ -103,16 +90,18 @@ function HistoryContent({
       >
     >();
   const { tokenItem, isInTokenDetail, currentAddress } = route.params || {};
+  // Owned by the route-level header: the switch publishes the new value and the
+  // data side effects below react to the change.
+  const isShowAll = route.params?.isShowAll ?? false;
+  const prevIsShowAllRef = useRef(isShowAll);
   const { t } = useTranslation();
   const isReady = useRef(false);
   const lastMap = useRef<Record<string, number>>({});
-  const dbLastCursorRef = useRef<number>(0);
+  const dbLastCursorRef = useRef<HistoryPageCursor | null>(null);
   const dbFetchLoadingRef = useRef<boolean>(false);
   const hasMoreMap = useRef<Record<string, boolean>>({});
-  const [isShowAll, setIsShowAll] = useState(false);
-  const { styles } = useTheme2024({ getStyle });
+  const { colors2024, isLight } = useTheme2024({ getStyle });
   const [dbData, setDbData] = useState<HistoryDisplayItem[]>([]);
-  const PAGE_COUNT = isInTokenDetail ? REALL_TIME_API_PAGE_COUNT : _PAGE_COUNT;
   const {
     isSceneUsingAllAccounts,
     finalSceneCurrentAccount,
@@ -126,6 +115,15 @@ function HistoryContent({
   const [historySuccessList, setHistorySuccessList] = useState<string[]>(
     getTransactionHistorySucceedListSnapshot(),
   );
+  const isSupportAccount =
+    isSceneUsingAllAccounts || isSupportDBAccount(finalSceneCurrentAccount);
+  const isNeedFetchFromApi = isInTokenDetail || !isSupportAccount;
+  const safeHistorySyncAddress = useSyncSafeHistoryOnFocus({
+    account: finalSceneCurrentAccount,
+    isInTokenDetail,
+    isSceneUsingAllAccounts,
+    isTestnet,
+  });
 
   const mergeDataWithDeduplication = useMemoizedFn(
     (
@@ -163,14 +161,18 @@ function HistoryContent({
       const addresses = isSceneUsingAllAccounts
         ? myTop10Addresses.map(i => i.toLowerCase())
         : [finalSceneCurrentAccount?.address.toLowerCase() || ''];
+      const trustedSigners = isFilter
+        ? await getHistoryTrustedSigners(rawAllAccounts)
+        : undefined;
       const {
         items: historyList,
         hasMore,
         nextCursor,
       } = await HistoryItemEntity.getHistoryItemsPaginated(addresses, {
         pageSize: 20,
-        lastTimeAt: dbLastCursorRef.current,
+        cursor: dbLastCursorRef.current,
         filterScamAndSmallTx: isFilter,
+        trustedSigners,
       });
 
       const list = historyList.map(item => {
@@ -184,25 +186,17 @@ function HistoryContent({
         } as HistoryDisplayItem;
       });
 
-      if (dbLastCursorRef.current === 0) {
+      if (dbLastCursorRef.current === null) {
         setDbData(list);
       } else {
         setDbData(prev => mergeDataWithDeduplication(prev, list, 'back'));
       }
-      dbLastCursorRef.current = nextCursor || 0;
+      dbLastCursorRef.current = nextCursor ?? null;
       dbFetchLoadingRef.current = false;
       setFirstFetchDone(true);
       return { list, hasMore };
     },
   );
-  const isNeedFetchFromApi = useMemo(() => {
-    const isUseingContactsOrSafe =
-      !isSceneUsingAllAccounts &&
-      (finalSceneCurrentAccount?.type === KEYRING_CLASS.WATCH ||
-        finalSceneCurrentAccount?.type === KEYRING_CLASS.GNOSIS);
-    return isInTokenDetail || isUseingContactsOrSafe;
-  }, [isSceneUsingAllAccounts, finalSceneCurrentAccount, isInTokenDetail]);
-
   const batchFetchData = useMemoizedFn(async () => {
     const list: HistoryDisplayItem[] = [];
 
@@ -240,7 +234,7 @@ function HistoryContent({
                 tokenItem._tokenId,
               )
             : await fetchData(addr, lastMap.current[addr] || 0);
-          if (result.list.length < PAGE_COUNT) {
+          if (result.list.length < HISTORY_API_PAGE_COUNT) {
             hasMoreMap.current[addr] = false;
           } else {
             hasMoreMap.current[addr] = true;
@@ -261,9 +255,8 @@ function HistoryContent({
       if (!isReady.current) {
         isReady.current = true;
       }
-      if (accountList.length > 0) {
-        await waitQueueFinished(queue);
-      }
+      await waitQueueFinished(queue);
+      setFirstFetchDone(true);
       return {
         list: orderBy(list, 'time_at', 'desc'),
         hasMore: Object.values(hasMoreMap.current).some(item => item),
@@ -287,15 +280,12 @@ function HistoryContent({
       throw new Error('no account');
     }
 
-    const getHistory = !isInTokenDetail
-      ? openapi.getAllTxHistory
-      : openapi.listTxHisotry;
     try {
       const [res, transactions] = await Promise.all([
-        getHistory({
+        openapi.listTxHistory({
           id: address,
           start_time: startTime,
-          page_count: PAGE_COUNT,
+          page_count: HISTORY_API_PAGE_COUNT,
           chain_id,
           token_id,
         }),
@@ -303,9 +293,7 @@ function HistoryContent({
       ]);
 
       const { project_dict, history_list: list } = res;
-      const token_dict = (res as TxHistoryResult).token_dict;
-      const token_uuid_dict = (res as TxAllHistoryResult).token_uuid_dict;
-      const tokenDict = token_dict || token_uuid_dict;
+      const tokenDict = (res as TxHistoryResult).token_dict;
 
       const displayList = list
         .map(item => ({
@@ -386,18 +374,22 @@ function HistoryContent({
       ...(isTestnet
         ? completeds
         : completeds.filter(item => {
+            const localTx = item.maxGasTx;
+            if (!localTx) {
+              return false;
+            }
             const isSynced =
               !!rawDataList?.list.find(tx => {
                 return (
-                  tx.id === item.maxGasTx.hash &&
+                  tx.id === localTx.hash &&
                   findChainByServerID(tx.chain)?.id === item.chainId
                 );
               }) || item.isSynced;
 
             if (isSynced && !item.isSynced) {
-              void transactionHistoryServiceApi
+              transactionHistoryServiceApi
                 .updateTx({
-                  ...item.maxGasTx,
+                  ...localTx,
                   isSynced: true,
                 })
                 .catch(error => {
@@ -438,7 +430,7 @@ function HistoryContent({
     if (isNeedFetchFromApi) {
       reloadAsync();
     } else {
-      dbLastCursorRef.current = 0;
+      dbLastCursorRef.current = null;
       isSceneUsingAllAccounts
         ? syncTop10History(myTop10Addresses, true)
         : syncSingleAddress(finalSceneCurrentAccount?.address.toLowerCase()!);
@@ -446,7 +438,12 @@ function HistoryContent({
   });
 
   useEffect(() => {
-    if (dbData.length === 0 && !isSceneUsingAllAccounts && firstFetchDone) {
+    if (
+      dbData.length === 0 &&
+      !isSceneUsingAllAccounts &&
+      firstFetchDone &&
+      !safeHistorySyncAddress
+    ) {
       syncSingleAddress(finalSceneCurrentAccount?.address.toLowerCase()!);
     }
   }, [
@@ -454,6 +451,7 @@ function HistoryContent({
     isSceneUsingAllAccounts,
     firstFetchDone,
     finalSceneCurrentAccount?.address,
+    safeHistorySyncAddress,
   ]);
   const {
     data: fetchApiData,
@@ -462,6 +460,7 @@ function HistoryContent({
     loadMore,
     noMore,
     reloadAsync,
+    mutate,
     cancel,
   } = useInfiniteScroll(() => batchFetchData(), {
     isNoMore: d => (d ? !d.hasMore : false),
@@ -482,11 +481,13 @@ function HistoryContent({
     },
   });
 
-  useEffect(() => {
+  // Account changes only: useInfiniteScroll already loads on mount, and the
+  // API path sets isReady before this would first run.
+  useUpdateEffect(() => {
     if (isReady.current) {
       if (!isNeedFetchFromApi) {
         setFirstFetchDone(false);
-        dbLastCursorRef.current = 0;
+        dbLastCursorRef.current = null;
         reloadAsync();
         runFetchLocalTx();
       } else {
@@ -495,11 +496,15 @@ function HistoryContent({
       }
       historyListRef.current?.scrollToTop();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sceneCurrentAccountDepKey, isSceneUsingAllAccounts]);
 
   const batchFetchDataFromDbUpsert = useMemoizedFn(async () => {
-    dbLastCursorRef.current = 0;
+    // An API-backed list shows no DB rows, and reloading it here would resume
+    // from its paging cursor and replace the list with the next page.
+    if (isNeedFetchFromApi) {
+      return;
+    }
+    dbLastCursorRef.current = null;
     reloadAsync();
   });
 
@@ -547,7 +552,7 @@ function HistoryContent({
     hasConsumedLocalStatusRef.current = true;
     const list = getTransactionHistorySucceedListSnapshot();
     setHistorySuccessList(list);
-    void transactionHistoryServiceApi
+    transactionHistoryServiceApi
       .clearSuccessAndFailList(
         isForMultipleAddress ? undefined : currentAddress,
       )
@@ -563,7 +568,7 @@ function HistoryContent({
       dataList?.list.filter(tx => {
         // based on tx type
         const shouldShowBasedOnType =
-          isShowAll || !isNeedFetchFromApi || !tx.is_scam;
+          !isSupportAccount || isShowAll || !tx.is_scam;
 
         // based on account
         const shouldShowBasedOnAccount =
@@ -578,6 +583,7 @@ function HistoryContent({
     fetchApiData,
     dbData,
     isNeedFetchFromApi,
+    isSupportAccount,
     isShowAll,
     // currentPage,
     isSceneUsingAllAccounts,
@@ -592,56 +598,26 @@ function HistoryContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const getHeaderRight = useCallback(() => {
-    return (
-      <HistoryFilterMenu
-        isShowAll={isShowAll}
-        setIsShowAll={setIsShowAll}
-        handleSwitchShowAll={value => {
-          historyListRef.current?.scrollToTop();
-          dbLastCursorRef.current = 0;
-          batchFetchDataFromDb(value);
-        }}
-      />
-    );
-  }, [isShowAll, setIsShowAll, batchFetchDataFromDb]);
+  const { navigation } = useSafeSetNavigationOptions();
 
-  const { setNavigationOptions } = useSafeSetNavigationOptions();
+  useEffect(() => {
+    navigation.setParams({ headerIsSupportAccount: isSupportAccount });
+  }, [navigation, isSupportAccount]);
 
-  const getHeaderTitle = useCallback(() => {
-    return (
-      <ScreenHeaderAccountSwitcher
-        forScene={isForMultipleAddress ? 'MultiHistory' : 'History'}
-        titleText={
-          <View style={styles.headerTitle}>
-            <AssetAvatar
-              logo={tokenItem?.logo_url}
-              size={24}
-              chain={tokenItem?.chain}
-              chainSize={10}
-            />
-            <Text style={styles.titleText}>{tokenItem?.symbol}</Text>
-            <Text style={styles.titleText}>Transactions</Text>
-          </View>
-        }
-        disableSwitch={!isForMultipleAddress}
-      />
-    );
-  }, [tokenItem, isForMultipleAddress, styles.titleText, styles.headerTitle]);
-
-  React.useEffect(() => {
-    if (isInTokenDetail && tokenItem) {
-      setNavigationOptions({
-        headerTitle: getHeaderTitle,
-        headerRight: getHeaderRight,
-      });
-    } else {
-      setNavigationOptions({
-        headerRight: getHeaderRight,
-      });
+  useEffect(() => {
+    const prevIsShowAll = prevIsShowAllRef.current;
+    if (prevIsShowAll === isShowAll) {
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setNavigationOptions, getHeaderTitle, getHeaderRight]);
+    prevIsShowAllRef.current = isShowAll;
+
+    historyListRef.current?.scrollToTop();
+    if (!isNeedFetchFromApi) {
+      dbLastCursorRef.current = null;
+      // this refetch bypasses useInfiniteScroll, keep its noMore in sync
+      batchFetchDataFromDb(prevIsShowAll).then(mutate);
+    }
+  }, [isShowAll, isNeedFetchFromApi, batchFetchDataFromDb, mutate]);
 
   const ensureCurrentIsLoading = useMemo(() => {
     if (isNeedFetchFromApi) {
@@ -683,22 +659,35 @@ function HistoryContent({
     );
 
     // filter out groups that are the same as the recent transactions
+    // completed groups can only be deduped after the first page arrives
     const uniqueGroups =
       groups?.filter(
         group =>
+          !!group.maxGasTx &&
+          (group.isPending || firstFetchDone) &&
           !recentTxKeys.has(
             `${group.address.toLowerCase()}-${group.maxGasTx.hash}`,
           ),
       ) || [];
     return [...(uniqueGroups || []), ...(displayList || [])];
-  }, [groups, displayList]);
+  }, [groups, displayList, firstFetchDone]);
 
   return (
     // eslint-disable-next-line react-native/no-inline-styles
     <View style={{ paddingTop: 0, position: 'relative', height: '100%' }}>
       <>
         <TransactionAlert pendingTxs={groups?.filter(item => item.isPending)} />
-        <HistoryList
+        <BridgeAwareHistoryList
+          bridgeEnabled={!isTestnet && !isInTokenDetail}
+          accounts={accountList}
+          scopeKey={`${sceneCurrentAccountDepKey}:${
+            isSceneUsingAllAccounts
+              ? myTop10Addresses
+                  .map(address => address.toLowerCase())
+                  .sort()
+                  .join(',')
+              : 'single'
+          }`}
           ref={historyListRef}
           historySuccessList={historySuccessList}
           list={combinedList}
@@ -710,6 +699,17 @@ function HistoryContent({
           refreshLoading={isNeedFetchFromApi && loading}
           isForMultipleAddress={isForMultipleAddress}
           account={isSceneUsingAllAccounts ? null : finalSceneCurrentAccount}
+          stickyDateBackgroundColor={makeTxPageBackgroundColors({
+            isLight,
+            colors2024,
+          })}
+          noMoreText={
+            noMore
+              ? isNeedFetchFromApi
+                ? t('page.activities.signedTx.noMore.title')
+                : t('page.activities.signedTx.noMore.titleInLast90Days')
+              : undefined
+          }
           loadMore={() => {
             // avoid exec multi times loadMore
             if (loadingMore || noMore) {
@@ -746,7 +746,6 @@ const HistoryScreen = ({ isForMultipleAddress = true }) => {
           // panelLinearGradientProps={{ type: 'tx-page' }}
         />
       )}
-      <ScreenSpecificStatusBar screenName={RootNames.History} />
       <History isTestnet={false} isForMultipleAddress={isForMultipleAddress} />
       {/* TODO: it seems to be useless, drop it after confirming */}
       <BottomSheetModalTokenDetail
@@ -793,6 +792,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 16,
     // paddingVertical: 16,
     borderRadius: 16,
+    borderCurve: 'continuous',
     gap: 16,
   },
   menuItem: {
@@ -821,6 +821,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginBottom: 8,
     backgroundColor: colors2024['brand-light-1'],
     borderRadius: 6,
+    borderCurve: 'continuous',
     paddingHorizontal: 12,
     paddingVertical: 15,
     flexDirection: 'row',
@@ -835,20 +836,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     lineHeight: 20,
     color: colors2024['brand-default'],
-  },
-  headerTitle: {
-    flexWrap: 'nowrap',
-    // justifyContent: 'center',
-    // alignItems: 'center',
-    flexDirection: 'row',
-  },
-  titleText: {
-    marginLeft: 4,
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    fontWeight: '800',
-    lineHeight: 24,
-    color: colors2024['neutral-title-1'],
   },
   netTabs: {
     marginBottom: 12,

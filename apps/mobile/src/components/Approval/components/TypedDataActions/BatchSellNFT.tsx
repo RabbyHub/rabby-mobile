@@ -121,9 +121,10 @@ const BatchSellNFT = ({
             </Text>
           </Row>
           <Row>
-            <View className="relative">
+            <View style={styles.relative}>
               <LogoWithText
                 logo={actionData.receive_token.logo_url}
+                logoRadius={16}
                 text={
                   <View style={commonStyle.rowFlexCenterItem}>
                     <Values.TokenAmount
@@ -311,3 +312,9 @@ const BatchSellNFT = ({
 };
 
 export default BatchSellNFT;
+
+const styles = StyleSheet.create({
+  relative: {
+    position: 'relative',
+  },
+});

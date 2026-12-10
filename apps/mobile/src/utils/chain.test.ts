@@ -72,7 +72,7 @@ const testnetChains = [
   },
 ] as const;
 
-function loadChainModule() {
+function loadChainModule(mainnet: readonly object[] = mainnetChains) {
   jest.resetModules();
 
   jest.doMock('@/constant/chains', () => ({
@@ -83,7 +83,7 @@ function loadChainModule() {
       CUSTOM_TEST: 'CUSTOM_TEST',
     },
     getChainList: (tab: 'mainnet' | 'testnet') =>
-      tab === 'mainnet' ? [...mainnetChains] : [...testnetChains],
+      tab === 'mainnet' ? [...mainnet] : [...testnetChains],
   }));
 
   return require('./chain') as typeof import('./chain');
@@ -120,6 +120,10 @@ describe('chain utils', () => {
     expect(findChainByEnum('NOT_FOUND', { fallback: 'BSC' as any })?.enum).toBe(
       'BSC',
     );
+    expect(findChainByEnum('NOT_FOUND')).toBeNull();
+    expect(
+      findChainByEnum('NOT_FOUND', { fallback: 'NOT_FOUND_EITHER' })?.enum,
+    ).toBe('ETH');
     expect(filterChainEnum('GOERLI' as any)).toBe('GOERLI');
     expect(filterChainEnum('NOT_FOUND' as any)).toBeNull();
     expect(
@@ -134,6 +138,23 @@ describe('chain utils', () => {
       'ETH',
       'GOERLI',
     ]);
+  });
+
+  it('returns Ethereum from the chain list, or the bundled copy without it', () => {
+    expect(loadChainModule().getEthChain().logo).toBe('eth-logo');
+
+    const withoutEth = loadChainModule(
+      mainnetChains.filter(chain => chain.enum !== 'ETH'),
+    );
+    expect(withoutEth.getEthChain()).toMatchObject({
+      enum: 'ETH',
+      id: 1,
+      serverId: 'eth',
+      hex: '0x1',
+    });
+    expect(withoutEth.findChainByEnum('NOT_FOUND', { fallback: true })).toBe(
+      withoutEth.getEthChain(),
+    );
   });
 
   it('formats and classifies chains using current metadata lookups', () => {
@@ -230,6 +251,15 @@ describe('chain utils', () => {
 
     expect(varied.matteredList.map(item => item.enum)).toEqual(['ETH', 'BSC']);
     expect(varied.unmatteredList).toEqual([]);
+  });
+
+  it('orders chains by a given list and puts the unlisted ones last', () => {
+    const { sortChainsByOrder } = loadChainModule();
+    const list = [...mainnetChains, ...testnetChains] as any;
+
+    expect(
+      sortChainsByOrder(list, ['BSC', 'ETH'] as any).map(item => item.enum),
+    ).toEqual(['BSC', 'ETH', 'GOERLI', 'CUSTOM_TEST']);
   });
 
   it('derives the top three core-token chains by aggregated usd value', () => {

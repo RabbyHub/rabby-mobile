@@ -15,7 +15,6 @@ import { KeyringAccountWithAlias } from '@/hooks/account';
 import { AddressItemContextMenu } from '@/screens/Address/components/AddressItemContextMenu';
 import { trigger } from 'react-native-haptic-feedback';
 import { BALANCE_HIDE_TYPE } from '../hooks/useHideBalance';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { apisSingleHome } from '../hooks/singleHome';
 import { Text } from '@/components/Typography';
 import { formatSmallCurrencyValue } from '@/hooks/useCurve';
@@ -66,10 +65,6 @@ export const HomeAddressItem: React.FC<{
           trigger('impactLight', {
             enableVibrateFallback: true,
             ignoreAndroidSystemSettings: false,
-          });
-          matomoRequestEvent({
-            category: 'Pin Address',
-            action: 'PinAddress_ClickView',
           });
           apisSingleHome.navigateToSingleHome(account, { activationCycleId });
         }}
@@ -142,6 +137,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     gap: 8,
     borderRadius: 16,
+    borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-2']
       : colors2024['neutral-bg-3'],
@@ -196,5 +192,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 26,
     height: 26,
     borderRadius: 30,
+    borderCurve: 'continuous',
   },
 }));

@@ -9,6 +9,7 @@ import type {
   MarginSummary,
   OpenOrder,
   PerpDexsResponse,
+  SpotMeta,
   UserNonFundingLedgerUpdates,
   WsFastAssetCtxs,
   WsFill,
@@ -23,9 +24,9 @@ import type {
 import {
   DEFAULT_TOP_ASSET,
   DEFAULT_TOKEN_CATEGORY,
-  HYPE_EVM_BRIDGE_ADDRESS_MAP,
   HYPE_CORE_DEPOSIT_WALLET,
 } from '@/constant/perps';
+import type { PerpsMarketMarginMode } from '@/constant/perps';
 import { apisPerps } from '@/core/apis/perps';
 import {
   formatAllDexsClearinghouseState,
@@ -33,6 +34,9 @@ import {
   formatPositionPnl,
   formatSpotState,
   getPxDecimals,
+  mergeFastAssetCtxs,
+  type AggregatedClearinghouseState,
+  type RawSpotBalance,
 } from '@/utils/perps';
 import { eventBus, EVENTS } from '@/utils/events';
 import { openapi } from '@/core/request';
@@ -52,17 +56,41 @@ import type {
   PerpTopTokenV3,
   PerpTopTokenCategory,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { stats } from '@/utils/stats';
 import BigNumber from 'bignumber.js';
 import { mergeUserFills, reconcileHttpFills } from './userFills';
+import { publishPerpsProHistoryEvent } from './history/perpsHistoryEvents';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
+import type { PerpsMaintenanceMarginTier } from '@/utils/perpsMargin';
+import { confirmPerpsFundingJournalEntry } from './funding/fundingJournal';
+import { getPerpsFundingLedgerSettlementNonce } from './funding/fundingHistoryIdentity';
+import {
+  getSimpleLedgerKey,
+  getSimpleWithdrawalBridgeAsset,
+  mergeSimpleLedgerHistory,
+} from './funding/simpleWithdrawalHistory';
+import { createPerpsFundingLedgerQuery } from './funding/fundingHistoryLedgerQuery';
+import {
+  reconcilePerpsFundingHistory,
+  type PerpsFundingHistoryObservation,
+} from './funding/fundingHistoryReconciliation';
+import type {
+  AccountHistoryItem,
+  PerpsFundingConfirmation,
+} from './funding/types';
+import { createPerpsUserAbstractionLifecycle } from './userAbstractionLifecycle';
+import {
+  decidePerpsMarketRefresh,
+  fetchPerpsRemoteList,
+} from './marketDataRefresh';
+
+export type { AccountHistoryItem } from './funding/types';
 
 let perpsTopTokenCache: PerpTopTokenV3[] = [];
 let perpsCategoryCache: PerpTopTokenCategory[] = [];
 
 // Meta-only marketData snapshot: ticker fields are blanked (stale prices must
 // never render as current). Bump the version on MarketData shape changes.
-const MARKET_DATA_CACHE_VERSION = 1;
+const MARKET_DATA_CACHE_VERSION = 3;
 const MARKET_DATA_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 const EMPTY_MARKET_TICKER = {
   dayBaseVlm: '0',
@@ -88,8 +116,10 @@ const toCachedMarketData = (item: MarketData): MarketData => ({
   maxLeverage: item.maxLeverage,
   minLeverage: item.minLeverage,
   maxUsdValueSize: item.maxUsdValueSize,
+  maintenanceMarginTiers: item.maintenanceMarginTiers,
   szDecimals: item.szDecimals,
   pxDecimals: item.pxDecimals,
+  marginMode: item.marginMode,
   onlyIsolated: item.onlyIsolated,
   dexId: item.dexId,
   category: item.category,
@@ -104,9 +134,22 @@ const toCachedMarketData = (item: MarketData): MarketData => ({
 // Key '' === hyper native dex.
 const dexClearinghouseStatesCache = new Map<string, ClearinghouseState>();
 
-// Per-dex openOrders. openOrders has no server-side time, so HTTP simply
-// overwrites the matching bucket; WS pushes overwrite all buckets.
+// Open orders have no server snapshot time. Accept HTTP only within the same
+// account/cache session, with no intervening WS frame or newer same-dex request.
 const dexOpenOrdersCache = new Map<string, OpenOrder[]>();
+let openOrdersEpoch = 0;
+let openOrdersWsRevision = 0;
+const openOrdersRequestSequences = new Map<string, number>();
+
+function invalidateOpenOrdersRequests() {
+  openOrdersEpoch += 1;
+  openOrdersRequestSequences.clear();
+}
+
+function resetOpenOrdersCache() {
+  invalidateOpenOrdersRequests();
+  dexOpenOrdersCache.clear();
+}
 
 // HIP-3 dex roster, populated lazily by fetchMarketData.
 let perpDexsCache: PerpDexsResponse | null = null;
@@ -133,8 +176,10 @@ export interface MarketData {
   maxLeverage: number;
   minLeverage: number;
   maxUsdValueSize: string;
+  maintenanceMarginTiers: PerpsMaintenanceMarginTier[];
   szDecimals: number;
   pxDecimals: number;
+  marginMode?: PerpsMarketMarginMode;
   onlyIsolated?: boolean;
   dayBaseVlm: string;
   dayNtlVlm: string;
@@ -153,15 +198,10 @@ export interface MarketData {
 }
 
 export type MarketDataMap = Record<string, MarketData>;
-
-export interface AccountHistoryItem {
-  time: number;
-  hash: string;
-  destinationDex?: string;
-  type: 'deposit' | 'withdraw' | 'receive' | 'transfer';
-  status: 'pending' | 'success' | 'failed';
-  usdValue: string;
-}
+export type MaintenanceMarginTiersByCoin = Record<
+  string,
+  PerpsMaintenanceMarginTier[]
+>;
 
 export type AllDexsClearinghouseState = [string, ClearinghouseState][];
 
@@ -175,29 +215,56 @@ export interface SpotBalance {
 
 export type MarketDataStatus = 'idle' | 'loading' | 'success' | 'error';
 
+/** HYPE amounts in the staking account (REST `delegatorSummary`). */
+export type PerpsStakingSummary = {
+  delegated: string;
+  undelegated: string;
+  totalPendingWithdrawal: string;
+};
+
 export interface PerpsState {
   // positionAndOpenOrders: PositionAndOpenOrder[];
-  currentClearinghouseState: ClearinghouseState | null;
+  currentClearinghouseState: AggregatedClearinghouseState | null;
   spotState: {
     accountValue: string;
     availableToTrade: string;
     balances: SpotBalance[];
     balancesMap: Record<string, SpotBalance>;
+    rawBalances: RawSpotBalance[];
+    rawBalancesMap: Record<string, RawSpotBalance>;
+    rawBalancesByToken: Record<number, RawSpotBalance>;
     tokenToAvailableAfterMaintenance: [number, string][] | null;
+    portfolioMarginEnabled?: boolean;
+    portfolioMarginRatio?: string;
+    tokenToPortfolioBorrowRatio?: [number, string][];
   };
+  spotMeta: SpotMeta | null;
+  spotMetaStatus: MarketDataStatus;
+  spotAssetCtxs: WsFastAssetCtxs;
   userAbstraction: UserAbstractionResp;
   userAbstractionReady: boolean;
+  userAbstractionOwnerAddress: string | null;
+  // Address whose abstraction value came from the MMKV cache (or a resolved
+  // fetch). Compared against the current account, so it self-invalidates.
+  userAbstractionCachedAddress: string | null;
   openOrders: OpenOrder[];
+  // A complete open-orders snapshot has been received for the current account.
+  isOpenOrdersReady: boolean;
   currentPerpsAccount: Account | null;
-  clearinghouseStateMap: Record<string, ClearinghouseState | null>;
+  clearinghouseStateMap: Record<string, AggregatedClearinghouseState | null>;
   isFetchAllDone: boolean; // init ClearinghouseStateMap has done
   accountNeedApproveAgent: boolean; // 账户是否需要重新approve agent
   accountNeedApproveBuilderFee: boolean; // 账户是否需要重新approve builder fee
   marketData: MarketData[];
   marketDataMap: MarketDataMap;
+  maintenanceMarginTiersByCoin: MaintenanceMarginTiersByCoin;
   marketDataStatus: MarketDataStatus;
   categories: PerpTopTokenCategory[];
   hasPermission: boolean;
+  // Lowercased address ('' = IP only) that hasPermission was checked for;
+  // null while unknown or after a failed check. Execution gates read
+  // hasCurrentPerpPermission instead of the display flag.
+  permissionAddress: string | null;
   perpFee: number;
   isLogin: boolean;
   isInitialized: boolean;
@@ -205,11 +272,22 @@ export interface PerpsState {
   isUserDataReady: boolean;
   // First WS snapshot received for the current account's spot state.
   isSpotStateReady: boolean;
+  // Staking-account HYPE for the current account. REST only (no WS feed).
+  // Staked HYPE is outside spotState, yet the official portfolio series
+  // counts it — the live Portfolio Value needs it to match.
+  stakingSummary: PerpsStakingSummary | null;
+  stakingStatus: MarketDataStatus;
   // First WS push received for global asset ticker (AllDexsAssetCtxs).
   isMarketTickerReady: boolean;
   approveSignatures: ApproveSignatures;
   userFills: WsFill[];
   userAccountHistory: AccountHistoryItem[];
+  /**
+   * Pending funding operations that outlived the presentation TTL. They stay
+   * available to strict ledger/source reconciliation but are never published
+   * to History UI or counted by pending indicators.
+   */
+  hiddenLocalFundingHistory: AccountHistoryItem[];
   localLoadingHistory: AccountHistoryItem[];
   wsSubscriptions: (() => void)[];
   pollingTimer: NodeJS.Timeout | null;
@@ -231,6 +309,14 @@ const buildMarketDataMap = (list: MarketData[]): MarketDataMap => {
   }, {} as MarketDataMap);
 };
 
+const buildMaintenanceMarginTiersByCoin = (
+  list: MarketData[],
+): MaintenanceMarginTiersByCoin =>
+  list.reduce((result, market) => {
+    result[market.name] = market.maintenanceMarginTiers;
+    return result;
+  }, {} as MaintenanceMarginTiersByCoin);
+
 export const initialState: PerpsState = {
   // positionAndOpenOrders: [],
   openOrders: [],
@@ -241,18 +327,33 @@ export const initialState: PerpsState = {
     availableToTrade: '0',
     balances: [],
     balancesMap: {},
+    rawBalances: [],
+    rawBalancesMap: {},
+    rawBalancesByToken: {},
     tokenToAvailableAfterMaintenance: null,
+    portfolioMarginEnabled: undefined,
+    portfolioMarginRatio: undefined,
+    tokenToPortfolioBorrowRatio: undefined,
   },
+  spotMeta: null,
+  spotMetaStatus: 'idle',
+  spotAssetCtxs: {},
   userAbstraction: UserAbstractionResp.default,
   userAbstractionReady: false,
+  userAbstractionOwnerAddress: null,
+  userAbstractionCachedAddress: null,
+  isOpenOrdersReady: false,
   hasPermission: true,
+  permissionAddress: null,
   perpFee: 0.00045,
   currentPerpsAccount: null,
   clearinghouseStateMap: {},
   accountNeedApproveAgent: false,
   accountNeedApproveBuilderFee: false,
   marketData: [],
+  maintenanceMarginTiersByCoin: {},
   userAccountHistory: [],
+  hiddenLocalFundingHistory: [],
   localLoadingHistory: [],
   marketDataMap: {},
   marketDataStatus: 'idle',
@@ -260,6 +361,8 @@ export const initialState: PerpsState = {
   isInitialized: false,
   isUserDataReady: false,
   isSpotStateReady: false,
+  stakingSummary: null,
+  stakingStatus: 'idle',
   isMarketTickerReady: false,
   userFills: [],
   approveSignatures: [],
@@ -277,10 +380,67 @@ export const initialState: PerpsState = {
   categories: DEFAULT_TOKEN_CATEGORY,
 };
 
+const isSamePerpsAccountIdentity = (
+  prev: Account | null,
+  next: Account | null,
+): boolean => {
+  if (!prev || !next) {
+    return prev === next;
+  }
+  return isSameAddress(prev.address, next.address) && prev.type === next.type;
+};
+
+const isSamePerpsOrdersOwner = (
+  prev: Account | null,
+  next: Account | null,
+): boolean => !!prev && !!next && isSameAddress(prev.address, next.address);
+
 export const perpsStore = zCreate<PerpsState>(() => ({ ...initialState }));
+
+export type PerpsAccountRuntimeContext = Readonly<{
+  account: Account | null;
+  generation: number;
+  isInitialized: boolean;
+}>;
+
+let perpsAccountRuntimeGeneration = 0;
+
+// Zustand listeners run synchronously with setState. This epoch therefore
+// changes before a stale Runtime promise can resume in the microtask queue,
+// including during the Store -> React effect gap on account switch/logout.
+perpsStore.subscribe((state, previousState) => {
+  if (
+    !isSamePerpsAccountIdentity(
+      previousState.currentPerpsAccount,
+      state.currentPerpsAccount,
+    )
+  ) {
+    perpsAccountRuntimeGeneration += 1;
+    // Orders belong to the Hyperliquid user, not the signer type: a
+    // same-address switch keeps the reused stream's orders valid.
+    if (
+      !isSamePerpsOrdersOwner(
+        previousState.currentPerpsAccount,
+        state.currentPerpsAccount,
+      )
+    ) {
+      resetOpenOrdersCache();
+    }
+  }
+});
+
+export const getPerpsAccountRuntimeContext = (): PerpsAccountRuntimeContext => {
+  const state = perpsStore.getState();
+  return {
+    account: state.currentPerpsAccount,
+    generation: perpsAccountRuntimeGeneration,
+    isInitialized: state.isInitialized,
+  };
+};
 
 type ActiveUserDataSubscription = {
   address: string;
+  ordersContext: OpenOrdersContext;
 };
 
 let activeUserDataSubscription: ActiveUserDataSubscription | null = null;
@@ -290,10 +450,12 @@ let homeSpotSubscription: {
 } | null = null;
 let marketSnapshotUnsubscribe: (() => void) | null = null;
 let fastMarketUnsubscribe: (() => void) | null = null;
+let fastMarketSubscriptionGeneration = 0;
 
 const canReuseUserDataSubscription = (address: string) =>
   !!activeUserDataSubscription &&
-  isSameAddress(activeUserDataSubscription.address, address);
+  isSameAddress(activeUserDataSubscription.address, address) &&
+  isOpenOrdersContextCurrent(activeUserDataSubscription.ordersContext);
 
 function setPerpsState(valOrFunc: UpdaterOrPartials<PerpsState>) {
   perpsStore.setState(prev => {
@@ -308,6 +470,210 @@ function setPerpsState(valOrFunc: UpdaterOrPartials<PerpsState>) {
   });
 }
 
+const isKnownUserAbstraction = (value: unknown): value is UserAbstractionResp =>
+  value === UserAbstractionResp.default ||
+  value === UserAbstractionResp.disabled ||
+  value === UserAbstractionResp.unifiedAccount ||
+  value === UserAbstractionResp.portfolioMargin ||
+  value === UserAbstractionResp.dexAbstraction;
+
+export const isPerpsUserAbstractionReadyForAccount = (
+  state: Pick<
+    PerpsState,
+    | 'currentPerpsAccount'
+    | 'userAbstractionOwnerAddress'
+    | 'userAbstractionReady'
+  >,
+  account: Account | null = state.currentPerpsAccount,
+) =>
+  !!account?.address &&
+  state.userAbstractionReady &&
+  !!state.userAbstractionOwnerAddress &&
+  isSameAddress(state.userAbstractionOwnerAddress, account.address);
+
+// Known = resolved from the network this session, or restored from the MMKV
+// cache for this very address. A failed refresh keeps the cached mode usable
+// instead of parking readers on a permanent skeleton. The cached marker
+// travels with the mode value: every account switch that resets the value
+// to `default` clears the marker too, so a stale marker can never vouch for
+// a reset value.
+export const isPerpsUserAbstractionModeKnown = (
+  state: Pick<
+    PerpsState,
+    | 'currentPerpsAccount'
+    | 'userAbstractionCachedAddress'
+    | 'userAbstractionReady'
+  >,
+) => {
+  const address = state.currentPerpsAccount?.address;
+  if (!address) {
+    return false;
+  }
+  return (
+    state.userAbstractionReady ||
+    (!!state.userAbstractionCachedAddress &&
+      isSameAddress(state.userAbstractionCachedAddress, address))
+  );
+};
+
+export const queryUserAbstraction = async (
+  address: string,
+): Promise<UserAbstractionResp> => {
+  if (!address.trim()) {
+    throw new Error('Perps abstraction address is required');
+  }
+  return apisPerps.getPerpsSDK().info.getUserAbstraction(address);
+};
+
+export const reconcileUserAbstractionSnapshot = ({
+  account,
+  generation,
+  userAbstraction,
+}: {
+  account: Account;
+  generation: number;
+  userAbstraction: unknown;
+}): boolean => {
+  const runtime = getPerpsAccountRuntimeContext();
+  if (
+    runtime.generation !== generation ||
+    !isSamePerpsAccountIdentity(runtime.account, account)
+  ) {
+    return false;
+  }
+
+  setPerpsState(prev => {
+    if (!isSamePerpsAccountIdentity(prev.currentPerpsAccount, account)) {
+      return prev;
+    }
+    if (!isKnownUserAbstraction(userAbstraction)) {
+      return {
+        ...prev,
+        userAbstractionReady: false,
+        userAbstractionOwnerAddress: null,
+      };
+    }
+    return {
+      ...prev,
+      userAbstraction,
+      userAbstractionReady: true,
+      userAbstractionOwnerAddress: account.address,
+      userAbstractionCachedAddress: account.address,
+    };
+  });
+  // Persist for the next cold start: the mode only changes when the user opts
+  // into Unified Account / Portfolio Margin, and that path refetches.
+  void perpsServiceApi
+    .setUserAbstractionForAddress(account.address, String(userAbstraction))
+    .catch(error => {
+      console.error('[perps] persist user abstraction failed', error);
+    });
+  return true;
+};
+
+const userAbstractionLifecycle = createPerpsUserAbstractionLifecycle<
+  Account,
+  UserAbstractionResp
+>({
+  getRuntimeContext: getPerpsAccountRuntimeContext,
+  isSameAccount: isSamePerpsAccountIdentity,
+  onLoading: request => {
+    const runtime = getPerpsAccountRuntimeContext();
+    if (
+      runtime.generation !== request.generation ||
+      !isSamePerpsAccountIdentity(runtime.account, request.account)
+    ) {
+      return;
+    }
+    setPerpsState(prev =>
+      isSamePerpsAccountIdentity(prev.currentPerpsAccount, request.account)
+        ? {
+            ...prev,
+            userAbstractionReady: false,
+            userAbstractionOwnerAddress: null,
+          }
+        : prev,
+    );
+  },
+  onResolved: (request, userAbstraction) => {
+    reconcileUserAbstractionSnapshot({
+      account: request.account,
+      generation: request.generation,
+      userAbstraction,
+    });
+  },
+  query: queryUserAbstraction,
+});
+
+const hydrateUserAbstractionFromCache = async (
+  account: Account,
+): Promise<UserAbstractionResp | null> => {
+  try {
+    const cached = await perpsServiceApi.getUserAbstractionForAddress(
+      account.address,
+    );
+    if (!isKnownUserAbstraction(cached)) {
+      return null;
+    }
+    setPerpsState(prev => {
+      // Never downgrade a value the network already resolved for this account.
+      if (
+        !isSamePerpsAccountIdentity(prev.currentPerpsAccount, account) ||
+        (prev.userAbstractionReady &&
+          !!prev.userAbstractionOwnerAddress &&
+          isSameAddress(prev.userAbstractionOwnerAddress, account.address))
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        userAbstraction: cached,
+        userAbstractionCachedAddress: account.address,
+      };
+    });
+    return cached;
+  } catch (error) {
+    console.error('[perps] read cached user abstraction failed', error);
+    return null;
+  }
+};
+
+/**
+ * Drop the cached mode for an address. MUST be called before refetching after
+ * the user changes the mode (enabling Unified Account / Portfolio Margin):
+ * otherwise a failed refetch would restore the pre-change value and route
+ * balances and withdrawals through the wrong accounting.
+ */
+export const invalidateUserAbstractionCache = async (address: string) => {
+  setPerpsState(prev =>
+    prev.userAbstractionCachedAddress &&
+    isSameAddress(prev.userAbstractionCachedAddress, address)
+      ? { ...prev, userAbstractionCachedAddress: null }
+      : prev,
+  );
+  try {
+    await perpsServiceApi.clearUserAbstractionForAddress(address);
+  } catch (error) {
+    console.error('[perps] clear cached user abstraction failed', error);
+  }
+};
+
+// One network read per account entry. The MMKV cache covers the gap before it
+// lands AND the failure case (no retry loop): callers still get a usable mode
+// so they can start the right subscriptions.
+export const fetchUserAbstraction = async (account: Account) => {
+  const cachedPromise = hydrateUserAbstractionFromCache(account);
+  try {
+    return await userAbstractionLifecycle.refresh({ ...account });
+  } catch (error) {
+    const cached = await cachedPromise;
+    if (cached) {
+      return cached;
+    }
+    throw error;
+  }
+};
+
 function stopHomeSpotSubscription() {
   if (!homeSpotSubscription) {
     return;
@@ -321,7 +687,9 @@ function stopHomeSpotSubscription() {
 }
 
 function stopAccountSubscriptions() {
+  invalidateOpenOrdersRequests();
   activeUserDataSubscription = null;
+  clearAccountReadinessFallback();
   stopHomeSpotSubscription();
   setPerpsState(prev => {
     prev.wsSubscriptions.forEach(unsubscribe => {
@@ -387,26 +755,88 @@ const setHasPermission = (payload: boolean) => {
   setPerpsState(prev => ({ ...prev, hasPermission: payload }));
 };
 
-const fetchPerpPermission = async (address: string) => {
-  const { has_permission } = await openapi.getPerpPermission({ id: address });
+const getPermissionTarget = (state: PerpsState) =>
+  state.currentPerpsAccount?.address.toLowerCase() ?? '';
 
-  setHasPermission(has_permission);
-  // setHasPermission(true);
-};
+const PERP_PERMISSION_TIMEOUT = 5000;
+const pendingPermissionChecks = new Map<string, Promise<void>>();
+let permissionRequestSeq = 0;
+const appliedPermissionSeq = new Map<string, number>();
 
-export const fetchUserAbstraction = async (address: string) => {
-  const sdk = apisPerps.getPerpsSDK();
-  const userAbstraction = await sdk.info.getUserAbstraction(address);
-  const currentAddress = perpsStore.getState().currentPerpsAccount?.address;
-  if (!currentAddress || !isSameAddress(currentAddress, address)) {
-    return null;
+const applyPerpPermission = (target: string, seq: number, granted: boolean) => {
+  // Drop results for an address that is no longer current, and results
+  // older than one already applied for it.
+  if (
+    getPermissionTarget(perpsStore.getState()) !== target ||
+    seq <= (appliedPermissionSeq.get(target) ?? 0)
+  ) {
+    return;
   }
+  appliedPermissionSeq.set(target, seq);
   setPerpsState(prev => ({
     ...prev,
-    userAbstraction: userAbstraction,
-    userAbstractionReady: true,
+    hasPermission: granted,
+    permissionAddress: target,
   }));
-  return userAbstraction;
+};
+
+const fetchPerpPermission = (address: string): Promise<void> => {
+  const target = address.toLowerCase();
+  const pending = pendingPermissionChecks.get(target);
+  if (pending) {
+    return pending;
+  }
+  const seq = ++permissionRequestSeq;
+  // The timeout only bounds the waiters; a slow response still applies.
+  const response = openapi
+    .getPerpPermission({ id: address })
+    .then(({ has_permission }) => {
+      applyPerpPermission(target, seq, has_permission === true);
+    });
+  // openapi has no axios timeout; a stalled check must not block retries.
+  const request = withTimeout(
+    response,
+    PERP_PERMISSION_TIMEOUT,
+    'getPerpPermission',
+  )
+    .catch(error => {
+      console.error('[perps] fetch permission failed', error);
+      if (getPermissionTarget(perpsStore.getState()) === target) {
+        setPerpsState(prev => ({ ...prev, permissionAddress: null }));
+      }
+    })
+    .finally(() => {
+      pendingPermissionChecks.delete(target);
+    });
+  pendingPermissionChecks.set(target, request);
+  return request;
+};
+
+/** Permission confirmed for the current account; unknown or failed denies. */
+export const hasCurrentPerpPermission = (
+  state: PerpsState = perpsStore.getState(),
+) =>
+  !!state.currentPerpsAccount &&
+  state.hasPermission &&
+  state.permissionAddress === state.currentPerpsAccount.address.toLowerCase();
+
+/** Resolves the current account's permission, re-checking when unknown. */
+export const ensureCurrentPerpPermission = async (
+  account: Pick<Account, 'address'>,
+) => {
+  const isCurrent = () => {
+    const current = perpsStore.getState().currentPerpsAccount;
+    return !!current && isSameAddress(current.address, account.address);
+  };
+  if (!isCurrent()) {
+    return false;
+  }
+  if (
+    perpsStore.getState().permissionAddress !== account.address.toLowerCase()
+  ) {
+    await fetchPerpPermission(account.address);
+  }
+  return isCurrent() && hasCurrentPerpPermission();
 };
 
 const setIsFetchAllDone = (payload: boolean) => {
@@ -424,7 +854,7 @@ const setHomePositionPnl = (payload: {
 
 const setClearinghouseStateMap = (payload: {
   address: string;
-  data: ClearinghouseState | null;
+  data: AggregatedClearinghouseState | null;
 }) => {
   const address = payload.address.toLowerCase();
   const { data } = payload;
@@ -464,20 +894,55 @@ export const getClearinghouseStateByMap = (address: string) => {
 };
 
 const isSamePerpsAccount = (prev: Account | null, next: Account): boolean =>
-  !!prev &&
-  isSameAddress(prev.address, next.address) &&
-  prev.type === next.type;
+  isSamePerpsAccountIdentity(prev, next);
+
+const isCurrentPerpsAccountAddress = (address: string) => {
+  const currentAddress = perpsStore.getState().currentPerpsAccount?.address;
+  return !!currentAddress && isSameAddress(currentAddress, address);
+};
 
 const setCurrentPerpsAccount = (payload: Account) => {
+  // A live stream for this address only pushes on change, so its orders must
+  // survive a signer-type switch instead of waiting for the next change.
+  const keepsLiveOrders = canReuseUserDataSubscription(payload.address);
   setPerpsState(prev => {
     const sameAccount = isSamePerpsAccount(prev.currentPerpsAccount, payload);
+    const keepsOrders = sameAccount || keepsLiveOrders;
+    const cachedClearinghouseState = sameAccount
+      ? prev.currentClearinghouseState
+      : prev.clearinghouseStateMap[payload.address.toLowerCase()] ?? null;
     return {
       ...prev,
       currentPerpsAccount: payload,
       isLogin: !!payload,
-      isUserDataReady: sameAccount ? prev.isUserDataReady : false,
+      currentClearinghouseState: cachedClearinghouseState,
+      homePositionPnl: cachedClearinghouseState
+        ? formatPositionPnl(cachedClearinghouseState)
+        : initialState.homePositionPnl,
+      isUserDataReady: sameAccount
+        ? prev.isUserDataReady
+        : !!cachedClearinghouseState,
       isSpotStateReady: sameAccount ? prev.isSpotStateReady : false,
+      stakingSummary: sameAccount ? prev.stakingSummary : null,
+      stakingStatus: sameAccount ? prev.stakingStatus : 'idle',
       userAbstractionReady: sameAccount ? prev.userAbstractionReady : false,
+      userAbstractionOwnerAddress: sameAccount
+        ? prev.userAbstractionOwnerAddress
+        : null,
+      spotState: sameAccount ? prev.spotState : initialState.spotState,
+      openOrders: keepsOrders ? prev.openOrders : [],
+      isOpenOrdersReady: keepsOrders ? prev.isOpenOrdersReady : false,
+      userAbstraction: sameAccount
+        ? prev.userAbstraction
+        : UserAbstractionResp.default,
+      userAbstractionCachedAddress: sameAccount
+        ? prev.userAbstractionCachedAddress
+        : null,
+      userAccountHistory: sameAccount ? prev.userAccountHistory : [],
+      hiddenLocalFundingHistory: sameAccount
+        ? prev.hiddenLocalFundingHistory
+        : [],
+      localLoadingHistory: sameAccount ? prev.localLoadingHistory : [],
       // Fills are merged (not overwritten) on WS snapshots, so a stale
       // account's list must be cleared explicitly on switch.
       userFills: sameAccount ? prev.userFills : [],
@@ -497,26 +962,39 @@ export const switchPerpsAccountBeforeNavigate = (payload: Account) => {
   // Otherwise the next HTTP refresh rebuilds the aggregate with the
   // previous account's sub-dex data still in the cache.
   dexClearinghouseStatesCache.clear();
-  dexOpenOrdersCache.clear();
+  resetOpenOrdersCache();
   // Tear down only the old account's streams. Global market feeds have their
   // own lifecycle and remain warm while the Perps screen initializes.
   stopAccountSubscriptions();
-  setPerpsState(prev => ({
-    ...prev,
-    currentPerpsAccount: payload,
-    isLogin: !!payload,
-    isInitialized: false,
-    isUserDataReady: false,
-    isSpotStateReady: false,
-    userAbstractionReady: false,
-    currentClearinghouseState: null,
-    homePositionPnl: pnl,
-    accountNeedApproveAgent: false,
-    accountNeedApproveBuilderFee: false,
-    userFills: isSamePerpsAccount(prev.currentPerpsAccount, payload)
-      ? prev.userFills
-      : [],
-  }));
+  setPerpsState(prev => {
+    const sameAccount = isSamePerpsAccount(prev.currentPerpsAccount, payload);
+    return {
+      ...prev,
+      currentPerpsAccount: payload,
+      isLogin: !!payload,
+      isInitialized: false,
+      isUserDataReady: false,
+      isSpotStateReady: false,
+      stakingSummary: sameAccount ? prev.stakingSummary : null,
+      stakingStatus: sameAccount ? prev.stakingStatus : 'idle',
+      userAbstraction: sameAccount
+        ? prev.userAbstraction
+        : UserAbstractionResp.default,
+      userAbstractionCachedAddress: sameAccount
+        ? prev.userAbstractionCachedAddress
+        : null,
+      userAbstractionReady: false,
+      userAbstractionOwnerAddress: null,
+      currentClearinghouseState: null,
+      spotState: initialState.spotState,
+      openOrders: [],
+      isOpenOrdersReady: false,
+      homePositionPnl: pnl,
+      accountNeedApproveAgent: false,
+      accountNeedApproveBuilderFee: false,
+      userFills: sameAccount ? prev.userFills : [],
+    };
+  });
   void perpsServiceApi.setCurrentAccount(payload).catch(error => {
     console.error('[perpsService] persist current account failed', error);
   });
@@ -558,6 +1036,7 @@ const setMarketData = (
   setPerpsState(prev => ({
     ...prev,
     categories,
+    maintenanceMarginTiersByCoin: buildMaintenanceMarginTiersByCoin(list),
     marketData: list,
     marketDataMap: buildMarketDataMap(list),
   }));
@@ -596,6 +1075,53 @@ async function withRetry<T>(
 // Single-flight: concurrent callers await the same in-flight fetch, so an
 // awaited fetchMarketData() resolves only when data is loaded.
 let marketDataPromise: Promise<void> | null = null;
+let spotMetaPromise: Promise<SpotMeta | null> | null = null;
+
+export const fetchSpotMeta = (force = false): Promise<SpotMeta | null> => {
+  const current = perpsStore.getState();
+  if (!force && current.spotMetaStatus === 'success' && current.spotMeta) {
+    return Promise.resolve(current.spotMeta);
+  }
+  if (spotMetaPromise) {
+    return spotMetaPromise;
+  }
+
+  setPerpsState(prev => ({
+    ...prev,
+    spotMetaStatus: 'loading',
+  }));
+  const sdk = apisPerps.getPerpsSDK();
+  spotMetaPromise = sdk.info
+    .getSpotMeta()
+    .then(spotMeta => {
+      if (
+        !spotMeta ||
+        !Array.isArray(spotMeta.tokens) ||
+        !Array.isArray(spotMeta.universe)
+      ) {
+        throw new Error('Invalid spot meta response');
+      }
+      setPerpsState(prev => ({
+        ...prev,
+        spotMeta,
+        spotMetaStatus: 'success',
+      }));
+      return spotMeta;
+    })
+    .catch(error => {
+      console.error('[perpsSpotMeta] fetch failed', error);
+      setPerpsState(prev => ({
+        ...prev,
+        spotMetaStatus: 'error',
+      }));
+      return null;
+    })
+    .finally(() => {
+      spotMetaPromise = null;
+    });
+
+  return spotMetaPromise;
+};
 
 // The boot-time fetch races network/VPN readiness and can fail before any
 // screen is around to retry it. Reschedule from the store itself: first retry
@@ -633,7 +1159,8 @@ const scheduleMarketDataRetry = () => {
 };
 
 // These openapi endpoints have no axios timeout — a stalled connection would
-// hang fetchMarketData forever. Cap them and fall back to defaults on timeout.
+// hang fetchMarketData forever. Cap them and fall back to last-good memory,
+// then bundled defaults, on timeout.
 const MARKET_DATA_FETCH_TIMEOUT = 10000;
 
 function withTimeout<T>(
@@ -671,56 +1198,52 @@ const runFetchMarketData = async () => {
 
   const sdk = apisPerps.getPerpsSDK();
 
-  const fetchTopTokenList = async () => {
-    if (perpsTopTokenCache.length > 0) {
-      return perpsTopTokenCache;
-    }
-    try {
-      const topAssets = await withTimeout(
-        openapi.getPerpTopTokenListV3({ dex_id: 'all' }),
-        MARKET_DATA_FETCH_TIMEOUT,
-        'getPerpTopTokenListV3',
-      );
-      if (topAssets.length > 0) {
-        perpsTopTokenCache = topAssets;
-        return topAssets;
-      }
-    } catch (error) {
-      console.error('Failed to fetch top assets:', error);
-    }
-    return DEFAULT_TOP_ASSET;
-  };
-
-  const fetchTokenCategories = async () => {
-    if (perpsCategoryCache.length > 0) {
-      return perpsCategoryCache;
-    }
-    try {
-      const categories = await withTimeout(
-        openapi.getPerpTokenCategories({ lang: 'en-US' }),
-        MARKET_DATA_FETCH_TIMEOUT,
-        'getPerpTokenCategories',
-      );
-      if (categories.length > 0) {
-        perpsCategoryCache = categories;
-        return categories;
-      }
-    } catch (error) {
-      console.error('Failed to fetch token categories:', error);
-    }
-    return DEFAULT_TOKEN_CATEGORY;
-  };
-
   try {
-    // Core data — must succeed (retried). perpDexs is degradable.
-    const [topAssets, categories, allMetas, perpDexs] = await Promise.all([
-      fetchTopTokenList(),
-      fetchTokenCategories(),
-      withRetry(() => sdk.info.getPerpsAllMetas(), {
-        label: 'getPerpsAllMetas',
-      }),
-      withRetry(() => sdk.info.getPerpDexs(), { label: 'getPerpDexs' }),
-    ]);
+    // SDK metadata is the trade-safe identity source and must be available.
+    // Rabby catalogue data degrades to last-good/static display metadata.
+    const [topAssetsResult, categoriesResult, allMetas, perpDexs] =
+      await Promise.all([
+        fetchPerpsRemoteList<PerpTopTokenV3>({
+          fallback: DEFAULT_TOP_ASSET,
+          label: 'getPerpTopTokenListV3',
+          memory: perpsTopTokenCache,
+          request: () =>
+            withTimeout(
+              openapi.getPerpTopTokenListV3({ dex_id: 'all' }),
+              MARKET_DATA_FETCH_TIMEOUT,
+              'getPerpTopTokenListV3',
+            ),
+        }),
+        fetchPerpsRemoteList<PerpTopTokenCategory>({
+          fallback: DEFAULT_TOKEN_CATEGORY,
+          label: 'getPerpTokenCategories',
+          memory: perpsCategoryCache,
+          request: () =>
+            withTimeout(
+              openapi.getPerpTokenCategories({ lang: 'en-US' }),
+              MARKET_DATA_FETCH_TIMEOUT,
+              'getPerpTokenCategories',
+            ),
+        }),
+        withRetry(() => sdk.info.getPerpsAllMetas(), {
+          label: 'getPerpsAllMetas',
+        }),
+        withRetry(() => sdk.info.getPerpDexs(), { label: 'getPerpDexs' }),
+      ]);
+
+    if (topAssetsResult.source === 'remote') {
+      perpsTopTokenCache = topAssetsResult.items;
+    } else {
+      console.error('Failed to fetch top assets:', topAssetsResult.error);
+    }
+    if (categoriesResult.source === 'remote') {
+      perpsCategoryCache = categoriesResult.items;
+    } else {
+      console.error(
+        'Failed to fetch token categories:',
+        categoriesResult.error,
+      );
+    }
 
     if (!allMetas || allMetas.length === 0) {
       // Core data unavailable — mark error for retry
@@ -739,24 +1262,37 @@ const runFetchMarketData = async () => {
       dexIdMap[idx] = dex?.name ?? '';
     });
 
-    const marketData = formatMarkData(allMetas, topAssets, dexIdMap);
-    if (marketData.length === 0) {
-      setMarketDataStatus('error');
-      return;
+    const marketData = formatMarkData(
+      allMetas,
+      topAssetsResult.items,
+      dexIdMap,
+    );
+    const decision = decidePerpsMarketRefresh({
+      categoriesSource: categoriesResult.source,
+      hasCurrentMarketData: perpsStore.getState().marketData.length > 0,
+      hasFormattedMarketData: marketData.length > 0,
+      topAssetsSource: topAssetsResult.source,
+    });
+    if (decision.publish) {
+      setMarketData(marketData, categoriesResult.items);
     }
-    setMarketData(marketData, categories);
-    setMarketDataStatus('success');
-    void perpsServiceApi
-      .setMarketDataCache({
-        v: MARKET_DATA_CACHE_VERSION,
-        updatedAt: Date.now(),
-        // Blank the ticker; read from the store (WS-merged) so the cached
-        // pxDecimals is the price-informed one.
-        list: perpsStore.getState().marketData.map(toCachedMarketData),
-      })
-      .catch(error => {
-        console.error('[perpsService] persist market data cache failed', error);
-      });
+    setMarketDataStatus(decision.status);
+    if (decision.persist) {
+      void perpsServiceApi
+        .setMarketDataCache({
+          v: MARKET_DATA_CACHE_VERSION,
+          updatedAt: Date.now(),
+          // Blank the ticker; read from the store (WS-merged) so the cached
+          // pxDecimals is the price-informed one.
+          list: perpsStore.getState().marketData.map(toCachedMarketData),
+        })
+        .catch(error => {
+          console.error(
+            '[perpsService] persist market data cache failed',
+            error,
+          );
+        });
+    }
   } catch (error) {
     console.error('Failed to fetch market data:', error);
     setMarketDataStatus('error');
@@ -881,6 +1417,10 @@ const prepareHomePerpsAccount = async (account: Account) => {
   const reusesFullSubscription = canReuseUserDataSubscription(account.address);
   if (!reusesFullSubscription) {
     stopAccountSubscriptions();
+    // Otherwise the Home HTTP fallback would rebuild the aggregate with the
+    // previous account's sub-dex data still in the cache.
+    dexClearinghouseStatesCache.clear();
+    resetOpenOrdersCache();
   }
 
   const cachedClearinghouseState =
@@ -888,20 +1428,33 @@ const prepareHomePerpsAccount = async (account: Account) => {
       account.address.toLowerCase()
     ] ?? null;
   setCurrentPerpsAccount(account);
-  setPerpsState(prev => ({
-    ...prev,
-    currentClearinghouseState: cachedClearinghouseState,
-    homePositionPnl: cachedClearinghouseState
-      ? formatPositionPnl(cachedClearinghouseState)
-      : initialState.homePositionPnl,
-    isUserDataReady: !!cachedClearinghouseState,
-  }));
+  setPerpsState(prev => {
+    // The selector map is only a seed. When the account is already live
+    // (full subscription reused, or a newer aggregate in place) keep that —
+    // downgrading isUserDataReady here parked the Perps screens on their
+    // skeleton until the next WS push, which for an idle account never came.
+    const seeded =
+      prev.currentClearinghouseState &&
+      (!cachedClearinghouseState ||
+        (prev.currentClearinghouseState.time ?? 0) >=
+          (cachedClearinghouseState.time ?? 0))
+        ? prev.currentClearinghouseState
+        : cachedClearinghouseState;
+    return {
+      ...prev,
+      currentClearinghouseState: seeded,
+      homePositionPnl: seeded
+        ? formatPositionPnl(seeded)
+        : initialState.homePositionPnl,
+      isUserDataReady: prev.isUserDataReady || !!seeded,
+    };
+  });
 
   const sdk = apisPerps.getPerpsSDK();
   if (!reusesFullSubscription) {
     sdk.initAccount(account.address);
   }
-  const userAbstraction = await fetchUserAbstraction(account.address);
+  const userAbstraction = await fetchUserAbstraction(account);
   if (
     !userAbstraction ||
     !isSameAddress(
@@ -996,13 +1549,17 @@ const resetAccountState = () => {
     currentPerpsAccount: null,
     isLogin: false,
     userAbstraction: UserAbstractionResp.default,
+    userAbstractionCachedAddress: null,
+    userAbstractionOwnerAddress: null,
     userAccountHistory: [],
+    hiddenLocalFundingHistory: [],
     localLoadingHistory: [],
     userFills: [],
     perpFee: 0.00045,
     approveSignatures: [],
     fillsOrderTpOrSl: {},
     hasPermission: true,
+    permissionAddress: null,
     homePositionPnl: {
       pnl: 0,
       show: false,
@@ -1013,29 +1570,63 @@ const resetAccountState = () => {
     accountNeedApproveBuilderFee: false,
     isUserDataReady: false,
     isSpotStateReady: false,
+    stakingSummary: null,
+    stakingStatus: 'idle',
     userAbstractionReady: false,
     currentClearinghouseState: null,
+    spotState: initialState.spotState,
+    openOrders: [],
+    isOpenOrdersReady: false,
   }));
 };
 
-const fetchUserFillHistory = async () => {
-  const sdk = apisPerps.getPerpsSDK();
+let userFillHistoryRequest: {
+  address: string;
+  promise: Promise<void>;
+} | null = null;
+
+// Login and the WS snapshot both ask for the same history; share the request
+// while it is in flight.
+const fetchUserFillHistory = (): Promise<void> => {
   const expectedAddress = perpsStore.getState().currentPerpsAccount?.address;
-  try {
-    const res = await sdk.info.getUserFills();
-    // Account switched during the await — drop the response.
-    if (
-      perpsStore.getState().currentPerpsAccount?.address !== expectedAddress
-    ) {
-      return;
-    }
-    setPerpsState(prev => ({
-      ...prev,
-      userFills: reconcileHttpFills(res as unknown as WsFill[], prev.userFills),
-    }));
-  } catch (error) {
-    console.error('Failed to fetch user fill history:', error);
+  if (!expectedAddress) {
+    return Promise.resolve();
   }
+  if (
+    userFillHistoryRequest &&
+    isSameAddress(userFillHistoryRequest.address, expectedAddress)
+  ) {
+    return userFillHistoryRequest.promise;
+  }
+  const request = async () => {
+    try {
+      // Bind the request to THIS address: the SDK default is its
+      // masterAddress, which a login branch that skips initAccount never sets.
+      const res = await apisPerps
+        .getPerpsSDK()
+        .info.getUserFills(expectedAddress);
+      // Account switched during the await — drop the response.
+      if (!isCurrentPerpsAccountAddress(expectedAddress)) {
+        return;
+      }
+      setPerpsState(prev => ({
+        ...prev,
+        userFills: reconcileHttpFills(
+          res as unknown as WsFill[],
+          prev.userFills,
+        ),
+      }));
+    } catch (error) {
+      console.error('Failed to fetch user fill history:', error);
+    }
+  };
+  const promise = request().finally(() => {
+    if (userFillHistoryRequest?.promise === promise) {
+      userFillHistoryRequest = null;
+    }
+  });
+  userFillHistoryRequest = { address: expectedAddress, promise };
+  return promise;
 };
 
 const addUserFills = (payload: {
@@ -1082,6 +1673,9 @@ const mapLedgerUpdatesToHistory = (
         return {
           time: item.time,
           hash: item.hash,
+          amount: Math.abs(realUsdValue).toString(),
+          asset: 'USDC',
+          assetAmountSource: 'legacyUsdc' as const,
           type: 'receive' as const,
           status: 'success' as const,
           usdValue: realUsdValue.toString(),
@@ -1094,13 +1688,26 @@ const mapLedgerUpdatesToHistory = (
         user = '',
         destinationDex,
       } = item.delta;
-      const isWithdrawSend = Object.values(
-        HYPE_EVM_BRIDGE_ADDRESS_MAP,
-      ).includes(destination);
-      if (item.delta.type === 'send' && isWithdrawSend) {
+      const bridgeAsset =
+        item.delta.type === 'send'
+          ? getSimpleWithdrawalBridgeAsset(destination)
+          : undefined;
+      if (bridgeAsset) {
+        const rawAmount = item.delta.amount ?? usdcValue;
         return {
+          ledgerKey: getSimpleLedgerKey(item, currentAddress, bridgeAsset),
           time: item.time,
           hash: item.hash,
+          amount: new BigNumber(rawAmount || 0).abs().toString(),
+          asset:
+            item.delta.amount != null && item.delta.token
+              ? item.delta.token
+              : 'USDC',
+          assetAmountSource:
+            item.delta.amount != null && item.delta.token
+              ? ('explicit' as const)
+              : ('legacyUsdc' as const),
+          settlementNonce: getPerpsFundingLedgerSettlementNonce(item.delta),
           type: 'withdraw' as const,
           status: 'success' as const,
           usdValue: usdcValue?.toString() || '0',
@@ -1111,10 +1718,15 @@ const mapLedgerUpdatesToHistory = (
         currentAddress &&
         isSameAddress(destination, currentAddress)
       ) {
+        const ledgerKey = getSimpleLedgerKey(item, currentAddress);
         if (user && destination && isSameAddress(user, destination)) {
           return {
+            ledgerKey,
             time: item.time,
             hash: item.hash,
+            amount: new BigNumber(usdcValue || 0).abs().toString(),
+            asset: 'USDC',
+            assetAmountSource: 'legacyUsdc' as const,
             destinationDex,
             type: 'transfer' as const,
             status: 'success' as const,
@@ -1122,8 +1734,12 @@ const mapLedgerUpdatesToHistory = (
           };
         } else {
           return {
+            ledgerKey,
             time: item.time,
             hash: item.hash,
+            amount: new BigNumber(usdcValue || 0).abs().toString(),
+            asset: 'USDC',
+            assetAmountSource: 'legacyUsdc' as const,
             type: 'receive' as const,
             status: 'success' as const,
             usdValue: usdcValue.toString(),
@@ -1138,9 +1754,25 @@ const mapLedgerUpdatesToHistory = (
             : 'withdraw'
           : item.delta.type;
 
+      const rawAmount =
+        item.delta.amount || item.delta.usdc || (item.delta as any).usdcValue;
       return {
         time: item.time,
         hash: item.hash,
+        amount: new BigNumber(rawAmount || 0).abs().toString(),
+        asset:
+          item.delta.amount != null && item.delta.token
+            ? item.delta.token
+            : 'USDC',
+        assetAmountSource:
+          item.delta.amount != null && item.delta.token
+            ? ('explicit' as const)
+            : ('legacyUsdc' as const),
+        settlementNonce: getPerpsFundingLedgerSettlementNonce(item.delta),
+        ledgerKey:
+          item.delta.type === 'withdraw' || item.delta.type === 'deposit'
+            ? getSimpleLedgerKey(item, currentAddress)
+            : undefined,
         type: type as 'deposit' | 'withdraw',
         status: 'success' as const,
         usdValue: item.delta.usdc || (item.delta as any).usdcValue || '0',
@@ -1148,74 +1780,146 @@ const mapLedgerUpdatesToHistory = (
     });
 };
 
-const fetchUserNonFundingLedgerUpdates = async () => {
-  const sdk = apisPerps.getPerpsSDK();
-  try {
-    const res = await sdk.info.getUserNonFundingLedgerUpdates();
-    const state = perpsStore.getState();
-    const list = mapLedgerUpdatesToHistory(
-      res,
-      state.currentPerpsAccount?.address,
-    );
+type PerpsFundingRemoteWrite = 'prepend' | 'preserve' | 'replace';
 
-    setPerpsState(prev => ({
-      ...prev,
-      userAccountHistory: list,
-    }));
-  } catch (error) {
-    console.error('Failed to fetch user non-funding ledger updates:', error);
+export const confirmPerpsFundingOperations = (
+  confirmations: readonly PerpsFundingConfirmation[],
+) => {
+  if (confirmations.length === 0) {
+    return;
   }
+  const operationIds = confirmations.map(item => item.operationId);
+  const operationIdSet = new Set(operationIds);
+  setPerpsState(prev => {
+    const localLoadingHistory = prev.localLoadingHistory.filter(
+      item => !item.operationId || !operationIdSet.has(item.operationId),
+    );
+    const hiddenLocalFundingHistory = prev.hiddenLocalFundingHistory.filter(
+      item => !item.operationId || !operationIdSet.has(item.operationId),
+    );
+    return localLoadingHistory.length === prev.localLoadingHistory.length &&
+      hiddenLocalFundingHistory.length === prev.hiddenLocalFundingHistory.length
+      ? prev
+      : { ...prev, hiddenLocalFundingHistory, localLoadingHistory };
+  });
+  confirmations.forEach(confirmation => {
+    void confirmPerpsFundingJournalEntry(confirmation);
+  });
 };
+
+export const reconcilePerpsFundingHistoryObservation = ({
+  confirmedHistory,
+  localHistory,
+  observation,
+  remoteWrite = 'preserve',
+}: {
+  confirmedHistory: readonly AccountHistoryItem[];
+  localHistory?: readonly AccountHistoryItem[];
+  observation: PerpsFundingHistoryObservation;
+  remoteWrite?: PerpsFundingRemoteWrite;
+}) => {
+  let confirmations: PerpsFundingConfirmation[] = [];
+  // Read the clock once: the updater can run more than once per commit, and a
+  // drifting `now` would make the TTL cut non-deterministic within one write.
+  const now = Date.now();
+  setPerpsState(prev => {
+    const reconciled = reconcilePerpsFundingHistory({
+      localHistory: localHistory ?? [
+        ...prev.localLoadingHistory,
+        ...prev.hiddenLocalFundingHistory,
+      ],
+      now,
+      observation,
+      remoteHistory: confirmedHistory,
+    });
+    confirmations = reconciled.confirmations;
+    const userAccountHistory =
+      remoteWrite === 'preserve'
+        ? prev.userAccountHistory
+        : mergeSimpleLedgerHistory(
+            reconciled.history,
+            prev.userAccountHistory,
+            remoteWrite,
+          );
+    return {
+      ...prev,
+      hiddenLocalFundingHistory: reconciled.hiddenLocal,
+      localLoadingHistory: reconciled.local,
+      userAccountHistory,
+    };
+  });
+  confirmPerpsFundingOperations(confirmations);
+  return confirmations;
+};
+
+type PerpsFundingLedgerQueryScope = Readonly<{
+  account: Account;
+  generation: number;
+}>;
+
+const getPerpsFundingLedgerQueryScope =
+  (): PerpsFundingLedgerQueryScope | null => {
+    const runtime = getPerpsAccountRuntimeContext();
+    return runtime.account
+      ? { account: runtime.account, generation: runtime.generation }
+      : null;
+  };
+
+const getPerpsFundingLedgerQueryScopeKey = (
+  scope: PerpsFundingLedgerQueryScope,
+) =>
+  `${scope.account.address.toLowerCase()}::${scope.account.type}::${
+    scope.generation
+  }`;
+
+export const fetchUserNonFundingLedgerUpdates = createPerpsFundingLedgerQuery<
+  PerpsFundingLedgerQueryScope,
+  UserNonFundingLedgerUpdates
+>({
+  applyLedger: (items, scope) => {
+    const list = mapLedgerUpdatesToHistory([...items], scope.account.address);
+    reconcilePerpsFundingHistoryObservation({
+      confirmedHistory: list,
+      observation: 'baseline',
+      remoteWrite: 'replace',
+    });
+  },
+  fetchLedger: scope =>
+    apisPerps
+      .getPerpsSDK()
+      .info.getUserNonFundingLedgerUpdates(scope.account.address),
+  getScope: getPerpsFundingLedgerQueryScope,
+  getScopeKey: getPerpsFundingLedgerQueryScopeKey,
+  onError: error => {
+    console.error('Failed to fetch user non-funding ledger updates:', error);
+  },
+});
 
 const setUserNonFundingLedgerUpdates = (payload: {
   list: UserNonFundingLedgerUpdates[];
   isSnapshot?: boolean;
 }) => {
   const { list, isSnapshot } = payload;
-  const state = perpsStore.getState();
   const newList = mapLedgerUpdatesToHistory(
     list,
-    state.currentPerpsAccount?.address,
+    perpsStore.getState().currentPerpsAccount?.address,
   );
 
   if (isSnapshot) {
-    // Snapshot may be large (historical replay after WS reconnect on app
-    // foreground). Avoid O(pending * snapshot) type scan — take the latest
-    // ledger time per type and drop any pending of the same type whose time
-    // is older, since HL has already recorded an event for it.
-    const maxTimeByType: Record<string, number> = {};
-    for (const item of newList) {
-      const prev = maxTimeByType[item.type];
-      if (prev === undefined || item.time > prev) {
-        maxTimeByType[item.type] = item.time;
-      }
-    }
-    const filteredLocalHistory = state.localLoadingHistory.filter(p => {
-      const cutoff = maxTimeByType[p.type];
-      return cutoff === undefined || p.time > cutoff;
+    void fetchUserNonFundingLedgerUpdates();
+    reconcilePerpsFundingHistoryObservation({
+      confirmedHistory: newList,
+      observation: 'baseline',
+      remoteWrite: 'replace',
     });
-
-    fetchUserNonFundingLedgerUpdates();
-    setPerpsState(prev => ({
-      ...prev,
-      localLoadingHistory: filteredLocalHistory,
-      userAccountHistory: newList,
-    }));
     return;
   }
 
-  let filteredLocalHistory = [...state.localLoadingHistory];
-  newList.forEach(item => {
-    filteredLocalHistory = filteredLocalHistory.filter(i => {
-      return i.type !== item.type;
-    });
+  reconcilePerpsFundingHistoryObservation({
+    confirmedHistory: newList,
+    observation: 'incremental',
+    remoteWrite: 'prepend',
   });
-
-  setPerpsState(prev => ({
-    ...prev,
-    localLoadingHistory: filteredLocalHistory,
-    userAccountHistory: [...newList, ...prev.userAccountHistory],
-  }));
 };
 
 const updateMarketData = (payload: [string, AssetCtx[]][]) => {
@@ -1257,8 +1961,8 @@ const updateMarketData = (payload: [string, AssetCtx[]][]) => {
 // Overlay fresh markPx/midPx from fastAssetCtxs onto perp marketData (by coin
 // name). This feed supersedes the throttled allDexsAssetCtxs for PRICES only;
 // other ctx fields still come from allDexsAssetCtxs. Spot coins in the combined
-// feed match no perp name and are ignored (mobile has no spot). Same ref when
-// unchanged so the map rebuild + re-render is skipped.
+// feed match no perp name here and are retained separately in spotAssetCtxs.
+// Same ref when unchanged so the map rebuild + re-render is skipped.
 const overlayFastCtxsToMarketData = (
   list: MarketData[],
   fastCtxs: WsFastAssetCtxs,
@@ -1286,25 +1990,36 @@ const overlayFastCtxsToMarketData = (
   return changed ? next : list;
 };
 
-const updateMarketDataByFastCtxs = (payload: WsFastAssetCtxs) => {
+const updateMarketDataByFastCtxs = (
+  payload: WsFastAssetCtxs,
+  replaceSpotSnapshot = false,
+) => {
   if (!payload) {
     return;
   }
   setPerpsState(prev => {
-    if (prev.marketData.length === 0) {
-      return prev;
-    }
+    const nextSpotAssetCtxs = mergeFastAssetCtxs(
+      replaceSpotSnapshot ? {} : prev.spotAssetCtxs,
+      payload,
+    );
     const nextMarketData = overlayFastCtxsToMarketData(
       prev.marketData,
       payload,
     );
-    if (nextMarketData === prev.marketData) {
+    if (
+      nextMarketData === prev.marketData &&
+      nextSpotAssetCtxs === prev.spotAssetCtxs
+    ) {
       return prev;
     }
     return {
       ...prev,
+      spotAssetCtxs: nextSpotAssetCtxs,
       marketData: nextMarketData,
-      marketDataMap: buildMarketDataMap(nextMarketData),
+      marketDataMap:
+        nextMarketData === prev.marketData
+          ? prev.marketDataMap
+          : buildMarketDataMap(nextMarketData),
     };
   });
 };
@@ -1330,13 +2045,21 @@ const startMarketSnapshotSubscription = () => {
   return true;
 };
 
+let hasFastMarketSnapshot = false;
+
 const startFastMarketSubscription = () => {
   if (fastMarketUnsubscribe) {
     return false;
   }
+  const generation = ++fastMarketSubscriptionGeneration;
   const sdk = apisPerps.getPerpsSDK();
   const { unsubscribe } = sdk.ws.subscribeToFastAssetCtxs(data => {
-    updateMarketDataByFastCtxs(data);
+    if (generation !== fastMarketSubscriptionGeneration) {
+      return;
+    }
+    const replaceSpotSnapshot = !hasFastMarketSnapshot;
+    hasFastMarketSnapshot = true;
+    updateMarketDataByFastCtxs(data, replaceSpotSnapshot);
   });
   fastMarketUnsubscribe = unsubscribe;
   traceStartupDiagnostic('perps', 'market_fast_registered');
@@ -1357,6 +2080,8 @@ const stopMarketSubscriptions = () => {
   ].filter((unsubscribe): unsubscribe is () => void => !!unsubscribe);
   marketSnapshotUnsubscribe = null;
   fastMarketUnsubscribe = null;
+  fastMarketSubscriptionGeneration += 1;
+  hasFastMarketSnapshot = false;
   subscriptions.forEach(unsubscribe => {
     try {
       unsubscribe();
@@ -1383,6 +2108,10 @@ export const subscribeToUserData = (account: Account) => {
   const sdk = apisPerps.getPerpsSDK();
   const address = account.address;
   stopAccountSubscriptions();
+  const ordersContext = captureOpenOrdersContext(address);
+  // Staking has no WS feed: one REST snapshot per fresh subscription. The
+  // Simple card's poll and Pro's Account page refresh it afterwards.
+  fetchStakingSummaryHttp(address);
   const { unsubscribe: unsubscribeClearinghouseState } =
     sdk.ws.subscribeToAllDexsClearinghouseState(address, data => {
       const { clearinghouseStates, user } = data;
@@ -1398,7 +2127,11 @@ export const subscribeToUserData = (account: Account) => {
       // Cache is the single source of truth — both WS and HTTP funnel
       // through here, time-guarded per dex. Rebuild + commit aggregate via
       // the shared flush so the React state write also gets the guard.
+      let touched = false;
       for (const [dexName, state] of clearinghouseStates) {
+        if (!isCurrentPerpsAccountAddress(address)) {
+          return;
+        }
         if (!state) {
           continue;
         }
@@ -1407,28 +2140,49 @@ export const subscribeToUserData = (account: Account) => {
           continue;
         }
         dexClearinghouseStatesCache.set(dexName, state);
+        touched = true;
       }
-      flushAggregatedClearinghouseState();
+      if (touched) {
+        flushAggregatedClearinghouseState(address);
+      }
     });
 
   const { unsubscribe: unsubscribeSpotState } = sdk.ws.subscribeToSpotState(
     data => {
       const { spotState, user } = data;
-      if (!isSameAddress(user, address) || !spotState) {
+      if (
+        !isSameAddress(user, address) ||
+        !isCurrentPerpsAccountAddress(address) ||
+        !spotState
+      ) {
         return;
       }
-      setPerpsState(prev => ({
-        ...prev,
-        spotState: formatSpotState(spotState),
-        isSpotStateReady: true,
-      }));
+      setPerpsState(prev =>
+        prev.currentPerpsAccount &&
+        isSameAddress(prev.currentPerpsAccount.address, address)
+          ? {
+              ...prev,
+              spotState: formatSpotState(spotState),
+              isSpotStateReady: true,
+            }
+          : prev,
+      );
     },
+    // Bind every user stream to THIS address. The SDK default is its
+    // masterAddress, which only initAccount sets — a login branch that skips
+    // it (locked wallet) or a rebuilt SDK would stream another account, and
+    // the guards above would drop every frame, so the ready flags never set.
+    address,
   );
 
   const { unsubscribe: unsubscribeOpenOrders } = sdk.ws.subscribeToOpenOrders(
     data => {
       const { orders, user } = data;
-      if (!isSameAddress(user, address) || !orders) {
+      if (
+        !isSameAddress(user, address) ||
+        !isOpenOrdersContextCurrent(ordersContext) ||
+        !orders
+      ) {
         return;
       }
       // Bucket by dex so a single-dex HTTP refresh can overwrite just its
@@ -1444,13 +2198,20 @@ export const subscribeToUserData = (account: Account) => {
           buckets.set(dexName, [order]);
         }
       }
+      openOrdersWsRevision += 1;
       dexOpenOrdersCache.clear();
       for (const [dexName, list] of buckets) {
         dexOpenOrdersCache.set(dexName, list);
       }
 
-      setPerpsState(prev => ({ ...prev, openOrders: orders }));
+      setPerpsState(prev =>
+        prev.currentPerpsAccount &&
+        isSameAddress(prev.currentPerpsAccount.address, address)
+          ? { ...prev, isOpenOrdersReady: true, openOrders: orders }
+          : prev,
+      );
     },
+    address,
   );
 
   const { unsubscribe: unsubscribeFills } = sdk.ws.subscribeToUserFills(
@@ -1458,7 +2219,10 @@ export const subscribeToUserData = (account: Account) => {
       // Only process data when app is active
       console.log('User fills update:', data.fills.length);
       const { fills, isSnapshot, user } = data;
-      if (!isSameAddress(user, address)) {
+      if (
+        !isSameAddress(user, address) ||
+        !isCurrentPerpsAccountAddress(address)
+      ) {
         return;
       }
 
@@ -1467,13 +2231,23 @@ export const subscribeToUserData = (account: Account) => {
         isSnapshot: isSnapshot || false,
         user,
       });
+      publishPerpsProHistoryEvent({
+        accountAddress: user,
+        isSnapshot: isSnapshot || false,
+        items: fills,
+        kind: 'fills',
+      });
     },
+    address,
   );
 
   const { unsubscribe: unsubscribeUserNonFundingLedgerUpdates } =
     sdk.ws.subscribeToUserNonFundingLedgerUpdates(data => {
       const { nonFundingLedgerUpdates, user, isSnapshot } = data;
-      if (!isSameAddress(user, address)) {
+      if (
+        !isSameAddress(user, address) ||
+        !isCurrentPerpsAccountAddress(address)
+      ) {
         return;
       }
 
@@ -1481,7 +2255,13 @@ export const subscribeToUserData = (account: Account) => {
         list: nonFundingLedgerUpdates,
         isSnapshot: isSnapshot || false,
       });
-    });
+      publishPerpsProHistoryEvent({
+        accountAddress: user,
+        isSnapshot: isSnapshot || false,
+        items: nonFundingLedgerUpdates,
+        kind: 'ledger',
+      });
+    }, address);
 
   setWsSubscriptions(prev => {
     return [
@@ -1496,18 +2276,23 @@ export const subscribeToUserData = (account: Account) => {
   });
   activeUserDataSubscription = {
     address,
+    ordersContext,
   };
+  scheduleAccountReadinessFallback(address);
   traceStartupDiagnostic('perps', 'user_subscription_registered', {
     durationMs: Date.now() - startedAt,
   });
   return true;
 };
 
-// Returns true when the cache changed; callers batch the setState flush.
+type ClearinghouseRefreshResult = 'failed' | 'unchanged' | 'updated';
+
+// Distinguish a successful unchanged response from a transport failure so
+// transaction preflights can fail closed without forcing redundant renders.
 const fetchAndCacheClearinghouseForDex = async (
   dex: string,
   expectedAddress: string,
-): Promise<boolean> => {
+): Promise<ClearinghouseRefreshResult> => {
   const sdk = apisPerps.getPerpsSDK();
   let state: ClearinghouseState;
   try {
@@ -1517,21 +2302,24 @@ const fetchAndCacheClearinghouseForDex = async (
     );
   } catch (e) {
     console.error('[fetchClearinghouseStateHttp] failed', dex, e);
-    return false;
+    return 'failed';
   }
   // Account switched during the await — drop the response.
-  if (perpsStore.getState().currentPerpsAccount?.address !== expectedAddress) {
-    return false;
+  if (!isCurrentPerpsAccountAddress(expectedAddress)) {
+    return 'failed';
   }
   const prevDex = dexClearinghouseStatesCache.get(dex);
   if (prevDex && (state.time ?? 0) <= (prevDex.time ?? 0)) {
-    return false;
+    return 'unchanged';
   }
   dexClearinghouseStatesCache.set(dex, state);
-  return true;
+  return 'updated';
 };
 
-const flushAggregatedClearinghouseState = () => {
+const flushAggregatedClearinghouseState = (expectedAddress: string) => {
+  if (!isCurrentPerpsAccountAddress(expectedAddress)) {
+    return;
+  }
   const entries = Array.from(dexClearinghouseStatesCache.entries());
   const aggregated = formatAllDexsClearinghouseState(entries);
   if (!aggregated) {
@@ -1539,11 +2327,14 @@ const flushAggregatedClearinghouseState = () => {
   }
   setPerpsState(prev => {
     if (
-      prev.currentClearinghouseState &&
-      (aggregated.time ?? 0) <= (prev.currentClearinghouseState.time ?? 0)
+      !prev.currentPerpsAccount ||
+      !isSameAddress(prev.currentPerpsAccount.address, expectedAddress)
     ) {
       return prev;
     }
+    // Freshness is guarded per dex before each cache write. Aggregate time is
+    // only the maximum diagnostic timestamp: one dex can legitimately advance
+    // while another dex keeps that maximum unchanged.
     return {
       ...prev,
       currentClearinghouseState: aggregated,
@@ -1553,74 +2344,228 @@ const flushAggregatedClearinghouseState = () => {
   });
 };
 
-export const fetchClearinghouseStateHttp = async (dex: string) => {
+export const fetchClearinghouseStateHttp = async (
+  dex: string,
+  expectedAddress?: string,
+) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) {
-    return;
+  if (
+    !account?.address ||
+    (expectedAddress && !isSameAddress(account.address, expectedAddress))
+  ) {
+    return false;
   }
-  const touched = await fetchAndCacheClearinghouseForDex(dex, account.address);
-  if (touched) {
-    flushAggregatedClearinghouseState();
+  const address = expectedAddress || account.address;
+  const result = await fetchAndCacheClearinghouseForDex(dex, address);
+  if (result === 'updated') {
+    flushAggregatedClearinghouseState(address);
   }
+  return result !== 'failed';
 };
+
+export const fetchSpotStateHttp = async (expectedAddress?: string) => {
+  const account = perpsStore.getState().currentPerpsAccount;
+  if (
+    !account?.address ||
+    (expectedAddress && !isSameAddress(account.address, expectedAddress))
+  ) {
+    return false;
+  }
+  const address = expectedAddress || account.address;
+  const spotState = await apisPerps
+    .getPerpsSDK()
+    .info.getSpotClearingHouseState(address);
+  if (!isCurrentPerpsAccountAddress(address)) {
+    return false;
+  }
+  setPerpsState(prev =>
+    prev.currentPerpsAccount &&
+    isSameAddress(prev.currentPerpsAccount.address, address)
+      ? {
+          ...prev,
+          isSpotStateReady: true,
+          spotState: formatSpotState(spotState),
+        }
+      : prev,
+  );
+  return true;
+};
+
+const toStakingSummary = (raw: {
+  delegated?: unknown;
+  undelegated?: unknown;
+  totalPendingWithdrawal?: unknown;
+}): PerpsStakingSummary => ({
+  delegated: String(raw?.delegated ?? '0'),
+  undelegated: String(raw?.undelegated ?? '0'),
+  totalPendingWithdrawal: String(raw?.totalPendingWithdrawal ?? '0'),
+});
+
+const isSameStakingSummary = (a: PerpsStakingSummary, b: PerpsStakingSummary) =>
+  a.delegated === b.delegated &&
+  a.undelegated === b.undelegated &&
+  a.totalPendingWithdrawal === b.totalPendingWithdrawal;
+
+// Single-flight per address: the account start, the Simple card's poll and
+// Pro's Account page can all ask at once.
+const stakingSummaryInFlight = new Map<string, Promise<boolean>>();
+
+/**
+ * REST snapshot of the current account's staking-account HYPE. Same guards
+ * as fetchSpotStateHttp: a response landing after the account switched away
+ * is dropped. A refresh over existing data keeps `success` (and the object
+ * identity when nothing changed) so subscribers do not churn every poll.
+ */
+export const fetchStakingSummaryHttp = (
+  expectedAddress?: string,
+): Promise<boolean> => {
+  const account = perpsStore.getState().currentPerpsAccount;
+  if (
+    !account?.address ||
+    (expectedAddress && !isSameAddress(account.address, expectedAddress))
+  ) {
+    return Promise.resolve(false);
+  }
+  const address = expectedAddress || account.address;
+  const key = address.toLowerCase();
+  const existing = stakingSummaryInFlight.get(key);
+  if (existing) {
+    return existing;
+  }
+  setPerpsState(prev =>
+    prev.stakingStatus === 'success' || prev.stakingStatus === 'loading'
+      ? prev
+      : { ...prev, stakingStatus: 'loading' },
+  );
+  const task = (async () => {
+    try {
+      const raw = await apisPerps
+        .getPerpsSDK()
+        .info.getDelegatorSummary(address);
+      if (!isCurrentPerpsAccountAddress(address)) {
+        return false;
+      }
+      const next = toStakingSummary(raw);
+      setPerpsState(prev => {
+        if (
+          !prev.currentPerpsAccount ||
+          !isSameAddress(prev.currentPerpsAccount.address, address)
+        ) {
+          return prev;
+        }
+        const unchanged =
+          !!prev.stakingSummary &&
+          isSameStakingSummary(prev.stakingSummary, next);
+        if (unchanged && prev.stakingStatus === 'success') {
+          return prev;
+        }
+        return {
+          ...prev,
+          stakingStatus: 'success',
+          stakingSummary: unchanged ? prev.stakingSummary : next,
+        };
+      });
+      return true;
+    } catch (error) {
+      console.error('[perpsStaking] fetch failed', error);
+      if (isCurrentPerpsAccountAddress(address)) {
+        setPerpsState(prev =>
+          prev.stakingStatus === 'success'
+            ? prev
+            : { ...prev, stakingStatus: 'error' },
+        );
+      }
+      return false;
+    } finally {
+      stakingSummaryInFlight.delete(key);
+    }
+  })();
+  stakingSummaryInFlight.set(key, task);
+  return task;
+};
+
+// Scoped to the Hyperliquid user: address changes, resets and stream
+// teardown bump the epoch; a same-address signer-type switch does not.
+type OpenOrdersContext = {
+  address: string;
+  epoch: number;
+};
+
+const captureOpenOrdersContext = (address: string): OpenOrdersContext => ({
+  address,
+  epoch: openOrdersEpoch,
+});
+
+const isOpenOrdersContextCurrent = (context: OpenOrdersContext) =>
+  context.epoch === openOrdersEpoch &&
+  isCurrentPerpsAccountAddress(context.address);
 
 const fetchAndCacheOpenOrdersForDex = async (
   dex: string,
-  expectedAddress: string,
+  context: OpenOrdersContext,
 ): Promise<boolean> => {
+  if (!isOpenOrdersContextCurrent(context)) return false;
+  const sequence = (openOrdersRequestSequences.get(dex) ?? 0) + 1;
+  openOrdersRequestSequences.set(dex, sequence);
+  const wsRevision = openOrdersWsRevision;
   const sdk = apisPerps.getPerpsSDK();
   let orders: OpenOrder[];
   try {
     orders = await sdk.info.getFrontendOpenOrders(
-      expectedAddress,
+      context.address,
       dex || undefined,
     );
   } catch (e) {
     console.error('[fetchPositionOpenOrdersHttp] failed', dex, e);
     return false;
   }
-  if (perpsStore.getState().currentPerpsAccount?.address !== expectedAddress) {
+  if (
+    !isOpenOrdersContextCurrent(context) ||
+    sequence !== openOrdersRequestSequences.get(dex) ||
+    wsRevision !== openOrdersWsRevision
+  ) {
     return false;
   }
   dexOpenOrdersCache.set(dex, orders);
   return true;
 };
 
-const flushAggregatedOpenOrders = () => {
+const flushAggregatedOpenOrders = (
+  context: OpenOrdersContext,
+  markReady = false,
+) => {
+  if (!isOpenOrdersContextCurrent(context)) return;
   const flattened = Array.from(dexOpenOrdersCache.values()).flat();
-  setPerpsState(prev => ({ ...prev, openOrders: flattened }));
+  setPerpsState(prev =>
+    isOpenOrdersContextCurrent(context)
+      ? {
+          ...prev,
+          isOpenOrdersReady: prev.isOpenOrdersReady || markReady,
+          openOrders: flattened,
+        }
+      : prev,
+  );
 };
 
-// No server-side time guard for openOrders: callers fire this after the
-// SDK has confirmed the mutating action, and WS reconciles any drift quickly.
 export const fetchPositionOpenOrdersHttp = async (dex: string) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) {
-    return;
-  }
-  const touched = await fetchAndCacheOpenOrdersForDex(dex, account.address);
-  if (touched) {
-    flushAggregatedOpenOrders();
-  }
+  if (!account?.address) return;
+  const context = captureOpenOrdersContext(account.address);
+  const touched = await fetchAndCacheOpenOrdersForDex(dex, context);
+  if (touched) flushAggregatedOpenOrders(context);
 };
 
 // For multi-dex callers (cancel-all on Home): one flush, not N renders.
 export const fetchPositionOpenOrdersHttpForDexes = async (dexes: string[]) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) {
-    return;
-  }
+  if (!account?.address) return;
   const unique = Array.from(new Set(dexes));
-  if (unique.length === 0) {
-    return;
-  }
-  const address = account.address;
+  if (unique.length === 0) return;
+  const context = captureOpenOrdersContext(account.address);
   const results = await Promise.all(
-    unique.map(dex => fetchAndCacheOpenOrdersForDex(dex, address)),
+    unique.map(dex => fetchAndCacheOpenOrdersForDex(dex, context)),
   );
-  if (results.some(Boolean)) {
-    flushAggregatedOpenOrders();
-  }
+  if (results.some(Boolean)) flushAggregatedOpenOrders(context);
 };
 
 const collectAllDexes = (): string[] => {
@@ -1643,9 +2588,140 @@ export const fetchAllDexsClearinghouseStateHttp = async () => {
       fetchAndCacheClearinghouseForDex(dex, address),
     ),
   );
-  if (results.some(Boolean)) {
-    flushAggregatedClearinghouseState();
+  if (results.some(result => result === 'updated')) {
+    flushAggregatedClearinghouseState(address);
   }
+};
+
+// Readiness watchdog for the Perps screens. Both the Simple card and the Pro
+// account panel gate "Available" on the first WS frames (clearinghouse, spot)
+// and on a resolved account mode. Each of those can silently never arrive:
+// a subscribe answered with "Already subscribed" (no snapshot), a mode read
+// that failed once with no cache, a frame dropped by the address guard — and
+// nothing retried, so the skeleton stayed until an account switch or a
+// restart. Pull HTTP snapshots for whatever is still missing, with capped
+// backoff while the account stays current; stops as soon as all are ready.
+const ACCOUNT_READINESS_FALLBACK_DELAYS_MS = [8_000, 15_000, 30_000, 60_000];
+let accountReadinessTimer: ReturnType<typeof setTimeout> | null = null;
+let accountReadinessGeneration = 0;
+
+const clearAccountReadinessFallback = () => {
+  accountReadinessGeneration += 1;
+  if (accountReadinessTimer) {
+    clearTimeout(accountReadinessTimer);
+    accountReadinessTimer = null;
+  }
+};
+
+const getMissingAccountReadiness = (state: PerpsState, address: string) => {
+  if (
+    !state.currentPerpsAccount ||
+    !isSameAddress(state.currentPerpsAccount.address, address)
+  ) {
+    return null;
+  }
+  const modeKnown = isPerpsUserAbstractionModeKnown(state);
+  const isSpotCollateralMode =
+    state.userAbstraction === UserAbstractionResp.unifiedAccount ||
+    state.userAbstraction === UserAbstractionResp.portfolioMargin;
+  return {
+    mode: !modeKnown,
+    userData: !state.isUserDataReady,
+    // An unresolved mode may still turn out to be spot-collateral.
+    spot: (!modeKnown || isSpotCollateralMode) && !state.isSpotStateReady,
+  };
+};
+
+const runAccountReadinessFallback = async (
+  address: string,
+  attempt: number,
+  generation: number,
+) => {
+  if (generation !== accountReadinessGeneration) {
+    return;
+  }
+  const state = perpsStore.getState();
+  const missing = getMissingAccountReadiness(state, address);
+  if (!missing || (!missing.mode && !missing.userData && !missing.spot)) {
+    return;
+  }
+  // Don't burn requests in the background; the next tick re-checks.
+  const appState = AppState.currentState;
+  if (appState === 'background' || appState === 'inactive') {
+    scheduleAccountReadinessFallback(address, attempt);
+    return;
+  }
+  const account = state.currentPerpsAccount!;
+  const tasks: Promise<unknown>[] = [];
+  if (missing.mode) {
+    tasks.push(fetchUserAbstraction(account));
+  }
+  if (missing.userData) {
+    tasks.push(fetchAllDexsClearinghouseStateHttp());
+  }
+  if (missing.spot) {
+    tasks.push(fetchSpotStateHttp(address));
+  }
+  const results = await Promise.allSettled(tasks);
+  results.forEach(result => {
+    if (result.status === 'rejected') {
+      console.warn('[perpsReadiness] http fallback failed', result.reason);
+    }
+  });
+  if (generation !== accountReadinessGeneration) {
+    return;
+  }
+  const still = getMissingAccountReadiness(perpsStore.getState(), address);
+  if (still && (still.mode || still.userData || still.spot)) {
+    scheduleAccountReadinessFallback(address, attempt + 1);
+  }
+};
+
+const scheduleAccountReadinessFallback = (address: string, attempt = 0) => {
+  clearAccountReadinessFallback();
+  const generation = accountReadinessGeneration;
+  const delay =
+    ACCOUNT_READINESS_FALLBACK_DELAYS_MS[
+      Math.min(attempt, ACCOUNT_READINESS_FALLBACK_DELAYS_MS.length - 1)
+    ];
+  accountReadinessTimer = setTimeout(() => {
+    accountReadinessTimer = null;
+    void runAccountReadinessFallback(address, attempt, generation);
+  }, delay);
+};
+
+// Home badge fallback for when the WS first frames never arrive: pull one
+// HTTP snapshot of whatever the badge still waits on. Always resolves — the
+// caller drops its skeleton either way, and a later WS frame still lands
+// through the normal time-guarded path.
+export const fetchHomePerpsSnapshotHttp = async (address: string) => {
+  const state = perpsStore.getState();
+  if (
+    !state.currentPerpsAccount ||
+    !isSameAddress(state.currentPerpsAccount.address, address)
+  ) {
+    return;
+  }
+  // This is the only fallback, and an unresolved mode may still turn out to
+  // be spot-collateral: skip the spot slice only for a known manual mode.
+  const isSpotCollateralMode =
+    state.userAbstraction === UserAbstractionResp.unifiedAccount ||
+    state.userAbstraction === UserAbstractionResp.portfolioMargin;
+  const needsSpotState =
+    !isPerpsUserAbstractionModeKnown(state) || isSpotCollateralMode;
+  const requests: Promise<unknown>[] = [];
+  if (!state.isUserDataReady) {
+    requests.push(fetchAllDexsClearinghouseStateHttp());
+  }
+  if (needsSpotState && !state.isSpotStateReady) {
+    requests.push(fetchSpotStateHttp(state.currentPerpsAccount.address));
+  }
+  const results = await Promise.allSettled(requests);
+  results.forEach(result => {
+    if (result.status === 'rejected') {
+      console.error('[perpsHomePnl] http snapshot failed', result.reason);
+    }
+  });
 };
 
 export const fetchAllDexsPositionOpenOrdersHttp = async () => {
@@ -1653,12 +2729,12 @@ export const fetchAllDexsPositionOpenOrdersHttp = async () => {
   if (!account?.address) {
     return;
   }
-  const address = account.address;
+  const context = captureOpenOrdersContext(account.address);
   const results = await Promise.all(
-    collectAllDexes().map(dex => fetchAndCacheOpenOrdersForDex(dex, address)),
+    collectAllDexes().map(dex => fetchAndCacheOpenOrdersForDex(dex, context)),
   );
   if (results.some(Boolean)) {
-    flushAggregatedOpenOrders();
+    flushAggregatedOpenOrders(context, results.every(Boolean));
   }
 };
 
@@ -1842,7 +2918,7 @@ export const apisPerpsStore = {
     // isInitialized=true would skip initIsLogin and a self-sign account could
     // not sign after an unlock.
     setInitialized(false);
-    fetchPerpPermission('');
+    void fetchPerpPermission('');
   },
 };
 
@@ -1856,25 +2932,38 @@ export const usePerpsStore = () => {
   // Reducers 转换为 setState 操作
   const setLocalLoadingHistory = useMemoizedFn(
     (payload: AccountHistoryItem[], isReset: boolean = false) => {
+      let confirmations: PerpsFundingConfirmation[] = [];
+      const now = Date.now();
       setPerpsState(prev => {
         if (isReset) {
-          return { ...prev, localLoadingHistory: payload };
+          return {
+            ...prev,
+            hiddenLocalFundingHistory: [],
+            localLoadingHistory: payload,
+          };
         }
-        // If WS already delivered a confirmed entry for this type,
-        // skip adding the pending item (WS arrived before HTTP response)
-        const filtered = payload.filter(item => {
-          return !prev.userAccountHistory.some(
-            h => h.type === item.type && h.time >= item.time,
-          );
+        // A ledger event may arrive before the signing flow persists its local
+        // pending item. Re-run the same exact-first/baseline reconciliation so
+        // the already-settled operation is never reinserted as pending.
+        const reconciled = reconcilePerpsFundingHistory({
+          localHistory: [
+            ...payload,
+            ...prev.localLoadingHistory,
+            ...prev.hiddenLocalFundingHistory,
+          ],
+          now,
+          observation: 'baseline',
+          remoteHistory: prev.userAccountHistory,
         });
-        if (filtered.length === 0) {
-          return prev;
-        }
+        confirmations = reconciled.confirmations;
         return {
           ...prev,
-          localLoadingHistory: [...filtered, ...prev.localLoadingHistory],
+          hiddenLocalFundingHistory: reconciled.hiddenLocal,
+          localLoadingHistory: reconciled.local,
+          userAccountHistory: reconciled.history,
         };
       });
+      confirmPerpsFundingOperations(confirmations);
     },
   );
 
@@ -1906,11 +2995,13 @@ export const usePerpsStore = () => {
     // the previous account's sub-dex data still in the cache.
     if (!canReuseSubscription) {
       dexClearinghouseStatesCache.clear();
-      dexOpenOrdersCache.clear();
+      resetOpenOrdersCache();
     }
     apisPerps.setPerpsCurrentAccount(account);
     setPerpsState(prev => {
       const sameAccount = isSamePerpsAccount(prev.currentPerpsAccount, account);
+      // A reused stream pushes orders only on change; keep its snapshot.
+      const keepsOrders = sameAccount || canReuseSubscription;
       const previousClearinghouseState = sameAccount
         ? prev.currentClearinghouseState
         : null;
@@ -1933,21 +3024,42 @@ export const usePerpsStore = () => {
           ? prev.isUserDataReady
           : !!seededClearinghouseState,
         isSpotStateReady: sameAccount ? prev.isSpotStateReady : false,
+        stakingSummary: sameAccount ? prev.stakingSummary : null,
+        stakingStatus: sameAccount ? prev.stakingStatus : 'idle',
+        spotState: sameAccount ? prev.spotState : initialState.spotState,
+        openOrders: keepsOrders ? prev.openOrders : [],
+        isOpenOrdersReady: keepsOrders ? prev.isOpenOrdersReady : false,
         userAbstraction: sameAccount
           ? prev.userAbstraction
           : UserAbstractionResp.default,
+        userAbstractionCachedAddress: sameAccount
+          ? prev.userAbstractionCachedAddress
+          : null,
         userAbstractionReady: sameAccount ? prev.userAbstractionReady : false,
+        userAbstractionOwnerAddress: sameAccount
+          ? prev.userAbstractionOwnerAddress
+          : null,
         localLoadingHistory: [],
+        hiddenLocalFundingHistory: [],
         userFills: sameAccount ? prev.userFills : [],
       };
     });
     fetchUserHistoricalOrders();
+    // The WS snapshot only carries recent fills and a reused stream sends
+    // none at all, so the history must not wait for it.
+    void fetchUserFillHistory();
     if (!canReuseSubscription) {
       subscribeToUserData(account);
+    } else {
+      // Reused streams push only on change: if a reset left a readiness
+      // flag false, nothing else would ever set it again.
+      scheduleAccountReadinessFallback(account.address);
     }
     fetchUserNonFundingLedgerUpdates();
-    fetchPerpPermission(account.address);
-    fetchUserAbstraction(account.address);
+    void fetchPerpPermission(account.address);
+    void fetchUserAbstraction(account).catch(error => {
+      console.error('[perps] fetch user abstraction failed', error);
+    });
 
     setTimeout(() => {
       fetchPerpFee();
@@ -1964,13 +3076,21 @@ export const usePerpsStore = () => {
   );
 
   const fetchUserHistoricalOrders = useMemoizedFn(async () => {
+    const expectedAddress = perpsStore.getState().currentPerpsAccount?.address;
+    if (!expectedAddress) {
+      return;
+    }
     try {
       const sdk = apisPerps.getPerpsSDK();
       const res = await sdk.info.getUserHistoricalOrders(
-        undefined, // use sdk inner address
+        expectedAddress,
         Date.now() - 1000 * 60 * 60 * 24 * 7, // 7 days ago
         0,
       );
+      // Account switched during the await — drop the response.
+      if (!isCurrentPerpsAccountAddress(expectedAddress)) {
+        return;
+      }
       const listOrderTpOrSl = {} as Record<string, 'tp' | 'sl'>;
       res.forEach(item => {
         if (item.status !== 'triggered') {
@@ -2045,6 +3165,7 @@ export const usePerpsStore = () => {
     fetchUserHistoricalOrders,
     refreshData,
     fetchMarketData,
+    fetchSpotMeta,
     fetchPerpFee,
   };
 };
@@ -2074,6 +3195,7 @@ const hydrateMarketDataCache = async () => {
         : cache.list;
       return {
         ...prev,
+        maintenanceMarginTiersByCoin: buildMaintenanceMarginTiersByCoin(list),
         marketData: list,
         marketDataMap: buildMarketDataMap(list),
       };

@@ -49,7 +49,6 @@ import {
 } from '@gorhom/bottom-sheet';
 import { GasSelectContainer } from './GasSelectContainer';
 import { FooterButton } from '@/components2024/FooterButton/FooterButton';
-import { matomoRequestEvent } from '@/utils/analytics';
 import { Skeleton } from '@rneui/themed';
 import GasLogoSVG from '@/assets/icons/sign/tx/gas-logo-cc.svg';
 import { calcGasEstimated } from '@/utils/time';
@@ -117,7 +116,11 @@ interface GasSelectorProps {
   isHardware: boolean;
   isCancel: boolean;
   isSpeedUp: boolean;
-  gasCalcMethod: (price: number) => Promise<{
+  // gas is the level being priced, so a 1559 estimate can use its own tip
+  gasCalcMethod: (
+    price: number,
+    gas?: GasLevel | null,
+  ) => Promise<{
     gasCostUsd: BigNumber;
     gasCostAmount: BigNumber;
     maxGasCostAmount?: BigNumber;
@@ -278,6 +281,8 @@ export const GasSelectorHeader = ({
 
   const loadCustomGasData = useMemoizedFn(
     async (custom?: number): Promise<GasLevel | null> => {
+      // custom networks are unknown to the Rabby gas market API; the custom
+      // level keeps the base fee of the level selected before it
       if (chain?.isTestnet) {
         return null;
       }
@@ -344,9 +349,39 @@ export const GasSelectorHeader = ({
     }
   };
 
+  // Memoized: useExplainGas re-runs on every new method, and its result
+  // re-renders this component.
+  const explainSelectedGas = useCallback(
+    (price: number) =>
+      gasCalcMethod(
+        price,
+        selectedGas && {
+          ...selectedGas,
+          priority_price:
+            is1559 && maxPriorityFee !== undefined
+              ? Number(maxPriorityFee) * 1e9
+              : selectedGas.priority_price,
+        },
+      ),
+    [gasCalcMethod, selectedGas, is1559, maxPriorityFee],
+  );
+
+  const explainLevelGas = useMemo(() => {
+    const byLevel = (level: string) => (price: number) =>
+      gasCalcMethod(
+        price,
+        gasList.find(e => e.level === level),
+      );
+    return {
+      slow: byLevel('slow'),
+      normal: byLevel('normal'),
+      fast: byLevel('fast'),
+    };
+  }, [gasCalcMethod, gasList]);
+
   const modalExplainGas = useExplainGas({
     price: selectedGas?.price || 0,
-    method: gasCalcMethod,
+    method: explainSelectedGas,
     value: {
       gasCostAmount: new BigNumber(gas.gasCostAmount),
       gasCostUsd: new BigNumber(gas.gasCostUsd),
@@ -355,7 +390,7 @@ export const GasSelectorHeader = ({
 
   const gasSlowUsd = useExplainGas({
     price: gasList.find(e => e.level === 'slow')?.price || 0,
-    method: gasCalcMethod,
+    method: explainLevelGas.slow,
     value: {
       gasCostAmount: new BigNumber(gas.gasCostAmount),
       gasCostUsd: new BigNumber(gas.gasCostUsd),
@@ -364,7 +399,7 @@ export const GasSelectorHeader = ({
 
   const gasNormalUsd = useExplainGas({
     price: gasList.find(e => e.level === 'normal')?.price || 0,
-    method: gasCalcMethod,
+    method: explainLevelGas.normal,
     value: {
       gasCostAmount: new BigNumber(gas.gasCostAmount),
       gasCostUsd: new BigNumber(gas.gasCostUsd),
@@ -373,7 +408,7 @@ export const GasSelectorHeader = ({
 
   const gasFastUsd = useExplainGas({
     price: gasList.find(e => e.level === 'fast')?.price || 0,
-    method: gasCalcMethod,
+    method: explainLevelGas.fast,
     value: {
       gasCostAmount: new BigNumber(gas.gasCostAmount),
       gasCostUsd: new BigNumber(gas.gasCostUsd),
@@ -623,15 +658,10 @@ export const GasSelectorHeader = ({
       setIsSelectCustom(true);
       setCustomGas(undefined);
     }
-    matomoRequestEvent({
-      category: 'Transaction',
-      action: 'EditGas',
-      label: chain?.serverId,
-    });
     setTimeout(() => {
       customerInputRef.current?.focus();
     }, 50);
-  }, [chain?.serverId, gasLimit, nonce, rawSelectedGas]);
+  }, [gasLimit, nonce, rawSelectedGas]);
 
   const panelSelection = (e, gas: GasLevel) => {
     e.stopPropagation();
@@ -759,20 +789,29 @@ export const GasSelectorHeader = ({
   };
   const [loadingGasEstimated, setLoadingGasEstimated] = useState(false);
 
-  // reset loading state when custom gas change
   useEffect(() => {
-    setLoadingGasEstimated(true);
-  }, [customGas]);
+    if (
+      (!isReady && isFirstTimeLoad) ||
+      customGas === undefined ||
+      customGas === ''
+    ) {
+      setLoadingGasEstimated(false);
+      return;
+    }
 
-  useEffect(() => {
-    setTimeout(() => {
-      if (isReady || !isFirstTimeLoad) {
-        if (customGas === undefined) return;
-        loadCustomGasData(Number(customGas) * 1e9).then(data => {
-          if (!data) {
+    let active = true;
+    setLoadingGasEstimated(true);
+    const timer = setTimeout(() => {
+      loadCustomGasData(Number(customGas) * 1e9)
+        // Time estimation is optional for a manually entered gas price.
+        .catch(() => null)
+        .then(data => {
+          if (!active) {
             return;
           }
-          if (data) setCustomGasEstimated(data.estimated_seconds);
+          // Custom networks have no time estimate, but the entered price
+          // still needs to become the selected gas.
+          setCustomGasEstimated(data?.estimated_seconds ?? 0);
           setSelectedGas(gas => ({
             ...gas,
             level: 'custom',
@@ -780,14 +819,21 @@ export const GasSelectorHeader = ({
             front_tx_count: 0,
             estimated_seconds: data?.estimated_seconds ?? 0,
             priority_price: gas?.priority_price ?? null,
-            base_fee: data?.base_fee ?? 0,
+            base_fee: data?.base_fee ?? gas?.base_fee ?? 0,
           }));
-          setLoadingGasEstimated(false);
+        })
+        .finally(() => {
+          if (active) {
+            setLoadingGasEstimated(false);
+          }
         });
-      }
     }, 500);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customGas]);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [customGas, isReady, isFirstTimeLoad, loadCustomGasData, chainId]);
 
   useEffect(() => {
     setGasLimit(Number(gasLimit));
@@ -935,7 +981,8 @@ export const GasSelectorHeader = ({
     setModalVisible(false);
   };
 
-  const hasTip = isReal1559 && isHardware;
+  // custom networks never fall back to legacy, every 1559 tx is type-2
+  const hasTip = (isReal1559 || (is1559 && !!chain?.isTestnet)) && isHardware;
   const hasFee = is1559;
   const snapPoint = React.useMemo(() => {
     let v = 500 + (fixedMode ? 30 : 0);
@@ -1031,6 +1078,7 @@ export const GasSelectorHeader = ({
                 flexDirection: 'row',
                 padding: 2,
                 borderRadius: 6,
+                borderCurve: 'continuous',
                 borderWidth: 0.5,
                 borderStyle: 'solid',
                 borderColor: colors['neutral-line'],
@@ -1328,13 +1376,19 @@ export const GasSelectorHeader = ({
                       }}
                       width={16}
                       height={16}
-                      style={StyleSheet.flatten({ borderRadius: 16 })}
+                      style={StyleSheet.flatten({
+                        borderRadius: 16,
+                        borderCurve: 'continuous',
+                      })}
                     />
                   ) : (
                     <RcIconUnknown
                       width={16}
                       height={16}
-                      style={StyleSheet.flatten({ borderRadius: 16 })}
+                      style={StyleSheet.flatten({
+                        borderRadius: 16,
+                        borderCurve: 'continuous',
+                      })}
                     />
                   )}
                   <Text style={styles.gasSelectorModalUsd}>
@@ -1454,7 +1508,11 @@ export const GasSelectorHeader = ({
                   }>
                   <BottomSheetTextInput
                     style={styles.feeInput}
-                    value={maxPriorityFee?.toString()}
+                    // Stay controlled when cleared: with an undefined value
+                    // native keeps the last text, and the next key appends to it.
+                    value={
+                      maxPriorityFee === undefined ? '' : String(maxPriorityFee)
+                    }
                     onChange={e =>
                       handleMaxPriorityFeeChange(e.nativeEvent.text)
                     }
@@ -1535,6 +1593,7 @@ const GasMethod = (props: {
         justifyContent: 'center',
         alignItems: 'center',
         borderRadius: 4,
+        borderCurve: 'continuous',
         backgroundColor: active ? colors['blue-light-1'] : 'transparent',
       }}
       onPress={onChange}>

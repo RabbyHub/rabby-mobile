@@ -1,5 +1,12 @@
 import { initWalletConnect } from './client';
-import { pairWalletConnectUri } from './pairing';
+import {
+  pairWalletConnectUri,
+  WALLETCONNECT_PROPOSAL_WAIT_MS,
+} from './pairing';
+import {
+  forgetWalletConnectPairingBrowserOrigin,
+  getWalletConnectPairingBrowserOrigin,
+} from './pairingBrowserOrigin';
 import type { WalletConnectDebugState } from './types';
 
 const WC_URI =
@@ -50,6 +57,15 @@ describe('walletconnect pairing', () => {
     jest.mocked(initWalletConnect).mockReset();
   });
 
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    forgetWalletConnectPairingBrowserOrigin('abc123');
+  });
+
   it('keeps pairing pending after WalletKit accepts the URI', async () => {
     const walletKit = {
       pair: jest.fn().mockResolvedValue(undefined),
@@ -69,6 +85,37 @@ describe('walletconnect pairing', () => {
       uri: WC_URI,
       source: 'qr',
     });
+    expect(getWalletConnectPairingBrowserOrigin('abc123')).toBeNull();
+  });
+
+  it('binds a strict WebView pairing to its source origin', async () => {
+    const walletKit = {
+      pair: jest.fn().mockResolvedValue(undefined),
+    } as unknown as Awaited<ReturnType<typeof initWalletConnect>>;
+    jest.mocked(initWalletConnect).mockResolvedValue(walletKit);
+
+    await pairWalletConnectUri({
+      uri: WC_URI,
+      source: 'inner-webview',
+      browserOrigin: 'https://app.example/path',
+    });
+
+    expect(getWalletConnectPairingBrowserOrigin('abc123')).toBe(
+      'https://app.example',
+    );
+  });
+
+  it('fails before pairing when a WebView origin is invalid', async () => {
+    await expect(
+      pairWalletConnectUri({
+        uri: WC_URI,
+        source: 'inner-webview',
+        browserOrigin: '',
+      }),
+    ).rejects.toThrow();
+
+    expect(initWalletConnect).not.toHaveBeenCalled();
+    expect(getWalletConnectPairingBrowserOrigin('abc123')).toBeNull();
   });
 
   it('does not overwrite proposal state when proposal arrives before pair resolves', async () => {
@@ -145,5 +192,50 @@ describe('walletconnect pairing', () => {
       status: 'error',
       error: 'Missing WalletConnect project id.',
     });
+  });
+
+  it('marks pairing as error when no proposal arrives in time', async () => {
+    const walletKit = {
+      pair: jest.fn().mockResolvedValue(undefined),
+    } as unknown as Awaited<ReturnType<typeof initWalletConnect>>;
+    jest.mocked(initWalletConnect).mockResolvedValue(walletKit);
+
+    await pairWalletConnectUri({
+      uri: WC_URI,
+      source: 'qr',
+    });
+
+    jest.advanceTimersByTime(WALLETCONNECT_PROPOSAL_WAIT_MS - 1);
+    expect(mockState.pairing.status).toBe('pairing');
+
+    jest.advanceTimersByTime(1);
+    expect(mockState.pairing).toMatchObject({
+      status: 'error',
+      uri: WC_URI,
+    });
+  });
+
+  it('keeps proposal state when the proposal wait times out', async () => {
+    const walletKit = {
+      pair: jest.fn().mockImplementation(async () => {
+        mockState = {
+          ...mockState,
+          pairing: {
+            ...mockState.pairing,
+            status: 'proposal',
+          },
+        };
+      }),
+    } as unknown as Awaited<ReturnType<typeof initWalletConnect>>;
+    jest.mocked(initWalletConnect).mockResolvedValue(walletKit);
+
+    await pairWalletConnectUri({
+      uri: WC_URI,
+      source: 'qr',
+    });
+    jest.advanceTimersByTime(WALLETCONNECT_PROPOSAL_WAIT_MS);
+
+    expect(mockState.pairing.status).toBe('proposal');
+    expect(mockState.pairing.error).toBeUndefined();
   });
 });

@@ -30,19 +30,17 @@ import {
 } from '@/hooks/navigation';
 import { getFormikErrorsCount } from '@/utils/patch';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
-import {
-  APP_FEATURE_SWITCH,
-  APP_TEST_PWD,
-  APP_VERSIONS,
-  APPLICATION_ID,
-} from '@/constant';
+import { APP_FEATURE_SWITCH, APP_TEST_PWD } from '@/constant';
 import {
   KEYCHAIN_ERROR_CODES,
   RequestGenericPurpose,
+  isBiometricPromptNotShownError,
+  isBiometricsKeyInvalidatedError,
   isBrokenBiometricsEntryError,
   parseKeychainError,
 } from '@/core/apis/keychain';
 import {
+  resetHasTipedUserEnableBiometrics,
   storeApisUnlock,
   useTipedUserEnableBiometrics,
   useUnlockApp,
@@ -50,16 +48,12 @@ import {
 import { RcIconFaceId, RcIconFingerprint, RcIconInfoForToast } from './icons';
 import { storeApisBiometrics, useBiometrics } from '@/hooks/biometrics';
 import TouchableText from '@/components/Touchable/TouchableText';
-import { sleep } from '@/utils/async';
 import { updateUnlockTime } from '@/core/apis/lock';
 import { Button } from '@/components2024/Button';
 import { NextInput } from '@/components2024/Form/Input';
 import YesIcon from '@/assets2024/icons/common/check.svg';
 import i18next from 'i18next';
 import { measureTime } from '@/core/utils/statics';
-import { stats } from '@/utils/stats';
-import DeviceInfo from 'react-native-device-info';
-import { getAddressesForReport } from '@/core/apis/address';
 import { perfEvents } from '@/core/utils/perf';
 import type { GetRootScreenRouteProp } from '@/navigation-type';
 import type { TextInput } from '@/components/Typography';
@@ -81,8 +75,10 @@ import {
   getNextUnlockAuthenticationState,
   shouldKeepStoredCredentialIconWhenSystemAuthUnavailable,
   shouldShowSystemAuthUnavailableTipForUnlock,
+  shouldTriggerAutoUnlockFallback,
   shouldUsePasswordUnlockMode,
 } from './authState';
+import { scheduleAutoUnlockFallback } from './autoUnlockFallback';
 import { setSyncSchedulerCriticalMode } from '@/databases/sync/scheduler';
 import type { RegressionScenarioEventName } from '@/devtools/regressionScenarios/contracts';
 
@@ -100,35 +96,6 @@ export type UnlockRegressionScenarioProps = {
   };
 };
 
-function runTryCatch<T extends (...args: any[]) => any>(
-  fn: T,
-): ReturnType<T> | null {
-  try {
-    return fn();
-  } catch (error) {
-    console.error('Error occurred:', error);
-    return null;
-  }
-}
-async function reportUnlockTime(
-  timsMs: number,
-  unlockType: 'password' | 'biometrics',
-) {
-  stats.report('unlockTime', {
-    unlock_type: unlockType,
-    duration: timsMs,
-    os_version: DeviceInfo.getSystemVersion(),
-    os_name: DeviceInfo.getSystemName(),
-    app_ver: APP_VERSIONS.forFeedback,
-    app_id: APPLICATION_ID,
-    callable_addr_count:
-      (await runTryCatch(
-        async () =>
-          await getAddressesForReport().then(res => res.myCallableAddressCount),
-      )) || 0,
-  });
-}
-
 const LAYOUTS = {
   footerButtonHeight: 52,
   containerPadding: 20,
@@ -140,6 +107,13 @@ const BiometricsIconSize = 76;
 const UNLOCK_SCREEN_WARMUP_DELAY_MS = 250;
 const POST_UNLOCK_WARMUP_DELAY_MS = 800;
 const POST_UNLOCK_UI_READY_DELAY_MS = 350;
+const AUTO_UNLOCK_FALLBACK_DELAY_MS = 2000;
+/**
+ * A biometric unlock that has not settled by now is stuck: the native prompt
+ * gives up after 60s, and unlocking itself takes a few seconds. Releasing the
+ * lock lets the next tap start a new attempt instead of being ignored.
+ */
+const BIOMETRIC_ACTION_STUCK_MS = 75_000;
 
 const unlockWarmupsStateRef = {
   promise: null as Promise<void> | null,
@@ -264,7 +238,10 @@ function setUnlockSyncCriticalMode(active: boolean, reason: string) {
 }
 
 function shouldSwitchToPasswordAfterBiometricsError(error: unknown) {
-  if (isBrokenBiometricsEntryError(error)) {
+  if (
+    isBrokenBiometricsEntryError(error) ||
+    isBiometricsKeyInvalidatedError(error)
+  ) {
     return true;
   }
 
@@ -368,13 +345,10 @@ function useUnlockForm(
       setUnlockSyncCriticalMode(true, 'password_submit');
       const hideToast = needAlert ? null : toastUnlocking();
       try {
-        measureTime.start('UnlockWithPassword');
         const result = await storeApisUnlock.unlockApp(values.password, {
           deferMemStoreKeyringsUpdate: isAndroid,
           deferKeyringRuntimeRestore: isAndroid,
         });
-        const timeResult = measureTime.end('UnlockWithPassword');
-        reportUnlockTime(timeResult.diff, 'password');
 
         if (result.error) {
           helpers?.setFieldError(
@@ -383,6 +357,9 @@ function useUnlockForm(
           );
           toast.show(result.toastError || result.error);
         } else {
+          // The Home transition starts inside checkUnlocked(). Hide the
+          // blocking toast before that so it cannot remain over the opened app.
+          hideToast?.();
           updateUnlockTime();
 
           await apisKeychain.migrateAndroidBiometricsToPasscode(
@@ -459,14 +436,15 @@ export default function UnlockScreen({
       POST_UNLOCK_WARMUP_DELAY_MS,
     );
   }, []);
-  const { isUnlocking, formik, shouldDisabled, checkUnlocked } = useUnlockForm(
-    navigation,
-    schedulePostUnlockWarmups,
-    {
-      skipBiometricsEnrollmentPrompt:
-        regressionScenario?.skipBiometricsEnrollmentPrompt,
-    },
-  );
+  const {
+    isUnlocking,
+    formik,
+    shouldDisabled: shouldDisabledByFormik,
+    checkUnlocked,
+  } = useUnlockForm(navigation, schedulePostUnlockWarmups, {
+    skipBiometricsEnrollmentPrompt:
+      regressionScenario?.skipBiometricsEnrollmentPrompt,
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -522,6 +500,29 @@ export default function UnlockScreen({
   );
   const biometricActionIdRef = React.useRef(0);
   const lockBiometricRef = React.useRef(false);
+  // The action holding lockBiometricRef, so a late finish of an action that
+  // was released as stuck cannot release a newer action's lock.
+  const biometricLockRef = React.useRef<{
+    actionId: number;
+    startedAt: number;
+  } | null>(null);
+  const unlockScreenActiveRef = React.useRef(false);
+  const autoUnlockAttemptedRef = React.useRef(false);
+  const autoUnlockFallbackStateRef = React.useRef({
+    isBiometricsEnabled,
+    passwordIsAutoGenerated,
+    couldSetupSystemAuth,
+    disableAutoTriggerUnlock,
+  });
+  autoUnlockFallbackStateRef.current = {
+    isBiometricsEnabled,
+    passwordIsAutoGenerated,
+    couldSetupSystemAuth,
+    disableAutoTriggerUnlock,
+  };
+  const initialBiometricsReadinessRef = React.useRef<Promise<boolean> | null>(
+    null,
+  );
   const showSystemAuthUnavailableTip = useCallback(() => {
     Alert.alert(
       'Security tip',
@@ -537,6 +538,33 @@ export default function UnlockScreen({
   React.useEffect(() => {
     usingBiometricsRef.current = usingBiometrics;
   }, [usingBiometrics]);
+
+  React.useEffect(() => {
+    if (!apisKeychain.isAuthenticatedByBiometrics()) {
+      return;
+    }
+
+    const startedAt = Date.now();
+    traceAndroidUnlockPerf('biometrics_readiness_prewarm_start');
+    const readinessPromise = storeApisBiometrics
+      .ensureBiometricsReadyForUnlock()
+      .then(ready => {
+        traceAndroidUnlockPerf('biometrics_readiness_prewarm_end', {
+          elapsedMs: Date.now() - startedAt,
+          ready,
+        });
+        return ready;
+      })
+      .catch(error => {
+        traceAndroidUnlockPerf('biometrics_readiness_prewarm_error', {
+          elapsedMs: Date.now() - startedAt,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return false;
+      });
+
+    initialBiometricsReadinessRef.current = readinessPromise;
+  }, []);
 
   React.useEffect(() => {
     const next = getNextUnlockAuthenticationState({
@@ -573,15 +601,33 @@ export default function UnlockScreen({
     passwordIsAutoGenerated,
   ]);
 
+  const biometricToastRef = React.useRef<(() => void) | null>(null);
+  const hideBiometricToast = useCallback(() => {
+    biometricToastRef.current?.();
+    biometricToastRef.current = null;
+  }, []);
+
   const cancelPendingBiometricUnlock = useCallback(() => {
     biometricActionIdRef.current += 1;
-  }, []);
+    hideBiometricToast();
+  }, [hideBiometricToast]);
 
   const isBiometricActionActive = useCallback((actionId: number) => {
     return (
-      actionId === biometricActionIdRef.current && !usingPasswordRef.current
+      unlockScreenActiveRef.current &&
+      actionId === biometricActionIdRef.current &&
+      !usingPasswordRef.current
     );
   }, []);
+
+  useLayoutEffect(() => {
+    unlockScreenActiveRef.current = true;
+
+    return () => {
+      unlockScreenActiveRef.current = false;
+      cancelPendingBiometricUnlock();
+    };
+  }, [cancelPendingBiometricUnlock]);
 
   const { safeSizes } = useSafeAndroidBottomSizes({
     containerPaddingBottom: 0,
@@ -590,6 +636,23 @@ export default function UnlockScreen({
   });
 
   const passwordInputRef = React.useRef<TextInput>(null);
+  // Keep the typed password out of formik on every keystroke: a per-character
+  // field update re-renders the whole unlock screen (and its KeyboardAvoiding
+  // view), which makes the input jitter on small devices. The value is synced
+  // into formik right before submit, so validation is unchanged.
+  const passwordValueRef = React.useRef(formik.values.password);
+  const [hasPasswordInput, setHasPasswordInput] = React.useState(
+    Boolean(formik.values.password),
+  );
+  const submitWithTypedPassword = React.useCallback(() => {
+    void formik
+      .setFieldValue('password', passwordValueRef.current, false)
+      .then(() => formik.handleSubmit());
+  }, [formik]);
+  // formik only receives the password on submit now, so the momentary
+  // `values.password` is stale; drive the button from the typed value instead.
+  void shouldDisabledByFormik;
+  const shouldDisabled = !hasPasswordInput;
   const { onTouchInputAway } = useInputBlurOnTouchaway(passwordInputRef);
 
   const unlockWithBiometrics = useCallback(
@@ -599,12 +662,6 @@ export default function UnlockScreen({
       }
 
       const startedAt = Date.now();
-      const hideAuthToastRef = {
-        current: null as null | (() => void),
-      };
-      const hidePostAuthToastRef = {
-        current: null as null | (() => void),
-      };
 
       try {
         traceAndroidUnlockPerf('request_biometrics_start', {
@@ -615,7 +672,7 @@ export default function UnlockScreen({
           isAndroid &&
           !isFaceID
         ) {
-          hideAuthToastRef.current = toastBiometricsAuthenticating({
+          biometricToastRef.current = toastBiometricsAuthenticating({
             isFaceIDAuth: isFaceID,
           });
           traceAndroidUnlockPerf('biometrics_auth_toast_show', {
@@ -626,10 +683,18 @@ export default function UnlockScreen({
           purpose: RequestGenericPurpose.DECRYPT_PWD,
           shouldAttachTrustedVaultKeyString: !isAndroid,
           deferPostDecryptKeychainRewrite: isAndroid,
+          onCredentialRead: () => {
+            if (!isAndroid || !isBiometricActionActive(actionId)) {
+              return;
+            }
+            hideBiometricToast();
+            biometricToastRef.current = toastUnlocking();
+            traceAndroidUnlockPerf('post_auth_unlock_toast_show', {
+              elapsedMs: Date.now() - startedAt,
+            });
+          },
           onPlainPassword: async (password, credentials) => {
             if (!isBiometricActionActive(actionId)) {
-              hideAuthToastRef.current?.();
-              hideAuthToastRef.current = null;
               return;
             }
 
@@ -637,19 +702,10 @@ export default function UnlockScreen({
               elapsedMs: Date.now() - startedAt,
               hasTrustedVaultKeyString: !!credentials?.vaultKeyString,
             });
-            hideAuthToastRef.current?.();
-            hideAuthToastRef.current = null;
             const unlockDiagId = beginUnlockCriticalWindow(
               'biometrics_plain_password',
             );
             setUnlockSyncCriticalMode(true, 'biometrics_plain_password');
-            if (!isFaceID) {
-              hidePostAuthToastRef.current = toastUnlocking();
-              traceAndroidUnlockPerf('post_auth_unlock_toast_show', {
-                elapsedMs: Date.now() - startedAt,
-              });
-            }
-
             measureTime.start('UnlockWithBiometrics');
             try {
               traceAndroidUnlockPerf('unlock_app_start', {
@@ -679,7 +735,6 @@ export default function UnlockScreen({
                   : undefined,
               });
               const timeResult = measureTime.end('UnlockWithBiometrics');
-              reportUnlockTime(timeResult.diff, 'biometrics');
 
               traceAndroidUnlockPerf('unlock_app_end', {
                 elapsedMs: Date.now() - startedAt,
@@ -696,8 +751,6 @@ export default function UnlockScreen({
                 elapsedMs: Date.now() - startedAt,
               });
             } finally {
-              hidePostAuthToastRef.current?.();
-              hidePostAuthToastRef.current = null;
               setUnlockSyncCriticalMode(false, 'biometrics_plain_password');
               endUnlockCriticalWindow(unlockDiagId, {
                 source: 'biometrics_plain_password',
@@ -713,10 +766,6 @@ export default function UnlockScreen({
         });
         updateUnlockTime();
       } catch (error: any) {
-        hideAuthToastRef.current?.();
-        hideAuthToastRef.current = null;
-        hidePostAuthToastRef.current?.();
-        hidePostAuthToastRef.current = null;
         if (!isBiometricActionActive(actionId)) {
           return;
         }
@@ -732,6 +781,17 @@ export default function UnlockScreen({
 
         storeApisUnlock.resetUnlocking();
 
+        if (isBiometricPromptNotShownError(error)) {
+          // Nothing appeared on screen, so stay quiet and let the next tap
+          // try again.
+          logger.warn('[Unlock] biometric prompt was not shown', {
+            actionId,
+            elapsedMs: Date.now() - startedAt,
+            message: error?.message,
+          });
+          return;
+        }
+
         if (
           shouldSwitchToPasswordAfterBiometricsError(error) &&
           !passwordIsAutoGenerated
@@ -742,7 +802,14 @@ export default function UnlockScreen({
           storeApisBiometrics.disableBiometricsForCurrentSession(
             'unlock-biometrics-keychain-unavailable',
           );
-          toastBiometricsFailed(t('page.unlock.biometrics.usePassword'));
+          if (isBiometricsKeyInvalidatedError(error)) {
+            // The next password unlock offers to turn biometrics back on
+            // with a fresh key.
+            resetHasTipedUserEnableBiometrics();
+            toastBiometricsFailed(t('page.unlock.biometrics.keyInvalidated'));
+          } else {
+            toastBiometricsFailed(t('page.unlock.biometrics.usePassword'));
+          }
           setUsingBiometrics(false);
         } else if (__DEV__ && incToReset() === 0 && !passwordIsAutoGenerated) {
           userSelectedPasswordForSessionRef.current = true;
@@ -777,10 +844,13 @@ export default function UnlockScreen({
             }
           }
         }
+      } finally {
+        hideBiometricToast();
       }
     },
     [
       checkUnlocked,
+      hideBiometricToast,
       isBiometricActionActive,
       isFaceID,
       t,
@@ -789,36 +859,73 @@ export default function UnlockScreen({
   );
 
   const processUnlockWithBiometrics = useCallback(async () => {
-    if (
-      lockBiometricRef.current ||
-      usingPasswordRef.current ||
-      apisLock.isUnlocked()
-    ) {
+    if (lockBiometricRef.current) {
+      const heldLock = biometricLockRef.current;
+      logger.info('[Unlock] biometric tap ignored: a request is running', {
+        actionId: heldLock?.actionId,
+        heldForMs: heldLock ? Date.now() - heldLock.startedAt : null,
+      });
+      return;
+    }
+    if (usingPasswordRef.current || apisLock.isUnlocked()) {
       return;
     }
 
     lockBiometricRef.current = true;
     const actionId = biometricActionIdRef.current + 1;
     biometricActionIdRef.current = actionId;
+    biometricLockRef.current = { actionId, startedAt: Date.now() };
     const unlockBiometricsIfActive = () => {
       if (!isBiometricActionActive(actionId)) {
         return Promise.resolve();
       }
       return unlockWithBiometrics(actionId);
     };
-    const releaseBiometricLock = () => {
-      checkUnlocked();
+    const releaseLockIfOwned = () => {
+      if (biometricLockRef.current?.actionId !== actionId) {
+        return false;
+      }
+      biometricLockRef.current = null;
       lockBiometricRef.current = false;
+      return true;
+    };
+    const stuckTimer = setTimeout(() => {
+      if (releaseLockIfOwned()) {
+        logger.warn(
+          '[Unlock] biometric request did not settle, lock released',
+          {
+            actionId,
+            stuckMs: BIOMETRIC_ACTION_STUCK_MS,
+          },
+        );
+      }
+    }, BIOMETRIC_ACTION_STUCK_MS);
+    const releaseBiometricLock = () => {
+      clearTimeout(stuckTimer);
+      checkUnlocked();
+      releaseLockIfOwned();
     };
 
-    const biometricsReady = await storeApisBiometrics
-      .ensureBiometricsReadyForUnlock()
-      .catch(error => {
-        logger.warn('[unlock] biometrics readiness check failed', {
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return false;
+    const actionStartedAt = Date.now();
+    const initialReadinessPromise = initialBiometricsReadinessRef.current;
+    initialBiometricsReadinessRef.current = null;
+    traceAndroidUnlockPerf('biometrics_action_start', {
+      usesPrewarmedReadiness: !!initialReadinessPromise,
+    });
+    const biometricsReady = await (
+      initialReadinessPromise ||
+      storeApisBiometrics.ensureBiometricsReadyForUnlock()
+    ).catch(error => {
+      logger.warn('[unlock] biometrics readiness check failed', {
+        error: error instanceof Error ? error.message : String(error),
       });
+      return false;
+    });
+    traceAndroidUnlockPerf('biometrics_readiness_action_end', {
+      elapsedMs: Date.now() - actionStartedAt,
+      ready: biometricsReady,
+      usesPrewarmedReadiness: !!initialReadinessPromise,
+    });
     if (!biometricsReady) {
       const latestBiometricsInfo =
         storeApisBiometrics.getBiometricsInfoSnapshot();
@@ -849,6 +956,10 @@ export default function UnlockScreen({
       return;
     }
 
+    traceAndroidUnlockPerf('biometrics_request_dispatch', {
+      elapsedMs: Date.now() - actionStartedAt,
+    });
+
     if (!isFaceID && !isAndroid) {
       const hideToast = toastUnlocking();
       await unlockBiometricsIfActive().finally(() => {
@@ -872,8 +983,8 @@ export default function UnlockScreen({
     incToReset(true);
     const sub = perfEvents.subscribe('AUTO_TRIGGER_UNLOCK', async () => {
       const pendingActionId = biometricActionIdRef.current;
-      // wait screen rendered
-      await sleep(500);
+      const autoTriggerStartedAt = Date.now();
+      traceAndroidUnlockPerf('auto_trigger_unlock_received');
       if (
         pendingActionId !== biometricActionIdRef.current ||
         shouldKeepStoredCredentialIconWhenSystemAuthUnavailable({
@@ -887,10 +998,16 @@ export default function UnlockScreen({
         return;
       }
 
+      autoUnlockAttemptedRef.current = true;
+      traceAndroidUnlockPerf('auto_trigger_unlock_dispatch', {
+        elapsedMs: Date.now() - autoTriggerStartedAt,
+      });
       await processUnlockWithBiometrics();
     });
+    UnlockUIManager.setAutoUnlockScreenReady(true);
 
     return () => {
+      UnlockUIManager.setAutoUnlockScreenReady(false);
       sub.remove();
     };
   }, [
@@ -905,7 +1022,36 @@ export default function UnlockScreen({
       if (disableAutoTriggerUnlock) {
         return;
       }
+
+      autoUnlockAttemptedRef.current = false;
       UnlockUIManager.triggerAutoUnlock();
+
+      return scheduleAutoUnlockFallback({
+        delayMs: AUTO_UNLOCK_FALLBACK_DELAY_MS,
+        shouldFallback: () => {
+          const fallbackState = autoUnlockFallbackStateRef.current;
+          return (
+            !autoUnlockAttemptedRef.current &&
+            !lockBiometricRef.current &&
+            !apisLock.isUnlocked() &&
+            shouldTriggerAutoUnlockFallback({
+              ...fallbackState,
+              usingPassword: usingPasswordRef.current,
+              userSelectedPasswordForSession:
+                userSelectedPasswordForSessionRef.current,
+            })
+          );
+        },
+        onFallback: () => {
+          logger.info('[Unlock] auto unlock fallback fired', {
+            delayMs: AUTO_UNLOCK_FALLBACK_DELAY_MS,
+          });
+          traceAndroidUnlockPerf('auto_unlock_fallback_fired', {
+            delayMs: AUTO_UNLOCK_FALLBACK_DELAY_MS,
+          });
+          UnlockUIManager.triggerAutoUnlock({ bypassPresentationReady: true });
+        },
+      });
     }, [disableAutoTriggerUnlock]),
   );
 
@@ -990,22 +1136,29 @@ export default function UnlockScreen({
                 inputStyle={styles.input}
                 iconColor={colors2024['neutral-title-1']}
                 inputProps={{
-                  value: formik.values.password,
+                  // Uncontrolled on purpose (see passwordValueRef above).
+                  defaultValue: formik.values.password,
                   secureTextEntry: true,
                   inputMode: 'text',
                   returnKeyType: 'done',
                   ...makeTestIDProps(E2E_ID.unlock.passwordInput),
                   placeholderTextColor: colors2024['neutral-foot'],
                   onChangeText(text) {
-                    formik.setFieldError('password', undefined);
-                    formik.setFieldValue('password', text);
+                    passwordValueRef.current = text;
+                    if (formik.errors.password) {
+                      formik.setFieldError('password', undefined);
+                    }
+                    const nextHasInput = Boolean(text);
+                    setHasPasswordInput(prev =>
+                      prev === nextHasInput ? prev : nextHasInput,
+                    );
                   },
                 }}
                 hasError={Boolean(formik.errors.password)}
                 tipText={formik.errors.password}
                 tipIcon={
                   !formik.errors.password &&
-                  formik.values.password && <YesIcon width={12} height={12} />
+                  hasPasswordInput && <YesIcon width={12} height={12} />
                 }
               />
               <View
@@ -1027,7 +1180,7 @@ export default function UnlockScreen({
                   onPress={evt => {
                     evt.stopPropagation();
                     cancelPendingBiometricUnlock();
-                    formik.handleSubmit();
+                    submitWithTypedPassword();
                     checkUnlocked();
                   }}
                 />
@@ -1130,6 +1283,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
 
     inputContainer: {
       borderRadius: 12,
+      borderCurve: 'continuous',
       height: 56,
       backgroundColor: colors2024['neutral-bg-2'],
       borderWidth: 0,

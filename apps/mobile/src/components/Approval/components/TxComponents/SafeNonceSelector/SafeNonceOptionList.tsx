@@ -101,7 +101,7 @@ export const SafeNonceOptionList = ({
               onChange?.(+recommendNonce);
             }}
             isHideDivider>
-            <Text>
+            <Text style={styles.nonceSelectOptionText}>
               {recommendNonce} - {t('page.signTx.SafeNonceSelector.option.new')}
             </Text>
           </SafeNonceOptionListItem>
@@ -134,6 +134,7 @@ export const SafeNonceOptionList = ({
 const getStyles = createGetStyles(colors => ({
   nonceSelectOptionList: {
     borderRadius: 6,
+    borderCurve: 'continuous',
     backgroundColor: colors['neutral-bg-3'],
     marginTop: 8,
   },
@@ -145,6 +146,12 @@ const getStyles = createGetStyles(colors => ({
     fontSize: 12,
     fontWeight: '400',
     lineHeight: 14,
+  },
+  nonceSelectOptionText: {
+    color: colors['neutral-title-1'],
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 16,
   },
   loadingContent: {
     paddingVertical: 20,
@@ -161,6 +168,7 @@ const getStyles = createGetStyles(colors => ({
     paddingVertical: 36,
     paddingHorizontal: 40,
     borderRadius: 6,
+    borderCurve: 'continuous',
     backgroundColor: colors['neutral-bg-3'],
     marginTop: 8,
     gap: 12,

@@ -1,8 +1,6 @@
 import {
   GasLevel,
-  MemeItem,
   PortfolioItemToken,
-  TokenMarketTokenItem,
   TokenItem,
   TokenItemWithEntity,
 } from '@rabby-wallet/rabby-api/dist/types';
@@ -15,12 +13,17 @@ import type { CustomTestnetToken } from '@/types/customTestnet';
 import BigNumber from 'bignumber.js';
 import { MINIMUM_GAS_LIMIT } from '@/constant/gas';
 import { calcPercent } from '@/utils/math';
-import { formatUsdValue, formatAmount } from '@/utils/number';
+import {
+  formatAssetUsdValue,
+  formatUsdValue,
+  formatAmount,
+} from '@/utils/number';
 import { bizNumberUtils } from '@rabby-wallet/biz-utils';
 import { safeParseJSON } from '@rabby-wallet/base-utils/dist/isomorphic/string';
 import type { Account } from '@/types/account';
 import { type TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import type { ITokenItem } from '@/types/assets';
+import { unlabeledCustomTokenSecurityFlags } from './tokenSecurityFlags';
 
 export const SMALL_TOKEN_ID = '_SMALL_TOKEN_';
 export const geTokenDecimals = async (
@@ -270,7 +273,7 @@ export class DisplayedToken implements AbstractPortfolioToken {
     this._usdValue = Math.abs(this._realUsdValue);
     this.symbol = getTokenSymbol(token);
 
-    this._usdValueStr = formatUsdValue(this._usdValue);
+    this._usdValueStr = formatAssetUsdValue(this._usdValue);
     this._priceStr = bizNumberUtils.formatPrice(this.price);
     this._amountStr = formatAmount(Math.abs(this.amount));
     this.decimals = token.decimals;
@@ -359,13 +362,6 @@ export class DisplayedTokenWithOwner
   }
 }
 
-export function tokenItem2AbstractTokenWithOwner(
-  token: TokenItem,
-  account?: Account | null,
-) {
-  return new DisplayedTokenWithOwner(token, account);
-}
-
 export const customTestnetTokenToTokenItem = (
   token: CustomTestnetToken,
 ): TokenItem => {
@@ -380,11 +376,7 @@ export const customTestnetTokenToTokenItem = (
     raw_amount_hex_str: `0x${new BigNumber(token.rawAmount || 0).toString(16)}`,
     decimals: token.decimals,
     display_symbol: token.symbol,
-    is_core: false,
-    is_verified: false,
-    is_wallet: false,
-    is_scam: false,
-    is_suspicious: false,
+    ...unlabeledCustomTokenSecurityFlags,
     logo_url: '',
     name: token.symbol,
     optimized_symbol: token.symbol,
@@ -500,29 +492,6 @@ export const tokenItemToITokenItem = (
     owner_addr: owner,
     cex_ids: token.cex_ids || [],
     fdv: token.identity?.fdv || token.fdv,
-  };
-};
-
-export const memeItemToITokenItem = (
-  token: MemeItem | TokenMarketTokenItem,
-  owner: string,
-): ITokenItem => {
-  return {
-    ...token,
-    id: token.id,
-    chain: token.chain,
-    amount: 0,
-    decimals: 18,
-    display_symbol: token.symbol,
-    logo_url: token.logo_url,
-    name: token.name,
-    optimized_symbol: token.symbol,
-    symbol: token.symbol,
-    is_wallet: false,
-    owner_addr: owner,
-    usd_value: 0,
-    time_at: 0,
-    cex_ids: [],
   };
 };
 
