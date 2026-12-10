@@ -152,7 +152,8 @@ describe('RefreshNudgedTickerText gating', () => {
     });
     expect(activeCall.value.value).toBe('$12.34');
 
-    // Equal inline props do not trigger a rerender of RefreshNudgedTickerText.
+    // Stable prop references skip rerendering RefreshNudgedTickerText via React.memo.
+    const fontSizeByLength = { maxFontSize: 38, minFontSize: 24, threshold: 8 };
     const callsBeforeMemoRerender = mockAnimatedTickerRender.mock.calls.length;
     activeView.rerender(
       <NavigationContext.Provider value={navigation as never}>
@@ -160,7 +161,7 @@ describe('RefreshNudgedTickerText gating', () => {
           value={value}
           lineHeight={42}
           active
-          fontSizeByLength={{ maxFontSize: 38, minFontSize: 24, threshold: 8 }}
+          fontSizeByLength={fontSizeByLength}
         />
       </NavigationContext.Provider>,
     );
@@ -173,12 +174,86 @@ describe('RefreshNudgedTickerText gating', () => {
           value={value}
           lineHeight={42}
           active
-          fontSizeByLength={{ maxFontSize: 38, minFontSize: 24, threshold: 8 }}
+          fontSizeByLength={fontSizeByLength}
         />
       </NavigationContext.Provider>,
     );
     expect(mockAnimatedTickerRender.mock.calls.length).toBe(
       callsAfterFirstFontSize,
     );
+  });
+
+  it('drops active nudge immediately on blur even inside the 320ms flash window and clears stale capture on fast refocus', () => {
+    const listeners: Record<string, Array<() => void>> = {};
+    let focused = true;
+    const navigation = {
+      isFocused: () => focused,
+      addListener: (event: string, listener: () => void) => {
+        const eventListeners = (listeners[event] = listeners[event] || []);
+        eventListeners.push(listener);
+        return () => {
+          listeners[event] = eventListeners.filter(item => item !== listener);
+        };
+      },
+    };
+
+    const value = { value: '$12.34' };
+    render(
+      <NavigationContext.Provider value={navigation as never}>
+        <RefreshNudgedTickerText value={value} lineHeight={42} active />
+      </NavigationContext.Provider>,
+    );
+
+    const getLastCall = () =>
+      mockAnimatedTickerRender.mock.calls[
+        mockAnimatedTickerRender.mock.calls.length - 1
+      ][0];
+
+    expect(getLastCall().trackScreenFocus).toBe(false);
+    expect(getLastCall().active).toBe(true);
+
+    act(() => {
+      const token = startAnimatedTickerRefreshNudge();
+      endAnimatedTickerRefreshNudge(token);
+    });
+    expect(getLastCall().value.value).toBe('$12.33');
+
+    // Blur mid-320ms nudge window: the render pass itself immediately reverts to raw `value`
+    // and passes `active: false` to AnimatedTickerText.
+    act(() => {
+      focused = false;
+      listeners.blur?.forEach(cb => cb());
+    });
+    expect(getLastCall().active).toBe(false);
+    expect(getLastCall().value).toBe(value);
+    expect(getLastCall().value.value).toBe('$12.34');
+
+    // Refocusing before the 320ms timer expires must not re-trigger the cleared nudge.
+    act(() => {
+      focused = true;
+      listeners.focus?.forEach(cb => cb());
+    });
+    expect(getLastCall().active).toBe(true);
+    expect(getLastCall().value.value).toBe('$12.34');
+  });
+
+  it('skips attaching navigation listeners when trackScreenFocus is false', () => {
+    const addListener = jest.fn(() => jest.fn());
+    const navigation = {
+      isFocused: () => true,
+      addListener,
+    };
+
+    render(
+      <NavigationContext.Provider value={navigation as never}>
+        <RefreshNudgedTickerText
+          value={{ value: '$12.34' }}
+          lineHeight={42}
+          trackScreenFocus={false}
+        />
+      </NavigationContext.Provider>,
+    );
+
+    expect(addListener).not.toHaveBeenCalled();
   });
 });

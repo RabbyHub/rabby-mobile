@@ -6,6 +6,7 @@ import AnimatedTickerText from './AnimatedTickerText';
 
 const mockNewSharedValue = jest.fn();
 const mockWithTiming = jest.fn((value: unknown) => value);
+const mockCancelAnimation = jest.fn();
 
 jest.mock('@/components/Typography', () => {
   const ReactModule = require('react');
@@ -46,6 +47,7 @@ jest.mock('react-native-reanimated', () => {
     },
     runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
     runOnUI: (fn: (...args: unknown[]) => unknown) => fn,
+    cancelAnimation: (sharedValue: unknown) => mockCancelAnimation(sharedValue),
     withTiming: (value: unknown) => mockWithTiming(value),
     useSharedValue: (value: unknown) => {
       const ref = ReactModule.useRef();
@@ -234,16 +236,23 @@ it.each([
     const initialFontSize = StyleSheet.flatten(
       getStaticGlyphNodes(view)[0]?.props.style,
     ).fontSize;
+    const initialFallbackNode = view
+      .UNSAFE_getAllByType(MockAnimateableText)
+      .find(
+        node => StyleSheet.flatten(node.props.style)?.position !== 'absolute',
+      );
 
     view.rerender(renderTicker(false, initialValue));
     expect(getColumnViews(view, lineHeight)).toHaveLength(0);
     expect(view.queryAllByText('0')).toHaveLength(0);
     expect(view.UNSAFE_getAllByType(MockAnimateableText)).toHaveLength(1);
-    expect(
-      StyleSheet.flatten(
-        view.UNSAFE_getByType(MockAnimateableText).props.style,
-      ),
-    ).toMatchObject({ display: 'flex', fontSize: initialFontSize });
+    const plainFallbackNode = view.UNSAFE_getByType(MockAnimateableText);
+    expect(plainFallbackNode).not.toBe(initialFallbackNode);
+    expect(plainFallbackNode.props.text).toBe(initialValue);
+    expect(StyleSheet.flatten(plainFallbackNode.props.style)).toMatchObject({
+      display: 'flex',
+      fontSize: initialFontSize,
+    });
 
     view.rerender(renderTicker(false, inactiveValue));
     expect(getColumnViews(view, lineHeight)).toHaveLength(0);
@@ -357,19 +366,27 @@ it.each([
       nativeEvent: { layout: { width: 190, height: 42 } },
     });
     view.rerender(renderTicker(true, initialValue));
+    const initialColumns = getColumnViews(view, 42);
+    const initialStaticGlyphNodes = getStaticGlyphNodes(view);
     const initialGeometry = geometry();
     const initialFontSize = StyleSheet.flatten(
-      getStaticGlyphNodes(view)[0]?.props.style,
+      initialStaticGlyphNodes[0]?.props.style,
     ).fontSize;
 
-    // Pausing releases all rolling strips while keeping column geometry intact.
+    // Pausing releases all rolling strips and remounts static glyph nodes in the
+    // same commit while keeping the outer column container mounted.
     view.rerender(renderTicker(false, initialValue));
+    expect(getColumnViews(view, 42)).toEqual(initialColumns);
     expect(geometry()).toEqual(initialGeometry);
     expect(getRollingContainers(view)).toHaveLength(0);
     expect(view.queryAllByText('0')).toHaveLength(0);
-    expect(getStaticGlyphNodes(view)).toHaveLength(initialValue.length);
+    const pausedStaticGlyphNodes = getStaticGlyphNodes(view);
+    expect(pausedStaticGlyphNodes).toHaveLength(initialValue.length);
+    pausedStaticGlyphNodes.forEach((node, index) => {
+      expect(node).not.toBe(initialStaticGlyphNodes[index]);
+    });
     expect(getStaticGlyphString(view)).toBe(initialValue);
-    getStaticGlyphNodes(view).forEach(node => {
+    pausedStaticGlyphNodes.forEach(node => {
       expect(StyleSheet.flatten(node.props.style)).toMatchObject({
         ...props.style,
         fontSize: initialFontSize,
@@ -438,13 +455,20 @@ it('automatically pauses and releases rolling strips when the screen loses navig
   );
 
   const view = render(tree('$12.34'));
+  const activeColumns = getColumnViews(view, 42);
+  const activeGlyphNodes = getStaticGlyphNodes(view);
   expect(getRollingContainers(view)).toHaveLength(6);
 
   act(() => {
     focused = false;
     listeners.blur?.forEach(cb => cb());
   });
+  expect(getColumnViews(view, 42)).toEqual(activeColumns);
   expect(getRollingContainers(view)).toHaveLength(0);
+  expect(getStaticGlyphString(view)).toBe('$12.34');
+  getStaticGlyphNodes(view).forEach((node, index) => {
+    expect(node).not.toBe(activeGlyphNodes[index]);
+  });
 
   // Changes while blurred do not mount rolling strips.
   view.rerender(tree('$12.88'));
@@ -509,31 +533,140 @@ it('retains explicitly non-animated text semantics when inactive', () => {
   expect(view.queryAllByText('0')).toHaveLength(0);
 });
 
-it('skips rerendering when inline fontSizeByLength or containerProps have equal values', () => {
-  const onLayout = jest.fn();
-  const sharedValue = { value: '$12.34' };
-  const sharedStyle = { color: '#000000' };
+it('keeps AnimateableText text prop fresh on theme/style rerender in both active and paused states', () => {
+  const sharedValue = { value: '$1,234' };
+  const props = {
+    value: sharedValue,
+    lineHeight: 42,
+    maxLength: 8,
+    animateWidth: false,
+    fontSizeByLength: { maxFontSize: 20, minFontSize: 20, threshold: 10 },
+  };
   const view = render(
-    <AnimatedTickerText
-      value={sharedValue}
-      lineHeight={42}
-      style={sharedStyle}
-      fontSizeByLength={{ maxFontSize: 38, minFontSize: 24, threshold: 8 }}
-      containerProps={{ testID: 'ticker', onLayout }}
-    />,
+    <AnimatedTickerText {...props} active style={{ color: '#000000' }} />,
   );
-  const initialCallCount = mockNewSharedValue.mock.calls.length;
 
+  // Value mutates in place (SharedValue style) so slot 2 changes from ',' to '2' while slot 3 changes from '2' to ','.
+  sharedValue.value = '$12,34';
+  view.rerender(
+    <AnimatedTickerText {...props} active style={{ color: '#FFFFFF' }} />,
+  );
+  expect(getStaticGlyphNodes(view).map(node => node.props.text)).toEqual([
+    '$',
+    '',
+    '',
+    ',',
+    '',
+    '',
+  ]);
+  expect(
+    view
+      .UNSAFE_getAllByType(MockAnimateableText)
+      .find(
+        node => StyleSheet.flatten(node.props.style)?.position !== 'absolute',
+      )?.props.text,
+  ).toBe('');
+
+  // While paused (e.g. Overview header active=false), value updates then theme changes.
   view.rerender(
     <AnimatedTickerText
-      value={sharedValue}
-      lineHeight={42}
-      style={sharedStyle}
-      fontSizeByLength={{ maxFontSize: 38, minFontSize: 24, threshold: 8 }}
-      containerProps={{ testID: 'ticker', onLayout }}
+      {...props}
+      active={false}
+      style={{ color: '#FFFFFF' }}
     />,
   );
+  sharedValue.value = '$56,78';
+  view.rerender(
+    <AnimatedTickerText
+      {...props}
+      active={false}
+      style={{ color: '#111111' }}
+    />,
+  );
+  expect(getStaticGlyphNodes(view).map(node => node.props.text)).toEqual([
+    '$',
+    '5',
+    '6',
+    ',',
+    '7',
+    '8',
+  ]);
 
-  // Value didn't change and memo comparator skipped re-evaluating hooks.
-  expect(mockNewSharedValue).toHaveBeenCalledTimes(initialCallCount);
+  // Fallback mode (RTL) also updates direct text prop on style rerender.
+  sharedValue.value = 'د.إ99.00';
+  view.rerender(
+    <AnimatedTickerText
+      {...props}
+      active={false}
+      style={{ color: '#222222' }}
+    />,
+  );
+  const fallbackNode = view
+    .UNSAFE_getAllByType(MockAnimateableText)
+    .find(
+      node => StyleSheet.flatten(node.props.style)?.position !== 'absolute',
+    );
+  expect(fallbackNode?.props.text).toBe('د.إ99.00');
+});
+
+it('pauses and cancels ColumnWidthAnimator when active becomes false and resumes without stale width animation', () => {
+  const initialValue = { value: '$12.34' };
+  const props = {
+    lineHeight: 42,
+    maxLength: 8,
+    animateWidth: true,
+    fontSizeByLength: { maxFontSize: 20, minFontSize: 20, threshold: 10 },
+  };
+
+  mockWithTiming.mockClear();
+  mockCancelAnimation.mockClear();
+  const view = render(
+    <AnimatedTickerText {...props} value={initialValue} active />,
+  );
+  expect(mockWithTiming).not.toHaveBeenCalled();
+
+  // Pause clears ColumnWidthAnimator cleanly and cancels in-flight width animations.
+  view.rerender(
+    <AnimatedTickerText {...props} value={initialValue} active={false} />,
+  );
+  expect(mockCancelAnimation).toHaveBeenCalledTimes(6);
+
+  // Price updates while paused must not trigger width withTiming.
+  mockWithTiming.mockClear();
+  const pausedUpdatedValue = { value: 'W12.34' };
+  view.rerender(
+    <AnimatedTickerText {...props} value={pausedUpdatedValue} active={false} />,
+  );
+  expect(mockWithTiming).not.toHaveBeenCalled();
+  expect(
+    StyleSheet.flatten(getColumnViews(view, 42)[0]?.props.style).width,
+  ).toBeCloseTo(20 * 0.94);
+
+  // Resuming aligns columnWidth synchronously without bogus width withTiming on resume.
+  mockWithTiming.mockClear();
+  view.rerender(
+    <AnimatedTickerText {...props} value={pausedUpdatedValue} active />,
+  );
+  expect(mockWithTiming).not.toHaveBeenCalled();
+  expect(
+    StyleSheet.flatten(getColumnViews(view, 42)[0]?.props.style).width,
+  ).toBeCloseTo(20 * 0.94);
+});
+
+it('does not attach navigation focus listeners when trackScreenFocus is false', () => {
+  const addListener = jest.fn(() => jest.fn());
+  const navigation = {
+    isFocused: () => true,
+    addListener,
+  };
+  render(
+    <NavigationContext.Provider value={navigation as never}>
+      <AnimatedTickerText
+        value={{ value: '$12.34' }}
+        lineHeight={42}
+        trackScreenFocus={false}
+      />
+    </NavigationContext.Provider>,
+  );
+  expect(addListener).not.toHaveBeenCalled();
 });
