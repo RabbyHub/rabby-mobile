@@ -9,7 +9,6 @@ import {
 } from 'react-native-reanimated';
 
 import AnimatedTickerText from './AnimatedTickerText';
-import { areAnimatedTickerPropsEqual } from './AnimatedTickerText.utils';
 import {
   nudgeLastVisibleDigitText,
   shouldNudgeRefreshText,
@@ -58,10 +57,12 @@ const RefreshNudgedTickerText = ({
   maxLength = 16,
   active = true,
   animate = true,
+  trackScreenFocus = true,
   ...props
 }: Props) => {
-  const isScreenFocused = useOptionalScreenFocused();
-  const isNudgeActive = active && animate && isScreenFocused;
+  const isScreenFocused = useOptionalScreenFocused(trackScreenFocus);
+  const effectiveActive = active && isScreenFocused;
+  const isNudgeActive = effectiveActive && animate;
 
   const isNudgeEnabled = useSharedValue(isNudgeActive);
   const capturedText = useSharedValue('');
@@ -71,7 +72,11 @@ const RefreshNudgedTickerText = ({
     if (isNudgeEnabled.value !== isNudgeActive) {
       isNudgeEnabled.value = isNudgeActive;
     }
-  }, [isNudgeActive, isNudgeEnabled]);
+    if (!isNudgeActive) {
+      capturedToken.value = 0;
+      capturedText.value = '';
+    }
+  }, [capturedText, capturedToken, isNudgeActive, isNudgeEnabled]);
 
   useAnimatedReaction(
     () => svRefreshCaptureToken.value,
@@ -103,12 +108,13 @@ const RefreshNudgedTickerText = ({
   return (
     <AnimatedTickerText
       {...props}
-      value={displayValue}
+      value={isNudgeActive ? displayValue : value}
       maxLength={maxLength}
-      active={active}
+      active={effectiveActive}
       animate={animate}
+      trackScreenFocus={false}
     />
   );
 };
 
-export default React.memo(RefreshNudgedTickerText, areAnimatedTickerPropsEqual);
+export default React.memo(RefreshNudgedTickerText);

@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -20,6 +21,7 @@ import {
 import Animated, {
   SharedValue,
   Easing,
+  cancelAnimation,
   runOnJS,
   useAnimatedProps,
   useDerivedValue,
@@ -30,7 +32,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { AnimateableText, AnimatedText, Text } from '@/components/Typography';
 import {
-  areAnimatedTickerPropsEqual,
   type FontSizeByLengthOptions,
   getFittedTickerFontSize,
   getRequiredTickerColumnCount,
@@ -49,6 +50,8 @@ type AnimatedTickerTextProps = {
   animate?: boolean;
   /** Pause rolling digits without changing the animated ticker's glyph layout. */
   active?: boolean;
+  /** Listen to React Navigation screen focus/blur automatically when true. */
+  trackScreenFocus?: boolean;
   lineHeight: number;
   style?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
@@ -58,43 +61,6 @@ type AnimatedTickerTextProps = {
   animateWidth?: boolean;
   /** Fit animated columns into their measured row without changing the value. */
   fitWidth?: boolean;
-};
-
-type GlyphTextProps = {
-  value: AnimatedStringValue;
-  slotIndex: number;
-  maxLength: number;
-  active: boolean;
-  fontSizeValue: SharedValue<number>;
-  staticFontSizeStyle?: TextStyle;
-  lineHeightStyle: TextStyle;
-  style?: StyleProp<TextStyle>;
-  textProps?: TextProps;
-};
-
-type DigitRollingProps = {
-  value: AnimatedStringValue;
-  slotIndex: number;
-  maxLength: number;
-  lineHeight: number;
-  durationSv: SharedValue<number>;
-};
-
-type DigitRollingStripBaseProps = DigitRollingProps & {
-  lineHeightStyle: TextStyle;
-  style?: StyleProp<TextStyle>;
-  textProps?: TextProps;
-};
-
-type ColumnWidthAnimatorProps = {
-  columnWidth: SharedValue<number>;
-  value: AnimatedStringValue;
-  isFallbackMode: SharedValue<boolean>;
-  fontSizeValue: SharedValue<number>;
-  boldTextEnabled: SharedValue<boolean>;
-  slotIndex: number;
-  maxLength: number;
-  durationSv: SharedValue<number>;
 };
 
 type TickerColumnProps = {
@@ -113,6 +79,52 @@ type TickerColumnProps = {
   textProps?: TextProps;
   animateWidth: boolean;
   active: boolean;
+};
+
+type DigitRollingProps = Pick<
+  TickerColumnProps,
+  'value' | 'slotIndex' | 'maxLength' | 'lineHeight' | 'durationSv'
+>;
+
+type DigitRollingStripBaseProps = DigitRollingProps &
+  Pick<TickerColumnProps, 'lineHeightStyle' | 'style' | 'textProps'>;
+
+type GlyphTextProps = Pick<
+  TickerColumnProps,
+  | 'value'
+  | 'slotIndex'
+  | 'maxLength'
+  | 'active'
+  | 'fontSizeValue'
+  | 'lineHeightStyle'
+  | 'style'
+  | 'textProps'
+>;
+
+type ColumnWidthAnimatorProps = Pick<
+  TickerColumnProps,
+  | 'value'
+  | 'isFallbackMode'
+  | 'fontSizeValue'
+  | 'boldTextEnabled'
+  | 'slotIndex'
+  | 'maxLength'
+  | 'durationSv'
+> & {
+  columnWidth: SharedValue<number>;
+};
+
+type FallbackTickerTextProps = Pick<
+  TickerColumnProps,
+  | 'value'
+  | 'isFallbackMode'
+  | 'fontSizeValue'
+  | 'lineHeightStyle'
+  | 'style'
+  | 'textProps'
+> & {
+  animate: boolean;
+  fitWidth: boolean;
 };
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -274,61 +286,29 @@ const getColumnWidth = (
   return (fontSize > 0 ? fontSize : 38) * getCharWidthUnit(char, boldText);
 };
 
-const useStaticGlyphTextProps = ({
-  value,
-  slotIndex,
-  maxLength,
-  active,
-}: Pick<GlyphTextProps, 'value' | 'slotIndex' | 'maxLength' | 'active'>) =>
-  useAnimatedProps(() => {
-    const char = getSlotChar(value.value || '', slotIndex, maxLength);
-    return {
-      text: active && getDigitIndex(char) >= 0 ? '' : char,
-    };
-  }, [active, maxLength, slotIndex, value]);
+const getStaticGlyphText = (
+  text: string,
+  slotIndex: number,
+  maxLength: number,
+  active: boolean,
+) => {
+  'worklet';
 
-const StaticGlyphText = memo(
-  ({
-    value,
-    slotIndex,
-    maxLength,
-    active,
-    staticFontSizeStyle,
-    lineHeightStyle,
-    style,
-    textProps,
-  }: Omit<GlyphTextProps, 'fontSizeValue'>) => {
-    const staticOpacityStyle = useAnimatedStyle(() => {
-      const char = getSlotChar(value.value || '', slotIndex, maxLength);
-      return {
-        opacity: active && getDigitIndex(char) >= 0 ? 0 : 1,
-      };
-    }, [active, maxLength, slotIndex, value]);
+  const char = getSlotChar(text, slotIndex, maxLength);
+  return active && getDigitIndex(char) >= 0 ? '' : char;
+};
 
-    const staticTextProps = useStaticGlyphTextProps({
-      value,
-      slotIndex,
-      maxLength,
-      active,
-    });
+const getFallbackText = (
+  text: string,
+  animate: boolean,
+  isFallback: boolean,
+) => {
+  'worklet';
 
-    return (
-      <AnimateableText
-        {...textProps}
-        style={[
-          style,
-          staticFontSizeStyle,
-          styles.staticText,
-          lineHeightStyle,
-          staticOpacityStyle,
-        ]}
-        animatedProps={staticTextProps}
-      />
-    );
-  },
-);
+  return animate && !isFallback ? '' : text;
+};
 
-const DynamicGlyphText = memo(
+const GlyphText = memo(
   ({
     value,
     slotIndex,
@@ -338,26 +318,84 @@ const DynamicGlyphText = memo(
     lineHeightStyle,
     style,
     textProps,
-  }: Omit<GlyphTextProps, 'staticFontSizeStyle'>) => {
-    const staticGlyphStyle = useAnimatedStyle(() => {
+  }: GlyphTextProps) => {
+    const glyphSizeStyle = useAnimatedStyle(() => {
       const fontSize = fontSizeValue.value;
-      const char = getSlotChar(value.value || '', slotIndex, maxLength);
-      const opacity = active && getDigitIndex(char) >= 0 ? 0 : 1;
-      return fontSize > 0 ? { fontSize, opacity } : { opacity };
-    }, [active, fontSizeValue, maxLength, slotIndex, value]);
+      return fontSize > 0 ? { fontSize } : {};
+    }, [fontSizeValue]);
 
-    const staticTextProps = useStaticGlyphTextProps({
-      value,
+    const glyphTextProps = useAnimatedProps(() => {
+      return {
+        text: getStaticGlyphText(
+          value.value || '',
+          slotIndex,
+          maxLength,
+          active,
+        ),
+      };
+    }, [active, maxLength, slotIndex, value]);
+
+    const currentText = getStaticGlyphText(
+      value.value || '',
       slotIndex,
       maxLength,
       active,
-    });
+    );
 
     return (
       <AnimateableText
         {...textProps}
-        style={[style, styles.staticText, lineHeightStyle, staticGlyphStyle]}
-        animatedProps={staticTextProps}
+        style={[style, styles.staticText, lineHeightStyle, glyphSizeStyle]}
+        animatedProps={glyphTextProps}
+        text={currentText}
+      />
+    );
+  },
+);
+
+const FallbackTickerText = memo(
+  ({
+    value,
+    animate,
+    isFallbackMode,
+    fontSizeValue,
+    fitWidth,
+    lineHeightStyle,
+    style,
+    textProps,
+  }: FallbackTickerTextProps) => {
+    const fallbackAnimatedProps = useAnimatedProps(() => {
+      return {
+        text: getFallbackText(value.value || '', animate, isFallbackMode.value),
+      };
+    }, [animate, isFallbackMode, value]);
+
+    const fallbackStyle = useAnimatedStyle(() => {
+      const isFallback = isFallbackMode.value;
+      const fontSize = fontSizeValue.value;
+
+      return {
+        display: !animate || isFallback ? 'flex' : 'none',
+        ...(fontSize > 0 ? { fontSize } : {}),
+      };
+    }, [animate, fontSizeValue, isFallbackMode]);
+
+    const currentFallbackText = getFallbackText(
+      value.value || '',
+      animate,
+      isFallbackMode.value,
+    );
+
+    return (
+      <AnimateableText
+        {...textProps}
+        style={
+          animate
+            ? [style, styles.fallbackText, fallbackStyle, lineHeightStyle]
+            : [style, fitWidth && fallbackStyle, lineHeightStyle]
+        }
+        animatedProps={fallbackAnimatedProps}
+        text={currentFallbackText}
       />
     );
   },
@@ -483,6 +521,8 @@ const ColumnWidthAnimator = memo(
     maxLength,
     durationSv,
   }: ColumnWidthAnimatorProps) => {
+    useEffect(() => () => cancelAnimation(columnWidth), [columnWidth]);
+
     useAnimatedReaction(
       () =>
         getColumnWidth(
@@ -542,8 +582,10 @@ const TickerColumn = memo(
     animateWidth,
     active,
   }: TickerColumnProps) => {
+    const shouldAnimateWidth = animateWidth && active;
+    const wasAnimatingWidthRef = useRef(shouldAnimateWidth);
     const columnWidth = useSharedValue(
-      animateWidth
+      shouldAnimateWidth
         ? getColumnWidth(
             value.value || '',
             isFallbackMode.value,
@@ -555,8 +597,20 @@ const TickerColumn = memo(
         : 0,
     );
 
+    if (!wasAnimatingWidthRef.current && shouldAnimateWidth) {
+      columnWidth.value = getColumnWidth(
+        value.value || '',
+        isFallbackMode.value,
+        fontSizeValue.value,
+        boldTextEnabled.value,
+        slotIndex,
+        maxLength,
+      );
+    }
+    wasAnimatingWidthRef.current = shouldAnimateWidth;
+
     const columnStyle = useAnimatedStyle(() => {
-      if (animateWidth) {
+      if (shouldAnimateWidth) {
         const isFallback = isFallbackMode.value;
         const char = isFallback
           ? ''
@@ -582,20 +636,20 @@ const TickerColumn = memo(
         opacity: width ? 1 : 0,
       };
     }, [
-      animateWidth,
       boldTextEnabled,
       columnWidth,
       fontSizeValue,
       isFallbackMode,
       lineHeight,
       maxLength,
+      shouldAnimateWidth,
       slotIndex,
       value,
     ]);
 
     return (
       <Animated.View style={[styles.column, columnStyle]}>
-        {animateWidth ? (
+        {shouldAnimateWidth ? (
           <ColumnWidthAnimator
             columnWidth={columnWidth}
             value={value}
@@ -634,29 +688,17 @@ const TickerColumn = memo(
             />
           )
         ) : null}
-        {hasDynamicFontSize ? (
-          <DynamicGlyphText
-            value={value}
-            slotIndex={slotIndex}
-            maxLength={maxLength}
-            active={active}
-            fontSizeValue={fontSizeValue}
-            lineHeightStyle={lineHeightStyle}
-            style={style}
-            textProps={textProps}
-          />
-        ) : (
-          <StaticGlyphText
-            value={value}
-            slotIndex={slotIndex}
-            maxLength={maxLength}
-            active={active}
-            staticFontSizeStyle={staticFontSizeStyle}
-            lineHeightStyle={lineHeightStyle}
-            style={style}
-            textProps={textProps}
-          />
-        )}
+        <GlyphText
+          key={active ? 'active' : 'paused'}
+          value={value}
+          slotIndex={slotIndex}
+          maxLength={maxLength}
+          active={active}
+          fontSizeValue={fontSizeValue}
+          lineHeightStyle={lineHeightStyle}
+          style={style}
+          textProps={textProps}
+        />
       </Animated.View>
     );
   },
@@ -668,6 +710,7 @@ const AnimatedTickerText = ({
   duration = 300,
   animate = true,
   active = true,
+  trackScreenFocus = true,
   lineHeight,
   style,
   containerStyle,
@@ -677,7 +720,7 @@ const AnimatedTickerText = ({
   animateWidth = true,
   fitWidth = false,
 }: AnimatedTickerTextProps) => {
-  const isScreenFocused = useOptionalScreenFocused();
+  const isScreenFocused = useOptionalScreenFocused(trackScreenFocus);
   const effectiveActive = active && isScreenFocused;
 
   const availableWidth = useSharedValue(0);
@@ -822,27 +865,6 @@ const AnimatedTickerText = ({
     value,
   ]);
 
-  const fallbackAnimatedProps = useAnimatedProps(() => {
-    if (animate && !isFallbackMode.value) {
-      return {
-        text: '',
-      };
-    }
-    return {
-      text: value.value || '',
-    };
-  }, [animate, isFallbackMode, value]);
-
-  const fallbackStyle = useAnimatedStyle(() => {
-    const isFallback = isFallbackMode.value;
-    const fontSize = fontSizeValue.value;
-
-    return {
-      display: !animate || isFallback ? 'flex' : 'none',
-      ...(fontSize > 0 ? { fontSize } : {}),
-    };
-  }, [animate, fontSizeValue, isFallbackMode]);
-
   const columns = useMemo(
     () =>
       animate
@@ -859,14 +881,16 @@ const AnimatedTickerText = ({
       {...containerProps}
       onLayout={fitWidth ? handleLayout : callerOnLayout}
       style={[styles.row, containerStyle]}>
-      <AnimateableText
-        {...textProps}
-        style={
-          animate
-            ? [style, styles.fallbackText, fallbackStyle, lineHeightStyle]
-            : [style, fitWidth && fallbackStyle, lineHeightStyle]
-        }
-        animatedProps={fallbackAnimatedProps}
+      <FallbackTickerText
+        key={animate ? 'animated-fallback' : 'plain-fallback'}
+        value={value}
+        animate={animate}
+        isFallbackMode={isFallbackMode}
+        fontSizeValue={fontSizeValue}
+        fitWidth={fitWidth}
+        lineHeightStyle={lineHeightStyle}
+        style={style}
+        textProps={textProps}
       />
       {animate
         ? columns.map(index => (
@@ -923,4 +947,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default memo(AnimatedTickerText, areAnimatedTickerPropsEqual);
+export default memo(AnimatedTickerText);

@@ -5,14 +5,14 @@ import { NavigationContext } from '@react-navigation/native';
  * Mirrors ScreenStoreActivityProvider's focus tracking while safely returning
  * `true` when rendered outside a React Navigation screen (e.g. unit tests).
  */
-export const useOptionalScreenFocused = () => {
+export const useOptionalScreenFocused = (enabled = true) => {
   const navigation = useContext(NavigationContext);
-  const [isFocused, setIsFocused] = useState(
-    () => navigation?.isFocused?.() ?? true,
+  const [isFocused, setIsFocused] = useState(() =>
+    enabled ? navigation?.isFocused?.() ?? true : true,
   );
 
   useEffect(() => {
-    if (!navigation) {
+    if (!enabled || !navigation) {
       setIsFocused(true);
       return;
     }
@@ -29,7 +29,7 @@ export const useOptionalScreenFocused = () => {
       unsubscribeFocus?.();
       unsubscribeBlur?.();
     };
-  }, [navigation]);
+  }, [enabled, navigation]);
 
-  return isFocused;
+  return enabled ? isFocused : true;
 };
