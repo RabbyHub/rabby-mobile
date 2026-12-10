@@ -1093,6 +1093,22 @@ export const useTokenPair = ({
     },
   );
 
+  const resetInactiveQuoteUiState = useCallback(() => {
+    quoteUiStore.setState(state =>
+      !state.quoteLoading &&
+      state.quoteRequestFinished &&
+      !state.bestQuoteDex &&
+      state.quoteList.length === 0
+        ? state
+        : {
+            quoteLoading: false,
+            quoteRequestFinished: true,
+            bestQuoteDex: '',
+            quoteList: state.quoteList.length === 0 ? state.quoteList : [],
+          },
+    );
+  }, [quoteUiStore]);
+
   useEffect(() => {
     if (active) {
       return;
@@ -1100,7 +1116,13 @@ export const useTokenPair = ({
     fetchIdRef.current += 1;
     cancelGetAllQuotes();
     cancelPendingQuoteFlush();
-  }, [active, cancelGetAllQuotes, cancelPendingQuoteFlush]);
+    resetInactiveQuoteUiState();
+  }, [
+    active,
+    cancelGetAllQuotes,
+    cancelPendingQuoteFlush,
+    resetInactiveQuoteUiState,
+  ]);
 
   useEffect(
     () => () => {
@@ -1111,7 +1133,7 @@ export const useTokenPair = ({
 
   useLayoutEffect(() => {
     if (!active) {
-      setQuotesList([]);
+      resetInactiveQuoteUiState();
       return;
     }
     fetchIdRef.current += 1;
@@ -1144,7 +1166,7 @@ export const useTokenPair = ({
     runGetAllQuotes,
     cancelGetAllQuotes,
     setActiveProvider,
-    setQuotesList,
+    resetInactiveQuoteUiState,
     quoteUiStore,
     // auto slippage
     slippage,

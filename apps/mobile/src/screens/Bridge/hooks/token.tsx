@@ -342,9 +342,13 @@ export const useBridge = ({
         const nextList =
           typeof next === 'function' ? next(state.quoteList) : next;
         if (state.quoteList.length === 0 && nextList.length === 0) {
-          return state;
+          return state.bestQuoteId === undefined
+            ? state
+            : { bestQuoteId: undefined };
         }
-        return { quoteList: nextList };
+        return nextList.length === 0
+          ? { quoteList: nextList, bestQuoteId: undefined }
+          : { quoteList: nextList };
       });
     },
   );
@@ -870,6 +874,7 @@ export const useBridge = ({
     setQuoteRequestId(fetchIdRef.current);
     quoteListStore.setState({
       quoteList: [],
+      bestQuoteId: undefined,
       quoteLoading: false,
       pending: canQuoteAmount,
     });

@@ -781,6 +781,37 @@ describe('Swap tab form reset', () => {
     expect(notifications).toBe(1);
   });
 
+  it('clears Swap quoteLoading when the scene becomes inactive mid-quote', async () => {
+    const { result, rerender } = setup();
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+
+    const pendingQuotes = deferred<never[]>();
+    jest.mocked(getAllQuotes).mockImplementationOnce((async () => {
+      return pendingQuotes.promise;
+    }) as never);
+
+    act(() => result.current.handleAmountChange('1'));
+    expect(result.current.quoteUiStore.getState().quoteLoading).toBe(true);
+    expect(result.current.quoteUiStore.getState().quoteRequestFinished).toBe(
+      false,
+    );
+
+    rerender({ activeTab: 'bridge', focused: true });
+    expect(result.current.quoteUiStore.getState()).toMatchObject({
+      quoteLoading: false,
+      quoteRequestFinished: true,
+      bestQuoteDex: '',
+      quoteList: [],
+    });
+
+    await act(async () => {
+      pendingQuotes.resolve([]);
+    });
+    await settle();
+    expect(result.current.quoteUiStore.getState().quoteLoading).toBe(false);
+  });
+
   it('invalidates the old quote on touch and requests only the released amount', async () => {
     const { result } = setup();
     const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
@@ -1571,5 +1602,84 @@ describe('Bridge tab form reset', () => {
 
     expect(result.current.quoteListStore.getState().quoteLoading).toBe(false);
     expect(observedQuoteLoading).not.toContain(true);
+  });
+
+  it('clears stale bestQuoteId on Bridge refresh and amount reset', async () => {
+    mockBridgeAggregators.push({ id: 'fast' }, { id: 'slow' });
+    const fastRound2 = deferred<BridgeQuoteListItem[]>();
+    const slowRound2 = deferred<BridgeQuoteListItem[]>();
+    let callCount = 0;
+    jest.mocked(getBridgeQuotes).mockImplementation((async (
+      aggregatorId: string,
+    ) => {
+      callCount += 1;
+      if (callCount <= 2) {
+        return [
+          {
+            ...bridgeQuote(aggregatorId === 'fast' ? 50 : 40),
+            aggregator: {
+              id: aggregatorId,
+              name: aggregatorId,
+              logo_url: 'test.png',
+              bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+            },
+          },
+        ];
+      }
+      return aggregatorId === 'fast' ? fastRound2.promise : slowRound2.promise;
+    }) as never);
+
+    const { result } = setup();
+    await settle();
+
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.quoteListStore.getState().bestQuoteId).toEqual({
+      aggregatorId: 'fast',
+      bridgeId: 'test',
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(
+      result.current.quoteListStore.getState().bestQuoteId,
+    ).toBeUndefined();
+
+    // Round 2 returns a below-3% early quote from the same route while slow is
+    // still pending: stale bestQuoteId from Round 1 must remain cleared.
+    await act(async () => {
+      fastRound2.resolve([
+        {
+          ...bridgeQuote(49),
+          aggregator: {
+            id: 'fast',
+            name: 'fast',
+            logo_url: 'test.png',
+            bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+          },
+        },
+      ]);
+    });
+    await settle();
+    expect(
+      result.current.quoteListStore.getState().bestQuoteId,
+    ).toBeUndefined();
+
+    await act(async () => {
+      slowRound2.resolve([]);
+    });
+    await settle();
+    expect(result.current.quoteListStore.getState().bestQuoteId).toEqual({
+      aggregatorId: 'fast',
+      bridgeId: 'test',
+    });
+
+    act(() => result.current.handleAmountChange(''));
+    await settle();
+    expect(
+      result.current.quoteListStore.getState().bestQuoteId,
+    ).toBeUndefined();
   });
 });

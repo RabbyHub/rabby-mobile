@@ -176,10 +176,12 @@ function SwapPreviewScope({
 
 function SwapSwitchBtnWithCountdown({
   store,
+  sceneActive,
   enabled,
   ...props
 }: Omit<React.ComponentProps<typeof BridgeSwitchBtn>, 'refreshCountdown'> & {
   store: SwapQuoteUiStore;
+  sceneActive: boolean;
   enabled: boolean;
 }) {
   const countdown = useStore(store, state => state.countdown);
@@ -187,7 +189,7 @@ function SwapSwitchBtnWithCountdown({
   return (
     <BridgeSwitchBtn
       {...props}
-      loading={props.loading || loading}
+      loading={sceneActive && (props.loading || loading)}
       refreshCountdown={enabled ? countdown : null}
     />
   );
@@ -1318,10 +1320,9 @@ const Swap = ({
     payAmount,
     payToken,
     receiveToken,
-    quoteLoading: quoteUiStore.getState().quoteLoading,
+    quoteUiStore,
     inSufficient,
     activeProvider,
-    quoteListLength: quoteUiStore.getState().quoteList.length,
     swapBtnDisabled,
     canShowDirectSubmit,
     shouldTwoStepSwap,
@@ -1841,6 +1842,7 @@ const Swap = ({
               </SwapSubmitScope>
               <SwapSwitchBtnWithCountdown
                 store={quoteUiStore}
+                sceneActive={sceneActive}
                 enabled={sceneActive && !!activeProvider}
                 onPress={exchangeToken}
                 style={styles.arrowWrapper}
