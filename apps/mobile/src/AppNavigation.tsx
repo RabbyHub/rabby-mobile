@@ -697,23 +697,29 @@ export default function AppNavigation() {
                   <RootStack.Screen
                     name={RootNames.ImportSecret}
                     component={withScreenPropsInjection(ImportSecret)}
-                    options={({ route }) =>
-                      mergeScreenOptions2024([
+                    options={({ route }) => {
+                      // The entry card picks the copy only; the input is always
+                      // auto-detected, so this screen never swaps headers
+                      // (QA 1344 contract).
+                      const titleKey =
+                        route.params?.entryType === 'privateKey'
+                          ? 'screens.addressStackTitle.ImportPrivateKey'
+                          : route.params?.entryType === 'seedPhrase'
+                          ? 'screens.addressStackTitle.ImportMnemonic'
+                          : 'page.nextComponent.addAddress.importAddress';
+
+                      return mergeScreenOptions2024([
                         {
                           headerShown: true,
-                          // The entry card picks the copy only; the input is
-                          // always auto-detected, so this screen never swaps
-                          // headers (QA 1344 contract).
-                          headerTitle: t(
-                            route.params?.entryType === 'privateKey'
-                              ? 'screens.addressStackTitle.ImportPrivateKey'
-                              : route.params?.entryType === 'seedPhrase'
-                              ? 'screens.addressStackTitle.ImportMnemonic'
-                              : 'page.nextComponent.addAddress.importAddress',
+                          header: () => (
+                            <AutoFitCenterHeader
+                              title={t(titleKey)}
+                              titleKey={titleKey}
+                            />
                           ),
                         },
-                      ])
-                    }
+                      ]);
+                    }}
                   />
                   <RootStack.Screen
                     name={RootNames.MoreImportMethods}
