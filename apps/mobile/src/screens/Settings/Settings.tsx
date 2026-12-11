@@ -158,9 +158,9 @@ import {
 } from './Modals/DevModalDevServer';
 import {
   FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT,
-  toggleFeedbackHistoryVisible,
   useScreenshotToReportEnabled,
 } from '@/components/Screenshot/hooks';
+import { openFeedbackChat } from '@/components/Screenshot/openFeedbackChat';
 import { SwitchScreenshotToReport } from './components/SwitchScreenshotToReport';
 import { SwitchEntryFreeze } from './components/SwitchEntryFreeze';
 import {
@@ -842,7 +842,7 @@ function SettingsBlocks() {
             label: t('page.setting.bugReportChat'),
             icon: RcBugReport,
             onPress: () => {
-              toggleFeedbackHistoryVisible(true);
+              openFeedbackChat();
             },
             // visible: !FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT,
           },

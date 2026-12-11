@@ -17,6 +17,8 @@ export enum MultiHomeFeatTitle {
   Lending = 'Lending',
   ConvertDust = 'Convert Dust',
   MemeCoin = 'MemeCoin',
+  Settings = 'Settings',
+  Support = 'Support',
   /** @deprecated */
   TEST_DAPP = 'TEST_DAPP',
 }

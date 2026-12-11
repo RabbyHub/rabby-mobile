@@ -14,9 +14,12 @@ import RcIconPerps from '@/assets2024/icons/home/IconPerps.svg';
 import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
+import RcIconSettingCC from '@/assets2024/icons/home/IconSettingCC.svg';
 import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
+import RcIconSupportCC from '@/assets2024/icons/home/IconSupportCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
 import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
+import { openFeedbackChat } from '@/components/Screenshot/openFeedbackChat';
 import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
@@ -123,6 +126,16 @@ export function useHomeFeatureItems() {
         key: MultiHomeFeatTitle.Lending,
         title: t('page.home.services.lending'),
         icon: RcIconLending,
+      },
+      {
+        key: MultiHomeFeatTitle.Settings,
+        title: t('page.home.services.settings'),
+        icon: RcIconSettingCC,
+      },
+      {
+        key: MultiHomeFeatTitle.Support,
+        title: t('page.home.services.support'),
+        icon: RcIconSupportCC,
       },
     ];
 
@@ -324,7 +337,7 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
         case MultiHomeFeatTitle.Ecosystem:
           break;
         case MultiHomeFeatTitle.Perps:
-          void navigateToPerpsHome({
+          navigateToPerpsHome({
             navigation,
             source: 'home-main',
           });
@@ -355,12 +368,21 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
           });
           break;
         case MultiHomeFeatTitle.Stocks:
-          void import('@/screens/Stocks/stockListResource')
+          import('@/screens/Stocks/stockListResource')
             .then(({ prefetchStockList }) => prefetchStockList())
             .catch(() => undefined);
           navigation.push(RootNames.StackHomeNonTab, {
             screen: RootNames.Stocks,
           });
+          break;
+        case MultiHomeFeatTitle.Settings:
+          navigation.navigateDeprecated(RootNames.StackSettings, {
+            screen: RootNames.Settings,
+            params: {},
+          });
+          break;
+        case MultiHomeFeatTitle.Support:
+          openFeedbackChat();
           break;
         default:
           break;

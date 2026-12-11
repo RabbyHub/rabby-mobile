@@ -191,6 +191,7 @@ export const RootNames = {
 
   StackSettings: 'StackSettings',
   Settings: 'Settings',
+  FeedbackChat: 'FeedbackChat',
   SetPassword: 'SetPassword',
   WalletConnect: 'WalletConnect',
   CustomTestnet: 'CustomTestnet',
@@ -444,6 +445,7 @@ function makeScreenSpecConfig() {
 
       // StackSettings
       [RootNames.Settings]: transparentDefault2024Conf,
+      [RootNames.FeedbackChat]: bg1Default2024Conf,
       [RootNames.SetPassword]: blueLightConf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
       [RootNames.CustomTestnet]: card2DefaultConf,

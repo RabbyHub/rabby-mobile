@@ -21,7 +21,6 @@ import { useUpgradeInfo } from '@/hooks/version';
 
 import RcIconEyeCC from '@/assets2024/icons/home/eye-cc.svg';
 import RcIconEyeCloseCC from '@/assets2024/icons/home/eye-close-cc.svg';
-import { FeedbackHistoryHeaderEntry } from '@/components/Screenshot/FeedbackHistory/HeaderEntry';
 import {
   HOME_TOP_HEADER_SIZES,
   ITEM_LAYOUT_PADDING_HORIZONTAL,
@@ -158,10 +157,6 @@ function formSlideX(p: number, index: number) {
   const away = 1 - formOpacity(p, index);
   // d < 0 means this form is on the incoming side of the drag.
   return (d < 0 ? 1 : -1) * away * FORM_SLIDE;
-}
-
-function trackFeedbackPress() {
-  trackHomeControlClick('header_feedback');
 }
 
 function trackAddPress() {
@@ -480,10 +475,6 @@ export function TabsTopHeader(): JSX.Element {
           <MultiHeaderRightHistory />
         </Animated.View>
         <Animated.View style={[styles.rightFormSlot, overviewFormStyle]}>
-          <FeedbackHistoryHeaderEntry
-            style={styles.feedbackEntry}
-            onPress={trackFeedbackPress}
-          />
           <AddressListScreenButton type="address" onPress={trackAddPress} />
           {renderSettingsEntry(E2E_ID.home.settingsButton, trackSettingsPress)}
         </Animated.View>
@@ -646,11 +637,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     // physical pixel so the gear and the symmetric 24x24 history glyph share a
     // single optical centre while they cross-fade in the same slot.
     transform: [{ translateY: 0.5 / PixelRatio.get() }],
-  },
-  feedbackEntry: {
-    height: '100%',
-    paddingRight: 12,
-    // ...makeDebugBorder('yellow'),
   },
   settingEntry: {
     // marginRight: -ITEM_LAYOUT_PADDING_HORIZONTAL,

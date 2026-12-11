@@ -217,8 +217,6 @@ export function useViewedHomeTip() {
 type FeedbackByScreenshotState = {
   lastScreenshot: ImageResolvedAssetSource | null;
   submitModalShown: boolean;
-  isShowHistory: boolean;
-  feedbackHistoryRefreshKey: number;
   feedbackText: string;
   uploadedImageUrl: string;
 };
@@ -226,8 +224,6 @@ function getDefaultValue(): FeedbackByScreenshotState {
   return {
     lastScreenshot: null,
     submitModalShown: false,
-    isShowHistory: false,
-    feedbackHistoryRefreshKey: 0,
     feedbackText: '',
     uploadedImageUrl: '',
   };
@@ -260,36 +256,6 @@ export function useSubmitFeedbackModalVisible() {
     submitFeedbackModalVisible: submitModalShown,
   };
 }
-
-export function useFeedbackHistoryVisible() {
-  const { isShowHistory, feedbackHistoryRefreshKey } =
-    feedbackByScreenshotStore(
-      useShallow(s => ({
-        isShowHistory: s.isShowHistory,
-        feedbackHistoryRefreshKey: s.feedbackHistoryRefreshKey,
-      })),
-    );
-
-  return {
-    isShowHistory: isShowHistory,
-    feedbackHistoryRefreshKey,
-    toggleFeedbackHistoryVisible,
-  };
-}
-
-export const toggleFeedbackHistoryVisible = (v?: boolean) => {
-  setFeedbackByScreenshot(prev => {
-    const isShowHistory = v ?? !prev.isShowHistory;
-
-    return {
-      ...prev,
-      isShowHistory,
-      feedbackHistoryRefreshKey: isShowHistory
-        ? prev.feedbackHistoryRefreshKey + 1
-        : prev.feedbackHistoryRefreshKey,
-    };
-  });
-};
 
 const shouldToastFeedbackByScreenshot = () => {
   if (FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT) return false;

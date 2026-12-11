@@ -1019,7 +1019,9 @@
         "perps": "Perps",
         "meme": "Memecoin",
         "lending": "Lending",
-        "convertDust": "Convert Dust"
+        "convertDust": "Convert Dust",
+        "settings": "Settings",
+        "support": "Support"
       },
       "swipeUp": {
         "editMore": "Swipe up to edit More",
