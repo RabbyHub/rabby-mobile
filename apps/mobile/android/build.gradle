@@ -37,10 +37,9 @@ apply plugin: "com.facebook.react.rootproject"
 // architecture switch as a non-file input change so javac rebuilds its class-to-
 // source mapping instead of incrementally dropping the replacement classes.
 // Same-architecture incremental builds, task caching and parallelism remain on.
-def rabbyReactNativeArchitecture = gradle.extensions.extraProperties.get("rabbyReactNativeArchitecture").toString()
 subprojects { dependency ->
     dependency.tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-        inputs.property("rabbyReactNativeArchitecture", rabbyReactNativeArchitecture)
+        inputs.property("rabbyReactNativeArchitecture", "new")
     }
 }
 

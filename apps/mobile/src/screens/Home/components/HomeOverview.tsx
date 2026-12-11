@@ -124,7 +124,6 @@ import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
-import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
 import {
   HOME_TOP_HEADER_SIZES,
   SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING,
@@ -367,7 +366,11 @@ function getHomeGestureConfs() {
   };
 }
 
-const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
+const usePulldownRefreshGesture = <
+  T extends
+    | React.ComponentRef<typeof ScrollView>
+    | React.ComponentRef<typeof RNGHScrollView>,
+>({
   onJsPulldownRefresh: prop_onJsPulldownRefresh,
 }: {
   onJsPulldownRefresh?: OnRefreshOnJs;
@@ -848,20 +851,16 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     [scrollToEnd, scrollY],
   );
 
-  const uiOnScrollBack = useCallback<WorkletFunction>(
-    // @ts-expect-error
-    () => {
-      'worklet';
-      // Editing holds the end of the first floor right above the second
-      // floor all the way down (`shouldHoldFirstFloorAtEnd`), so the page
-      // lands where it was left instead of rewinding under the drawer.
-      if (editingFloorTravel.value > 0) {
-        return;
-      }
-      scrollToEnd(false, true);
-    },
-    [scrollToEnd],
-  );
+  const uiOnScrollBack = useCallback(() => {
+    'worklet';
+    // Editing holds the end of the first floor right above the second
+    // floor all the way down (`shouldHoldFirstFloorAtEnd`), so the page
+    // lands where it was left instead of rewinding under the drawer.
+    if (editingFloorTravel.value > 0) {
+      return;
+    }
+    scrollToEnd(false, true);
+  }, [scrollToEnd]);
 
   // The rest of the swipe-up hint is only seen while the list is pushed up.
   // Let go further on than where the hint rests with its arrow showing, the
@@ -1780,7 +1779,7 @@ export const HomeOverview = React.memo(() => {
     pullDistance,
     svIsRefreshing,
     svIsManualRefreshing,
-  } = usePulldownRefreshGesture<RNGHScrollView>({
+  } = usePulldownRefreshGesture<React.ComponentRef<typeof RNGHScrollView>>({
     onJsPulldownRefresh: async ctx => {
       ctx.svIsManualRefreshing.value = true;
       await handleManualPulldownRefresh();

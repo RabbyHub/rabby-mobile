@@ -55,8 +55,11 @@ public class RNThreadModule extends NativeRNThreadSpec implements LifecycleEvent
     this.reactContext = reactContext;
     threads = new HashMap<>();
 
-    ReactApplication rnApp = (ReactApplication) reactContext.getApplicationContext();
-    this.reactNativeHost = rnApp.getReactNativeHost();
+    // React Native 0.82 is New-Architecture-only (bridgeless). The legacy
+    // react-native-threads worker builds an extra Paper bridge from
+    // ReactNativeHost and cannot exist in bridgeless mode. The JS wrapper
+    // (@/perfs/thread) treats a rejected start as "worker disabled".
+    // TODO(rn082): replace with a react-native-worklets Worker Runtime.
 
     this.additionalThreadPackages = additionalThreadPackages;
     reactContext.addLifecycleEventListener(this);
@@ -81,45 +84,15 @@ public class RNThreadModule extends NativeRNThreadSpec implements LifecycleEvent
     final Promise promise
   ) {
     Log.d(NAME, "Starting web thread - " + jsFileName);
+    // React Native 0.82 is New-Architecture-only (bridgeless). The legacy
+    // react-native-threads worker builds an extra Paper bridge from
+    // ReactNativeHost/ReactInstanceManager and cannot exist in bridgeless mode.
+    // The JS wrapper (@/perfs/thread) treats a rejected start as "worker
+    // disabled". TODO(rn082): replace with a react-native-worklets Worker Runtime.
+    promise.reject(
+      new UnsupportedOperationException(
+        "RNThread is unavailable in the New Architecture; use the worklets worker runtime"));
 
-    ReadableMap options = opts == null ? Arguments.createMap() : opts;
-    OptionValue opt_usePackedResource = RabbyUtils.parseOptionDict(options, "usePackedResource");
-
-    // When we create the absolute file path later, a "./" will break it.
-    // Remove the leading "./" if it exists.
-    String jsFileSlug = jsFileName.contains("./") ? jsFileName.replace("./", "") : jsFileName;
-
-    boolean usePackedResource = opt_usePackedResource.jstype == OptionValue.JSType.BOOLEAN ? opt_usePackedResource.boolVal.booleanValue() : false;
-
-    DevSupportManager dsm = getDevSupportManager();
-    Boolean devSupportedEnabled = getDevSupportManager().getDevSupportEnabled();
-    JSBundleLoader bundleLoader = getDevSupportManager().getDevSupportEnabled()
-            ? usePackedResource ? createDevPackedBundleLoader(jsFileName, jsFileSlug) : createDevBundleLoader(jsFileName, jsFileSlug)
-            : createReleaseBundleLoader(jsFileName, jsFileSlug);
-
-    try {
-      ReactApplicationContext hostContext = getReactApplicationContext();
-      ArrayList<ReactPackage> threadPackages = new ArrayList<ReactPackage>(Arrays.asList(additionalThreadPackages));
-      threadPackages.add(0, new ThreadBaseReactPackage(getReactInstanceManager()));
-
-      ReactContextBuilder threadContextBuilder = new ReactContextBuilder((Context) hostContext)
-              .setJSBundleLoader(bundleLoader)
-              .setDevSupportManager(dsm)
-              .setReactInstanceManager(getReactInstanceManager())
-              .setReactPackages(threadPackages);
-
-      JSThread thread = new JSThread(hostContext, jsFileSlug);
-      thread.runFromContext(hostContext, threadContextBuilder);
-      threads.put(thread.getThreadId(), thread);
-      promise.resolve(thread.getThreadId());
-
-      WritableMap params = Arguments.createMap();
-      params.putInt("tid", thread.getThreadId());
-      RabbyUtils.rnCtxSendEvent(hostContext, "@ThreadStarted", params);
-    } catch (Exception e) {
-      promise.reject(e);
-      getDevSupportManager().handleException(e);
-    }
   }
 
   @ReactMethod

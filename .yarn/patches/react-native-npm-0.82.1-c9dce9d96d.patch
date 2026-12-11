@@ -1,0 +1,246 @@
+diff --git a/Libraries/ReactNative/RendererImplementation.js b/Libraries/ReactNative/RendererImplementation.js
+index 770ac325093fe6429ffd77ccda05155af8bb587f..8d71900b122dcfd26c5df8bad6a218becf8c0eed 100644
+--- a/Libraries/ReactNative/RendererImplementation.js
++++ b/Libraries/ReactNative/RendererImplementation.js
+@@ -71,6 +71,20 @@ function getPaperMethod<MethodName: $Keys<ReactNativeType>>(
+   return getMethod(getPaperRenderer, methodName);
+ }
+ 
++// Rabby patch: React Native 0.82 is New-Architecture-only (bridgeless), but the
++// public renderer proxy still resolves findNodeHandle/sendAccessibilityEvent
++// through the Paper renderer. Loading the Paper renderer lazily from a
++// bridgeless app hits a circular module initialisation that yields an undefined
++// module, so use the Fabric implementation when bridgeless.
++function getPaperOrFabricMethod<MethodName: $Keys<ReactNativeType>>(
++  methodName: MethodName,
++): ReactNativeType[MethodName] {
++  return getMethod(
++    () => (global.RN$Bridgeless === true ? getFabricRenderer() : getPaperRenderer()),
++    methodName,
++  );
++}
++
+ let cachedFabricRender;
+ let cachedPaperRender;
+ 
+@@ -136,15 +150,15 @@ export function dispatchCommand(
+ export const findHostInstance_DEPRECATED: <TElementType: React.ElementType>(
+   // $FlowExpectedError[incompatible-type]
+   componentOrHandle: ?(React.ElementRef<TElementType> | number),
+-) => ?HostInstance = getPaperMethod('findHostInstance_DEPRECATED');
++) => ?HostInstance = getPaperOrFabricMethod('findHostInstance_DEPRECATED');
+ 
+ export const findNodeHandle: <TElementType: React.ElementType>(
+   // $FlowExpectedError[incompatible-type]
+   componentOrHandle: ?(React.ElementRef<TElementType> | number),
+-) => ?number = getPaperMethod('findNodeHandle');
++) => ?number = getPaperOrFabricMethod('findNodeHandle');
+ 
+ export const sendAccessibilityEvent: ReactNativeType['sendAccessibilityEvent'] =
+-  getPaperMethod('sendAccessibilityEvent');
++  getPaperOrFabricMethod('sendAccessibilityEvent');
+ 
+ /**
+  * This method is used by AppRegistry to unmount a root when using the old
+@@ -160,7 +174,7 @@ export const unstable_batchedUpdates: ReactNativeType['unstable_batchedUpdates']
+   getPaperMethod('unstable_batchedUpdates');
+ 
+ export const isChildPublicInstance: ReactNativeType['isChildPublicInstance'] =
+-  getPaperMethod('isChildPublicInstance');
++  getPaperOrFabricMethod('isChildPublicInstance');
+ 
+ export const getNodeFromInternalInstanceHandle: ReactFabricType['getNodeFromInternalInstanceHandle'] =
+   getFabricMethod('getNodeFromInternalInstanceHandle');
+diff --git a/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm b/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
+index afb2016fe9703ea075bb89eee044a05ee246e1b4..c2bc649faf6116cfec3bcf1a00420f71550de352 100644
+--- a/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
++++ b/React/Fabric/Mounting/ComponentViews/Modal/RCTModalHostViewComponentView.mm
+@@ -106,6 +106,9 @@ @implementation RCTModalHostViewComponentView {
+   BOOL _shouldAnimatePresentation;
+   BOOL _shouldPresent;
+   BOOL _isPresented;
++  // Rabby patch: a `visible` modal whose presentation UIKit has not accepted yet.
++  BOOL _rabbyIsPresentationPending;
++  BOOL _rabbyIsPresentRetryScheduled;
+ }
+ 
+ - (instancetype)initWithFrame:(CGRect)frame
+@@ -146,25 +149,93 @@ - (void)dismissViewController:(UIViewController *)modalViewController
+   [modalViewController dismissViewControllerAnimated:animated completion:completion];
+ }
+ 
++// Rabby patch: UIKit refuses to present a modal from a view controller that is
++// already presenting something (another Modal, a Tip, a native context menu, a
++// system sheet) or is mid-transition. Upstream still marks the modal as
++// presented, so its empty full-screen host view stays mounted and the screen
++// stops responding until the app restarts. Wait for the presenter to be free.
++- (void)rabby_schedulePresentRetry
++{
++  _rabbyIsPresentationPending = YES;
++  if (_rabbyIsPresentRetryScheduled) {
++    return;
++  }
++  _rabbyIsPresentRetryScheduled = YES;
++
++  __weak __typeof(self) weakSelf = self;
++  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
++    __typeof(self) strongSelf = weakSelf;
++    if (!strongSelf) {
++      return;
++    }
++    strongSelf->_rabbyIsPresentRetryScheduled = NO;
++    [strongSelf ensurePresentedOnlyIfNeeded];
++  });
++}
++
++// Rabby patch: a modal that never reached the screen still has to report
++// onDismiss, or JS keeps its host mounted and never releases it.
++- (void)rabby_finishPendingPresentationIfNeeded
++{
++  if (!_rabbyIsPresentationPending || _shouldPresent) {
++    return;
++  }
++  _rabbyIsPresentationPending = NO;
++  auto eventEmitter = [self modalEventEmitter];
++  if (eventEmitter) {
++    eventEmitter->onDismiss(ModalHostViewEventEmitter::OnDismiss{});
++  }
++}
++
+ - (void)ensurePresentedOnlyIfNeeded
+ {
+   BOOL shouldBePresented = !_isPresented && _shouldPresent && self.window;
+   if (shouldBePresented) {
+-    [self saveAccessibilityFocusedView];
+-    self.viewController.presentationController.delegate = self;
+-
+-    _isPresented = YES;
+-    [self presentViewController:self.viewController
+-                       animated:_shouldAnimatePresentation
+-                     completion:^{
+-                       auto eventEmitter = [self modalEventEmitter];
+-                       if (eventEmitter) {
+-                         eventEmitter->onShow(ModalHostViewEventEmitter::OnShow{});
+-                       }
+-                     }];
++    UIViewController *presenter = [self reactViewController];
++    if (presenter && presenter.presentedViewController == self.viewController) {
++      // UIKit presented it after all.
++      _isPresented = YES;
++      _rabbyIsPresentationPending = NO;
++    } else if (!presenter || presenter.presentedViewController) {
++      [self rabby_schedulePresentRetry];
++    } else {
++      [self saveAccessibilityFocusedView];
++      self.viewController.presentationController.delegate = self;
++
++      _isPresented = YES;
++      [self presentViewController:self.viewController
++                         animated:_shouldAnimatePresentation
++                       completion:^{
++                         auto eventEmitter = [self modalEventEmitter];
++                         if (eventEmitter) {
++                           eventEmitter->onShow(ModalHostViewEventEmitter::OnShow{});
++                         }
++                       }];
++
++      if (!self.viewController.presentingViewController && !self.viewController.isBeingPresented) {
++        // UIKit rejected the presentation.
++        _isPresented = NO;
++        [self rabby_schedulePresentRetry];
++      } else {
++        _rabbyIsPresentationPending = NO;
++      }
++    }
+   }
+ 
++  [self rabby_finishPendingPresentationIfNeeded];
++
+   BOOL shouldBeHidden = _isPresented && (!_shouldPresent || !self.superview);
++  if (shouldBeHidden && !self.viewController.presentingViewController) {
++    // Rabby patch: already dismissed outside RN, so dismissal would never
++    // call back. Report it directly.
++    _isPresented = NO;
++    shouldBeHidden = NO;
++    auto eventEmitter = [self modalEventEmitter];
++    if (eventEmitter) {
++      eventEmitter->onDismiss(ModalHostViewEventEmitter::OnDismiss{});
++    }
++    [self restoreAccessibilityFocusedView];
++  }
+   if (shouldBeHidden) {
+     _isPresented = NO;
+     // To animate dismissal of view controller, snapshot of
+@@ -200,6 +271,14 @@ - (void)ensurePresentedOnlyIfNeeded
+ 
+ #pragma mark - UIView methods
+ 
++// Rabby patch: the modal content lives in the presented view controller, so the
++// full-screen host view left in the React hierarchy has nothing to touch. Let
++// touches through so a modal that is not on screen can never block the app.
++- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event
++{
++  return nil;
++}
++
+ - (void)didMoveToWindow
+ {
+   [super didMoveToWindow];
+@@ -258,6 +337,7 @@ - (void)prepareForRecycle
+   _viewController = nil;
+   _isPresented = NO;
+   _shouldPresent = NO;
++  _rabbyIsPresentationPending = NO;
+ }
+ 
+ - (void)updateProps:(const Props::Shared &)props oldProps:(const Props::Shared &)oldProps
+diff --git a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTPullToRefreshViewComponentView.mm b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTPullToRefreshViewComponentView.mm
+index 36338f61b29bfc75abe53036545d2498d78de643..8837350fc86b089e97a3a0410b84c6ab03606ac6 100644
+--- a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTPullToRefreshViewComponentView.mm
++++ b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTPullToRefreshViewComponentView.mm
+@@ -73,7 +73,11 @@ - (void)prepareForRecycle
+ 
+ - (void)updateProps:(const Props::Shared &)props oldProps:(const Props::Shared &)oldProps
+ {
+-  const auto &oldConcreteProps = static_cast<const PullToRefreshViewProps &>(*_props);
++  // Initial layout replays cached new props against defaults. A subsequent
++  // Insert can pass null oldProps without recycling this view, so retain the
++  // stored snapshot only for that case, not for the initial layout replay.
++  const auto &oldConcreteProps =
++      static_cast<const PullToRefreshViewProps &>(oldProps ? *oldProps : *_props);
+   const auto &newConcreteProps = static_cast<const PullToRefreshViewProps &>(*props);
+ 
+   if (_recycled || newConcreteProps.tintColor != oldConcreteProps.tintColor) {
+@@ -213,7 +217,9 @@ - (void)_detach
+ 
+ - (void)beginRefreshingProgrammatically
+ {
+-  if (!_scrollViewComponentView) {
++  // A gesture starts UIKit refreshing before JS acknowledges it. Do not move
++  // the content again for that acknowledgement or a repeated native command.
++  if (!_scrollViewComponentView || _refreshControl.isRefreshing) {
+     return;
+   }
+ 
+diff --git a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm
+index 15a5ab7bce4581e0ff42ea4983ae3fbe3885835e..8c9310f96abd6e4a20c912b57fe87278ff9e9395 100644
+--- a/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm
++++ b/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm
+@@ -148,6 +148,17 @@ - (instancetype)initWithFrame:(CGRect)frame
+     _shouldUpdateContentInsetAdjustmentBehavior = YES;
+     _automaticallyAdjustKeyboardInsets = NO;
+     _isAccessibilityAPIUsed = NO;
++#if defined(__IPHONE_26_0) && __IPHONE_OS_VERSION_MAX_ALLOWED >= __IPHONE_26_0
++    // The app opts out of Liquid Glass (UIDesignRequiresCompatibility), which
++    // newer iOS releases no longer honour. Keep scroll views free of the
++    // system edge effect so offset-anchored scroll proxies do not fade content.
++    if (@available(iOS 26.0, *)) {
++      _scrollView.topEdgeEffect.hidden = YES;
++      _scrollView.bottomEdgeEffect.hidden = YES;
++      _scrollView.leftEdgeEffect.hidden = YES;
++      _scrollView.rightEdgeEffect.hidden = YES;
++    }
++#endif
+     [self addSubview:_scrollView];
+ 
+     _containerView = [[UIView alloc] initWithFrame:CGRectZero];

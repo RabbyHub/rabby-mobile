@@ -25,6 +25,7 @@ import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import {
@@ -39,8 +40,8 @@ const AnimatedFlatList =
 
 export const DappFavoriteList: React.FC<{
   drawerScrollableGesture: NativeGesture;
-  drawerScrollOffsetY: Animated.SharedValue<number>;
-  scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
+  drawerScrollOffsetY: SharedValue<number>;
+  scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
   bookmarkList: DappInfo[];
   isEditing: boolean;
   isActive?: boolean;
@@ -73,7 +74,7 @@ export const DappFavoriteList: React.FC<{
     [safeHeaderTop, windowHeight],
   );
 
-  const scrollableRef = useAnimatedRef<Animated.FlatList<DappInfo>>();
+  const scrollableRef = useAnimatedRef<RNFlatList<DappInfo>>();
   const localScrollOffsetY = useSharedValue(0);
   const isActiveShared = useSharedValue(isActive);
 
@@ -125,7 +126,7 @@ export const DappFavoriteList: React.FC<{
 
   return (
     <GestureDetector gesture={drawerScrollableGesture}>
-      <AnimatedFlatList
+      <Animated.FlatList<DappInfo>
         data={bookmarkList}
         style={styles.list}
         keyExtractor={item => item.url || item.origin}
