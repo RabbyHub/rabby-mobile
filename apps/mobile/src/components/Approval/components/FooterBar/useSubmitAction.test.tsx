@@ -13,8 +13,8 @@ jest.mock('@/assets/icons/lock', () => ({
   RcIconKeychainFingerprintCC: () => null,
   RcIconPasswordCC: () => null,
 }));
-jest.mock('@/components/AuthenticationModal/AuthenticationModal', () => ({
-  AuthenticationModal: {
+jest.mock('@/components/AuthenticationModal/AuthenticationModal2024', () => ({
+  AuthenticationModal2024: {
     show: (...args: unknown[]) => mockShowAuthenticationModal(...args),
   },
 }));

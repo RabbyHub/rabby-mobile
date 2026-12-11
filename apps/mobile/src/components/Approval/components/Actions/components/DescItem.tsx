@@ -1,6 +1,7 @@
+import React from 'react';
 import { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { AppColorsVariants } from '@/constant/theme';
 
 const getStyle = (colors: AppColorsVariants) =>
@@ -26,8 +27,8 @@ const getStyle = (colors: AppColorsVariants) =>
   });
 
 const DescItem = ({ children }: { children: ReactNode }) => {
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
 
   return (
     <View style={styles.descItem}>

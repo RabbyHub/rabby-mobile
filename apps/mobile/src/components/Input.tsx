@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   View,
   StyleSheet,
@@ -7,7 +8,7 @@ import {
 } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { ReactNode } from 'react';
 import { TextInput } from '@/components/Typography';
 
@@ -57,8 +58,8 @@ const getStyle = (colors: AppColorsVariants) =>
   });
 
 const Input = ({ customStyle, ...props }: InputProps) => {
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
   return (
     <TextInput
       style={{
@@ -77,8 +78,8 @@ export const BottomSheetInput = ({
   addonWrapperStyle,
   ...props
 }: InputProps) => {
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
 
   if (addonAfter || addonBefore) {
     return (

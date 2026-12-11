@@ -1,7 +1,7 @@
 import { Image, StyleProp, StyleSheet, View, TextStyle } from 'react-native';
 import { IS_IOS } from '@/core/native/utils';
 import React from 'react';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { AppColorsVariants } from '@/constant/theme';
 import BackupErrorSVG from '@/assets/icons/address/backup-error.svg';
 import BackupInfoSVG from '@/assets/icons/address/backup-info.svg';
@@ -81,7 +81,7 @@ export const BackupIcon: React.FC<Props> = ({
   description,
   descriptionStyle,
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const CloudImageSrc = React.useMemo(() => {
     if (IS_IOS) {

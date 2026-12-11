@@ -28,12 +28,12 @@ const headerStyles = StyleSheet.create({
   },
 });
 
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Button } from '@/components';
 import { sendRequest } from '@/core/apis/sendRequest';
 import { useDapps } from '@/hooks/useDapps';
 import { CHAINS_ENUM } from '@/constant/chains';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
 import { Text } from '@/components/Typography';
 
@@ -42,7 +42,7 @@ type SectionProps = PropsWithChildren<{
 }>;
 
 function Section({ children, title }: SectionProps): JSX.Element {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   return (
     <View style={sectionStyles.sectionContainer}>
@@ -50,7 +50,7 @@ function Section({ children, title }: SectionProps): JSX.Element {
         style={[
           sectionStyles.sectionTitle,
           {
-            color: colors['neutral-title-1'],
+            color: colors2024['neutral-title-1'],
           },
         ]}>
         {title}
@@ -88,11 +88,11 @@ function StyledButton({
   title: string;
   onPress?: () => void;
 }) {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const buttonStyles = {
     backgroundColor: colors['blue-default'],
-    color: colors['neutral-title-2'],
+    color: colors2024['neutral-title-2'],
     margin: 5,
     padding: 10,
     height: 50,
@@ -101,7 +101,7 @@ function StyledButton({
     <Button
       disabled={disabled}
       onPress={onPress}
-      titleStyle={{ color: colors['neutral-title-2'] }}
+      titleStyle={{ color: colors2024['neutral-title-2'] }}
       buttonStyle={buttonStyles}
       type="primary"
       title={title}
@@ -127,7 +127,7 @@ const TEST_SESSION = {
 };
 
 function ProviderControllerTester(): JSX.Element {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const backgroundStyle = {
     backgroundColor: colors['neutral-bg-1'],
   };
@@ -136,7 +136,7 @@ function ProviderControllerTester(): JSX.Element {
   const [account, setAccount] = React.useState<string>();
   const currentAccount = getFallbackAccountSnapshot();
   const [connectStatus, setConnectStatus] = React.useState<string>();
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   const handleConnect = React.useCallback(() => {
     sendRequest({
@@ -538,12 +538,14 @@ function ProviderControllerTester(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    text: {
-      color: colors['neutral-body'],
-    },
-  };
-});
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      text: {
+        color: colors2024['neutral-body'],
+      },
+    };
+  },
+);
 
 export default ProviderControllerTester;

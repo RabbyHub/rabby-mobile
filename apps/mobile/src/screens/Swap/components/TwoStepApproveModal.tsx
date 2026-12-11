@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { SwapModal } from './Modal';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeColors } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { Button } from '@/components';
 import TouchableItem from '@/components/Touchable/TouchableItem';
@@ -32,8 +32,11 @@ const TwpStepApproveInner = ({
   onCancel,
   onConfirm,
 }: TwpStepApproveInnerProps) => {
-  const colors = useThemeColors();
-  const styles = React.useMemo(() => getStyles(colors), [colors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   // const { t } = useTranslation();
   return (
     <View style={styles.container}>
@@ -66,52 +69,54 @@ const TwpStepApproveInner = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    marginHorizontal: 20,
-    paddingVertical: 20,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    alignSelf: 'stretch',
-    backgroundColor: colors['neutral-bg-1'],
-  },
-  textView: {
-    paddingHorizontal: 20,
-  },
-  title: {
-    textAlign: 'center',
-    fontSize: 20,
-    fontWeight: '500',
-    width: 'auto',
-  },
-  desc: {
-    marginTop: 16,
-    fontSize: 14,
-    width: 'auto',
-    fontWeight: '400',
-  },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      marginHorizontal: 20,
+      paddingVertical: 20,
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      justifyContent: 'center',
+      alignItems: 'center',
+      overflow: 'hidden',
+      alignSelf: 'stretch',
+      backgroundColor: colors['neutral-bg-1'],
+    },
+    textView: {
+      paddingHorizontal: 20,
+    },
+    title: {
+      textAlign: 'center',
+      fontSize: 20,
+      fontWeight: '500',
+      width: 'auto',
+    },
+    desc: {
+      marginTop: 16,
+      fontSize: 14,
+      width: 'auto',
+      fontWeight: '400',
+    },
 
-  buttonContainer: {
-    paddingHorizontal: 20,
-    alignSelf: 'stretch',
-    borderTopColor: colors['neutral-line'],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 20,
-    marginTop: 20,
-  },
-  confirmTitleStyle: {
-    color: colors['neutral-title-2'],
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '500',
-  },
-  cancelText: {
-    textAlign: 'center',
-    fontSize: 15,
-    color: colors['neutral-body'],
-    marginTop: 12,
-  },
-}));
+    buttonContainer: {
+      paddingHorizontal: 20,
+      alignSelf: 'stretch',
+      borderTopColor: colors['neutral-line'],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      paddingTop: 20,
+      marginTop: 20,
+    },
+    confirmTitleStyle: {
+      color: colors2024['neutral-title-2'],
+      fontSize: 18,
+      lineHeight: 22,
+      fontWeight: '500',
+    },
+    cancelText: {
+      textAlign: 'center',
+      fontSize: 15,
+      color: colors2024['neutral-body'],
+      marginTop: 12,
+    },
+  }),
+);

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, TouchableOpacity, TextStyle } from 'react-native';
 import { BottomSheetInput } from '@/components/Input';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import IconEdit from '@/assets/icons/approval/editpen.svg';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import {
@@ -62,8 +62,8 @@ const AddressMemo = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [canSubmit, setCanSubmit] = useState(false);
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const styles = getStyles(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
   const modalRef = React.useRef<AppBottomSheetModal>(null);
 
   const handleConfirm = () => {

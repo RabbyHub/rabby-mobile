@@ -1,6 +1,6 @@
 import { Button } from '@/components';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useMemoizedFn } from 'ahooks';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -32,7 +32,7 @@ export const FooterButton: React.FC<Props> = ({
     onClick();
     setLoading(true);
   }, [onClick]);
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

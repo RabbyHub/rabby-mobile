@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import * as Yup from 'yup';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { Button } from '@/components';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
 import { FormInput } from '@/components/Form/Input';
@@ -171,7 +171,11 @@ function useSetupPasswordForm() {
 
 const DISABLE_SET_PASSWORD = !APP_FEATURE_SWITCH.customizePassword;
 export default function SetPasswordScreen() {
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const { formik, shouldDisabled } = useSetupPasswordForm();
 
@@ -210,7 +214,7 @@ export default function SetPasswordScreen() {
         ]}
         onPress={onTouchInputAway}>
         <View style={styles.topContainer}>
-          <RcPasswordLockCC color={colors['neutral-title2']} />
+          <RcPasswordLockCC color={colors2024['neutral-title-2']} />
           <Text style={styles.title1}>{t('page.createPassword.title')}</Text>
           <Text style={styles.title2}>{t('page.createPassword.subTitle')}</Text>
         </View>
@@ -235,7 +239,7 @@ export default function SetPasswordScreen() {
                   inputMode: 'text',
                   returnKeyType: 'done',
                   placeholder: t('page.createPassword.passwordPlaceholder'),
-                  placeholderTextColor: colors['neutral-foot'],
+                  placeholderTextColor: colors2024['neutral-foot'],
                   onChangeText(text) {
                     formik.setFieldValue('password', text, true);
                   },
@@ -259,7 +263,7 @@ export default function SetPasswordScreen() {
                   placeholder: t(
                     'page.createPassword.confirmPasswordPlaceholder',
                   ),
-                  placeholderTextColor: colors['neutral-foot'],
+                  placeholderTextColor: colors2024['neutral-foot'],
                   onChangeText(text) {
                     formik.setFieldValue('confirmPassword', text, true);
                   },
@@ -344,132 +348,134 @@ export default function SetPasswordScreen() {
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    container: {
-      flex: 1,
-      height: '100%',
-      backgroundColor: colors['neutral-bg2'],
-      paddingBottom: LAYOUTS.fixedFooterHeight,
-    },
-    topContainer: {
-      backgroundColor: colors['blue-default'],
-      height: 320,
-      width: '100%',
-      flexDirection: 'column',
-      justifyContent: 'flex-end',
-      alignItems: 'center',
-      padding: 20,
-      paddingBottom: 30,
-      flexShrink: 0,
-      // ...makeDebugBorder()
-    },
-    title1: {
-      color: colors['neutral-title2'],
-      fontSize: 24,
-      fontWeight: '700',
-      marginTop: 8,
-    },
-    title2: {
-      color: colors['neutral-title2'],
-      fontSize: 15,
-      fontWeight: '500',
-      textAlign: 'center',
-      marginTop: 8,
-    },
-    bodyContainer: {
-      // backgroundColor: colors['neutral-bg2'],
-      flexShrink: 1,
-      height: '100%',
-      paddingHorizontal: 0,
-      paddingTop: 32,
-      paddingBottom: 24,
-      // ...makeDebugBorder()
-    },
-    // Fills the body so the agreement stays at the bottom, and scrolls when
-    // the card does not fit above it on a short screen.
-    formWrapper: {
-      flexGrow: 1,
-      paddingHorizontal: 20,
-      flexDirection: 'column',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: 24,
-    },
-    inputHorizontalGroup: {
-      width: '100%',
-      flexDirection: 'column',
-      justifyContent: 'flex-start',
-      alignItems: 'flex-start',
-    },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        flex: 1,
+        height: '100%',
+        backgroundColor: colors['neutral-bg2'],
+        paddingBottom: LAYOUTS.fixedFooterHeight,
+      },
+      topContainer: {
+        backgroundColor: colors['blue-default'],
+        height: 320,
+        width: '100%',
+        flexDirection: 'column',
+        justifyContent: 'flex-end',
+        alignItems: 'center',
+        padding: 20,
+        paddingBottom: 30,
+        flexShrink: 0,
+        // ...makeDebugBorder()
+      },
+      title1: {
+        color: colors2024['neutral-title-2'],
+        fontSize: 24,
+        fontWeight: '700',
+        marginTop: 8,
+      },
+      title2: {
+        color: colors2024['neutral-title-2'],
+        fontSize: 15,
+        fontWeight: '500',
+        textAlign: 'center',
+        marginTop: 8,
+      },
+      bodyContainer: {
+        // backgroundColor: colors['neutral-bg2'],
+        flexShrink: 1,
+        height: '100%',
+        paddingHorizontal: 0,
+        paddingTop: 32,
+        paddingBottom: 24,
+        // ...makeDebugBorder()
+      },
+      // Fills the body so the agreement stays at the bottom, and scrolls when
+      // the card does not fit above it on a short screen.
+      formWrapper: {
+        flexGrow: 1,
+        paddingHorizontal: 20,
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 24,
+      },
+      inputHorizontalGroup: {
+        width: '100%',
+        flexDirection: 'column',
+        justifyContent: 'flex-start',
+        alignItems: 'flex-start',
+      },
 
-    inputContainer: {
-      borderRadius: 8,
-      borderCurve: 'continuous',
-      height: 56,
-    },
-    input: {
-      backgroundColor: colors['neutral-card1'],
-      fontSize: 14,
-    },
-    // This page still uses the classic theme: the card takes the inputs'
-    // surface color instead of its own 2024 background.
-    dataAnalysisCard: {
-      alignSelf: 'stretch',
-      marginTop: 24,
-      backgroundColor: colors['neutral-card1'],
-    },
+      inputContainer: {
+        borderRadius: 8,
+        borderCurve: 'continuous',
+        height: 56,
+      },
+      input: {
+        backgroundColor: colors2024['neutral-card-1'],
+        fontSize: 14,
+      },
+      // This page still uses the classic theme: the card takes the inputs'
+      // surface color instead of its own 2024 background.
+      dataAnalysisCard: {
+        alignSelf: 'stretch',
+        marginTop: 24,
+        backgroundColor: colors2024['neutral-card-1'],
+      },
 
-    agreementWrapper: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'flex-start',
-      flexWrap: 'nowrap',
-      paddingHorizontal: 32,
-    },
-    agreementCheckbox: {
-      marginRight: 6,
-      position: 'relative',
-      top: 1,
-    },
-    agreementTextWrapper: {
-      position: 'relative',
-      flexDirection: 'row',
-      justifyContent: 'flex-start',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-    },
-    agreementText: {
-      fontSize: 14,
-      lineHeight: 20,
-      color: colors['neutral-body'],
-    },
-    userAgreementTouchText: {
-      fontSize: 14,
-      color: colors['blue-default'],
-    },
-    userAgreementTouchable: {
-      padding: 0,
-      // position: 'relative',
-      // top: 0,
-      // ...makeDebugBorder(),
-    },
+      agreementWrapper: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        flexWrap: 'nowrap',
+        paddingHorizontal: 32,
+      },
+      agreementCheckbox: {
+        marginRight: 6,
+        position: 'relative',
+        top: 1,
+      },
+      agreementTextWrapper: {
+        position: 'relative',
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+      },
+      agreementText: {
+        fontSize: 14,
+        lineHeight: 20,
+        color: colors2024['neutral-body'],
+      },
+      userAgreementTouchText: {
+        fontSize: 14,
+        color: colors['blue-default'],
+      },
+      userAgreementTouchable: {
+        padding: 0,
+        // position: 'relative',
+        // top: 0,
+        // ...makeDebugBorder(),
+      },
 
-    fixedFooterContainer: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      backgroundColor: colors['neutral-bg1'],
-      height: LAYOUTS.fixedFooterHeight,
-      paddingVertical: LAYOUTS.fixedFooterPaddingVertical,
-      paddingHorizontal: LAYOUTS.fixedFooterPaddingHorizontal,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors['neutral-line'],
-    },
-    nextButtonContainer: {
-      width: '100%',
-      height: LAYOUTS.footerButtonHeight,
-    },
-  };
-});
+      fixedFooterContainer: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: colors['neutral-bg1'],
+        height: LAYOUTS.fixedFooterHeight,
+        paddingVertical: LAYOUTS.fixedFooterPaddingVertical,
+        paddingHorizontal: LAYOUTS.fixedFooterPaddingHorizontal,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors['neutral-line'],
+      },
+      nextButtonContainer: {
+        width: '100%',
+        height: LAYOUTS.footerButtonHeight,
+      },
+    };
+  },
+);

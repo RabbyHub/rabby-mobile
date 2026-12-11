@@ -1,5 +1,5 @@
 import { Tip } from '@/components/Tip';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,7 +55,7 @@ export const MiniProcessActions: React.FC<Props> = ({
   loading,
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const { styles } = useTheme2024({ getStyle: getStyles2024 });
 
@@ -63,7 +63,7 @@ export const MiniProcessActions: React.FC<Props> = ({
   const buttonText = submitText ?? t('page.signFooterBar.startSigning');
   const buttonTextStyle = StyleSheet.flatten([
     styles.buttonText,
-    buttonIsPrimary ? { color: colors['neutral-title-2'] } : {},
+    buttonIsPrimary ? { color: colors2024['neutral-title-2'] } : {},
   ]);
   const buttonStyle = StyleSheet.flatten([
     styles.button,

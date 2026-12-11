@@ -5,13 +5,13 @@ import { useWindowDimensions } from '@/core/dimensions';
 import BigNumber from 'bignumber.js';
 
 import { getCHAIN_ID_LIST } from '@/constant/projectLists';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Button, Text } from '@/components';
 import { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { CHAINS_ENUM } from '@/constant/chains';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +23,11 @@ const ListItem = (props: {
   showBorderTop?: boolean;
 }) => {
   const { title, titleStyle, value, showBorderTop } = props;
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyle });
   return (
     <View style={[styles.listItem, showBorderTop && styles.borderTop]}>
       <View style={styles.left}>
@@ -48,7 +51,7 @@ function FooterComponent({
 }: Pick<NFTDetailPopupProps, 'collectionName' | 'token'> & {
   onPressSend: () => void;
 }) {
-  const { styles } = useThemeStyles(getFooterStyle);
+  const { styles } = useTheme2024({ getStyle: getFooterStyle });
   // const navigation = useRabbyAppNavigation();
 
   // const handlePress = useCallback(() => {
@@ -76,35 +79,37 @@ function FooterComponent({
   );
 }
 
-const getFooterStyle = createGetStyles(colors => ({
-  footerContainer: {
-    borderTopWidth: 0.5,
-    borderTopStyle: 'solid',
-    borderTopColor: colors['neutral-line'],
-    backgroundColor: colors['neutral-bg1'],
-    paddingVertical: 20,
-    paddingHorizontal: 20,
-    height: LAYOUT.footerHeight,
-    flexShrink: 0,
+const getFooterStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    footerContainer: {
+      borderTopWidth: 0.5,
+      borderTopStyle: 'solid',
+      borderTopColor: colors['neutral-line'],
+      backgroundColor: colors['neutral-bg1'],
+      paddingVertical: 20,
+      paddingHorizontal: 20,
+      height: LAYOUT.footerHeight,
+      flexShrink: 0,
 
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    width: '100%',
-    alignItems: 'center',
-  },
-  footerButtonContainer: {
-    minWidth: 248,
-    height: 52,
-    width: '100%',
-  },
-  footerText: {
-    color: colors['neutral-title2'],
-  },
-  disabledFooterText: {
-    color: colors['neutral-title2'],
-  },
-}));
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      width: '100%',
+      alignItems: 'center',
+    },
+    footerButtonContainer: {
+      minWidth: 248,
+      height: 52,
+      width: '100%',
+    },
+    footerText: {
+      color: colors2024['neutral-title-2'],
+    },
+    disabledFooterText: {
+      color: colors2024['neutral-title-2'],
+    },
+  }),
+);
 
 export type NFTDetailPopupProps = {
   token: NFTItem;
@@ -121,7 +126,7 @@ export const NFTDetailPopupInner = ({
   // width captured at import time.
   const { width: windowWidth } = useWindowDimensions();
   const contentW = windowWidth - LAYOUT_INNER_PX * 2;
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useTheme2024({ getStyle: getStyle });
 
   const price = useMemo(() => {
     if (token.usd_price) {
@@ -167,13 +172,13 @@ export const NFTDetailPopupInner = ({
             <Text style={styles.title}>{token.name || '-'}</Text>
             {/* {token.amount > 1 ? (
               <View style={styles.subtitle}>
-                <IconNumberNFT color={colors['neutral-title-1']} width={15} />
+                <IconNumberNFT color={colors2024['neutral-title-1']} width={15} />
                 <View>
                   <Text style={styles.numbernft}>
                     {'Number of NFTs '}{' '}
                     <Text
                       style={{
-                        color: colors['neutral-title-1'],
+                        color: colors2024['neutral-title-1'],
                       }}>
                       {token.amount}
                     </Text>
@@ -208,115 +213,117 @@ export const NFTDetailPopupInner = ({
 
 NFTDetailPopupInner.FooterComponent = FooterComponent;
 
-const getStyle = createGetStyles(colors => ({
-  container: {
-    flex: 1,
-    height: '100%',
-    backgroundColor: colors['neutral-bg-1'],
-    justifyContent: 'flex-start',
-    alignItems: 'flex-start',
-  },
-  scrollView: { width: '100%' },
-  scrollViewContentContainer: {
-    justifyContent: 'flex-start',
-    alignItems: 'flex-start',
-    paddingVertical: 12,
-    paddingHorizontal: LAYOUT_INNER_PX,
-    paddingBottom: LAYOUT.footerHeight + 20,
-  },
-  imageView: {
-    position: 'relative',
-    marginBottom: 10,
-  },
-  images: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    resizeMode: 'cover',
-  },
-  nftCountContainer: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.30)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 4,
-    borderCurve: 'continuous',
-  },
-  nftCount: {
-    color: colors['neutral-title2'],
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  details: {
-    width: '100%',
-  },
-  titleView: {
-    paddingTop: 0,
-    paddingBottom: 8,
-    width: '100%',
-  },
-  title: {
-    color: colors['neutral-title-1'],
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  subtitle: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  numbernft: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: colors['neutral-title-1'],
-    lineHeight: 17,
-    marginLeft: 8,
-  },
-  listItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: 8,
-    width: '100%',
-    // maxWidth: Dimensions.get('window').width - LAYOUT_INNER_PX * 2,
-    // ...makeDebugBorder('red'),
-  },
-  itemLabel: {
-    flexShrink: 0,
-    color: colors['neutral-title-1'],
-    fontSize: 14,
-    fontWeight: '400',
-    width: 120,
-    // ...makeDebugBorder(),
-  },
-  itemValue: {
-    flexShrink: 1,
-    color: colors['neutral-title-1'],
-    fontSize: 14,
-    fontWeight: '500',
-    alignSelf: 'flex-end',
-    alignItems: 'flex-end',
-    alignContent: 'flex-end',
-    textAlign: 'right',
-    // ...makeDebugBorder('yellow'),
-  },
-  borderTop: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors['neutral-line'],
-  },
-  left: {
-    alignSelf: 'flex-start',
-  },
-  right: {
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    alignSelf: 'flex-end',
-    flexWrap: 'wrap',
-    alignContent: 'flex-end',
-  },
-}));
+const getStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      flex: 1,
+      height: '100%',
+      backgroundColor: colors['neutral-bg-1'],
+      justifyContent: 'flex-start',
+      alignItems: 'flex-start',
+    },
+    scrollView: { width: '100%' },
+    scrollViewContentContainer: {
+      justifyContent: 'flex-start',
+      alignItems: 'flex-start',
+      paddingVertical: 12,
+      paddingHorizontal: LAYOUT_INNER_PX,
+      paddingBottom: LAYOUT.footerHeight + 20,
+    },
+    imageView: {
+      position: 'relative',
+      marginBottom: 10,
+    },
+    images: {
+      width: '100%',
+      height: '100%',
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      resizeMode: 'cover',
+    },
+    nftCountContainer: {
+      position: 'absolute',
+      top: 12,
+      right: 12,
+      backgroundColor: 'rgba(0, 0, 0, 0.30)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 4,
+      borderCurve: 'continuous',
+    },
+    nftCount: {
+      color: colors2024['neutral-title-2'],
+      fontSize: 15,
+      fontWeight: '500',
+    },
+    details: {
+      width: '100%',
+    },
+    titleView: {
+      paddingTop: 0,
+      paddingBottom: 8,
+      width: '100%',
+    },
+    title: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 16,
+      fontWeight: '500',
+    },
+    subtitle: {
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+      alignItems: 'center',
+      marginTop: 8,
+    },
+    numbernft: {
+      fontSize: 15,
+      fontWeight: '500',
+      color: colors2024['neutral-title-1'],
+      lineHeight: 17,
+      marginLeft: 8,
+    },
+    listItem: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingTop: 8,
+      width: '100%',
+      // maxWidth: Dimensions.get('window').width - LAYOUT_INNER_PX * 2,
+      // ...makeDebugBorder('red'),
+    },
+    itemLabel: {
+      flexShrink: 0,
+      color: colors2024['neutral-title-1'],
+      fontSize: 14,
+      fontWeight: '400',
+      width: 120,
+      // ...makeDebugBorder(),
+    },
+    itemValue: {
+      flexShrink: 1,
+      color: colors2024['neutral-title-1'],
+      fontSize: 14,
+      fontWeight: '500',
+      alignSelf: 'flex-end',
+      alignItems: 'flex-end',
+      alignContent: 'flex-end',
+      textAlign: 'right',
+      // ...makeDebugBorder('yellow'),
+    },
+    borderTop: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: colors['neutral-line'],
+    },
+    left: {
+      alignSelf: 'flex-start',
+    },
+    right: {
+      alignItems: 'flex-end',
+      justifyContent: 'flex-end',
+      alignSelf: 'flex-end',
+      flexWrap: 'wrap',
+      alignContent: 'flex-end',
+    },
+  }),
+);

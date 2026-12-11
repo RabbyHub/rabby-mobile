@@ -4,8 +4,8 @@ import { RcArrowRightCC, RcIconCheckmarkCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
@@ -18,7 +18,10 @@ import {
 import type { DevTestItem } from './testDevUtils';
 import { makeNoop, GeneralTestItem } from './testDevUtils';
 import { useManagePasswordOnSettings } from '@/screens/ManagePassword/hooks';
-import { requestLockWalletAndBackToUnlockScreen } from '@/hooks/navigation';
+import {
+  requestLockWalletAndBackToUnlockScreen,
+  useRabbyAppNavigation,
+} from '@/hooks/navigation';
 import { LastUnlockTimeLabel } from '../components/LockAbout';
 import { APP_FEATURE_SWITCH } from '@/constant';
 import { getUnencryptedKeyringDataForDev } from '@/core/serviceApi/keyring';
@@ -31,10 +34,9 @@ import {
   getAuthenticationType,
   getAuthenticationTypeLabel,
 } from '@/core/apis/keychain';
-import { AuthenticationModal } from '@/components/AuthenticationModal/AuthenticationModal';
+import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
 import { Text } from '@/components/Typography';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { StackActions } from '@react-navigation/native';
 import { RootNames } from '@/constant/layout';
 
@@ -84,7 +86,11 @@ export default function WalletLockTestItemModal({
     toggleShowSheetModal('cloudDriveTest', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const navigation = useRabbyAppNavigation();
 
   const handleCancel = useCallback(() => {
@@ -202,7 +208,7 @@ export default function WalletLockTestItemModal({
                     Alert.alert('Reset', 'Keychain entry cleared');
                     return;
                   }
-                  AuthenticationModal.show({
+                  AuthenticationModal2024.show({
                     confirmText: 'Store',
                     title: `Store password as ${opt.label}`,
                     authType: ['password'],
@@ -317,7 +323,9 @@ export default function WalletLockTestItemModal({
                   <View style={styles.iconWrapper}>{item.icon}</View>
                   <Text style={styles.settingItemLabel}>{item.label}</Text>
                 </View>
-                {rightNode || <RcArrowRightCC color={colors['neutral-foot']} />}
+                {rightNode || (
+                  <RcArrowRightCC color={colors2024['neutral-foot']} />
+                )}
               </GeneralTestItem>
             );
           })}
@@ -346,76 +354,78 @@ function getFullHeight(itemsLen: number) {
     SIZES.containerPb
   );
 }
-const getStyles = createGetStyles((colors, ctx) => {
-  return {
-    sheet: {
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    handleStyle: {
-      height: 8,
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    container: {
-      flex: 1,
-      paddingVertical: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      height: '100%',
-      paddingBottom: SIZES.containerPb,
-      // ...makeDebugBorder('blue')
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: '500',
-      color: colors['neutral-title-1'],
-      textAlign: 'center',
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors, isLight }) => {
+    return {
+      sheet: {
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      handleStyle: {
+        height: 8,
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      container: {
+        flex: 1,
+        paddingVertical: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        height: '100%',
+        paddingBottom: SIZES.containerPb,
+        // ...makeDebugBorder('blue')
+      },
+      title: {
+        fontSize: 20,
+        fontWeight: '500',
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
 
-      marginTop: SIZES.titleMt,
-      minHeight: SIZES.titleHeight,
-      marginBottom: SIZES.titleMb,
-      // ...makeDebugBorder('red'),
-    },
-    mainContainer: {
-      width: '100%',
-      paddingHorizontal: 20,
-    },
+        marginTop: SIZES.titleMt,
+        minHeight: SIZES.titleHeight,
+        marginBottom: SIZES.titleMb,
+        // ...makeDebugBorder('red'),
+      },
+      mainContainer: {
+        width: '100%',
+        paddingHorizontal: 20,
+      },
 
-    settingItem: {
-      width: '100%',
-      height: SIZES.ITEM_HEIGHT,
-      paddingTop: 18,
-      paddingBottom: 18,
-      paddingHorizontal: 12,
-      backgroundColor: !ctx?.isLight
-        ? colors['neutral-card1']
-        : colors['neutral-bg1'],
-      borderRadius: 8,
-      borderCurve: 'continuous',
+      settingItem: {
+        width: '100%',
+        height: SIZES.ITEM_HEIGHT,
+        paddingTop: 18,
+        paddingBottom: 18,
+        paddingHorizontal: 12,
+        backgroundColor: !isLight
+          ? colors2024['neutral-card-1']
+          : colors['neutral-bg1'],
+        borderRadius: 8,
+        borderCurve: 'continuous',
 
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    notFirstOne: {
-      marginTop: SIZES.ITEM_GAP,
-    },
-    leftCol: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    labelIcon: { width: 18, height: 18 },
-    iconWrapper: {
-      width: 18,
-      height: 18,
-      marginRight: 8,
-    },
-    settingItemLabel: {
-      color: colors['neutral-title-1'],
-      fontSize: 16,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-  };
-});
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+      },
+      notFirstOne: {
+        marginTop: SIZES.ITEM_GAP,
+      },
+      leftCol: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      labelIcon: { width: 18, height: 18 },
+      iconWrapper: {
+        width: 18,
+        height: 18,
+        marginRight: 8,
+      },
+      settingItemLabel: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 16,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+    };
+  },
+);

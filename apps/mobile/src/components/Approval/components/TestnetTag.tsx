@@ -1,11 +1,11 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useMemo } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Text } from '@/components/Typography';
 
 export const TestnetTag = ({ style }: { style?: StyleProp<ViewStyle> }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = useMemo(() => {
     return getStyles(colors);
   }, [colors]);

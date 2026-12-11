@@ -1,5 +1,5 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
   StyleProp,
@@ -21,7 +21,7 @@ const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     textAreaInput: {
       width: '100%',
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
       fontSize: 15,
       textAlignVertical: 'top',
       height: '100%',
@@ -33,7 +33,7 @@ const getStyles = (colors: AppColorsVariants) =>
       borderStyle: 'solid',
       height: 120,
       borderColor: colors['blue-default'],
-      backgroundColor: colors['neutral-card1'],
+      backgroundColor: colors['neutral-card-1'],
       padding: 16,
       position: 'relative',
       overflow: 'hidden',
@@ -87,7 +87,7 @@ export const PasteTextArea: React.FC<Props> = ({
   error,
   enableScan,
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const [isFocus, setIsFocus] = React.useState(false);

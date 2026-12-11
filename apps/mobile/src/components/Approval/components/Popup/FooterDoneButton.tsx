@@ -1,6 +1,6 @@
 import { Button } from '@/components';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { useInterval, useMemoizedFn } from 'ahooks';
 import React from 'react';
@@ -31,7 +31,7 @@ export const FooterDoneButton: React.FC<Props> = ({
   const onDone = useMemoizedFn(propOnDone);
   const [counter, setCounter] = React.useState(0.5);
   const { visible } = useCommonPopupView();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   useInterval(() => {

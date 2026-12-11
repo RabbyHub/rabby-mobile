@@ -1,4 +1,4 @@
-import { AuthenticationModal } from '@/components/AuthenticationModal/AuthenticationModal';
+import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
 import { apisLock } from '@/core/apis';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
 import {
@@ -71,7 +71,7 @@ export const useDeleteAccountModal = () => {
         account.type === KEYRING_TYPE.SimpleKeyring ||
         (account.type === KEYRING_TYPE.HdKeyring && count <= 1);
 
-      AuthenticationModal.show({
+      AuthenticationModal2024.show({
         confirmText: i18n.t('page.manageAddress.confirm'),
         cancelText: i18n.t('page.manageAddress.cancel'),
         title,

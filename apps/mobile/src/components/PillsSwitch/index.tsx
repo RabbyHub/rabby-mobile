@@ -1,5 +1,5 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -25,7 +25,7 @@ export const PillsSwitch = <T extends readonly Option[] | Option[]>({
   style,
   itemStyle,
 }: React.PropsWithoutRef<PillsSwitchProps<T>>) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={[styles.container, style]}>

@@ -1,5 +1,5 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useFindChain } from '@/hooks/useFindChain';
 import { useSwitch } from '@/hooks/useSwitch';
 import { Chain } from '@/types/chain';
@@ -58,7 +58,8 @@ export const AssetAvatar = memo(
     logoStyle,
     innerChainStyle,
   }: AssetAvatarProps) => {
-    const { styles, isLight } = useThemeStyles(getStyles);
+    const { classicalColors: colors, isLight } = useTheme2024();
+    const styles = useMemo(() => getStyles(colors), [colors]);
     const { on, turnOn, turnOff } = useSwitch();
 
     // A load failure marks `on` for this instance's lifetime; clear it when

@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 export interface Props {
@@ -30,7 +30,7 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 export const CancelItem: React.FC<Props> = ({ children, onClick }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

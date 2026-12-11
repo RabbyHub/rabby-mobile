@@ -13,20 +13,6 @@ import { EdgeInsets } from 'react-native-safe-area-context';
 type StyleType = ViewStyle | TextStyle | ImageStyle;
 type NamedStyles<T> = { [P in keyof T]: StyleType };
 
-type CreateStylesOptions = {
-  isLight: boolean;
-  /**
-   * @description safe area inset value
-   */
-  safeAreaInsets: EdgeInsets;
-};
-export const createGetStyles =
-  <T extends NamedStyles<any>>(
-    styles: (colors: AppColorsVariants, ctx?: CreateStylesOptions) => T,
-  ) =>
-  (colors: AppColorsVariants, ctx?: CreateStylesOptions) =>
-    StyleSheet.create(mutateStyles(styles(colors, ctx)));
-
 type CreateStyles2024Options = {
   isLight?: boolean;
   /**

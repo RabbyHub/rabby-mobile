@@ -3,7 +3,7 @@ import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
 import { SecurityEngineLevel } from '@/constant/security';
 import { AppColorsVariants } from '@/constant/theme';
 import { StyleSheet, View } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 const getStyles = (colors: AppColorsVariants) =>
@@ -26,7 +26,7 @@ const SecurityLevel = ({ level }: { level: Level | 'proceed' }) => {
   const currentLevel = useMemo(() => {
     return SecurityEngineLevel[level];
   }, [level]);
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

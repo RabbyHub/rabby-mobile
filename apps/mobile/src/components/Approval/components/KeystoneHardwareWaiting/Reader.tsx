@@ -3,7 +3,7 @@ import { ETHSignature } from '@keystonehq/bc-ur-registry-eth';
 import * as uuid from 'uuid';
 import { useTranslation } from 'react-i18next';
 import { URDecoder } from '@ngraveio/bc-ur';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { AppColorsVariants } from '@/constant/theme';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { QRCodeScanner } from '@/components/QRCodeScanner/QRCodeScanner';
@@ -47,8 +47,8 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 const Reader = ({ requestId, setErrorMessage, brandName, onScan, onBack }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const decoder = useRef(new URDecoder());
   const [progress, setProgress] = useState(0);

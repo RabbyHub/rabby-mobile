@@ -15,7 +15,7 @@ import {
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import ModalPreviewNFTItem from '@/components/ModalPreviewNFTItem';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { ModalLayouts } from '@/constant/layout';
@@ -57,7 +57,7 @@ const NFTWithName = ({
   showTokenLabel?: boolean;
 }) => {
   const [focusingNFT, setFocusingNFT] = React.useState<NFTItem | null>(null);
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

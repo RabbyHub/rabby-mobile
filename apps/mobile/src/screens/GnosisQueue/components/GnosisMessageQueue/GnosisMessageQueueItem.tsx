@@ -1,5 +1,5 @@
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { timeago } from '@/utils/time';
 import type { BasicSafeInfo, SafeMessage } from '@rabby-wallet/gnosis-sdk';
 import type { ParseTxResponse } from '@rabby-wallet/rabby-api/dist/types';
@@ -17,9 +17,9 @@ import { findChain } from '@/utils/chain';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { apisSafe } from '@/core/apis/safe';
 import type { Account } from '@/core/startupServices/preference';
-// import { GnosisTransactionExplain } from './GnosisTransactionExplain';
-// import { GnosisTransactionConfirmations } from './GnosisTransactionConfirmations';
-// import { ReplacePopup } from './ReplacePopup';
+// import {GnosisTransactionExplain} from './GnosisTransactionExplain';
+// import {GnosisTransactionConfirmations} from './GnosisTransactionConfirmations';
+// import {ReplacePopup} from './ReplacePopup';
 import { Text } from '@/components/Typography';
 
 export type ConfirmationProps = {
@@ -42,8 +42,11 @@ export const GnosisMessageQueueItem = ({
   reload?(): void;
   account: Account;
 }) => {
-  const themeColors = useThemeColors();
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: themeColors,
+  } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const [explain, setExplain] = useState<ParseTxResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -154,54 +157,56 @@ export const GnosisMessageQueueItem = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  queueItem: {
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 16,
-    backgroundColor: colors['neutral-card-1'],
-    marginBottom: 20,
-  },
-  queueItemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  queueItemHeaderText: {
-    color: colors['neutral-foot'],
-    fontSize: 13,
-    lineHeight: 16,
-  },
-  canExec: {
-    // your styles here
-  },
-  queueItemInfo: {
-    marginBottom: 12,
-  },
-  queueItemFooter: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
-    minWidth: 0,
-    // overflow: 'hidden',
-  },
-  submitBtnContainer: {
-    flex: 1,
-    width: 200,
-  },
-  submitBtn: {
-    width: '100%',
-  },
-  replaceBtnContainer: {
-    minWidth: 0,
-    flex: 1,
-    width: 120,
-    flexShrink: 0,
-  },
-  replaceBtn: {
-    width: '100%',
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    queueItem: {
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      paddingHorizontal: 12,
+      paddingTop: 12,
+      paddingBottom: 16,
+      backgroundColor: colors2024['neutral-card-1'],
+      marginBottom: 20,
+    },
+    queueItemHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    queueItemHeaderText: {
+      color: colors2024['neutral-foot'],
+      fontSize: 13,
+      lineHeight: 16,
+    },
+    canExec: {
+      // your styles here
+    },
+    queueItemInfo: {
+      marginBottom: 12,
+    },
+    queueItemFooter: {
+      flexDirection: 'row',
+      gap: 12,
+      marginTop: 16,
+      minWidth: 0,
+      // overflow: 'hidden',
+    },
+    submitBtnContainer: {
+      flex: 1,
+      width: 200,
+    },
+    submitBtn: {
+      width: '100%',
+    },
+    replaceBtnContainer: {
+      minWidth: 0,
+      flex: 1,
+      width: 120,
+      flexShrink: 0,
+    },
+    replaceBtn: {
+      width: '100%',
+    },
+  }),
+);

@@ -6,7 +6,7 @@ import {
 } from '@/components/customized/BottomSheet';
 import { Radio } from '@/components/Radio';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Chain } from '@/constant/chains';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -96,8 +96,8 @@ const UserListDrawer = ({
   onClose,
 }: Props) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const styles = getStyles(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
   const modalRef = React.useRef<AppBottomSheetModal>(null);
   React.useEffect(() => {
     if (!visible) {

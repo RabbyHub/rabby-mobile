@@ -1,6 +1,6 @@
 import { RcIconCheckedCC, RcIconUncheckCC } from '@/assets/icons/common';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 
 export function CheckBoxCircled({
   checked = false,
@@ -9,12 +9,14 @@ export function CheckBoxCircled({
   checked?: boolean;
   size?: number;
 } & RNViewProps) {
-  const { colors } = useThemeStyles(getCheckBoxCircledStyles);
+  const { colors2024, classicalColors: colors } = useTheme2024({
+    getStyle: getCheckBoxCircledStyles,
+  });
 
   if (!checked) {
     return (
       <RcIconUncheckCC
-        color={colors['neutral-body']}
+        color={colors2024['neutral-body']}
         style={{ width: size, height: size }}
       />
     );
@@ -28,6 +30,8 @@ export function CheckBoxCircled({
   );
 }
 
-const getCheckBoxCircledStyles = createGetStyles(colors => {
-  return {};
-});
+const getCheckBoxCircledStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {};
+  },
+);

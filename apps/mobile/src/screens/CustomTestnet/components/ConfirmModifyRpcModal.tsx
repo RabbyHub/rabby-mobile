@@ -1,7 +1,7 @@
 import { Button } from '@/components';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { Dialog } from '@rneui/themed';
 import React, { useMemo } from 'react';
@@ -32,8 +32,8 @@ export const ConfirmModifyRpcModal = ({
     });
   }, [chainId]);
 
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (
     <Dialog

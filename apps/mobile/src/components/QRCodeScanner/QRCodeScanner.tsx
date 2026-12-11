@@ -1,4 +1,4 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Image,
@@ -76,7 +76,7 @@ export const CameraView = ({
   showScanLine,
   active = true,
 }: CameraViewProps) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const [initialized, setInitialized] = useState(false);
   const cameraRef = React.useRef(null);
   const styles = React.useMemo(() => getStyles(colors), [colors]);
@@ -189,7 +189,7 @@ export const QRCodeScanner = ({
 }: QRCodeScannerProps) => {
   const { hasPermission, requestPermission } = useCameraPermission();
   const appState = useAppState();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
 
   React.useEffect(() => {
     if (!hasPermission && appState === 'active') {

@@ -4,8 +4,8 @@ import { PillsSwitch } from '@/components2024/PillSwitch';
 import { useGnosisNetworks } from '@/hooks/gnosis/useGnosisNetworks';
 import { useGnosisPendingMessages } from '@/hooks/gnosis/useGnosisPendingMessages';
 import { useGnosisPendingTxs } from '@/hooks/gnosis/useGnosisPendingTxs';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -25,8 +25,11 @@ export const GnosisQueueScreen = () => {
       >
     >();
   const account = route.params.account;
-  const themeColors = useThemeColors();
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: themeColors,
+  } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const { navigation } = useSafeSetNavigationOptions();
 
@@ -172,18 +175,20 @@ export const GnosisQueueScreen = () => {
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    flexDirection: 'column',
-    paddingBottom: 20,
-  },
-  header: {
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  body: {
-    flex: 1,
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      flexDirection: 'column',
+      paddingBottom: 20,
+    },
+    header: {
+      display: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'center',
+      marginBottom: 16,
+    },
+    body: {
+      flex: 1,
+    },
+  }),
+);

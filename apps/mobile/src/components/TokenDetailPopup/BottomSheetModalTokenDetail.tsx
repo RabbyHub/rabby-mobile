@@ -11,8 +11,12 @@ import { View, Platform, Image, ActivityIndicator } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { last } from 'lodash';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDevOnlyStyle } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import {
+  createGetStyles2024,
+  makeDevOnlyStyle,
+  makeDebugBorder,
+} from '@/utils/styles';
 import { RcIconCopyRegularCC, RcIconJumpCC } from '@/assets/icons/common';
 import type {
   BottomSheetFlatListMethods,
@@ -26,19 +30,21 @@ import type {
 } from '@rabby-wallet/rabby-api/dist/types';
 import { openapi } from '@/core/request';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
-// import { AbstractPortfolioToken } from '@/screens/home/types';
+// import {AbstractPortfolioToken} from '@/screens/home/types';
 import { useInfiniteScroll, useMemoizedFn } from 'ahooks';
 import { HistoryItem } from '@/components/TokenDetailPopup/HistoryItem';
 
-import { makeDebugBorder } from '@/utils/styles';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
-import { SMALL_TOKEN_ID, abstractTokenToTokenItem } from '@/utils/token';
+import {
+  SMALL_TOKEN_ID,
+  abstractTokenToTokenItem,
+  getTokenSymbol,
+} from '@/utils/token';
 import { AppBottomSheetModal, AssetAvatar, Button, Tip } from '@/components';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
 import type { CopyAddressIconType } from '@/components/AddressViewer/CopyAddress';
 import { CopyAddressIcon } from '@/components/AddressViewer/CopyAddress';
 import { findChain, findChainByServerID, getChain } from '@/utils/chain';
-import { getTokenSymbol } from '@/utils/token';
 import { useTranslation } from 'react-i18next';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { ellipsisAddress } from '@/utils/address';
@@ -99,7 +105,11 @@ const TokenDetailHeader = React.memo(
     // onTokenPress?(token: AbstractPortfolioToken): void;
   }) => {
     const { t } = useTranslation();
-    const { colors, styles } = useThemeStyles(getTokenDetailHeaderStyle);
+    const {
+      colors2024,
+      classicalColors: colors,
+      styles,
+    } = useTheme2024({ getStyle: getTokenDetailHeaderStyle });
 
     const { isContractToken, nativeTokenChainName, tokenAddress, chainItem } =
       React.useMemo(() => {
@@ -328,135 +338,137 @@ const TokenDetailHeader = React.memo(
   },
 );
 
-const getTokenDetailHeaderStyle = createGetStyles(colors => {
-  return {
-    tokenDetailHeaderWrap: {
-      // height: SIZES.headerHeight,
-      width: '100%',
-      paddingVertical: 4,
-      alignItems: 'flex-start',
-    },
-    tokenDetailHeaderF1: {
-      flexDirection: 'row',
-      justifyContent: 'flex-start',
-      alignItems: 'center',
-      paddingVertical: 0,
-      // ...makeDebugBorder(),
-    },
-    tokenDetailHeaderLogo: {
-      width: SIZES.headerTokenLogo,
-      height: SIZES.headerTokenLogo,
-      marginRight: 8,
-    },
-    tokenSymbol: {
-      color: colors['neutral-title-1'],
-      fontSize: 20,
-      fontWeight: '500',
-    },
-    smallTokenSymbol: {
-      color: colors['neutral-title-1'],
-      fontSize: 13,
-      fontWeight: '400',
-    },
-    tokenAddrInfo: {
-      marginLeft: 8,
-      paddingVertical: 4,
-      paddingHorizontal: 8,
-      backgroundColor: colors['neutral-card2'],
-      borderRadius: 4,
-      borderCurve: 'continuous',
+const getTokenDetailHeaderStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      tokenDetailHeaderWrap: {
+        // height: SIZES.headerHeight,
+        width: '100%',
+        paddingVertical: 4,
+        alignItems: 'flex-start',
+      },
+      tokenDetailHeaderF1: {
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        alignItems: 'center',
+        paddingVertical: 0,
+        // ...makeDebugBorder(),
+      },
+      tokenDetailHeaderLogo: {
+        width: SIZES.headerTokenLogo,
+        height: SIZES.headerTokenLogo,
+        marginRight: 8,
+      },
+      tokenSymbol: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 20,
+        fontWeight: '500',
+      },
+      smallTokenSymbol: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 13,
+        fontWeight: '400',
+      },
+      tokenAddrInfo: {
+        marginLeft: 8,
+        paddingVertical: 4,
+        paddingHorizontal: 8,
+        backgroundColor: colors['neutral-card2'],
+        borderRadius: 4,
+        borderCurve: 'continuous',
 
-      flexDirection: 'row',
-      alignItems: 'center',
+        flexDirection: 'row',
+        alignItems: 'center',
 
-      color: colors['neutral-foot'],
-    },
-    tokenChainIcon: {
-      width: 14,
-      height: 14,
-    },
-    tokenChainNameText: {
-      color: colors['neutral-foot'],
-      fontSize: 12,
-      fontWeight: '400',
+        color: colors2024['neutral-foot'],
+      },
+      tokenChainIcon: {
+        width: 14,
+        height: 14,
+      },
+      tokenChainNameText: {
+        color: colors2024['neutral-foot'],
+        fontSize: 12,
+        fontWeight: '400',
 
-      marginLeft: 6,
-    },
-    tokenAddressWrapper: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      maxHeight: SIZES.headerTokenLogo - 2 * 4,
-    },
-    tokenAddressText: {
-      color: colors['neutral-foot'],
-      fontSize: 12,
-      fontWeight: '400',
+        marginLeft: 6,
+      },
+      tokenAddressWrapper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        maxHeight: SIZES.headerTokenLogo - 2 * 4,
+      },
+      tokenAddressText: {
+        color: colors2024['neutral-foot'],
+        fontSize: 12,
+        fontWeight: '400',
 
-      marginHorizontal: 6,
-    },
-    tokenTouchIcon: {
-      height: '100%',
-      // ...makeDebugBorder(),
-    },
-    jumpIcon: {
-      maxHeight: 14,
-      color: colors['neutral-foot'],
-    },
-    copyIcon: {
-      maxHeight: 14,
-      // ...makeDebugBorder(),
-    },
-    tokenDetailHeaderF2: {
-      width: '100%',
-      position: 'relative',
-      flexDirection: 'column',
-      // alignItems: 'center',
-      marginTop: 16,
-      marginBottom: 0,
-    },
-    balanceTitle: {
-      color: colors['neutral-foot'],
-      fontSize: 12,
-      fontWeight: '400',
-      marginBottom: 4,
-    },
-    tokenDetailHeaderF2Inner: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    tokenDetailHeaderUsdValueWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    tokenDetailHeaderAmount: {
-      textAlign: 'left',
-      color: colors['neutral-title-1'],
-      fontSize: 24,
-      fontWeight: '700',
-    },
-    aboutEqual: {
-      marginLeft: 6,
-    },
-    tokenDetailHeaderUsdValue: {
-      textAlign: 'right',
-      color: colors['neutral-foot'],
-      fontSize: 14,
-      fontWeight: '400',
-      position: 'relative',
-      top: 2,
-    },
-    tokenDetailHeaderPrice: {
-      marginTop: 2,
-      color: colors['neutral-foot'],
-      fontSize: 13,
-      fontWeight: '400',
-    },
-    tokenDetailHeaderChange: {
-      fontSize: 10,
-      fontWeight: '500',
-    },
-  };
-});
+        marginHorizontal: 6,
+      },
+      tokenTouchIcon: {
+        height: '100%',
+        // ...makeDebugBorder(),
+      },
+      jumpIcon: {
+        maxHeight: 14,
+        color: colors2024['neutral-foot'],
+      },
+      copyIcon: {
+        maxHeight: 14,
+        // ...makeDebugBorder(),
+      },
+      tokenDetailHeaderF2: {
+        width: '100%',
+        position: 'relative',
+        flexDirection: 'column',
+        // alignItems: 'center',
+        marginTop: 16,
+        marginBottom: 0,
+      },
+      balanceTitle: {
+        color: colors2024['neutral-foot'],
+        fontSize: 12,
+        fontWeight: '400',
+        marginBottom: 4,
+      },
+      tokenDetailHeaderF2Inner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      tokenDetailHeaderUsdValueWrap: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      tokenDetailHeaderAmount: {
+        textAlign: 'left',
+        color: colors2024['neutral-title-1'],
+        fontSize: 24,
+        fontWeight: '700',
+      },
+      aboutEqual: {
+        marginLeft: 6,
+      },
+      tokenDetailHeaderUsdValue: {
+        textAlign: 'right',
+        color: colors2024['neutral-foot'],
+        fontSize: 14,
+        fontWeight: '400',
+        position: 'relative',
+        top: 2,
+      },
+      tokenDetailHeaderPrice: {
+        marginTop: 2,
+        color: colors2024['neutral-foot'],
+        fontSize: 13,
+        fontWeight: '400',
+      },
+      tokenDetailHeaderChange: {
+        fontSize: 10,
+        fontWeight: '500',
+      },
+    };
+  },
+);
 
 type RedirectToType = 'Swap' | 'Send' | 'Receive';
 type BottomSheetModalTokenDetailProps = {
@@ -488,7 +500,7 @@ export const BottomSheetModalTokenDetail = ({
 }: BottomSheetModalTokenDetailProps & {
   ref?: Ref<BottomSheetModalMethods>;
 }) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const finalAccount = address;
 
@@ -991,126 +1003,128 @@ export const BottomSheetModalTokenDetail = ({
   );
 };
 
-const getStyles = createGetStyles(colors => {
-  return {
-    modal: {
-      backgroundColor: colors['neutral-bg-1'],
-    },
-    container: {
-      height: '100%',
-      paddingTop: SIZES.containerPt,
-      // ...makeDebugBorder('green'),
-    },
-    tokenDetailHeaderBlock: {
-      minHeight: SIZES.headerHeight,
-      paddingHorizontal: 20,
-      flexShrink: 0,
-      // ...makeDebugBorder(),
-    },
-    bodyContainer: {
-      maxHeight: SIZES.maxEmptyHeight,
-      // paddingTop: 12,
-    },
-    scrollView: {
-      flexShrink: 1,
-      minHeight: 150,
-      height: '100%',
-      maxHeight: SIZES.maxEmptyHeight,
-      marginBottom: 15,
-      paddingHorizontal: 20,
-    },
-    buttonGroup: {
-      marginTop: 4,
-      marginBottom: SIZES.buttonGap,
-      width:
-        getDimensionsSnapshot('window').width -
-        SIZES.horizontalPadding * 2 +
-        SIZES.buttonGap,
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    buttonContainer: {
-      position: 'relative',
-      height: SIZES.opButtonHeight,
-      alignItems: 'center',
-      width: '100%',
-      flexShrink: 1,
-      paddingRight: SIZES.buttonGap,
-      ...makeDevOnlyStyle({
-        // borderColor: 'red',
-        // backgroundColor: 'red',
-      }),
-    },
-    buttonTouchableStyle: {
-      // padding: 0,
-      width: '100%',
-      // ...makeDebugBorder('red'),
-    },
-    operationButton: {
-      height: SIZES.opButtonHeight,
-      borderRadius: 6,
-      borderCurve: 'continuous',
-      width: '100%',
-    },
-    buttonTitle: {
-      fontSize: 18,
-      lineHeight: 22,
-      fontWeight: '500',
-    },
-    disabledTooltipContent: {
-      borderRadius: 2,
-      borderCurve: 'continuous',
-    },
-    disabledTooltipInner: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-    },
-    disabledTooltipText: {
-      color: colors['neutral-title2'],
-      fontSize: 13,
-      fontWeight: '400',
-    },
-    buttonTipWrapper: {
-      position: 'relative',
-      height: SIZES.opButtonHeight,
-      alignItems: 'center',
-      width: '100%',
-      flexShrink: 1,
-      paddingRight: 0,
-      backgroundColor: 'transparent',
-      ...(__DEV__ &&
-        {
-          // ...makeDebugBorder('blue'),
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      modal: {
+        backgroundColor: colors['neutral-bg-1'],
+      },
+      container: {
+        height: '100%',
+        paddingTop: SIZES.containerPt,
+        // ...makeDebugBorder('green'),
+      },
+      tokenDetailHeaderBlock: {
+        minHeight: SIZES.headerHeight,
+        paddingHorizontal: 20,
+        flexShrink: 0,
+        // ...makeDebugBorder(),
+      },
+      bodyContainer: {
+        maxHeight: SIZES.maxEmptyHeight,
+        // paddingTop: 12,
+      },
+      scrollView: {
+        flexShrink: 1,
+        minHeight: 150,
+        height: '100%',
+        maxHeight: SIZES.maxEmptyHeight,
+        marginBottom: 15,
+        paddingHorizontal: 20,
+      },
+      buttonGroup: {
+        marginTop: 4,
+        marginBottom: SIZES.buttonGap,
+        width:
+          getDimensionsSnapshot('window').width -
+          SIZES.horizontalPadding * 2 +
+          SIZES.buttonGap,
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      buttonContainer: {
+        position: 'relative',
+        height: SIZES.opButtonHeight,
+        alignItems: 'center',
+        width: '100%',
+        flexShrink: 1,
+        paddingRight: SIZES.buttonGap,
+        ...makeDevOnlyStyle({
+          // borderColor: 'red',
           // backgroundColor: 'red',
         }),
-    },
-    buttonTipChildrenWrapper: {
-      // height: '100%',
-    },
-    buttonTipText: {
-      color: colors['neutral-title2'],
-      height: '100%',
-      width: '100%',
-      flexDirection: 'row',
-      alignItems: 'center',
-      ...makeDevOnlyStyle({
-        // backgroundColor: 'blue',
-        // color: 'yellow',
-      }),
-    },
-    listFooterContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: 56,
-    },
-    emptyHolderContainer: {
-      // ...makeDebugBorder('yellow'),
-      height: SIZES.maxEmptyHeight * 0.8,
-      maxHeight: '100%',
-      flexShrink: 1,
-    },
-  };
-});
+      },
+      buttonTouchableStyle: {
+        // padding: 0,
+        width: '100%',
+        // ...makeDebugBorder('red'),
+      },
+      operationButton: {
+        height: SIZES.opButtonHeight,
+        borderRadius: 6,
+        borderCurve: 'continuous',
+        width: '100%',
+      },
+      buttonTitle: {
+        fontSize: 18,
+        lineHeight: 22,
+        fontWeight: '500',
+      },
+      disabledTooltipContent: {
+        borderRadius: 2,
+        borderCurve: 'continuous',
+      },
+      disabledTooltipInner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+      },
+      disabledTooltipText: {
+        color: colors2024['neutral-title-2'],
+        fontSize: 13,
+        fontWeight: '400',
+      },
+      buttonTipWrapper: {
+        position: 'relative',
+        height: SIZES.opButtonHeight,
+        alignItems: 'center',
+        width: '100%',
+        flexShrink: 1,
+        paddingRight: 0,
+        backgroundColor: 'transparent',
+        ...(__DEV__ &&
+          {
+            // ...makeDebugBorder('blue'),
+            // backgroundColor: 'red',
+          }),
+      },
+      buttonTipChildrenWrapper: {
+        // height: '100%',
+      },
+      buttonTipText: {
+        color: colors2024['neutral-title-2'],
+        height: '100%',
+        width: '100%',
+        flexDirection: 'row',
+        alignItems: 'center',
+        ...makeDevOnlyStyle({
+          // backgroundColor: 'blue',
+          // color: 'yellow',
+        }),
+      },
+      listFooterContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: 56,
+      },
+      emptyHolderContainer: {
+        // ...makeDebugBorder('yellow'),
+        height: SIZES.maxEmptyHeight * 0.8,
+        maxHeight: '100%',
+        flexShrink: 1,
+      },
+    };
+  },
+);

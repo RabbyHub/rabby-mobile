@@ -10,7 +10,7 @@ import {
 import { Pressable } from 'react-native';
 import Tooltip, { TooltipProps } from 'react-native-walkthrough-tooltip';
 import { colord } from 'colord';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useSwitch } from '@/hooks/useSwitch';
 import { AppColorsVariants } from '@/constant/theme';
 import { RNGHPressable, RNGHPressableProps } from './customized/reexports';
@@ -121,7 +121,8 @@ const TipBase = <T extends PressableComponent = 'RNPressable'>({
   modalComponent,
   ...rest
 }: TipProps<T>) => {
-  const { colors, styles } = useThemeStyles(getStyle);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
 
   const { on, turnOn, turnOff } = useSwitch();
   const hasContent = hasTipContent(content);

@@ -9,7 +9,7 @@ import { WordsMatrix } from '@/components/WordsMatrix';
 import { RootNames } from '@/constant/layout';
 import { AppColorsVariants } from '@/constant/theme';
 import { apiMnemonic } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import React from 'react';
@@ -19,7 +19,7 @@ import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
 
 export const CreateSeedPhraseBackupScreen = () => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
 

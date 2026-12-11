@@ -10,7 +10,7 @@ import {
 } from '@/assets/icons/address';
 import { Text } from '@/components';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { RcIconCopyCC, RcIconInfoCC } from '@/assets/icons/common';
 import { ellipsisAddress } from '@/utils/address';
 import { KeyringAccountWithAlias, usePinAddresses } from '@/hooks/account';
@@ -41,7 +41,7 @@ export const AddressItemInner = (props: AddressItemProps) => {
   } = props;
   const { isAddrOnWhitelist } = useWhitelist();
 
-  const themeColors = useThemeColors();
+  const { classicalColors: themeColors } = useTheme2024();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const navigation = useNavigation<any>();
 

@@ -8,7 +8,7 @@ import {
   apiOneKey,
   apiTrezor,
 } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
 import {
   HARDWARE_KEYRING_TYPES,
@@ -203,7 +203,7 @@ export const ImportMoreAddressScreen = () => {
     }
   }, [state.type]);
   const [accounts, setAccounts] = React.useState<LedgerAccount[]>([]);
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [setting, setSetting] = useAtom(settingAtom);
   const stoppedRef = React.useRef(true);

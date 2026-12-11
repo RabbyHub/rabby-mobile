@@ -1,10 +1,15 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
-import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
-import { StyleSheet } from 'react-native';
+import {
+  StyleProp,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+  StyleSheet,
+} from 'react-native';
 import ShieldSVG from '@/assets/icons/address/shield-cc.svg';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 interface Props {
@@ -30,7 +35,11 @@ export const MaskContainer = ({
   textGap = 4,
   onPress,
 }: Props) => {
-  const { colors, styles } = useThemeStyles(getStyles, { isLight });
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({ getStyle: getStyles, isLight });
   const [innerMasked, setInnertMasked] = React.useState(true);
 
   const handlePress = React.useCallback(() => {
@@ -59,7 +68,9 @@ export const MaskContainer = ({
         fontSize={15}
         width={logoSize}
         height={logoSize}
-        color={isLight ? colors['neutral-body'] : colors['neutral-title-2']}
+        color={
+          isLight ? colors2024['neutral-body'] : colors2024['neutral-title-2']
+        }
       />
       <Text
         style={StyleSheet.flatten([
@@ -75,34 +86,35 @@ export const MaskContainer = ({
   );
 };
 
-const getStyles = createGetStyles(colors =>
-  StyleSheet.create({
-    main: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: colors['neutral-black'],
-      opacity: 0.95,
-      zIndex: 1,
-      borderRadius: 8,
-      borderCurve: 'continuous',
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: 40,
-    },
-    mainIsLight: {
-      backgroundColor: colors['neutral-card1'],
-      opacity: 1,
-    },
-    text: {
-      color: colors['neutral-title2'],
-      fontSize: 15,
-      textAlign: 'center',
-    },
-    textIsLight: {
-      color: colors['neutral-body'],
-    },
-  }),
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) =>
+    StyleSheet.create({
+      main: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: colors2024['neutral-black'],
+        opacity: 0.95,
+        zIndex: 1,
+        borderRadius: 8,
+        borderCurve: 'continuous',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 40,
+      },
+      mainIsLight: {
+        backgroundColor: colors2024['neutral-card-1'],
+        opacity: 1,
+      },
+      text: {
+        color: colors2024['neutral-title-2'],
+        fontSize: 15,
+        textAlign: 'center',
+      },
+      textIsLight: {
+        color: colors2024['neutral-body'],
+      },
+    }),
 );

@@ -23,7 +23,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { AppColorsVariants } from '@/constant/theme';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useApprovalPopup } from '@/hooks/useApprovalPopup';
 import useDebounce from 'react-use/lib/useDebounce';
 import { RetryUpdateType } from '@/utils/errorTxRetry';

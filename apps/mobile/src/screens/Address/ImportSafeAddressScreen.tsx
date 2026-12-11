@@ -6,7 +6,7 @@ import { RootNames } from '@/constant/layout';
 import { AppColorsVariants } from '@/constant/theme';
 import { apisAddress } from '@/core/apis';
 import { apisSafe } from '@/core/apis/safe';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { navigateDeprecated } from '@/utils/navigation';
 import { isValidAddress } from '@ethereumjs/util';
@@ -50,7 +50,7 @@ const ERROR_MESSAGE = {
 export const ImportSafeAddressScreen = () => {
   const { safeOffHeader } = useSafeSizes();
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const [input, setInput] = React.useState('');
   const [error, setError] = React.useState<string>();
 
@@ -163,11 +163,11 @@ export const ImportSafeAddressScreen = () => {
             blurOnSubmit
             // autoFocus
             placeholder="Input safe address"
-            placeholderTextColor={colors['neutral-foot']}
+            placeholderTextColor={colors2024['neutral-foot']}
           />
           {loading ? (
             <View style={styles.loading}>
-              <Spin style={styles.spin} color={colors['neutral-body']} />
+              <Spin style={styles.spin} color={colors2024['neutral-body']} />
               <Text style={styles.loadingText}>
                 {t('page.importSafe.loading')}
               </Text>
@@ -203,7 +203,7 @@ export const GnosisSupportChainList = ({
 }) => {
   const { safeOffHeader } = useSafeSizes();
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const { t } = useTranslation();
   const styles = React.useMemo(

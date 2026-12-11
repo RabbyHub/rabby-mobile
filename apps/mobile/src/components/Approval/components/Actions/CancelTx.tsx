@@ -10,7 +10,7 @@ import {
 } from '@rabby-wallet/rabby-action';
 import IconAlert from '@/assets/icons/sign/tx/alert.svg';
 import { useApprovalSecurityEngine } from '../../hooks/useApprovalSecurityEngine';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { AppColorsVariants } from '@/constant/theme';
 import { Text } from '@/components/Typography';
 
@@ -97,8 +97,8 @@ const CancelTx = ({
 }) => {
   const { t } = useTranslation();
   const { init } = useApprovalSecurityEngine();
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
 
   useEffect(() => {
     init();

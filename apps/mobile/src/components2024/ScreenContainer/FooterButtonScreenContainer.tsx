@@ -1,5 +1,5 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Keyboard,

@@ -4,11 +4,11 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { Icon404 } from '@/assets/icons/404';
 import { Text } from '@/components';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { AppColorsVariants } from '@/constant/theme';
 
 export default function NotFoundScreen() {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return (

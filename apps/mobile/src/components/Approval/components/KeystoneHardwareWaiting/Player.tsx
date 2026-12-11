@@ -5,7 +5,7 @@ import { useTranslation, Trans } from 'react-i18next';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { StyleSheet, View } from 'react-native';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 interface IProps {
@@ -74,8 +74,8 @@ const Player = ({
   playerSize,
   layoutStyle = 'compact',
 }: IProps) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
   const urEncoder = useMemo(
     // For NGRAVE ZERO support please keep to a maximum fragment size of 200
     () => new UREncoder(new UR(Buffer.from(cbor, 'hex'), type), 200),

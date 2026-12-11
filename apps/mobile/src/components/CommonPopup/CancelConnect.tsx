@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
 import { CancelItem } from './CancelApproval/CancelItem';
 import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
 
@@ -38,7 +38,7 @@ export const CancelConnect = () => {
     blockCurrentNotificationDappSync();
     onCancel();
   };
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const handleCancel = () => {

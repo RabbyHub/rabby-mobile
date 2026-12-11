@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react';
 import clsx from 'clsx';
-// import { Account } from 'background/service/preference';
-// import { NameAndAddress } from 'ui/component';
+// import {Account} from 'background/service/preference';
+// import {NameAndAddress} from 'ui/component';
 // import FieldCheckbox from 'ui/component/FieldCheckbox';
 // import IconTagYou from 'ui/assets/tag-you.svg';
 // import IconTagNotYou from 'ui/assets/tag-notyou.svg';
-// import { KEYRING_TYPE, KEYRING_CLASS } from 'consts';
+// import {KEYRING_TYPE, KEYRING_CLASS} from 'consts';
 import { useTranslation } from 'react-i18next';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { KeyringAccountWithAlias as Account } from '@/hooks/account';
@@ -14,7 +14,7 @@ import { RcIconTagYou, RcIconTagNotYou } from '@/assets/icons/address';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { StyleSheet, View } from 'react-native';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { RcIconCheckedCC } from '@/assets/icons/common';
 import { Text } from '@/components/Typography';
 
@@ -43,8 +43,8 @@ export const AddressItem = ({
   checked,
 }: AddressItemProps) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (
     <TouchableWithoutFeedback

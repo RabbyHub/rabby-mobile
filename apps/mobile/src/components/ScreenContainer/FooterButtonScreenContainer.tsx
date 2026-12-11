@@ -1,5 +1,5 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
   KeyboardAvoidingView,
@@ -92,7 +92,7 @@ export const FooterButtonScreenContainer: React.FC<Props> = ({
 }) => {
   const { safeOffHeader } = useSafeSizes();
   const columnInset = useSystemColumnInset();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

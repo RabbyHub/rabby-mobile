@@ -8,7 +8,7 @@ import { Media } from '../Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { StyleSheet, View } from 'react-native';
 import { abbreviateNumber } from '@/utils/math';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { AppColorsVariants } from '@/constant/theme';
 import { splitNumberByStep } from '@/utils/number';
 import { Text } from '@/components/Typography';
@@ -57,7 +57,7 @@ const getStyles = (colors: AppColorsVariants) =>
       fontWeight: '500',
       fontSize: 18,
       lineHeight: 20,
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
       overflow: 'hidden',
     },
     nftTitleWrapper: {
@@ -82,14 +82,14 @@ const getStyles = (colors: AppColorsVariants) =>
       fontWeight: '400',
       fontSize: 15,
       lineHeight: 18,
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
     },
     nftPropertyValue: {
       overflow: 'hidden',
       fontSize: 15,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
     },
   });
 
@@ -121,7 +121,7 @@ export default function ModalPreviewNFTItem({
     }
     return v;
   }, [nft.amount]);
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const collectProperty = nft?.collection;

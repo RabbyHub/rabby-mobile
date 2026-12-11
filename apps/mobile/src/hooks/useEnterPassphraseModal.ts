@@ -1,4 +1,4 @@
-import { AuthenticationModal } from '@/components/AuthenticationModal/AuthenticationModal';
+import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
 import * as apiMnemonic from '@/core/apis/mnemonic';
 import i18n from '@/utils/i18n';
 import React from 'react';
@@ -20,8 +20,7 @@ export const useEnterPassphraseModal = (type: 'address' | 'publickey') => {
         return passphrase;
       }
 
-      // @ts-expect-error FIXME: fix this error type, maybe we should use `AuthenticationModal.show` instead
-      await AuthenticationModal({
+      await AuthenticationModal2024.show({
         confirmText: i18n.t('global.confirm'),
         cancelText: i18n.t('global.Cancel'),
         placeholder: i18n.t('page.manageAddress.enterThePassphrase'),

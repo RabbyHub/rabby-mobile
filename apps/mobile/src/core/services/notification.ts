@@ -6,8 +6,11 @@ import * as Sentry from '@sentry/react-native';
 
 import BigNumber from 'bignumber.js';
 
-import { apisAppWin } from './appWin';
-import type { EVENT_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { apisAppWin2024 } from '@/core/serviceApi/appWin';
+import type {
+  EVENT_NAMES,
+  MODAL_ID,
+} from '@/components2024/GlobalBottomSheetModal/types';
 import type { Account } from '@/types/account';
 import { cancelSignComponentAmounted } from '../utils/signEvent';
 
@@ -73,7 +76,7 @@ export class NotificationService extends Events {
     }
   >();
   _approvals: Approval[] = [];
-  notifyWindowId: null | string = null;
+  notifyWindowId: null | MODAL_ID = null;
   isLocked = false;
   currentRequestDeferFn?: (isRetry?: boolean) => Promise<any>;
   currentRequestDeferSigningOperationId?: string;
@@ -93,7 +96,7 @@ export class NotificationService extends Events {
 
     this.preferenceService = preferenceService;
     this.transactionHistoryService = transactionHistoryService;
-    apisAppWin.globalBottomSheetModalAddListener(
+    apisAppWin2024.globalBottomSheetModalAddListener(
       'DISMISS' as EVENT_NAMES.DISMISS,
       windId => {
         if (windId === this.notifyWindowId) {
@@ -303,7 +306,7 @@ export class NotificationService extends Events {
       }
 
       if (this.notifyWindowId !== null) {
-        apisAppWin.presentGlobalBottomSheetModal(this.notifyWindowId);
+        apisAppWin2024.presentGlobalBottomSheetModal(this.notifyWindowId);
       } else {
         await this.openNotification(approval.winProps);
       }
@@ -322,7 +325,7 @@ export class NotificationService extends Events {
     if (this.notifyWindowId !== null && !stay) {
       try {
         // some times the window is already closed, we need set a maxtime to wait
-        await apisAppWin.removeGlobalBottomSheetModal(this.notifyWindowId, {
+        await apisAppWin2024.removeGlobalBottomSheetModal(this.notifyWindowId, {
           waitMaxtime: 300,
         });
       } catch (e) {
@@ -365,11 +368,11 @@ export class NotificationService extends Events {
       this.lock();
     }
     if (this.notifyWindowId !== null) {
-      await apisAppWin.removeGlobalBottomSheetModal(this.notifyWindowId);
+      await apisAppWin2024.removeGlobalBottomSheetModal(this.notifyWindowId);
       this.notifyWindowId = null;
     }
     this.notifyWindowId =
-      apisAppWin.createGlobalBottomSheetModal({
+      apisAppWin2024.createGlobalBottomSheetModal({
         ...winProps,
         approvalComponent:
           winProps?.approvalComponent ??

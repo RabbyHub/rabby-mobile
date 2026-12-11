@@ -19,7 +19,7 @@ import { default as RcIconGasBlurCC } from '@/assets/icons/sign/tx/gas-blur-cc.s
 import { default as RcIconGasAccountBlurCC } from '@/assets/icons/sign/tx/gas-account-blur-cc.svg';
 import { default as RcIconGasAccountActive } from '@/assets/icons/sign/tx/gas-account-active.svg';
 import { Tip } from '@/components';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { DirectSignGasInfoUI } from '@/screens/Bridge/components/DirectSignGasInfoUI';
 import { getGasLevelI18nKey } from '@/utils/trans';
@@ -900,7 +900,7 @@ const GasMethodShortcut = ({
   gasMethod: 'native' | 'gasAccount';
   onChangeGasMethod: (value: 'native' | 'gasAccount') => void;
 }) => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   return (
     <View
@@ -942,7 +942,7 @@ const GasMethod = (props: {
   BlurComponent: React.FC<SvgProps>;
 }) => {
   const { active, onChange, ActiveComponent, BlurComponent } = props;
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   return (
     <TouchableOpacity
       style={{
@@ -964,7 +964,7 @@ const GasMethod = (props: {
         }}
       />
       <BlurComponent
-        color={colors['neutral-foot']}
+        color={colors2024['neutral-foot']}
         style={{
           display: active ? 'none' : 'flex',
         }}

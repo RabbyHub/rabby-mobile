@@ -145,6 +145,7 @@ export const GlobalBottomSheetModal2024 = () => {
           APPROVAL_MODAL_NAMES.LedgerHardwareWaiting,
           APPROVAL_MODAL_NAMES.KeystoneHardwareWaiting,
           APPROVAL_MODAL_NAMES.OneKeyHardwareWaiting,
+          APPROVAL_MODAL_NAMES.TrezorHardwareWaiting,
           APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
         ].includes(approvalComponent);
 

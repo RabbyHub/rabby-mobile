@@ -1,5 +1,5 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
   StyleProp,
@@ -35,7 +35,7 @@ interface Props {
 }
 
 export const AddressAndCopy: React.FC<Props> = ({ address, style }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const onCopy = React.useCallback((_address: string) => {

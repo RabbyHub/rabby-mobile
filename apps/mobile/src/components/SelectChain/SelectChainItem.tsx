@@ -1,6 +1,6 @@
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
 import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useMemo } from 'react';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import RcIconChecked from '@/assets/icons/select-chain/icon-checked.svg';
@@ -15,7 +15,7 @@ export const SelectChainItem = ({
   value?: CHAINS_ENUM;
   onPress?(value: CHAINS_ENUM): void;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return (
@@ -60,7 +60,7 @@ const getStyles = (colors: AppColorsVariants) =>
       justifyContent: 'space-between',
     },
     name: {
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
       fontSize: 16,
       fontWeight: '500',
       lineHeight: 19,

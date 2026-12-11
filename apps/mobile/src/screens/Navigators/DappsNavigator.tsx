@@ -2,7 +2,7 @@ import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInject
 import 'react-native-gesture-handler';
 import { StyleSheet, View } from 'react-native';
 import { RootNames } from '@/constant/layout';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import { DappsNavigatorParamsList } from '@/navigation-type';
 import { DappsScreen } from '../Dapps/DappsScreen';
@@ -18,7 +18,7 @@ const DappsStack = createNativeStackNavigator<DappsNavigatorParamsList>();
 
 export function DappsNavigator() {
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   // console.log('============== SettingNavigator Render =========');
 
   return (
@@ -30,10 +30,10 @@ export function DappsNavigator() {
           backgroundColor: 'transparent',
         },
         headerTitleStyle: {
-          color: colors['neutral-title-1'],
+          color: colors2024['neutral-title-1'],
           fontWeight: '400',
         },
-        headerTintColor: colors['neutral-title-1'],
+        headerTintColor: colors2024['neutral-title-1'],
       })}
       initialRouteName={RootNames.Dapps}>
       <DappsStack.Screen

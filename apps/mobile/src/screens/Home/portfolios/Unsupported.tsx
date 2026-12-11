@@ -6,7 +6,7 @@ import { Card } from '@/components';
 import { PortfolioHeader } from '../components/PortfolioDetail';
 import { IProtocolPortfolio } from '@/store/protocols';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 export default React.memo(
@@ -19,8 +19,8 @@ export default React.memo(
     data: IProtocolPortfolio;
     style?: ViewStyle;
   }) => {
-    const colors = useThemeColors();
-    const styles = getStyle(colors);
+    const { classicalColors: colors } = useTheme2024();
+    const styles = React.useMemo(() => getStyle(colors), [colors]);
 
     return (
       <Card style={style}>

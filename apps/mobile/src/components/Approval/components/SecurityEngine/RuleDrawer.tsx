@@ -17,16 +17,15 @@ import {
   SecurityEngineLevel,
 } from '@/constant/security';
 import { Tip } from '@/components/Tip';
-import { TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
-import { StyleSheet } from 'react-native';
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Radio } from '@/components/Radio';
 import { Button } from '@/components';
 import { Switch } from '@rneui/themed';
@@ -404,7 +403,7 @@ const RuleDrawer = ({
     if (!level) return ruleConfig.valueDescription;
     return ruleConfig.descriptions?.[level] || ruleConfig.valueDescription;
   }, [selectRule]);
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const levelStyles = getLevelStyles(colors, currentLevel);
   const ruleDrawerWrapperStyles = getRuleDrawerWrapperStyles(colors);
   const styles = React.useMemo(() => getStyles(colors), [colors]);

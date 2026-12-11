@@ -1,5 +1,5 @@
 import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWindowDimensions } from '@/core/dimensions';
@@ -65,7 +65,7 @@ const getStyles = (colors: AppColorsVariants, qrCodeWidth: number) =>
       overflow: 'hidden',
     },
     privateKeyContainerText: {
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
       fontSize: 15,
       lineHeight: 20,
     },
@@ -83,7 +83,7 @@ const FAKE_QRCODE_INPUT =
     .map(() => Math.floor(Math.random() * 10))
     .join('');
 export const BackupPrivateKeyScreen = () => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const { width: windowWidth } = useWindowDimensions();
   const qrCodeWidth = Math.max(0, windowWidth - QR_CODE_SIDE_ALLOWANCE);
   const styles = React.useMemo(
