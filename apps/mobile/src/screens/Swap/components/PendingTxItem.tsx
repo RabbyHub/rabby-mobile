@@ -326,9 +326,6 @@ export const ApprovePendingTxItem = ({
   if (!data || data.hash !== hash) {
     return null;
   }
-  if (!data || data.hash !== hash) {
-    return null;
-  }
 
   return (
     <PendingTxItem
@@ -350,45 +347,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 12,
     width: '100%',
   },
-  IconContainer: {
-    position: 'relative',
-    width: 26,
-    height: 26,
-  },
   innerChainStyle: {
     width: 14,
     height: 14,
     borderWidth: 1,
     borderColor: colors2024['neutral-bg-1'],
-  },
-  leftIcon: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    borderRadius: 30,
-    borderCurve: 'continuous',
-  },
-  rightIcon: {
-    borderWidth: 2,
-    borderColor: colors2024['neutral-bg-1'],
-    position: 'absolute',
-    right: -2,
-    bottom: -3,
-    borderRadius: 40,
-    borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
-  },
-  arrow: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    marginTop: 18,
-    justifyContent: 'center',
   },
   divider: {
     flexDirection: 'row',
@@ -422,29 +385,12 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
     width: '100%',
   },
-  arrowIcon: {
-    width: 16,
-    height: 16,
-  },
   titleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     width: '100%',
     minWidth: 0,
-  },
-  subTitleText: {
-    color: colors2024['neutral-secondary'],
-    lineHeight: 16,
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 12,
-    fontWeight: '500',
-    alignItems: 'center',
-  },
-  subTitleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
   },
   arrowText: {
     color: colors2024['neutral-body'],

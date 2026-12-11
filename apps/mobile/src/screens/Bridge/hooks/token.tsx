@@ -12,7 +12,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import useAsyncFn from 'react-use/lib/useAsyncFn';
 import { useMemoizedFn } from 'ahooks';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import useDebounce from 'react-use/lib/useDebounce';
@@ -23,6 +22,7 @@ import { getChainDefaultToken } from '@/constant/swap';
 import { tokenAmountBn } from '@/screens/Swap/utils';
 import {
   bridgeQuoteScore,
+  canDisplayBridgeQuoteBeforeAllQuotesLoaded,
   getBestBridgeQuote,
   isSameBridgeQuote,
 } from '../utils/bridgeQuote';
@@ -44,7 +44,10 @@ import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import { eventBus, EVENTS } from '@/utils/events';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
-import { atom, useAtomValue, useSetAtom } from 'jotai';
+import {
+  createBridgeQuoteListStore,
+  type BridgeQuoteListState,
+} from '../state/quoteListStore';
 import { getQuotePollingResumeDelay } from '@/utils/quotePolling';
 import { isTokenMarketClosed } from '@/utils/token';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
@@ -62,7 +65,6 @@ import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAs
 import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
 
 const BRIDGE_QUOTE_REFRESH_INTERVAL = 1000 * 30;
-const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
 export const tokenPriceImpact = (
   fromToken?: TokenItem,
@@ -92,51 +94,6 @@ export const tokenPriceImpact = (
   };
 };
 
-const getTokenUsdValue = ({
-  token,
-  amount,
-}: {
-  token?: TokenItem;
-  amount: string;
-}) => new BigNumber(amount || 0).times(token?.price || 0);
-
-const getBridgeQuoteToTokenUsdValue = ({
-  quote,
-  toToken,
-}: {
-  quote: SelectedBridgeQuote;
-  toToken: TokenItem;
-}) => new BigNumber(quote.to_token_amount || 0).times(toToken.price || 0);
-
-const canDisplayBridgeQuoteBeforeAllQuotesLoaded = ({
-  quote,
-  fromToken,
-  toToken,
-  amount,
-}: {
-  quote: SelectedBridgeQuote;
-  fromToken?: TokenItem;
-  toToken: TokenItem;
-  amount: string;
-}) => {
-  const fromUsdValue = getTokenUsdValue({
-    token: fromToken,
-    amount,
-  });
-
-  if (!fromUsdValue.gt(0)) {
-    return true;
-  }
-
-  return getBridgeQuoteToTokenUsdValue({ quote, toToken }).gte(
-    fromUsdValue.times(EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO),
-  );
-};
-
-const tokenRefreshIdAtom = atom(0);
-const useTokenRefreshId = () => useAtomValue(tokenRefreshIdAtom);
-const useSetTokenRefreshId = () => useSetAtom(tokenRefreshIdAtom);
-
 /** 管理跨链付款侧或收款侧的选链与选币。 */
 const useBridgeToken = (
   type: 'from' | 'to',
@@ -161,14 +118,11 @@ const useBridgeToken = (
   return { ...selection, chain, switchChain };
 };
 
-export const useBridge = (
-  isForMultipleAddress?: boolean,
-  {
-    active = true,
-    tabSelected = true,
-  }: { active?: boolean; tabSelected?: boolean } = {},
-) => {
-  const setTokenRefreshId = useSetTokenRefreshId();
+export const useBridge = ({
+  active = true,
+  tabSelected = true,
+}: { active?: boolean; tabSelected?: boolean } = {}) => {
+  const [tokenRefreshId, setTokenRefreshId] = useState(0);
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -178,8 +132,11 @@ export const useBridge = (
 
   const setRefreshId = useSetRefreshId();
 
-  const tokenRefreshId = useTokenRefreshId();
-  const tokenOptions = { userAddress, active, refreshId: tokenRefreshId };
+  const tokenOptions = {
+    userAddress,
+    active,
+    refreshId: tokenRefreshId,
+  };
   const from = useBridgeToken('from', tokenOptions);
   const to = useBridgeToken('to', tokenOptions);
   const {
@@ -267,10 +224,6 @@ export const useBridge = (
 
   const expiredTimer = useRef<NodeJS.Timeout>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
-  const [quoteRefreshCountdown, setQuoteRefreshCountdown] = useState<{
-    startedAt: number;
-    deadline: number;
-  } | null>(null);
   const autoQuoteRefreshPausedRef = useRef(false);
   const reloadTxRefreshPausedRef = useRef(false);
 
@@ -323,14 +276,6 @@ export const useBridge = (
     account: currentAccount!,
   });
   const supportedChains = useBridgeSupportedChains();
-  // the most worth chain is the first
-  // useAsyncInitializeChainList({
-  //   supportChains: supportedChains,
-  //   onChainInitializedAsync: firstEnum => {
-  //     switchFromChain(firstEnum);
-  //     getRecommendToChain(firstEnum);
-  //   },
-  // });
 
   const route =
     useRoute<
@@ -387,8 +332,32 @@ export const useBridge = (
     fromChain,
   ]);
 
-  const [quoteList, setQuotesList] = useState<SelectedBridgeQuote[]>([]);
-
+  const [quoteListStore] = useState(createBridgeQuoteListStore);
+  const setQuotesList = useMemoizedFn(
+    (
+      next:
+        | SelectedBridgeQuote[]
+        | ((current: SelectedBridgeQuote[]) => SelectedBridgeQuote[]),
+    ) => {
+      quoteListStore.setState(state => {
+        const nextList =
+          typeof next === 'function' ? next(state.quoteList) : next;
+        if (state.quoteList.length === 0 && nextList.length === 0) {
+          return state.bestQuoteId === undefined
+            ? state
+            : { bestQuoteId: undefined };
+        }
+        return nextList.length === 0
+          ? { quoteList: nextList, bestQuoteId: undefined }
+          : { quoteList: nextList };
+      });
+    },
+  );
+  const setQuoteRefreshCountdown = useMemoizedFn(
+    (next: { startedAt: number; deadline: number } | null) => {
+      quoteListStore.setState({ countdown: next });
+    },
+  );
   const stopExpiredTimer = useCallback(() => {
     if (expiredTimer.current) {
       clearTimeout(expiredTimer.current);
@@ -400,7 +369,7 @@ export const useBridge = (
     stopExpiredTimer();
     autoQuoteRefreshDeadlineRef.current = null;
     setQuoteRefreshCountdown(null);
-  }, [stopExpiredTimer]);
+  }, [setQuoteRefreshCountdown, stopExpiredTimer]);
 
   const runScheduledQuoteRefresh = useCallback(() => {
     expiredTimer.current = undefined;
@@ -412,7 +381,7 @@ export const useBridge = (
     autoQuoteRefreshDeadlineRef.current = null;
     setQuoteRefreshCountdown(null);
     setRefreshId(e => e + 1);
-  }, [setRefreshId]);
+  }, [setQuoteRefreshCountdown, setRefreshId]);
 
   const scheduleQuoteRefresh = useCallback(
     (delay: number) => {
@@ -428,7 +397,7 @@ export const useBridge = (
 
       expiredTimer.current = setTimeout(runScheduledQuoteRefresh, delay);
     },
-    [runScheduledQuoteRefresh, stopExpiredTimer],
+    [runScheduledQuoteRefresh, setQuoteRefreshCountdown, stopExpiredTimer],
   );
 
   const resumeQuoteRefresh = useCallback(() => {
@@ -505,31 +474,26 @@ export const useBridge = (
     [amount, fromToken, toToken],
   );
 
-  const [bestQuoteId, setBestQuoteId] = useState<
-    | {
-        bridgeId: string;
-        aggregatorId: string;
+  // Leaf-only value: it changes on nearly every quote batch and would
+  // otherwise re-render the whole page just to repaint the "best" tag.
+  const setBestQuoteId = useMemoizedFn(
+    (bestQuoteId: BridgeQuoteListState['bestQuoteId']) => {
+      const current = quoteListStore.getState().bestQuoteId;
+      if (
+        current?.bridgeId === bestQuoteId?.bridgeId &&
+        current?.aggregatorId === bestQuoteId?.aggregatorId
+      ) {
+        return;
       }
-    | undefined
-  >(undefined);
+      quoteListStore.setState({ bestQuoteId });
+    },
+  );
 
   const openQuote = useSetQuoteVisible();
 
   const openQuotesList = useCallback(() => {
     openQuote(true);
   }, [openQuote]);
-
-  const showLoss = useMemo(() => {
-    if (selectedBridgeQuote) {
-      return !!tokenPriceImpact(
-        fromToken,
-        toToken,
-        amount,
-        selectedBridgeQuote?.to_token_amount,
-      )?.showLoss;
-    }
-    return false;
-  }, [fromToken, toToken, amount, selectedBridgeQuote]);
 
   const chainInfo = useMemo(
     () => findChainByEnum(fromChain, { fallback: true })!,
@@ -643,13 +607,16 @@ export const useBridge = (
   ]);
 
   const fetchIdRef = useRef(0);
-  const [quoteRequestId, setQuoteRequestId] = useState(0);
+  const setPending = useMemoizedFn((pending: boolean) => {
+    quoteListStore.setState({ pending });
+  });
   const sliderKey = [
     initializationKey,
     fromChain,
     fromToken?.id?.toLowerCase(),
     destinationRevision,
   ].join(':');
+  const [quoteRequestId, setQuoteRequestId] = useState(0);
   const {
     amountSlider,
     dragging,
@@ -692,9 +659,6 @@ export const useBridge = (
       }
       syncToInput(v, fromToken);
       setAmount(v);
-      if (Number(v) > 0) {
-        setPending(true);
-      }
     },
     [fromToken, syncToInput],
   );
@@ -721,22 +685,25 @@ export const useBridge = (
     pendingQuoteUpdatesRef.current.clear();
   }, []);
 
-  const flushPendingQuoteUpdates = useCallback((id: number) => {
-    if (quoteFlushFrameRef.current !== null) {
-      cancelAnimationFrame(quoteFlushFrameRef.current);
-      quoteFlushFrameRef.current = null;
-    }
-    if (id !== fetchIdRef.current) {
-      pendingQuoteUpdatesRef.current.clear();
-      return;
-    }
+  const flushPendingQuoteUpdates = useCallback(
+    (id: number) => {
+      if (quoteFlushFrameRef.current !== null) {
+        cancelAnimationFrame(quoteFlushFrameRef.current);
+        quoteFlushFrameRef.current = null;
+      }
+      if (id !== fetchIdRef.current) {
+        pendingQuoteUpdatesRef.current.clear();
+        return;
+      }
 
-    const updates = Array.from(pendingQuoteUpdatesRef.current.values());
-    pendingQuoteUpdatesRef.current.clear();
-    if (updates.length) {
-      setQuotesList(current => mergeBridgeQuoteBatch(current, updates));
-    }
-  }, []);
+      const updates = Array.from(pendingQuoteUpdatesRef.current.values());
+      pendingQuoteUpdatesRef.current.clear();
+      if (updates.length) {
+        setQuotesList(current => mergeBridgeQuoteBatch(current, updates));
+      }
+    },
+    [setQuotesList],
+  );
 
   const scheduleQuoteUpdates = useCallback(
     (id: number, quotes: SelectedBridgeQuote[]) => {
@@ -772,147 +739,150 @@ export const useBridge = (
       Number(amount) > 0 &&
       aggregatorsList.length
     );
-  const [{ loading: quoteLoading, error: quotesError }, getQuoteList] =
-    useAsyncFn(async () => {
-      if (!active) {
-        return;
+  const getQuoteList = useMemoizedFn(() => {
+    if (!active) {
+      return Promise.resolve();
+    }
+    if (!canQuoteAmount) {
+      const state = quoteListStore.getState();
+      if (state.quoteLoading || state.pending) {
+        fetchIdRef.current += 1;
+        cancelPendingQuoteFlush();
+        setQuoteRequestId(fetchIdRef.current);
+        quoteListStore.setState({
+          quoteLoading: false,
+          pending: false,
+        });
       }
-      fetchIdRef.current += 1;
-      const currentFetchId = fetchIdRef.current;
-      setQuoteRequestId(currentFetchId);
+      return Promise.resolve();
+    }
+    fetchIdRef.current += 1;
+    const currentFetchId = fetchIdRef.current;
+    setQuoteRequestId(currentFetchId);
+    quoteListStore.setState({ quoteLoading: true });
 
-      if (canQuoteAmount) {
-        recordRenderActivityAuditCycle('bridge.quote');
-        setTokenRefreshId(e => e + 1);
+    const run = async () => {
+      recordRenderActivityAuditCycle('bridge.quote');
+      setTokenRefreshId(e => e + 1);
 
-        setQuotesList(e => e?.map(e => ({ ...e, loading: true })));
+      const originData: Omit<BridgeQuote, 'tx'>[] = [];
+      const allowanceRequestCache = new Map<string, Promise<string>>();
 
-        const originData: Omit<BridgeQuote, 'tx'>[] = [];
-        const allowanceRequestCache = new Map<string, Promise<string>>();
+      const getQuoteWithApproval = async (
+        quote: Omit<BridgeQuote, 'tx'>,
+      ): Promise<SelectedBridgeQuote | undefined> => {
+        if (currentFetchId !== fetchIdRef.current) {
+          return;
+        }
 
-        const getQuoteWithApproval = async (
-          quote: Omit<BridgeQuote, 'tx'>,
-        ): Promise<SelectedBridgeQuote | undefined> => {
-          if (currentFetchId !== fetchIdRef.current) {
-            return;
-          }
+        const approval = await getBridgeQuoteApproval({
+          fromToken,
+          approveContractId: quote.approve_contract_id,
+          amount,
+          account: currentAccount,
+          allowanceCache: allowanceRequestCache,
+        });
 
-          const approval = await getBridgeQuoteApproval({
-            fromToken,
-            approveContractId: quote.approve_contract_id,
-            amount,
-            account: currentAccount,
-            allowanceCache: allowanceRequestCache,
-          });
-
-          return {
-            ...quote,
-            loading: false,
-            ...approval,
-          };
+        return {
+          ...quote,
+          loading: false,
+          ...approval,
         };
+      };
 
-        const getQUoteV2 = async () =>
-          await Promise.allSettled(
-            aggregatorsList.map(async bridgeAggregator => {
-              const data = await getBridgeQuoteList(
-                bridgeAggregator.id,
-                {
-                  userAddress,
-                  fromChainId: fromToken.chain,
-                  fromTokenId: fromToken.id,
-                  fromTokenRawAmount: new BigNumber(amount)
-                    .times(10 ** fromToken.decimals)
-                    .toFixed(0, 1)
-                    .toString(),
-                  toChainId: toToken.chain,
-                  toTokenId: toToken.id,
-                  slippage: new BigNumber(slippageObj.slippage)
-                    .div(100)
-                    .toString(10),
-                  feeRate: Number(feeRate),
-                  onError: reportBridgeSdkError,
-                },
-                openapi,
-              ).catch(error => {
-                reportBridgeSdkException(error);
-                return undefined;
-              });
+      const getQUoteV2 = async () =>
+        await Promise.allSettled(
+          aggregatorsList.map(async bridgeAggregator => {
+            const data = await getBridgeQuoteList(
+              bridgeAggregator.id,
+              {
+                userAddress,
+                fromChainId: fromToken.chain,
+                fromTokenId: fromToken.id,
+                fromTokenRawAmount: new BigNumber(amount)
+                  .times(10 ** fromToken.decimals)
+                  .toFixed(0, 1)
+                  .toString(),
+                toChainId: toToken.chain,
+                toTokenId: toToken.id,
+                slippage: new BigNumber(slippageObj.slippage)
+                  .div(100)
+                  .toString(10),
+                feeRate: Number(feeRate),
+                onError: reportBridgeSdkError,
+              },
+              openapi,
+            ).catch(error => {
+              reportBridgeSdkException(error);
+              return undefined;
+            });
 
-              if (data && currentFetchId === fetchIdRef.current) {
-                originData.push(...data);
-              }
+            if (data && currentFetchId === fetchIdRef.current) {
+              originData.push(...data);
+            }
 
-              const validData =
-                data?.filter(
-                  quote =>
-                    !!quote?.bridge &&
-                    !!quote?.bridge?.id &&
-                    !!quote?.bridge?.logo_url &&
-                    !!quote.bridge.name,
-                ) || [];
+            const validData =
+              data?.filter(
+                quote =>
+                  !!quote?.bridge &&
+                  !!quote?.bridge?.id &&
+                  !!quote?.bridge?.logo_url &&
+                  !!quote.bridge.name,
+              ) || [];
 
-              if (validData.length && currentFetchId === fetchIdRef.current) {
-                scheduleQuoteUpdates(
-                  currentFetchId,
-                  validData.map(quote => ({ ...quote, loading: true })),
-                );
+            if (validData.length && currentFetchId === fetchIdRef.current) {
+              scheduleQuoteUpdates(
+                currentFetchId,
+                validData.map(quote => ({ ...quote, loading: true })),
+              );
 
-                await Promise.allSettled(
-                  validData.map(async quote => {
-                    const nextQuote = await getQuoteWithApproval(quote);
-                    if (
-                      nextQuote &&
-                      currentFetchId === fetchIdRef.current &&
-                      Number(amount) > 0
-                    ) {
-                      scheduleQuoteUpdates(currentFetchId, [nextQuote]);
-                    }
-                  }),
-                );
-              }
+              await Promise.allSettled(
+                validData.map(async quote => {
+                  const nextQuote = await getQuoteWithApproval(quote);
+                  if (
+                    nextQuote &&
+                    currentFetchId === fetchIdRef.current &&
+                    Number(amount) > 0
+                  ) {
+                    scheduleQuoteUpdates(currentFetchId, [nextQuote]);
+                  }
+                }),
+              );
+            }
 
-              return data;
-            }),
-          );
-
-        await getQUoteV2();
-
-        const data = originData?.filter(
-          quote =>
-            !!quote?.bridge &&
-            !!quote?.bridge?.id &&
-            !!quote?.bridge?.logo_url &&
-            !!quote.bridge.name,
+            return data;
+          }),
         );
 
-        if (currentFetchId === fetchIdRef.current) {
-          flushPendingQuoteUpdates(currentFetchId);
-          setPending(false);
+      await getQUoteV2();
 
-          if (data.length < 1) {
-            setSelectedBridgeQuote(undefined);
-          }
+      const data = originData?.filter(
+        quote =>
+          !!quote?.bridge &&
+          !!quote?.bridge?.id &&
+          !!quote?.bridge?.logo_url &&
+          !!quote.bridge.name,
+      );
+
+      if (currentFetchId === fetchIdRef.current) {
+        flushPendingQuoteUpdates(currentFetchId);
+        setPending(false);
+
+        if (data.length < 1) {
+          setSelectedBridgeQuote(undefined);
         }
       }
-    }, [
-      active,
-      canQuoteAmount,
-      aggregatorsList,
-      refreshId,
-      userAddress,
-      fromToken?.id,
-      toToken?.id,
-      fromChain,
-      toChain,
-      amount,
-      feeRate,
-      slippageObj.slippage,
-      flushPendingQuoteUpdates,
-      scheduleQuoteUpdates,
-    ]);
-
-  const [pending, setPending] = useState(false);
+    };
+    return run()
+      .catch(error => {
+        console.error('quotesError', error);
+      })
+      .finally(() => {
+        if (currentFetchId === fetchIdRef.current) {
+          quoteListStore.setState({ quoteLoading: false });
+        }
+      });
+  });
 
   useLayoutEffect(() => {
     if (!active) {
@@ -921,11 +891,18 @@ export const useBridge = (
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
     setQuoteRequestId(fetchIdRef.current);
-    setQuotesList([]);
+    quoteListStore.setState({
+      quoteList: [],
+      bestQuoteId: undefined,
+      quoteLoading: false,
+      pending: canQuoteAmount,
+    });
     setSelectedBridgeQuote(undefined);
-    setPending(false);
   }, [
     active,
+    canQuoteAmount,
+    aggregatorsList.length,
+    refreshId,
     userAddress,
     fromToken?.id,
     toToken?.id,
@@ -936,22 +913,8 @@ export const useBridge = (
     slippageObj.slippage,
     cancelPendingQuoteFlush,
     sliderPending,
+    quoteListStore,
     setSelectedBridgeQuote,
-  ]);
-
-  useEffect(() => {
-    setPending(canQuoteAmount);
-  }, [
-    canQuoteAmount,
-    userAddress,
-    fromToken?.id,
-    toToken?.id,
-    fromChain,
-    toChain,
-    amount,
-    feeRate,
-    aggregatorsList.length,
-    refreshId,
   ]);
 
   const [, cancelDebounce] = useDebounce(
@@ -962,7 +925,24 @@ export const useBridge = (
       }
     },
     300,
-    [getQuoteList, sliderPending],
+    [
+      getQuoteList,
+      sliderPending,
+      active,
+      canQuoteAmount,
+      userAddress,
+      fromToken?.id,
+      fromToken?.chain,
+      toToken?.id,
+      toToken?.chain,
+      fromChain,
+      toChain,
+      amount,
+      feeRate,
+      slippageObj.slippage,
+      aggregatorsList.length,
+      refreshId,
+    ],
   );
 
   useEffect(() => {
@@ -972,7 +952,8 @@ export const useBridge = (
     fetchIdRef.current += 1;
     cancelPendingQuoteFlush();
     cancelDebounce();
-  }, [active, cancelDebounce, cancelPendingQuoteFlush]);
+    quoteListStore.setState({ quoteLoading: false, pending: false });
+  }, [active, cancelDebounce, cancelPendingQuoteFlush, quoteListStore]);
 
   useEffect(
     () => () => {
@@ -981,85 +962,113 @@ export const useBridge = (
     [cancelPendingQuoteFlush],
   );
 
-  const hasPendingBridgeQuote = sliderPending || pending || quoteLoading;
-  const bridgeQuoteRequestFinished = !hasPendingBridgeQuote;
-
-  useEffect(() => {
+  // Selecting the auto quote has to observe request lifecycle changes that no
+  // longer re-render the page, so it is driven by a store subscription instead
+  // of an effect dependency list.
+  const autoSelectRunningRef = useRef(false);
+  const autoSelectBestQuote = useMemoizedFn(() => {
+    // `setSelectedBridgeQuote` schedules the next refresh (a store write), so a
+    // nested store notification would otherwise re-enter this function with a
+    // stale selection and recurse forever.
+    if (autoSelectRunningRef.current) {
+      return;
+    }
     if (!active || sliderPending || !toToken?.id) {
       return;
     }
 
-    const selectableQuoteList = bridgeQuoteRequestFinished
-      ? quoteList
-      : quoteList.filter(quote =>
-          canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-            quote,
-            fromToken,
-            toToken,
-            amount,
-          }),
+    autoSelectRunningRef.current = true;
+    try {
+      const state = quoteListStore.getState();
+      const bridgeQuoteRequestFinished = !state.pending && !state.quoteLoading;
+      const currentQuoteList = state.quoteList;
+      if (!currentQuoteList.length) {
+        return;
+      }
+
+      const selectableQuoteList = bridgeQuoteRequestFinished
+        ? currentQuoteList
+        : currentQuoteList.filter(quote =>
+            canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+              quote,
+              fromToken,
+              toToken,
+              amount,
+            }),
+          );
+
+      const best = getBestBridgeQuote(selectableQuoteList, toToken);
+      if (!best) {
+        return;
+      }
+
+      const bestQuote = best.quote;
+      if (bestQuote?.bridge_id && bestQuote?.aggregator?.id) {
+        setBestQuoteId({
+          bridgeId: bestQuote.bridge_id,
+          aggregatorId: bestQuote.aggregator.id,
+        });
+
+        const selectedQuoteLoaded = currentQuoteList.some(
+          quote =>
+            !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
         );
+        if (selectedQuoteLoaded && selectedBridgeQuote?.manualClick) {
+          const canDisplaySelectedQuote =
+            bridgeQuoteRequestFinished ||
+            canDisplayBridgeQuoteBeforeAllQuotesLoaded({
+              quote: selectedBridgeQuote,
+              fromToken,
+              toToken,
+              amount,
+            });
 
-    const best = getBestBridgeQuote(selectableQuoteList, toToken);
-    if (!best) {
-      return;
-    }
+          if (canDisplaySelectedQuote) {
+            return;
+          }
+        }
 
-    const bestQuote = best.quote;
-    if (bestQuote?.bridge_id && bestQuote?.aggregator?.id) {
-      setBestQuoteId({
-        bridgeId: bestQuote.bridge_id,
-        aggregatorId: bestQuote.aggregator.id,
-      });
+        const shouldUpdateSelectedQuote =
+          !selectedBridgeQuote ||
+          !selectedQuoteLoaded ||
+          best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
 
-      const selectedQuoteLoaded = quoteList.some(
-        quote =>
-          !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
-      );
-      if (selectedQuoteLoaded && selectedBridgeQuote?.manualClick) {
-        const canDisplaySelectedQuote =
-          bridgeQuoteRequestFinished ||
-          canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-            quote: selectedBridgeQuote,
-            fromToken,
-            toToken,
-            amount,
-          });
-
-        if (canDisplaySelectedQuote) {
-          return;
+        if (shouldUpdateSelectedQuote) {
+          setSelectedBridgeQuote(bestQuote);
         }
       }
-
-      const shouldUpdateSelectedQuote =
-        !selectedBridgeQuote ||
-        !selectedQuoteLoaded ||
-        best.score.gt(bridgeQuoteScore(selectedBridgeQuote, toToken));
-
-      if (shouldUpdateSelectedQuote) {
-        setSelectedBridgeQuote(bestQuote);
-      }
+    } finally {
+      autoSelectRunningRef.current = false;
     }
-    // toToken price is needed by the early-display USD guard.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    autoSelectBestQuote();
   }, [
     active,
     sliderPending,
-    quoteList,
-    bridgeQuoteRequestFinished,
     fromToken,
     amount,
     toToken?.id,
     toToken?.price,
     selectedBridgeQuote,
-    setSelectedBridgeQuote,
+    autoSelectBestQuote,
   ]);
 
   useEffect(() => {
-    if (quotesError) {
-      console.error('quotesError', quotesError);
-    }
-  }, [quotesError]);
+    const unsubscribe = quoteListStore.subscribe((state, prevState) => {
+      // 仅在报价列表或加载状态变化时重算最优报价，忽略倒计时等无关更新
+      const hasQuoteDataChanged =
+        state.quoteList !== prevState.quoteList ||
+        state.pending !== prevState.pending ||
+        state.quoteLoading !== prevState.quoteLoading;
+      if (!hasQuoteDataChanged) {
+        return;
+      }
+      autoSelectBestQuote();
+    });
+    return unsubscribe;
+  }, [autoSelectBestQuote, quoteListStore]);
 
   const initializationControllerRef = useRef(
     createBridgeInitializationController(),
@@ -1231,21 +1240,28 @@ export const useBridge = (
   useEffect(() => {
     setQuotesList([]);
     setSelectedBridgeQuote(undefined);
-  }, [fromToken?.id, toToken?.id, fromChain, toChain, setSelectedBridgeQuote]);
+  }, [
+    fromToken?.id,
+    toToken?.id,
+    fromChain,
+    toChain,
+    setQuotesList,
+    setSelectedBridgeQuote,
+  ]);
 
   useEffect(() => {
     if (active && !canRequestQuote) {
       setQuotesList([]);
       setSelectedBridgeQuote(undefined);
     }
-  }, [active, canRequestQuote, setSelectedBridgeQuote]);
+  }, [active, canRequestQuote, setQuotesList, setSelectedBridgeQuote]);
 
   useEffect(() => {
     if (!amount || Number(amount) === 0) {
       setQuotesList([]);
       setSelectedBridgeQuote(undefined);
     }
-  }, [amount, setSelectedBridgeQuote]);
+  }, [amount, setQuotesList, setSelectedBridgeQuote]);
 
   useEffect(() => {
     resetAmount();
@@ -1280,30 +1296,15 @@ export const useBridge = (
 
   const selectCurrentBridgeQuote = useCallback(
     (quote?: SelectedBridgeQuote) => {
+      if (quote?.loading) {
+        return;
+      }
       if (!isQuoteBlockedBySlider()) {
         setSelectedBridgeQuote(quote);
       }
     },
     [isQuoteBlockedBySlider, setSelectedBridgeQuote],
   );
-
-  const selectedBridgeQuoteLoaded =
-    !!selectedBridgeQuote &&
-    quoteList.some(
-      quote => !quote.loading && isSameBridgeQuote(quote, selectedBridgeQuote),
-    );
-  const selectedBridgeQuoteCanDisplay =
-    !!toToken &&
-    selectedBridgeQuoteLoaded &&
-    (bridgeQuoteRequestFinished ||
-      canDisplayBridgeQuoteBeforeAllQuotesLoaded({
-        quote: selectedBridgeQuote,
-        fromToken,
-        toToken,
-        amount,
-      }));
-  const quoteDisplayLoading =
-    !selectedBridgeQuoteCanDisplay && hasPendingBridgeQuote;
 
   return {
     clearExpiredTimer,
@@ -1324,16 +1325,12 @@ export const useBridge = (
     handleAmountChange,
     feeRate,
     feeTier,
-    showLoss,
 
     openQuotesList,
-    quoteLoading: quoteDisplayLoading,
-    allQuotesLoaded: bridgeQuoteRequestFinished,
     quoteRequestId,
-    quoteList,
+    quoteListStore,
     setQuotesList,
 
-    bestQuoteId,
     selectedBridgeQuote,
 
     gasList,
@@ -1343,7 +1340,6 @@ export const useBridge = (
     setSelectedBridgeQuote: selectCurrentBridgeQuote,
     setAutoQuoteRefreshPaused,
     setReloadTxRefreshPaused,
-    quoteRefreshCountdown,
     ...slippageObj,
 
     amountSlider,

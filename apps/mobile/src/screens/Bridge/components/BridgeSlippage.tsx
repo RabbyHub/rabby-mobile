@@ -203,8 +203,7 @@ export const BridgeSlippage = (props: SlippageProps) => {
   const onInputChange = useCallback(
     (input: string) => {
       const text = formatSpeicalAmount(input);
-      const v = formatSpeicalAmount(text);
-      if (/^\d*(\.\d*)?$/.test(v)) {
+      if (/^\d*(\.\d*)?$/.test(text)) {
         setIsCustomSlippage(true);
         setCustomInputValue(
           Number(text) > MAX_SLIPPAGE ? `${MAX_SLIPPAGE}` : text,

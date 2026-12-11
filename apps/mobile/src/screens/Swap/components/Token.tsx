@@ -14,7 +14,6 @@ import { GestureSlider as Slider } from '@/components/GestureSlider';
 import type { TokenSelectInst } from './TokenSelect';
 import TokenSelect from './TokenSelect';
 import SwapToTokenSelect from './SwapToTokenSelect';
-import LinearGradient from 'react-native-linear-gradient';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -22,7 +21,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import { SliderBubblePortal } from './Slider';
 import type { Account } from '@/core/startupServices/preference';
-import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import {
   useAmountSliderPreview,
   type AmountSlider,
@@ -31,7 +29,6 @@ import {
   KeyboardAccessoryHost,
   useKeyboardAccessoryInput,
 } from '@/components/KeyboardAccessory';
-import usePrevious from 'react-use/lib/usePrevious';
 import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
@@ -51,12 +48,9 @@ type SwapTokenItemProps = (
   chainId: string;
   onTokenChange: (token: TokenItem) => void;
   onValueChange?: (s: string) => void;
-  label?: React.ReactNode;
-  excludeTokens?: string[];
   inSufficient?: boolean;
   valueLoading?: boolean;
   currentQuote?: QuoteProvider;
-  skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
 };
@@ -73,7 +67,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     inSufficient: committedInsufficient,
     valueLoading,
     currentQuote,
-    skeletonLoading,
     disabled,
     sceneActive = true,
   } = props;
@@ -130,17 +123,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   );
 
   const sliderTrackRef = useRef<View>(null);
-  const Linear = useCallback(() => {
-    return (
-      <LinearGradient
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        // eslint-disable-next-line react-native/no-inline-styles
-        style={{ height: '100%' }}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
-      />
-    );
-  }, [colors2024]);
 
   return (
     <Pressable style={styles.container} onPress={handleTokenModalOpen}>
@@ -221,13 +203,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           <View style={styles.vecticalLine} />
         </View>
 
-        {valueLoading && skeletonLoading ? (
-          <CustomSkeleton
-            animation="wave"
-            LinearGradientComponent={Linear}
-            style={styles.skeleton}
-          />
-        ) : isFrom ? (
+        {isFrom ? (
           <>
             <AutoShrinkAmountTextInput
               ref={amountInputRef}
@@ -286,21 +262,13 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           </Text>
         </View>
         <View style={styles.usdValueContainer}>
-          {valueLoading && skeletonLoading ? (
-            <CustomSkeleton
-              animation="wave"
-              LinearGradientComponent={Linear}
-              style={styles.skeleton2}
-            />
-          ) : (
-            <Text
-              style={StyleSheet.flatten([
-                styles.usdValue,
-                valueLoading && styles.loadingOpacity,
-              ])}>
-              {usdValue}
-            </Text>
-          )}
+          <Text
+            style={StyleSheet.flatten([
+              styles.usdValue,
+              valueLoading && styles.loadingOpacity,
+            ])}>
+            {usdValue}
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -426,20 +394,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
   },
-  skeleton: {
-    overflow: 'hidden',
-    backgroundColor: colors2024['neutral-line'],
-    height: 36,
-    width: 138,
-    borderRadius: 100,
-  },
-
-  skeleton2: {
-    backgroundColor: colors2024['neutral-line'],
-    height: 18,
-    width: 38,
-    borderRadius: 100,
-  },
   outerThumb: {
     width: 14,
     height: 14,
@@ -453,10 +407,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 10,
     borderRadius: 10,
     backgroundColor: colors2024['brand-default'],
-  },
-
-  insufficient: {
-    color: colors2024['red-default'],
   },
 
   thumbStyle: {

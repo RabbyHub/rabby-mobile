@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -21,11 +21,9 @@ import {
   useAmountSliderPreview,
   type AmountSlider,
 } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
-import LinearGradient from 'react-native-linear-gradient';
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import type { Account } from '@/core/startupServices/preference';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
-import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import {
   KeyboardAccessoryHost,
   useKeyboardAccessoryInput,
@@ -55,15 +53,12 @@ const BridgeTokenInner = ({
   fromTokenId,
   noQuote,
   inSufficient: committedInsufficient,
-  skeletonLoading,
   disabled,
   sceneActive = true,
-  clearOnDisabled,
   slider,
 }: {
   account: Account | null;
   chain?: CHAINS_ENUM;
-  excludeChains?: CHAINS_ENUM[];
   onChangeToken: (token: TokenItem | TokenItemMaybeWithOwner) => void;
   onChangeChain: (chain: CHAINS_ENUM) => void;
   value?: string | number;
@@ -73,10 +68,8 @@ const BridgeTokenInner = ({
   fromTokenId?: string;
   noQuote?: boolean;
   inSufficient?: boolean;
-  skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
-  clearOnDisabled?: boolean;
 } & (
   | {
       type?: 'from';
@@ -130,24 +123,7 @@ const BridgeTokenInner = ({
     [onInputChange, token?.decimals],
   );
 
-  const Linear = useCallback(() => {
-    return (
-      <LinearGradient
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        // eslint-disable-next-line react-native/no-inline-styles
-        style={{ height: '100%' }}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
-      />
-    );
-  }, [colors2024]);
-
   const sliderTrackRef = useRef<View>(null);
-  useEffect(() => {
-    if (isFromToken && disabled && clearOnDisabled) {
-      onInputChange?.('');
-    }
-  }, [isFromToken, disabled, clearOnDisabled, onInputChange]);
 
   return (
     <View style={styles.container}>
@@ -160,8 +136,6 @@ const BridgeTokenInner = ({
           chainEnum={chain}
           onChange={onChangeChain}
           account={account!}
-          // excludeChains={excludeChains}
-          // supportChains={supportedChains}
         />
         {/*
           Keep the slider on screen for the whole pager transition; only the
@@ -209,13 +183,7 @@ const BridgeTokenInner = ({
 
       <View style={styles.body}>
         <View style={styles.inputContainer}>
-          {valueLoading && skeletonLoading ? (
-            <CustomSkeleton
-              animation="wave"
-              LinearGradientComponent={Linear}
-              style={styles.skeleton}
-            />
-          ) : isToToken ? (
+          {isToToken ? (
             <AutoShrinkAmountText
               numberOfLines={1}
               style={StyleSheet.flatten([
@@ -360,7 +328,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderBottomWidth: 0.5,
     borderColor: colors2024['neutral-line'],
   },
-  headerRight: {},
   chainSelector: {
     height: 32,
     marginLeft: 8,
@@ -423,13 +390,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   insufficientInput: {
     color: colors2024['red-default'],
   },
-  skeleton: {
-    // marginTop: 16,
-    backgroundColor: colors2024['neutral-line'],
-    height: 36,
-    width: 138,
-    borderRadius: 100,
-  },
   footer: {
     // marginTop: 14,
     color: colors2024['neutral-foot'],
@@ -448,9 +408,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   value: {
     fontSize: 13,
     color: '#6A7587',
-  },
-  infoIcon: {
-    marginLeft: 4,
   },
   balanceWrapper: {
     flexDirection: 'row',

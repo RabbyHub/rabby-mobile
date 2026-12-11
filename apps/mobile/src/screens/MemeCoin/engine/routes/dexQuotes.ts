@@ -60,7 +60,6 @@ export const fetchDexQuotesIsolated = async ({
   deps: DexQuoteDeps;
 }): Promise<TDexQuoteData[]> => {
   const preFetched: PreFetched = {
-    lastTimeGas: undefined,
     nativeToken: handled(
       deps.getToken(args.userAddress, chain.serverId, chain.nativeTokenAddress),
     ),

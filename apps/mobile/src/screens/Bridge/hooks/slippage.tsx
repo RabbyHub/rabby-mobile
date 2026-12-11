@@ -4,13 +4,12 @@ export const useBridgeSlippage = () => {
   const [slippageState, setSlippageState] = useState('1');
 
   const slippage = useMemo(() => slippageState || '1', [slippageState]);
-  const [slippageChanged, setSlippageChanged] = useState(false);
 
   const [autoSlippage, setAutoSlippage] = useState(true);
   const [isCustomSlippage, setIsCustomSlippage] = useState(false);
 
-  const setSlippage = useCallback((slippage: string) => {
-    setSlippageState(slippage);
+  const setSlippage = useCallback((nextSlippage: string) => {
+    setSlippageState(nextSlippage);
   }, []);
 
   const [isSlippageLow, isSlippageHigh] = useMemo(() => {
@@ -21,8 +20,6 @@ export const useBridgeSlippage = () => {
   }, [slippageState]);
 
   return {
-    slippageChanged,
-    setSlippageChanged,
     slippageState,
     isSlippageLow,
     isSlippageHigh,

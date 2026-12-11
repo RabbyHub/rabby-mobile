@@ -683,17 +683,9 @@ export const DirectSignGasInfo = ({
       ),
     [txsResult],
   );
-  const maxGasCostRawAmountText = useMemo(
-    () => maxGasCostRawAmount.toFixed(),
-    [maxGasCostRawAmount],
-  );
   const maxGasCostRawAmountIn18 = useMemo(
     () => calcTempoMaxGasCostRawAmountIn18(txs),
     [txs],
-  );
-  const maxGasCostRawAmountIn18Text = useMemo(
-    () => maxGasCostRawAmountIn18.toFixed(),
-    [maxGasCostRawAmountIn18],
   );
   const currentTempoTokenId =
     txFeeToken || ctx?.tempoPreferredFeeTokenId || gasToken.tokenId || '';
@@ -982,8 +974,6 @@ export const DirectSignGasInfo = ({
     handleSelectTempoGasToken,
     maxGasCostRawAmount,
     maxGasCostRawAmountIn18,
-    maxGasCostRawAmountIn18Text,
-    maxGasCostRawAmountText,
     showTempoGasTokenSelector,
     txFeeToken,
   ]);
@@ -1318,21 +1308,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  lossTip: {
-    marginTop: 8,
-    // paddingHorizontal: 4,
-    // backgroundColor: colors2024['red-light-1'],
-    color: colors2024['red-default'],
-    fontSize: 14,
-    marginBottom: 8,
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '400',
-
-    // paddingHorizontal: 14,
-    // paddingVertical: 8,
-    // borderRadius: 8,
-    // overflow: 'hidden',
-  },
   listItemContainer: {
     height: 20,
     flexDirection: 'row',
@@ -1425,11 +1400,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     height: 20,
   },
 
-  afterLabel: {
-    fontSize: 14,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
-  },
   noQuotePlaceholder: {
     color: colors2024['neutral-foot'],
     fontSize: 12,
@@ -1467,16 +1437,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   },
   arrowIcon: {
     transform: [{ rotate: '-90deg' }],
-  },
-
-  gasAccountTip: {
-    fontSize: 13,
-    fontWeight: '400',
-    color: colors['neutral-title-2'],
-  },
-  gasAccountTipsBox: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
   },
 
   bestQuoteWrapper: {

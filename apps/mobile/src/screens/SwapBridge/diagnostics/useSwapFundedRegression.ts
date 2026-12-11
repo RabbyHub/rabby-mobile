@@ -12,6 +12,7 @@ import type { ActiveRegressionScenarioContext } from '@/devtools/regressionScena
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { findChainByEnum } from '@/utils/chain';
 import type { QuoteProvider } from '../../Swap/hooks/quote';
+import type { SwapQuoteUiStore } from '../../Swap/hooks/quoteUiStore';
 import {
   formatSafeHash,
   isRegressionBroadcastRequested,
@@ -35,11 +36,9 @@ type UseSwapFundedRegressionParams = {
   payAmount: string;
   payToken?: TokenItem;
   receiveToken?: TokenItem;
-  quoteLoading: boolean;
+  quoteUiStore: SwapQuoteUiStore;
   inSufficient: boolean;
-  slippageChanged: boolean;
   activeProvider?: QuoteProvider;
-  quoteListLength: number;
   swapBtnDisabled: boolean;
   canShowDirectSubmit: boolean;
   shouldTwoStepSwap: boolean;
@@ -57,7 +56,6 @@ type UseSwapFundedRegressionParams = {
   ) => void;
   setReceiveToken: (token?: TokenItem) => void;
   setRiskChecked: Dispatch<SetStateAction<boolean>>;
-  refresh: (updater: (value: number) => number) => void;
   handleSwap: (params?: { ignoreGasFee?: boolean }) => Promise<void>;
   saveFormSnapshot: () => void;
 };
@@ -78,11 +76,9 @@ export function useSwapFundedRegression({
   payAmount,
   payToken,
   receiveToken,
-  quoteLoading,
+  quoteUiStore,
   inSufficient,
-  slippageChanged,
   activeProvider,
-  quoteListLength,
   swapBtnDisabled,
   canShowDirectSubmit,
   shouldTwoStepSwap,
@@ -93,7 +89,6 @@ export function useSwapFundedRegression({
   switchChain,
   setReceiveToken,
   setRiskChecked,
-  refresh,
   handleSwap,
   saveFormSnapshot,
 }: UseSwapFundedRegressionParams) {
@@ -250,34 +245,40 @@ export function useSwapFundedRegression({
       return;
     }
 
-    if (
-      !payToken ||
-      !receiveToken ||
-      !new BigNumber(payAmount || 0).gt(0) ||
-      quoteLoading ||
-      inSufficient ||
-      !activeProvider?.quote
-    ) {
-      return;
-    }
+    const checkAndReport = () => {
+      const { quoteLoading, quoteList } = quoteUiStore.getState();
+      if (
+        !payToken ||
+        !receiveToken ||
+        !new BigNumber(payAmount || 0).gt(0) ||
+        quoteLoading ||
+        inSufficient ||
+        !activeProvider?.quote
+      ) {
+        return;
+      }
 
-    if (!regressionScenario.claimOnce('swap-funded-dry-run-ready')) {
-      return;
-    }
+      if (!regressionScenario.claimOnce('swap-funded-dry-run-ready')) {
+        return;
+      }
 
-    regressionScenario.report('assertion', {
-      assertion: 'swap-funded-dry-run-ready',
-      passed: true,
-      mode: 'dry-run',
-      chain: chainServerId,
-      payToken: payToken.symbol,
-      payTokenId: payToken.id,
-      receiveToken: receiveToken.symbol,
-      receiveTokenId: receiveToken.id,
-      amount: payAmount,
-      provider: activeProvider.name,
-      quoteCount: quoteListLength,
-    });
+      regressionScenario.report('assertion', {
+        assertion: 'swap-funded-dry-run-ready',
+        passed: true,
+        mode: 'dry-run',
+        chain: chainServerId,
+        payToken: payToken.symbol,
+        payTokenId: payToken.id,
+        receiveToken: receiveToken.symbol,
+        receiveTokenId: receiveToken.id,
+        amount: payAmount,
+        provider: activeProvider.name,
+        quoteCount: quoteList.length,
+      });
+    };
+
+    checkAndReport();
+    return quoteUiStore.subscribe(checkAndReport);
   }, [
     activeProvider?.name,
     activeProvider?.quote,
@@ -285,8 +286,7 @@ export function useSwapFundedRegression({
     inSufficient,
     payAmount,
     payToken,
-    quoteListLength,
-    quoteLoading,
+    quoteUiStore,
     receiveToken,
     regressionBroadcastRequested,
     regressionScenario,
@@ -303,102 +303,97 @@ export function useSwapFundedRegression({
       return;
     }
 
-    if (
-      !payToken ||
-      !receiveToken ||
-      !new BigNumber(payAmount || 0).gt(0) ||
-      quoteLoading ||
-      inSufficient ||
-      !activeProvider?.quote ||
-      swapBtnDisabled
-    ) {
-      return;
-    }
-
-    if (!canShowDirectSubmit) {
-      if (regressionScenario.claimOnce('swap-funded-direct-submit-required')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-direct-submit-required',
-          passed: false,
-          mode: 'broadcast',
-          reason: 'direct-submit-unavailable',
-          chain: chainServerId,
-          payToken: payToken.symbol,
-          receiveToken: receiveToken.symbol,
-        });
+    const checkAndSubmit = () => {
+      const { quoteLoading, quoteList } = quoteUiStore.getState();
+      if (
+        !payToken ||
+        !receiveToken ||
+        !new BigNumber(payAmount || 0).gt(0) ||
+        quoteLoading ||
+        inSufficient ||
+        !activeProvider?.quote ||
+        swapBtnDisabled
+      ) {
+        return;
       }
-      return;
-    }
 
-    if (slippageChanged) {
-      if (regressionScenario.claimOnce('swap-funded-refresh-slippage')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-refresh-slippage',
-          passed: true,
-          mode: 'broadcast',
-          chain: chainServerId,
-        });
+      if (!canShowDirectSubmit) {
+        if (
+          regressionScenario.claimOnce('swap-funded-direct-submit-required')
+        ) {
+          regressionScenario.report('assertion', {
+            assertion: 'swap-funded-direct-submit-required',
+            passed: false,
+            mode: 'broadcast',
+            reason: 'direct-submit-unavailable',
+            chain: chainServerId,
+            payToken: payToken.symbol,
+            receiveToken: receiveToken.symbol,
+          });
+        }
+        return;
       }
-      refresh(e => e + 1);
-      return;
-    }
 
-    if (activeProvider?.shouldTwoStepApprove || shouldTwoStepSwap) {
-      if (regressionScenario.claimOnce('swap-funded-two-step-unsupported')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-two-step-unsupported',
-          passed: false,
-          mode: 'broadcast',
-          chain: chainServerId,
-          payToken: payToken.symbol,
-          receiveToken: receiveToken.symbol,
-          provider: activeProvider.name,
-        });
+      if (activeProvider?.shouldTwoStepApprove || shouldTwoStepSwap) {
+        if (regressionScenario.claimOnce('swap-funded-two-step-unsupported')) {
+          regressionScenario.report('assertion', {
+            assertion: 'swap-funded-two-step-unsupported',
+            passed: false,
+            mode: 'broadcast',
+            chain: chainServerId,
+            payToken: payToken.symbol,
+            receiveToken: receiveToken.symbol,
+            provider: activeProvider.name,
+          });
+        }
+        return;
       }
-      return;
-    }
 
-    if (showRiskConfirm && !riskChecked) {
-      if (regressionScenario.claimOnce('swap-funded-risk-confirm-accepted')) {
-        regressionScenario.report('assertion', {
-          assertion: 'swap-funded-risk-confirm-accepted',
-          passed: true,
-          mode: 'broadcast',
-          chain: chainServerId,
-        });
+      if (showRiskConfirm && !riskChecked) {
+        if (regressionScenario.claimOnce('swap-funded-risk-confirm-accepted')) {
+          regressionScenario.report('assertion', {
+            assertion: 'swap-funded-risk-confirm-accepted',
+            passed: true,
+            mode: 'broadcast',
+            chain: chainServerId,
+          });
+        }
+        setRiskChecked(true);
+        return;
       }
-      setRiskChecked(true);
-      return;
-    }
 
-    if (riskConfirmDisabled) {
-      return;
-    }
+      if (riskConfirmDisabled) {
+        return;
+      }
 
-    if (!regressionScenario.claimOnce('swap-funded-submit-started')) {
-      return;
-    }
+      if (!regressionScenario.claimOnce('swap-funded-submit-started')) {
+        return;
+      }
 
-    saveFormSnapshot();
-    swapFundedSubmitStartedRunIdRef.current = regressionScenario.runId;
-    pendingBroadcastSuccessRef.current = {
-      claimOnce: regressionScenario.claimOnce,
-      report: regressionScenario.report,
+      saveFormSnapshot();
+      swapFundedSubmitStartedRunIdRef.current = regressionScenario.runId;
+      pendingBroadcastSuccessRef.current = {
+        claimOnce: regressionScenario.claimOnce,
+        report: regressionScenario.report,
+      };
+      regressionScenario.report('assertion', {
+        assertion: 'swap-funded-submit-started',
+        passed: true,
+        mode: 'broadcast',
+        chain: chainServerId,
+        payToken: payToken.symbol,
+        payTokenId: payToken.id,
+        receiveToken: receiveToken.symbol,
+        receiveTokenId: receiveToken.id,
+        amount: payAmount,
+        provider: activeProvider.name,
+        quoteCount: quoteList.length,
+      });
+      handleSwap({ ignoreGasFee: riskChecked || showRiskConfirm });
     };
-    regressionScenario.report('assertion', {
-      assertion: 'swap-funded-submit-started',
-      passed: true,
-      mode: 'broadcast',
-      chain: chainServerId,
-      payToken: payToken.symbol,
-      payTokenId: payToken.id,
-      receiveToken: receiveToken.symbol,
-      receiveTokenId: receiveToken.id,
-      amount: payAmount,
-      provider: activeProvider.name,
-      quoteCount: quoteListLength,
-    });
-    handleSwap({ ignoreGasFee: riskChecked || showRiskConfirm });
+
+    checkAndSubmit();
+    return quoteUiStore.subscribe(checkAndSubmit);
   }, [
     activeProvider,
     canShowDirectSubmit,
@@ -407,10 +402,8 @@ export function useSwapFundedRegression({
     inSufficient,
     payAmount,
     payToken,
-    quoteListLength,
-    quoteLoading,
+    quoteUiStore,
     receiveToken,
-    refresh,
     regressionBroadcastRequested,
     regressionScenario,
     riskChecked,
@@ -419,7 +412,6 @@ export function useSwapFundedRegression({
     sceneActive,
     shouldTwoStepSwap,
     showRiskConfirm,
-    slippageChanged,
     swapBtnDisabled,
     setRiskChecked,
   ]);

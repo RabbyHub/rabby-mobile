@@ -60,13 +60,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderWidth: 1,
     gap: 0,
   },
-  icon: {
-    width: 20,
-    height: 20,
-    position: 'absolute',
-    left: 0,
-    top: 0,
-  },
   number: {
     marginLeft: 2,
     color: colors2024['orange-default'],

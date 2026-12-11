@@ -19,6 +19,7 @@ import {
 } from '@rabby-wallet/rabby-bridge';
 import { getBridgeQuoteApproval } from '../Bridge/utils/bridgeApproval';
 import { isSwapBridgeSceneActive } from './sceneActivation';
+import { useBridgeQuoteDisplayLoading } from '../Bridge/state/useBridgeQuoteDisplay';
 
 const mockAccount = { address: '0x123' } as Account;
 let mockBridgeAccount = mockAccount;
@@ -222,11 +223,24 @@ function Wrapper({ children }: React.PropsWithChildren) {
 
 type SceneProps = { activeTab: 'swap' | 'bridge'; focused: boolean };
 
+const defaultGetTokenMock = async (
+  _address: string,
+  chain: string,
+  id: string,
+) =>
+  (chain === 'arb'
+    ? mockBridgeToToken
+    : id === 'eth'
+    ? mockFromToken
+    : mockToToken) as never;
+
 beforeEach(() => {
   jest.useFakeTimers();
   mockBridgeAccount = mockAccount;
   mockBridgeRoute = defaultBridgeRoute;
   mockBridgeAggregators.length = 0;
+  jest.mocked(openapi.getToken).mockReset();
+  jest.mocked(openapi.getToken).mockImplementation(defaultGetTokenMock);
   jest.mocked(getBridgeQuotes).mockClear();
 });
 afterEach(() => {
@@ -270,6 +284,7 @@ it('polls pending Swap history without restarting the current quote', async () =
     expect.objectContaining({ payAmount: '1' }),
   );
   const quoteId = result.current.pair.quoteRequestId;
+  expect(quoteId).toBeGreaterThan(0);
   jest.mocked(getAllQuotes).mockClear();
   mockGetSwapTradeList.mockClear();
   mockGetSwapTradeList.mockResolvedValueOnce({
@@ -341,9 +356,9 @@ describe('Swap tab form reset', () => {
       swapUseSlider: false,
       passGasPrice: false,
       quotesListVisible: false,
-      quoteList: [],
-      currentProvider: undefined,
     });
+    expect(result.current.quoteUiStore.getState().quoteList).toEqual([]);
+    expect(result.current.currentProvider).toBeUndefined();
     rerender({ activeTab: 'swap', focused: true });
     act(() => result.current.amountSlider.finish(75)); // 旧标签页迟到的松手事件。
     await settle();
@@ -352,6 +367,471 @@ describe('Swap tab form reset', () => {
     expect(result.current.payToken?.id).toBe(mockFromToken.id);
     expect(result.current.receiveToken?.id).toBe(mockToToken.id);
     expect(result.current.chain).toBe(CHAINS_ENUM.ETH);
+  });
+
+  it('clears a failed token load when the identical cached result returns', async () => {
+    const { result } = setup();
+    await settle();
+
+    const getToken = jest.mocked(openapi.getToken);
+    let failEth = false;
+    getToken.mockImplementation(async (_address, _chain, id) => {
+      if (failEth && id === 'eth') {
+        throw new Error('network error');
+      }
+      return (id === 'eth' ? mockFromToken : mockToToken) as never;
+    });
+
+    failEth = true;
+    act(() => {
+      eventBus.emit(EVENTS.RELOAD_TX, {
+        addressList: [mockAccount.address],
+      });
+    });
+    await settle();
+
+    // The same token data comes back: the stale error must be cleared and the
+    // cached balance must be usable by the slider again.
+    failEth = false;
+    act(() => {
+      eventBus.emit(EVENTS.RELOAD_TX, {
+        addressList: [mockAccount.address],
+      });
+    });
+    await settle();
+
+    tapSliderAt(result.current.amountSlider, 25);
+    await settle();
+    expect(result.current.payAmount).toBe('25');
+  });
+
+  it('clears the stale loadError immediately when switching to another token so slider release is not discarded', async () => {
+    const getToken = jest.mocked(openapi.getToken);
+    getToken.mockImplementation(async (_address, _chain, id) => {
+      if (id === 'eth') {
+        throw new Error('network error');
+      }
+      return mockToToken as never;
+    });
+    const { result } = setup();
+    await settle();
+    expect(result.current.payToken?.id).toBe('eth');
+
+    const daiDeferred = deferred<TokenItem>();
+    const daiToken = {
+      ...mockFromToken,
+      id: 'dai',
+      symbol: 'DAI',
+      amount: 0,
+      raw_amount_hex_str: '0x0',
+    };
+    getToken.mockReturnValueOnce(daiDeferred.promise);
+    act(() => result.current.setPayToken(daiToken));
+    tapSliderAt(result.current.amountSlider, 25);
+    expect(result.current.amountSlider.pending).toBe(true);
+    expect(result.current.payAmount).toBe('');
+
+    await act(async () => {
+      daiDeferred.resolve({
+        ...daiToken,
+        amount: 100,
+        raw_amount_hex_str: mockFromToken.raw_amount_hex_str,
+      });
+    });
+    await settle();
+    expect(result.current.amountSlider.pending).toBe(false);
+    expect(result.current.payAmount).toBe('25');
+  });
+
+  it('clears and refreshes the active provider across quote rounds', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (toAmount: string) =>
+      ({
+        name: 'TestSwap',
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${toAmount}` },
+        },
+        preExecResult: {
+          isSdkPass: true,
+          gasUsdValue: 0,
+          gasPrice: 1,
+          shouldApproveToken: false,
+          shouldTwoStepApprove: false,
+        },
+        isBest: false,
+      } as never);
+    const useQuote = (toAmount: string) => {
+      jest.mocked(getAllQuotes).mockImplementation((async (params: {
+        setQuote: (quote: unknown) => void;
+      }) => {
+        params.setQuote(makeQuote(toAmount));
+        return [];
+      }) as never);
+    };
+
+    useQuote('12000000');
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '12000000',
+    );
+
+    // Same route, lower this round: the retained provider must not keep the
+    // old amount/calldata after the round settles.
+    useQuote('11000000');
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '11000000',
+    );
+
+    // Switching to manual selection and refreshing clears the previous round
+    // and picks up the new round's quote.
+    act(() =>
+      result.current.pair.setActiveProvider(current =>
+        current ? { ...current, manualClick: true } : current,
+      ),
+    );
+    useQuote('10000000');
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    const refreshedProvider = result.current.pair.currentProvider;
+    expect(refreshedProvider?.quote?.toTokenAmount).toBe('10000000');
+    expect(refreshedProvider?.manualClick).toBeFalsy();
+
+    // No route in this round: activeProvider stays undefined.
+    jest.mocked(getAllQuotes).mockImplementation((async () => []) as never);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider).toBeUndefined();
+  });
+
+  it('switches to a better DEX on a lower-price soft refresh and keeps 20s countdown alive on equal-price refresh', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (toAmount: string, name = 'TestSwap') =>
+      ({
+        name,
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${name}${toAmount}` },
+        },
+        preExecResult: {
+          isSdkPass: true,
+          gasUsdValue: 0,
+          gasPrice: 1,
+          shouldApproveToken: false,
+          shouldTwoStepApprove: false,
+        },
+        isBest: false,
+      } as never);
+    const useQuotes = (quotes: Array<{ amount: string; name?: string }>) => {
+      jest.mocked(getAllQuotes).mockImplementation((async (params: {
+        setQuote: (quote: unknown) => void;
+      }) => {
+        quotes.forEach(q => params.setQuote(makeQuote(q.amount, q.name)));
+        return [];
+      }) as never);
+    };
+
+    useQuotes([{ amount: '12000000', name: 'TestSwap' }]);
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider?.name).toBe('TestSwap');
+
+    // Market dips and AltSwap beats TestSwap, even though 11500000 <= prior 12000000.
+    useQuotes([
+      { amount: '10000000', name: 'TestSwap' },
+      { amount: '11500000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider).toMatchObject({
+      name: 'AltSwap',
+      quote: { toTokenAmount: '11500000' },
+    });
+
+    // Equal-price soft refresh must still reschedule the 20s refresh countdown.
+    const prevCountdown = result.current.pair.quoteUiStore.getState().countdown;
+    await act(async () => {
+      jest.advanceTimersByTime(21_000);
+    });
+    await settle();
+    await settle();
+    const nextCountdown = result.current.pair.quoteUiStore.getState().countdown;
+    expect(nextCountdown).not.toBeNull();
+    expect(nextCountdown?.deadline).not.toBe(prevCountdown?.deadline);
+  });
+
+  it('clears the previous quote on refresh and updates immediately on an early 3%-threshold quote', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (toAmount: string) =>
+      ({
+        name: 'TestSwap',
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${toAmount}` },
+        },
+        preExecResult: {
+          isSdkPass: true,
+          gasUsdValue: 0,
+          gasPrice: 1,
+          shouldApproveToken: false,
+          shouldTwoStepApprove: false,
+        },
+        isBest: false,
+      } as never);
+
+    // 1 ETH ($2000) -> 2000 USDC ($2000), passes the 3% early-display threshold.
+    jest.mocked(getAllQuotes).mockImplementation((async (params: {
+      setQuote: (quote: unknown) => void;
+    }) => {
+      params.setQuote(makeQuote('2000000000'));
+      return [];
+    }) as never);
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '2000000000',
+    );
+
+    // Trigger refresh while Round 2 is still in flight; Round 1 must be cleared.
+    const round2 = deferred<never[]>();
+    let round2SetQuote: ((quote: unknown) => void) | undefined;
+    jest.mocked(getAllQuotes).mockImplementation((async (params: {
+      setQuote: (quote: unknown) => void;
+    }) => {
+      round2SetQuote = params.setQuote;
+      return round2.promise;
+    }) as never);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    const midState = result.current.pair.quoteUiStore.getState();
+    expect(midState.quoteLoading).toBe(true);
+    expect(result.current.pair.currentProvider).toBeUndefined();
+
+    // Round 2 returns 1980 USDC ($1980, still within 3% threshold) before all DEXes finish:
+    // selection must update and clear quoteLoading immediately.
+    await act(async () => {
+      round2SetQuote?.(makeQuote('1980000000'));
+    });
+    await settle();
+    const earlyState = result.current.pair.quoteUiStore.getState();
+    expect(earlyState.quoteLoading).toBe(false);
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '1980000000',
+    );
+
+    await act(async () => {
+      round2.resolve([]);
+    });
+    await settle();
+    await settle();
+    const finalState = result.current.pair.quoteUiStore.getState();
+    expect(finalState.quoteLoading).toBe(false);
+    expect(result.current.pair.currentProvider?.quote?.toTokenAmount).toBe(
+      '1980000000',
+    );
+  });
+
+  it('rejects SDK-ineligible retained routes and falls back to an eligible quote', async () => {
+    const { result } = renderHook(
+      () => ({
+        pair: useTokenPair({ account: mockAccount }),
+        refreshQuotes: useSetAtom(refreshIdAtom),
+      }),
+      { wrapper: Wrapper },
+    );
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    const makeQuote = (
+      toAmount: string,
+      options: {
+        name?: string;
+        isSdkPass?: boolean;
+        missingPreExec?: boolean;
+      } = {},
+    ) =>
+      ({
+        name: options.name ?? 'TestSwap',
+        loading: false,
+        data: {
+          toTokenAmount: toAmount,
+          toTokenDecimals: 6,
+          tx: { to: '0xrouter', value: '0x0', data: `0x${toAmount}` },
+        },
+        preExecResult: options.missingPreExec
+          ? undefined
+          : {
+              isSdkPass: options.isSdkPass ?? true,
+              gasUsdValue: 0,
+              gasPrice: 1,
+              shouldApproveToken: false,
+              shouldTwoStepApprove: false,
+            },
+        isBest: false,
+      } as never);
+    const useQuotes = (
+      quotes: Array<{
+        amount: string;
+        name?: string;
+        isSdkPass?: boolean;
+        missingPreExec?: boolean;
+      }>,
+    ) => {
+      jest.mocked(getAllQuotes).mockImplementation((async (params: {
+        setQuote: (quote: unknown) => void;
+      }) => {
+        quotes.forEach(quote =>
+          params.setQuote(makeQuote(quote.amount, quote)),
+        );
+        return [];
+      }) as never);
+    };
+
+    useQuotes([
+      { amount: '12000000' },
+      { amount: '11000000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.pair.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider).toMatchObject({
+      name: 'TestSwap',
+      quote: { toTokenAmount: '12000000' },
+    });
+
+    // Same route fails SDK validation, but another route is eligible: fall back.
+    useQuotes([
+      { amount: '11000000', isSdkPass: false },
+      { amount: '10000000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider).toMatchObject({
+      name: 'AltSwap',
+      quote: { toTokenAmount: '10000000' },
+    });
+
+    // Missing pre-execution result is also ineligible.
+    useQuotes([
+      { amount: '9000000', missingPreExec: true },
+      { amount: '8000000', name: 'AltSwap' },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider).toMatchObject({
+      name: 'AltSwap',
+      quote: { toTokenAmount: '8000000' },
+    });
+
+    // No eligible route remains: the retained provider must be invalidated.
+    useQuotes([
+      { amount: '7000000', isSdkPass: false },
+      { amount: '6000000', name: 'AltSwap', isSdkPass: false },
+    ]);
+    act(() => result.current.refreshQuotes(n => n + 1));
+    await settle();
+    await settle();
+    expect(result.current.pair.currentProvider).toBeUndefined();
+  });
+
+  it('does not republish Swap quote state when only the countdown changes', async () => {
+    const { result } = setup();
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+
+    jest.mocked(getAllQuotes).mockImplementationOnce((async ({ setQuote }) => {
+      setQuote({
+        name: 'TestSwap',
+        loading: false,
+        data: { toTokenAmount: '12000000', toTokenDecimals: 6 },
+        preExecResult: { isSdkPass: true, gasUsdValue: 1 },
+      } as never);
+      return [];
+    }) as never);
+
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.currentProvider?.name).toBe('TestSwap');
+    expect(result.current.quoteUiStore.getState().countdown).not.toBeNull();
+
+    let notifications = 0;
+    const unsubscribe = result.current.quoteUiStore.subscribe(() => {
+      notifications += 1;
+    });
+    act(() => result.current.clearExpiredTimer());
+    unsubscribe();
+
+    expect(result.current.quoteUiStore.getState().countdown).toBeNull();
+    expect(notifications).toBe(1);
+  });
+
+  it('clears Swap quoteLoading when the scene becomes inactive mid-quote', async () => {
+    const { result, rerender } = setup();
+    const { getAllQuotes } = renderHook(useQuoteMethods).result.current;
+    await settle();
+
+    const pendingQuotes = deferred<never[]>();
+    jest.mocked(getAllQuotes).mockImplementationOnce((async () => {
+      return pendingQuotes.promise;
+    }) as never);
+
+    act(() => result.current.handleAmountChange('1'));
+    expect(result.current.quoteUiStore.getState().quoteLoading).toBe(true);
+    expect(result.current.quoteUiStore.getState().quoteRequestFinished).toBe(
+      false,
+    );
+
+    rerender({ activeTab: 'bridge', focused: true });
+    expect(result.current.quoteUiStore.getState()).toMatchObject({
+      quoteLoading: false,
+      quoteRequestFinished: true,
+      bestQuoteDex: '',
+      quoteList: [],
+    });
+
+    await act(async () => {
+      pendingQuotes.resolve([]);
+    });
+    await settle();
+    expect(result.current.quoteUiStore.getState().quoteLoading).toBe(false);
   });
 
   it('invalidates the old quote on touch and requests only the released amount', async () => {
@@ -363,6 +843,7 @@ describe('Swap tab form reset', () => {
     act(() => result.current.setActiveProvider({ name: 'old' } as never));
     const oldRequest = jest.mocked(getAllQuotes).mock.lastCall![0];
     const oldQuoteBlocked = result.current.isQuoteBlockedBySlider;
+    const selectOldProvider = result.current.setActiveProvider;
     expect(oldQuoteBlocked()).toBe(false);
     jest.mocked(getAllQuotes).mockClear();
 
@@ -372,7 +853,7 @@ describe('Swap tab form reset', () => {
     });
     expect(result.current.currentProvider).toBeUndefined();
     act(() => oldRequest.setQuote({ name: 'old' } as never));
-    expect(result.current.quoteLoading).toBe(true);
+    expect(result.current.quoteUiStore.getState().quoteLoading).toBe(true);
     expect(result.current.payAmount).toBe('12');
     expect(result.current.amountSlider.previewAmount(50)).toBe('50');
     await act(async () => {
@@ -380,7 +861,7 @@ describe('Swap tab form reset', () => {
     });
     expect(getAllQuotes).not.toHaveBeenCalled();
     expect(result.current.currentProvider).toBeUndefined();
-    expect(result.current.quoteList).toEqual([]);
+    expect(result.current.quoteUiStore.getState().quoteList).toEqual([]);
 
     act(() => result.current.amountSlider.finish(50));
     await settle();
@@ -391,6 +872,10 @@ describe('Swap tab form reset', () => {
     expect(getAllQuotes).toHaveBeenLastCalledWith(
       expect.objectContaining({ payAmount: '50' }),
     );
+    act(() => result.current.setActiveProvider({ name: 'new' } as never));
+    expect(result.current.currentProvider?.name).toBe('new');
+    act(() => selectOldProvider({ name: 'old' } as never));
+    expect(result.current.currentProvider?.name).toBe('new');
 
     // 拖动中报价过期，松手回到原金额也要重新询价。
     act(() => result.current.amountSlider.start());
@@ -717,7 +1202,7 @@ describe('Bridge tab form reset', () => {
   function setup() {
     return renderHook(
       ({ activeTab, focused }: SceneProps) =>
-        useBridge(false, {
+        useBridge({
           active: isSwapBridgeSceneActive({
             activeTab,
             scene: 'bridge',
@@ -866,7 +1351,7 @@ describe('Bridge tab form reset', () => {
       await settle();
       expect(result.current.amount).toBe('12');
       expect(result.current.amountSlider.previewAmount(50)).toBe('50');
-      expect(result.current.quoteList).toEqual([]);
+      expect(result.current.quoteListStore.getState().quoteList).toEqual([]);
       expect(result.current.selectedBridgeQuote).toBeUndefined();
       expect(getBridgeQuotes).toHaveBeenCalledTimes(1);
 
@@ -991,10 +1476,10 @@ describe('Bridge tab form reset', () => {
       amount: '',
       amountSlider: { percent: 0, pending: false },
       passGasPrice: false,
-      quoteList: [],
       selectedBridgeQuote: undefined,
-      quoteRefreshCountdown: null,
     });
+    expect(result.current.quoteListStore.getState().quoteList).toEqual([]);
+    expect(result.current.quoteListStore.getState().countdown).toBeNull();
     rerender({ activeTab: 'bridge', focused: true });
     await settle();
     expect(result.current.amount).toBe('');
@@ -1040,6 +1525,222 @@ describe('Bridge tab form reset', () => {
     expect(
       jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
     ).toBe('3000000000000000000');
+  });
+
+  it('ignores manual Bridge selection while the quote row is still loading', async () => {
+    const { result } = setup();
+    await settle();
+    act(() =>
+      result.current.setSelectedBridgeQuote({
+        ...bridgeQuote(50),
+        loading: true,
+        manualClick: true,
+      }),
+    );
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
+  });
+
+  it('clears Bridge selection on soft refresh and updates displayLoading when a new quote arrives', async () => {
+    mockBridgeAggregators.push({ id: 'fast' }, { id: 'slow' });
+    const fastRound2 = deferred<BridgeQuoteListItem[]>();
+    const slowRound2 = deferred<BridgeQuoteListItem[]>();
+    let callCount = 0;
+    jest.mocked(getBridgeQuotes).mockImplementation((async (
+      aggregatorId: string,
+    ) => {
+      callCount += 1;
+      if (callCount <= 2) {
+        return [
+          {
+            ...bridgeQuote(aggregatorId === 'fast' ? 50 : 40),
+            aggregator: {
+              id: aggregatorId,
+              name: aggregatorId,
+              logo_url: 'test.png',
+              bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+            },
+          },
+        ];
+      }
+      return aggregatorId === 'fast' ? fastRound2.promise : slowRound2.promise;
+    }) as never);
+
+    const { result } = renderHook(
+      () => {
+        const bridge = useBridge({ active: true, tabSelected: true });
+        const displayLoading = useBridgeQuoteDisplayLoading(
+          bridge.quoteListStore,
+          {
+            sliderPending: bridge.amountSlider.pending,
+            fromToken: bridge.fromToken,
+            toToken: bridge.toToken,
+            amount: bridge.amount,
+            selectedBridgeQuote: bridge.selectedBridgeQuote,
+            canUseMiniTx: false,
+            inSufficient: bridge.inSufficient,
+          },
+        );
+        return { ...bridge, displayLoading };
+      },
+      { wrapper: Wrapper },
+    );
+    await settle();
+
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(50);
+    expect(result.current.displayLoading).toBe(false);
+
+    // Start 30s soft refresh: old selection clears immediately and displayLoading
+    // stays true while fastRound2 (49 < 3% of $2000) is below the early-display
+    // threshold and slowRound2 is still pending, without ever flashing an
+    // idle empty quoteList ("No quote found").
+    let flashedEmptyIdle = false;
+    const unsubscribeRefresh = result.current.quoteListStore.subscribe(
+      state => {
+        if (
+          state.quoteList.length === 0 &&
+          !state.quoteLoading &&
+          !state.pending
+        ) {
+          flashedEmptyIdle = true;
+        }
+      },
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    unsubscribeRefresh();
+    expect(flashedEmptyIdle).toBe(false);
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
+    expect(result.current.displayLoading).toBe(true);
+
+    await act(async () => {
+      fastRound2.resolve([
+        {
+          ...bridgeQuote(49),
+          aggregator: {
+            id: 'fast',
+            name: 'fast',
+            logo_url: 'test.png',
+            bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+          },
+        },
+      ]);
+    });
+    await settle();
+    expect(result.current.selectedBridgeQuote).toBeUndefined();
+    expect(result.current.displayLoading).toBe(true);
+
+    await act(async () => {
+      slowRound2.resolve([]);
+    });
+    await settle();
+    expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(49);
+    expect(result.current.displayLoading).toBe(false);
+  });
+
+  it('does not flash quoteLoading: true when clearing the Bridge amount', async () => {
+    mockBridgeAggregators.push({ id: 'test' });
+    jest.mocked(getBridgeQuotes).mockResolvedValue([bridgeQuote(50)]);
+    const { result } = setup();
+    await settle();
+
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.quoteListStore.getState().quoteLoading).toBe(false);
+
+    const observedQuoteLoading: boolean[] = [];
+    const unsubscribe = result.current.quoteListStore.subscribe(state => {
+      observedQuoteLoading.push(state.quoteLoading);
+    });
+    act(() => result.current.handleAmountChange(''));
+    await settle();
+    unsubscribe();
+
+    expect(result.current.quoteListStore.getState().quoteLoading).toBe(false);
+    expect(observedQuoteLoading).not.toContain(true);
+  });
+
+  it('clears stale bestQuoteId on Bridge refresh and amount reset', async () => {
+    mockBridgeAggregators.push({ id: 'fast' }, { id: 'slow' });
+    const fastRound2 = deferred<BridgeQuoteListItem[]>();
+    const slowRound2 = deferred<BridgeQuoteListItem[]>();
+    let callCount = 0;
+    jest.mocked(getBridgeQuotes).mockImplementation((async (
+      aggregatorId: string,
+    ) => {
+      callCount += 1;
+      if (callCount <= 2) {
+        return [
+          {
+            ...bridgeQuote(aggregatorId === 'fast' ? 50 : 40),
+            aggregator: {
+              id: aggregatorId,
+              name: aggregatorId,
+              logo_url: 'test.png',
+              bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+            },
+          },
+        ];
+      }
+      return aggregatorId === 'fast' ? fastRound2.promise : slowRound2.promise;
+    }) as never);
+
+    const { result } = setup();
+    await settle();
+
+    act(() => result.current.handleAmountChange('1'));
+    await settle();
+    await settle();
+    expect(result.current.quoteListStore.getState().bestQuoteId).toEqual({
+      aggregatorId: 'fast',
+      bridgeId: 'test',
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(
+      result.current.quoteListStore.getState().bestQuoteId,
+    ).toBeUndefined();
+
+    // Round 2 returns a below-3% early quote from the same route while slow is
+    // still pending: stale bestQuoteId from Round 1 must remain cleared.
+    await act(async () => {
+      fastRound2.resolve([
+        {
+          ...bridgeQuote(49),
+          aggregator: {
+            id: 'fast',
+            name: 'fast',
+            logo_url: 'test.png',
+            bridge_list: [{ id: 'test', name: 'Test', logo_url: 'test.png' }],
+          },
+        },
+      ]);
+    });
+    await settle();
+    expect(
+      result.current.quoteListStore.getState().bestQuoteId,
+    ).toBeUndefined();
+
+    await act(async () => {
+      slowRound2.resolve([]);
+    });
+    await settle();
+    expect(result.current.quoteListStore.getState().bestQuoteId).toEqual({
+      aggregatorId: 'fast',
+      bridgeId: 'test',
+    });
+
+    act(() => result.current.handleAmountChange(''));
+    await settle();
+    expect(
+      result.current.quoteListStore.getState().bestQuoteId,
+    ).toBeUndefined();
   });
 
   it('drops the previous chain gasList on Bridge fromChain switch until the new chain gasMarket resolves', async () => {
