@@ -366,7 +366,11 @@ function getHomeGestureConfs() {
   };
 }
 
-const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
+const usePulldownRefreshGesture = <
+  T extends
+    | React.ComponentRef<typeof ScrollView>
+    | React.ComponentRef<typeof RNGHScrollView>,
+>({
   onJsPulldownRefresh: prop_onJsPulldownRefresh,
 }: {
   onJsPulldownRefresh?: OnRefreshOnJs;
@@ -1775,7 +1779,7 @@ export const HomeOverview = React.memo(() => {
     pullDistance,
     svIsRefreshing,
     svIsManualRefreshing,
-  } = usePulldownRefreshGesture<RNGHScrollView>({
+  } = usePulldownRefreshGesture<React.ComponentRef<typeof RNGHScrollView>>({
     onJsPulldownRefresh: async ctx => {
       ctx.svIsManualRefreshing.value = true;
       await handleManualPulldownRefresh();
@@ -1817,7 +1821,7 @@ export const HomeOverview = React.memo(() => {
       <Animated.View style={[styles.main, mainStyle]}>
         <GestureDetector gesture={panGestureRef.current}>
           <HomeTabsScrollView
-            ref={scrollableRef as any}
+            ref={scrollableRef}
             showsVerticalScrollIndicator={false}
             style={[styles.scroll, { flex: undefined }]}
             bounces={false}

@@ -26,9 +26,7 @@ import { RNGHFlatList } from '../reexports';
 // type FinalType = RNFlatList;
 
 type RNGHFlatListProps<T> = React.ComponentProps<typeof RNGHFlatList<T>>;
-const AnimatedRNGHFlatList = Animated.createAnimatedComponent<
-  RNGHFlatListProps<any>
->(RNGHFlatList as any);
+const AnimatedRNGHFlatList = Animated.createAnimatedComponent(RNGHFlatList);
 
 const FinalView = AnimatedRNGHFlatList;
 type FinalProps<T> = RNGHFlatListProps<T>;
@@ -42,12 +40,12 @@ const FlatListMemo = React.memo(
   ({
     ref,
     ...props
-  }: React.PropsWithChildren<Omit<FinalProps<unknown>, 'ref'>> & {
-    ref?: Ref<FinalType<unknown>>;
+  }: React.PropsWithChildren<Omit<FinalProps<any>, 'ref'>> & {
+    ref?: React.ComponentProps<typeof AnimatedRNGHFlatList>['ref'];
   }) => {
-    return <FinalView ref={ref as any} {...(props as any)} />;
+    return <FinalView ref={ref} {...props} />;
   },
-) as any;
+);
 
 function TabsFlatList<R>({
   contentContainerStyle,
@@ -78,7 +76,7 @@ function TabsFlatList<R>({
   } = useCollapsibleStyle();
 
   React.useEffect(() => {
-    setRef(name, innerRef as any);
+    setRef(name, innerRef);
   }, [name, innerRef, setRef]);
 
   const scrollContentSizeChange = useUpdateScrollViewContentSize({

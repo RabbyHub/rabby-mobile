@@ -532,7 +532,7 @@ export const MultiAssetsContainer = React.memo(
               pointerEvents="box-none">
               {renderHeader &&
                 renderHeader({
-                  containerRef: containerRef as any,
+                  containerRef,
                   index,
                   tabNames: tabNamesArray,
                   focusedTab,
@@ -547,7 +547,7 @@ export const MultiAssetsContainer = React.memo(
               pointerEvents="box-none">
               {renderTabBar &&
                 renderTabBar({
-                  containerRef: containerRef as any,
+                  containerRef,
                   index,
                   tabNames: tabNamesArray,
                   focusedTab,

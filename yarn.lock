@@ -38436,7 +38436,7 @@ __metadata:
     react-native-bundle-splitter: "npm:3.0.1"
     react-native-bundle-visualizer: "npm:3.1.0"
     react-native-cloud-storage: "npm:1.4.1"
-    react-native-collapsible-tab-view: "npm:6.2.1"
+    react-native-collapsible-tab-view: "patch:react-native-collapsible-tab-view@npm%3A6.2.1#~/.yarn/patches/react-native-collapsible-tab-view-npm-6.2.1-a5b5774731.patch"
     react-native-compressor: "npm:2.0.2"
     react-native-device-info: "npm:14.0.4"
     react-native-dotenv: "npm:3.4.9"
@@ -39024,9 +39024,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-collapsible-tab-view@patch:react-native-collapsible-tab-view@npm%3A6.2.1#./.yarn/patches/react-native-collapsible-tab-view-npm-6.2.1-a5b5774731.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
+"react-native-collapsible-tab-view@patch:react-native-collapsible-tab-view@npm%3A6.2.1#~/.yarn/patches/react-native-collapsible-tab-view-npm-6.2.1-a5b5774731.patch":
   version: 6.2.1
-  resolution: "react-native-collapsible-tab-view@patch:react-native-collapsible-tab-view@npm%3A6.2.1#./.yarn/patches/react-native-collapsible-tab-view-npm-6.2.1-a5b5774731.patch::version=6.2.1&hash=3ceac9&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "react-native-collapsible-tab-view@patch:react-native-collapsible-tab-view@npm%3A6.2.1#~/.yarn/patches/react-native-collapsible-tab-view-npm-6.2.1-a5b5774731.patch::version=6.2.1&hash=f5501b"
   dependencies:
     use-deep-compare: "npm:^1.1.0"
   peerDependencies:
@@ -39038,7 +39038,7 @@ __metadata:
   peerDependenciesMeta:
     "@shopify/flash-list":
       optional: true
-  checksum: 10/22b33dfb761d20413b3f204d3de69e1d84570ce00da82c189f251e2c69c63eacdf038ad86fefdbe5c44d76369e87c1f59cee2f4c4e86ba69f824a54bd81e466f
+  checksum: 10/0b329d66ca10316d9059466df530289378b1d4e0d0038903558ef2955abb16d23709d37c0cfe5247eaa5b016420bc83fec1d3e6893b5ac08e4308fd80a3c06f7
   languageName: node
   linkType: hard
 

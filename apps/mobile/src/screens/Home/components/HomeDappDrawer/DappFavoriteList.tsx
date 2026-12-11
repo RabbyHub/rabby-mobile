@@ -133,7 +133,7 @@ export const DappFavoriteList: React.FC<{
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
         contentContainerStyle={styles.listContentContainer}
-        ref={scrollableRef as any}
+        ref={scrollableRef}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         animatedProps={animatedProps}

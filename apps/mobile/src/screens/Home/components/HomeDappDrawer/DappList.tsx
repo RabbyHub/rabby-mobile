@@ -143,7 +143,7 @@ export const DappList: React.FC<{
           styles.listContentContainer,
           list.length ? null : styles.emptyListContentContainer,
         ]}
-        ref={scrollableRef as any}
+        ref={scrollableRef}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         animatedProps={animatedProps}
