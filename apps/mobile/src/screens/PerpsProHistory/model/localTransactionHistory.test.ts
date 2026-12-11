@@ -88,7 +88,7 @@ describe('Perps Pro local transaction history', () => {
     ]);
   });
 
-  it('hides pending presentation after 15 minutes without losing late exact reconciliation', () => {
+  it('keeps a pending withdrawal past 15 minutes until its exact ledger row, but hides a correlation-only receive', () => {
     const nonce = 1787895600005;
     const createdAt = 1787895600005;
     const withdrawEntry = journalEntry({
@@ -111,13 +111,15 @@ describe('Perps Pro local transaction history', () => {
     const deadline = createdAt + PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS;
 
     const expired = mergePerpsProLocalTransactionHistory({
-      journalEntries: [withdrawEntry],
-      localHistory: [withdrawLocal],
+      journalEntries: [withdrawEntry, journalEntry()],
+      localHistory: [withdrawLocal, localItem()],
       now: deadline,
       remoteRows: [],
     });
 
-    expect(expired.rows).toEqual([]);
+    expect(expired.rows).toEqual([
+      expect.objectContaining({ direction: 'withdraw', status: 'pending' }),
+    ]);
     expect(expired.confirmations).toEqual([]);
 
     const settled = mergePerpsProLocalTransactionHistory({

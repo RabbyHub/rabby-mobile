@@ -13,6 +13,7 @@ import { sortBy } from 'lodash';
 import RNLinearGradient from 'react-native-linear-gradient';
 import { BALANCE_HIDE_TYPE, useHideBalance } from '../hooks/useHideBalance';
 import { HomeAddressItem } from './HomeAddressItem';
+import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import {
   MultiChart,
   setIsFoldMultiChart,
@@ -117,6 +118,18 @@ function MultiPinnedAddressList({
   );
 }
 
+// A tap on the balance opens the Portfolio page; swiping there is not a tap.
+function handlePressNetWorth() {
+  trackHomeControlClick('portfolio_expand');
+  apisHomeTabIndex.homeTabScrollerRef.current?.setIndex(1);
+}
+
+function trackCurveToggle(expanded: boolean) {
+  trackHomeControlClick('balance_change_24h', {
+    balance_change_24h_after: expanded ? 'expanded' : 'collapsed',
+  });
+}
+
 export function MultiAddressHomeHeader(
   props: {
     onRefresh?: () => void;
@@ -142,6 +155,7 @@ export function MultiAddressHomeHeader(
   );
 
   const handleWalletsListPress = useCallback(() => {
+    trackHomeControlClick('wallet_selector');
     setIsFoldMultiChart(true);
     if (modalRef.current) {
       removeGlobalBottomSheetModalTurbo(modalRef.current);
@@ -226,10 +240,9 @@ export function MultiAddressHomeHeader(
             <MultiChart
               tabName={HomeTabName.overview}
               hideType={hideType}
-              onPressNetWorth={() => {
-                apisHomeTabIndex.homeTabScrollerRef.current?.setIndex(1);
-              }}
+              onPressNetWorth={handlePressNetWorth}
               onPressWalletList={handleWalletsListPress}
+              onToggleCurve={trackCurveToggle}
               style={[
                 styles.multiChart,
                 !pinnedAccountList?.length && styles.multiChartNoAccountsFollow,

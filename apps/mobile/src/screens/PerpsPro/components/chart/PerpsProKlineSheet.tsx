@@ -392,6 +392,9 @@ export const PerpsProKlineSheet: React.FC<{
   // `index` only seeds the mount position: the library's index-prop path
   // (snapToIndex) cannot reach -1, so later changes go through the ref.
   const [initialIndex] = useState(visible ? 0 : -1);
+  // Sheet's real position; `visible` is only the page's intent.
+
+  const [sheetIndex, setSheetIndex] = useState(initialIndex);
   const [viewportState, setViewportState] = useState({
     marketKey: market.marketKey,
     resetVisible: false,
@@ -434,10 +437,23 @@ export const PerpsProKlineSheet: React.FC<{
     [colorsTurbo, overlayLinesKey],
   );
 
+  const closeSheet = useCallback(() => {
+    // Close via the ref too: relying on `visible` flipping left the button inert
+    // whenever the page already believed it was closed.
+    sheetRef.current?.close();
+    onClose();
+  }, [onClose]);
+
   const handleSheetChange = useCallback(
     (index: number) => {
-      if (index === -1 && visible) {
+      setSheetIndex(index);
+      if (index === -1) {
         onClose();
+        return;
+      }
+      // Never stay up while the page says closed: it would be unresponsive.
+      if (!visible) {
+        sheetRef.current?.close();
       }
     },
     [onClose, visible],
@@ -458,14 +474,18 @@ export const PerpsProKlineSheet: React.FC<{
   );
   const resetVisible =
     viewportState.marketKey === market.marketKey && viewportState.resetVisible;
+  // Painted while wanted or still on screen; a parked sheet must not paint.
+
+  const isPanelPainted = visible || sheetIndex >= 0;
+
   const headerState = useMemo<PerpsProKlineHeaderState>(
     () => ({
       disabled: !kline.hydrated,
       interval: kline.interval,
-      onClose,
+      onClose: closeSheet,
       onSelect: kline.selectInterval,
     }),
-    [kline.hydrated, kline.interval, kline.selectInterval, onClose],
+    [kline.hydrated, kline.interval, kline.selectInterval, closeSheet],
   );
 
   useEffect(() => {
@@ -483,17 +503,17 @@ export const PerpsProKlineSheet: React.FC<{
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        onClose();
+        closeSheet();
         return true;
       },
     );
     return () => subscription.remove();
-  }, [onClose, visible]);
+  }, [closeSheet, visible]);
 
   return (
     <View
-      pointerEvents={visible ? 'box-none' : 'none'}
-      style={styles.retainedHost}
+      pointerEvents={sheetIndex >= 0 ? 'box-none' : 'none'}
+      style={[styles.retainedHost, !isPanelPainted && styles.offscreenHost]}
       testID="perps-pro-kline-retained-host">
       <PerpsProKlineHeaderContext.Provider value={headerState}>
         <BottomSheet
@@ -557,6 +577,9 @@ const styles = {
     right: PERPS_PRO_KLINE_RESET_RIGHT,
     top: PERPS_PRO_KLINE_RESET_TOP,
     width: PERPS_PRO_KLINE_RESET_SIZE,
+  },
+  offscreenHost: {
+    opacity: 0,
   },
   retainedHost: {
     bottom: 0,

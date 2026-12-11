@@ -1,6 +1,5 @@
 import { useThemeTurbo } from '@/hooks/theme';
 import { createGetStylesTurbo } from '@/utils/styles';
-import { WINDOW_WIDTH } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import IconWarning from '@/assets/icons/address/warning-rouned.svg';

@@ -11,7 +11,7 @@ import React, {
 import type { Ref } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
+import { getDimensionsSnapshot, useAppHeight } from '@/core/dimensions';
 import type { WebViewProps } from 'react-native-webview';
 import WebView from 'react-native-webview';
 
@@ -107,7 +107,7 @@ export const BrowserTab = ({
   embedHtml,
   url,
   webviewProps,
-  webviewContainerMaxHeight = getDimensionsSnapshot('screen').height,
+  webviewContainerMaxHeight,
   style,
   tabsCount,
   onUpdateTab,
@@ -121,6 +121,8 @@ export const BrowserTab = ({
   const { styles } = useThemeTurbo({
     getStyle: getStyles,
   });
+  const appHeight = useAppHeight();
+  const maxWebViewHeight = webviewContainerMaxHeight ?? appHeight;
   const { t } = useTranslation();
 
   const isEmptyTab = !url;
@@ -584,11 +586,9 @@ export const BrowserTab = ({
               // renderToHardwareTextureAndroid
               style={[
                 styles.dappWebViewContainer,
-                !webviewContainerMaxHeight
-                  ? {}
-                  : {
-                      maxHeight: webviewContainerMaxHeight,
-                    },
+                {
+                  maxHeight: maxWebViewHeight,
+                },
               ]}>
               <BackgroundBridgeBoundary
                 dappOrigin={origin}

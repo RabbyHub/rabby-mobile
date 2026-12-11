@@ -11,6 +11,8 @@ import { makeTestIDProps } from '@/utils/makeTestIDProps';
 
 export interface Props {
   type: 'address' | 'watch-address' | 'safe-address';
+  /** Called on every press, before the button opens its screen or sheet. */
+  onPress?: () => void;
 }
 
 const hitSlop = {
@@ -35,10 +37,12 @@ const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
 
 export const AddressListScreenButton: React.FC<Props> = ({
   type = 'address',
+  onPress: onPressProp,
 }) => {
   const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const onPress = React.useCallback(() => {
+    onPressProp?.();
     switch (type) {
       case 'address':
         apiGlobalModal.showAddSelectMethodModal();
@@ -56,7 +60,7 @@ export const AddressListScreenButton: React.FC<Props> = ({
       default:
       // NOTHING
     }
-  }, [type]);
+  }, [onPressProp, type]);
   return (
     <TouchableOpacity
       style={styles.headerRight}

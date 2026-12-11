@@ -741,7 +741,7 @@ export function useFocusedApprovalOnApprovals() {
           confirmSelectedRevoke('contract', options.contractItemToBlur);
         }
         setFocusedApproval(prev => ({ ...prev, contract: null }));
-        toggleShowSheetModal('approvalContractDetail', 'destroy');
+        // `onDismiss` fires after the modal unmounted: never dismiss again here.
       }
     },
     [
@@ -770,7 +770,7 @@ export function useFocusedApprovalOnApprovals() {
           confirmSelectedRevoke('assets', options.assetItemToBlur);
         }
         setFocusedApproval(prev => ({ ...prev, asset: null }));
-        toggleShowSheetModal('approvalAssetDetail', 'destroy');
+        // Same as `toggleFocusedContractItem`: no second dismiss.
       }
     },
     [

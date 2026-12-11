@@ -32,7 +32,6 @@ import {
   UIManager,
   type LayoutChangeEvent,
   Pressable,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -42,6 +41,7 @@ import {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppHeight } from '@/core/dimensions';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -169,8 +169,7 @@ export const PerpsProPositionTpSlSheet: React.FC<{
       scrollViewRef,
     });
     const { cancelMeasurement, ensureInputVisible } = keyboard;
-    const { height: windowHeight } = useWindowDimensions();
-    const stableWindowHeight = useRef(windowHeight).current;
+    const windowHeight = useAppHeight();
     const insets = useSafeAreaInsets();
     const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
@@ -404,7 +403,7 @@ export const PerpsProPositionTpSlSheet: React.FC<{
         getBottomButtonBottomOffset(insets.bottom) -
         BOTTOM_BUTTON_BOTTOM_OFFSET,
       topInset: insets.top,
-      windowHeight: stableWindowHeight,
+      windowHeight: windowHeight,
     });
     const snapPoints = useMemo(() => [snapPoint], [snapPoint]);
     const androidScrollOptions = useMemo(

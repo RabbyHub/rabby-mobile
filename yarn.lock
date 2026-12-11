@@ -6570,7 +6570,7 @@ __metadata:
 
 "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 5.2.8
-  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::version=5.2.8&hash=82abf7&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::version=5.2.8&hash=a77c85&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@gorhom/portal": "npm:1.0.14"
     invariant: "npm:^2.2.4"
@@ -6586,7 +6586,7 @@ __metadata:
       optional: true
     "@types/react-native":
       optional: true
-  checksum: 10/abf7010589791f7186bd3dc74c4da27bbce22670cacae29fd6cb431e05f08ea6f82dc1ce0a2d009dcbd7f4b8fc6ca62167c7665a5bdb950ff6c35287d2255e6f
+  checksum: 10/e083c4b42563e1ac651d5d8a52698daadcd31745ff9b11c3edf684090a071006d7efeb39a1062e5c16b7725049221e3cd10fd1cc2d7e94127c9baa01a8838c92
   languageName: node
   linkType: hard
 
@@ -19570,6 +19570,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"base-64@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "base-64@npm:1.0.0"
+  checksum: 10/d10b64a1fc9b2c5a5f39f1ce1e6c9d1c5b249222bbfa3a0604c592d90623caf74419983feadd8a170f27dc0c3389704f72faafa3e645aeb56bfc030c93ff074a
+  languageName: node
+  linkType: hard
+
 "base-x@npm:^3.0.2":
   version: 3.0.9
   resolution: "base-x@npm:3.0.9::__archiveUrl=https%3A%2F%2Fregistry.npmjs.org%2Fbase-x%2F-%2Fbase-x-3.0.9.tgz"
@@ -31852,6 +31859,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"json-logic-js@npm:^2.0.5":
+  version: 2.0.5
+  resolution: "json-logic-js@npm:2.0.5"
+  checksum: 10/5d3c49e331027df2307aa8ab5c27fbadb930ffa083ad9b2876b20844a71cbe441c17702ab6a378cb79604c03c326124dfe3d7b75ec8bb4630075e8bdf16fe59a
+  languageName: node
+  linkType: hard
+
 "json-parse-better-errors@npm:^1.0.1":
   version: 1.0.2
   resolution: "json-parse-better-errors@npm:1.0.2"
@@ -34211,6 +34225,21 @@ __metadata:
     for-in: "npm:^0.1.3"
     is-extendable: "npm:^0.1.1"
   checksum: 10/7d0eb7c2f06435fcc01d132824b4c973a0df689a117d8199d79911b506363b6f4f86a84458a63f3acfa7388f3052612cfe27105400b4932678452925a9739a4c
+  languageName: node
+  linkType: hard
+
+"mixpanel-react-native@npm:4.1.0":
+  version: 4.1.0
+  resolution: "mixpanel-react-native@npm:4.1.0"
+  dependencies:
+    base-64: "npm:^1.0.0"
+    json-logic-js: "npm:^2.0.5"
+  peerDependencies:
+    "@react-native-async-storage/async-storage": ^1.15.0 || ^2.0.0
+  peerDependenciesMeta:
+    "@react-native-async-storage/async-storage":
+      optional: true
+  checksum: 10/ff83af676fc8c8d3d9e779e6f5cb6cd218e9d34f11d76ca43f92eb97bbe91f33ef0f3cd7282bdbb2df94e7ed699aaf5ae4a56ce998ce45f582c236a0669cc7b3
   languageName: node
   linkType: hard
 
@@ -37942,6 +37971,7 @@ __metadata:
     lottie-react-native: "npm:7.3.6"
     lru-cache: "npm:11.2.4"
     madge: "npm:8.0.0"
+    mixpanel-react-native: "npm:4.1.0"
     mutative: "npm:1.3.0"
     nanoid: "npm:3.3.11"
     node-libs-react-native: "npm:1.2.1"
@@ -38820,8 +38850,8 @@ __metadata:
 
 "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::locator=rabby-mobile%40workspace%3Aapps%2Fmobile":
   version: 10.0.0
-  resolution: "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::version=10.0.0&hash=675d5c&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
-  checksum: 10/0a734713b389d0bfecd15664e1e544d91ad72919afa6ede404a3c7da9482fb5ab73fb3c5a67b50f554c86de3eaef7ac34e79f71c6f3f8e3a20b8541be9ae3e16
+  resolution: "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::version=10.0.0&hash=7a2947&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
+  checksum: 10/fd2c0d579787c5a810c0a80be8361638dfaebf16858f31b452f444638aa624dc07f4f9f5f64a0ab99e6f024645504a638c715a2e8be45da3dcf0c2e48c4ac166
   languageName: node
   linkType: hard
 
@@ -39064,6 +39094,30 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10/9d14ee038b161f22e08ea1bef1a3eb87e287f491fb9f9f8dadde26689a41a2e5271c30a9749e6ba4cdc1d82723edb8729d0526faf7d1da9bd2f2fa51e9382ffd
+  languageName: node
+  linkType: hard
+
+"react-native-reanimated@patch:react-native-reanimated@npm%3A3.19.5#./.yarn/patches/react-native-reanimated-npm-3.19.5-be33318bc7.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
+  version: 3.19.5
+  resolution: "react-native-reanimated@patch:react-native-reanimated@npm%3A3.19.5#./.yarn/patches/react-native-reanimated-npm-3.19.5-be33318bc7.patch::version=3.19.5&hash=593511&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  dependencies:
+    "@babel/plugin-transform-arrow-functions": "npm:^7.0.0-0"
+    "@babel/plugin-transform-class-properties": "npm:^7.0.0-0"
+    "@babel/plugin-transform-classes": "npm:^7.0.0-0"
+    "@babel/plugin-transform-nullish-coalescing-operator": "npm:^7.0.0-0"
+    "@babel/plugin-transform-optional-chaining": "npm:^7.0.0-0"
+    "@babel/plugin-transform-shorthand-properties": "npm:^7.0.0-0"
+    "@babel/plugin-transform-template-literals": "npm:^7.0.0-0"
+    "@babel/plugin-transform-unicode-regex": "npm:^7.0.0-0"
+    "@babel/preset-typescript": "npm:^7.16.7"
+    convert-source-map: "npm:^2.0.0"
+    invariant: "npm:^2.2.4"
+    react-native-is-edge-to-edge: "npm:1.1.7"
+  peerDependencies:
+    "@babel/core": ^7.0.0-0
+    react: "*"
+    react-native: "*"
+  checksum: 10/9f350a786d374303405cfe6078bd71cfc79e66a86da20f0b72f9651be453dcc436da9673815e5e9f404f413c6d9d0d7992d5ea411651965b4fbc689610ae76da
   languageName: node
   linkType: hard
 
@@ -39363,13 +39417,13 @@ __metadata:
 
 "react-native-walkthrough-tooltip@patch:react-native-walkthrough-tooltip@npm%3A1.6.0#~/.yarn/patches/react-native-walkthrough-tooltip-npm-1.6.0-73250df042.patch":
   version: 1.6.0
-  resolution: "react-native-walkthrough-tooltip@patch:react-native-walkthrough-tooltip@npm%3A1.6.0%3A%3A__archiveUrl=https%253A%252F%252Fregistry.npmjs.org%252Freact-native-walkthrough-tooltip%252F-%252Freact-native-walkthrough-tooltip-1.6.0.tgz#~/.yarn/patches/react-native-walkthrough-tooltip-npm-1.6.0-73250df042.patch::version=1.6.0&hash=879b23"
+  resolution: "react-native-walkthrough-tooltip@patch:react-native-walkthrough-tooltip@npm%3A1.6.0%3A%3A__archiveUrl=https%253A%252F%252Fregistry.npmjs.org%252Freact-native-walkthrough-tooltip%252F-%252Freact-native-walkthrough-tooltip-1.6.0.tgz#~/.yarn/patches/react-native-walkthrough-tooltip-npm-1.6.0-73250df042.patch::version=1.6.0&hash=1989b3"
   dependencies:
     prop-types: "npm:^15.6.1"
     react-fast-compare: "npm:^2.0.4"
   peerDependencies:
     "@types/react": ">=16.8.24"
-  checksum: 10/b0d3db06a44381733fef0469ee8969928586e952393cadc7f3b58952f657cf60a0fd6692328d2793747875d2827118f1717c0fc7603bab4234d50607d25e80bc
+  checksum: 10/3843ddcbf980e7367d828274b3d41d113e447390a025097f7b10b767c011f1d64c136e2420346bd4a2ec43f2bceb3c590fa8d4156bb87435cf8159d7afc5a055
   languageName: node
   linkType: hard
 

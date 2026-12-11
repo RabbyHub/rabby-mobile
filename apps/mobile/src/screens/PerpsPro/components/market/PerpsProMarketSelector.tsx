@@ -36,6 +36,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 
 import { getPerpsProMarketSelectorSnapPoint } from '../../model/layout';
+import { useAppHeight } from '@/core/dimensions';
 import {
   buildVisiblePerpsProCategoriesFromIds,
   getNextPerpsProSort,
@@ -73,7 +74,7 @@ import {
 } from './PerpsProMarketSearchBar';
 import {
   PerpsProMarketSelectorDismissProvider,
-  PerpsProMarketSelectorGestureContainer,
+  PerpsProMarketSelectorEdgeDismiss,
   usePerpsProMarketSelectorDismiss,
 } from './usePerpsProMarketSelectorDismiss';
 
@@ -186,12 +187,14 @@ const PerpsProMarketSelectorComponent = forwardRef<
     },
     ref,
   ) => {
-    const { fontScale, height, width } = useWindowDimensions();
+    const { fontScale, width } = useWindowDimensions();
+    const height = useAppHeight();
     const insets = useSafeAreaInsets();
     const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { currentLanguage } = useAppLanguage();
     const { t } = useTranslation();
     const modalRef = useRef<AppBottomSheetModal>(null);
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
     const pagerRef = useRef<PerpsProMarketPagerHandle>(null);
     const listRefs = useRef(
       new Map<PerpsProMarketTab | 'search', PerpsProMarketListHandle>(),
@@ -429,10 +432,12 @@ const PerpsProMarketSelectorComponent = forwardRef<
         return;
       }
       markPresent();
+      setIsSheetOpen(true);
       modalRef.current.present();
     }, [markPresent]);
     useImperativeHandle(ref, () => ({ present }), [present]);
     const handleDismiss = useCallback(() => {
+      setIsSheetOpen(false);
       selectionRequestRef.current += 1;
       cancelPendingTabPageRequest();
       markDismissed();
@@ -644,7 +649,6 @@ const PerpsProMarketSelectorComponent = forwardRef<
         <AppBottomSheetModal
           android_keyboardInputMode="adjustPan"
           backdropComponent={renderBackdrop}
-          containerComponent={PerpsProMarketSelectorGestureContainer}
           enableContentPanningGesture={false}
           enableDynamicSizing={false}
           enablePanDownToClose
@@ -824,6 +828,7 @@ const PerpsProMarketSelectorComponent = forwardRef<
             )}
           </View>
         </AppBottomSheetModal>
+        {isSheetOpen ? <PerpsProMarketSelectorEdgeDismiss /> : null}
       </PerpsProMarketSelectorDismissProvider>
     );
   },

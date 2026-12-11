@@ -20,7 +20,13 @@ import { useThemeTurbo } from '@/hooks/theme';
 import { createGetStylesTurbo } from '@/utils/styles';
 import { useCreation, useRequest } from 'ahooks';
 
-export function FeedbackHistoryHeaderEntry({ style }: RNViewProps) {
+export function FeedbackHistoryHeaderEntry({
+  style,
+  onPress,
+}: RNViewProps & {
+  /** Called on every press, before the feedback history opens. */
+  onPress?: () => void;
+}) {
   const { styles } = useThemeTurbo({ getStyle });
 
   const deviceId = useCreation(() => {
@@ -44,6 +50,7 @@ export function FeedbackHistoryHeaderEntry({ style }: RNViewProps) {
         activeOpacity={1}
         style={[styles.iconContainer, style]}
         onPress={() => {
+          onPress?.();
           toggleFeedbackHistoryVisible(true);
           mutate(prev => {
             if (prev) {

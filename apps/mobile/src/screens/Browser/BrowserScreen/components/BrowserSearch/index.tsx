@@ -9,6 +9,7 @@ import { useBrowserHistory } from '@/hooks/browser/useBrowserHistory';
 import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { createGetStylesTurbo } from '@/utils/styles';
+import { dismissKeyboard } from '@/utils/keyboard';
 import {
   BottomSheetScrollView,
   TouchableWithoutFeedback,
@@ -80,40 +81,18 @@ export function BrowserSearch({
   const isOpenURLRef = useRef(false);
 
   const handleCancel = useMemoizedFn(async () => {
-    Keyboard.dismiss();
-    await waitKeyboardHide();
+    await dismissKeyboard();
     onClose?.(trigger === 'home' && !isOpenURLRef.current);
   });
 
   const handleBlur = useMemoizedFn(async () => {
     Keyboard.dismiss();
     setIsFocused(false);
+    // Nothing to fall back to: closing is the only thing left to tap.
     if (!searchText.trim() && !browserHistoryList.length) {
-      await waitKeyboardHide();
+      await dismissKeyboard();
       onClose?.(trigger === 'home' && !isOpenURLRef.current);
     }
-  });
-
-  const waitKeyboardHide = useMemoizedFn(async () => {
-    if (!Keyboard.isVisible()) {
-      return;
-    }
-    return new Promise((resolve, reject) => {
-      const keyboardHideListener =
-        Platform.OS === 'android'
-          ? Keyboard.addListener('keyboardDidHide', () => {
-              setTimeout(() => {
-                resolve(true);
-              }, 60);
-              keyboardHideListener.remove();
-            })
-          : Keyboard.addListener('keyboardWillHide', () => {
-              setTimeout(() => {
-                resolve(true);
-              }, 350);
-              keyboardHideListener.remove();
-            });
-    });
   });
 
   const handleOpenUrl = useMemoizedFn(
@@ -122,8 +101,7 @@ export function BrowserSearch({
       options?: { isDirect?: boolean; isRemindOpen?: boolean },
     ) => {
       isOpenURLRef.current = true;
-      Keyboard.dismiss();
-      await waitKeyboardHide();
+      await dismissKeyboard();
       const dapp = options?.isRemindOpen
         ? await dappServiceApi.getDapp(safeGetOrigin(url)).catch(error => {
             console.error('[BrowserSearch] load dapp state failed', error);
@@ -208,6 +186,9 @@ export function BrowserSearch({
               paddingHorizontal: 20,
             }}
             showsVerticalScrollIndicator={false}
+            // `keyboardShouldPersistTaps` alone leaves the keyboard up when the
+            // page has no recents (nothing to handle the tap), so dismiss here.
+            onTouchStart={() => Keyboard.dismiss()}
             keyboardShouldPersistTaps="handled">
             {isTransparent ? null : (
               <>

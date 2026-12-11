@@ -240,3 +240,66 @@ it.each(['top', 'bottom', 'left', 'right'])(
     }
   },
 );
+
+// A menu anchored inside a padded content column (foldable system column, native
+// header safe area, sheet margin) used to be clamped against the overlay window,
+// which pushed the bubble past its own button and under whatever the padding
+// protects. The bubble now stops at the anchor's right edge.
+function constrainBottom(
+  childRect:
+    | { x: number; y: number; width: number; height: number }
+    | undefined,
+  contentWidth = 200,
+  placement = 'bottom',
+) {
+  return constrainGeometryToViewport(
+    {
+      placement,
+      tooltipOrigin: { x: 400, y: 76 },
+      anchorPoint: { x: 400, y: 76 },
+    },
+    {
+      windowDims: { width: 466, height: 800 },
+      displayInsets: { top: 12, right: 12, bottom: 12, left: 12 },
+      contentSize: { width: contentWidth, height: 90 },
+      arrowSize: { width: 0, height: 0 },
+      childRect,
+    },
+  );
+}
+
+it('keeps a bottom bubble right edge on the anchor', () => {
+  const geometry = constrainBottom({
+    x: 346,
+    y: 40,
+    width: 44,
+    height: 24,
+  });
+
+  expect(geometry.tooltipOrigin.x + geometry.adjustedContentSize.width).toBe(
+    390,
+  );
+});
+
+it('falls back to the window bound for a bubble too wide to fit left of the anchor', () => {
+  const geometry = constrainBottom(
+    { x: 346, y: 40, width: 44, height: 24 },
+    400,
+  );
+
+  expect(geometry.adjustedContentSize.width).toBe(400);
+  expect(geometry.tooltipOrigin.x).toBe(466 - 12 - 400);
+});
+
+it.each(['left', 'right'])(
+  'leaves %s placement on the window bound',
+  placement => {
+    const geometry = constrainBottom(
+      { x: 346, y: 40, width: 44, height: 24 },
+      200,
+      placement,
+    );
+
+    expect(geometry.tooltipOrigin.x).toBe(466 - 12 - 200);
+  },
+);

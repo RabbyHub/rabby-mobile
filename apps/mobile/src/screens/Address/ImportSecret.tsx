@@ -1,6 +1,5 @@
 import { useThemeTurbo } from '@/hooks/theme';
-import React, { useCallback, useEffect, useDeferredValue, useRef } from 'react';
-import PagerView from 'react-native-pager-view';
+import React, { useCallback, useDeferredValue, useMemo } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { navigateDeprecated, replaceToFirst } from '@/utils/navigation';
 import { RootNames } from '@/constant/layout';
@@ -9,7 +8,6 @@ import PasteButton from '@/components2024/PasteButton';
 import { NextInput } from '@/components2024/Form/Input';
 import { createGetStylesTurbo } from '@/utils/styles';
 import { Keyboard, Pressable, TouchableOpacity, View } from 'react-native';
-import { validateAndCleanPrivateKey } from '@/core/apis/privateKey';
 import { apiPrivateKey, apiMnemonic } from '@/core/apis';
 import { validateAndCleanMnemonic } from '@/core/apis/mnemonic';
 import { requestKeyring } from '@/core/apis/keyring';
@@ -27,13 +25,8 @@ import * as SecretVault from '@/core/utils/secretVault';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
+import { cleanPrivateKeySecret } from './secretKind';
 import { IS_ANDROID } from '@/core/native/utils';
-import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
-import { zCreate } from '@/core/utils/reexports';
-import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { HeaderBackButton } from '@/hooks/navigation';
-import { useCustomHeaderTop } from '@/hooks/useAppLayout';
-import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 
 /** Toast position at the top of screen */
 const TOAST_POSITION_TOP = 30;
@@ -41,22 +34,11 @@ const TOAST_POSITION_TOP = 30;
 // Android needs touch-start dismissal without Pressable claiming the swipe.
 const Container = IS_ANDROID ? View : Pressable;
 
-export type TabType = 'seedPhrase' | 'privateKey';
-
-// The header is declared once in the navigator options, so the selected tab must
-// live outside the screen body (declarative header contract; QA 1344).
-// Zustand is the project's state solution going forward; jotai is deprecated.
-const importSecretTabStore = zCreate<{ tab: TabType }>(() => ({
-  tab: 'seedPhrase',
-}));
-
-const useImportSecretTab = () =>
-  useActivityStore(importSecretTabStore, state => state.tab, Object.is, {
-    storeLabel: 'import-secret-tab',
-  });
-
-const setImportSecretTab = (tab: TabType) =>
-  importSecretTabStore.setState({ tab });
+/**
+ * Reported error wording only. Detection itself never guesses from separators:
+ * a 64-hex key can contain a line break and is still a private key.
+ */
+const hasWordSeparators = (text: string) => /[\s,]/.test(text);
 
 type ScreenProps = NativeStackScreenProps<RootStackParamsList, 'ImportSecret'>;
 
@@ -67,304 +49,260 @@ export const ImportSecret = ({ route }: ScreenProps) => {
   const duplicateAddressModal = useDuplicateAddressModal();
   const { showImportMorePopup } = useShowImportMoreAddressPopup();
 
-  const { initialTab, flow } = route.params ?? {};
+  const { entryType, flow } = route.params ?? {};
   const isInAppFlow = flow === 'in_app';
 
-  const activeTab = useImportSecretTab();
-  const setActiveTab = setImportSecretTab;
-  React.useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const pagerRef = useRef<PagerView>(null);
-
-  // Seed phrase state
-  const [mnemonics, setMnemonics] = React.useState<string>('');
-  const [mnemonicError, setMnemonicError] = React.useState<string>();
-
-  // Private key state
-  const [privateKey, setPrivateKey] = React.useState<string>('');
-  const [privateKeyError, setPrivateKeyError] = React.useState<string>();
+  const [input, setInput] = React.useState<string>('');
+  const [inputError, setInputError] = React.useState<string>();
   const [importing, setImporting] = React.useState(false);
 
   const scanner = useScanner();
 
-  // The header toggle writes the shared atom, so keep the pager and the error
-  // state in sync with it here.
-  React.useEffect(() => {
-    pagerRef.current?.setPage(activeTab === 'seedPhrase' ? 0 : 1);
-    setMnemonicError(undefined);
-    setPrivateKeyError(undefined);
-  }, [activeTab]);
-
-  // Handle input change
-  const handleInputChange = React.useCallback((tab: TabType, text: string) => {
-    if (tab === 'seedPhrase') {
-      setMnemonicError(undefined);
-      setMnemonics(text);
-    } else {
-      setPrivateKeyError(undefined);
-      setPrivateKey(text);
-    }
-  }, []);
-
-  // Handle paste
-  const handlePaste = React.useCallback((tab: TabType, text: string) => {
-    if (tab === 'seedPhrase') {
-      setMnemonicError(undefined);
-      setMnemonics(text);
-      onPastedSensitiveData({
-        type: 'seedPhrase',
-        toastOptions: { position: TOAST_POSITION_TOP },
-      });
-    } else {
-      setPrivateKeyError(undefined);
-      setPrivateKey(text);
-      onPastedSensitiveData({
-        type: 'privateKey',
-        toastOptions: { position: TOAST_POSITION_TOP },
-      });
-    }
-  }, []);
-
-  const renderInputPage = useCallback(
-    (tab: TabType) => {
-      const isSeedPhrase = tab === 'seedPhrase';
-      const inputError = isSeedPhrase ? mnemonicError : privateKeyError;
-      const inputValue = isSeedPhrase ? mnemonics : privateKey;
-
-      return (
-        <View collapsable={false} key={tab} style={styles.pagerPage}>
-          <View style={styles.topContent}>
-            <NextInput.TextArea
-              style={styles.textContainer}
-              tipText={inputError}
-              hasError={!!inputError}
-              inputStyle={styles.textArea}
-              containerStyle={Object.assign(
-                {},
-                inputError
-                  ? {}
-                  : {
-                      borderColor: 'transparent',
-                    },
-              )}
-              inputProps={{
-                placeholder: t(
-                  isSeedPhrase
-                    ? 'page.newUserOnboarding.importSecret.seedPhrasePlaceholder'
-                    : 'page.newUserOnboarding.importSecret.privateKeyPlaceholder',
-                ),
-                value: inputValue,
-                secureTextEntry: true,
-                textContentType: 'none',
-                blurOnSubmit: true,
-                returnKeyType: 'done',
-                rejectResponderTermination: false,
-                ...makeTestIDProps(
-                  !isSeedPhrase ? E2E_ID.onboarding.privateKeyInput : null,
-                ),
-                onChangeText: (text: string) => handleInputChange(tab, text),
-              }}
-              // eslint-disable-next-line react/no-unstable-nested-components
-              customIcon={ctx => (
-                <TouchableOpacity
-                  style={[ctx.wrapperStyle, styles.scanButtonHitArea]}
-                  onPress={() => {
-                    navigateDeprecated(RootNames.Scanner);
-                  }}>
-                  <RcIconScannerCC
-                    style={ctx.iconStyle}
-                    color={colorsTurbo['neutral-title-1']}
-                  />
-                </TouchableOpacity>
-              )}
-            />
-
-            <PasteButton
-              style={styles.pasteButton}
-              onPaste={text => handlePaste(tab, text)}
-            />
-          </View>
-        </View>
-      );
-    },
-    [
-      colorsTurbo,
-      handleInputChange,
-      handlePaste,
-      mnemonicError,
-      mnemonics,
-      privateKey,
-      privateKeyError,
-      styles,
-      t,
-    ],
+  // The entry card picks the copy and the accepted secret type; without one the
+  // merged page detects the secret from the input.
+  const placeholder = useMemo(
+    () =>
+      t(
+        entryType === 'privateKey'
+          ? 'page.newUserOnboarding.importSecret.privateKeyPlaceholder'
+          : entryType === 'seedPhrase'
+          ? 'page.newUserOnboarding.importSecret.seedPhrasePlaceholder'
+          : 'page.newUserOnboarding.importSecret.placeholder',
+      ),
+    [entryType, t],
   );
 
-  // Navigate to CreateNewWallet
-  const handleCreateNewWallet = React.useCallback(() => {
-    navigation.navigate(RootNames.SetupWallet);
-  }, [navigation]);
+  const handleInputChange = useCallback((text: string) => {
+    setInputError(undefined);
+    setInput(text);
+  }, []);
 
-  // Handle confirm button - navigate based on flow type
-  const handleConfirmImpl = React.useCallback(async () => {
-    if (activeTab === 'seedPhrase') {
-      // Clean and validate mnemonic
-      let cleanedMnemonic: string;
-      try {
-        cleanedMnemonic = validateAndCleanMnemonic(mnemonics);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : t('background.error.invalidMnemonic');
-        setMnemonicError(message);
-        return;
-      }
+  const handlePaste = useCallback(
+    (text: string) => {
+      handleInputChange(text);
+      onPastedSensitiveData({
+        type:
+          entryType ??
+          (cleanPrivateKeySecret(text) ? 'privateKey' : 'seedPhrase'),
+        toastOptions: { position: TOAST_POSITION_TOP },
+      });
+    },
+    [entryType, handleInputChange],
+  );
 
-      if (isInAppFlow) {
-        if (!(await ensureWalletUnlockedForAction())) {
-          return;
-        }
-
-        // Import directly and navigate to success screen
-        try {
-          const { keyringId, isExistedKR } =
-            await apiMnemonic.generateKeyringWithMnemonic(
-              cleanedMnemonic,
-              '',
-              true,
-            );
-          const firstAddress = await requestKeyring(
-            KEYRING_TYPE.HdKeyring,
-            'getAddresses',
-            keyringId ?? null,
-            0,
-            1,
-          );
-          try {
-            const importedAccounts = await requestKeyring(
-              KEYRING_TYPE.HdKeyring,
-              'getAccounts',
-              keyringId ?? null,
-            );
-            if (
-              !importedAccounts ||
-              (importedAccounts?.length < 1 && !!firstAddress?.length)
-            ) {
-              await new Promise(resolve => setTimeout(resolve, 1));
-              await apiMnemonic.activeAndPersistAccountsByMnemonics(
-                cleanedMnemonic,
-                '',
-                firstAddress as any,
-                true,
-              );
-              return replaceToFirst(RootNames.StackAddress, {
-                screen: RootNames.ImportSuccess2024,
-                params: {
-                  type: KEYRING_TYPE.HdKeyring,
-                  brandName: KEYRING_CLASS.MNEMONIC,
-                  isFirstImport: true,
-                  address: [firstAddress?.[0].address],
-                  mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
-                    mnemonics: cleanedMnemonic,
-                    passphrase: '',
-                  }),
-                  keyringId: keyringId || undefined,
-                  isExistedKR,
-                },
-              });
-            }
-          } catch (error) {
-            console.log('error', error);
-          }
-          // If account already exists, show import more popup
-          showImportMorePopup({
-            type: KEYRING_TYPE.HdKeyring,
-            brandName: KEYRING_CLASS.MNEMONIC,
-            mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
-              mnemonics: cleanedMnemonic,
-              passphrase: '',
-            }),
-            keyringId: keyringId || undefined,
-          });
-        } catch (error) {
-          if ((error as any)?.name === 'DuplicateAccountError') {
-            duplicateAddressModal.show({
-              address: (error as any).message,
-              brandName: KEYRING_CLASS.MNEMONIC,
-              type: KEYRING_TYPE.HdKeyring,
-            });
-          } else {
-            console.error(error);
-          }
-        }
-      } else {
+  const importMnemonic = useCallback(
+    async (cleanedMnemonic: string) => {
+      if (!isInAppFlow) {
         // Onboarding flow: store in SecretVault and navigate to SetupWallet
         const vaultId = SecretVault.store(cleanedMnemonic);
         navigation.navigate(RootNames.SetupWallet, {
           seedPhraseVaultId: vaultId,
         });
-      }
-    } else {
-      // Clean and validate private key
-      let cleanedPrivateKey: string;
-      try {
-        cleanedPrivateKey = validateAndCleanPrivateKey(privateKey);
-      } catch {
-        setPrivateKeyError(t('background.error.invalidPrivateKey'));
         return;
       }
 
-      if (isInAppFlow) {
-        if (!(await ensureWalletUnlockedForAction())) {
-          return;
-        }
+      if (!(await ensureWalletUnlockedForAction())) {
+        return;
+      }
 
-        // Import directly and navigate to success screen
-        try {
-          const [account] = await apiPrivateKey.importPrivateKey(
-            cleanedPrivateKey,
+      // Import directly and navigate to success screen
+      try {
+        const { keyringId, isExistedKR } =
+          await apiMnemonic.generateKeyringWithMnemonic(
+            cleanedMnemonic,
+            '',
+            true,
           );
-          replaceToFirst(RootNames.StackAddress, {
-            screen: RootNames.ImportSuccess2024,
-            params: {
-              type: KEYRING_TYPE.SimpleKeyring,
-              brandName: KEYRING_CLASS.PRIVATE_KEY,
-              address: account?.address,
-            },
-          });
-        } catch (error) {
-          if ((error as any)?.name === 'DuplicateAccountError') {
-            duplicateAddressModal.show({
-              address: (error as any).message,
-              brandName: KEYRING_CLASS.PRIVATE_KEY,
-              type: KEYRING_TYPE.SimpleKeyring,
+        const firstAddress = await requestKeyring(
+          KEYRING_TYPE.HdKeyring,
+          'getAddresses',
+          keyringId ?? null,
+          0,
+          1,
+        );
+        try {
+          const importedAccounts = await requestKeyring(
+            KEYRING_TYPE.HdKeyring,
+            'getAccounts',
+            keyringId ?? null,
+          );
+          if (
+            !importedAccounts ||
+            (importedAccounts?.length < 1 && !!firstAddress?.length)
+          ) {
+            await new Promise(resolve => setTimeout(resolve, 1));
+            await apiMnemonic.activeAndPersistAccountsByMnemonics(
+              cleanedMnemonic,
+              '',
+              firstAddress as any,
+              true,
+            );
+            return replaceToFirst(RootNames.StackAddress, {
+              screen: RootNames.ImportSuccess2024,
+              params: {
+                type: KEYRING_TYPE.HdKeyring,
+                brandName: KEYRING_CLASS.MNEMONIC,
+                isFirstImport: true,
+                address: [firstAddress?.[0].address],
+                mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
+                  mnemonics: cleanedMnemonic,
+                  passphrase: '',
+                }),
+                keyringId: keyringId || undefined,
+                isExistedKR,
+              },
             });
-          } else {
-            console.error(error);
           }
+        } catch (error) {
+          console.log('error', error);
         }
-      } else {
+        // If account already exists, show import more popup
+        showImportMorePopup({
+          type: KEYRING_TYPE.HdKeyring,
+          brandName: KEYRING_CLASS.MNEMONIC,
+          mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
+            mnemonics: cleanedMnemonic,
+            passphrase: '',
+          }),
+          keyringId: keyringId || undefined,
+        });
+      } catch (error) {
+        if ((error as any)?.name === 'DuplicateAccountError') {
+          duplicateAddressModal.show({
+            address: (error as any).message,
+            brandName: KEYRING_CLASS.MNEMONIC,
+            type: KEYRING_TYPE.HdKeyring,
+          });
+        } else {
+          console.error(error);
+        }
+      }
+    },
+    [duplicateAddressModal, isInAppFlow, navigation, showImportMorePopup],
+  );
+
+  const importPrivateKey = useCallback(
+    async (cleanedPrivateKey: string) => {
+      if (!isInAppFlow) {
         // Onboarding flow: store in SecretVault and navigate to SetupWallet
         const vaultId = SecretVault.store(cleanedPrivateKey);
         navigation.navigate(RootNames.SetupWallet, {
           privateKeyVaultId: vaultId,
         });
+        return;
       }
+
+      if (!(await ensureWalletUnlockedForAction())) {
+        return;
+      }
+
+      // Import directly and navigate to success screen
+      try {
+        const [account] = await apiPrivateKey.importPrivateKey(
+          cleanedPrivateKey,
+        );
+        replaceToFirst(RootNames.StackAddress, {
+          screen: RootNames.ImportSuccess2024,
+          params: {
+            type: KEYRING_TYPE.SimpleKeyring,
+            brandName: KEYRING_CLASS.PRIVATE_KEY,
+            address: account?.address,
+          },
+        });
+      } catch (error) {
+        if ((error as any)?.name === 'DuplicateAccountError') {
+          duplicateAddressModal.show({
+            address: (error as any).message,
+            brandName: KEYRING_CLASS.PRIVATE_KEY,
+            type: KEYRING_TYPE.SimpleKeyring,
+          });
+        } else {
+          console.error(error);
+        }
+      }
+    },
+    [duplicateAddressModal, isInAppFlow, navigation],
+  );
+
+  const readMnemonic = useCallback(
+    (raw: string) => {
+      try {
+        return validateAndCleanMnemonic(raw);
+      } catch (error) {
+        setInputError(
+          error instanceof Error
+            ? error.message
+            : t('background.error.invalidMnemonic'),
+        );
+        return undefined;
+      }
+    },
+    [t],
+  );
+
+  const readPrivateKey = useCallback(
+    (raw: string) => {
+      const cleanedPrivateKey = cleanPrivateKeySecret(raw);
+      if (cleanedPrivateKey === undefined) {
+        setInputError(t('background.error.invalidPrivateKey'));
+      }
+      return cleanedPrivateKey;
+    },
+    [t],
+  );
+
+  const handleConfirmImpl = useCallback(async () => {
+    const raw = input.trim();
+
+    // A dedicated entry page only accepts the secret its card promised.
+    if (entryType === 'seedPhrase') {
+      const cleanedMnemonic = readMnemonic(raw);
+      if (cleanedMnemonic === undefined) {
+        return;
+      }
+
+      await importMnemonic(cleanedMnemonic);
+      return;
+    }
+
+    if (entryType === 'privateKey') {
+      const cleanedPrivateKey = readPrivateKey(raw);
+      if (cleanedPrivateKey === undefined) {
+        return;
+      }
+
+      await importPrivateKey(cleanedPrivateKey);
+      return;
+    }
+
+    // The merged page detects the secret from its content. Private keys go
+    // first: they normalize to a strict 64-hex scalar even when the clipboard
+    // wrapped them across lines, while a mnemonic always fails that check.
+    const cleanedPrivateKey = cleanPrivateKeySecret(raw);
+    if (cleanedPrivateKey !== undefined) {
+      await importPrivateKey(cleanedPrivateKey);
+      return;
+    }
+
+    const cleanedMnemonic = readMnemonic(raw);
+    if (cleanedMnemonic !== undefined) {
+      await importMnemonic(cleanedMnemonic);
+      return;
+    }
+
+    // Both detectors rejected the input. `readMnemonic` already reported the
+    // mnemonic error; describe a secret without word separators as a bad key.
+    if (!hasWordSeparators(raw)) {
+      setInputError(t('background.error.invalidPrivateKey'));
     }
   }, [
-    activeTab,
-    mnemonics,
-    privateKey,
-    navigation,
+    entryType,
+    importMnemonic,
+    importPrivateKey,
+    input,
+    readMnemonic,
+    readPrivateKey,
     t,
-    isInAppFlow,
-    duplicateAddressModal,
-    showImportMorePopup,
   ]);
 
   const handleConfirm = React.useCallback(async () => {
@@ -383,21 +321,22 @@ export const ImportSecret = ({ route }: ScreenProps) => {
   // Handle scanner result
   React.useEffect(() => {
     if (scanner.text) {
-      handleInputChange(activeTab, scanner.text);
+      handleInputChange(scanner.text);
       scanner.clear();
     }
-  }, [scanner, activeTab, handleInputChange]);
+  }, [scanner, handleInputChange]);
 
-  const isConfirmDisabled = React.useMemo(() => {
-    if (activeTab === 'seedPhrase') {
-      return !mnemonics?.trim() || !!mnemonicError;
-    }
-    return !privateKey?.trim() || !!privateKeyError;
-  }, [activeTab, mnemonics, mnemonicError, privateKey, privateKeyError]);
+  // Navigate to CreateNewWallet
+  const handleCreateNewWallet = React.useCallback(() => {
+    navigation.navigate(RootNames.SetupWallet);
+  }, [navigation]);
 
-  const deferredHasInputContent = useDeferredValue(
-    activeTab === 'seedPhrase' ? !!mnemonics?.trim() : !!privateKey?.trim(),
+  const isConfirmDisabled = useMemo(
+    () => !input.trim() || !!inputError,
+    [input, inputError],
   );
+
+  const deferredHasInputContent = useDeferredValue(!!input.trim());
 
   return (
     <FooterButtonScreenContainer
@@ -407,11 +346,7 @@ export const ImportSecret = ({ route }: ScreenProps) => {
         onPress: handleConfirm,
         disabled: isConfirmDisabled || importing,
         loading: importing,
-        ...makeTestIDProps(
-          activeTab === 'privateKey'
-            ? E2E_ID.onboarding.privateKeySubmit
-            : null,
-        ),
+        ...makeTestIDProps(E2E_ID.onboarding.privateKeySubmit),
       }}
       style={styles.screen}
       footerBottomOffset={48}>
@@ -421,21 +356,47 @@ export const ImportSecret = ({ route }: ScreenProps) => {
         onTouchStart={IS_ANDROID ? Keyboard.dismiss : undefined}
         onPress={IS_ANDROID ? undefined : Keyboard.dismiss}>
         <View style={styles.content}>
-          <PagerView
-            ref={pagerRef}
-            keyboardDismissMode="on-drag"
-            style={styles.pager}
-            initialPage={initialTab === 'privateKey' ? 1 : 0}
-            onPageSelected={({ nativeEvent }) => {
-              setActiveTab(
-                nativeEvent.position === 1 ? 'privateKey' : 'seedPhrase',
-              );
-              setMnemonicError(undefined);
-              setPrivateKeyError(undefined);
-            }}>
-            {renderInputPage('seedPhrase')}
-            {renderInputPage('privateKey')}
-          </PagerView>
+          <View style={styles.topContent}>
+            <NextInput.TextArea
+              style={styles.textContainer}
+              tipText={inputError}
+              hasError={!!inputError}
+              inputStyle={styles.textArea}
+              fieldErrorContainerStyle={styles.errorContainer}
+              containerStyle={inputError ? undefined : styles.textContainerIdle}
+              inputProps={{
+                placeholder,
+                value: input,
+                secureTextEntry: true,
+                textContentType: 'none',
+                blurOnSubmit: true,
+                returnKeyType: 'done',
+                rejectResponderTermination: false,
+                ...makeTestIDProps(E2E_ID.onboarding.privateKeyInput),
+                onChangeText: handleInputChange,
+              }}
+              // eslint-disable-next-line react/no-unstable-nested-components
+              customIcon={ctx => (
+                <View style={[ctx.wrapperStyle, styles.inputActions]}>
+                  <PasteButton
+                    style={styles.pasteButton}
+                    onPaste={handlePaste}
+                  />
+                  <TouchableOpacity
+                    style={styles.scanButton}
+                    onPress={() => {
+                      navigateDeprecated(RootNames.Scanner);
+                    }}
+                    hitSlop={18}>
+                    <RcIconScannerCC
+                      style={ctx.iconStyle}
+                      color={colorsTurbo['neutral-title-1']}
+                    />
+                  </TouchableOpacity>
+                </View>
+              )}
+            />
+          </View>
         </View>
 
         {/* Create New Wallet Link - hidden for in_app flow */}
@@ -464,84 +425,6 @@ export const ImportSecret = ({ route }: ScreenProps) => {
   );
 };
 
-/**
- * Header title for the import-secret screen, declared once in the navigator
- * options (declarative header contract).
- *
- * The row draws its own back button and centres the segmented toggle between two
- * equal slots, so on a narrow device (iPhone SE, QA 1344) the toggle stays
- * centred instead of being pushed right by the native back-item inset.
- */
-export const ImportSecretHeader = () => {
-  const { styles } = useThemeTurbo({ getStyle: getStyles });
-  const headerTop = useCustomHeaderTop();
-  const columnInset = useSystemColumnInset();
-  return (
-    <View style={[styles.headerOuter, { paddingTop: headerTop }]}>
-      <ImportSecretHeaderToggle columnInset={columnInset} />
-    </View>
-  );
-};
-
-const ImportSecretHeaderToggle = ({
-  columnInset,
-}: {
-  columnInset: { left: number; right: number };
-}) => {
-  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
-  const { t } = useTranslation();
-  const activeTab = useImportSecretTab();
-  const setActiveTab = setImportSecretTab;
-
-  return (
-    <View
-      style={[
-        styles.headerRow,
-        {
-          paddingLeft: 16 + columnInset.left,
-          paddingRight: 16 + columnInset.right,
-        },
-      ]}>
-      <HeaderBackButton
-        style={styles.headerBack}
-        tintColor={colorsTurbo['neutral-title-1']}
-      />
-      <View style={styles.headerToggleArea}>
-        <View style={styles.tabContainer}>
-          <CustomTouchableOpacity
-            as="RNGHTouchableOpacity"
-            activeOpacity={1}
-            style={[styles.tab, activeTab === 'seedPhrase' && styles.tabActive]}
-            onPress={() => setActiveTab('seedPhrase')}>
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === 'seedPhrase' && styles.tabTextActive,
-              ]}>
-              {t('page.manageAddress.seed-phrase')}
-            </Text>
-          </CustomTouchableOpacity>
-          <CustomTouchableOpacity
-            as="RNGHTouchableOpacity"
-            activeOpacity={1}
-            style={[styles.tab, activeTab === 'privateKey' && styles.tabActive]}
-            onPress={() => setActiveTab('privateKey')}
-            {...makeTestIDProps(E2E_ID.onboarding.privateKeyTab)}>
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === 'privateKey' && styles.tabTextActive,
-              ]}>
-              {t('page.manageAddress.private-key')}
-            </Text>
-          </CustomTouchableOpacity>
-        </View>
-      </View>
-      <View style={styles.headerSpacer} />
-    </View>
-  );
-};
-
 const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
     backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
@@ -558,104 +441,39 @@ const getStyles = createGetStylesTurbo(ctx => ({
     flex: 1,
     alignItems: 'center',
   },
-  pager: {
-    flex: 1,
-    width: '100%',
-  },
-  pagerPage: {
-    flex: 1,
-    alignItems: 'center',
-  },
   topContent: {
     alignItems: 'center',
     width: '100%',
-  },
-  headerOuter: {
-    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
-  },
-  headerRow: {
-    height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-  headerBack: {
-    // 44x44 tap target: the icon stays 24x24 at the left edge of the box and the
-    // box spills 20pt into the free space to its right. `marginRight: -20`
-    // cancels that spill so the centred tab pill keeps its exact position.
-    width: 44,
-    height: 44,
-    marginRight: -20,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  headerToggleArea: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerSpacer: {
-    width: 24,
-    height: 24,
-    flexShrink: 0,
-  },
-  tabContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
-    borderRadius: 10,
-    borderCurve: 'continuous',
-    padding: 4,
-    gap: 4,
-  },
-  tab: {
-    height: 34,
-    paddingHorizontal: 16,
-    paddingVertical: 3,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabActive: {
-    backgroundColor: ctx.colorsTurbo['brand-light-1'],
-  },
-  tabText: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 16,
-    fontWeight: '500',
-    lineHeight: 20,
-    color: ctx.colorsTurbo['neutral-secondary'],
-  },
-  tabTextActive: {
-    color: ctx.colorsTurbo['brand-default'],
-    fontWeight: '700',
   },
   textContainer: {
     marginTop: 0,
     backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
+  textContainerIdle: {
+    borderColor: 'transparent',
+  },
   textArea: {
     marginTop: 14,
     paddingHorizontal: 20,
   },
-  scanButtonHitArea: {
-    right: 0,
-    bottom: 0,
-    width: 32,
-    height: 32,
-    paddingRight: 14,
-    paddingBottom: 14,
-    justifyContent: 'flex-end',
-    alignItems: 'flex-end',
+  inputActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
   },
   pasteButton: {
-    marginTop: 50,
+    borderWidth: 0,
+    minWidth: 0,
+    paddingHorizontal: 0,
+    gap: 4,
   },
-  error: {
-    textAlign: 'left',
+  scanButton: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  errorContainer: {
+    alignSelf: 'flex-start',
+    paddingLeft: 0,
   },
   linkWrapper: {
     flexDirection: 'row',

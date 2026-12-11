@@ -1,0 +1,111 @@
+import { renderHook } from '@testing-library/react-native';
+
+import { MultiHomeFeatTitle } from '@/constant/newStyle';
+import { trackHomeFeatureClick } from '../../utils/homeEntryAnalytics';
+import { useHomeFeaturePress } from './useHomeFeatureMenu';
+
+let mockIsHomeAtFirstTab = true;
+let mockIsTabsSwiping = false;
+const mockDispatch = jest.fn();
+
+jest.mock('@/assets2024/icons/home/IconApprovalsCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconBridgeCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconDustCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconGasAccountCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconHistoryCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconLending.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconMemeCoinCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconPerps.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconPointsCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconReceiveCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconSendCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconStocks.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconSwapCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/home/IconWatchlistCC.svg', () => () => null);
+jest.mock('@react-navigation/native', () => ({
+  StackActions: { push: (...args: unknown[]) => ({ type: 'push', args }) },
+}));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
+}));
+jest.mock('@/components/GlobalBottomSheetModal/types', () => ({
+  MODAL_NAMES: {},
+}));
+jest.mock('@/constant/layout', () => ({ RootNames: {} }));
+jest.mock('@/core/utils/featureActivationDiagnostics', () => ({
+  beginFeatureActivation: jest.fn(),
+  markFeatureActivation: jest.fn(),
+}));
+jest.mock('@/hooks/account', () => ({
+  storeApiAccounts: { getAccounts: () => [] },
+}));
+jest.mock('@/hooks/accountsSwitcher', () => ({
+  storeApiAccountsSwitcher: { toggleUseAllAccountsOnScene: jest.fn() },
+}));
+jest.mock('@/hooks/navigation', () => ({
+  apisHomeTabIndex: { isHomeAtFirstTab: () => mockIsHomeAtFirstTab },
+  useRabbyAppNavigation: () => ({
+    dispatch: mockDispatch,
+    push: jest.fn(),
+    navigateDeprecated: jest.fn(),
+  }),
+}));
+jest.mock('@/hooks/perps/navigation/navigateToPreferredPerps', () => ({
+  navigateToPerpsHome: jest.fn(),
+}));
+jest.mock('@/hooks/theme', () => ({
+  useThemeTurbo: () => ({ isLight: true }),
+}));
+jest.mock('@/perfs/preloads', () => ({
+  preloadTransactionHotNavigator: jest.fn(),
+}));
+jest.mock('@/screens/Address/components/MultiAssets/hooks', () => ({
+  // Read on each tap: the module is loaded before this file's variables are set.
+  isTabsSwiping: {
+    get value() {
+      return mockIsTabsSwiping;
+    },
+  },
+}));
+jest.mock('@/screens/Lending/utils/actionPopup', () => ({
+  clearLendingActionPopupState: jest.fn(),
+}));
+jest.mock('@/utils/navigation', () => ({ navigateDeprecated: jest.fn() }));
+jest.mock('../../hooks/useConvertDustBanner', () => ({
+  useDismissConvertDustBanner: () => jest.fn(),
+}));
+jest.mock('../../utils/homeEntryAnalytics', () => ({
+  trackHomeFeatureClick: jest.fn(),
+}));
+
+beforeEach(() => {
+  mockIsHomeAtFirstTab = true;
+  mockIsTabsSwiping = false;
+  mockDispatch.mockClear();
+  jest.mocked(trackHomeFeatureClick).mockClear();
+});
+
+it('reports a card tap with the floor it came from, then opens the feature', () => {
+  const { result } = renderHook(() => useHomeFeaturePress('more'));
+  result.current(MultiHomeFeatTitle.Swap);
+  expect(trackHomeFeatureClick).toHaveBeenCalledWith(
+    MultiHomeFeatTitle.Swap,
+    'more',
+  );
+  expect(mockDispatch).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['the Home is not on its first page', () => (mockIsHomeAtFirstTab = false)],
+  ['the pages are being swiped', () => (mockIsTabsSwiping = true)],
+])('reports nothing when %s, as the tap does nothing', (_, setUp) => {
+  setUp();
+  const { result } = renderHook(() => useHomeFeaturePress('home'));
+  result.current(MultiHomeFeatTitle.Swap);
+  expect(trackHomeFeatureClick).not.toHaveBeenCalled();
+  expect(mockDispatch).not.toHaveBeenCalled();
+});

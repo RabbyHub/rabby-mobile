@@ -240,7 +240,7 @@ android {
         applicationId "com.debank.rabbymobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 100279
+        versionCode 100280
         versionName "0.7.3"
         missingDimensionStrategy "store", "play"
         ndk {

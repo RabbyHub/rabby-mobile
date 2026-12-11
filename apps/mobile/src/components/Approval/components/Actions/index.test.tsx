@@ -13,8 +13,8 @@ jest.mock('@/components/Typography', () => ({
 }));
 jest.mock('@/hooks/theme', () => ({
   useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
-  useThemeStyles: () => ({ styles: {} }),
-  useThemeColors: () => ({}),
+  useThemeStylesOld: () => ({ styles: {} }),
+  useThemeColorsOld: () => ({}),
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStylesTurbo: (getStyle: unknown) => getStyle,

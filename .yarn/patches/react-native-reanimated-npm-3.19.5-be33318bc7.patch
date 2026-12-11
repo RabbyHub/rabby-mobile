@@ -1,0 +1,46 @@
+diff --git a/src/frameCallback/FrameCallbackRegistryUI.ts b/src/frameCallback/FrameCallbackRegistryUI.ts
+--- a/src/frameCallback/FrameCallbackRegistryUI.ts
++++ b/src/frameCallback/FrameCallbackRegistryUI.ts
+@@ -105,11 +105,16 @@
+       if (callbackId === -1) {
+         return;
+       }
++      const callback = this.frameCallbackRegistry.get(callbackId);
++      if (callback === undefined) {
++        return;
++      }
+       if (state) {
+-        this.activeFrameCallbacks.add(callbackId);
+-        this.runCallbacks(this.nextCallId);
++        if (!this.activeFrameCallbacks.has(callbackId)) {
++          this.activeFrameCallbacks.add(callbackId);
++          this.runCallbacks(this.nextCallId);
++        }
+       } else {
+-        const callback = this.frameCallbackRegistry.get(callbackId)!;
+         callback.startTime = null;
+ 
+         this.activeFrameCallbacks.delete(callbackId);
+diff --git a/lib/module/frameCallback/FrameCallbackRegistryUI.js b/lib/module/frameCallback/FrameCallbackRegistryUI.js
+--- a/lib/module/frameCallback/FrameCallbackRegistryUI.js
++++ b/lib/module/frameCallback/FrameCallbackRegistryUI.js
+@@ -69,11 +69,16 @@
+       if (callbackId === -1) {
+         return;
+       }
++      const callback = this.frameCallbackRegistry.get(callbackId);
++      if (callback === undefined) {
++        return;
++      }
+       if (state) {
+-        this.activeFrameCallbacks.add(callbackId);
+-        this.runCallbacks(this.nextCallId);
++        if (!this.activeFrameCallbacks.has(callbackId)) {
++          this.activeFrameCallbacks.add(callbackId);
++          this.runCallbacks(this.nextCallId);
++        }
+       } else {
+-        const callback = this.frameCallbackRegistry.get(callbackId);
+         callback.startTime = null;
+         this.activeFrameCallbacks.delete(callbackId);
+         if (this.activeFrameCallbacks.size === 0) {

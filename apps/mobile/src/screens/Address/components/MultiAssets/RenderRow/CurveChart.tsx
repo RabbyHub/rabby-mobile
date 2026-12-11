@@ -146,11 +146,14 @@ export const MultiChart = memo(function MultiChart({
   style,
   onPressNetWorth,
   onPressWalletList,
+  onToggleCurve,
 }: {
   tabName: string;
   hideType: BALANCE_HIDE_TYPE;
   onPressNetWorth?: () => void;
   onPressWalletList?: () => void;
+  /** A tap on the 24h change opened (`true`) or closed the 24h chart. */
+  onToggleCurve?: (expanded: boolean) => void;
 } & RNViewProps) {
   const { styles } = useThemeTurbo({ getStyle });
   const { curveAvailability, curveList, isCurveFetchingRemote } =
@@ -200,6 +203,7 @@ export const MultiChart = memo(function MultiChart({
               }
               onPressNetWorth={onPressNetWorth}
               onPressWalletList={onPressWalletList}
+              onToggleCurve={onToggleCurve}
             />
           </StoreActivityBoundary>
           <ChartContent
@@ -222,6 +226,7 @@ interface IHeaderProps {
   isMatteredAccountCountPending: boolean;
   onPressNetWorth?: () => void;
   onPressWalletList?: () => void;
+  onToggleCurve?: (expanded: boolean) => void;
 }
 const ChartHeader = React.memo(
   ({
@@ -232,6 +237,7 @@ const ChartHeader = React.memo(
     isMatteredAccountCountPending,
     onPressNetWorth,
     onPressWalletList,
+    onToggleCurve,
   }: IHeaderProps) => {
     const { balanceAvailability, rawNetWorth } = useHomeBalanceProjection(
       useShallow(state => ({
@@ -464,6 +470,7 @@ const ChartHeader = React.memo(
               e.stopPropagation();
               const nextValue = !getIsFoldMultiChart();
               setIsFoldMultiChart(nextValue);
+              onToggleCurve?.(!nextValue);
               if (!nextValue) {
                 refreshDayCurve({
                   force: false,
