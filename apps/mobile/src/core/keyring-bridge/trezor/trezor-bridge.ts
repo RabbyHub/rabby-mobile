@@ -1,8 +1,7 @@
-import { appIsDev } from '@/constant/env';
-import { UL_HOSTNAME, UL_PATH_PREFIX } from '@/constant/universalLink';
 import type { TrezorBridgeInterface } from '@rabby-wallet/eth-keyring-trezor';
 import TrezorConnect from '@trezor/connect-mobile';
 import { Linking } from 'react-native';
+import { TREZOR_CONNECT_CALLBACK_URL } from './callbackUrl';
 
 export default class TrezorBridge implements TrezorBridgeInterface {
   isDeviceConnected = false;
@@ -10,30 +9,29 @@ export default class TrezorBridge implements TrezorBridgeInterface {
   connectDevices = new Set<string>();
   init: TrezorBridgeInterface['init'] = async config => {
     if (!this.isDeviceConnected) {
-      TrezorConnect.init({
-        debug: appIsDev,
+      // Connect 10 opens `https://connect.trezor.io/10/deeplink/1/` by default,
+      // which Trezor Suite answers in the Connect 10 shape.
+      await TrezorConnect.init({
         manifest: {
           email: 'support@rabby.io',
           appName: 'Rabby Wallet',
           appUrl: 'https://rabby.io/',
         },
-        // for local development purposes. for production, leave it undefined to use the default value.
-        // connectSrc: appIsDev
-        //   ? 'trezorsuitelite://connect'
-        //   : 'https://connect.trezor.io/9/',
-        connectSrc: 'https://connect.trezor.io/9/',
-
-        deeplinkOpen: async url => {
+        deeplinkOpen: url => {
           console.debug('deeplinkOpen', url);
           Linking.openURL(url);
         },
-        deeplinkCallbackUrl: `https://${UL_HOSTNAME}${UL_PATH_PREFIX}connect-trezor`, //'rabby://connect-trezor',
+        deeplinkCallbackUrl: TREZOR_CONNECT_CALLBACK_URL,
         ...config,
       });
       this.isDeviceConnected = true;
     }
   };
-  dispose = TrezorConnect.dispose;
+  dispose = () => {
+    // Connect 10 forgets its settings on dispose, so the next call must init.
+    this.isDeviceConnected = false;
+    return TrezorConnect.dispose();
+  };
 
   getPublicKey = TrezorConnect.ethereumGetPublicKey;
 
