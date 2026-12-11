@@ -1,6 +1,5 @@
 import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import BigNumber from 'bignumber.js';
-import type { OpenApiService } from '@rabby-wallet/rabby-api';
 import type { CHAINS_ENUM } from '@/types/chain';
 import type { QuoteResult } from '@rabby-wallet/rabby-swap/dist/quote';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
@@ -18,6 +17,7 @@ import { RootNames } from '@/constant/layout';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import type { SwapTxHistoryItem } from '@/core/services/transactionHistory';
+import type { SwapQuoteInfo } from '@/core/services/swap';
 import { toChecksumAddress } from '@ethereumjs/util';
 import {
   buildTempoBatchTransaction,
@@ -149,10 +149,7 @@ export const dexSwap = async (
     shouldTwoStepApprove: boolean;
     swapPreferMEVGuarded: boolean;
 
-    postSwapParams?: Omit<
-      Parameters<OpenApiService['postSwap']>[0],
-      'tx_id' | 'tx'
-    >;
+    postSwapParams?: SwapQuoteInfo;
     account: Account;
     isApprove?: boolean;
     isTwoStep?: boolean;
@@ -422,10 +419,7 @@ export const buildDexSwap = async (
     shouldTwoStepApprove: boolean;
     swapPreferMEVGuarded: boolean;
 
-    postSwapParams?: Omit<
-      Parameters<OpenApiService['postSwap']>[0],
-      'tx_id' | 'tx'
-    >;
+    postSwapParams?: SwapQuoteInfo;
     account: Account;
   },
   $ctx?: any,

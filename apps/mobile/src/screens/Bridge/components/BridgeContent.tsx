@@ -1,4 +1,5 @@
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
+import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
 import React, {
   useCallback,
   useEffect,
@@ -518,6 +519,7 @@ export const BridgeContent = ({
               fee_rate: Number(feeRate),
               slippage: new BigNumber(slippage).div(100).toNumber(),
               duration: selectedBridgeQuote.duration,
+              tag: SWAP_BRIDGE_TAG.Bridge,
             },
             account: currentAccount,
           },
@@ -693,6 +695,7 @@ export const BridgeContent = ({
               fee_rate: Number(feeRate),
               slippage: new BigNumber(slippage).div(100).toNumber(),
               duration: selectedBridgeQuote.duration,
+              tag: SWAP_BRIDGE_TAG.Bridge,
             },
             account: currentAccount,
           },
