@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAtom, useSetAtom } from 'jotai';
-import { FlatList, View } from 'react-native';
+import { FlatList, Platform, View } from 'react-native';
 
 import { RootNames } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
@@ -171,6 +171,10 @@ export function WatchlistContent() {
         ) : null
       }
       stickyHeaderIndices={list.length ? STICKY_HEADER_INDICES : undefined}
+      // Android ScrollView forces removeClippedSubviews off once stickyHeaderIndices
+      // becomes non-empty. Flipping clipping from true to false on a mounted list
+      // while Fabric inserts the first rows leaves those unlaid views detached.
+      removeClippedSubviews={Platform.OS === 'android' ? false : undefined}
       ListEmptyComponent={watchlistLoading ? WatchlistSkeleton : EmptyWatchlist}
       onViewableItemsChanged={onViewableItemsChanged}
       viewabilityConfig={VIEWABILITY_CONFIG}
