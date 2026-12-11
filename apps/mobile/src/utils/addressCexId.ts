@@ -18,5 +18,5 @@ export const setCexId = (_address: string, cexId: string) => {
 };
 export const removeCexId = (_address: string) => {
   const address = _address.toLowerCase();
-  cexIdMMKV.delete(address);
+  cexIdMMKV.remove(address);
 };

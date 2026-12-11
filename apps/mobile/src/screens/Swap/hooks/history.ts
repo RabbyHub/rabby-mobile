@@ -118,7 +118,7 @@ export const useSwapHistory = () => {
   }, [mutate, value]);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout>;
     if (
       !loading &&
       !loadingMore &&
