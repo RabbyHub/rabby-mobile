@@ -423,6 +423,7 @@ export const useTokenPair = ({
   const autoQuoteRefreshPausedRef = useRef(false);
   const reloadTxRefreshPausedRef = useRef(false);
   const enableRefreshRef = useRef(false);
+  const isWrapTokenRef = useRef(false);
 
   const stopExpiredTimer = useCallback(() => {
     if (expiredTimer.current) {
@@ -459,6 +460,9 @@ export const useTokenPair = ({
   const scheduleQuoteRefresh = useCallback(
     (delay: number) => {
       stopExpiredTimer();
+      if (isWrapTokenRef.current) {
+        return;
+      }
       const startedAt = Date.now();
       const deadline = startedAt + delay;
       autoQuoteRefreshDeadlineRef.current = deadline;
@@ -929,6 +933,7 @@ export const useTokenPair = ({
       isSwapWrapToken(payToken.id, receiveToken.id, chain),
     [payToken, receiveToken, chain],
   );
+  isWrapTokenRef.current = isWrapToken;
 
   const { feeRate, feeTier } = useMemo(
     () =>
@@ -1063,7 +1068,7 @@ export const useTokenPair = ({
         );
 
         let realSlippage = slippage;
-        if (autoSlippage) {
+        if (autoSlippage && !isWrapToken) {
           try {
             const suggestSlippage = await openapi.suggestSlippage({
               chain_id: findChainByEnum(chain)!.serverId,
@@ -1287,7 +1292,13 @@ export const useTokenPair = ({
 
   const { value: slippageValidInfo } = useSceneActiveAsync(
     async () => {
-      if (chain && Number(slippage) && payToken?.id && receiveToken?.id) {
+      if (
+        !isWrapToken &&
+        chain &&
+        Number(slippage) &&
+        payToken?.id &&
+        receiveToken?.id
+      ) {
         return validSlippage({
           chain,
           slippage,
@@ -1297,7 +1308,7 @@ export const useTokenPair = ({
       }
     },
     active,
-    [slippage, chain, payToken?.id, receiveToken?.id, refreshId],
+    [isWrapToken, slippage, chain, payToken?.id, receiveToken?.id, refreshId],
   );
 
   const { setSwapSortIncludeGasFee } = useSwapSettings();
