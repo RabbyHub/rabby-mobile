@@ -13,9 +13,8 @@ fi
 
 PACKAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RESVGCPP_DIR="${PACKAGE_DIR}/third_party/resvgcpp"
-HARFBUZZ_DIR="${PACKAGE_DIR}/third_party/harfbuzz"
 
-if [[ ! -f "${RESVGCPP_DIR}/CMakeLists.txt" || ! -f "${HARFBUZZ_DIR}/CMakeLists.txt" ]]; then
+if [[ ! -f "${RESVGCPP_DIR}/CMakeLists.txt" ]]; then
   echo "third_party sources are missing; run scripts/fetch-third-party.sh first" >&2
   exit 1
 fi
@@ -52,7 +51,7 @@ for ARCH in ${ARCHS}; do
     -DRESVGCPP_BUILD_TOOLS=OFF \
     -DRESVGCPP_LIBRARY_TYPE=STATIC \
     -DBUILD_SHARED_LIBS=OFF \
-    -DHARFBUZZ_SOURCE_DIR="${HARFBUZZ_DIR}"
+    -DRESVGCPP_HARFRUST=PORTED
 
   cmake --build "${ARCH_BUILD}" --target resvgcpp -j"$(sysctl -n hw.ncpu)"
 

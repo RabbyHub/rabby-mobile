@@ -2,12 +2,11 @@
 
 `scripts/fetch-third-party.sh` pins:
 
-- `resvgcpp` `96d15a8e61997c146d13be2b201f776ed50eb119`
+- `resvgcpp` `882ee89a1f4aca0b5a1dd1f152a66db62614372a` (v0.5.0)
   - MIT/Apache-2.0
-  - `patches/resvgcpp-portability.patch` adds Clang/mobile portability fixes and
-    lets CMake build a vendored HarfBuzz instead of requiring `pkg-config`.
-- HarfBuzz `14.6.0`
-  - MIT
-  - Built from source by the Android CMake and iOS CocoaPods build paths.
+  - Tracks upstream `resvg` v0.51.0.
+  - `patches/resvgcpp-portability.patch` adds Clang/mobile portability fixes.
+  - Text shaping uses the in-tree `PORTED` harfrust backend, so no HarfBuzz
+    source or system package is required.
 
-The extracted `resvgcpp/` and `harfbuzz/` directories are ignored by Git.
+The extracted `resvgcpp/` directory is ignored by Git.

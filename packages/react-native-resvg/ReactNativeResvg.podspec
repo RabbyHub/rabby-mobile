@@ -33,7 +33,6 @@ Pod::Spec.new do |s|
       "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp/fontdb/src\"",
       "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp/read-fonts/src\"",
       "\"$(PODS_TARGET_SRCROOT)/third_party/resvgcpp/skrifa/src\"",
-      "\"$(PODS_TARGET_SRCROOT)/third_party/harfbuzz/src\"",
     ].join(" "),
     "OTHER_LDFLAGS" => "$(inherited) #{resvgcpp_library}",
     "OTHER_LIBTOOLFLAGS" => "$(inherited) #{resvgcpp_library}",

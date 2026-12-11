@@ -34,9 +34,12 @@ bash packages/react-native-resvg/scripts/fetch-third-party.sh
 
 This fetches:
 
-- `resvgcpp` commit `96d15a8e61997c146d13be2b201f776ed50eb119`
-- HarfBuzz `14.6.0`
+- `resvgcpp` commit `882ee89a1f4aca0b5a1dd1f152a66db62614372a` (v0.5.0,
+  tracking upstream `resvg` v0.51.0)
 - applies `patches/resvgcpp-portability.patch`
+
+Text shaping uses resvgcpp's self-contained `RESVGCPP_HARFRUST=PORTED` backend;
+no HarfBuzz source or system package is needed.
 
 The package owns a small zlib-backed PNG encoder because the C++ port does not
 ship one.

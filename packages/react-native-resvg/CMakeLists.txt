@@ -8,11 +8,9 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(RESVGCPP_INSTALL OFF CACHE BOOL "" FORCE)
 set(RESVGCPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(RESVGCPP_LIBRARY_TYPE STATIC CACHE STRING "" FORCE)
-set(
-  HARFBUZZ_SOURCE_DIR
-  "${CMAKE_CURRENT_LIST_DIR}/third_party/harfbuzz"
-  CACHE PATH "" FORCE
-)
+# v0.4.0+ ships a self-contained text-shaping backend, so the mobile builds no
+# longer need to vendor HarfBuzz (the default backend expects system 15.2.0).
+set(RESVGCPP_HARFRUST PORTED CACHE STRING "" FORCE)
 
 add_subdirectory(
   "${CMAKE_CURRENT_LIST_DIR}/third_party/resvgcpp"
