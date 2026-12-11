@@ -1,6 +1,6 @@
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { StyleSheet, View, StyleProp, ViewStyle } from 'react-native';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
 import { TypeKeyringGroup } from '@/hooks/useWalletTypeData';
 import { AddressItemInner } from '../components/AddressItemInner';
 import { Button } from '@/components';
@@ -22,9 +22,9 @@ const SeedPhraseGroupContent: React.FC<Props> = ({
   onAddAddress,
   style,
 }) => {
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useThemeStylesOld(getStyle);
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <View style={StyleSheet.flatten([styles.main, style])}>
@@ -59,7 +59,7 @@ const SeedPhraseGroupContent: React.FC<Props> = ({
 
 export const SeedPhraseGroup = withWhitelistService(SeedPhraseGroupContent);
 
-const getStyle = createGetStyles(colors => {
+const getStyle = createGetStylesOld(colors => {
   return {
     main: {
       borderRadius: 6,

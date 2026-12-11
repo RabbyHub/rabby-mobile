@@ -2,8 +2,8 @@ import React, { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View, ViewStyle } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import BottomArrowCC from '@/assets2024/icons/home/bottomArrow.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
@@ -20,7 +20,7 @@ export const ScamTokenHeader = memo(
     onPress?(): void;
     logoUrls?: string[];
   }) => {
-    const { styles, colors2024 } = useTheme2024({
+    const { styles, colorsTurbo } = useThemeTurbo({
       getStyle: getStyles,
     });
     const { t } = useTranslation();
@@ -53,14 +53,14 @@ export const ScamTokenHeader = memo(
 
         <View style={styles.right}>
           <Text style={styles.total}>{total}</Text>
-          <BottomArrowCC color={colors2024['neutral-secondary']} />
+          <BottomArrowCC color={colorsTurbo['neutral-secondary']} />
         </View>
       </TouchableOpacity>
     );
   },
 );
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   tokenRowWrap: {
     // height: ASSETS_ITEM_HEIGHT_NEW,
     width: '100%',
@@ -69,8 +69,8 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingLeft: 12,
@@ -83,7 +83,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   left: {
@@ -100,7 +100,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

@@ -2,20 +2,20 @@ import { IconDefaultNFT } from '@/assets/icons/nft';
 import { Text } from '@/components';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { MEDIA_TYPE, Media } from '@/components/Media';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { abbreviateNumber } from '@/utils/math';
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type ItemProps = {
   item: NFTItem;
   onPress: () => void;
 };
 export const Item = ({ item, onPress }: ItemProps) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const width = getDimensionsSnapshot('window').width;
   const detailWidth = (width - 88) / 3;
 
@@ -57,7 +57,7 @@ export const Item = ({ item, onPress }: ItemProps) => {
     </CustomTouchableOpacity>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   imagesView: {
     borderRadius: 4,
     borderCurve: 'continuous',
@@ -74,7 +74,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   corner: {
-    backgroundColor: colors2024['neutral-black'],
+    backgroundColor: colorsTurbo['neutral-black'],
     position: 'absolute',
     right: 4,
     top: 4,
@@ -86,7 +86,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     opacity: 0.8,
   },
   cornerNumber: {
-    color: colors2024['neutral-title-2'],
+    color: colorsTurbo['neutral-title-2'],
     fontSize: 12,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',

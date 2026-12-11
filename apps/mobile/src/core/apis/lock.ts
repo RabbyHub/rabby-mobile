@@ -199,7 +199,9 @@ export async function setupWalletPassword(
   options: WalletPasswordUpdateOptions = {},
 ) {
   const result = getInitError(newPassword);
-  if (result.error) return result;
+  if (result.error) {
+    return result;
+  }
 
   if (!newPassword) {
     result.error = 'Password cannot be empty';
@@ -233,11 +235,15 @@ export async function updateWalletPassword(
   options: WalletPasswordUpdateOptions = {},
 ) {
   const result = getInitError(newPassword);
-  if (result.error) return result;
+  if (result.error) {
+    return result;
+  }
 
   try {
     const r = await safeVerifyPassword(oldPassword);
-    if (r.error) throw new Error(ERRORS.CURRENT_IS_INCORRET);
+    if (r.error) {
+      throw new Error(ERRORS.CURRENT_IS_INCORRET);
+    }
   } catch (error) {
     result.error = ERRORS.CURRENT_IS_INCORRET;
     return result;
@@ -260,7 +266,9 @@ export async function updateWalletPassword(
 export async function shouldAskSetPassword() {
   const lockInfo = await getRabbyLockInfo();
 
-  if (!lockInfo.isUseCustomPwd) return true;
+  if (!lockInfo.isUseCustomPwd) {
+    return true;
+  }
 
   return (await keyringServiceApi.getCountOfAccountsInKeyring()) === 0;
 }
@@ -270,7 +278,9 @@ export async function resetPasswordOnUI(
   options: WalletPasswordUpdateOptions = {},
 ) {
   const result = getInitError(newPassword);
-  if (result.error) return result;
+  if (result.error) {
+    return result;
+  }
 
   try {
     const hasAccountsInKeyring =
@@ -306,7 +316,9 @@ export async function dangerouslyResetPasswordAndKeyrings(
   newPassword?: string,
 ) {
   const result = { error: '' };
-  if (result.error) return result;
+  if (result.error) {
+    return result;
+  }
 
   try {
     await keyringServiceApi.dangerouslyResetPasswordAndKeyrings(
@@ -327,10 +339,14 @@ export async function dangerouslyResetPasswordAndKeyrings(
  */
 export async function clearCustomPassword(currentPassword: string) {
   const result = getInitError(currentPassword);
-  if (result.error) return result;
+  if (result.error) {
+    return result;
+  }
   try {
     const r = await safeVerifyPassword(currentPassword);
-    if (r.error) throw new Error(ERRORS.CURRENT_IS_INCORRET);
+    if (r.error) {
+      throw new Error(ERRORS.CURRENT_IS_INCORRET);
+    }
   } catch (error) {
     result.error = ERRORS.CURRENT_IS_INCORRET;
     return result;
@@ -538,7 +554,9 @@ export function scheduleKeyringRuntimeConvergence(reason = 'unknown') {
 }
 
 export async function isLockedWithCustomPassword() {
-  if (isKeyringUnlockedSnapshot()) return false;
+  if (isKeyringUnlockedSnapshot()) {
+    return false;
+  }
 
   const lockInfo = await getRabbyLockInfo();
   return lockInfo.isUseCustomPwd;
@@ -693,14 +711,22 @@ export function isUnlockSessionValid(now = Date.now()) {
   // App Launch Lock only disables post-unlock session reuse, which is
   // equivalent to treating any saved session as already expired. Full keyring
   // unlock paths are unaffected.
-  if (isAppLaunchLockEnabled()) return false;
+  if (isAppLaunchLockEnabled()) {
+    return false;
+  }
 
   const unlockTime = getUnlockTime();
-  if (!unlockTime) return false;
-  if (unlockTime > now) return false;
+  if (!unlockTime) {
+    return false;
+  }
+  if (unlockTime > now) {
+    return false;
+  }
 
   const expireTime = getPersistedUnlockSessionExpireTime();
-  if (expireTime !== -1 && expireTime <= now) return false;
+  if (expireTime !== -1 && expireTime <= now) {
+    return false;
+  }
 
   if (!isKeyringUnlockedSnapshot() && !hasKeyringPublicAccountSnapshot()) {
     return false;

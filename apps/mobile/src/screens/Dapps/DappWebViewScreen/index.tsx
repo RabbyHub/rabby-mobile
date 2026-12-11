@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BackHandler, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import {
@@ -39,11 +39,11 @@ export function DappWebViewStubScreen() {
   const {
     styles: stylesScreen,
     colors,
-    colors2024,
-  } = useTheme2024({
+    colorsTurbo,
+  } = useThemeTurbo({
     getStyle: getScreenStyle,
   });
-  const { styles } = useTheme2024({ getStyle: getWebViewStubStyles });
+  const { styles } = useThemeTurbo({ getStyle: getWebViewStubStyles });
 
   const { safeTop, androidOnlyBottomOffset } = useSafeSizes();
 
@@ -151,7 +151,7 @@ export function DappWebViewStubScreen() {
 
   return (
     <LinearGradient
-      colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+      colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
       start={{ x: 0, y: 0.0728 }}
       end={{ x: 0, y: 0.1614 }}>
       <View
@@ -283,7 +283,7 @@ export function DappWebViewStubScreen() {
   );
 }
 
-const getScreenStyle = createGetStyles2024(ctx => {
+const getScreenStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       height: '100%',
@@ -294,14 +294,14 @@ const getScreenStyle = createGetStyles2024(ctx => {
       paddingBottom: IS_ANDROID ? 0 : 0,
     },
     __TEST_TEXT__: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontSize: 16,
       fontFamily: 'SF Pro',
     },
   };
 });
 
-const getWebViewStubStyles = createGetStyles2024(ctx => {
+const getWebViewStubStyles = createGetStylesTurbo(ctx => {
   const bgMustBeTransparent = {
     backgroundColor: 'transparent',
   };

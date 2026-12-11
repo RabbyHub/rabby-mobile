@@ -10,11 +10,11 @@ import {
 } from '@rabby-wallet/rabby-action';
 import IconAlert from '@/assets/icons/sign/tx/alert.svg';
 import { useApprovalSecurityEngine } from '../../hooks/useApprovalSecurityEngine';
-import { useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { Text } from '@/components/Typography';
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       flex: 1,
@@ -97,7 +97,7 @@ const CancelTx = ({
 }) => {
   const { t } = useTranslation();
   const { init } = useApprovalSecurityEngine();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
 
   useEffect(() => {
@@ -133,7 +133,9 @@ const CancelTx = ({
   }, [requireData]);
 
   const canCancel = useMemo(() => {
-    if (!pendingTx) return true;
+    if (!pendingTx) {
+      return true;
+    }
     const currentGasPrice = Number(raw.gasPrice || raw.maxFeePerGas || 0);
     return currentGasPrice > pendingTx.gasPrice;
   }, [raw, pendingTx]);

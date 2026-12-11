@@ -4,8 +4,8 @@ import IconEmptyDefi from '@/assets2024/singleHome/empty-defi.png';
 import IconEmptyDefiDark from '@/assets2024/singleHome/empty-defi-dark.png';
 import RcIconEmptyToken from '@/assets2024/singleHome/empty-token.svg';
 import RcIconEmptyTokenDark from '@/assets2024/singleHome/empty-token-dark.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { View, ViewProps, Image } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -19,7 +19,7 @@ export const EmptyAssets = ({
   desc?: string | null;
   type?: 'empty-assets' | 'empty-defi' | 'empty-nft';
 }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const icon = useMemo(() => {
     switch (type) {
       case 'empty-defi':
@@ -51,7 +51,7 @@ export const EmptyAssets = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => ({
   container: {
     height: 195,
     flexDirection: 'column',
@@ -59,8 +59,8 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     justifyContent: 'center',
     backgroundColor: 'transparent',
     //backgroundColor: isLight
-    //  ? colors2024['neutral-bg-1']
-    //  : colors2024['neutral-bg-2'],
+    //  ? colorsTurbo['neutral-bg-1']
+    //  : colorsTurbo['neutral-bg-2'],
     //borderRadius: 16,
     marginHorizontal: 16,
   },
@@ -71,7 +71,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     alignItems: 'center',
   },
   title: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

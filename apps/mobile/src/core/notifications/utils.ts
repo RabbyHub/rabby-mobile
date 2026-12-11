@@ -23,7 +23,9 @@ export const getTopMyAccountsOnNotifications = makeAvoidParallelAsyncFunc(
 );
 
 export async function findMyAccountByOwnerAddress(address: string) {
-  if (!address) return null;
+  if (!address) {
+    return null;
+  }
 
   return getTopMyAccountsOnNotifications({ gatherSameAddress: true }).then(
     ({ top100Accounts }) => {

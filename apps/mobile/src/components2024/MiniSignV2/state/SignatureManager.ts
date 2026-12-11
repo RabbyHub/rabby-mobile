@@ -94,14 +94,18 @@ export class SignatureManager {
 
   private dispatch(action: SignatureAction) {
     const next = signatureReducer(this.state, action);
-    if (next === this.state) return;
+    if (next === this.state) {
+      return;
+    }
     this.applyRuntimeState(next);
     this.state = next;
     this.notify();
   }
 
   private notify() {
-    if (this.notifyScheduled) return;
+    if (this.notifyScheduled) {
+      return;
+    }
     this.notifyScheduled = true;
     Promise.resolve().then(() => {
       this.notifyScheduled = false;
@@ -114,7 +118,9 @@ export class SignatureManager {
 
   private applyRuntimeState(nextState: SignatureFlowState) {
     const ctx = nextState.ctx;
-    if (!ctx?.txs?.length) return;
+    if (!ctx?.txs?.length) {
+      return;
+    }
     ctx.disabledProcess = !this.canProcess(nextState);
     ctx.gasFeeTooHigh = this.isGasFeeTooHighFor(ctx, nextState.config);
   }
@@ -209,7 +215,9 @@ export class SignatureManager {
     }
 
     const cached = this.pendingCtx.get(fingerprint);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     const currentOpId = this.markRun(fingerprint, opId);
     const skeleton = this.withManualGasMethod(
       this.createSkeletonCtx(request.txs, fingerprint),
@@ -372,8 +380,12 @@ export class SignatureManager {
     try {
       // Refuse as soon as prefetch lands, before the security engine runs.
       const preparedCtx = await prepared;
-      if (!this.isActive(opId, fingerprint)) return preparedCtx;
-      if (this.blockIfNeeded(preparedCtx)) return;
+      if (!this.isActive(opId, fingerprint)) {
+        return preparedCtx;
+      }
+      if (this.blockIfNeeded(preparedCtx)) {
+        return;
+      }
       const ctx = await signatureService.openUI({
         txs: request.txs,
         config: request.config,
@@ -381,12 +393,16 @@ export class SignatureManager {
         gasSelection: request.gasSelection,
         prepared,
       });
-      if (!this.isActive(opId, fingerprint)) return ctx;
+      if (!this.isActive(opId, fingerprint)) {
+        return ctx;
+      }
       const nextCtx = this.withManualGasMethod(ctx, fingerprint);
       this.dispatch({ type: 'OPEN_UI_SUCCESS', fingerprint, ctx: nextCtx });
       return nextCtx;
     } catch (error) {
-      if (!this.isActive(opId, fingerprint)) return;
+      if (!this.isActive(opId, fingerprint)) {
+        return;
+      }
       const message = createErrorMessage(error);
       this.dispatch({
         type: 'OPEN_UI_FAILURE',
@@ -399,7 +415,9 @@ export class SignatureManager {
 
   public async updateGas(gas: GasLevel) {
     const { ctx, config, fingerprint } = this.state;
-    if (!ctx || !config || !fingerprint) return;
+    if (!ctx || !config || !fingerprint) {
+      return;
+    }
     const opId = this.markRun(fingerprint);
     try {
       const nextCtxPromise = signatureService
@@ -444,7 +462,9 @@ export class SignatureManager {
       });
 
       const nextCtx = await nextCtxPromise;
-      if (!this.isActive(opId, fingerprint)) return;
+      if (!this.isActive(opId, fingerprint)) {
+        return;
+      }
       const latestCtx =
         this.state.fingerprint === fingerprint ? this.state.ctx : undefined;
       const manualGasMethod = this.getManualGasMethod(fingerprint);
@@ -465,7 +485,9 @@ export class SignatureManager {
         } as SignerCtx,
       });
     } catch (error) {
-      if (!this.isActive(opId, fingerprint)) return;
+      if (!this.isActive(opId, fingerprint)) {
+        return;
+      }
       throw error instanceof Error ? error : new Error(String(error));
     }
   }
@@ -476,7 +498,9 @@ export class SignatureManager {
 
   public replaceTxs(nextTxs: Tx[]) {
     const { ctx, fingerprint } = this.state;
-    if (!ctx || !fingerprint) return;
+    if (!ctx || !fingerprint) {
+      return;
+    }
 
     const nextCalc = ctx.txsCalc.map((item, index) => {
       const nextTx = nextTxs[index];
@@ -550,11 +574,15 @@ export class SignatureManager {
           this.signingTxIds.add(signingTxId);
         },
         onProgress: nextCtx => {
-          if (!this.isActive(opId, fingerprint)) return;
+          if (!this.isActive(opId, fingerprint)) {
+            return;
+          }
           this.dispatch({ type: 'SEND_PROGRESS', fingerprint, ctx: nextCtx });
         },
       });
-      if (!this.isActive(opId, fingerprint)) return [];
+      if (!this.isActive(opId, fingerprint)) {
+        return [];
+      }
       if (Array.isArray(res)) {
         const hashes = res.map(item => item.txHash);
         this.dispatch({ type: 'SEND_SUCCESS', fingerprint, hashes });
@@ -580,7 +608,9 @@ export class SignatureManager {
       this.resolvePending(hashes);
       return hashes;
     } catch (error) {
-      if (!this.isActive(opId, fingerprint)) return [];
+      if (!this.isActive(opId, fingerprint)) {
+        return [];
+      }
       const message = createErrorMessage(error);
       if (config.inlineDeposit && ctx.mode === 'ui') {
         // Keep the deposit pending while the hardware error sheet offers retry or cancel.
@@ -633,7 +663,9 @@ export class SignatureManager {
 
   // Close the signer, reject the caller and tell the user, like SignTx does.
   private blockIfNeeded(ctx?: SignerCtx | null) {
-    if (!ctx?.isBlocked) return false;
+    if (!ctx?.isBlocked) {
+      return false;
+    }
     this.reset();
     showBlockedAddressDialog();
     return true;
@@ -777,7 +809,9 @@ export class SignatureManager {
 
   public toggleGasless(value?: boolean) {
     const { ctx, fingerprint } = this.state;
-    if (!ctx || !fingerprint) return;
+    if (!ctx || !fingerprint) {
+      return;
+    }
     const useGasless = typeof value === 'boolean' ? value : !ctx.useGasless;
     if (this.state.config?.inlineDeposit) {
       if (!useGasless) {
@@ -802,7 +836,9 @@ export class SignatureManager {
     options?: { manual?: boolean },
   ) {
     const { ctx, fingerprint } = this.state;
-    if (!ctx || !fingerprint) return;
+    if (!ctx || !fingerprint) {
+      return;
+    }
     if (options?.manual) {
       this.manualGasMethod = method;
       this.manualGasFingerprint = fingerprint;

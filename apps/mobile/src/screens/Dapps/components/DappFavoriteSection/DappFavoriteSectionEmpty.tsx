@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import RcIconEmpty from '@/assets/icons/dapp/dapp-favorite-empty.svg';
@@ -8,7 +8,7 @@ import { IS_IOS } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
 
 export const DappFavoriteSectionEmpty = () => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.empty}>
@@ -24,13 +24,13 @@ export const DappFavoriteSectionEmpty = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   empty: {
     borderRadius: 20,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderStyle: 'solid',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderWidth: 1,
     paddingVertical: 20,
 
@@ -47,7 +47,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     textAlign: 'center',
   },
 }));

@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import {
   StyleProp,
@@ -34,7 +34,7 @@ export const HomeAddressItem: React.FC<{
   isLoss,
   hideType,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { balance, isZeroPercentChange, changePercent } = useMemo(() => {
     const ret = {
@@ -102,9 +102,9 @@ export const HomeAddressItem: React.FC<{
                             {
                               color: !isZeroPercentChange
                                 ? isLoss
-                                  ? colors2024['red-default']
-                                  : colors2024['green-default']
-                                : colors2024['neutral-secondary'],
+                                  ? colorsTurbo['red-default']
+                                  : colorsTurbo['green-default']
+                                : colorsTurbo['neutral-secondary'],
                             },
                           ]}>{`${
                           isZeroPercentChange ? '' : isLoss ? '-' : '+'
@@ -117,8 +117,8 @@ export const HomeAddressItem: React.FC<{
               <View style={styles.accountItemExtra}>
                 <ArrowCircleCC
                   // style={styles.arrow}
-                  color={colors2024['neutral-body']}
-                  backgroundColor={colors2024['neutral-bg-5']}
+                  color={colorsTurbo['neutral-body']}
+                  backgroundColor={colorsTurbo['neutral-bg-5']}
                 />
               </View>
               <WalletPin style={styles.walletPin} />
@@ -130,7 +130,7 @@ export const HomeAddressItem: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   accountItem: {
     display: 'flex',
     flexDirection: 'row',
@@ -139,8 +139,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-3'],
     padding: 12,
     width: '100%',
     position: 'relative',
@@ -156,7 +156,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   accountBalanceRow: {
     display: 'flex',
@@ -169,7 +169,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   walletPin: {
     position: 'absolute',

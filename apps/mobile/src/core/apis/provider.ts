@@ -212,13 +212,17 @@ export const getERC20Allowance = async (
   address: string,
   account: Account,
 ): Promise<string> => {
-  if (!account) throw new Error(t('background.error.noCurrentAccount'));
+  if (!account) {
+    throw new Error(t('background.error.noCurrentAccount'));
+  }
 
   const chainId = findChain({
     serverId: chainServerId,
   })?.id.toString();
 
-  if (!chainId) throw new Error(t('background.error.invalidChainId'));
+  if (!chainId) {
+    throw new Error(t('background.error.invalidChainId'));
+  }
 
   const data = (abiCoder as unknown as AbiCoder).encodeFunctionCall(
     {

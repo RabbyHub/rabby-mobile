@@ -2,8 +2,8 @@ import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   MAX_PRICE_IMPACT_OPTIONS,
   type MaxPriceImpactPct,
@@ -17,7 +17,7 @@ export const MaxPriceImpactSelector = ({
   onChange: (value: MaxPriceImpactPct) => void;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.row}>
@@ -42,7 +42,7 @@ export const MaxPriceImpactSelector = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -53,7 +53,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   control: {
     flexDirection: 'row',
@@ -61,7 +61,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 10,
     borderCurve: 'continuous',
     // dark bg-0 is the bottom bar's own colour, which would hide the track
-    backgroundColor: colors2024[isLight ? 'neutral-bg-0' : 'neutral-bg-2'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-0' : 'neutral-bg-2'],
   },
   segment: {
     width: 60,
@@ -74,21 +74,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'center',
   },
   segmentActive: {
-    borderColor: colors2024['brand-light-2'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   text: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   textActive: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 }));

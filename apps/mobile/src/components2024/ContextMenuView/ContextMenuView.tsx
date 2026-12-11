@@ -49,11 +49,11 @@ type Props = {
 } & ContextMenuContentProps;
 
 function renderMenuActions(config: MenuConfig) {
-  const { colors2024 } = apisTheme.getColors2024();
+  const { colorsTurbo } = apisTheme.getColorsTurbo();
   return config.menuActions.map(action => {
     const defaultAndroidColor = action.destructive
-      ? colors2024['red-default']
-      : colors2024['neutral-body'];
+      ? colorsTurbo['red-default']
+      : colorsTurbo['neutral-body'];
 
     return (
       <ContextMenu.Item
@@ -116,10 +116,10 @@ const ContextMenuViewInner = ({
   );
 
   const previewTheme = IS_IOS_27_OR_ABOVE
-    ? apisTheme.getColors2024()
+    ? apisTheme.getColorsTurbo()
     : undefined;
   const previewBackgroundColor = previewTheme
-    ? previewTheme.colors2024[
+    ? previewTheme.colorsTurbo[
         previewTheme.isLight ? 'neutral-bg-1' : 'neutral-bg-2'
       ]
     : undefined;

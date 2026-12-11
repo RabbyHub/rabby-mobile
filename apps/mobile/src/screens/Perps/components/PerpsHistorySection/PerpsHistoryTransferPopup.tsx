@@ -1,9 +1,9 @@
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { sinceTime } from '@/utils/time';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React, { useEffect, useRef } from 'react';
@@ -26,7 +26,7 @@ export const PerpsHistoryTransferPopup: React.FC<{
   item: AccountHistoryItem | null;
 }> = ({ visible, onClose, item }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
 
@@ -47,7 +47,7 @@ export const PerpsHistoryTransferPopup: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg2' : 'bg1',
       })}
       onDismiss={onClose}
@@ -96,7 +96,7 @@ export const PerpsHistoryTransferPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     paddingHorizontal: 20,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
@@ -107,7 +107,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -115,8 +115,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     marginBottom: 52,
   },
   listItem: {
@@ -130,13 +130,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   value: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

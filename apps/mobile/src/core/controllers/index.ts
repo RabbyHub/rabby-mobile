@@ -34,7 +34,7 @@ export default async function provider<T = void>(
   const isWalletConnectRequest =
     req.requestContext?.source === 'walletconnect' ||
     req.session?.$mobileCtx?.isFromWalletConnect;
-  let account: Account | undefined = undefined;
+  let account: Account | undefined;
 
   if (isWalletConnectRequest) {
     account = req.account || undefined;

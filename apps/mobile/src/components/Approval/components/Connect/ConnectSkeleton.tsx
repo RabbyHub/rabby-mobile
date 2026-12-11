@@ -1,6 +1,6 @@
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { range } from 'lodash';
 import React, { useCallback } from 'react';
@@ -8,7 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 
 export const ConnectSkeleton = () => {
-  const { colors, styles, colors2024 } = useTheme2024({ getStyle });
+  const { colors, styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const Linear = useCallback(() => {
     return (
@@ -17,10 +17,10 @@ export const ConnectSkeleton = () => {
         end={{ x: 1, y: 0 }}
         // eslint-disable-next-line react-native/no-inline-styles
         style={{ height: '100%' }}
-        colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-1']]}
+        colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-1']]}
       />
     );
-  }, [colors2024]);
+  }, [colorsTurbo]);
 
   return (
     <View style={styles.connectWrapper}>
@@ -102,13 +102,13 @@ export const ConnectSkeleton = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   connectWrapper: {
     height: '100%',
     flexDirection: 'column',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     display: 'flex',
   },
   approvalConnect: {
@@ -134,8 +134,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     marginHorizontal: 16,
   },
   connectCard: {
@@ -144,7 +144,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderStyle: 'solid',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   connectOrigin: {
     height: 22,
@@ -177,7 +177,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   footerContainer: {
     paddingTop: 16,
     paddingBottom: 56,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   footer: {
     display: 'flex',

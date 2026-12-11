@@ -16,7 +16,7 @@ import {
   makeTxPageBackgroundColors,
 } from '@/constant/layout';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import SendScreen from '../Send/Send';
 import { SendHeaderRight } from '../Send/SubScreens/SelectPolyScreen/HeaderRight';
@@ -60,7 +60,7 @@ import LendingHistory from '../Lending/components/LendingHistory';
 import LendingScreen from '../Lending';
 import { renderLendingHeader } from '../Lending/components/LendingHeaderTitle';
 import { Text } from '@/components/Typography';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { withEntryFreezeGate } from '@/utils/withEntryFreezeGate';
 import { useScreenEntryStore } from '@/store/screenEntry';
@@ -119,7 +119,7 @@ function ConvertDustHeader({
   title: string;
   disableSwitch?: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle: getConvertDustHeaderStyle });
+  const { styles } = useThemeTurbo({ getStyle: getConvertDustHeaderStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
 
@@ -155,8 +155,8 @@ export default function TransactionNavigator() {
   // console.log('============== TransactionNavigator Render =========');
 
   const { t } = useTranslation();
-  const { colors, colors2024, isLight } = useTheme2024();
-  const headerPresets = makeHeadersPresets({ colors, colors2024 });
+  const { colors, colorsTurbo, isLight } = useThemeTurbo();
+  const headerPresets = makeHeadersPresets({ colors, colorsTurbo });
 
   // The history screens (multi-address list and the single-address variant
   // share one component) declare their header on the route. Everything the
@@ -197,7 +197,7 @@ export default function TransactionNavigator() {
       headerLeft: () => null,
       unstable_headerLeftItems: () => [],
       headerStyle: {
-        backgroundColor: makeTxPageBackgroundColors({ isLight, colors2024 }),
+        backgroundColor: makeTxPageBackgroundColors({ isLight, colorsTurbo }),
       },
     });
 
@@ -232,7 +232,7 @@ export default function TransactionNavigator() {
           title: 'Send',
           headerRight: () => <SendHeaderRight isForMultipleAddress={false} />,
           headerTitleStyle: {
-            color: colors2024['neutral-title-1'],
+            color: colorsTurbo['neutral-title-1'],
             ...RoundedFontStyles.heavy,
             fontSize: 20,
           },
@@ -245,7 +245,7 @@ export default function TransactionNavigator() {
           title: 'Send',
           headerRight: () => <SendHeaderRight isForMultipleAddress />,
           headerTitleStyle: {
-            color: colors2024['neutral-title-1'],
+            color: colorsTurbo['neutral-title-1'],
             ...RoundedFontStyles.heavy,
             fontSize: 20,
           },
@@ -260,7 +260,7 @@ export default function TransactionNavigator() {
             ? () => [{ type: 'spacing', spacing: 44 }]
             : undefined,
           headerTitleStyle: {
-            color: colors2024['neutral-title-1'],
+            color: colorsTurbo['neutral-title-1'],
             ...RoundedFontStyles.heavy,
             fontSize: 20,
           },
@@ -291,7 +291,7 @@ export default function TransactionNavigator() {
             headerLeft: () => null,
             unstable_headerLeftItems: () => [],
             headerTitleStyle: {
-              color: colors2024['neutral-title-1'],
+              color: colorsTurbo['neutral-title-1'],
               ...RoundedFontStyles.heavy,
               fontSize: 20,
             },
@@ -321,7 +321,7 @@ export default function TransactionNavigator() {
           headerStyle: {
             backgroundColor: makeTxPageBackgroundColors({
               isLight,
-              colors2024,
+              colorsTurbo,
             }),
           },
         }}
@@ -382,8 +382,8 @@ export default function TransactionNavigator() {
             headerTintColor: colors['neutral-title-1'],
             headerStyle: {
               backgroundColor: isLight
-                ? colors2024['neutral-bg-0']
-                : colors2024['neutral-bg-1'],
+                ? colorsTurbo['neutral-bg-0']
+                : colorsTurbo['neutral-bg-1'],
             },
           })
         }
@@ -579,7 +579,7 @@ export default function TransactionNavigator() {
           title: t('page.home.services.perps'),
           // ...headerPresets.withBgCard1_2024,
           // headerStyle: {
-          //   backgroundColor: colors2024['neutral-bg-2'],
+          //   backgroundColor: colorsTurbo['neutral-bg-2'],
           // },
           headerTintColor: colors['neutral-title-1'],
           headerTitleStyle: {
@@ -626,7 +626,7 @@ export default function TransactionNavigator() {
             color: colors['neutral-title-1'],
           },
           headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
+            backgroundColor: colorsTurbo['neutral-bg-1'],
           },
         })}
       />
@@ -647,7 +647,7 @@ export default function TransactionNavigator() {
         options={mergeScreenOptions({
           headerShown: false,
           headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
+            backgroundColor: colorsTurbo['neutral-bg-1'],
           },
         })}
       />
@@ -661,7 +661,7 @@ export default function TransactionNavigator() {
           header: renderLendingHeader,
           headerTintColor: colors['neutral-title-1'],
           headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
+            backgroundColor: colorsTurbo['neutral-bg-1'],
           },
           headerTitleStyle: {
             fontSize: 12,
@@ -674,13 +674,13 @@ export default function TransactionNavigator() {
   );
 }
 
-const getConvertDustHeaderStyle = createGetStyles2024(({ colors2024 }) => ({
+const getConvertDustHeaderStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   convertDustHeaderOuter: {
     height: CONVERT_DUST_HEADER_HEIGHT,
     paddingHorizontal: 12,
     paddingRight: 20,
     paddingVertical: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   convertDustHeaderInner: {
     flex: 1,
@@ -706,7 +706,7 @@ const getConvertDustHeaderStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   convertDustHeaderAccountSwitcher: {
     flexShrink: 1,

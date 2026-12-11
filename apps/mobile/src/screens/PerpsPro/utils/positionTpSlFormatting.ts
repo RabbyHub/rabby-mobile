@@ -10,7 +10,9 @@ export const formatPositionTpSlMagnitude = (value: string | null) => {
 
 export const formatPositionTpSlSignedValue = (value: string | null) => {
   const decimal = new BigNumber(value ?? Number.NaN);
-  if (!decimal.isFinite()) return '-';
+  if (!decimal.isFinite()) {
+    return '-';
+  }
   const sign = decimal.gt(0) ? '+' : decimal.lt(0) ? '-' : '';
   return `${sign}${decimal.abs().toFormat(2, BigNumber.ROUND_HALF_UP, {
     groupSeparator: ',',

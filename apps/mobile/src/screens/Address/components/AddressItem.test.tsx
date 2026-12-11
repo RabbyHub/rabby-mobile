@@ -7,9 +7,9 @@ const mockNavigateToSingleHome = jest.fn();
 jest.mock('@/assets/icons/home/more-cc.svg', () => () => null);
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
+  useThemeTurbo: () => ({
     styles: {},
-    colors2024: {},
+    colorsTurbo: {},
   }),
 }));
 
@@ -21,7 +21,7 @@ jest.mock('@/screens/Home/hooks/singleHome', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: () => () => ({}),
+  createGetStylesTurbo: () => () => ({}),
 }));
 
 jest.mock('@rabby-wallet/base-utils', () => ({

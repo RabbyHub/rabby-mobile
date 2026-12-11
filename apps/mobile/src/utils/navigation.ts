@@ -25,7 +25,9 @@ export function getReadyNavigationInstance() {
 
 export function getLatestNavigationName() {
   try {
-    if (!navigationRef.isReady()) return undefined;
+    if (!navigationRef.isReady()) {
+      return undefined;
+    }
   } catch (error) {
     return undefined;
   }

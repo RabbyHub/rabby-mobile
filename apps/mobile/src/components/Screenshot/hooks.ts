@@ -133,7 +133,9 @@ function isEnabledScreenshotToReport({
   showFeedbackOnScreenshot: boolean | null;
   disableScreenshotToReportUntil: number | null;
 }) {
-  if (showFeedbackOnScreenshot === false) return false;
+  if (showFeedbackOnScreenshot === false) {
+    return false;
+  }
 
   disableScreenshotToReportUntil = disableScreenshotToReportUntil || 0;
 
@@ -185,7 +187,9 @@ export function useIsShowFeedbackOnScreenshot() {
 }
 
 const markViewedHomeTip = () => {
-  if (screenshotFeedbackStore.getState().viewedHomeTip) return;
+  if (screenshotFeedbackStore.getState().viewedHomeTip) {
+    return;
+  }
   setScreenshotFeedback(prev => ({
     ...prev,
     viewedHomeTip: true,
@@ -193,7 +197,9 @@ const markViewedHomeTip = () => {
 };
 
 const mockResetViewedHomeTip = () => {
-  if (!isNonPublicProductionEnv) return;
+  if (!isNonPublicProductionEnv) {
+    return;
+  }
   setScreenshotFeedback(prev => ({
     ...prev,
     viewedHomeTip: false,
@@ -247,7 +253,9 @@ function setFeedbackByScreenshot(
       strict: true,
     });
 
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return newVal;
   });
@@ -292,10 +300,16 @@ export const toggleFeedbackHistoryVisible = (v?: boolean) => {
 };
 
 const shouldToastFeedbackByScreenshot = () => {
-  if (FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT) return false;
-  if (!getGlobalScreenCapturable()) return false;
+  if (FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT) {
+    return false;
+  }
+  if (!getGlobalScreenCapturable()) {
+    return false;
+  }
 
-  if (storeApiScreenshotReport.isScreenshotReportFree()) return false;
+  if (storeApiScreenshotReport.isScreenshotReportFree()) {
+    return false;
+  }
 
   const feedbackByScreenshot = feedbackByScreenshotStore.getState();
   return !feedbackByScreenshot.submitModalShown;
@@ -593,7 +607,9 @@ export async function startSubscribeUserDidTakeScreenshot() {
           imageType: params?.imageType,
           cleanupSource: true,
         });
-        if (!inAppPath) return;
+        if (!inAppPath) {
+          return;
+        }
         if (!consumer.acceptingFeedback) {
           await RNFS.unlink(
             AppScreenshotFS.normalizeLocalFilePath(inAppPath),
@@ -743,7 +759,9 @@ export function useSubmitFeedbackOnScreenshot() {
     useRefState(false);
   const submitFeedbackByScreenshot = useCallback(
     async function () {
-      if (isSubmittingRef.current) return false;
+      if (isSubmittingRef.current) {
+        return false;
+      }
       setSubmitting(true, true);
 
       try {

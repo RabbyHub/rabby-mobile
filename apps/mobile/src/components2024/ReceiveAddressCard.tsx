@@ -11,16 +11,16 @@ import { Text } from '@/components/Typography';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
 import { Button } from '@/components2024/Button';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import RcIconArrowCC from '@/assets2024/icons/common/right-cc.svg';
 import RcIconCopy from '@/assets2024/singleHome/copy.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useMainnetChainList } from '@/hooks/useChainList';
 import { findChainByEnum } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const EMPTY_CHAINS: Chain[] = [];
 
@@ -58,7 +58,7 @@ export function ReceiveAddressCard({
   showQr = true,
 }: ReceiveAddressCardProps) {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const isSafe = account.type === KEYRING_TYPE.GnosisKeyring;
   const [addressLayout, setAddressLayout] = useState<{
     address: string;
@@ -98,7 +98,7 @@ export function ReceiveAddressCard({
     return [prefix, firstLineMiddle, secondLineMiddle, suffix];
   }, [account.address, firstLineLength]);
   const handleSelectChain = () => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       value: selectedChain,
       account: account,
@@ -111,10 +111,10 @@ export function ReceiveAddressCard({
       titleText: t('page.receiveAddressList.selectChainTitle'),
       onChange: (v: CHAINS_ENUM) => {
         onSelectChainChange(v);
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
       onClose: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
   };
@@ -162,7 +162,7 @@ export function ReceiveAddressCard({
       <RcIconArrowCC
         width={12}
         height={12}
-        color={colors2024['neutral-secondary']}
+        color={colorsTurbo['neutral-secondary']}
         style={styles.selectChainArrow}
       />
     </View>
@@ -248,7 +248,7 @@ export function ReceiveAddressCard({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   qrCard: {
     alignItems: 'center',
     borderRadius: 16,
@@ -257,22 +257,22 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingTop: 23,
     paddingBottom: 35,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     paddingHorizontal: 30,
   },
   qrCardHeader: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginBottom: 6,
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },
   qrCardCode: {
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 8,
     borderCurve: 'continuous',
     padding: 8,
@@ -311,7 +311,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   selectChain: {
@@ -324,8 +324,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 100,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-4'],
     alignItems: 'center',
     marginBottom: 20,
     width: 'auto',
@@ -350,8 +350,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-4'],
     overflow: 'hidden',
     flexShrink: 0,
   },
@@ -369,7 +369,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   // Long custom network names truncate instead of pushing the arrow out.
   selectChainName: {
@@ -380,6 +380,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     transform: [{ rotate: '90deg' }],
   },
   highlightAddrPart: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

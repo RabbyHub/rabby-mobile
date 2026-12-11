@@ -34,7 +34,9 @@ function ensureCurrencyStoreBinding() {
 
   currencyStoreBindingPromise = bindCurrencyStoreListener((k, v) => {
     currencyServiceStore.setState(prev => {
-      if (prev[k] === v) return prev;
+      if (prev[k] === v) {
+        return prev;
+      }
 
       prev = { ...prev, [k]: v };
       return prev;

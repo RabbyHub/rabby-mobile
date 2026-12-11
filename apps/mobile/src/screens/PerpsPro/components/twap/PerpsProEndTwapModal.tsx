@@ -7,8 +7,8 @@ import RcIconWarningCircleCC from '@/assets2024/icons/perps/PerpsProCloseAllWarn
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { Button } from '@/components2024/Button';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import React from 'react';
 import { Pressable, View } from 'react-native';
@@ -26,7 +26,7 @@ export const PerpsProEndTwapModal: React.FC<{
   onCancel: () => void;
   onConfirm: () => void;
 }> = React.memo(({ confirmation, onCancel, onConfirm, pending }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -44,7 +44,7 @@ export const PerpsProEndTwapModal: React.FC<{
             testID="perps-pro-cancel-confirmation-content">
             <View style={styles.warning}>
               <RcIconWarningCircleCC
-                color={colors2024['orange-default']}
+                color={colorsTurbo['orange-default']}
                 height={37.3333}
                 width={37.3333}
               />
@@ -99,8 +99,8 @@ export const PerpsProEndTwapModal: React.FC<{
 
 PerpsProEndTwapModal.displayName = 'PerpsProEndTwapModal';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  ...getPerpsProDialogActionStyles(colors2024),
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
+  ...getPerpsProDialogActionStyles(colorsTurbo),
   root: {
     alignItems: 'center',
     flex: 1,
@@ -108,7 +108,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 20,
   },
   backdrop: {
-    backgroundColor: colors2024['neutral-black'],
+    backgroundColor: colorsTurbo['neutral-black'],
     bottom: 0,
     left: 0,
     opacity: 0.3,
@@ -118,7 +118,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   card: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 12,
     borderCurve: 'continuous',
     gap: 16,
@@ -144,7 +144,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     fontWeight: '800',
@@ -153,7 +153,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
   },
   message: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '400',
@@ -175,11 +175,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   cancelButton: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   buttonContainer: { flex: 1 },
   cancelText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',

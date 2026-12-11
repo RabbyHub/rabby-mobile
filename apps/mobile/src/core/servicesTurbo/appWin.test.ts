@@ -3,9 +3,9 @@ function loadAppWin2024Module() {
 
   const appWinModule = require('./appWin') as typeof import('./appWin');
   const eventModule =
-    require('@/components2024/GlobalBottomSheetModal/event') as typeof import('@/components2024/GlobalBottomSheetModal/event');
+    require('@/components/GlobalBottomSheetModal/event') as typeof import('@/components/GlobalBottomSheetModal/event');
   const typesModule =
-    require('@/components2024/GlobalBottomSheetModal/types') as typeof import('@/components2024/GlobalBottomSheetModal/types');
+    require('@/components/GlobalBottomSheetModal/types') as typeof import('@/components/GlobalBottomSheetModal/types');
 
   return {
     ...appWinModule,
@@ -14,14 +14,18 @@ function loadAppWin2024Module() {
   };
 }
 
-describe('apisAppWin2024 global bottom sheet singleton', () => {
+describe('apisAppWinTurbo global bottom sheet singleton', () => {
   afterEach(() => {
     jest.resetModules();
   });
 
   it('reuses the active modal id by modal name by default', () => {
-    const { apisAppWin2024, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
-      loadAppWin2024Module();
+    const {
+      apisAppWinTurbo,
+      EVENT_NAMES,
+      MODAL_NAMES,
+      globalSheetModalEvents,
+    } = loadAppWin2024Module();
     const createdIds: string[] = [];
     const presentedIds: string[] = [];
 
@@ -32,12 +36,12 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
       presentedIds.push(id);
     });
 
-    const firstId = apisAppWin2024.createGlobalBottomSheetModal({
+    const firstId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
     });
-    const secondId = apisAppWin2024.createGlobalBottomSheetModal({
+    const secondId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
@@ -49,16 +53,20 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
   });
 
   it('creates a new singleton instance after the previous one is dismissed', () => {
-    const { apisAppWin2024, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
-      loadAppWin2024Module();
+    const {
+      apisAppWinTurbo,
+      EVENT_NAMES,
+      MODAL_NAMES,
+      globalSheetModalEvents,
+    } = loadAppWin2024Module();
 
-    const firstId = apisAppWin2024.createGlobalBottomSheetModal({
+    const firstId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
     });
     globalSheetModalEvents.emit(EVENT_NAMES.DISMISS, firstId);
-    const secondId = apisAppWin2024.createGlobalBottomSheetModal({
+    const secondId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
@@ -68,16 +76,20 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
   });
 
   it('creates a new singleton instance once the active modal starts closing', () => {
-    const { apisAppWin2024, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
-      loadAppWin2024Module();
+    const {
+      apisAppWinTurbo,
+      EVENT_NAMES,
+      MODAL_NAMES,
+      globalSheetModalEvents,
+    } = loadAppWin2024Module();
 
-    const firstId = apisAppWin2024.createGlobalBottomSheetModal({
+    const firstId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
     });
     globalSheetModalEvents.emit(EVENT_NAMES.CLOSING, firstId);
-    const secondId = apisAppWin2024.createGlobalBottomSheetModal({
+    const secondId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
@@ -87,21 +99,25 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
   });
 
   it('allows explicit multiple instances for the same modal name', () => {
-    const { apisAppWin2024, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
-      loadAppWin2024Module();
+    const {
+      apisAppWinTurbo,
+      EVENT_NAMES,
+      MODAL_NAMES,
+      globalSheetModalEvents,
+    } = loadAppWin2024Module();
     const createdIds: string[] = [];
 
     globalSheetModalEvents.on(EVENT_NAMES.CREATE, id => {
       createdIds.push(id);
     });
 
-    const firstId = apisAppWin2024.createGlobalBottomSheetModal({
+    const firstId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
       allowMultipleInstances: true,
     });
-    const secondId = apisAppWin2024.createGlobalBottomSheetModal({
+    const secondId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk',
       sections: [{ description: 'Risk details' }],
@@ -113,21 +129,21 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
   });
 
   it('uses singletonKey as an optional discriminator', () => {
-    const { apisAppWin2024, MODAL_NAMES } = loadAppWin2024Module();
+    const { apisAppWinTurbo, MODAL_NAMES } = loadAppWin2024Module();
 
-    const firstAId = apisAppWin2024.createGlobalBottomSheetModal({
+    const firstAId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk A',
       sections: [{ description: 'Risk details' }],
       singletonKey: 'a',
     });
-    const secondAId = apisAppWin2024.createGlobalBottomSheetModal({
+    const secondAId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk A',
       sections: [{ description: 'Risk details' }],
       singletonKey: 'a',
     });
-    const bId = apisAppWin2024.createGlobalBottomSheetModal({
+    const bId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: 'Risk B',
       sections: [{ description: 'Risk details' }],
@@ -140,7 +156,7 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
 
   it('separates approval modals by approvalComponent', () => {
     const {
-      apisAppWin2024,
+      apisAppWinTurbo,
       APPROVAL_MODAL_NAMES,
       EVENT_NAMES,
       MODAL_NAMES,
@@ -156,15 +172,15 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
       presentedIds.push(id);
     });
 
-    const signTxId = apisAppWin2024.createGlobalBottomSheetModal({
+    const signTxId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.APPROVAL,
       approvalComponent: APPROVAL_MODAL_NAMES.SignTx,
     });
-    const sameSignTxId = apisAppWin2024.createGlobalBottomSheetModal({
+    const sameSignTxId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.APPROVAL,
       approvalComponent: APPROVAL_MODAL_NAMES.SignTx,
     });
-    const waitingId = apisAppWin2024.createGlobalBottomSheetModal({
+    const waitingId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.APPROVAL,
       approvalComponent: APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
     });
@@ -178,17 +194,17 @@ describe('apisAppWin2024 global bottom sheet singleton', () => {
 
 // Unit coverage using the real typed EventEmitter. The native modal host is
 // represented by REMOVE/CLOSED events, not by a fabricated resolved promise.
-describe('apisAppWin2024 modal-specific close completion', () => {
+describe('apisAppWinTurbo modal-specific close completion', () => {
   afterEach(() => {
     jest.resetModules();
   });
 
   it('keeps waiting when another modal closes before the requested modal', async () => {
-    const { apisAppWin2024, EVENT_NAMES, globalSheetModalEvents } =
+    const { apisAppWinTurbo, EVENT_NAMES, globalSheetModalEvents } =
       loadAppWin2024Module();
     const settled = jest.fn();
-    const completion = apisAppWin2024
-      .removeGlobalBottomSheetModal('IMPORT_MORE_ADDRESS_target', {
+    const completion = apisAppWinTurbo
+      .removeGlobalBottomSheetModalTurbo('IMPORT_MORE_ADDRESS_target', {
         waitForDismiss: true,
       })
       .then(id => {
@@ -211,7 +227,7 @@ describe('apisAppWin2024 modal-specific close completion', () => {
   });
 
   it('observes synchronous close completion without changing removal options', async () => {
-    const { apisAppWin2024, EVENT_NAMES, globalSheetModalEvents } =
+    const { apisAppWinTurbo, EVENT_NAMES, globalSheetModalEvents } =
       loadAppWin2024Module();
     const onRemove = jest.fn(id => {
       globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, id);
@@ -219,7 +235,7 @@ describe('apisAppWin2024 modal-specific close completion', () => {
     globalSheetModalEvents.on(EVENT_NAMES.REMOVE, onRemove);
 
     await expect(
-      apisAppWin2024.removeGlobalBottomSheetModal('DESCRIPTION_sync', {
+      apisAppWinTurbo.removeGlobalBottomSheetModalTurbo('DESCRIPTION_sync', {
         duration: 0,
         waitForDismiss: true,
       }),
@@ -232,18 +248,18 @@ describe('apisAppWin2024 modal-specific close completion', () => {
   });
 
   it('settles concurrent modal removals independently and only once', async () => {
-    const { apisAppWin2024, EVENT_NAMES, globalSheetModalEvents } =
+    const { apisAppWinTurbo, EVENT_NAMES, globalSheetModalEvents } =
       loadAppWin2024Module();
     const settledA = jest.fn();
     const settledB = jest.fn();
-    const completionA = apisAppWin2024
-      .removeGlobalBottomSheetModal('DESCRIPTION_a')
+    const completionA = apisAppWinTurbo
+      .removeGlobalBottomSheetModalTurbo('DESCRIPTION_a')
       .then(id => {
         settledA(id);
         return id;
       });
-    const completionB = apisAppWin2024
-      .removeGlobalBottomSheetModal('DESCRIPTION_b')
+    const completionB = apisAppWinTurbo
+      .removeGlobalBottomSheetModalTurbo('DESCRIPTION_b')
       .then(id => {
         settledB(id);
         return id;
@@ -270,12 +286,12 @@ describe('apisAppWin2024 modal-specific close completion', () => {
   });
 
   it('resolves multiple callers waiting for the same modal close', async () => {
-    const { apisAppWin2024, EVENT_NAMES, globalSheetModalEvents } =
+    const { apisAppWinTurbo, EVENT_NAMES, globalSheetModalEvents } =
       loadAppWin2024Module();
     const first =
-      apisAppWin2024.removeGlobalBottomSheetModal('DESCRIPTION_shared');
+      apisAppWinTurbo.removeGlobalBottomSheetModalTurbo('DESCRIPTION_shared');
     const second =
-      apisAppWin2024.removeGlobalBottomSheetModal('DESCRIPTION_shared');
+      apisAppWinTurbo.removeGlobalBottomSheetModalTurbo('DESCRIPTION_shared');
 
     globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, 'DESCRIPTION_shared');
     await expect(Promise.all([first, second])).resolves.toEqual([
@@ -286,20 +302,20 @@ describe('apisAppWin2024 modal-specific close completion', () => {
   });
 
   it.each([undefined, null])('does not listen or emit for id %s', async id => {
-    const { apisAppWin2024, EVENT_NAMES, globalSheetModalEvents } =
+    const { apisAppWinTurbo, EVENT_NAMES, globalSheetModalEvents } =
       loadAppWin2024Module();
     const onRemove = jest.fn();
     globalSheetModalEvents.on(EVENT_NAMES.REMOVE, onRemove);
 
-    await expect(apisAppWin2024.removeGlobalBottomSheetModal(id)).resolves.toBe(
-      undefined,
-    );
+    await expect(
+      apisAppWinTurbo.removeGlobalBottomSheetModalTurbo(id),
+    ).resolves.toBe(undefined);
     expect(onRemove).not.toHaveBeenCalled();
     expect(globalSheetModalEvents.listenerCount(EVENT_NAMES.CLOSED)).toBe(0);
   });
 
   it('still asks the host to finalize a modal whose prior close already completed', async () => {
-    const { apisAppWin2024, EVENT_NAMES, globalSheetModalEvents } =
+    const { apisAppWinTurbo, EVENT_NAMES, globalSheetModalEvents } =
       loadAppWin2024Module();
     globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, 'DESCRIPTION_closed');
     // The host finalizes an absent modal synchronously when REMOVE arrives.
@@ -309,7 +325,7 @@ describe('apisAppWin2024 modal-specific close completion', () => {
     globalSheetModalEvents.on(EVENT_NAMES.REMOVE, onRemove);
 
     await expect(
-      apisAppWin2024.removeGlobalBottomSheetModal('DESCRIPTION_closed'),
+      apisAppWinTurbo.removeGlobalBottomSheetModalTurbo('DESCRIPTION_closed'),
     ).resolves.toBe('DESCRIPTION_closed');
     expect(onRemove).toHaveBeenCalledTimes(1);
     expect(globalSheetModalEvents.listenerCount(EVENT_NAMES.CLOSED)).toBe(0);

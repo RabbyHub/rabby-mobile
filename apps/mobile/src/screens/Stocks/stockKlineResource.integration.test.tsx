@@ -121,7 +121,9 @@ it('bounds retained charts and does no request or polling while inactive', async
     candle(symbol, range),
   );
   const resource = createStockKlineResource(read);
-  for (let i = 0; i < 16; i++) await resource.load(String(i), '1d', 'closed');
+  for (let i = 0; i < 16; i++) {
+    await resource.load(String(i), '1d', 'closed');
+  }
   expect(
     resource.getSnapshot(stockKlineKey('0', '1d', 'closed')).data,
   ).toBeUndefined();

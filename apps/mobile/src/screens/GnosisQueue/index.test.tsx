@@ -30,9 +30,9 @@ jest.mock(
   () => require('react-native').View,
 );
 jest.mock('@/components2024/PillSwitch', () => ({ PillsSwitch: () => null }));
-jest.mock('@/hooks/theme', () => ({ useThemeColors: () => ({}) }));
+jest.mock('@/hooks/theme', () => ({ useThemeColorsOld: () => ({}) }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles: () => () => ({}),
+  createGetStylesOld: () => () => ({}),
 }));
 jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => true,

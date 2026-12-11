@@ -1,18 +1,18 @@
 import { APP_TEST_PWD } from '@/constant';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { BackupIcon } from '@/components/SeedPhraseBackupToCloud2024/BackupIcon';
 import { NextInput } from '@/components2024/Form/Input';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(colors => ({
+const getStyle = createGetStylesTurbo(colors => ({
   title: {
-    color: colors.colors2024['neutral-title-1'],
+    color: colors.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
@@ -23,7 +23,7 @@ const getStyle = createGetStyles2024(colors => ({
     alignItems: 'center',
   },
   description: {
-    color: colors.colors2024['neutral-secondary'],
+    color: colors.colorsTurbo['neutral-secondary'],
     fontSize: 14,
     lineHeight: 22,
     textAlign: 'center',
@@ -33,7 +33,7 @@ const getStyle = createGetStyles2024(colors => ({
     marginTop: 23,
   },
   container: {
-    backgroundColor: colors.colors2024['neutral-bg-1'],
+    backgroundColor: colors.colorsTurbo['neutral-bg-1'],
     paddingTop: 24,
     height: '100%',
     paddingHorizontal: 20,
@@ -77,7 +77,7 @@ export const BackupUnlockScreen: React.FC<Props> = ({
   onClearError,
 }) => {
   const [password, setPassword] = React.useState<string>(APP_TEST_PWD);
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [error, setError] = React.useState<string>();
   const { t } = useTranslation();
   const [loading, setLoading] = React.useState(false);
@@ -138,7 +138,7 @@ export const BackupUnlockScreen: React.FC<Props> = ({
               secureTextEntry: true,
               inputMode: 'text',
               returnKeyType: 'done',
-              placeholderTextColor: colors2024['neutral-foot'],
+              placeholderTextColor: colorsTurbo['neutral-foot'],
               onChangeText: v => {
                 setPassword(v);
                 setError('');

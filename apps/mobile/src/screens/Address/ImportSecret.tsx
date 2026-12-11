@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React, { useCallback, useDeferredValue, useMemo } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { navigateDeprecated, replaceToFirst } from '@/utils/navigation';
@@ -6,7 +6,7 @@ import { RootNames } from '@/constant/layout';
 import { useScanner } from '../Scanner/ScannerScreen';
 import PasteButton from '@/components2024/PasteButton';
 import { NextInput } from '@/components2024/Form/Input';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Keyboard, Pressable, TouchableOpacity, View } from 'react-native';
 import { apiPrivateKey, apiMnemonic } from '@/core/apis';
 import { validateAndCleanMnemonic } from '@/core/apis/mnemonic';
@@ -43,7 +43,7 @@ const hasWordSeparators = (text: string) => /[\s,]/.test(text);
 type ScreenProps = NativeStackScreenProps<RootStackParamsList, 'ImportSecret'>;
 
 export const ImportSecret = ({ route }: ScreenProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const navigation = useNavigation<ScreenProps['navigation']>();
   const duplicateAddressModal = useDuplicateAddressModal();
@@ -390,7 +390,7 @@ export const ImportSecret = ({ route }: ScreenProps) => {
                     hitSlop={18}>
                     <RcIconScannerCC
                       style={ctx.iconStyle}
-                      color={colors2024['neutral-title-1']}
+                      color={colorsTurbo['neutral-title-1']}
                     />
                   </TouchableOpacity>
                 </View>
@@ -425,9 +425,9 @@ export const ImportSecret = ({ route }: ScreenProps) => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   container: {
     flex: 1,
@@ -447,7 +447,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   textContainer: {
     marginTop: 0,
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   textContainerIdle: {
     borderColor: 'transparent',
@@ -486,13 +486,13 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   linkTextHighlight: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
   },
 }));

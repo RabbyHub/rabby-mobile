@@ -1,4 +1,4 @@
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { toast, toastIndicator } from '@/components2024/Toast';
 import i18n from '@/utils/i18n';
 import {
@@ -7,9 +7,9 @@ import {
   isOneKeyUserCancelError,
 } from '@/utils/onekeyError';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import { apiOneKey } from '@/core/apis';
 import { atom, getDefaultStore, useAtom } from 'jotai';
 import { noop } from 'lodash';
@@ -58,7 +58,7 @@ export const useOneKeyStatus = (
       let isConnected = false;
       const onDismiss = extra?.onDismiss;
 
-      const id = createGlobalBottomSheetModal2024({
+      const id = createGlobalBottomSheetModalTurbo({
         name: MODAL_NAMES.CONNECT_ONEKEY,
         deviceId,
         onSelectDeviceId: async (connectDeviceId: string) => {
@@ -79,7 +79,7 @@ export const useOneKeyStatus = (
             setStatus('DISCONNECTED');
           } finally {
             setTimeout(() => {
-              removeGlobalBottomSheetModal2024(id);
+              removeGlobalBottomSheetModalTurbo(id);
             }, 0);
             toastHiddenRef.current?.();
           }
@@ -131,7 +131,7 @@ export const callConnectOneKeyModal = ({
 }) => {
   let isConnected = false;
   let toastCb = noop;
-  const id = createGlobalBottomSheetModal2024({
+  const id = createGlobalBottomSheetModalTurbo({
     name: MODAL_NAMES.CONNECT_ONEKEY,
     deviceId,
     onSelectDeviceId: async (connectDeviceId: string) => {
@@ -152,7 +152,7 @@ export const callConnectOneKeyModal = ({
         rej?.();
       } finally {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
         toastCb?.();
       }

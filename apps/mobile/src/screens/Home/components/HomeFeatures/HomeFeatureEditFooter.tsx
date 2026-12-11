@@ -24,9 +24,9 @@ import RcIconEditDoneCC from '@/assets2024/icons/home/IconEditDoneCC.svg';
 import { Text } from '@/components/Typography';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { useHomeTabIndex } from '@/hooks/navigation';
-import { useStyleSafeAreaInsets, useTheme2024 } from '@/hooks/theme';
+import { useStyleSafeAreaInsets, useThemeTurbo } from '@/hooks/theme';
 import { triggerImpact } from '@/utils/common';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   homeFeatureLayoutApi,
   useHasHomeFeatures,
@@ -75,7 +75,7 @@ function HintLine({
   text: string;
   style: React.ComponentProps<typeof Animated.View>['style'];
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [before = '', after = ''] = text.split(CARD_SLOT);
   const card = t('page.home.featureEdit.card');
@@ -117,7 +117,7 @@ function HomeFeatureEditFooterContent({
   editing: boolean;
   onHidden: () => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { safeAreaInsets } = useStyleSafeAreaInsets();
   const { t } = useTranslation();
   const { tabIndex } = useHomeTabIndex();
@@ -226,9 +226,9 @@ function HomeFeatureEditFooterContent({
   }));
 
   const gradientColors = useMemo(() => {
-    const solid = colors2024['neutral-bg-1'];
+    const solid = colorsTurbo['neutral-bg-1'];
     return [colord(solid).alpha(0).toRgbString(), solid];
-  }, [colors2024]);
+  }, [colorsTurbo]);
   const gradientLocations = useMemo(() => {
     const gradientHeight =
       getHomeFeatureEditFooterHeight(safeAreaInsets.bottom) + GRADIENT_OVERHANG;
@@ -269,7 +269,7 @@ function HomeFeatureEditFooterContent({
         <RcIconEditDoneCC
           width={24}
           height={24}
-          color={colors2024['neutral-InvertHighlight']}
+          color={colorsTurbo['neutral-InvertHighlight']}
         />
       </TouchableOpacity>
     </Animated.View>
@@ -305,7 +305,7 @@ const WORD_GAP = 5;
 /** The hint's line: the chip, 20 of text with 2 of padding and 1 of border. */
 const HINT_ROW_HEIGHT = 26;
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => {
   const bottomOffset = getBottomButtonBottomOffset(safeAreaInsets.bottom);
 
   return {
@@ -354,7 +354,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       fontSize: 16,
       lineHeight: 20,
       textAlign: 'center',
-      color: colors2024['brand-default-light'],
+      color: colorsTurbo['brand-default-light'],
     },
     // 8 from the words on either side, as in the design.
     cardChip: {
@@ -365,8 +365,8 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       borderCurve: 'continuous',
       borderWidth: 1,
       borderStyle: 'dashed',
-      borderColor: colors2024['brand-default-light'],
-      backgroundColor: colors2024['neutral-bg-1'],
+      borderColor: colorsTurbo['brand-default-light'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
     // The chip row is 6 taller than a line of text, so the button sits 6
     // closer: it stays where the design puts it.
@@ -378,7 +378,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       borderCurve: 'continuous',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024['brand-default'],
+      backgroundColor: colorsTurbo['brand-default'],
       shadowColor: 'rgb(112, 132, 255)',
       shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.1,

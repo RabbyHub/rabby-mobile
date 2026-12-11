@@ -12,9 +12,9 @@ import { Stop } from 'react-native-svg';
 import { LineChart } from 'react-native-wagmi-charts';
 import RcPnlTipTail from '@/assets2024/memecoin/pnl-tip-tail.svg';
 import { AnimateableText, Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useChartTapCursor } from '@/screens/Perps/components/PerpsPortfolioChart';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { MemePnlPoint } from '../data/types';
 import { formatMemePnlUsd } from '../ui/formatBalance';
 import { toPnlCurvePoints } from '../ui/helpers';
@@ -39,11 +39,11 @@ const TIP_MAX_RIGHT = MEME_PNL_CURVE_WIDTH + 16;
 
 const PnlTip = ({ points }: { points: MemePnlPoint[] }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { currentIndex, currentX, isActive } = LineChart.useChart();
   const bubbleWidth = useSharedValue(0);
-  const gainColor = colors2024['green-default'];
-  const lossColor = colors2024['red-default'];
+  const gainColor = colorsTurbo['green-default'];
+  const lossColor = colorsTurbo['red-default'];
 
   const { timeTexts, valueTexts, losses } = useMemo(
     () => ({
@@ -115,7 +115,7 @@ const CurveBody = ({
   color: string;
   flat: boolean;
 }) => {
-  const { colors2024 } = useTheme2024({ getStyle });
+  const { colorsTurbo } = useThemeTurbo({ getStyle });
   const handleTap = useChartTapCursor({
     disabled: flat,
     pointCount: points.length,
@@ -147,7 +147,7 @@ const CurveBody = ({
         {flat ? null : (
           <>
             <LineChart.CursorLine
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
               lineProps={{
                 strokeWidth: 1,
                 strokeDasharray: '1 3',
@@ -184,7 +184,7 @@ export const MemePnlCurve = React.memo(function MemePnlCurve({
   );
 });
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   tipBubble: {
     position: 'absolute',
     left: 0,

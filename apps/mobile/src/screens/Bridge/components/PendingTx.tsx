@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Easing, TouchableOpacity } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import RcPending from '@/assets2024/icons/home/pending.svg';
 import RcIconOrangeArrow from '@/assets2024/icons/home/IconOrangeArrow.svg';
 import { Animated } from 'react-native';
@@ -14,7 +14,7 @@ export const PendingTx = ({
   number: number | string;
   onClick?: () => void;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const spinValue = useRef(new Animated.Value(0)).current;
 
   const spin = spinValue.interpolate({
@@ -47,14 +47,14 @@ export const PendingTx = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     borderRadius: 100,
     borderCurve: 'continuous',
     alignItems: 'center',
-    backgroundColor: colors2024['orange-light-1'],
-    borderColor: colors2024['orange-light-2'],
+    backgroundColor: colorsTurbo['orange-light-1'],
+    borderColor: colorsTurbo['orange-light-2'],
     paddingHorizontal: 6,
     paddingVertical: 4,
     borderWidth: 1,
@@ -69,7 +69,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   number: {
     marginLeft: 2,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,

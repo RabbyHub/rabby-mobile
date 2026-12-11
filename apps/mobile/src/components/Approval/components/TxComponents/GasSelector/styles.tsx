@@ -1,8 +1,8 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Platform, StyleSheet } from 'react-native';
 
-export const getStyle = createGetStyles2024(({ colors2024 }) => ({
+export const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -20,7 +20,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
 
   gasSelector: {
     marginTop: 15,
-    backgroundColor: colors2024['neutral-card-1'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
     borderRadius: 6,
     borderCurve: 'continuous',
     display: 'flex',
@@ -53,7 +53,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     fontSize: 16,
     lineHeight: 19,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   gasSelectorCardContent: {
     flex: 1,
@@ -61,7 +61,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   gasSelectorCardContentText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '500',
   },
   gasSelectorCardContentItem: {
@@ -72,7 +72,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
   gasSelectorCardErrorText: {
     fontSize: 15,
     lineHeight: 18,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   gasSelectorCardAmount: {
     flex: 1,
@@ -82,31 +82,31 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
   gasSelectorCardAmountText: {
     fontSize: 14,
     lineHeight: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   gasSelectorCardAmountLabel: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
   },
   gasSelectorCardAmountLabelUsd: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
   },
   gasSelectorCardAmountLabelAmount: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
   },
   gasCostAmount: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     marginTop: 2,
     flexShrink: 0,
     fontSize: 14,
@@ -114,14 +114,14 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
   gasAccountTip: {
     fontSize: 13,
     fontWeight: '400',
-    color: colors2024['neutral-title-2'],
+    color: colorsTurbo['neutral-title-2'],
   },
   gasMore: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   gasMoreText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
   },
   manuallySetGasLimitAlert: {
@@ -129,10 +129,10 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 13,
     lineHeight: 15,
     marginTop: 10,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   errorWrap: {
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
     borderTopWidth: StyleSheet.hairlineWidth,
     marginTop: 14,
     paddingTop: 14,
@@ -142,7 +142,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     fontSize: 14,
     lineHeight: 16,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     marginBottom: 10,
     alignItems: 'flex-start',
   },
@@ -151,7 +151,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginRight: 8,
   },
   sheetTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -168,7 +168,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 36,
     lineHeight: 42,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 8,
   },
   gasSelectorModalError: {
@@ -176,7 +176,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     lineHeight: 23,
     textAlign: 'center',
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   gasSelectorModalErrorDesc: {
     marginTop: 4,
@@ -186,7 +186,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 19,
     textAlign: 'center',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   gasSelectorModalUsdWrap: {
     flexDirection: 'row',
@@ -198,7 +198,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 15,
     lineHeight: 18,
     textAlign: 'center',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   cardContainer: {
     paddingHorizontal: 20,
@@ -211,7 +211,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '800',
     lineHeight: 18,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 8,
   },
   cardContainerTitleDisabled: {
@@ -219,10 +219,10 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   modalWrap: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   modalBackground: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderCurve: 'continuous',
@@ -235,7 +235,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   gasLimitLabelText: {
     lineHeight: 16,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 13,
   },
   gasLimitLabelTextDisabled: {
@@ -243,12 +243,12 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   nonceTitle: {
     lineHeight: 16,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 20,
     fontSize: 13,
   },
   tip: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     marginTop: 12,
     marginBottom: 0,
@@ -258,23 +258,23 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textDecorationLine: 'line-through',
   },
   recommendTimes: {
-    textDecorationColor: colors2024['neutral-foot'],
+    textDecorationColor: colorsTurbo['neutral-foot'],
     textDecorationLine: 'underline',
   },
   gasLimitInput: {
     padding: 15,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-card-1'],
-    borderColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
     borderWidth: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 8,
   },
   button: {
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
   gasPriceDesc: {
     marginTop: 20,
@@ -285,18 +285,18 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 4,
     borderRadius: 2,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-secondary'],
+    backgroundColor: colorsTurbo['neutral-secondary'],
     marginHorizontal: 8,
   },
   gasPriceDescText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 14,
     fontWeight: '400',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
   },
   gasPriceDescBoldText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -316,7 +316,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 8,
   },
   feeHeaderText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '800',
@@ -324,7 +324,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginRight: 2,
   },
   feeTipText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     fontSize: 12,
@@ -347,10 +347,10 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
       : {}),
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     fontSize: 17,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 22,
   },
@@ -363,7 +363,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
 
   fixedModeText: {
     marginLeft: 4,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontStyle: 'normal',
@@ -374,7 +374,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginHorizontal: 20,
   },
   footer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 20,
     paddingTop: 16,
   },
@@ -384,10 +384,10 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
   cardBodyText: {
     fontSize: 13,
     lineHeight: 15,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   cardModal: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   cardMain: {
     paddingHorizontal: 20,
@@ -405,7 +405,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
 /**
  * @deprecated
  */
-export const getStyles = (colors: AppColorsVariants) =>
+export const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     header: {
       flexDirection: 'row',

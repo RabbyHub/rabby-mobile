@@ -4,13 +4,13 @@ import BigNumber from 'bignumber.js';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 
 import TokenIcon from '../TokenIcon';
 import { formatApy, formatListNetWorth } from '../../utils/format';
@@ -25,7 +25,7 @@ interface BorrowItemProps extends RNViewProps {
 }
 
 const BorrowItem: React.FC<BorrowItemProps> = ({ underlyingAsset, style }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
   const { iUserSummary: userSummary, getTargetReserve } = useLendingSummary();
@@ -96,19 +96,19 @@ const BorrowItem: React.FC<BorrowItemProps> = ({ underlyingAsset, style }) => {
     if (!reserve || !userSummary) {
       return;
     }
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.BORROW_ACTION_DETAIL,
       reserve,
       userSummary,
       onClose: () => {
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
       },
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
         enablePanDownToClose: true,
         enableDismissOnClose: true,
         handleStyle: {
-          backgroundColor: colors2024['neutral-bg-1'],
+          backgroundColor: colorsTurbo['neutral-bg-1'],
         },
       },
     });
@@ -121,7 +121,7 @@ const BorrowItem: React.FC<BorrowItemProps> = ({ underlyingAsset, style }) => {
       popup: 'repay',
       reserve,
       userSummary,
-      colors2024,
+      colorsTurbo,
     });
   };
 
@@ -194,7 +194,7 @@ const BorrowItem: React.FC<BorrowItemProps> = ({ underlyingAsset, style }) => {
 
 export default BorrowItem;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     borderRadius: 16,
     borderCurve: 'continuous',
@@ -203,10 +203,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 12,
     backgroundColor: isLight
       ? 'rgba(255, 255, 255, 0.9)'
-      : colors2024['neutral-bg-2'],
+      : colorsTurbo['neutral-bg-2'],
     position: 'relative',
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   content: {
     paddingHorizontal: 14,
@@ -238,7 +238,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   apyTag: {
@@ -246,13 +246,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 1,
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
   apyTagText: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
   amountArea: {
@@ -264,14 +264,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   amountToken: {
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   buttonRow: {
@@ -286,13 +286,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   buttonSecondaryText: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   aaveButtonPrimary: {
@@ -302,13 +302,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   aaveButtonPrimaryText: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   badgeContainer: {
@@ -322,13 +322,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 4,
     borderCurve: 'continuous',
     width: 'auto',
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
   borrowedBadgeText: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

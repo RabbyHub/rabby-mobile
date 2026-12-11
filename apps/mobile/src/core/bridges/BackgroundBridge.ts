@@ -138,7 +138,9 @@ export class BackgroundBridge extends EventEmitter {
 
   onUnlock() {
     // TODO UNSUBSCRIBE EVENT INSTEAD
-    if (this.#disconnected) return;
+    if (this.#disconnected) {
+      return;
+    }
 
     // this.sendNotification({
     //   method: NOTIFICATION_NAMES.unlockStateChanged,
@@ -148,7 +150,9 @@ export class BackgroundBridge extends EventEmitter {
 
   onLock() {
     // TODO UNSUBSCRIBE EVENT INSTEAD
-    if (this.#disconnected) return;
+    if (this.#disconnected) {
+      return;
+    }
 
     // this.sendNotification({
     //   method: NOTIFICATION_NAMES.unlockStateChanged,

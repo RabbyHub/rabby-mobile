@@ -1,13 +1,13 @@
 import React from 'react';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View } from 'react-native';
 import { Skeleton } from '@rneui/themed';
 import { useLendingIsLoading } from '../hooks';
 
 export const PoolItemLoading = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.container}>
@@ -21,11 +21,13 @@ export const PoolItemLoading = () => {
 };
 
 export const PoolListLoading = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   const { loading } = useLendingIsLoading();
 
-  if (loading) return null;
+  if (loading) {
+    return null;
+  }
 
   return (
     <View style={styles.listContainer}>
@@ -36,7 +38,7 @@ export const PoolListLoading = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   listContainer: {
     gap: 8,
     marginTop: 8,
@@ -52,15 +54,15 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingVertical: 15,
     gap: 12,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
-    borderTopColor: ctx.colors2024['neutral-line'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
+    borderTopColor: ctx.colorsTurbo['neutral-line'],
   },
   loaderList: {
     gap: 4,
     flex: 1,
   },
   loading: {
-    backgroundColor: ctx.colors2024['neutral-bg-5'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
   },
 }));

@@ -37,7 +37,9 @@ export const getTopPerpsProSheetNavigationRegistration = () =>
 
 const removeRegistration = (id: symbol) => {
   const index = registrations.findIndex(item => item.id === id);
-  if (index < 0) return;
+  if (index < 0) {
+    return;
+  }
   registrations.splice(index, 1);
   publish();
 };
@@ -147,7 +149,9 @@ export const usePerpsProSheetNavigationRegistration = ({
   registration.edgeDismissibleRef.current = edgeDismissible;
 
   useLayoutEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     removeRegistration(registration.id);
     registrations.push(registration);
     publish();

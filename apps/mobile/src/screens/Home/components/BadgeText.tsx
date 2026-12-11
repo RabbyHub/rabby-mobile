@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { StyleProp, TextStyle, View } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -13,7 +13,7 @@ export function BadgeText({
   isSuccess?: boolean;
   style?: StyleProp<TextStyle>;
 }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   if (!count) {
     return null;
@@ -33,9 +33,9 @@ export function BadgeText({
 }
 
 const BADGE_SIZE = 18;
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   badgeBg: {
-    backgroundColor: ctx.colors2024['red-default'],
+    backgroundColor: ctx.colorsTurbo['red-default'],
     borderRadius: BADGE_SIZE,
     borderCurve: 'continuous',
     paddingVertical: 1,
@@ -51,7 +51,7 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 6,
   },
   successBgColor: {
-    backgroundColor: ctx.colors2024['green-default'],
+    backgroundColor: ctx.colorsTurbo['green-default'],
   },
   badgeText: {
     color: '#fff', // always white

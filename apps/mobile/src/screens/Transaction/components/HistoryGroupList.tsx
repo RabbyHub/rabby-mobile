@@ -25,8 +25,8 @@ import type { TransactionGroup } from '@/core/services/transactionHistory';
 import type { HistoryDisplayItem } from '@/types/history';
 import { Empty } from '../components/Empty';
 import { formatTimestamp } from '@/utils/time';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGetCexList } from '../hook';
@@ -168,7 +168,7 @@ export const HistoryList = ({
       isStickyDate ? dateIndices.map(index => index + headerOffset) : undefined,
     [isStickyDate, dateIndices, headerOffset],
   );
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
 
@@ -338,7 +338,7 @@ export const HistoryList = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingHorizontal: 15,
     flex: 1,
@@ -359,7 +359,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginLeft: 4,
   },
   date: {
@@ -370,7 +370,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingLeft: 4,
     paddingTop: 4,
     paddingBottom: 8,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 18,
   },
   noMore: {
@@ -384,7 +384,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   noMoreLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   noMoreText: {
     flexShrink: 1,
@@ -393,6 +393,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     lineHeight: 18,
     textAlign: 'center',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

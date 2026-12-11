@@ -82,7 +82,9 @@ export const PerpsProSheetGlobalEdgeTarget = () => {
     return Gesture.Exclusive(pan, tap);
   }, [registration]);
 
-  if (!IS_IOS || !registration?.edgeDismissibleRef.current) return null;
+  if (!IS_IOS || !registration?.edgeDismissibleRef.current) {
+    return null;
+  }
   return (
     <FullWindowOverlay>
       <GestureDetector gesture={edgeGesture}>
@@ -120,16 +122,22 @@ export const usePerpsProSheetNavigationHost = () => {
   const active = getTopPerpsProSheetNavigationRegistration() != null;
 
   useEffect(() => {
-    if (!IS_IOS) return;
+    if (!IS_IOS) {
+      return;
+    }
     navigation.setOptions({ gestureEnabled: !active });
     return () => {
-      if (active) navigation.setOptions({ gestureEnabled: true });
+      if (active) {
+        navigation.setOptions({ gestureEnabled: true });
+      }
     };
   }, [active, navigation]);
 
   const requestBack = useCallback(() => {
     const top = getTopPerpsProSheetNavigationRegistration();
-    if (!top) return true;
+    if (!top) {
+      return true;
+    }
     requestDismissPerpsProSheet(top);
     return false;
   }, []);

@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import IconWarning from '@/assets/icons/address/warning-rouned.svg';
@@ -15,7 +15,7 @@ export interface SeedPhraseQrCodeProps {
 }
 
 export const SeedPhraseQrCode = ({ data, onClose }: SeedPhraseQrCodeProps) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   return (
     <View style={styles.qrCodeModalContainer}>
@@ -38,9 +38,9 @@ export const SeedPhraseQrCode = ({ data, onClose }: SeedPhraseQrCodeProps) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -59,12 +59,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   alert: {
     padding: 12,
     paddingLeft: 34,
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
   alertText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -77,7 +77,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   qrCodeWrap: {
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     padding: 10,
     borderRadius: 24,
     borderCurve: 'continuous',

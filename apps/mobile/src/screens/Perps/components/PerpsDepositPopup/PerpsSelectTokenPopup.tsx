@@ -2,16 +2,16 @@ import RcIconBolt from '@/assets2024/icons/perps/IconBolt.svg';
 import { AssetAvatar } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   ARB_USDC_TOKEN_ID,
   ARB_USDC_TOKEN_SERVER_CHAIN,
   HYPE_USDC_TOKEN_ID,
   HYPE_USDC_TOKEN_SERVER_CHAIN,
 } from '@/constant/perps';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatAmount, formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import {
   ITokenItem,
@@ -56,7 +56,7 @@ export const PerpsSelectTokenPopup: React.FC<{
   onSelect?(token: ITokenItem): Promise<void>;
 }> = ({ onClose, visible, onSelect, tokenRows }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
 
@@ -95,7 +95,7 @@ export const PerpsSelectTokenPopup: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={onClose}
@@ -197,7 +197,7 @@ const PerpsSelectTokenRow = React.memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   container: {
     width: '100%',
     height: '100%',
@@ -215,7 +215,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 20,
     fontStyle: 'normal',
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -248,8 +248,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     width: '100%',
     height: 74,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     justifyContent: 'space-between',
     alignItems: 'center',
     flexDirection: 'row',
@@ -259,7 +259,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
 
   box: { flexDirection: 'row', alignItems: 'center' },
   text: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -268,7 +268,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
 
   amountText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -277,7 +277,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
 
   subTitleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',

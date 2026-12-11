@@ -3,10 +3,10 @@ import { AddressItem } from '@/components2024/AddressItem/AddressItem';
 import { openapi } from '@/core/request';
 import type { Account } from '@/core/startupServices/preference';
 import { useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSortAddressList } from '@/screens/Address/useSortAddressList';
 import { filterMyAccounts } from '@/utils/account';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { GasAccountInfo } from '@rabby-wallet/rabby-api/dist/types';
 import { useMemoizedFn, useRequest } from 'ahooks';
@@ -40,7 +40,7 @@ export const SelectGasAccountList = ({
   style?: StyleProp<ViewStyle>;
   isGasAccount?: boolean;
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
   });
 
@@ -191,7 +191,7 @@ export const SelectGasAccountList = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     width: '100%',
     flex: 1,
@@ -204,7 +204,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     fontStyle: 'normal',
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 18,
     textAlign: 'center',
   },
@@ -213,17 +213,17 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     marginBottom: 12,
   },
 
   accountItemSelected: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
 
   itemInner: {
@@ -254,7 +254,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
 
   walletAddress: {
@@ -262,7 +262,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 
   walletBalance: {
@@ -270,6 +270,6 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

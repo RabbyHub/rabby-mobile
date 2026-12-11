@@ -1,8 +1,8 @@
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 
 import { CheckBoxRect } from '@/components2024/CheckBox';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import { Text } from '@/components/Typography';
 
@@ -19,7 +19,7 @@ export const CheckItem: React.FC<Props> = ({
   style,
   onPress,
 }) => {
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useThemeStylesOld(getStyle);
 
   return (
     <TouchableOpacity
@@ -35,7 +35,7 @@ export const CheckItem: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles(colors => {
+const getStyle = createGetStylesOld(colors => {
   return {
     main: {
       gap: 8,

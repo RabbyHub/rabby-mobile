@@ -3,9 +3,9 @@ import { getActionTypeText as getActionTypedDataTypeText } from '@/components/Ap
 import { Button } from '@/components/Button';
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant';
 import { openapi } from '@/core/request';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { RcIconUnknown } from '@/screens/Approvals/icons';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import type { SafeMessage } from '@rabby-wallet/gnosis-sdk';
 import { parseAction } from '@rabby-wallet/rabby-action';
 import { Skeleton } from '@rneui/themed';
@@ -28,7 +28,7 @@ export const GnosisMessageExplain: React.FC<Props> = ({
   isViewLoading,
 }) => {
   const { t } = useTranslation();
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
 
   const { data: content, loading } = useRequest(
@@ -95,7 +95,7 @@ export const GnosisMessageExplain: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',

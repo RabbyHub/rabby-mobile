@@ -1,6 +1,6 @@
 import { RcIconGlobeCC, RcIconJumpCC } from '@/assets/icons/dapp';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -15,7 +15,7 @@ export const LinkCard = ({
   style?: StyleProp<ViewStyle>;
   onPress?: (origin: string) => void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
 
@@ -24,11 +24,11 @@ export const LinkCard = ({
       <TouchableOpacity
         onPress={() => onPress?.(url)}
         style={[styles.card, style]}>
-        <RcIconGlobeCC color={colors2024['neutral-info']} />
+        <RcIconGlobeCC color={colorsTurbo['neutral-info']} />
         <Text style={styles.text} numberOfLines={1}>
           {url}
         </Text>
-        <RcIconJumpCC color={colors2024['neutral-body']} />
+        <RcIconJumpCC color={colorsTurbo['neutral-body']} />
       </TouchableOpacity>
     );
   }
@@ -36,21 +36,21 @@ export const LinkCard = ({
   return null;
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     padding: 24,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     gap: 8,
     borderRadius: 30,
     borderCurve: 'continuous',
   },
   text: {
     flex: 1,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 17,
     lineHeight: 22,
     fontFamily: 'SF Pro Rounded',

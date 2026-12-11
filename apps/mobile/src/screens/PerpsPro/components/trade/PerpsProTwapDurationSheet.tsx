@@ -10,15 +10,15 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import AutoLockView from '@/components/AutoLockView';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
   BOTTOM_BUTTON_GAP,
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   parsePerpsProTwapDuration,
   PERPS_PRO_TWAP_MAX_MINUTES,
@@ -50,7 +50,7 @@ export const PerpsProTwapDurationSheet = React.memo(
     onClose: () => void;
     onConfirm: (value: string) => void;
   }) => {
-    const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
     const { t, i18n } = useTranslation();
     const modal = useRef<AppBottomSheetModal>(null);
     const picker = useRef<React.ElementRef<typeof DurationPicker>>(null);
@@ -86,7 +86,9 @@ export const PerpsProTwapDurationSheet = React.memo(
       if (visible) {
         setDraft(initialDuration(initial.current));
         modal.current?.present();
-      } else modal.current?.close();
+      } else {
+        modal.current?.close();
+      }
       return () => {
         pending.current = null;
       };
@@ -138,7 +140,7 @@ export const PerpsProTwapDurationSheet = React.memo(
         enableDynamicSizing
         enableContentPanningGesture={false}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg1',
         })}
         backdropComponent={PerpsProDialogBackdrop}
@@ -181,8 +183,9 @@ export const PerpsProTwapDurationSheet = React.memo(
                   !open.current ||
                   nativeEvent.sessionId !== session.current ||
                   pending.current !== nativeEvent.requestId
-                )
+                ) {
                   return;
+                }
                 pending.current = null;
                 setReading(false);
                 const next = String(nativeEvent.minutes);
@@ -219,7 +222,9 @@ export const PerpsProTwapDurationSheet = React.memo(
                 loading={reading}
                 disabled={reading}
                 onPress={() => {
-                  if (!picker.current || pending.current !== null) return;
+                  if (!picker.current || pending.current !== null) {
+                    return;
+                  }
                   const id = ++request.current;
                   pending.current = id;
                   setReading(true);
@@ -234,10 +239,10 @@ export const PerpsProTwapDurationSheet = React.memo(
   },
 );
 PerpsProTwapDurationSheet.displayName = 'PerpsProTwapDurationSheet';
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => {
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => {
     const dialog = getPerpsProInputDialogStyles(
-      colors2024,
+      colorsTurbo,
       safeAreaInsets.bottom,
       isLight,
     );
@@ -257,7 +262,7 @@ const getStyle = createGetStyles2024(
         borderRadius: 6,
         borderCurve: 'continuous',
         backgroundColor: resolvePerpsProDialogFieldBackground(
-          colors2024,
+          colorsTurbo,
           isLight,
         ),
         alignItems: 'center',
@@ -270,7 +275,7 @@ const getStyle = createGetStyles2024(
         lineHeight: 18,
         fontWeight: '500',
         includeFontPadding: false,
-        color: colors2024['neutral-title-1'],
+        color: colorsTurbo['neutral-title-1'],
       },
       measureText: { opacity: 0 },
       positionedText: { position: 'absolute', left: 0, top: 0 },
@@ -297,7 +302,7 @@ const getStyle = createGetStyles2024(
         shadowRadius: dialog.button.shadowRadius,
         elevation: dialog.button.elevation,
       },
-      actionTitle: { color: colors2024['neutral-body'] },
+      actionTitle: { color: colorsTurbo['neutral-body'] },
     };
   },
 );

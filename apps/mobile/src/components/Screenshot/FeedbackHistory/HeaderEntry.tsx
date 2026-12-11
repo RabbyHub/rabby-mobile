@@ -16,8 +16,8 @@ import {
 import { makeDeviceUUID } from '@/core/apis/device';
 import { openapi } from '@/core/request';
 import { FontWeightEnum } from '@/core/utils/fonts';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useCreation, useRequest } from 'ahooks';
 
 export function FeedbackHistoryHeaderEntry({
@@ -27,7 +27,7 @@ export function FeedbackHistoryHeaderEntry({
   /** Called on every press, before the feedback history opens. */
   onPress?: () => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const deviceId = useCreation(() => {
     return makeDeviceUUID().deviceUUID;
@@ -71,7 +71,7 @@ export function FeedbackHistoryHeaderEntry({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   iconContainer: {
     height: '100%',
     justifyContent: 'center',
@@ -80,7 +80,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   icon: {
     width: 20,
     height: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   chatIconContainer: {
     position: 'relative',
@@ -89,7 +89,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     position: 'absolute',
     top: -2,
     right: -2,
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
     width: 4,
     height: 4,
     borderRadius: 1000,
@@ -114,7 +114,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontStyle: 'normal',
     fontWeight: FontWeightEnum.heavy,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   stagesContainer: {
     flexDirection: 'column',
@@ -129,7 +129,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   stage: {
     position: 'relative',
     paddingLeft: 18,
-    borderLeftColor: colors2024['brand-default'],
+    borderLeftColor: colorsTurbo['brand-default'],
     borderLeftWidth: 1,
     borderLeftStyle: 'solid',
     width: '100%',
@@ -146,7 +146,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     borderCurve: 'continuous',
     flexShrink: 0,
     position: 'absolute',
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
     left: -8,
     top: 0,
   },
@@ -155,7 +155,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     height: 16,
   },
   stageTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     fontStyle: 'normal',
@@ -174,14 +174,14 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     marginLeft: -2,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     width: '100%',
     padding: 12,
     alignItems: 'flex-start',
     justifyContent: 'flex-start',
   },
   descText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -201,7 +201,7 @@ function FooterComponent({
   onPress,
   style,
 }: RNViewProps & { onPress?(): void }) {
-  const { styles } = useTheme2024({ getStyle: getFooterComponentStyle });
+  const { styles } = useThemeTurbo({ getStyle: getFooterComponentStyle });
   const { t } = useTranslation();
 
   return (
@@ -218,7 +218,7 @@ function FooterComponent({
   );
 }
 
-const getFooterComponentStyle = createGetStyles2024(({ safeAreaInsets }) => {
+const getFooterComponentStyle = createGetStylesTurbo(({ safeAreaInsets }) => {
   return {
     footerContainer: {
       width: '100%',

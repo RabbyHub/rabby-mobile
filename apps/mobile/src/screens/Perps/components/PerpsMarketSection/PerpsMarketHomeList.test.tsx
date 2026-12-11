@@ -29,7 +29,7 @@ jest.mock('@/hooks/lang', () => ({
   useAppLanguage: () => ({ currentLanguage: 'en' }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: { card: {} } }),
+  useThemeTurbo: () => ({ styles: { card: {} } }),
 }));
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   // Exercise real Zustand subscriptions with a bounded market fixture. Native

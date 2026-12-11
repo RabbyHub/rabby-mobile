@@ -8,9 +8,9 @@ import {
   RootNames,
 } from '@/constant/layout';
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { RootStackParamsList } from '@/navigation-type';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import {
   StackActions,
@@ -50,7 +50,7 @@ export const BottomBtns = ({
   currentAccount?: KeyringAccountWithAlias | null;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const navigation = useNavigation<HomeProps['navigation']>();
   const moreSheetModalRef = React.useRef<BottomSheetModal>(null);
@@ -90,7 +90,7 @@ export const BottomBtns = ({
       key: 'Receive',
       title: t('page.home.services.receive'),
       Icon: RcIconReceiveCC,
-      iconColor: colors2024['blue-default'],
+      iconColor: colorsTurbo['blue-default'],
       onPress: async () => {
         if (!currentAccount) {
           return;
@@ -126,7 +126,7 @@ export const BottomBtns = ({
     {
       title: t('page.home.services.approvals'),
       key: t('page.home.services.approvals'),
-      iconColor: colors2024['red-default'],
+      iconColor: colorsTurbo['red-default'],
       Icon: RcIconApprovalCC,
       onPress: () => {
         if (!currentAccount) {
@@ -148,7 +148,7 @@ export const BottomBtns = ({
           {
             key: 'Queue',
             title: t('page.home.services.queue'),
-            iconColor: colors2024['orange-default'],
+            iconColor: colorsTurbo['orange-default'],
             badge: gnosisTotal,
             Icon: RcIconQueueCC,
             onPress: () => {
@@ -239,7 +239,7 @@ export const BottomBtns = ({
             <RcIconMoreCC
               width={22}
               height={22}
-              color={colors2024['neutral-body']}
+              color={colorsTurbo['neutral-body']}
             />
           </Pressable>
         </View>
@@ -285,7 +285,7 @@ export const BottomBtns = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     position: 'relative',
     paddingHorizontal: 16,
@@ -306,7 +306,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
     flex: 1,
     paddingHorizontal: 37,
-    backgroundColor: ctx.colors2024['green-default'],
+    backgroundColor: ctx.colorsTurbo['green-default'],
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -315,7 +315,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderCurve: 'continuous',
   },
   blueAction: {
-    backgroundColor: ctx.colors2024['brand-default'],
+    backgroundColor: ctx.colorsTurbo['brand-default'],
   },
   disabledAction: {
     opacity: 0.6,
@@ -347,11 +347,11 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
   },
   itemText: {
     marginLeft: 16,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
 
     fontSize: 18,
     lineHeight: 22,
@@ -372,10 +372,10 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingHorizontal: 20,
   },
   sheetModal: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   actionText: {
-    color: ctx.colors2024['neutral-InvertHighlight'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
     textAlign: 'center',
     fontSize: 18,
     fontWeight: '700',

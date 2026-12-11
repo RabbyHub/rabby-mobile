@@ -6,8 +6,11 @@ import * as Sentry from '@sentry/react-native';
 
 import BigNumber from 'bignumber.js';
 
-import { apisAppWin } from './appWin';
-import type { EVENT_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { apisAppWinTurbo } from '@/core/servicesTurbo/appWin';
+import type {
+  EVENT_NAMES,
+  MODAL_ID,
+} from '@/components/GlobalBottomSheetModal/types';
 import type { Account } from '@/types/account';
 import { cancelSignComponentAmounted } from '../utils/signEvent';
 
@@ -73,7 +76,7 @@ export class NotificationService extends Events {
     }
   >();
   _approvals: Approval[] = [];
-  notifyWindowId: null | string = null;
+  notifyWindowId: null | MODAL_ID = null;
   isLocked = false;
   currentRequestDeferFn?: (isRetry?: boolean) => Promise<any>;
   currentRequestDeferSigningOperationId?: string;
@@ -93,7 +96,7 @@ export class NotificationService extends Events {
 
     this.preferenceService = preferenceService;
     this.transactionHistoryService = transactionHistoryService;
-    apisAppWin.globalBottomSheetModalAddListener(
+    apisAppWinTurbo.globalBottomSheetModalAddListenerTurbo(
       'DISMISS' as EVENT_NAMES.DISMISS,
       windId => {
         if (windId === this.notifyWindowId) {
@@ -132,7 +135,9 @@ export class NotificationService extends Events {
       //   return;
       // }
 
-      if (this.approvals.length < 0) return;
+      if (this.approvals.length < 0) {
+        return;
+      }
 
       const approval = this.approvals[0];
       this.currentApproval = approval;
@@ -170,7 +175,9 @@ export class NotificationService extends Events {
     forceReject = false,
     approvalId?: string,
   ) => {
-    if (approvalId && approvalId !== this.currentApproval?.id) return;
+    if (approvalId && approvalId !== this.currentApproval?.id) {
+      return;
+    }
     if (forceReject) {
       this.currentApproval?.reject &&
         this.currentApproval?.reject(
@@ -200,7 +207,9 @@ export class NotificationService extends Events {
     isInternal = false,
     approvalId?: string,
   ) => {
-    if (approvalId && approvalId !== this.currentApproval?.id) return;
+    if (approvalId && approvalId !== this.currentApproval?.id) {
+      return;
+    }
     this.addLastRejectDapp();
     const approval = this.currentApproval;
     if (this.approvals.length <= 1) {
@@ -303,7 +312,7 @@ export class NotificationService extends Events {
       }
 
       if (this.notifyWindowId !== null) {
-        apisAppWin.presentGlobalBottomSheetModal(this.notifyWindowId);
+        apisAppWinTurbo.presentGlobalBottomSheetModalTurbo(this.notifyWindowId);
       } else {
         await this.openNotification(approval.winProps);
       }
@@ -313,7 +322,9 @@ export class NotificationService extends Events {
   clear = async (stay = false) => {
     this.approvals.forEach(approval => {
       const signingOperationId = approval.data.params?.signingOperationId;
-      if (signingOperationId) cancelSignComponentAmounted(signingOperationId);
+      if (signingOperationId) {
+        cancelSignComponentAmounted(signingOperationId);
+      }
     });
     this.currentRequestDeferFn = undefined;
     this.currentRequestDeferSigningOperationId = undefined;
@@ -322,9 +333,12 @@ export class NotificationService extends Events {
     if (this.notifyWindowId !== null && !stay) {
       try {
         // some times the window is already closed, we need set a maxtime to wait
-        await apisAppWin.removeGlobalBottomSheetModal(this.notifyWindowId, {
-          waitMaxtime: 300,
-        });
+        await apisAppWinTurbo.removeGlobalBottomSheetModalTurbo(
+          this.notifyWindowId,
+          {
+            waitMaxtime: 300,
+          },
+        );
       } catch (e) {
         // ignore error
       }
@@ -336,7 +350,9 @@ export class NotificationService extends Events {
     this.addLastRejectDapp();
     this.approvals.forEach(approval => {
       const signingOperationId = approval.data.params?.signingOperationId;
-      if (signingOperationId) cancelSignComponentAmounted(signingOperationId);
+      if (signingOperationId) {
+        cancelSignComponentAmounted(signingOperationId);
+      }
       approval.reject &&
         approval.reject(
           // new EthereumProviderError(4001, 'User rejected the request.'),
@@ -361,15 +377,19 @@ export class NotificationService extends Events {
   openNotification = async (winProps: any, ignoreLock = false) => {
     // Only use ignoreLock flag when approval exist but no notification window exist
     if (!ignoreLock) {
-      if (this.isLocked) return;
+      if (this.isLocked) {
+        return;
+      }
       this.lock();
     }
     if (this.notifyWindowId !== null) {
-      await apisAppWin.removeGlobalBottomSheetModal(this.notifyWindowId);
+      await apisAppWinTurbo.removeGlobalBottomSheetModalTurbo(
+        this.notifyWindowId,
+      );
       this.notifyWindowId = null;
     }
     this.notifyWindowId =
-      apisAppWin.createGlobalBottomSheetModal({
+      apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
         ...winProps,
         approvalComponent:
           winProps?.approvalComponent ??
@@ -397,7 +417,9 @@ export class NotificationService extends Events {
 
   private addLastRejectDapp() {
     // not Rabby dapp
-    if (this.currentApproval?.data?.params?.$ctx) return;
+    if (this.currentApproval?.data?.params?.$ctx) {
+      return;
+    }
     const origin = this.getOrigin();
     if (!origin) {
       return;
@@ -431,7 +453,9 @@ export class NotificationService extends Events {
       return false;
     }
     const dapp = this.dappManager.get(origin);
-    if (!dapp) return false;
+    if (!dapp) {
+      return false;
+    }
     // less 1 min and reject count more than 2 times
     if (
       Date.now() - dapp.lastRejectTimestamp < 60 * 1000 &&
@@ -451,7 +475,9 @@ export class NotificationService extends Events {
       return;
     }
     const dapp = this.dappManager.get(origin);
-    if (!dapp) return;
+    if (!dapp) {
+      return;
+    }
 
     dapp.isBlocked = true;
     dapp.blockedTimestamp = Date.now();

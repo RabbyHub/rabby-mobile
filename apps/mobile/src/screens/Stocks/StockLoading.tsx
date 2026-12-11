@@ -12,8 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useTranslation } from 'react-i18next';
 import Back from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useActiveStockScreen } from './useStockMarketData';
 import { SessionIcon, StockText } from './visual';
 import type { Session } from './types';
@@ -29,7 +29,7 @@ export function StockScreenLayout({
   session?: Session;
   onHours?: () => void;
 }>) {
-  const { styles, colors2024: c } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo: c } = useThemeTurbo({ getStyle });
   const insets = useSafeAreaInsets();
   const columnInset = useSystemColumnInset();
   const navigation = useNavigation();
@@ -107,7 +107,7 @@ export function StockListSkeleton({
   active: boolean;
   session?: Session;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [rowCount, setRowCount] = useState(8);
   const opacity = useRef(new Animated.Value(0.3)).current;
   // Match CustomSkeleton's native pulse, sharing one clock across all blocks.
@@ -115,7 +115,9 @@ export function StockListSkeleton({
   // surface's animation ownership local so hidden screens can stop all work.
   useEffect(() => {
     opacity.setValue(0.3);
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     const pulse = Animated.loop(
       Animated.sequence(
         [1, 0.3].map(toValue =>
@@ -194,7 +196,7 @@ export function StockLoadingScreen() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024: c, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo: c, isLight }) => ({
   screen: { flex: 1, backgroundColor: c['neutral-bg-0'] },
   header: {
     flexDirection: 'row',

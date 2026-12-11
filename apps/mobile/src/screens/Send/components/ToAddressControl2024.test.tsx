@@ -46,14 +46,14 @@ jest.mock('@/components2024/AddressItem/AddressItem', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
+  useThemeTurbo: () => ({
     styles: new Proxy({}, { get: () => ({}) }),
-    colors2024: new Proxy({}, { get: () => '#000' }),
+    colorsTurbo: new Proxy({}, { get: () => '#000' }),
   }),
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: () => ({}),
+  createGetStylesTurbo: () => ({}),
 }));
 
 jest.mock('@/components2024/Card', () => {
@@ -89,12 +89,12 @@ jest.mock('@/screens/Address/components/AddressItemShadowView', () => {
   };
 });
 
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(),
-  removeGlobalBottomSheetModal2024: jest.fn(),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/types', () => ({
   MODAL_NAMES: { ADDRESS_HIGHT_DESC: 'ADDRESS_HIGHT_DESC' },
 }));
 

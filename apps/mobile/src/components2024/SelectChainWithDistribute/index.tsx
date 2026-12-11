@@ -3,9 +3,9 @@ import { Keyboard, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import RcIconSearchCC from '@/assets/icons/select-chain/icon-search-cc.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import AutoLockView from '@/components/AutoLockView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
@@ -42,7 +42,7 @@ export default function SelectChainWithDistribute({
   chainList,
   titleText,
 }: RNViewProps & SelectSortedChainProps) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const [canSearch, setCanSearch] = useState(false);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 100);
@@ -114,8 +114,8 @@ export default function SelectChainWithDistribute({
       style={{
         ...styles.container,
         backgroundColor: isLight
-          ? colors2024['neutral-bg-0']
-          : colors2024['neutral-bg-1'],
+          ? colorsTurbo['neutral-bg-0']
+          : colorsTurbo['neutral-bg-1'],
       }}>
       <BottomSheetHandlableView>
         {canSearch ? (
@@ -142,7 +142,7 @@ export default function SelectChainWithDistribute({
               </View>
             )}
             <Pressable onPress={handleToggleSearch} style={styles.iconSearch}>
-              <RcIconSearch color={colors2024['neutral-foot']} />
+              <RcIconSearch color={colorsTurbo['neutral-foot']} />
             </Pressable>
           </View>
         )}
@@ -163,14 +163,14 @@ export default function SelectChainWithDistribute({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: '100%',
     paddingHorizontal: 16,
     paddingTop: 10,
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
@@ -209,7 +209,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     overflow: 'hidden',
   },
   inputText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginLeft: 7,
     fontSize: 17,
     fontWeight: '400',
@@ -225,7 +225,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderBottomWidth: 0,
   },
   cancelText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro',
     fontSize: 17,
     lineHeight: 22,

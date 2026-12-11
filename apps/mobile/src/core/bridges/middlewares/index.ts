@@ -53,16 +53,22 @@ function containsUserRejectedError(
   errorCode: number | string,
 ) {
   try {
-    if (!errorMessage || !(typeof errorMessage === 'string')) return false;
+    if (!errorMessage || !(typeof errorMessage === 'string')) {
+      return false;
+    }
 
     const userRejectedErrorMessage = USER_REJECTED_ERRORS.some(
       userRejectedError =>
         errorMessage.toLowerCase().includes(userRejectedError.toLowerCase()),
     );
 
-    if (userRejectedErrorMessage) return true;
+    if (userRejectedErrorMessage) {
+      return true;
+    }
 
-    if (errorCode === USER_REJECTED_ERROR_CODE) return true;
+    if (errorCode === USER_REJECTED_ERROR_CODE) {
+      return true;
+    }
 
     return false;
   } catch (e) {

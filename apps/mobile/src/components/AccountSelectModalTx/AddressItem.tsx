@@ -1,6 +1,5 @@
-/* eslint-disable react-native/no-inline-styles */
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDevOnlyStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDevOnlyStyle } from '@/utils/styles';
 import { StyleSheet, TouchableOpacity, View, ViewStyle } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 
@@ -59,7 +58,7 @@ export function AddressItemInSheetModal({
   onPressAccount?: (account: Account) => void;
   isReceive?: boolean;
 } & RNViewProps) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getAddressItemInPanelStyle,
   });
 
@@ -171,21 +170,21 @@ export function AddressItemInSheetModal({
   );
 }
 
-const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
+const getAddressItemInPanelStyle = createGetStylesTurbo(ctx => {
   return {
     active: {
-      borderColor: ctx.colors2024['brand-light-2'],
+      borderColor: ctx.colorsTurbo['brand-light-2'],
     },
     containerPressing: {
-      borderColor: ctx.colors2024['brand-light-2'],
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      borderColor: ctx.colorsTurbo['brand-light-2'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     shadowView: {
       borderRadius: SELECT_ACCOUNT_WALLET_ITEM_RADIUS,
       borderCurve: 'continuous',
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
+        ? ctx.colorsTurbo['neutral-bg-1']
+        : ctx.colorsTurbo['neutral-bg-2'],
       ...(IS_IOS ? { borderWidth: 0 } : {}),
     },
     addressItemContainer: {
@@ -193,20 +192,20 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       borderCurve: 'continuous',
       overflow: 'hidden',
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
+        ? ctx.colorsTurbo['neutral-bg-1']
+        : ctx.colorsTurbo['neutral-bg-2'],
       padding: 16,
       paddingRight: 24,
       height: SIZES.itemH,
       ...(IS_IOS
         ? {
             borderWidth: 1,
-            borderColor: ctx.colors2024['neutral-line'],
+            borderColor: ctx.colorsTurbo['neutral-line'],
           }
         : {}),
     },
     addressItemContainerCurrent: {
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     addressItemInner: {
       flexDirection: 'row',
@@ -242,7 +241,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       fontStyle: 'normal',
       fontWeight: '500',
-      color: ctx.colors2024['neutral-info'],
+      color: ctx.colorsTurbo['neutral-info'],
       lineHeight: 20,
     },
     addressAlias: {
@@ -251,7 +250,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '500',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       flexGrow: IS_ANDROID ? 1 : 0,
     },
     addressUsdValue: {
@@ -260,10 +259,10 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     addressUsdValueCurrent: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontWeight: '700',
     },
     addressAliasName: {
@@ -273,7 +272,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       lineHeight: 20,
       fontStyle: 'normal',
       fontWeight: '500',
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     bottomArea: {
       flexDirection: 'row',
@@ -286,7 +285,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       height: 12,
       maxHeight: '100%',
       width: 1,
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
       marginHorizontal: 8,
     },
     chainLogos: {
@@ -308,11 +307,11 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
       flexWrap: 'nowrap',
     },
     pinText: {
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontStyle: 'normal',
@@ -320,7 +319,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       lineHeight: 18,
     },
     pinIcon: {
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
     },
 
     rightArea: {

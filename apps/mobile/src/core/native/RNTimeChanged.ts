@@ -34,7 +34,9 @@ function makeDefaultHandler<T extends keyof Listeners>(fn: Listeners[T]) {
 
 function subscribeTimeChanged(fn: Listeners['onTimeChanged']) {
   const handler = makeDefaultHandler<'onTimeChanged'>(fn);
-  if (handler) return handler;
+  if (handler) {
+    return handler;
+  }
 
   const codegenEventEmitter = (
     nativeModule as unknown as Record<string, unknown>

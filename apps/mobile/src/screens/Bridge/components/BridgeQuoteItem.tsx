@@ -7,8 +7,8 @@ import type { SelectedBridgeQuote } from '../types';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { AssetAvatar, Tip } from '@/components';
 import { QuoteLogo } from './QuoteLogo';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 // import RcIconGasCC from '@/assets/icons/swap/gas-cc.svg';
 import RcIconLock from '@/assets2024/icons/bridge/IconLock.svg';
@@ -35,7 +35,7 @@ interface QuoteItemProps extends SelectedBridgeQuote {
 
 export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   const { currentSelectedQuote, ...others } = props;
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const openBridgeQuote = useSetQuoteVisible();
 
@@ -86,8 +86,8 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   ]);
 
   const durationColor = useMemo(
-    () => getBridgeDurationColor(props.duration, colors2024),
-    [colors2024, props.duration],
+    () => getBridgeDurationColor(props.duration, colorsTurbo),
+    [colorsTurbo, props.duration],
   );
 
   const disabled = props.inSufficient;
@@ -116,7 +116,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
               <Tip
                 content={t('page.bridge.need-to-approve-token-before-bridge')}>
                 <RcIconLock
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                   style={styles.icon}
                 />
               </Tip>
@@ -187,7 +187,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => ({
   container: {
     flexDirection: 'column',
     justifyContent: 'center',
@@ -208,13 +208,13 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     borderWidth: 1,
   },
   active: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   normal: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderWidth: 1,
     borderColor: 'transparent',
   },
@@ -240,14 +240,14 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     flexShrink: 0,
   },
   aggregatorName: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     fontWeight: '700',
     lineHeight: 22,
   },
   bridgeName: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -260,7 +260,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     height: 16,
   },
   tokenAmount: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -280,7 +280,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     gap: 6,
   },
   feeText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -299,7 +299,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   },
   estimatedValueText: {
     textAlign: 'right',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontStyle: 'normal',
@@ -324,10 +324,10 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     paddingVertical: 1,
   },
   bestBadge: {
-    backgroundColor: colors2024['green-light-1'],
+    backgroundColor: colorsTurbo['green-light-1'],
   },
   diffBadge: {
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
 
   bestQuoteText: {
@@ -335,17 +335,17 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     lineHeight: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   otherQuoteText: {
     fontSize: 12,
     lineHeight: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   bestInlineTag: {
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
     borderRadius: 4,
     borderCurve: 'continuous',
     paddingHorizontal: 4,
@@ -358,6 +358,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     lineHeight: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
 }));

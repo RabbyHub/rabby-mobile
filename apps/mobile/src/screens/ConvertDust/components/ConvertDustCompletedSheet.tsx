@@ -6,14 +6,14 @@ import { Tip } from '@/components';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import {
   formatAmount,
   formatTokenAmount,
   formatUsdValue,
 } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { getTokenIcon } from '@/utils/tokenIcon';
 import type { Chain } from '@/types/chain';
@@ -51,7 +51,7 @@ function ConvertDustDetailRow({
   status?: TaskItemStatus;
   token: TokenItem;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const usdValue = Number(token.amount || 0) * Number(token.price || 0);
 
   return (
@@ -105,7 +105,7 @@ export function ConvertDustCompletedSheet({
   statusDict?: Record<string, TaskItemStatus>;
 }) {
   const modalRef = React.useRef<AppBottomSheetModal>(null);
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { safeOffBottom } = useSafeSizes();
   const { height: windowHeight } = useWindowDimensions();
@@ -292,7 +292,7 @@ export function ConvertDustCompletedSheet({
                   {t('page.convertDust.completed.fold')}
                 </Text>
                 <RcIconDownCC
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                   style={styles.detailToggleIconUp}
                 />
               </TouchableOpacity>
@@ -304,7 +304,7 @@ export function ConvertDustCompletedSheet({
               <Text style={styles.detailToggleText}>
                 {t('page.convertDust.completed.viewMoreDetail')}
               </Text>
-              <RcIconDownCC color={colors2024['neutral-secondary']} />
+              <RcIconDownCC color={colorsTurbo['neutral-secondary']} />
             </TouchableOpacity>
           )
         ) : null}
@@ -336,15 +336,15 @@ export function ConvertDustCompletedSheet({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   sheetBackground: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     borderCurve: 'continuous',
   },
   sheetHandle: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     borderCurve: 'continuous',
@@ -392,7 +392,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     fontWeight: '800',
@@ -405,7 +405,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -418,10 +418,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   receiveChainBadge: {
     borderWidth: 1.5,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   receiveSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -431,14 +431,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'flex-end',
   },
   receiveHint: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   receiveValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 24,
     fontWeight: '800',
@@ -449,14 +449,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginTop: 12,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
   detailToggleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -470,7 +470,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     paddingTop: 12,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     overflow: 'hidden',
   },
   detailHeader: {
@@ -482,7 +482,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
   },
   detailHeaderText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -504,7 +504,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   detailChainBadge: {
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   detailNameColumn: {
     minWidth: 0,
@@ -512,7 +512,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   detailTokenSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -525,14 +525,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 2,
   },
   detailValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
   },
   detailAmount: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -548,7 +548,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   buttonWrap: {
     paddingTop: 12,
     paddingHorizontal: 4,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   buttonContainer: {
     height: 52,

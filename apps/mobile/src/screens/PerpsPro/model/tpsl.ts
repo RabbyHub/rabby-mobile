@@ -101,10 +101,18 @@ export const getPerpsProAttachedTpSlCompatibilityError = ({
   reduceOnly: boolean;
   tif: 'Alo' | 'Gtc' | 'Ioc';
 }): PerpsProTpSlValidationErrorCode | null => {
-  if (orderType === 'conditional') return 'conditionalUnsupported';
-  if (reduceOnly) return 'reduceOnlyUnsupported';
-  if (orderType === 'limit' && bboEnabled) return 'bboUnsupported';
-  if (orderType === 'limit' && tif === 'Ioc') return 'iocUnsupported';
+  if (orderType === 'conditional') {
+    return 'conditionalUnsupported';
+  }
+  if (reduceOnly) {
+    return 'reduceOnlyUnsupported';
+  }
+  if (orderType === 'limit' && bboEnabled) {
+    return 'bboUnsupported';
+  }
+  if (orderType === 'limit' && tif === 'Ioc') {
+    return 'iocUnsupported';
+  }
   return null;
 };
 
@@ -145,7 +153,9 @@ const calculatePerpsProTpSlLeg = ({
   side: 'buy' | 'sell';
   szDecimals: number;
 }): PerpsProTpSlLegCalculation => {
-  if (!draft.rawMagnitude.trim()) return { leg: null, status: 'empty' };
+  if (!draft.rawMagnitude.trim()) {
+    return { leg: null, status: 'empty' };
+  }
   const raw = positive(draft.rawMagnitude);
   const entry = positive(expectedEntryPrice);
   const size = positive(baseSize);
@@ -185,7 +195,9 @@ const calculatePerpsProTpSlLeg = ({
           price: trigger,
           szDecimals,
         });
-  if (!normalizedTrigger) return { leg: null, status: 'invalidInput' };
+  if (!normalizedTrigger) {
+    return { leg: null, status: 'invalidInput' };
+  }
   const normalized = new BigNumber(normalizedTrigger);
   const pnl = (isBuy ? normalized.minus(entry) : entry.minus(normalized))
     .multipliedBy(size)
@@ -259,7 +271,9 @@ export const evaluatePerpsProAttachedTpSl = ({
 }): PerpsProAttachedTpSlEvaluation => {
   const errors: PerpsProTpSlValidationError[] = [];
   const compatibility = getPerpsProAttachedTpSlCompatibilityError(order);
-  if (compatibility) errors.push({ code: compatibility });
+  if (compatibility) {
+    errors.push({ code: compatibility });
+  }
 
   const tpCalculation = calculatePerpsProTpSlLeg({
     baseSize,
@@ -302,7 +316,9 @@ export const evaluatePerpsProAttachedTpSl = ({
   const entry = positive(expectedEntryPrice);
   (['tp', 'sl'] as const).forEach(kind => {
     const leg = kind === 'tp' ? tp : sl;
-    if (!leg || !entry) return;
+    if (!leg || !entry) {
+      return;
+    }
     const trigger = positive(leg.triggerPrice);
     if (!trigger) {
       errors.push({ code: 'invalidTrigger', leg: kind });
@@ -338,7 +354,9 @@ export const validatePerpsProFrozenAttachedTpSl = ({
   }
   (['tp', 'sl'] as const).forEach(kind => {
     const leg = attached[kind];
-    if (!leg) return;
+    if (!leg) {
+      return;
+    }
     const trigger = positive(leg.triggerPrice);
     if (
       !trigger ||

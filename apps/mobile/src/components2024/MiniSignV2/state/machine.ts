@@ -57,7 +57,9 @@ const reduceSignatureState = (
       };
 
     case 'PREFETCH_SUCCESS':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: state.status === 'ui-open' ? state.status : 'ready',
@@ -73,7 +75,9 @@ const reduceSignatureState = (
       };
 
     case 'PREFETCH_FAILURE':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: 'prefetch_failure',
@@ -81,7 +85,9 @@ const reduceSignatureState = (
       };
 
     case 'OPEN_UI_SKELETON':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: 'ui-open',
@@ -90,7 +96,9 @@ const reduceSignatureState = (
       };
 
     case 'OPEN_UI_SUCCESS':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: 'ui-open',
@@ -99,7 +107,9 @@ const reduceSignatureState = (
       };
 
     case 'OPEN_UI_FAILURE':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: 'error',
@@ -107,7 +117,9 @@ const reduceSignatureState = (
       };
 
     case 'UPDATE_CTX':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         ctx: normalizeMiniSignGasState(action.ctx, state.config),
@@ -116,7 +128,9 @@ const reduceSignatureState = (
     case 'END_DIRECT':
       // A direct signing ended without a result. Leave direct mode, so the
       // transparent touch-blocking overlay cannot outlive it.
-      if (state.ctx?.mode !== 'direct') return state;
+      if (state.ctx?.mode !== 'direct') {
+        return state;
+      }
       return {
         ...state,
         status: state.status === 'signing' ? 'ready' : state.status,
@@ -124,7 +138,9 @@ const reduceSignatureState = (
       };
 
     case 'SEND_START': {
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       const nextCtx = state.ctx
         ? ({
             ...state.ctx,
@@ -145,7 +161,9 @@ const reduceSignatureState = (
     }
 
     case 'SEND_PROGRESS':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: 'signing',
@@ -153,7 +171,9 @@ const reduceSignatureState = (
       };
 
     case 'SEND_SUCCESS':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: 'completed',
@@ -161,7 +181,9 @@ const reduceSignatureState = (
       };
 
     case 'SEND_FAILURE':
-      if (state.fingerprint !== action.fingerprint) return state;
+      if (state.fingerprint !== action.fingerprint) {
+        return state;
+      }
       return {
         ...state,
         status: 'error',

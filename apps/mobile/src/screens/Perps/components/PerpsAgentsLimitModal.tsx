@@ -5,9 +5,9 @@ import { View } from 'react-native';
 import { RcWarningFull } from '@/assets2024/icons/perps';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
@@ -27,7 +27,7 @@ export const PerpsAgentsLimitModal: React.FC<Props> = ({
   onConfirm,
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -68,7 +68,7 @@ export const PerpsAgentsLimitModal: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -80,7 +80,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   container: {
     maxWidth: 352,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
     paddingHorizontal: 20,
@@ -101,7 +101,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontStyle: 'normal',
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     marginBottom: 32,
     marginTop: 12,
     paddingHorizontal: 20,

@@ -8,7 +8,7 @@ import type { WsActiveAssetCtx } from '@rabby-wallet/hyperliquid-sdk';
 import { PerpsProMarketLogo } from '@/screens/PerpsPro/components/market/PerpsProMarketLogo';
 import Mark from '@/assets2024/icons/stocks/perps-mark.svg';
 import Chevron from '@/assets2024/icons/stocks/trade-chevron.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatPerpsProMarketSelectorPrice } from '@/screens/PerpsPro/utils/format';
 import { formatPercent } from './chartData';
 import { StockText, StockPlaceholder, changeColor } from './visual';
@@ -31,10 +31,12 @@ export function StockPerpsCard({
   settled: boolean;
   active: boolean;
 }) {
-  const { colors2024: c, isLight } = useTheme2024(),
+  const { colorsTurbo: c, isLight } = useThemeTurbo(),
     { t } = useTranslation();
   useEffect(() => {
-    if (!active || !settled) return;
+    if (!active || !settled) {
+      return;
+    }
     const task = InteractionManager.runAfterInteractions(() => {
       void prepareTransactionNavigatorForPerpsNavigation().catch(
         () => undefined,
@@ -45,8 +47,9 @@ export function StockPerpsCard({
   const market = perpsStore(s => s.marketDataMap[pair.pair_id]);
   const { fetchMarketData } = usePerpsStore();
   useEffect(() => {
-    if (active && !perpsStore.getState().marketDataMap[pair.pair_id])
+    if (active && !perpsStore.getState().marketDataMap[pair.pair_id]) {
       void fetchMarketData();
+    }
   }, [pair.pair_id, active, fetchMarketData]);
   const [ctx, setCtx] = useState<{
     value: WsActiveAssetCtx['ctx'];
@@ -54,13 +57,16 @@ export function StockPerpsCard({
   }>();
   useEffect(() => {
     setCtx(undefined);
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     let subscribed = true;
     const subscription = apisPerps
       .getPerpsSDK()
       .ws.subscribeToActiveAssetCtx(pair.pair_id, message => {
-        if (subscribed && message.coin === pair.pair_id)
+        if (subscribed && message.coin === pair.pair_id) {
           setCtx({ value: message.ctx, expires: Date.now() + QUOTE_MAX_AGE });
+        }
       });
     return () => {
       subscribed = false;

@@ -38,8 +38,12 @@ export const resolvePerpsProLimitCapacityPrice = ({
 }) => {
   const limit = positive(limitPrice);
   const mark = positive(markPrice);
-  if (!limit) return mark?.toFixed() ?? null;
-  if (!mark) return limit.toFixed();
+  if (!limit) {
+    return mark?.toFixed() ?? null;
+  }
+  if (!mark) {
+    return limit.toFixed();
+  }
 
   const restsAwayFromMark = side === 'buy' ? limit.lt(mark) : limit.gte(mark);
   return restsAwayFromMark ? limit.toFixed() : mark.toFixed();
@@ -127,9 +131,12 @@ export const getPerpsProTradeDisplayReferencePrice = ({
   form: PerpsProTradeFormState;
   marketPrice: string;
 }) => {
-  if (form.orderType === 'scale') return '';
-  if (form.orderType === 'market' || form.orderType === 'twap')
+  if (form.orderType === 'scale') {
+    return '';
+  }
+  if (form.orderType === 'market' || form.orderType === 'twap') {
     return marketPrice;
+  }
   if (form.orderType === 'limit') {
     return form.bboEnabled ? marketPrice : form.limitPrice;
   }
@@ -145,7 +152,9 @@ export const getPerpsProMaxDisplayReferencePrice = ({
   form: PerpsProTradeFormState;
   marketPrice: string;
 }) => {
-  if (form.orderType === 'scale') return '';
+  if (form.orderType === 'scale') {
+    return '';
+  }
   if (form.orderType === 'market' || form.orderType === 'twap') {
     return marketPrice;
   }
@@ -173,9 +182,13 @@ export const getPerpsProNetNewBaseSize = ({
   side: PerpsProTradeSide;
 }) => {
   const size = positive(baseSize);
-  if (!size || reduceOnly) return '0';
+  if (!size || reduceOnly) {
+    return '0';
+  }
   const position = new BigNumber(currentPositionSize ?? 0);
-  if (!position.isFinite() || position.isZero()) return size.toFixed();
+  if (!position.isFinite() || position.isZero()) {
+    return size.toFixed();
+  }
   const isOpposite =
     (side === 'buy' && position.lt(0)) || (side === 'sell' && position.gt(0));
   return isOpposite
@@ -271,7 +284,9 @@ export const resolvePerpsProTradeProjection = ({
           szDecimals,
         });
   const execution = positive(executionPrice);
-  if (!displayed || !execution) return null;
+  if (!displayed || !execution) {
+    return null;
+  }
   const netNewBaseSize = getPerpsProNetNewBaseSize({
     baseSize: displayed.baseSize,
     currentPositionSize,
@@ -305,8 +320,12 @@ export const getPerpsProMaxDisplayAmount = ({
   referencePrice: string | null;
 }) => {
   const maximum = positive(maxBase);
-  if (!maximum) return '0';
-  if (amountUnit === 'base') return maximum.toFixed();
+  if (!maximum) {
+    return '0';
+  }
+  if (amountUnit === 'base') {
+    return maximum.toFixed();
+  }
   const price = positive(referencePrice);
   return price ? maximum.multipliedBy(price).toFixed(2) : '0';
 };

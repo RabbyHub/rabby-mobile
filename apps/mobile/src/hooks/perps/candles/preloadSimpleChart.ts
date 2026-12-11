@@ -27,8 +27,12 @@ export function preloadSimpleChart(
   interval?: PerpsCandleDataInterval,
   isActive: () => boolean = () => true,
 ) {
-  if (!coin || AppState.currentState !== 'active' || !isActive()) return;
-  if (queue.length >= 4) queue.shift();
+  if (!coin || AppState.currentState !== 'active' || !isActive()) {
+    return;
+  }
+  if (queue.length >= 4) {
+    queue.shift();
+  }
   queue.push(async () => {
     try {
       const targetInterval =
@@ -36,8 +40,12 @@ export function preloadSimpleChart(
         normalizeSimpleChartPreference(
           await apisPerps.getSimpleChartPreference(),
         ).interval;
-      if (AppState.currentState !== 'active' || !isActive()) return;
-      if (readPerpsCandleSourceSnapshot(coin, targetInterval)) return;
+      if (AppState.currentState !== 'active' || !isActive()) {
+        return;
+      }
+      if (readPerpsCandleSourceSnapshot(coin, targetInterval)) {
+        return;
+      }
       await loadPerpsCandleSourceSnapshot({ coin, interval: targetInterval });
     } catch {
       // The visible feed owns errors and recovery. A cancelled intent has no UI.

@@ -1,7 +1,7 @@
 import { RcIconTagYou } from '@/assets/icons/address';
 import { NameAndAddress } from '@/components/NameAndAddress';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import React, { useMemo } from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
@@ -19,7 +19,7 @@ export const GnosisAdminItem = ({
     () => accounts.find(addr => isSameAddress(addr, address)),
     [accounts, address],
   );
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.listItem, style]}>
@@ -36,11 +36,11 @@ export const GnosisAdminItem = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   listItem: {
     width: '100%',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
     paddingVertical: 13,
   },
   listItemContent: {
@@ -53,7 +53,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
   },
   tag: {
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 90,
     borderCurve: 'continuous',
@@ -61,13 +61,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 1,
     fontSize: 12,
     lineHeight: 14,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
   },
   aliasName: {
     fontSize: 15,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginRight: 4,
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',

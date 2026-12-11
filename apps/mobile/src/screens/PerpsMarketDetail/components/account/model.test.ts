@@ -77,7 +77,9 @@ describe('Simple account display contracts', () => {
     const quote = accountHeaderQuote(110, 2);
     ui.quote(quote, true);
     ui.layout(62);
-    for (let y = 0; y < 62; y++) ui.scroll(y);
+    for (let y = 0; y < 62; y++) {
+      ui.scroll(y);
+    }
     expect(publish).not.toHaveBeenCalled();
     ui.scroll(62);
     expect(publish).toHaveBeenCalledTimes(1);
@@ -85,7 +87,9 @@ describe('Simple account display contracts', () => {
       compact: true,
       quote: { price: '$110.00' },
     });
-    for (let y = 63; y < 120; y++) ui.scroll(y);
+    for (let y = 63; y < 120; y++) {
+      ui.scroll(y);
+    }
     ui.quote(accountHeaderQuote(110.000001, 2), true);
     expect(publish).toHaveBeenCalledTimes(1);
     ui.quote(accountHeaderQuote(120, 2), false);

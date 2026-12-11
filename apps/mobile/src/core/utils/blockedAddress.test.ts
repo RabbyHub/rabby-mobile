@@ -63,7 +63,9 @@ describe('hasBlockedAddress', () => {
 
   it('does not let a failed lookup hide a blocked address', async () => {
     mockIsBlockedAddress.mockImplementation(async (address: string) => {
-      if (address === RECEIVER.toLowerCase()) throw new Error('network');
+      if (address === RECEIVER.toLowerCase()) {
+        throw new Error('network');
+      }
       return { is_blocked: true };
     });
 

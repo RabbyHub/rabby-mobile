@@ -2,7 +2,7 @@ const path = require('path');
 
 const srcRoot = path.resolve(__dirname, '../src');
 const servicesRoot = path.join(srcRoot, 'core/services');
-const services2024Root = path.join(srcRoot, 'core/services2024');
+const servicesTurboRoot = path.join(srcRoot, 'core/servicesTurbo');
 const startupServicesRoot = path.join(srcRoot, 'core/startupServices');
 const serviceApiRoot = path.join(srcRoot, 'core/serviceApi');
 
@@ -26,7 +26,7 @@ function isAllowedFile(filePath) {
   const normalized = normalizePath(filePath);
   return (
     isSameOrInside(normalized, servicesRoot) ||
-    isSameOrInside(normalized, services2024Root) ||
+    isSameOrInside(normalized, servicesTurboRoot) ||
     isSameOrInside(normalized, serviceApiRoot)
   );
 }
@@ -52,8 +52,8 @@ function resolveImportSource(importSource, filePath) {
   }
 
   if (
-    importSource === '@/core/services2024' ||
-    importSource.startsWith('@/core/services2024/')
+    importSource === '@/core/servicesTurbo' ||
+    importSource.startsWith('@/core/servicesTurbo/')
   ) {
     return path.join(srcRoot, importSource.slice('@/'.length));
   }
@@ -84,7 +84,7 @@ function isCoreServiceSource(importSource, filePath) {
 
   return (
     isSameOrInside(resolved, servicesRoot) ||
-    isSameOrInside(resolved, services2024Root) ||
+    isSameOrInside(resolved, servicesTurboRoot) ||
     isSameOrInside(resolved, startupServicesRoot)
   );
 }
@@ -97,7 +97,7 @@ function isLegacyCoreServiceSource(importSource, filePath) {
 
   return (
     isSameOrInside(resolved, servicesRoot) ||
-    isSameOrInside(resolved, services2024Root)
+    isSameOrInside(resolved, servicesTurboRoot)
   );
 }
 

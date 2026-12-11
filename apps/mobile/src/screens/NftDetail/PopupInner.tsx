@@ -5,13 +5,13 @@ import { useWindowDimensions } from '@/core/dimensions';
 import BigNumber from 'bignumber.js';
 
 import { getCHAIN_ID_LIST } from '@/constant/projectLists';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
 import { Button, Text } from '@/components';
 import { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { CHAINS_ENUM } from '@/constant/chains';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ const ListItem = (props: {
   showBorderTop?: boolean;
 }) => {
   const { title, titleStyle, value, showBorderTop } = props;
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   return (
     <View style={[styles.listItem, showBorderTop && styles.borderTop]}>
@@ -48,7 +48,7 @@ function FooterComponent({
 }: Pick<NFTDetailPopupProps, 'collectionName' | 'token'> & {
   onPressSend: () => void;
 }) {
-  const { styles } = useThemeStyles(getFooterStyle);
+  const { styles } = useThemeStylesOld(getFooterStyle);
   // const navigation = useRabbyAppNavigation();
 
   // const handlePress = useCallback(() => {
@@ -76,7 +76,7 @@ function FooterComponent({
   );
 }
 
-const getFooterStyle = createGetStyles(colors => ({
+const getFooterStyle = createGetStylesOld(colors => ({
   footerContainer: {
     borderTopWidth: 0.5,
     borderTopStyle: 'solid',
@@ -121,7 +121,7 @@ export const NFTDetailPopupInner = ({
   // width captured at import time.
   const { width: windowWidth } = useWindowDimensions();
   const contentW = windowWidth - LAYOUT_INNER_PX * 2;
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useThemeStylesOld(getStyle);
 
   const price = useMemo(() => {
     if (token.usd_price) {
@@ -208,7 +208,7 @@ export const NFTDetailPopupInner = ({
 
 NFTDetailPopupInner.FooterComponent = FooterComponent;
 
-const getStyle = createGetStyles(colors => ({
+const getStyle = createGetStylesOld(colors => ({
   container: {
     flex: 1,
     height: '100%',

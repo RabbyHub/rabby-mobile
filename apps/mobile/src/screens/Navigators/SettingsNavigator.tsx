@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { RootNames, makeHeadersPresets } from '@/constant/layout';
 import { useStackScreenConfig } from '@/hooks/navigation';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   ProviderControllerTester,
@@ -25,7 +25,7 @@ const AuditedSettingsScreen = withScreenRenderActivityAudit(
 export function SettingNavigator() {
   const { t } = useTranslation();
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   // console.log('============== SettingNavigator Render =========');
   const headerPresets = makeHeadersPresets({ colors });
 

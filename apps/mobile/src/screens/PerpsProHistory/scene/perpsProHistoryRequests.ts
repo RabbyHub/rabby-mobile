@@ -43,8 +43,9 @@ export const loadLatestPerpsProHistoryBatch = async ({
   repository?: PerpsProHistoryRepository;
   tab: PerpsProHistoryTab;
 }): Promise<PerpsProHistoryBatch> => {
-  if (tab === 'twap')
+  if (tab === 'twap') {
     throw new Error('TWAP history must use its account-scoped repository');
+  }
   if (tab === 'orders') {
     const [rawItems, orderFills] = await Promise.all([
       repository.fetchOrders(accountAddress),

@@ -36,8 +36,9 @@ export const buildPerpsProCancelTwapCommand = (
     !accountRuntime.isInitialized ||
     runtime.status !== 'ready' ||
     runtime.identity !== getPerpsRuntimeIdentity(account)
-  )
+  ) {
     return null;
+  }
   return Object.freeze({
     type: 'cancelTwap',
     account: Object.freeze({ address: account.address, type: account.type }),
@@ -90,8 +91,9 @@ export const executePerpsProCancelTwap = async (
     !Object.isFrozen(command) ||
     !Object.isFrozen(command.account) ||
     !guard()
-  )
+  ) {
     return { kind: 'contextChanged', phase: 'entry' };
+  }
   consumed.add(command);
   return dependencies.submit(
     { coin: command.coin, twapId: command.twapId },

@@ -2,13 +2,13 @@ import React from 'react';
 import { View } from 'react-native';
 import { AppBottomSheetModalTitle } from '../customized/BottomSheet';
 import { Text } from '../Text';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { SvgProps } from 'react-native-svg';
 import AutoLockView from '../AutoLockView';
 import { MaterialIndicator } from 'react-native-indicators';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     height: '100%',
     position: 'relative',
@@ -20,7 +20,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   text: {
     fontSize: 17,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 22,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
@@ -36,7 +36,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   titleText: {
     fontSize: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
@@ -54,7 +54,7 @@ export const CommonScanDeviceScreen: React.FC<Props> = ({
   descriptionText,
   DeviceLogo,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <AutoLockView style={styles.root}>
@@ -65,7 +65,7 @@ export const CommonScanDeviceScreen: React.FC<Props> = ({
           <DeviceLogo />
           <View style={styles.progress}>
             <MaterialIndicator
-              color={colors2024['blue-default']}
+              color={colorsTurbo['blue-default']}
               size={240}
               trackWidth={2.5}
             />

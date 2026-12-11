@@ -4,9 +4,9 @@ import { View } from 'react-native';
 
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 interface Props {
@@ -21,7 +21,7 @@ export const GasAccountDepositWithTokenAlertModal: React.FC<Props> = ({
   onConfirm,
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -58,7 +58,7 @@ export const GasAccountDepositWithTokenAlertModal: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -70,7 +70,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   container: {
     maxWidth: 352,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
     paddingHorizontal: 20,
@@ -91,7 +91,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 22,
     fontStyle: 'normal',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 20,
     textAlign: 'center',
   },

@@ -24,7 +24,7 @@ import { INPUT_NUMBER_RE } from '@/constant/regexp';
 import { calcMaxPriorityFee } from '@/utils/transaction';
 import { formatGasHeaderUsdValue, formatTokenAmount } from '@/utils/number';
 import { useFindChain } from '@/hooks/useFindChain';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import {
   AppBottomSheetModal,
@@ -139,7 +139,7 @@ export const SignMainnetCustomGasSheet = ({
   gasToken?: GasTokenInfo;
 }) => {
   const { t } = useTranslation();
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { safeOffBottom } = useSafeSizes();
   const chain = useFindChain({ id: chainId })!;
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -626,7 +626,7 @@ export const SignMainnetCustomGasSheet = ({
                       </View>
                     }>
                     <IconInfoSVG
-                      color={colors2024['neutral-foot']}
+                      color={colorsTurbo['neutral-foot']}
                       width={14}
                       height={14}
                     />

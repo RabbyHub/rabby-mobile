@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { type AssetApprovalItem } from '../useApprovalsPage';
 
 import { RcIconUnknown } from '../icons';
@@ -21,7 +21,9 @@ function ApprovalCardAssetsProto({
   inDetailModal?: boolean;
 } & RNViewProps) {
   const { t } = useTranslation();
-  const { colors2024, styles } = useTheme2024({ getStyle: getAssetItemStyles });
+  const { colorsTurbo, styles } = useThemeTurbo({
+    getStyle: getAssetItemStyles,
+  });
 
   const { assetName, nftTypeBadge, displayBalanceText } = React.useMemo(() => {
     const assetInfo = {
@@ -66,7 +68,7 @@ function ApprovalCardAssetsProto({
         <View style={[styles.lineLabel, styles.header]}>
           <AssetAvatar
             logo={asset?.logo_url}
-            logoStyle={{ backgroundColor: colors2024['neutral-foot'] }}
+            logoStyle={{ backgroundColor: colorsTurbo['neutral-foot'] }}
             chain={asset?.chain}
             chainIconPosition="br"
             style={{ marginRight: 7 }}
@@ -124,17 +126,17 @@ function ApprovalCardAssetsProto({
   );
 }
 
-export const getAssetItemStyles = createGetStyles2024(ctx => {
+export const getAssetItemStyles = createGetStylesTurbo(ctx => {
   const selectableStyles = getSelectableContainerStyle.getStyles(ctx);
-  const { colors2024, isLight } = ctx;
+  const { colorsTurbo, isLight } = ctx;
 
   return {
     container: {
       borderRadius: 20,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       flexDirection: 'column',
       justifyContent: 'center',
       paddingHorizontal: 16,
@@ -153,7 +155,7 @@ export const getAssetItemStyles = createGetStyles2024(ctx => {
       height: 1,
       marginBottom: 16,
       marginTop: 16,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     basicInfo: {
       flexDirection: 'column',
@@ -171,7 +173,7 @@ export const getAssetItemStyles = createGetStyles2024(ctx => {
     },
     lineLabelText: {
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontSize: 14,
       fontWeight: '500',
       lineHeight: 18,
@@ -185,14 +187,14 @@ export const getAssetItemStyles = createGetStyles2024(ctx => {
       fontSize: 14,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       lineHeight: 18,
     },
     nftTypeBadge: {
       borderRadius: 2,
       borderCurve: 'continuous',
       borderStyle: 'solid',
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       borderWidth: 0.5,
       paddingVertical: 4,
       paddingHorizontal: 4,
@@ -201,13 +203,13 @@ export const getAssetItemStyles = createGetStyles2024(ctx => {
       marginTop: 2,
       fontFamily: 'SF Pro Rounded',
       fontWeight: '400',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     chainIcon: {
       marginRight: 6,
     },
     assetNameText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '700',

@@ -1,5 +1,5 @@
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { timeago } from '@/utils/time';
 import type { BasicSafeInfo, SafeMessage } from '@rabby-wallet/gnosis-sdk';
 import type { ParseTxResponse } from '@rabby-wallet/rabby-api/dist/types';
@@ -42,7 +42,7 @@ export const GnosisMessageQueueItem = ({
   reload?(): void;
   account: Account;
 }) => {
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const { t } = useTranslation();
   const [explain, setExplain] = useState<ParseTxResponse | null>(null);
@@ -68,7 +68,9 @@ export const GnosisMessageQueueItem = ({
       });
     }
     if (ago.minute > 0) {
-      if (agoText) agoText += ' ';
+      if (agoText) {
+        agoText += ' ';
+      }
       agoText += t('global.time.mins', { t: ago.minute });
     }
     agoText = t('global.time.ago', { time: agoText });
@@ -154,7 +156,7 @@ export const GnosisMessageQueueItem = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   queueItem: {
     borderRadius: 6,
     borderCurve: 'continuous',

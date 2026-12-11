@@ -7,8 +7,8 @@ import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { openapi } from '@/core/request';
 import { useTranslation } from 'react-i18next';
 import { RcIconSwapBottomArrow } from '@/assets/icons/swap';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AssetAvatar } from '@/components';
 import { useBridgeSupportedChains } from '../hooks';
 import { ellipsisOverflowedText } from '@/utils/text';
@@ -222,7 +222,7 @@ const BridgeToTokenSelect = ({
   );
 
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [_, setLongPressToken] = useLongPressTokenAtom();
 
   const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
@@ -326,11 +326,11 @@ const BridgeToTokenSelect = ({
     </>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   wrapper: {
     borderRadius: 100,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     padding: 4,
     paddingHorizontal: 8,
     flexDirection: 'row',
@@ -347,8 +347,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
 
     paddingHorizontal: 24,
   },
@@ -357,7 +357,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginRight: 2,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   token: {
     flexDirection: 'row',
@@ -369,13 +369,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   selectText: {
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));
 

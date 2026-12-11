@@ -1,10 +1,10 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { AuthenticationModal } from './AuthenticationModal';
-import { GlobalBottomSheetModal } from '../GlobalBottomSheetModal/GlobalBottomSheetModal';
-import { globalSheetModalEvents } from '../GlobalBottomSheetModal/event';
-import { EVENT_NAMES } from '../GlobalBottomSheetModal/types';
-import { apisAppWin } from '@/core/serviceApi/appWin';
+import { GlobalBottomSheetModalOld } from '../GlobalBottomSheetModalOld/GlobalBottomSheetModal';
+import { globalSheetModalEvents } from '../GlobalBottomSheetModalOld/event';
+import { EVENT_NAMES } from '../GlobalBottomSheetModalOld/types';
+import { apisAppWinOld } from '@/core/serviceApi/appWin';
 import { bindKeyringEventAfterRegistration } from '@/core/serviceApi/keyring';
 
 // Component contract: show(), the legacy service, event bus and modal host are
@@ -51,10 +51,12 @@ jest.mock('@/core/utils/authReadinessDiagnostics', () => ({
   recordAuthReadinessDiagnostic: () => 0,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useThemeStyles: () => ({ styles: {}, colors: {} }),
-  useTheme2024: () => ({ colors: {}, colors2024: {}, isLight: true }),
+  useThemeStylesOld: () => ({ styles: {}, colors: {} }),
+  useThemeTurbo: () => ({ colors: {}, colorsTurbo: {}, isLight: true }),
 }));
-jest.mock('@/utils/styles', () => ({ createGetStyles: (fn: unknown) => fn }));
+jest.mock('@/utils/styles', () => ({
+  createGetStylesOld: (fn: unknown) => fn,
+}));
 jest.mock('@/hooks/useAppLayout', () => ({
   useSafeAndroidBottomSizes: () => ({ safeSizes: {} }),
   useSafeSizes: () => ({}),
@@ -99,7 +101,7 @@ jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetView: require('react-native').View,
 }));
 jest.mock('../Approval/components/map', () => ({ APPROVAL_SNAP_POINTS: {} }));
-jest.mock('../GlobalBottomSheetModal/utils', () => ({
+jest.mock('../GlobalBottomSheetModalOld/utils', () => ({
   MODAL_VIEWS: {
     AUTHENTICATION: (props: any) => {
       const { AuthenticationModal: Modal } = require('./AuthenticationModal');
@@ -142,7 +144,7 @@ describe('legacy authentication native-dismiss handoff', () => {
   });
 
   async function openFlow() {
-    const view = render(<GlobalBottomSheetModal />);
+    const view = render(<GlobalBottomSheetModalOld />);
     const onFinished = jest.fn();
     const onDismiss = jest.fn();
     const onCancel = jest.fn();
@@ -207,8 +209,8 @@ describe('legacy authentication native-dismiss handoff', () => {
     const closeOptions = { duration: 300, waitForDismiss: true };
     try {
       act(() => {
-        void apisAppWin
-          .removeGlobalBottomSheetModal(flow.id, closeOptions)
+        void apisAppWinOld
+          .removeGlobalBottomSheetModalOld(flow.id, closeOptions)
           .then(settled);
       });
       expect(flow.view.getByTestId('native-sheet-owner')).toBeTruthy();

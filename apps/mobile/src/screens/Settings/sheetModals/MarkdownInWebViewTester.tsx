@@ -3,8 +3,8 @@ import { Keyboard, Platform, Pressable, View } from 'react-native';
 import { getVersion } from 'react-native-device-info';
 import semver from 'semver';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useUnmountedRef } from '@/hooks/common/useMount';
 import { SELF_HOST_BASE, SELF_HOST_BASE_PROD } from '@/utils/version';
@@ -29,10 +29,10 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalOld,
+  removeGlobalBottomSheetModalOld,
+} from '@/components/GlobalBottomSheetModalOld';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 import AutoLockView from '@/components/AutoLockView';
 import { Text } from '@/components/Typography';
 import upgradePromptFixture from './fixtures/upgrade-prompt.json';
@@ -96,12 +96,12 @@ function buildPromptChecks(input: {
 export function useShowMarkdownInWebVIewTester() {
   const openedModalIdRef = useRef<string>('');
   const viewMarkdownInWebView = useCallback(() => {
-    openedModalIdRef.current = createGlobalBottomSheetModal({
+    openedModalIdRef.current = createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.__TEST_MARKDOWN_IN_WEBVIEW,
       title: '',
       bottomSheetModalProps: {
         onDismiss: () => {
-          removeGlobalBottomSheetModal(openedModalIdRef.current);
+          removeGlobalBottomSheetModalOld(openedModalIdRef.current);
           openedModalIdRef.current = '';
         },
       },
@@ -112,7 +112,7 @@ export function useShowMarkdownInWebVIewTester() {
 }
 
 export function MarkdownInWebViewInner() {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { safeOffBottom } = useSafeSizes();
   const [version, setVersion] = useState(() => getVersion());
   const [loading, setLoading] = useState(false);
@@ -351,7 +351,7 @@ export function MarkdownInWebViewInner() {
   );
 }
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     height: '100%',
     paddingHorizontal: 20,

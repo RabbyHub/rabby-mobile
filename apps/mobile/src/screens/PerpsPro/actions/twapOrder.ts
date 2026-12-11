@@ -73,14 +73,16 @@ export const validatePerpsProTwapCapacity = (
     !position.isFinite() ||
     !Number.isSafeInteger(facts.leverage) ||
     facts.leverage <= 0
-  )
+  ) {
     throw new PerpsProTwapError('capacity');
+  }
   const closable = (command.side === 'buy' ? position.lt(0) : position.gt(0))
     ? position.abs()
     : new BigNumber(0);
   const size = new BigNumber(command.baseSize);
-  if (command.reduceOnly && (closable.isZero() || size.gt(closable)))
+  if (command.reduceOnly && (closable.isZero() || size.gt(closable))) {
     throw new PerpsProTwapError('reduceOnly');
+  }
   const validation = validatePerpsProTwapDraft({
     baseSize: command.baseSize,
     midPrice: facts.midPrice,
@@ -92,22 +94,27 @@ export const validatePerpsProTwapCapacity = (
     ).toFixed(),
   });
   const error = validation.amountError ?? validation.durationError;
-  if (error) throw new PerpsProTwapError(error);
-  if (validation.baseSize !== command.baseSize)
+  if (error) {
+    throw new PerpsProTwapError(error);
+  }
+  if (validation.baseSize !== command.baseSize) {
     throw new PerpsProTwapError('invalidPrecision');
+  }
   const usdCap = new BigNumber(facts.maxUsdValueSize ?? NaN);
   if (
     usdCap.isFinite() &&
     usdCap.gt(0) &&
     new BigNumber(validation.notional!).gt(usdCap)
-  )
+  ) {
     throw new PerpsProTwapError('amountExceedsMaximum');
+  }
   const newSize = BigNumber.maximum(0, size.minus(closable));
   if (
     !command.reduceOnly &&
     newSize.times(facts.midPrice).gt(available.times(facts.leverage))
-  )
+  ) {
     throw new PerpsProTwapError('capacity');
+  }
 };
 
 export const buildPerpsProTwapOrderCommand = ({
@@ -141,8 +148,9 @@ export const buildPerpsProTwapOrderCommand = ({
     form.amountUnit !== 'base' ||
     form.attachedTpSl.enabled ||
     form.bboEnabled
-  )
+  ) {
     throw new PerpsProTwapError('contextChanged');
+  }
   const validated = validatePerpsProTwapDraft({
     baseSize: form.amount,
     midPrice: capacity.midPrice,
@@ -150,8 +158,9 @@ export const buildPerpsProTwapOrderCommand = ({
     durationDraft: form.twapDuration,
   });
   const error = validated.amountError ?? validated.durationError;
-  if (error || !validated.baseSize || validated.durationMinutes === null)
+  if (error || !validated.baseSize || validated.durationMinutes === null) {
     throw new PerpsProTwapError(error ?? 'contextChanged');
+  }
   const command: PerpsProTwapOrderCommand = Object.freeze({
     type: 'twapOrder',
     account: Object.freeze({ address: account.address, type: account.type }),
@@ -210,12 +219,14 @@ export const executePerpsProTwapOrder = async (
     !Object.isFrozen(command) ||
     !Object.isFrozen(command.account) ||
     !Object.isFrozen(command.reviewFacts)
-  )
+  ) {
     return { kind: 'contextChanged', phase: 'entry' };
+  }
   const guard = () => {
     const context = dependencies.getContext();
-    if (!isPerpsProTwapContextCurrent(command, context) || !context.capacity)
+    if (!isPerpsProTwapContextCurrent(command, context) || !context.capacity) {
       return false;
+    }
     try {
       validatePerpsProTwapCapacity(command, context.capacity);
       return true;
@@ -223,7 +234,9 @@ export const executePerpsProTwapOrder = async (
       return false;
     }
   };
-  if (!guard()) return { kind: 'contextChanged', phase: 'entry' };
+  if (!guard()) {
+    return { kind: 'contextChanged', phase: 'entry' };
+  }
   consumed.add(command);
   return dependencies.submit(
     {

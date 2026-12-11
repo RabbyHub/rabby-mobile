@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { useInputBlurOnTouchaway } from '@/components/Form/hooks';
 import { SearchInput } from '@/components/Form/SearchInput';
@@ -15,7 +15,7 @@ export function TopSearch({
   value: string;
   onChange: (s: string) => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const formInputRef = useRef<TextInput>(null);
@@ -32,19 +32,19 @@ export function TopSearch({
         autoFocus: true,
         onChangeText: onChange,
         placeholder: t('page.approvals.search.placeholder'),
-        placeholderTextColor: colors2024['neutral-info'],
+        placeholderTextColor: colorsTurbo['neutral-info'],
       }}
     />
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   inputStyle: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     fontSize: 17,
     flex: 1,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     // Let the fixed-height pill centre the single-line input by its own font
     // metrics. Setting an explicit input height made the iOS placeholder sit a
     // few points below the icon once the field gained focus.
@@ -61,7 +61,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 30,
     borderCurve: 'continuous',
     borderWidth: 0,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     height: ApprovalsLayouts.searchBarHeight,
   },
 

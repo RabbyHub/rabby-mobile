@@ -17,8 +17,12 @@ export const resolvePerpsMarketWarning = ({
   /** Only pass the current market's live display context, never metadata placeholders. */
   dayNtlVlm: string | null | undefined;
 }): PerpsMarketWarning | null => {
-  if (!hasPermission) return 'region';
-  if (!dayNtlVlm?.trim()) return null;
+  if (!hasPermission) {
+    return 'region';
+  }
+  if (!dayNtlVlm?.trim()) {
+    return null;
+  }
 
   const volume = new BigNumber(dayNtlVlm);
   // Zero can indicate an abnormal feed value. It is intentionally excluded.

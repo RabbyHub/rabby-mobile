@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import RcIconChevronCC from '@/assets2024/memecoin/chevron-cc.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const MAX_AVATARS = 8;
 const CHEVRON_LIGHT = '#CD965E';
@@ -21,7 +21,7 @@ export const HoldingsPill = ({
   onPress: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const chevron = isLight ? CHEVRON_LIGHT : CHEVRON_DARK;
 
   return (
@@ -58,7 +58,7 @@ export const HoldingsPill = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   pill: {
     height: 64,
     marginTop: 20,
@@ -68,8 +68,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 2,
-    borderColor: colors2024[isLight ? 'orange-light-2' : 'orange-light-1'],
-    backgroundColor: colors2024[isLight ? 'neutral-card-1' : 'neutral-bg-2'],
+    borderColor: colorsTurbo[isLight ? 'orange-light-2' : 'orange-light-1'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-card-1' : 'neutral-bg-2'],
   },
   // Whatever does not fit wraps onto a clipped second line, so narrow screens
   // and long translations show fewer whole logos instead of covering the label.
@@ -87,7 +87,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 18,
     borderCurve: 'continuous',
     borderWidth: 2,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     overflow: 'hidden',
   },
   avatarOverlap: {

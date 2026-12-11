@@ -2,8 +2,8 @@
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { apiCustomTestnet } from '@/core/apis';
 import { openapi } from '@/core/request';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useRoute, useFocusEffect } from '@react-navigation/native';
 import { useDebounceFn } from 'ahooks';
 import React, { useCallback, useEffect } from 'react';
@@ -67,7 +67,7 @@ const TokenDetailContent = () => {
   } = route.params || {};
   const fadeAnim = React.useRef(new Animated.Value(1)).current;
 
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -288,15 +288,15 @@ const TokenDetailContent = () => {
                       isLoss ? styles.lossShadow : styles.upShadow,
                       {
                         borderColor: is24hNoChange
-                          ? colors2024['neutral-bg-5']
+                          ? colorsTurbo['neutral-bg-5']
                           : isLoss
-                          ? colors2024['red-disable']
-                          : colors2024['green-light-2'],
+                          ? colorsTurbo['red-disable']
+                          : colorsTurbo['green-light-2'],
                         backgroundColor: is24hNoChange
-                          ? colors2024['neutral-bg-1']
+                          ? colorsTurbo['neutral-bg-1']
                           : isLoss
-                          ? colors2024['red-light-1']
-                          : colors2024['green-light-1'],
+                          ? colorsTurbo['red-light-1']
+                          : colorsTurbo['green-light-1'],
                       },
                     ]
                   : styles.marketDataBarContent,
@@ -333,8 +333,8 @@ const TokenDetailContent = () => {
                       <IconRightCC
                         width={14}
                         height={14}
-                        rectColor={colors2024['neutral-line']}
-                        pathColor={colors2024['neutral-title-1']}
+                        rectColor={colorsTurbo['neutral-line']}
+                        pathColor={colorsTurbo['neutral-title-1']}
                       />
                     ) : (
                       <RcIconRightArrowCC
@@ -342,8 +342,8 @@ const TokenDetailContent = () => {
                         height={14}
                         color={
                           isLoss
-                            ? colors2024['red-default']
-                            : colors2024['green-default']
+                            ? colorsTurbo['red-default']
+                            : colorsTurbo['green-default']
                         }
                       />
                     )}
@@ -358,8 +358,8 @@ const TokenDetailContent = () => {
                     <IconRightCC
                       width={14}
                       height={14}
-                      rectColor={colors2024['neutral-line']}
-                      pathColor={colors2024['neutral-title-1']}
+                      rectColor={colorsTurbo['neutral-line']}
+                      pathColor={colorsTurbo['neutral-title-1']}
                     />
                   </View>
                 </View>
@@ -383,7 +383,7 @@ const TokenDetailContent = () => {
     amountSum,
     balanceStatus,
     baseTokenInfo,
-    colors2024,
+    colorsTurbo,
     effectiveAccount,
     handleOpenTokenMarketInfo,
     has24hChangeData,
@@ -484,13 +484,13 @@ export const TokenDetailScreen = () => {
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
-  const { colors2024, isLight } = ctx;
+const getStyle = createGetStylesTurbo(ctx => {
+  const { colorsTurbo, isLight } = ctx;
   return {
     rootScreenContainer: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
       paddingBottom: 20,
     },
     topWrapper: {
@@ -520,8 +520,8 @@ const getStyle = createGetStyles2024(ctx => {
       flexDirection: 'column',
       gap: 4,
       borderWidth: 1,
-      borderColor: colors2024['green-default'],
-      backgroundColor: colors2024['green-light-1'],
+      borderColor: colorsTurbo['green-default'],
+      backgroundColor: colorsTurbo['green-light-1'],
       padding: 6,
       paddingHorizontal: 12,
       borderRadius: 16,
@@ -533,8 +533,8 @@ const getStyle = createGetStyles2024(ctx => {
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
-      backgroundColor: colors2024['neutral-bg-1'],
+      borderColor: colorsTurbo['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       borderRadius: 16,
       borderBottomRightRadius: 2,
       borderCurve: 'continuous',
@@ -570,7 +570,7 @@ const getStyle = createGetStyles2024(ctx => {
       alignItems: 'flex-start',
     },
     floatBalanceTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
@@ -588,7 +588,7 @@ const getStyle = createGetStyles2024(ctx => {
       minWidth: 90,
     },
     marketDataText: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
@@ -603,31 +603,31 @@ const getStyle = createGetStyles2024(ctx => {
       justifyContent: 'center',
     },
     floatPrice: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '800',
       fontFamily: 'SF Pro Rounded',
     },
     floatPriceChange: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '800',
       fontFamily: 'SF Pro Rounded',
     },
     noChangePriceChange: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontWeight: '500',
     },
     greenPriceChange: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
     },
     redPriceChange: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
     relateTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 18,
       lineHeight: 22,

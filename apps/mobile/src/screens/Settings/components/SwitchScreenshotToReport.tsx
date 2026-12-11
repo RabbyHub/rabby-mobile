@@ -5,7 +5,7 @@ import { SwitchToggleType } from '@/components';
 import { useScreenshotToReportEnabled } from '@/components/Screenshot/hooks';
 import useInterval from 'react-use/lib/useInterval';
 import { NEED_DEVSETTINGBLOCKS } from '@/constant';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getTimeSpanByMs } from '@/utils/time';
 import { Text } from '@/components/Typography';
 
@@ -43,7 +43,7 @@ export const SwitchScreenshotToReport = ({
 
 export function LabelScreenshotToReport() {
   const { disableScreenshotToReportUntil } = useScreenshotToReportEnabled();
-  const { colors } = useTheme2024();
+  const { colors } = useThemeTurbo();
 
   const [spinner, setSpinner] = React.useState(false);
   useInterval(() => {

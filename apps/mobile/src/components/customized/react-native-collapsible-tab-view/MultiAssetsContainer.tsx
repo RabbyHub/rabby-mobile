@@ -119,7 +119,9 @@ export const MultiAssetsContainer = React.memo(
     );
 
     const contentInset = useDerivedValue(() => {
-      if (allowHeaderOverscroll) return 0;
+      if (allowHeaderOverscroll) {
+        return 0;
+      }
 
       // necessary for the refresh control on iOS to be positioned underneath the header
       // this also adjusts the scroll bars to clamp underneath the header area
@@ -290,7 +292,9 @@ export const MultiAssetsContainer = React.memo(
     const getTabBarHeight = React.useCallback(
       (event: LayoutChangeEvent) => {
         const height = event.nativeEvent.layout.height;
-        if (tabBarHeight.value !== height) tabBarHeight.value = height;
+        if (tabBarHeight.value !== height) {
+          tabBarHeight.value = height;
+        }
       },
       [tabBarHeight],
     );
@@ -298,7 +302,9 @@ export const MultiAssetsContainer = React.memo(
     const onLayout = React.useCallback(
       (event: LayoutChangeEvent) => {
         const height = event.nativeEvent.layout.height;
-        if (containerHeight.value !== height) containerHeight.value = height;
+        if (containerHeight.value !== height) {
+          containerHeight.value = height;
+        }
       },
       [containerHeight],
     );

@@ -1,12 +1,12 @@
 import { Image, View, TextStyle, ImageSourcePropType } from 'react-native';
 import React, { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import IconUnknown from '@/assets/icons/token/default.svg';
 import { Text } from '@/components/Typography';
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     wrapper: {
       display: 'flex',
@@ -37,7 +37,7 @@ const LogoWithText = ({
   textStyle?: TextStyle;
   textNode?: ReactNode;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
 
   return (

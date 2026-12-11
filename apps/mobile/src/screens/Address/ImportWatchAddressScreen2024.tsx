@@ -2,7 +2,7 @@ import { RcIconScannerCC } from '@/assets/icons/address';
 import { Text } from '@/components';
 import { RootNames } from '@/constant/layout';
 import { apisAddress } from '@/core/apis';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useEnsInputResolver } from '@/hooks/useEnsInputResolver';
 import { navigateDeprecated, replaceToFirst } from '@/utils/navigation';
 import { isValidHexAddress } from '@metamask/utils';
@@ -15,7 +15,7 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { FooterButtonScreenContainer } from '@/components2024/ScreenContainer/FooterButtonScreenContainer';
 import { NextInput } from '@/components2024/Form/Input';
 import PasteButton from '@/components2024/PasteButton';
@@ -46,7 +46,7 @@ const parseInputAddress = (text: string) => {
 };
 
 export const ImportWatchAddressScreen2024 = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [input, _setInput] = React.useState('');
   // Errors from confirming; name-lookup errors come from `isNameNotFound`.
   const [submitError, setSubmitError] = React.useState<INPUT_ERROR>();
@@ -172,7 +172,7 @@ export const ImportWatchAddressScreen2024 = () => {
                     }}>
                     <RcIconScannerCC
                       style={ctx.iconStyle}
-                      color={colors2024['neutral-title-1']}
+                      color={colorsTurbo['neutral-title-1']}
                     />
                   </TouchableOpacity>
                 )}
@@ -218,9 +218,9 @@ export const ImportWatchAddressScreen2024 = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   footerContainer: {
     paddingHorizontal: 20,
@@ -239,7 +239,7 @@ const getStyles = createGetStyles2024(ctx => ({
     flexShrink: 0,
   },
   errorMessage: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontSize: 13,
     marginTop: 12,
     marginBottom: 16,
@@ -251,7 +251,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderCurve: 'continuous',
     display: 'flex',
     marginTop: 12,
-    backgroundColor: ctx.colors2024['brand-light-1'],
+    backgroundColor: ctx.colorsTurbo['brand-light-1'],
   },
 
   ensResult: {
@@ -263,13 +263,13 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     // overflow: 'hidden',
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
   },
   ensText: {
     fontSize: 13,
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
     marginVertical: 12,
     marginHorizontal: 8,
   },
@@ -283,7 +283,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   textContainer: {
     marginTop: 20,
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   textArea: {
     marginTop: 14,

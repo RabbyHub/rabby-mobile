@@ -45,9 +45,9 @@ jest.mock('react-native-gesture-handler', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  // Mirrors the real hook's shape: `getStyle` is a `createGetStyles2024` result.
-  useTheme2024: (opts?: { getStyle?: { getStyles?: Function } }) => {
-    const colors2024 = new Proxy(
+  // Mirrors the real hook's shape: `getStyle` is a `createGetStylesTurbo` result.
+  useThemeTurbo: (opts?: { getStyle?: { getStyles?: Function } }) => {
+    const colorsTurbo = new Proxy(
       {},
       { get: (_target, key) => (key === 'toJSON' ? undefined : '#000000') },
     );
@@ -59,13 +59,13 @@ jest.mock('@/hooks/theme', () => ({
     };
     const getStyles = opts?.getStyle?.getStyles;
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
       styles: getStyles
         ? getStyles({
-            classicalColors: colors2024,
-            colors: colors2024,
-            colors2024,
+            classicalColors: colorsTurbo,
+            colors: colorsTurbo,
+            colorsTurbo,
             isLight: true,
             language: 'en',
             safeAreaInsets,

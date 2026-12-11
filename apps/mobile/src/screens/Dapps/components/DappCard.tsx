@@ -3,9 +3,9 @@ import RcIconStarFull from '@/assets/icons/dapp/icon-star-full.svg';
 import RcIconStar from '@/assets/icons/dapp/icon-star.svg';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -24,7 +24,7 @@ export const DappCardListBy = ({
 }: {
   data: (DappInfo['info'] & object)['collected_list'];
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return data?.length ? (
     <View style={styles.listBy}>
       {data.slice(0, 6).map(item => {
@@ -55,7 +55,7 @@ export const DappCard: React.FC<DappCardProps> = ({
   onPress,
   ...rest
 }) => {
-  // const { styles } = useTheme2024({ getStyle });
+  // const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity
@@ -75,7 +75,7 @@ export const DappCardInner: React.FC<DappCardProps> = ({
   isShowDesc = false,
   keyword,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const chain = findChain({ enum: data.chainId });
 
@@ -167,13 +167,13 @@ export const DappCardInner: React.FC<DappCardProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   dappCard: {
     borderRadius: 20,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     paddingVertical: 16,
     paddingLeft: 16,
     paddingRight: 20,
@@ -206,11 +206,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 
   dappOriginHighlight: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 
   dappInfo: {
@@ -221,7 +221,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   dappName: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -232,7 +232,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   divider: {
     width: 1,
     height: 12,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
 
   dappAction: {
@@ -249,7 +249,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   dappDesc: {
     position: 'relative',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 8,
     borderRadius: 12,
     borderCurve: 'continuous',
@@ -257,7 +257,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   dappDescText: {
     fontSize: 14,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   dappIconWraper: {
     position: 'relative',
@@ -274,7 +274,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 40,
     borderCurve: 'continuous',
     borderWidth: 1.5,
-    borderColor: colors2024['green-default'],
+    borderColor: colorsTurbo['green-default'],
     position: 'absolute',
     top: -4,
     left: -4,

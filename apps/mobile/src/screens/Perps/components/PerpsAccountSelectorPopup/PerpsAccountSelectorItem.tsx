@@ -2,11 +2,11 @@ import { RcIconCorrectCC } from '@/assets/icons/common';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { isSameAccount } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AddressItemShadowView } from '@/screens/Address/components/AddressItemShadowView';
 import { ellipsisAddress } from '@/utils/address';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +42,7 @@ export const PerpsAccountSelectorItem: React.FC<{
 }) => {
   const { t } = useTranslation();
 
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyle,
   });
   const usdValue = useMemo(() => {
@@ -102,7 +102,7 @@ export const PerpsAccountSelectorItem: React.FC<{
     if (isCurrent) {
       return (
         <RcIconCorrectCC
-          color={colors2024['green-default']}
+          color={colorsTurbo['green-default']}
           width={16}
           height={16}
         />
@@ -118,7 +118,7 @@ export const PerpsAccountSelectorItem: React.FC<{
       );
     }
     return null;
-  }, [colors2024, isCurrent, isLastUsed, styles.tag, styles.tagText, t]);
+  }, [colorsTurbo, isCurrent, isLastUsed, styles.tag, styles.tagText, t]);
 
   return (
     <TouchableOpacity
@@ -189,13 +189,13 @@ export const PerpsAccountSelectorItem: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
-  const { colors2024 } = ctx;
+const getStyle = createGetStylesTurbo(ctx => {
+  const { colorsTurbo } = ctx;
   return {
     handleStyle: {
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
+        ? ctx.colorsTurbo['neutral-bg-0']
+        : ctx.colorsTurbo['neutral-bg-1'],
       paddingTop: 10,
       height: 36,
     },
@@ -203,8 +203,8 @@ const getStyle = createGetStyles2024(ctx => {
       // height: '100%',
       minHeight: 364,
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
+        ? ctx.colorsTurbo['neutral-bg-0']
+        : ctx.colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 20,
       // display: 'flex',
       // flexDirection: 'column',
@@ -214,7 +214,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       marginBottom: 20,
       textAlign: 'center',
@@ -233,8 +233,8 @@ const getStyle = createGetStyles2024(ctx => {
     },
     addressItemView: {
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
+        ? ctx.colorsTurbo['neutral-bg-1']
+        : ctx.colorsTurbo['neutral-bg-2'],
       padding: 16,
       marginBottom: 12,
       borderRadius: 20,
@@ -250,7 +250,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontFamily: 'SF Pro Rounded',
       flexShrink: 1,
       flex: 1,
@@ -278,13 +278,13 @@ const getStyle = createGetStyles2024(ctx => {
       lineHeight: 20,
       fontStyle: 'normal',
       fontWeight: '500',
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     balanceText: {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     bottomArea: {
@@ -298,7 +298,7 @@ const getStyle = createGetStyles2024(ctx => {
       height: 12,
       maxHeight: '100%',
       width: 1,
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
       marginHorizontal: 8,
     },
     addressUsdValue: {
@@ -307,11 +307,11 @@ const getStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     addressUsdValueCurrent: {
-      // color: ctx.colors2024['brand-default'],
-      color: ctx.colors2024['neutral-title-1'],
+      // color: ctx.colorsTurbo['brand-default'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontWeight: '700',
     },
     rightArea: {
@@ -329,7 +329,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 4,
       borderRadius: 4,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
     },
     tagText: {
       fontFamily: 'SF Pro Rounded',
@@ -337,7 +337,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 16,
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
     },
     perpsInfo: {
       display: 'flex',
@@ -350,7 +350,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     perpsUsdValue: {
       fontFamily: 'SF Pro Rounded',
@@ -358,7 +358,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 22,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
   };
 });

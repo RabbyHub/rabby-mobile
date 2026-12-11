@@ -3,13 +3,13 @@ import { AssetAvatar } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTipsPopup } from '@/hooks/useTipsPopup';
 import { formatPercent } from '@/screens/Home/utils/price';
 import { useShowPerpsTradeFeeExplanation } from '@/screens/PerpsShared/components/PerpsTradeFeeExplanation';
 import { formatPerpsNumber, splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { sinceTime } from '@/utils/time';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
@@ -38,7 +38,7 @@ export const PerpsHistoryDetailPopup: React.FC<{
 }> = ({ visible, onClose, fill, orderTpOrSl }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
 
@@ -132,7 +132,7 @@ export const PerpsHistoryDetailPopup: React.FC<{
         ref={modalRef}
         // snapPoints={snapPoints}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: isLight ? 'bg2' : 'bg1',
         })}
         onDismiss={onClose}
@@ -295,7 +295,7 @@ export const PerpsHistoryDetailPopup: React.FC<{
                         <RcIconInfoCC
                           width={18}
                           height={18}
-                          color={colors2024['neutral-info']}
+                          color={colorsTurbo['neutral-info']}
                         />
                       </View>
                     </TouchableOpacity>
@@ -318,7 +318,7 @@ export const PerpsHistoryDetailPopup: React.FC<{
                           <RcIconInfoCC
                             width={18}
                             height={18}
-                            color={colors2024['neutral-info']}
+                            color={colorsTurbo['neutral-info']}
                           />
                         </View>
                       </TouchableOpacity>
@@ -357,12 +357,12 @@ export const PerpsHistoryDetailPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
-  const { colors2024, isLight, safeAreaInsets } = ctx;
+const getStyle = createGetStylesTurbo(ctx => {
+  const { colorsTurbo, isLight, safeAreaInsets } = ctx;
   return {
     container: {
       // height: '100%',
-      // backgroundColor: colors2024['neutral-bg-1'],
+      // backgroundColor: colorsTurbo['neutral-bg-1'],
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
       paddingHorizontal: 20,
       display: 'flex',
@@ -374,7 +374,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       marginBottom: 16,
       textAlign: 'center',
     },
@@ -382,8 +382,8 @@ const getStyle = createGetStyles2024(ctx => {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       marginBottom: 52,
     },
     listItemContainer: {
@@ -404,7 +404,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     listSub: {
       padding: 12,
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderRadius: 6,
       borderCurve: 'continuous',
       marginTop: 12,
@@ -421,7 +421,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     listItemMain: {
       flex: 1,
@@ -436,17 +436,17 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     labelInfo: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
     },
     value: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '500',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
     },
     coinContainer: {
       display: 'flex',
@@ -458,10 +458,10 @@ const getStyle = createGetStyles2024(ctx => {
       backgroundColor: 'white',
     },
     green: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
     },
     red: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
   };
 });

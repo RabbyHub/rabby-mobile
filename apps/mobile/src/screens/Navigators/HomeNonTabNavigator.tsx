@@ -16,14 +16,14 @@ import {
   SearchScreen,
   WatchlistScreen,
 } from '@/perfs/loadables/homeNonTabNavigatorScreens';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 
 const HomeNonTabStack =
   createNativeStackNavigator<HomeNonTabNavigatorParamsList>();
 
 function WatchlistSearchButton() {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const navigation = useRabbyAppNavigation();
 
   return (
@@ -41,7 +41,7 @@ function WatchlistSearchButton() {
       <RcNextSearchCC
         width={20}
         height={20}
-        color={colors2024['neutral-title-1']}
+        color={colorsTurbo['neutral-title-1']}
       />
     </CustomTouchableOpacity>
   );
@@ -50,8 +50,8 @@ function WatchlistSearchButton() {
 const renderWatchlistHeaderRight = () => <WatchlistSearchButton />;
 
 export default function HomeNonTabNavigator() {
-  const { colors, colors2024 } = useTheme2024();
-  const headerPresets = makeHeadersPresets({ colors, colors2024 });
+  const { colors, colorsTurbo } = useThemeTurbo();
+  const headerPresets = makeHeadersPresets({ colors, colorsTurbo });
   const { t } = useTranslation();
   const { mergeScreenOptions } = useStackScreenConfig();
   return (

@@ -5,8 +5,8 @@ import {
   QRCodeScanner,
   QRCodeScannerProps,
 } from '@/components/QRCodeScanner/QRCodeScanner';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import { BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 import React, { type Ref } from 'react';
@@ -20,7 +20,7 @@ export const CameraPopup = ({
   tip?: string;
   ref?: Ref<BottomSheetModal>;
 }) => {
-  const { colors, styles } = useThemeStyles(getStyle);
+  const { colors, styles } = useThemeStylesOld(getStyle);
   const { t } = useTranslation();
 
   return (
@@ -41,7 +41,7 @@ export const CameraPopup = ({
   );
 };
 
-const getStyle = createGetStyles(colors => ({
+const getStyle = createGetStylesOld(colors => ({
   container: {
     justifyContent: 'center',
     alignItems: 'center',

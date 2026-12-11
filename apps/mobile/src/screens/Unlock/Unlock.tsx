@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useLayoutEffect, useState } from 'react';
 import {
   View,
@@ -263,20 +263,20 @@ function shouldSwitchToPasswordAfterBiometricsError(error: unknown) {
 
 export function BiometricsIcon(props: { isFaceID?: boolean; size?: number }) {
   const { isFaceID = isIOS, size = BiometricsIconSize } = props;
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   return isFaceID ? (
     <RcIconFaceId
       strokeWidth={2}
       width={size}
       height={size}
-      color={colors2024['brand-default']}
+      color={colorsTurbo['brand-default']}
     />
   ) : (
     <RcIconFingerprint
       width={size}
       height={size}
-      color={colors2024['brand-default']}
+      color={colorsTurbo['brand-default']}
     />
   );
 }
@@ -416,7 +416,9 @@ function incToReset(isOnMount = false) {
 export default function UnlockScreen({
   regressionScenario,
 }: UnlockRegressionScenarioProps) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   const { t } = useTranslation();
 
   const RcRabbyLogo = isLight ? RcRabbyLogoLight : RcRabbyLogoDark;
@@ -1134,7 +1136,7 @@ export default function UnlockScreen({
                 fieldName={t('page.unlock.password.placeholder')}
                 style={styles.inputContainer}
                 inputStyle={styles.input}
-                iconColor={colors2024['neutral-title-1']}
+                iconColor={colorsTurbo['neutral-title-1']}
                 inputProps={{
                   // Uncontrolled on purpose (see passwordValueRef above).
                   defaultValue: formik.values.password,
@@ -1142,7 +1144,7 @@ export default function UnlockScreen({
                   inputMode: 'text',
                   returnKeyType: 'done',
                   ...makeTestIDProps(E2E_ID.unlock.passwordInput),
-                  placeholderTextColor: colors2024['neutral-foot'],
+                  placeholderTextColor: colorsTurbo['neutral-foot'],
                   onChangeText(text) {
                     passwordValueRef.current = text;
                     if (formik.errors.password) {
@@ -1235,16 +1237,16 @@ export default function UnlockScreen({
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     container: {
       flex: 1,
       height: '100%',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       position: 'relative',
     },
     innerContainer: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       height: '100%',
       paddingBottom: 0,
       justifyContent: 'space-between',
@@ -1261,8 +1263,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
     },
     title1: {
       color: isLight
-        ? colors2024['neutral-title-1']
-        : colors2024['brand-default'],
+        ? colorsTurbo['neutral-title-1']
+        : colorsTurbo['brand-default'],
       fontSize: 22.5,
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
@@ -1285,7 +1287,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       borderRadius: 12,
       borderCurve: 'continuous',
       height: 56,
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderWidth: 0,
     },
     input: {
@@ -1295,7 +1297,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       marginTop: 12,
     },
     formFieldErrorText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontSize: 14,
       fontWeight: '400',
       textAlign: 'center',
@@ -1347,7 +1349,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       bottom: 56,
     },
     switchingAuthTypeButton: {
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontSize: 17,
       lineHeight: 22,
       fontWeight: '700',

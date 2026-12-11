@@ -108,10 +108,10 @@ jest.mock('@/constant/layout', () => ({
   makeTxPageBackgroundColors: () => '#fff',
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {} }),
+  useThemeTurbo: () => ({ styles: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),

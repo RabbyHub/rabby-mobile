@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 export interface Props {
@@ -10,7 +10,7 @@ export interface Props {
   children: React.ReactNode;
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     wrapper: {
       paddingHorizontal: 16,
@@ -30,7 +30,7 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 export const CancelItem: React.FC<Props> = ({ children, onClick }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

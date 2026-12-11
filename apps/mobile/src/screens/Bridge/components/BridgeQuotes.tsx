@@ -3,12 +3,12 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useSetRefreshId } from '../hooks/context';
 import type { SelectedBridgeQuote } from '../types';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { TouchableOpacity, View } from 'react-native';
 import { BottomSheetModalMethods } from '@gorhom/bottom-sheet/src/types';
 import { AppBottomSheetModal } from '@/components';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RcIconEmptyCC } from '@/assets/icons/gnosis';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import RcIconRefreshCC from '@/assets2024/icons/bridge/IconRefreshCC.svg';
@@ -18,13 +18,13 @@ import {
   bridgeQuoteScore,
 } from '../utils/bridgeQuote';
 import { QuoteLoading } from './loading';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { Text } from '@/components/Typography';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   bottomBg: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   refreshBox: {
     flexDirection: 'row',
@@ -55,7 +55,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     lineHeight: 24,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   subtitleText: {
@@ -63,7 +63,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     marginTop: 8,
     marginBottom: 10,
@@ -115,7 +115,7 @@ interface QuotesProps {
 }
 
 export const Quotes = ({ list, inSufficient, ...other }: QuotesProps) => {
-  const { styles, colors } = useTheme2024({ getStyle });
+  const { styles, colors } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
 
@@ -194,7 +194,7 @@ export const QuoteList = (props: QuotesProps) => {
   const { visible, onClose } = props;
   const refresh = useSetRefreshId();
 
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const bottomRef = useRef<BottomSheetModalMethods>(null);
 
@@ -219,7 +219,7 @@ export const QuoteList = (props: QuotesProps) => {
       onDismiss={onClose}
       enableDismissOnClose
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}>
       <View style={{ flex: 1, position: 'relative' }}>
@@ -227,7 +227,7 @@ export const QuoteList = (props: QuotesProps) => {
           hitSlop={10}
           onPress={refreshQuote}
           style={styles.refreshIconBtn}>
-          <RcIconRefreshCC color={colors2024['neutral-body']} />
+          <RcIconRefreshCC color={colorsTurbo['neutral-body']} />
         </TouchableOpacity>
         <View
           style={{

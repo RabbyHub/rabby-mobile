@@ -1,7 +1,7 @@
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { StyleSheet } from 'react-native';
 
-export const getStyles = (colors: AppColorsVariants) =>
+export const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     wrapper: {
       borderRadius: 6,

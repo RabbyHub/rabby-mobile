@@ -46,7 +46,9 @@ export function useGeneralTokenDetailSheetModal() {
 
   const cleanFocusingToken = useCallback(
     (options?: { noNeedCloseModal?: boolean }) => {
-      if (!options?.noNeedCloseModal) toggleShowSheetModal(false);
+      if (!options?.noNeedCloseModal) {
+        toggleShowSheetModal(false);
+      }
 
       onFocusToken(null);
     },

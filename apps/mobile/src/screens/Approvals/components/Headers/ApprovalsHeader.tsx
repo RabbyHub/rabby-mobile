@@ -3,10 +3,10 @@ import { View } from 'react-native';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { HeaderBackButton } from '@/hooks/navigation';
 import { Text } from '@/components/Typography';
@@ -35,7 +35,7 @@ const HEADER_HORIZONTAL_INSET = 16;
  * without ever moving the back button.
  */
 export const ApprovalsHeader = ({ account }: { account?: Account | null }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
   const searchKw = useApprovalsHeaderState(state => state.searchKw);
@@ -61,7 +61,7 @@ export const ApprovalsHeader = ({ account }: { account?: Account | null }) => {
           style={[styles.backSlot, isSearching && styles.backSlotSearching]}>
           <HeaderBackButton
             style={styles.backButtonTouch}
-            tintColor={colors2024['neutral-title-1']}
+            tintColor={colorsTurbo['neutral-title-1']}
           />
         </View>
         <View style={[styles.center, isSearching && styles.centerSearching]}>
@@ -102,9 +102,9 @@ export const ApprovalsHeader = ({ account }: { account?: Account | null }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   outer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   row: {
     height: HEADER_CONTENT_HEIGHT,
@@ -162,7 +162,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     ...RoundedFontStyles.heavy,
     fontSize: 20,
     lineHeight: 24,

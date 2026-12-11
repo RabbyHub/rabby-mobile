@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import {
   StyleProp,
@@ -17,7 +17,7 @@ import { RootNames } from '@/constant/layout';
 import { navigateDeprecated } from '@/utils/navigation';
 import { Text, TextInput } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     textAreaInput: {
       width: '100%',
@@ -87,7 +87,7 @@ export const PasteTextArea: React.FC<Props> = ({
   error,
   enableScan,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const [isFocus, setIsFocus] = React.useState(false);

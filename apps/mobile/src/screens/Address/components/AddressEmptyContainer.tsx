@@ -1,17 +1,17 @@
 import { Card } from '@/components2024/Card';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     paddingVertical: 26,
   },
   empty: {
     borderRadius: 12,
     borderCurve: 'continuous',
-    borderColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-1'],
     borderWidth: 1,
     paddingVertical: 5,
     width: 112,
@@ -24,13 +24,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 22,
     borderRadius: 17,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['brand-disable'],
+    backgroundColor: colorsTurbo['brand-disable'],
   },
   emptyLine1: {
     marginTop: 4,
     width: 25,
     height: 5,
-    backgroundColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-2'],
     borderRadius: 5,
     borderCurve: 'continuous',
   },
@@ -38,7 +38,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginTop: 5,
     width: 38,
     height: 5,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 5,
     borderCurve: 'continuous',
   },
@@ -47,14 +47,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     textAlign: 'center',
     lineHeight: 20,
   },
 }));
 
 export const AddressEmptyContainer = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <Card style={styles.root}>

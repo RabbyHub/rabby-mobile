@@ -13,8 +13,8 @@ import {
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import AutoLockView from '@/components/AutoLockView';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
 import { splitNumberByStep } from '@/utils/number';
 import {
   computeLimitPriceDeviation,
@@ -22,7 +22,7 @@ import {
   formatTpOrSlPrice,
 } from '@/utils/perps';
 import { PERPS_LIMIT_PRICE_CONFIRM_PCT } from '@/constant/perps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import IconPerpEdit from '@/assets2024/icons/perps/IconPerpEdit.svg';
@@ -69,7 +69,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
   // Guards against phantom taps re-opening the modal during the close animation.
   const isPresentingRef = useRef(false);
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const {
     value: limitPrice,
     onChangeText: setLimitPrice,
@@ -182,7 +182,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
         ref={modalRef}
         enableDynamicSizing
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg1',
         })}
         keyboardBehavior="interactive"
@@ -212,7 +212,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
                   keyboardType="numeric"
                   style={styles.priceInput}
                   placeholder="$0"
-                  placeholderTextColor={colors2024['neutral-info']}
+                  placeholderTextColor={colorsTurbo['neutral-info']}
                   value={displayedValue}
                   onChangeText={v => handleInputChange(v.replace(/^\$/, ''))}
                 />
@@ -252,7 +252,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   closeTag: {
     minHeight: 20,
     paddingVertical: 1,
@@ -298,7 +298,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 6,
     textAlign: 'center',
   },
@@ -307,11 +307,11 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   subTitlePrice: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   body: {
@@ -321,7 +321,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   },
   priceInputWrap: {
     width: '100%',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingTop: 20,
@@ -335,7 +335,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     lineHeight: 42,
     fontWeight: '800',
     width: '100%',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     paddingVertical: 0,
   },
@@ -353,14 +353,14 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   quickChipText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   footer: {
     width: '100%',

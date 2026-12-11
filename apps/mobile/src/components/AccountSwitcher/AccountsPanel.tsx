@@ -1,6 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
@@ -45,7 +45,7 @@ const SectionCollapsableNav = function ({
   onCollapsedChange?: (collapsed: boolean) => void;
   title: React.ReactNode;
 }) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getPanelStyle,
   });
 
@@ -77,7 +77,7 @@ const SectionCollapsableNav = function ({
         ]}
         width={18}
         height={18}
-        color={colors2024['neutral-secondary']}
+        color={colorsTurbo['neutral-secondary']}
       />
     </TouchableView>
   );
@@ -105,7 +105,7 @@ AccountSwitcherAopProps<{
   scrollToBottom(): void;
   getAccountDisabledTips?: AccountDisabledTipsResolver;
 }>) {
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getPanelStyle,
   });
 
@@ -363,7 +363,7 @@ AccountSwitcherAopProps<{
             ]}
             width={18}
             height={18}
-            color={colors2024['neutral-secondary']}
+            color={colorsTurbo['neutral-secondary']}
           />
         </TouchableOpacity>
         {remainAddressesCollapsed && (
@@ -391,7 +391,7 @@ AccountSwitcherAopProps<{
     notTop10Accounts,
     safeAddresses,
     watchAddresses,
-    colors2024,
+    colorsTurbo,
     styles,
     t,
     notMatterAddresses,
@@ -579,7 +579,7 @@ export function getAccountsPanelInModalMaxHeight() {
 
   return winInfo.height - ScreenWithAccountSwitcherLayouts.modalBottomSpace;
 }
-const getPanelStyle = createGetStyles2024(ctx => {
+const getPanelStyle = createGetStylesTurbo(ctx => {
   return {
     moreWalletsButtonContent: {
       flexDirection: 'row',
@@ -592,7 +592,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       fontWeight: '500',
       lineHeight: 20,
       fontFamily: 'SF Pro Rounded',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     moreWalletsButtonIcon: {
       position: 'relative',
@@ -609,7 +609,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       fontWeight: '500',
       lineHeight: 18,
       fontFamily: 'SF Pro Rounded',
-      color: ctx.colors2024['neutral-info'],
+      color: ctx.colorsTurbo['neutral-info'],
       // textAlign: 'center',
     },
     moreWalletsHintContainer: {
@@ -622,12 +622,12 @@ const getPanelStyle = createGetStyles2024(ctx => {
     horizontalLine: {
       flex: 1,
       height: 1,
-      backgroundColor: ctx.colors2024['neutral-line'],
+      backgroundColor: ctx.colorsTurbo['neutral-line'],
     },
     stackedIcon: {
       position: 'absolute',
       borderWidth: 2,
-      borderColor: ctx.colors2024['neutral-bg-1'],
+      borderColor: ctx.colorsTurbo['neutral-bg-1'],
       borderRadius: 10,
       borderCurve: 'continuous',
     },
@@ -647,7 +647,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       fontWeight: '800',
       lineHeight: 24,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       textAlign: 'center',
     },
     scrollViewContainer: {
@@ -685,7 +685,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       fontWeight: '500',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     addressListContainer: {
       flexDirection: 'column',
@@ -703,7 +703,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       : {
           // borderWidth: 1,
           // borderStyle: 'solid',
-          // borderColor: ctx.colors2024['neutral-line'],
+          // borderColor: ctx.colorsTurbo['neutral-line'],
         },
     addressItemTopGap: {
       marginTop: AddressItemSizes.itemGap,
@@ -734,14 +734,14 @@ const getPanelStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontFamily: 'SF Pro Rounded',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontWeight: '400',
     },
     headerTokenValueText: {
       fontSize: 16,
       lineHeight: 20,
       fontFamily: 'SF Pro Rounded',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontWeight: '400',
     },
   };

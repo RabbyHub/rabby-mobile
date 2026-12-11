@@ -6,7 +6,7 @@ import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenCont
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   getStartupPerformanceLogSummary,
   STARTUP_PERFORMANCE_LOG_ROOT_PATH,
@@ -15,7 +15,7 @@ import {
 import { prepareStartupPerformanceLogsForSharing } from '@/startup/performance/persistence';
 import { getStartupPerformanceRecorderSnapshot } from '@/startup/performance/recorder';
 import { shareLocalFile } from '@/utils/shareLocalFile';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type PageSnapshot = {
   storage: StartupPerformanceLogSummary;
@@ -42,7 +42,7 @@ function formatBytes(bytes: number) {
 }
 
 function StatusRow({ label, value }: { label: string; value: string }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.statusRow}>
@@ -59,7 +59,7 @@ function StatusRow({ label, value }: { label: string; value: string }) {
 }
 
 export default function StartupPerformanceLogViewer(): JSX.Element {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const [snapshot, setSnapshot] = useState<PageSnapshot | null>(null);
   const [busyKey, setBusyKey] = useState<'refresh' | 'share' | null>(null);
 
@@ -225,10 +225,10 @@ export default function StartupPerformanceLogViewer(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   contentContainer: {
     padding: 16,
@@ -242,32 +242,32 @@ const getStyles = createGetStyles2024(ctx => ({
   eyebrow: {
     fontSize: 13,
     fontWeight: '700',
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     textTransform: 'uppercase',
   },
   title: {
     fontSize: 28,
     fontWeight: '900',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   description: {
     fontSize: 14,
     lineHeight: 22,
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
   },
   section: {
     padding: 16,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-card-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-card-1'],
     borderWidth: 1,
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
     gap: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   statusRow: {
     gap: 4,
@@ -275,12 +275,12 @@ const getStyles = createGetStyles2024(ctx => ({
   statusLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
   },
   statusValue: {
     fontSize: 14,
     lineHeight: 20,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   actions: {
     gap: 10,

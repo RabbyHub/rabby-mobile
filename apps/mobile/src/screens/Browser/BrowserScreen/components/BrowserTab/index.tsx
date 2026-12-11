@@ -16,7 +16,7 @@ import type { WebViewProps } from 'react-native-webview';
 import WebView from 'react-native-webview';
 
 import { ScreenLayouts2 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import type { WebViewActions, WebViewState } from '@/components/WebView/hooks';
 import { useWebViewControl } from '@/components/WebView/hooks';
@@ -43,7 +43,7 @@ import { useDappAccountResolver, useDapps } from '@/hooks/useDapps';
 import { sleep } from '@/utils/async';
 import { isValidAppStoreUrl } from '@/utils/browser';
 import { coerceInteger } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { urlUtils } from '@rabby-wallet/base-utils';
 import {
   canoicalizeDappUrl,
@@ -118,7 +118,7 @@ export const BrowserTab = ({
   onSelfClose,
   ref,
 }: BrowserTabProps & { ref?: Ref<BrowserRef> }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
   });
   const appHeight = useAppHeight();
@@ -1055,7 +1055,7 @@ export const BrowserTab = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     dappWebViewControl: {
       position: 'relative',
@@ -1066,7 +1066,7 @@ const getStyles = createGetStyles2024(ctx =>
     },
     viewShot: {
       flex: 1,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     dappWebViewHeadContainer: {
       flexShrink: 0,
@@ -1092,7 +1092,7 @@ const getStyles = createGetStyles2024(ctx =>
       flexShrink: 0,
     },
     closeDappIcon: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     DappWebViewHeadTitleWrapper: {
       flexShrink: 1,
@@ -1150,7 +1150,7 @@ const getStyles = createGetStyles2024(ctx =>
       paddingBottom: Platform.OS === 'android' ? 0 : 20,
       // backgroundColor: ctx.colors['neutral-bg-1'],
       // ...makeDebugBorder(),
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       ...Platform.select({
         ios: {
           shadowColor: 'rgba(55, 56, 63, 0.12)',

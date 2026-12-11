@@ -66,7 +66,9 @@ export const usePerpsProTransfer = (accountIdentity: string) => {
   );
 
   const close = useCallback(() => {
-    if (!pendingRef.current) setEditor(null);
+    if (!pendingRef.current) {
+      setEditor(null);
+    }
   }, []);
 
   const confirm = useCallback(

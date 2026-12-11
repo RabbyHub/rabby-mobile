@@ -20,9 +20,9 @@ import { useTranslation } from 'react-i18next';
 import { ModalConfirmAllowTransfer } from '@/components/Address/SheetModalConfirmAllowTransfer';
 import { ModalAddToContacts } from '@/components/Address/SheetModalAddToContacts';
 import { apiBalance } from '@/core/apis';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useSignatureStore } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import { DirectSignBtn } from '@/components2024/DirectSignBtn';
 import { RiskType, sortRisksDesc, useRisks } from '@/components/SendLike/risk';
@@ -35,7 +35,7 @@ import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/deposi
 function BottomArea() {
   const { t } = useTranslation();
 
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const canSubmit = useSendNFTCanSubmit();
   const to = useSendNFTFormValuesSelector(values => values.to);
 
@@ -92,7 +92,9 @@ function BottomArea() {
   const txsCalcLength = useSignatureStore(state => state.ctx?.txsCalc?.length);
   const debouncedCalcCount = useDebouncedValue(txsCalcLength, 300);
   useEffect(() => {
-    if (!debouncedCalcCount) return;
+    if (!debouncedCalcCount) {
+      return;
+    }
     if (debouncedCalcCount > 0) {
       onGasInfoDebouncedLoaded();
     }
@@ -277,8 +279,8 @@ export const SIZES = {
   // height: 308,
 };
 
-const getStyles = createGetStyles2024(
-  ({ colors2024, safeAreaInsets, isLight, colors }) => {
+const getStyles = createGetStylesTurbo(
+  ({ colorsTurbo, safeAreaInsets, isLight, colors }) => {
     return {
       bottomDockArea: {
         bottom: 0,
@@ -290,7 +292,7 @@ const getStyles = createGetStyles2024(
         backgroundColor: resolveBgColorByType('bg1', {
           isLight: isLight ?? true,
           colors,
-          colors2024,
+          colorsTurbo,
         }),
         // ...makeDebugBorder(),
       },

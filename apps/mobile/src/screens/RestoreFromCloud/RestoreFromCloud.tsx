@@ -1,8 +1,8 @@
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalOld,
+  removeGlobalBottomSheetModalOld,
+} from '@/components/GlobalBottomSheetModalOld';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 import { FooterButtonScreenContainer } from '@/components/ScreenContainer/FooterButtonScreenContainer';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { BackupIcon } from '@/components/SeedPhraseBackupToCloud/BackupIcon';
@@ -11,9 +11,9 @@ import {
   detectCloudIsAvailable,
   getBackupsFromCloud,
 } from '@/core/utils/cloudBackup';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useSeedPhrase } from '@/hooks/useSeedPhrase';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { useNavigation } from '@react-navigation/native';
 import React from 'react';
@@ -24,7 +24,7 @@ import { Text } from '@/components/Typography';
 
 const { isSameAddress } = addressUtils;
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   loading: {
     alignItems: 'center',
     marginTop: -200,
@@ -60,7 +60,7 @@ const getStyles = createGetStyles(colors => ({
 export const RestoreFromCloud = () => {
   const [backups, setBackups] = React.useState<BackupData[]>();
   const [loading, setLoading] = React.useState(true);
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { t } = useTranslation();
   const [selectedFilenames, setSelectedFilenames] = React.useState<string[]>(
     [],
@@ -81,7 +81,7 @@ export const RestoreFromCloud = () => {
   }, []);
 
   const handleRestore = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal({
+    const id = createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.SEED_PHRASE_RESTORE_FROM_CLOUD,
       bottomSheetModalProps: {
         enableDynamicSizing: true,
@@ -89,7 +89,7 @@ export const RestoreFromCloud = () => {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal(id);
+          removeGlobalBottomSheetModalOld(id);
         }, 0);
       },
       files: backups?.filter(item => selectedFilenames.includes(item.filename)),
@@ -108,10 +108,10 @@ export const RestoreFromCloud = () => {
   React.useEffect(() => {
     detectCloudIsAvailable().then(result => {
       if (!result) {
-        const id = createGlobalBottomSheetModal({
+        const id = createGlobalBottomSheetModalOld({
           name: MODAL_NAMES.SEED_PHRASE_BACKUP_NOT_AVAILABLE,
           onConfirm: () => {
-            removeGlobalBottomSheetModal(id);
+            removeGlobalBottomSheetModalOld(id);
             navigation.goBack();
           },
         });

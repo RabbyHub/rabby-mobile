@@ -167,7 +167,9 @@ export const usePerpsProHeaderCollapse = () => {
         visible,
       };
       scrollY.setValue(offset);
-      if (visible !== current.visible) setHeaderVisible(visible);
+      if (visible !== current.visible) {
+        setHeaderVisible(visible);
+      }
     },
     [scrollY, setHeaderVisible],
   );

@@ -4,8 +4,8 @@ import { RcArrowRightCC, RcIconCheckmarkCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
@@ -84,7 +84,7 @@ export default function WalletLockTestItemModal({
     toggleShowSheetModal('cloudDriveTest', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
   const navigation = useRabbyAppNavigation();
 
   const handleCancel = useCallback(() => {
@@ -310,8 +310,9 @@ export default function WalletLockTestItemModal({
                 key={itemKey}
                 itemIndex={idx}
                 afterPress={async result => {
-                  if (!result?.keepModalVisible)
+                  if (!result?.keepModalVisible) {
                     setWalletTestItemModalVisible(false);
+                  }
                 }}>
                 <View style={styles.leftCol}>
                   <View style={styles.iconWrapper}>{item.icon}</View>
@@ -346,7 +347,7 @@ function getFullHeight(itemsLen: number) {
     SIZES.containerPb
   );
 }
-const getStyles = createGetStyles((colors, ctx) => {
+const getStyles = createGetStylesOld((colors, ctx) => {
   return {
     sheet: {
       backgroundColor: colors['neutral-bg-2'],

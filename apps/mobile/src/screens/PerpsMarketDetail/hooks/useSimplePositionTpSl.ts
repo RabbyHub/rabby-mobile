@@ -35,10 +35,15 @@ export function useSimplePositionTpSl({
     const tp: OpenOrder[] = [];
     const sl: OpenOrder[] = [];
     for (const order of orders ?? []) {
-      if (!order.isTrigger || !order.isPositionTpsl || !order.reduceOnly)
+      if (!order.isTrigger || !order.isPositionTpsl || !order.reduceOnly) {
         continue;
-      if (order.orderType === 'Take Profit Market') tp.push(order);
-      if (order.orderType === 'Stop Market') sl.push(order);
+      }
+      if (order.orderType === 'Take Profit Market') {
+        tp.push(order);
+      }
+      if (order.orderType === 'Stop Market') {
+        sl.push(order);
+      }
     }
     return { tp, sl };
   }, [orders]);
@@ -71,7 +76,9 @@ export function useSimplePositionTpSl({
         mounted.current &&
         scene.current === context &&
         getPerpsAccountRuntimeContext().generation === context.generation;
-      if (!isCurrent() || inFlight.current[side] === context) return false;
+      if (!isCurrent() || inFlight.current[side] === context) {
+        return false;
+      }
       inFlight.current[side] = context;
       setPending(previous => ({
         ...previous,
@@ -92,7 +99,9 @@ export function useSimplePositionTpSl({
   );
 
   const handleSetAutoClose = useMemoizedFn((params: SetParams) => {
-    if (params.coin !== coin) return Promise.resolve(false);
+    if (params.coin !== coin) {
+      return Promise.resolve(false);
+    }
     return run(params.tpTriggerPx ? 'tp' : 'sl', 'set', isCurrent =>
       setOrder(params, isCurrent),
     );
@@ -100,7 +109,9 @@ export function useSimplePositionTpSl({
   const handleCancelAutoClose = useMemoizedFn(async (side: Side) => {
     // Cancel every confirmed same-side leg; the tag shows only the first.
     const oids = projection[side].map(order => order.oid);
-    if (!oids.length) return;
+    if (!oids.length) {
+      return;
+    }
     await run(side, 'cancel', isCurrent =>
       cancelOrder(oids, coin, side, isCurrent),
     );

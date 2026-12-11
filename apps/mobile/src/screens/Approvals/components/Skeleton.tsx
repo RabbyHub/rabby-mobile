@@ -3,11 +3,11 @@ import { memo } from 'react';
 import { View } from 'react-native';
 import { ApprovalsLayouts, IOS_SWIPABLE_LEFT_OFFSET } from '../layout';
 import { getCardStyles } from './ApprovalCardContract';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import LinearGradient from 'react-native-linear-gradient';
 
-const getSkeletonStyles = createGetStyles2024(({ colors2024 }) => {
+const getSkeletonStyles = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     skeletonFloor: {
       width: '100%',
@@ -15,7 +15,7 @@ const getSkeletonStyles = createGetStyles2024(({ colors2024 }) => {
       alignItems: 'center',
     },
     skeletonBg: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     linear: {
       height: '100%',
@@ -24,10 +24,10 @@ const getSkeletonStyles = createGetStyles2024(({ colors2024 }) => {
 });
 
 export const SkeletonListByContracts = memo(() => {
-  const { styles: cardStyles } = useTheme2024({
+  const { styles: cardStyles } = useThemeTurbo({
     getStyle: getCardStyles,
   });
-  const { styles: skeletonStyles } = useTheme2024({
+  const { styles: skeletonStyles } = useThemeTurbo({
     getStyle: getSkeletonStyles,
   });
   return (
@@ -82,7 +82,7 @@ export const SkeletonListByContracts = memo(() => {
 });
 
 export const SkeletonListByAssets = memo(() => {
-  const { styles: cardStyles } = useTheme2024({ getStyle: getCardStyles });
+  const { styles: cardStyles } = useThemeTurbo({ getStyle: getCardStyles });
   return (
     <View>
       {Array(8)

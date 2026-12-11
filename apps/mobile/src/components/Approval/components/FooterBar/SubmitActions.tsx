@@ -1,9 +1,9 @@
 import { Button } from '@/components2024/Button';
-import { globalBottomSheetModalAddListener } from '@/components/GlobalBottomSheetModal';
-import { EVENT_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { globalBottomSheetModalAddListenerOld } from '@/components/GlobalBottomSheetModalOld';
+import { EVENT_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 import { Tip } from '@/components/Tip';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { extend } from 'colord';
 import mixPlugin from 'colord/plugins/mix';
 import React from 'react';
@@ -36,23 +36,29 @@ export const SubmitActions: React.FC<PropsWithAuthSession> = ({
   const [isSign, setIsSign] = React.useState(false);
 
   React.useEffect(() => {
-    if (disabledProcess) setIsSign(false);
+    if (disabledProcess) {
+      setIsSign(false);
+    }
   }, [disabledProcess]);
 
   const handleClickSign = React.useCallback(() => {
-    if (disabledProcess) return;
+    if (disabledProcess) {
+      return;
+    }
     setIsSign(true);
   }, [disabledProcess]);
-  const colors = useThemeColors();
-  const { styles } = useTheme2024({ getStyle: getStyles2024 });
+  const colors = useThemeColorsOld();
+  const { styles } = useThemeTurbo({ getStyle: getStylesTurbo });
   const [pressedConfirm, setPressedConfirm] = React.useState(false);
   const { submitText, SubmitIcon, onPress } = useSubmitAction({
     useLastUnlockedAuth,
   });
   const handlePress = React.useCallback(() => {
-    if (disabledProcess || pressedConfirm) return;
+    if (disabledProcess || pressedConfirm) {
+      return;
+    }
     setPressedConfirm(true);
-    globalBottomSheetModalAddListener(
+    globalBottomSheetModalAddListenerOld(
       EVENT_NAMES.DISMISS,
       () => {
         setPressedConfirm(false);
@@ -137,7 +143,7 @@ export const SubmitActions: React.FC<PropsWithAuthSession> = ({
   );
 };
 
-const getStyles2024 = createGetStyles2024(({ colors2024 }) => ({
+const getStylesTurbo = createGetStylesTurbo(({ colorsTurbo }) => ({
   button: {
     height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
     borderRadius: 12,
@@ -147,7 +153,7 @@ const getStyles2024 = createGetStyles2024(({ colors2024 }) => ({
     width: 220,
   },
   buttonText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontSize: 18,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',

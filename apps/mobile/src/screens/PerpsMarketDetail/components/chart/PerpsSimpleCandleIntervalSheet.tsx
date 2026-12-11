@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TITLE_STYLE,
@@ -18,9 +18,9 @@ import {
 } from '@/constant/layout';
 import { SIMPLE_INTERVAL_GROUPS } from '@/constant/perpsSimpleChart';
 import type { PerpsCandleDataInterval } from '@/constant/perps';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import * as apisAutoLock from '@/core/apis/autoLock';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { touchedFeedback } from '@/utils/touch';
 import { SIMPLE_CHART_COLORS } from './visual';
 
@@ -39,15 +39,19 @@ export const PerpsSimpleCandleIntervalSheet = React.memo(
     onPrefetch?: (interval: PerpsCandleDataInterval) => void;
   }) {
     const modal = useRef<AppBottomSheetModal>(null);
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     useEffect(() => {
       if (visible) {
         modal.current?.present();
-      } else modal.current?.close();
+      } else {
+        modal.current?.close();
+      }
     }, [visible]);
     useEffect(() => {
-      if (!visible) return;
+      if (!visible) {
+        return;
+      }
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         onClose();
         return true;
@@ -64,18 +68,18 @@ export const PerpsSimpleCandleIntervalSheet = React.memo(
           onPress={apisAutoLock.uiRefreshTimeout}
           style={[
             props.style,
-            { backgroundColor: colors2024['neutral-black'] },
+            { backgroundColor: colorsTurbo['neutral-black'] },
           ]}
         />
       ),
-      [colors2024],
+      [colorsTurbo],
     );
     return (
       <AppBottomSheetModal
         ref={modal}
         onDismiss={onClose}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         enableDynamicSizing
@@ -141,8 +145,8 @@ export const PerpsSimpleCandleIntervalSheet = React.memo(
     );
   },
 );
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     modal: {
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
@@ -150,7 +154,7 @@ const getStyle = createGetStyles2024(
       overflow: 'hidden',
     },
     background: {
-      backgroundColor: colors2024['neutral-bg-0'],
+      backgroundColor: colorsTurbo['neutral-bg-0'],
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
       borderCurve: 'continuous',
@@ -159,14 +163,14 @@ const getStyle = createGetStyles2024(
       height: 40,
       paddingTop: 10,
       paddingBottom: 24,
-      backgroundColor: colors2024['neutral-bg-0'],
+      backgroundColor: colorsTurbo['neutral-bg-0'],
     },
     handleIndicator: {
       width: 50,
       height: 6,
       borderRadius: 3,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-sheet-handle'],
+      backgroundColor: colorsTurbo['neutral-sheet-handle'],
     },
     content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
     title: {
@@ -175,7 +179,7 @@ const getStyle = createGetStyles2024(
       fontSize: 20,
       lineHeight: 24,
       textAlign: 'center',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     description: {
       fontFamily: 'SF Pro Rounded',
@@ -184,7 +188,7 @@ const getStyle = createGetStyles2024(
       lineHeight: 16,
       textAlign: 'center',
       marginTop: 6,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     groups: { marginTop: 16, gap: 16 },
     group: { gap: 8 },
@@ -193,7 +197,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '500',
       fontSize: 12,
       lineHeight: 16,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     options: { flexDirection: 'row', gap: 8 },
     option: {
@@ -205,7 +209,7 @@ const getStyle = createGetStyles2024(
       borderColor: 'transparent',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
+      backgroundColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
     },
     selected: {
       backgroundColor: SIMPLE_CHART_COLORS.selected,
@@ -217,7 +221,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
     },
     footer: {
       paddingHorizontal: 20,

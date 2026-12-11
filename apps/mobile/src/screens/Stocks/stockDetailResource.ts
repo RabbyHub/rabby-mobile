@@ -17,8 +17,9 @@ function createDetailResource() {
         300000,
         async () => {
           const data = await stockApi.detail(symbol, lang);
-          if (data.symbol !== symbol)
+          if (data.symbol !== symbol) {
             throw new Error('Unexpected stock detail');
+          }
           return data;
         },
         force,

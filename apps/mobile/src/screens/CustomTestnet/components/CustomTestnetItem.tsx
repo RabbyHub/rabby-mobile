@@ -3,8 +3,8 @@ import RcIconEdit from '@/assets/icons/custom-testnet/edit.svg';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
 import { Text } from '@/components/Typography';
 import type { TestnetChain } from '@/core/services/customTestnetService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { View } from 'react-native';
@@ -29,7 +29,7 @@ export const CustomTestnetItem = ({
   editable?: boolean;
   disabled?: boolean;
 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle: getStyles });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const content = (
@@ -54,7 +54,7 @@ export const CustomTestnetItem = ({
           </Text>
         </View>
       </View>
-      {editable && <RcIconEdit color={colors2024['neutral-title-1']} />}
+      {editable && <RcIconEdit color={colorsTurbo['neutral-title-1']} />}
     </View>
   );
 
@@ -87,7 +87,7 @@ export const CustomTestnetItem = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   row: {
     flexDirection: 'row',
     gap: 12,
@@ -98,13 +98,13 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     minWidth: 0,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
   },
   item: {
     flexDirection: 'row',
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
     paddingHorizontal: 12,
     paddingVertical: 14,
     gap: 8,
@@ -123,7 +123,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   footer: {
     flexDirection: 'row',
@@ -135,7 +135,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
     fontSize: 13,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     flexShrink: 1,
   },
   disabled: {

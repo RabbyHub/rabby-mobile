@@ -4,7 +4,7 @@ import type { BuySummary } from '../ui/helpers';
 import { BuyPreviewBar } from './BuyPreviewBar';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -13,7 +13,7 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/utils/number', () => ({
   formatUsdValue: (usd: number) => `$${usd.toFixed(2)}`,

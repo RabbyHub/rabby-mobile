@@ -1,6 +1,6 @@
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Dialog } from '@rneui/themed';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,7 @@ export const BlockedAddressDialog = ({
   onConfirm?(): void;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <Dialog
@@ -40,12 +40,12 @@ export const BlockedAddressDialog = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   dialog: {
     borderRadius: 20,
     borderCurve: 'continuous',
     padding: 20,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     width: 353,
     maxWidth: '100%',
   },
@@ -53,7 +53,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
   dialogTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '800',
     fontSize: 20,
@@ -63,7 +63,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   dialogContent: {
     marginTop: 12,
     marginBottom: 24,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     fontSize: 16,

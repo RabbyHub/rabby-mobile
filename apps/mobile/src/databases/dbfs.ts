@@ -48,7 +48,9 @@ export async function getDbFileSize() {
       : Promise.resolve(0),
   ]).then(allInfosResult => {
     const total_bytes = allInfosResult.reduce((acc, promiseRet) => {
-      if (promiseRet.status === 'fulfilled') acc += promiseRet.value;
+      if (promiseRet.status === 'fulfilled') {
+        acc += promiseRet.value;
+      }
 
       return acc;
     }, 0);

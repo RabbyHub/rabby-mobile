@@ -33,8 +33,8 @@ import type {
 import { AppBottomSheetModal } from '../customized/BottomSheet';
 import type { SheetModalShowType } from '@/hooks/useSheetModal';
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles2024, makeDevOnlyStyle } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDevOnlyStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   type DisplayedTokenWithOwner,
   type TokenItemFromAbstractPortfolioToken,
@@ -597,7 +597,7 @@ const TokenSelectorSheetModalContent = ({
 
   const androidBottomOffset = isAndroid ? bottom : 0;
 
-  const { isLight, styles, colors2024 } = useTheme2024({ getStyle });
+  const { isLight, styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const rawDebouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
   const debouncedQuery = query.trim() ? rawDebouncedQuery.trim() : '';
@@ -826,7 +826,7 @@ const TokenSelectorSheetModalContent = ({
     () => ({
       cexLogoById,
       filterAccountItem: chainSearchCtx.filterAccountItem,
-      colors2024,
+      colorsTurbo,
       confirmTokenSelection,
       debouncedQuery,
       disableItemCheck,
@@ -845,7 +845,7 @@ const TokenSelectorSheetModalContent = ({
     [
       cexLogoById,
       chainSearchCtx.filterAccountItem,
-      colors2024,
+      colorsTurbo,
       confirmTokenSelection,
       debouncedQuery,
       disableItemCheck,
@@ -906,15 +906,15 @@ const TokenSelectorSheetModalContent = ({
                   selectTab === 'testnet' ||
                   testnetChainServerIdSet.has(token.chain);
 
-                let percentColor = colors2024['red-default'];
+                let percentColor = colorsTurbo['red-default'];
                 if (
                   !token.price_24h_change ||
                   Math.abs(Number(token.price_24h_change)) < 0.00001
                 ) {
-                  percentColor = colors2024['neutral-secondary'];
+                  percentColor = colorsTurbo['neutral-secondary'];
                 }
                 if (Number(token.price_24h_change) > 0) {
-                  percentColor = colors2024['green-default'];
+                  percentColor = colorsTurbo['green-default'];
                 }
                 const cexLogos = token?.cex_ids?.length
                   ? token.cex_ids
@@ -1017,7 +1017,7 @@ const TokenSelectorSheetModalContent = ({
                                   <RcIconWarningCircleCC
                                     width={20}
                                     height={20}
-                                    color={colors2024['red-default']}
+                                    color={colorsTurbo['red-default']}
                                     style={styles.lightDisableIcon}
                                   />
                                   <Text style={styles.lightDisableText}>
@@ -1165,8 +1165,8 @@ const TokenSelectorSheetModalContent = ({
                                       {
                                         backgroundColor:
                                           token.trade_volume_level === 'low'
-                                            ? colors2024['orange-light-1']
-                                            : colors2024['green-light-1'],
+                                            ? colorsTurbo['orange-light-1']
+                                            : colorsTurbo['green-light-1'],
                                       },
                                     ]}>
                                     <Text
@@ -1175,8 +1175,8 @@ const TokenSelectorSheetModalContent = ({
                                         {
                                           color:
                                             token.trade_volume_level === 'low'
-                                              ? colors2024['orange-default']
-                                              : colors2024['green-default'],
+                                              ? colorsTurbo['orange-default']
+                                              : colorsTurbo['green-default'],
                                         },
                                       ]}>
                                       {token.trade_volume_level === 'low'
@@ -1243,7 +1243,7 @@ const TokenSelectorSheetModalContent = ({
                               <RcIconTokenDetailInfoCC
                                 width={20}
                                 height={20}
-                                color={colors2024['neutral-secondary']}
+                                color={colorsTurbo['neutral-secondary']}
                               />
                             </TouchableOpacity>
                           )}
@@ -1257,7 +1257,7 @@ const TokenSelectorSheetModalContent = ({
                             <RcIconWarningCircleCC
                               width={20}
                               height={20}
-                              color={colors2024['red-default']}
+                              color={colorsTurbo['red-default']}
                               style={styles.lightDisableIcon}
                             />
                             <Text style={styles.lightDisableText}>
@@ -1293,7 +1293,7 @@ const TokenSelectorSheetModalContent = ({
       type,
       styles,
       isBridgeTo,
-      colors2024,
+      colorsTurbo,
       t,
       cexLogoById,
       disabledTips,
@@ -1422,14 +1422,14 @@ const TokenSelectorSheetModalContent = ({
         },
         handleStyle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-0']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-0']
+            : colorsTurbo['neutral-bg-1'],
           paddingVertical: 18,
         },
         backgroundStyle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-0']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-0']
+            : colorsTurbo['neutral-bg-1'],
         },
       }}
       backdropComponent={renderBackdrop}>
@@ -1479,7 +1479,7 @@ const TokenSelectorSheetModalContent = ({
               onChangeText={v => {
                 handleQueryChange(v);
               }}
-              placeholderTextColor={colors2024['neutral-secondary']}
+              placeholderTextColor={colorsTurbo['neutral-secondary']}
               returnKeyType="done"
               onFocus={handleInputFocus}
               onBlur={handleInputBlur}
@@ -1687,7 +1687,7 @@ export const TokenSelectorSheetModal = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   const tokenItemBorderRadius = 16;
 
   return {
@@ -1697,7 +1697,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     tokenRowUsdValue: {
       textAlign: 'right',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '500',
@@ -1733,8 +1733,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       alignItems: 'center',
       gap: 4,
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       height: 36,
       width: 100,
       justifyContent: 'center',
@@ -1746,7 +1746,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 16,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
     },
     container: {
       flex: 1,
@@ -1756,19 +1756,19 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderWidth: 1.5,
       overflow: 'hidden',
       borderColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
     },
     tardeLevel: {
       borderRadius: 900,
       borderCurve: 'continuous',
-      color: colors2024['green-default'],
-      backgroundColor: colors2024['green-light-1'],
+      color: colorsTurbo['green-default'],
+      backgroundColor: colorsTurbo['green-light-1'],
       paddingHorizontal: 6,
       paddingVertical: 1,
     },
     tardeLevelText: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontSize: 12,
       fontWeight: '500',
       lineHeight: 16,
@@ -1781,7 +1781,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       justifyContent: 'center',
     },
     modalTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       marginBottom: 12,
       paddingTop: ModalLayouts.titleTopOffset,
@@ -1839,7 +1839,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
 
     scrollView: {
       flexShrink: 1,
-      // borderColor: colors2024['neutral-line'],
+      // borderColor: colorsTurbo['neutral-line'],
       // borderWidth: 1,
       // marginHorizontal: 12,
       // borderRadius: 24,
@@ -1858,8 +1858,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       position: 'relative',
       overflow: 'hidden',
       backgroundColor: isLight
-        ? colord(colors2024['neutral-bg-1']).alpha(0.9).toRgbString()
-        : colors2024['neutral-bg-2'],
+        ? colord(colorsTurbo['neutral-bg-1']).alpha(0.9).toRgbString()
+        : colorsTurbo['neutral-bg-2'],
       borderRadius: tokenItemBorderRadius,
       borderCurve: 'continuous',
     },
@@ -1873,8 +1873,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderCurve: 'continuous',
       borderWidth: 1,
       borderColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-5'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-5'],
     },
     tokenSelectorExternalTokenRow: {
       backgroundColor: 'transparent',
@@ -1984,7 +1984,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     tokenName: {
       flexShrink: 1,
       marginRight: 8,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 16,
       justifyContent: 'center',
       fontWeight: '700',
@@ -2001,14 +2001,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       flexShrink: 1,
     },
     tokenPrice: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 13,
       fontWeight: '500',
       lineHeight: 18,
       fontFamily: 'SF Pro Rounded',
     },
     exclude: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
     },
     percent: {
       textAlign: 'right',
@@ -2031,7 +2031,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       gap: 2,
     },
     tokenHeaderAmount: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 13,
       fontWeight: '500',
       lineHeight: 18,
@@ -2041,16 +2041,16 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontFamily: 'SF Pro Rounded',
     },
     textSecondary: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     isSelected: {
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
       marginHorizontal: 12,
       borderRadius: 12,
       borderCurve: 'continuous',
     },
     tokenHeaderNetworth: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 18,
       fontWeight: '500',
       lineHeight: 22,
@@ -2065,7 +2065,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontFamily: 'SF Pro Rounded',
       lineHeight: 22,
       fontSize: 17,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     modalNextButtonText: {
       fontFamily: 'SF Pro Rounded',
@@ -2073,8 +2073,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontWeight: '700',
       lineHeight: 24,
       textAlign: 'center',
-      color: colors2024['neutral-InvertHighlight'],
-      backgroundColor: colors2024['brand-default'],
+      color: colorsTurbo['neutral-InvertHighlight'],
+      backgroundColor: colorsTurbo['brand-default'],
     },
     netSwitchTabs: {
       marginBottom: 16,
@@ -2100,7 +2100,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       marginLeft: 8,
     },
     lightDisableBadge: {
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
       paddingHorizontal: 16,
       paddingVertical: 4,
       borderRadius: 0,
@@ -2121,7 +2121,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     lightDisableIcon: {},
     lightDisableText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontStyle: 'normal',
@@ -2132,7 +2132,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
 });
 
 function LoadingItem() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={[styles.tokenItem, { marginTop: 8, marginHorizontal: 12 }]}>
       <View style={styles.tokenLeft}>

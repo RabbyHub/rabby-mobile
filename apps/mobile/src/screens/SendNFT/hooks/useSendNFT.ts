@@ -216,9 +216,13 @@ export function makeSendTokenValidationSchema(options: {
         t('page.sendToken.sectionTo.addrValidator__invalid'),
         value => {
           // allow empty for this test
-          if (!value) return true;
+          if (!value) {
+            return true;
+          }
 
-          if (value && isValidAddress(value)) return true;
+          if (value && isValidAddress(value)) {
+            return true;
+          }
 
           return false;
         },
@@ -307,7 +311,9 @@ export function useSendNFTForm({
   const [stableAmountValue, setStableAmountValue] = useState(formValues.amount);
   useEffect(() => {
     const formValuesStore = formValuesStoreRef.current;
-    if (!formValuesStore) return;
+    if (!formValuesStore) {
+      return;
+    }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = formValuesStore.subscribe((values, prevValues) => {
@@ -497,7 +503,9 @@ export function useSendNFTForm({
   );
 
   const prepareDirectSubmitMiniTx = useMemoizedFn(async (ref: number) => {
-    if (!nftToken || !currentAccount) return;
+    if (!nftToken || !currentAccount) {
+      return;
+    }
 
     const { to, amount } = getLatestFormValues();
 
@@ -552,7 +560,9 @@ export function useSendNFTForm({
       amount,
       isForceSignTx = false,
     }: FormSendNFT & { isForceSignTx?: boolean }) => {
-      if (!nftToken) return;
+      if (!nftToken) {
+        return;
+      }
       sendNFTEventsRef.current.emit(SendNFTEvents.ON_SEND);
 
       putScreenState({ isSubmitLoading: true });

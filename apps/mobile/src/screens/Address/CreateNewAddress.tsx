@@ -11,8 +11,8 @@ import {
 import { RootNames } from '@/constant/layout';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ProgressBar } from '@/components2024/progressBar';
 import { Button } from '@/components2024/Button';
 import { apiMnemonic } from '@/core/apis';
@@ -37,7 +37,7 @@ const PROGRESS_BAR_STEP = {
 function MainListBlocks() {
   const { t } = useTranslation();
   const [newAddress, setNewAddress] = useState('');
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const navigation = useRabbyAppNavigation();
 
   const route =
@@ -161,18 +161,18 @@ function MainListBlocks() {
 }
 
 function CreateNewAddress(): JSX.Element {
-  const { colors2024 } = useTheme2024({ getStyle });
+  const { colorsTurbo } = useThemeTurbo({ getStyle });
   return (
     <NormalScreenContainer
       overwriteStyle={{
-        backgroundColor: colors2024['neutral-bg-1'],
+        backgroundColor: colorsTurbo['neutral-bg-1'],
       }}>
       <MainListBlocks />
     </NormalScreenContainer>
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   item1: {
     marginTop: 10,
   },
@@ -188,7 +188,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     bottom: 56,
   },
   text: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 17,
     marginTop: 34,
@@ -208,7 +208,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   walletAddress: {
@@ -216,7 +216,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 36,
     lineHeight: 42,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },

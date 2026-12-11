@@ -18,10 +18,10 @@ import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
 import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { RootNames } from '@/constant/layout';
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import {
@@ -32,7 +32,7 @@ import { storeApiAccounts } from '@/hooks/account';
 import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
 import { apisHomeTabIndex, useRabbyAppNavigation } from '@/hooks/navigation';
 import { navigateToPerpsHome } from '@/hooks/perps/navigation/navigateToPreferredPerps';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { preloadTransactionHotNavigator } from '@/perfs/preloads';
 import { isTabsSwiping } from '@/screens/Address/components/MultiAssets/hooks';
 import { clearLendingActionPopupState } from '@/screens/Lending/utils/actionPopup';
@@ -136,7 +136,7 @@ export function useHomeFeatureItems() {
  */
 export function useHomeFeaturePress(place: HomeFeaturePlace) {
   const navigation = useRabbyAppNavigation();
-  const { isLight } = useTheme2024();
+  const { isLight } = useThemeTurbo();
   const dismissConvertDustBanner = useDismissConvertDustBanner();
   const receiveSelectingRef = useRef(false);
   const receiveSelectingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -198,7 +198,7 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
       return;
     }
 
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.RECEIVE_ADDRESS_LIST,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -210,7 +210,7 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
         if (!account) {
           return;
         }
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
         navigateToReceive(account);
       },
     });

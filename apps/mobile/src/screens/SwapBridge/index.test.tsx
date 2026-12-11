@@ -97,14 +97,14 @@ jest.mock('@/hooks/useRootScenePagerBackGesture', () => ({
   useRootScenePagerBackGesture: () => undefined,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: Function }) => ({
+  useThemeTurbo: ({ getStyle }: { getStyle: Function }) => ({
     styles: getStyle({
-      colors2024: require('@/constant/theme').ThemeColors2024.light,
+      colorsTurbo: require('@/constant/theme').ThemeColorsTurbo.light,
     }),
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: Function) => getStyle,
+  createGetStylesTurbo: (getStyle: Function) => getStyle,
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

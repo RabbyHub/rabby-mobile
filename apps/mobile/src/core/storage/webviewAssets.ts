@@ -28,7 +28,9 @@ export function refAssetForLocalWebView(p: string) {
 
 export function isValidUrlForWebView(url: string) {
   // allow any url in dev mode
-  if (!__DEV__) return true;
+  if (!__DEV__) {
+    return true;
+  }
 
   if (IS_ANDROID) {
     return url.startsWith('file:///android_asset/custom/');

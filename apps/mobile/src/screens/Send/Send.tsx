@@ -13,7 +13,7 @@ import {
   Keyboard,
   ScrollView,
 } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   StackActions,
   useIsFocused,
@@ -54,7 +54,7 @@ import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
 import { redirectBackErrorHandler } from '@/utils/navigation';
 import { BalanceSection } from './Section';
 import { formatSendTokenBalanceText } from './utils';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { toastLoading } from '@/components2024/Toast';
 import {
@@ -493,7 +493,7 @@ const SendScreenBody = React.memo(function SendScreenBody({
   localPendingTxData: SendTxHistoryItem | null;
 }) {
   const navigation = useNavigation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { scrollViewRef, scrollViewStyle, sendTokenEvents } =
     useSendTokenInternalShallowSelector(ctx => ({
       scrollViewRef: ctx.scrollViewRef,
@@ -824,8 +824,12 @@ function SendScreen({
   });
 
   useEffect(() => {
-    if (!formValues.to) return;
-    if (!isValidHexAddress(formValues.to as `0x${string}`)) return;
+    if (!formValues.to) {
+      return;
+    }
+    if (!isValidHexAddress(formValues.to as `0x${string}`)) {
+      return;
+    }
 
     const session = sendScreenSessionRef.current;
     if (!isFocused || !session || !isSendScreenSessionActive(session)) {
@@ -864,11 +868,15 @@ function SendScreen({
       isForMultipleAddress,
     });
     const session = sendScreenSessionRef.current;
-    if (!session) return;
+    if (!session) {
+      return;
+    }
     const isSessionActive = () =>
       isSendScreenSessionActive(session) &&
       initialTokenCommitGuardRef.current();
-    if (!isSessionActive()) return;
+    if (!isSessionActive()) {
+      return;
+    }
 
     const { chainItem: latestChainItem, currentToken } = getSendChainToken();
     let targetToken = getInitialSendTokenDisplaySnapshot({
@@ -923,7 +931,9 @@ function SendScreen({
           chain: targetToken?.chain,
           tokenId: targetToken?.id,
         });
-        if (!isSessionActive()) return;
+        if (!isSessionActive()) {
+          return;
+        }
         if (targetToken && !findChainByServerID(targetToken.chain)) {
           targetToken = null;
         }
@@ -942,7 +952,9 @@ function SendScreen({
           hasFirstChain: !!firstChain,
           firstChain: firstChain?.serverId,
         });
-        if (!isSessionActive()) return;
+        if (!isSessionActive()) {
+          return;
+        }
         targetToken = firstChain ? makeTokenFromChain(firstChain) : null;
       }
       if (!targetToken) {
@@ -967,7 +979,9 @@ function SendScreen({
         chain: res.chain,
         tokenId: res.tokenId,
       });
-      if (!isSessionActive()) return;
+      if (!isSessionActive()) {
+        return;
+      }
       if (
         !lowcaseSame(res.chain, targetToken.chain) ||
         !lowcaseSame(res.tokenId, targetToken.id)
@@ -979,7 +993,9 @@ function SendScreen({
         };
       }
     }
-    if (!isSessionActive()) return;
+    if (!isSessionActive()) {
+      return;
+    }
     if (latestChainItem && targetToken.chain !== latestChainItem.serverId) {
       const target = findChainByServerID(targetToken.chain);
       if (target?.enum) {
@@ -1068,7 +1084,9 @@ function SendScreen({
   ]);
 
   const checkIsAddressBlocked = useCallback(async (to?: string) => {
-    if (!to) return;
+    if (!to) {
+      return;
+    }
 
     try {
       const startedAt = Date.now();
@@ -1178,7 +1196,9 @@ function SendScreen({
     let disposed = false;
     const refreshForCurrentAccount = async () => {
       const session = sendScreenSessionRef.current;
-      if (!session || !isSendScreenSessionActive(session)) return;
+      if (!session || !isSendScreenSessionActive(session)) {
+        return;
+      }
       const pendingInitialization = loadState.promise;
       if (pendingInitialization) {
         await pendingInitialization;
@@ -1243,7 +1263,9 @@ function SendScreen({
   }, [currentAccount, isFocused, navigation]);
 
   useEffect(() => {
-    if (!currentAccount) return;
+    if (!currentAccount) {
+      return;
+    }
     return () => {
       apiPageStateCache.clearPageStateCache();
       markSendScreenPerf('page_state_cache_clear_on_account_effect_cleanup');
@@ -1405,7 +1427,7 @@ const ForMultipleAddress = (
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) =>
   StyleSheet.create({
     chainSection: {
       marginTop: 8,
@@ -1433,7 +1455,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       height: 52,
     },
     button: {
-      backgroundColor: colors2024['blue-default'],
+      backgroundColor: colorsTurbo['blue-default'],
     },
   }),
 );

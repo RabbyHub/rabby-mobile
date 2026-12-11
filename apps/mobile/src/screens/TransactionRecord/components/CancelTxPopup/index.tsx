@@ -2,11 +2,11 @@ import { RcIconRightCC } from '@/assets/icons/common';
 import { AppBottomSheetModal } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { Tip } from '@/components/Tip';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { CANCEL_TX_TYPE } from '@/constant';
 import type { TransactionHistoryItem } from '@/core/services/transactionHistory';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +28,7 @@ export const CancelTxPopup = ({
   onCancelTx?: (mode: CANCEL_TX_TYPE) => void;
   step?: 'confirm';
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const modalRef = useRef<AppBottomSheetModal>(null);
   const [isShowRemoveLocalPendingTxTips, setIsShowRemoveLocalPendingTxTips] =
@@ -91,7 +91,7 @@ export const CancelTxPopup = ({
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       enableDynamicSizing
       maxDynamicContentSize={maxHeight}>
@@ -122,7 +122,7 @@ export const CancelTxPopup = ({
                       <Text style={styles.itemTitle}>{item.title}</Text>
                       <Text style={styles.itemDesc}>{item.desc}</Text>
                     </View>
-                    <RcIconRightCC color={colors2024['neutral-foot']} />
+                    <RcIconRightCC color={colorsTurbo['neutral-foot']} />
                   </View>
                 );
                 return (
@@ -154,12 +154,12 @@ export const CancelTxPopup = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   popup: {
     margin: 0,
     height: '100%',
     minHeight: 364,
-    // backgroundColor: colors2024['neutral-bg-1'],
+    // backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   header: {
     justifyContent: 'center',
@@ -171,7 +171,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingBottom: 0,
   },
   list: {
@@ -181,7 +181,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingBottom: 56,
   },
   item: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
     paddingVertical: 12,
@@ -199,7 +199,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   itemTitle: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
@@ -207,7 +207,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   itemDesc: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',

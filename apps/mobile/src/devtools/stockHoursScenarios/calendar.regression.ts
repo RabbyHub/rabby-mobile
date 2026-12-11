@@ -40,7 +40,9 @@ function trades(day: string) {
 }
 function nextTradingDay(day: string) {
   let next = addDays(day, 1);
-  while (!trades(next)) next = addDays(next, 1);
+  while (!trades(next)) {
+    next = addDays(next, 1);
+  }
   return next;
 }
 function followingOpen(day: string) {
@@ -112,13 +114,17 @@ function calendarAt(
             end_at: trades(next) ? instant(date, 20) : instant(next, 4),
             reopen_at: followingOpen(date),
           };
-      if (unnamed) day.name = null;
-      if (variant === 'noReopen') day.reopen_at = null;
+      if (unnamed) {
+        day.name = null;
+      }
+      if (variant === 'noReopen') {
+        day.reopen_at = null;
+      }
       special.push(day);
       if (
         now >= instant(date) - 86400 &&
         now < instant(nextTradingDay(date), 4)
-      )
+      ) {
         notices.push({
           type: 'holiday',
           name: day.name,
@@ -127,8 +133,11 @@ function calendarAt(
           reopen_at: day.reopen_at,
           dst_shift: null,
         });
+      }
     }
-    if (!trades(date)) continue;
+    if (!trades(date)) {
+      continue;
+    }
     const start = instant(addDays(date, -1), 20);
     const close = instant(date, date === earlyDay ? 13 : 16);
     const postEnd = instant(date, date === earlyDay ? 17 : 20);
@@ -138,8 +147,9 @@ function calendarAt(
         s.start_at < postEnd &&
         postEnd <= sundaySessions.range_end_at,
     );
-    if (captured.length) segments.push(...captured);
-    else {
+    if (captured.length) {
+      segments.push(...captured);
+    } else {
       const pre = instant(date, 4),
         regular = instant(date, 9, 30);
       segments.push(
@@ -151,14 +161,17 @@ function calendarAt(
     }
     if (date === earlyDay) {
       special.push(...thanksgivingDays.filter(d => d.type === 'early_close'));
-      if (now >= instant(date) && now < instant(nextTradingDay(date), 4))
+      if (now >= instant(date) && now < instant(nextTradingDay(date), 4)) {
         notices.push(earlyCloseNotice);
+      }
     }
   }
 
   for (const { noticeUntil, ...event } of interruptions) {
     const planned = variant === 'independent';
-    if (!planned && now < event.start_at) continue;
+    if (!planned && now < event.start_at) {
+      continue;
+    }
     special.push(event);
     const index = segments.findIndex(
       s =>
@@ -167,15 +180,16 @@ function calendarAt(
         s.end_at > event.end_at,
     );
     const full = segments[index];
-    if (full)
+    if (full) {
       segments.splice(
         index,
         1,
         { ...full, end_at: event.start_at },
         { ...full, start_at: event.end_at },
       );
+    }
     const announce = planned ? instant('2026-11-26') : event.start_at;
-    if (now >= announce && now < Math.min(event.end_at, noticeUntil))
+    if (now >= announce && now < Math.min(event.end_at, noticeUntil)) {
       notices.push({
         type: event.type,
         name: event.name,
@@ -184,13 +198,14 @@ function calendarAt(
         reopen_at: event.reopen_at,
         dst_shift: null,
       });
+    }
   }
 
   for (const [date, utc, shift] of [
     ['2026-03-08', 1772953200, 'earlier'],
     ['2026-11-01', 1793512800, 'later'],
   ] as const) {
-    if (now >= utc - 48 * 3600 && now < followingOpen(date))
+    if (now >= utc - 48 * 3600 && now < followingOpen(date)) {
       notices.push({
         type: 'dst',
         name: null,
@@ -199,6 +214,7 @@ function calendarAt(
         reopen_at: null,
         dst_shift: shift,
       });
+    }
   }
   notices.sort((a, b) => priority.indexOf(a.type) - priority.indexOf(b.type));
   special.sort((a, b) => a.start_at - b.start_at);
@@ -224,7 +240,9 @@ function calendarAt(
       : { type: 'weekend', name: null },
   };
   const market: Market = { ...current, server_time: now, notices };
-  if (variant === 'error' && !recovered) return { market, error: true };
+  if (variant === 'error' && !recovered) {
+    return { market, error: true };
+  }
   const clipped = segments
     .filter(s => s.end_at > rangeStart && s.start_at < rangeEnd)
     .map(s => ({
@@ -232,10 +250,12 @@ function calendarAt(
       start_at: Math.max(s.start_at, rangeStart),
       end_at: Math.min(s.end_at, rangeEnd),
     }));
-  if (!recovered && variant === 'unordered')
+  if (!recovered && variant === 'unordered') {
     [clipped[0], clipped[1]] = [clipped[1]!, clipped[0]!];
-  if (!recovered && variant === 'overlap')
+  }
+  if (!recovered && variant === 'overlap') {
     clipped[1]!.start_at = clipped[0]!.end_at - 60;
+  }
   return {
     market,
     error: false,
@@ -267,8 +287,9 @@ export function replay(
   recovered = false,
   feed: Feed = 'paired',
 ) {
-  if (feed === 'thursday')
+  if (feed === 'thursday') {
     return { market: thursdayMarket, data: thursdaySessions, error: false };
+  }
   if (feed === 'sunday' || (variant === 'short' && !recovered)) {
     const { current, notices, server_time } = sundaySessions;
     return {
@@ -278,12 +299,18 @@ export function replay(
     };
   }
   const frame = calendarAt(now, variant, recovered);
-  if (feed === 'paired') return frame;
+  if (feed === 'paired') {
+    return frame;
+  }
 
   // Deliver the two independent HTTP snapshots either side of Monday's 04:00 cutoff.
   const previous = calendarAt(1796029199, 'calendar');
-  if (feed === 'marketFirst') return { ...frame, data: previous.data };
-  if (feed === 'sessionsFirst') return { ...frame, market: previous.market };
+  if (feed === 'marketFirst') {
+    return { ...frame, data: previous.data };
+  }
+  if (feed === 'sessionsFirst') {
+    return { ...frame, market: previous.market };
+  }
   // A deliberately conflicting same-second notice list probes the sheet's tie-break.
   return {
     ...frame,

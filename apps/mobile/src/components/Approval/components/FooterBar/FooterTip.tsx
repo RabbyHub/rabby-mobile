@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const FooterTip: React.FC<{
   message: string;
@@ -10,7 +10,7 @@ export const FooterTip: React.FC<{
   neutral?: boolean;
   showArrow?: boolean;
 }> = ({ message, action, neutral = false, showArrow = true }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.container, neutral && styles.neutralContainer]}>
@@ -27,7 +27,7 @@ export const FooterTip: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     display: 'flex',
     flexDirection: 'row',
@@ -42,7 +42,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginTop: 5,
     // Preserve the existing compact gas-warning bubble height.
     minHeight: 36,
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
   triangle: {
     position: 'absolute',
@@ -60,7 +60,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRightColor: 'transparent',
     borderTopColor: 'transparent',
     alignItems: 'center',
-    borderBottomColor: colors2024['red-light-1'],
+    borderBottomColor: colorsTurbo['red-light-1'],
   },
   text: {
     fontFamily: 'SF Pro Rounded',
@@ -68,7 +68,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontStyle: 'normal',
     fontWeight: '500',
     lineHeight: 18,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     flexShrink: 1,
   },
   textWrap: {
@@ -79,12 +79,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginRight: 12,
   },
   neutralContainer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   neutralText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   neutralTriangle: {
-    borderBottomColor: colors2024['neutral-bg-2'],
+    borderBottomColor: colorsTurbo['neutral-bg-2'],
   },
 }));

@@ -57,8 +57,12 @@ describe('Pro keyboard focus ownership', () => {
         minimum: '10 USDC',
         scrollTrade: true,
       });
-      if (action === 'blur') session.blur('amount');
-      if (action === 'disable') session.setEnabled(false);
+      if (action === 'blur') {
+        session.blur('amount');
+      }
+      if (action === 'disable') {
+        session.setEnabled(false);
+      }
       session.setEnabled(true);
       expect(session.getSnapshot()).toBeNull();
       if (action === 'disable') {

@@ -1,13 +1,13 @@
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { useSeedPhrase } from '@/hooks/useSeedPhrase';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { ScrollView } from 'react-native';
 import { SeedPhraseGroup } from './SeedPhraseGroup';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 
 export const AddSeedPhraseScreen = () => {
   const { seedPhraseList, handleAddSeedPhraseAddress } = useSeedPhrase();
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useThemeStylesOld(getStyle);
 
   return (
     <NormalScreenContainer>
@@ -26,7 +26,7 @@ export const AddSeedPhraseScreen = () => {
   );
 };
 
-const getStyle = createGetStyles(colors => {
+const getStyle = createGetStylesOld(colors => {
   return {
     main: {
       paddingHorizontal: 20,

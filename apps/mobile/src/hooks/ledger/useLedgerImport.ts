@@ -134,7 +134,6 @@ export function useLedgerImport() {
     return () => {
       handleCleanUp();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return {

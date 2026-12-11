@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import RcIconCheck from '@/assets2024/memecoin/check.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 /**
  * Sits on the outer bottom-right corner of a card with a 2px border, above the
@@ -10,7 +10,7 @@ import { createGetStyles2024 } from '@/utils/styles';
  * border over its children and cuts the badge with the card's corner.
  */
 export const SelectedBadge = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.badge}>
       <RcIconCheck width={9.5} height={7.5} />
@@ -18,7 +18,7 @@ export const SelectedBadge = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   badge: {
     position: 'absolute',
     right: -2,
@@ -30,6 +30,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
 }));

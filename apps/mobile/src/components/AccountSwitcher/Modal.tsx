@@ -2,8 +2,8 @@ import type { ScrollView } from 'react-native';
 import { Keyboard, useWindowDimensions, View } from 'react-native';
 import type { AccountSwitcherAopProps } from './hooks';
 import { useAccountSceneVisible } from './hooks';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AccountsPanelInModal } from './AccountsPanel';
 import AutoLockView from '../AutoLockView';
 import {
@@ -18,7 +18,7 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { useSheetModals } from '@/hooks/useSheetModal';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import React from 'react';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import type { ITokenItem } from '@/store/tokens';
 import {
   withDappAccountSwitcherServices,
@@ -49,7 +49,7 @@ export function AccountSwitcherModal({
   const sheetModalRefs = useMemo(() => ({ selectAddress: modalRef }), []);
   const { toggleShowSheetModal } = useSheetModals(sheetModalRefs);
 
-  const { styles, colors2024 } = useTheme2024({ getStyle: getModalStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getModalStyle });
 
   useLayoutEffect(() => {
     return () => {
@@ -85,7 +85,7 @@ export function AccountSwitcherModal({
       // snapPoints={snapPoints}
       {...makeBottomSheetProps({
         linearGradientType: 'linear',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       handleStyle={styles.handleStyle}
       onDismiss={onCancel}
@@ -112,12 +112,12 @@ export function AccountSwitcherModal({
   );
 }
 
-const getModalStyle = createGetStyles2024(ctx => {
+const getModalStyle = createGetStylesTurbo(ctx => {
   return {
     handleStyle: {
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
+        ? ctx.colorsTurbo['neutral-bg-0']
+        : ctx.colorsTurbo['neutral-bg-1'],
       paddingTop: 10,
       height: 36,
     },
@@ -154,7 +154,7 @@ function AccountSwitcherModalInDappWebViewImpl({
   const sheetModalRefs = useMemo(() => ({ selectAddress: modalRef }), []);
   const { toggleShowSheetModal } = useSheetModals(sheetModalRefs);
 
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getModalInDappWebViewStyle,
   });
 
@@ -206,7 +206,7 @@ function AccountSwitcherModalInDappWebViewImpl({
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: 'linear',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       handleStyle={styles.handleStyle}
       onDismiss={onCancel}
@@ -241,7 +241,7 @@ function AccountSwitcherModalInDappWebViewImpl({
 export const AccountSwitcherModalInDappWebView =
   withDappAccountSwitcherServices(AccountSwitcherModalInDappWebViewImpl);
 
-const getModalInDappWebViewStyle = createGetStyles2024(ctx => {
+const getModalInDappWebViewStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       height: '100%',
@@ -262,7 +262,7 @@ const getModalInDappWebViewStyle = createGetStyles2024(ctx => {
       backgroundColor: 'rgba(0, 0, 0, 0.60)',
     },
     handleStyle: {
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       paddingTop: 10,
       height: 36,
     },

@@ -2,15 +2,15 @@ import type {
   CreateParams,
   MODAL_ID,
   RemoveParams,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import {
   EVENT_NAMES,
   MODAL_NAMES,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import { uniqueId } from 'lodash';
 
 import { sleep } from '@/utils/async';
-import { globalSheetModalEvents } from '@/components2024/GlobalBottomSheetModal/event';
+import { globalSheetModalEvents } from '@/components/GlobalBottomSheetModal/event';
 import { makeGlobalBottomSheetSingletonRegistry } from '@/core/utils/globalBottomSheetSingleton';
 
 const globalBottomSheetSingletonRegistry =
@@ -31,7 +31,7 @@ globalSheetModalEvents.on(EVENT_NAMES.CLOSING, id => {
   globalBottomSheetSingletonRegistry.releaseId(id);
 });
 
-const createGlobalBottomSheetModal = <T extends MODAL_NAMES = MODAL_NAMES>(
+const createGlobalBottomSheetModalTurbo = <T extends MODAL_NAMES = MODAL_NAMES>(
   params: CreateParams<T>,
 ) => {
   const nextParams = {
@@ -44,14 +44,14 @@ const createGlobalBottomSheetModal = <T extends MODAL_NAMES = MODAL_NAMES>(
     return activeId;
   }
 
-  const id = `${nextParams.name}_${uniqueId(`gBm_`)}` as MODAL_ID;
+  const id = `${nextParams.name}_${uniqueId('gBm_')}` as MODAL_ID;
   globalBottomSheetSingletonRegistry.bindActiveId(id, nextParams);
   globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, nextParams);
 
   return id as MODAL_ID;
 };
 
-async function removeGlobalBottomSheetModal(
+async function removeGlobalBottomSheetModalTurbo(
   id?: MODAL_ID | null,
   params?: RemoveParams & {
     waitMaxtime?: number;
@@ -77,7 +77,7 @@ async function removeGlobalBottomSheetModal(
   return waitMaxtime ? Promise.all([promise, sleep(waitMaxtime)]) : promise;
 }
 
-const globalBottomSheetModalAddListener = (
+const globalBottomSheetModalAddListenerTurbo = (
   eventName: EVENT_NAMES.DISMISS /*  | EVENT_NAMES.CLOSED */,
   callback: (key: string) => void,
   once?: boolean,
@@ -89,20 +89,20 @@ const globalBottomSheetModalAddListener = (
   globalSheetModalEvents.on(eventName, callback);
 };
 
-const presentGlobalBottomSheetModal = (key: MODAL_ID) => {
+const presentGlobalBottomSheetModalTurbo = (key: MODAL_ID) => {
   globalSheetModalEvents.emit(EVENT_NAMES.PRESENT, key);
 };
 
 let removeAllFn: ((params?: RemoveParams) => void) | null = null;
 
-const removeAllGlobalBottomSheetModals = (
+const removeAllGlobalBottomSheetModalsTurbo = (
   params?: RemoveParams & {
     waitMaxtime?: number;
   },
 ) => {
   if (!removeAllFn) {
     removeAllFn =
-      require('@/components2024/GlobalBottomSheetModal/GlobalBottomSheetModal').removeAllGlobalBottomSheetModals;
+      require('@/components/GlobalBottomSheetModal/GlobalBottomSheetModalTurbo').removeAllGlobalBottomSheetModalsTurbo;
   }
 
   if (removeAllFn) {
@@ -112,10 +112,10 @@ const removeAllGlobalBottomSheetModals = (
   }
 };
 
-export const apisAppWin2024 = {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-  removeAllGlobalBottomSheetModals,
-  globalBottomSheetModalAddListener,
-  presentGlobalBottomSheetModal,
+export const apisAppWinTurbo = {
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+  removeAllGlobalBottomSheetModalsTurbo,
+  globalBottomSheetModalAddListenerTurbo,
+  presentGlobalBottomSheetModalTurbo,
 };

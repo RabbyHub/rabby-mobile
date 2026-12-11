@@ -5,8 +5,8 @@ import * as Yup from 'yup';
 import { BottomSheetModalConfirmContainer } from '@/components/customized/BottomSheetModalConfirmContainer';
 
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useThemeColors } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { FormInput } from '@/components/Form/Input';
 import { CopyAddressIcon } from '@/components/AddressViewer/CopyAddress';
@@ -35,7 +35,7 @@ export function ModalAddToContacts({
 }) {
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyles(colors);
 
   const { sheetModalRef, toggleShowSheetModal } = useSheetModal();
@@ -59,7 +59,7 @@ export function ModalAddToContacts({
     onSubmit: async values => {
       const toastHide = toastWithIcon(() => (
         <ActivityIndicator style={{ marginRight: 6 }} />
-      ))(`Adding contact`, {
+      ))('Adding contact', {
         duration: 1e6,
         position: toast.positions.CENTER,
         hideOnPress: false,
@@ -180,7 +180,7 @@ export function ModalAddToContacts({
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     mainContainer: {
       height: '100%',

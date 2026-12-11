@@ -22,16 +22,16 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useApprovalPopup } from '@/hooks/useApprovalPopup';
 import useDebounce from 'react-use/lib/useDebounce';
 import { RetryUpdateType } from '@/utils/errorTxRetry';
 import TxFailedSVG from '@/assets2024/icons/common/failed-retry.svg';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   wrapper: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -146,10 +146,10 @@ export const ApprovalPopupContainer: React.FC<Props> = ({
 }) => {
   // QR signing mounts this container only after receiving the signature.
   // Resolve the theme key during render so the first native frame is themed.
-  const contentColor: keyof AppColorsVariants =
+  const contentColor: keyof AppColorsOldVariants =
     status === 'RESOLVED' ? 'green-default' : 'neutral-title-1';
   const { t } = useTranslation();
-  const { colors2024, styles } = useTheme2024({ getStyle: getStyles });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle: getStyles });
 
   const SendSVG = React.useMemo(() => {
     switch (hdType) {
@@ -249,7 +249,7 @@ export const ApprovalPopupContainer: React.FC<Props> = ({
             style={[
               styles.descriptionText,
               {
-                color: colors2024['neutral-secondary'],
+                color: colorsTurbo['neutral-secondary'],
               },
             ]}>
             {description}

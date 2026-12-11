@@ -12,11 +12,11 @@ import { ARB_USDC_TOKEN_ITEM } from '@/constant/perps';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ITokenItem } from '@/store/tokens';
 import { findChain } from '@/utils/chain';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -36,7 +36,7 @@ export const PerpsDepositTokenModal: React.FC<Props> = ({
   token,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
 
@@ -70,7 +70,7 @@ export const PerpsDepositTokenModal: React.FC<Props> = ({
               logo={token.logo_url}
               chainSize={18}
             />
-            <RcArrowRightCC color={colors2024['neutral-foot']} />
+            <RcArrowRightCC color={colorsTurbo['neutral-foot']} />
             <AssetAvatar
               size={46}
               chain={ARB_USDC_TOKEN_ITEM.chain}
@@ -141,7 +141,7 @@ export const PerpsDepositTokenModal: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -152,7 +152,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 16,
   },
   container: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
     paddingHorizontal: 20,
@@ -181,7 +181,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontStyle: 'normal',
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 24,
     textAlign: 'center',
   },

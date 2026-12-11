@@ -1,10 +1,9 @@
-/* eslint-disable react-native/no-inline-styles */
 import React, { useCallback, useEffect, useMemo } from 'react';
 import dayjs from 'dayjs';
 import { StyleSheet, View, ScrollView } from 'react-native';
 import BigNumber from 'bignumber.js';
 import { getCHAIN_ID_LIST } from '@/constant/projectLists';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components';
 import type { NFTItem, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { Media } from '@/components/Media';
@@ -20,7 +19,7 @@ import {
 import { useRoute } from '@react-navigation/native';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import type { GetRootScreenRouteProp } from '@/navigation-type';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 import { useTranslation } from 'react-i18next';
 import { naviPush } from '@/utils/navigation';
@@ -39,7 +38,7 @@ const ListItem = (props: {
   showBorderTop?: boolean;
 }) => {
   const { title, value, showBorderTop } = props;
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.listItem, showBorderTop && styles.borderTop]}>
@@ -56,7 +55,7 @@ const ListItem = (props: {
 };
 
 export const NFTDetailScreen = () => {
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const route = useRoute<GetRootScreenRouteProp<'NftDetail'>>();
   const { token, isSingleAddress, account: routeAccount } = route.params || {};
@@ -107,7 +106,9 @@ export const NFTDetailScreen = () => {
         }
       }
       const fromAccount = foundRet.matched || foundRet.onlyMatchedAddress;
-      if (!fromAccount) return;
+      if (!fromAccount) {
+        return;
+      }
 
       await switchSceneCurrentAccount('SendNFT', fromAccount);
       naviPush(RootNames.StackTransaction, {
@@ -323,7 +324,7 @@ export const NFTDetailScreen = () => {
     <NormalScreenContainer2024
       type="linear"
       linearProp={{
-        colors: [colors2024['neutral-bg-1'], colors2024['neutral-bg-1']],
+        colors: [colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-1']],
         style: styles.screenRoot,
       }}
       overwriteStyle={styles.container}>
@@ -356,8 +357,8 @@ export const NFTDetailScreen = () => {
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, colors, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, colors, safeAreaInsets }) => ({
     screenRoot: {
       flex: 1,
     },
@@ -365,7 +366,7 @@ const getStyle = createGetStyles2024(
       flex: 1,
       width: '100%',
       marginTop: 8,
-      // backgroundColor: colors2024['neutral-bg-4'],
+      // backgroundColor: colorsTurbo['neutral-bg-4'],
     },
     accountBox: {
       flexDirection: 'row',
@@ -376,7 +377,7 @@ const getStyle = createGetStyles2024(
     },
     titleText: {
       flexShrink: 1,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -419,7 +420,7 @@ const getStyle = createGetStyles2024(
     },
     tokenSymbol: {
       flexShrink: 1,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
@@ -480,7 +481,7 @@ const getStyle = createGetStyles2024(
       width: '100%',
     },
     title: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
@@ -505,14 +506,14 @@ const getStyle = createGetStyles2024(
       justifyContent: 'space-between',
     },
     price: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
     },
     value: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,

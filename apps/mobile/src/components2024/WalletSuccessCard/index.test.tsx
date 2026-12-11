@@ -45,10 +45,10 @@ jest.mock('lottie-react-native', () =>
 );
 jest.mock('@/components', () => ({ Text: require('react-native').Text }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {} }),
+  useThemeTurbo: () => ({ styles: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (style: unknown) => style,
+  createGetStylesTurbo: (style: unknown) => style,
 }));
 jest.mock('../AddressCard', () => ({ AddressCard: () => null }));
 

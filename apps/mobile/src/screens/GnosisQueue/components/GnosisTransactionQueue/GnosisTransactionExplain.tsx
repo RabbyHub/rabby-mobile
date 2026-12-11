@@ -2,10 +2,10 @@ import { RcIconUser } from '@/assets/icons/gnosis';
 import { getProtocol } from '@rabby-wallet/rabby-action';
 import { Button } from '@/components/Button';
 import { openapi } from '@/core/request';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { RcIconUnknown } from '@/screens/Approvals/icons';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { renderText } from '@/utils/renderNode';
 import { getTokenSymbol } from '@/utils/token';
 import {
@@ -44,7 +44,7 @@ export const GnosisTransactionExplain: React.FC<Props> = ({
   canExec,
 }) => {
   const { t } = useTranslation();
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
 
   let icon: React.ReactNode = <RcIconUnknown style={styles.icon} />;
@@ -167,7 +167,7 @@ export const GnosisTransactionExplain: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',

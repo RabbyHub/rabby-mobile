@@ -21,8 +21,8 @@ import {
   RcNextCloseCircleDark,
   RcNextSearchCC,
 } from '@/assets/icons/common';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import {
   TouchableOpacity,
@@ -74,7 +74,7 @@ export const NextSearchBar = ({
   ...rest
 }: Props & { ref?: Ref<NextSearchBarMethods> }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle,
   });
 
@@ -150,7 +150,7 @@ export const NextSearchBar = ({
   const renderedSearchIcon = searchIcon || (
     <RcNextSearchCC
       style={styles.searchIcon}
-      color={colors2024['neutral-secondary']}
+      color={colorsTurbo['neutral-secondary']}
       width={20}
       height={20}
     />
@@ -288,12 +288,12 @@ export const NextSearchBar = ({
             {isLight ? (
               <RcNextCloseCircle
                 style={styles.closeIcon}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
               />
             ) : (
               <RcNextCloseCircleDark
                 style={styles.closeIcon}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
               />
             )}
           </TouchableWithoutFeedback>
@@ -312,7 +312,7 @@ export const NextSearchBar = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     display: 'flex',
     flexDirection: 'row',
@@ -326,7 +326,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     paddingHorizontal: 12,
     paddingLeft: 12,
     gap: 7,
@@ -360,7 +360,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     // lineHeight: 20, // to avoid multi row show text
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlignVertical: 'center',
     paddingHorizontal: 0,
     paddingVertical: 0,
@@ -368,7 +368,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   placeholder: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   placeholderOverlay: {
     position: 'absolute',
@@ -382,6 +382,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

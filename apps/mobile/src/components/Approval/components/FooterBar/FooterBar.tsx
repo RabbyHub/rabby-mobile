@@ -3,13 +3,17 @@ import { INTERNAL_REQUEST_ORIGIN, INTERNAL_REQUEST_SESSION } from '@/constant';
 import type { Chain } from '@/constant/chains';
 import { SecurityEngineLevel } from '@/constant/security';
 import type {
-  AppColors2024Variants,
-  AppColorsVariants,
+  AppColorsTurboVariants,
+  AppColorsOldVariants,
 } from '@/constant/theme';
 import { getDappSnapshot } from '@/core/serviceApi/dapp';
 import type { DappInfo } from '@/core/services/dappService';
 import type { Account } from '@/core/startupServices/preference';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import {
+  useGetBinaryMode,
+  useThemeTurbo,
+  useThemeColorsOld,
+} from '@/hooks/theme';
 import type { GasAccountCheckResult } from '@rabby-wallet/rabby-api/dist/types';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
@@ -74,8 +78,8 @@ interface Props extends Omit<ActionGroupProps, 'account'> {
 }
 
 const getStyles = (
-  colors: AppColorsVariants,
-  colors2024: AppColors2024Variants,
+  colors: AppColorsOldVariants,
+  colorsTurbo: AppColorsTurboVariants,
 ) =>
   StyleSheet.create({
     wrapper: {
@@ -85,7 +89,7 @@ const getStyles = (
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       position: 'relative',
       // shadow
       shadowColor: colors['neutral-line'],
@@ -188,7 +192,7 @@ const getStyles = (
     },
   });
 
-const getSecurityLevelTipColor = (colors: AppColorsVariants) => ({
+const getSecurityLevelTipColor = (colors: AppColorsOldVariants) => ({
   [Level.FORBIDDEN]: {
     bg: colors['red-light-2'],
     text: colors['red-dark'],
@@ -246,11 +250,11 @@ export const FooterBar: React.FC<Props> = ({
     null,
   );
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const { colors2024 } = useTheme2024();
+  const colors = useThemeColorsOld();
+  const { colorsTurbo } = useThemeTurbo();
   const styles = React.useMemo(
-    () => getStyles(colors, colors2024),
-    [colors, colors2024],
+    () => getStyles(colors, colorsTurbo),
+    [colors, colorsTurbo],
   );
   const SecurityLevelTipColor = getSecurityLevelTipColor(colors);
 

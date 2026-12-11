@@ -26,8 +26,8 @@ import {
 } from '../utils/duration';
 import { tokenPriceImpact } from '../hooks/token';
 import { AppSwitch } from '@/components';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
 import { formatGasHeaderUsdValue, formatTokenAmount } from '@/utils/number';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
@@ -159,7 +159,7 @@ const BridgeShowMore = ({
   swapQuotesLoading?: boolean;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, colors } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, colors } = useThemeTurbo({ getStyle });
   const [lossImpactOpen, setLossImpactOpen] = useState(false);
   const [swapGasQuoteVisible, setSwapGasQuoteVisible] = useState(false);
 
@@ -192,8 +192,8 @@ const BridgeShowMore = ({
   const showSourceFallback = !!insufficient || !fromToken || !supportDirectSign;
 
   const durationColor = useMemo(
-    () => getBridgeDurationColor(duration, colors2024),
-    [duration, colors2024],
+    () => getBridgeDurationColor(duration, colorsTurbo),
+    [duration, colorsTurbo],
   );
 
   const QuoteContent = useMemo(
@@ -276,7 +276,7 @@ const BridgeShowMore = ({
           {showArrow && (sourceName || sourceLogo) ? (
             <RcIconBluePolygon
               style={styles.arrowIcon}
-              color={colors2024['brand-default']}
+              color={colorsTurbo['brand-default']}
             />
           ) : null}
           {!sourceLogo && !sourceName ? (
@@ -331,7 +331,7 @@ const BridgeShowMore = ({
             style={{
               transform: [{ rotate: !lossImpactOpen ? '180deg' : '0deg' }],
             }}>
-            <RcIconBluePolygon color={colors2024['orange-default']} />
+            <RcIconBluePolygon color={colorsTurbo['orange-default']} />
           </Animated.View>
         </TouchableOpacity>
       </View>
@@ -425,7 +425,7 @@ const BridgeShowMore = ({
                 <RcIconFeeQuestion
                   width={14}
                   height={14}
-                  color={colors2024['neutral-InvertHighlight']}
+                  color={colorsTurbo['neutral-InvertHighlight']}
                 />
               </View>
             </Pressable>
@@ -460,8 +460,8 @@ const BridgeShowMore = ({
               value={originPreferMEVGuarded}
               onValueChange={switchPreferMEV}
               barHeight={20}
-              circleBorderInactiveColor={colors2024['neutral-bg-2']}
-              backgroundInactive={colors2024['neutral-bg-2']}
+              circleBorderInactiveColor={colorsTurbo['neutral-bg-2']}
+              backgroundInactive={colorsTurbo['neutral-bg-2']}
             />
           </ListItem>
         )}
@@ -543,7 +543,7 @@ export const DirectSignGasInfo = ({
   const { t } = useTranslation();
   const resolvedGasFeeLabel =
     gasFeeLabel ?? t('page.transactions.detail.GasFee');
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const chainId = useMemo(
     () => findChainByServerID(chainServeId)?.id || 0,
     [chainServeId],
@@ -1010,7 +1010,9 @@ export const DirectSignGasInfo = ({
 
       if (config.inlineDeposit) {
         const latest = instance.getState();
-        if (latest.status !== 'ready' || latest.ctx !== ctx) return;
+        if (latest.status !== 'ready' || latest.ctx !== ctx) {
+          return;
+        }
 
         // Funding may have consumed a nonce and changed both fee-payment options.
         instance.clearManualGasMethod();
@@ -1257,7 +1259,7 @@ function ListItem({
   children: React.ReactNode;
   LeftIcon?: React.ReactNode;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={[styles.listItemContainer, style]}>
       <View
@@ -1276,7 +1278,7 @@ function ListItem({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, colors }) => ({
   container: { marginHorizontal: 24, marginTop: 10 },
   containerContent: {
     gap: 10,
@@ -1287,14 +1289,14 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     lineHeight: 16,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   listItemText: {
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   lossInfo: { marginBottom: 12, fontSize: 12, color: '#5B5B5B' },
   flexRow: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -1303,7 +1305,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontWeight: '700',
     // fontFamily: 'SF Pro ',
     lineHeight: 20,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     marginRight: 4,
   },
   impactText: {
@@ -1311,7 +1313,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   diffBox: {
     flexDirection: 'row',
@@ -1321,8 +1323,8 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   lossTip: {
     marginTop: 8,
     // paddingHorizontal: 4,
-    // backgroundColor: colors2024['red-light-1'],
-    color: colors2024['red-default'],
+    // backgroundColor: colorsTurbo['red-light-1'],
+    color: colorsTurbo['red-default'],
     fontSize: 14,
     marginBottom: 8,
     fontFamily: 'SF Pro Rounded',
@@ -1349,11 +1351,11 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     lineHeight: 18,
   },
   fee: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     textAlign: 'right',
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -1379,7 +1381,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     gap: 2,
   },
   freeFeeText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -1411,7 +1413,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     lineHeight: 18,
   },
   halfOriginalFee: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -1428,10 +1430,10 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   afterLabel: {
     fontSize: 14,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   noQuotePlaceholder: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     lineHeight: 18,
   },
@@ -1502,7 +1504,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     transform: [{ rotate: '180deg' }],
   },
   bestText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontSize: 14,
     fontStyle: 'italic',
     fontWeight: '500',
@@ -1519,7 +1521,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderRightWidth: 1,
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
     borderTopRightRadius: 4,
     borderBottomRightRadius: 4,
     borderCurve: 'continuous',
@@ -1535,7 +1537,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 }));
 

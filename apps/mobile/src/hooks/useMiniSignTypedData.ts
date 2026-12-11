@@ -208,7 +208,9 @@ class MiniSignTypedDataStore {
   };
 
   patchRunContext = (patch: Partial<MiniSignTypedDataRunContext>): void => {
-    if (!this.runContext) return;
+    if (!this.runContext) {
+      return;
+    }
     this.runContext = {
       ...this.runContext,
       ...patch,
@@ -256,12 +258,16 @@ const ensureHardwareConnected = async (account: Account) => {
     await new Promise<void>(async (resolve, reject) => {
       let settled = false;
       const safeResolve = () => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         resolve();
       };
       const safeReject = (error: unknown) => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         reject(error instanceof Error ? error : new Error(String(error)));
       };
@@ -292,12 +298,16 @@ const ensureHardwareConnected = async (account: Account) => {
     await new Promise<void>(async (resolve, reject) => {
       let settled = false;
       const safeResolve = () => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         resolve();
       };
       const safeReject = (error: unknown) => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         reject(error instanceof Error ? error : new Error(String(error)));
       };

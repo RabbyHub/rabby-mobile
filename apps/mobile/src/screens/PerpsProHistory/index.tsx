@@ -9,8 +9,8 @@ import { BackHandler, Platform, View } from 'react-native';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { useEnsurePerpsRuntime } from '@/hooks/perps/runtime/useEnsurePerpsRuntime';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useHideTipsPopup, useIsTipsPopupVisible } from '@/hooks/useTipsPopup';
 
 import { PerpsProHistoryContent } from './components/PerpsProHistoryContent';
@@ -30,7 +30,7 @@ export const PerpsProHistoryScreen = () => {
   const isFeeTipsPopupVisible = useIsTipsPopupVisible(
     PERPS_PRO_HISTORY_FEE_TIPS_OWNER,
   );
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const route =
     useRoute<
       GetNestedScreenRouteProp<
@@ -69,7 +69,7 @@ export const PerpsProHistoryScreen = () => {
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     flex: 1,
   },

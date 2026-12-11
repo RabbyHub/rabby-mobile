@@ -1,15 +1,12 @@
 import { View } from 'react-native';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
-import { MODAL_CREATE_PARAMS } from '../GlobalBottomSheetModal/types';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
 
-export default function SimpleConfirmInner({
-  title,
-}: MODAL_CREATE_PARAMS['SIMPLE_CONFIRM']) {
-  const { styles } = useThemeStyles(getStyles);
+export default function SimpleConfirmInner({ title }: { title: string }) {
+  const { styles } = useThemeStylesOld(getStyles);
 
   return (
     <AutoLockView style={styles.container}>
@@ -18,7 +15,7 @@ export default function SimpleConfirmInner({
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {
       flex: 1,

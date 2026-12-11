@@ -6,8 +6,8 @@ import { FastTouchable } from '@/components/Perf/FastTouchable';
 import { Text } from '@/components/Typography';
 import type { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { useAppLanguage } from '@/hooks/lang';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useHomeFeatureNewTag } from '../../hooks/useHomeFeatureNewTag';
 import { NewTag } from '../NewTag';
 import { HOME_FEATURE_LIFT_SCALE } from './constants';
@@ -46,7 +46,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
   onLongPressEnd,
   onMove,
 }: HomeFeatureCardProps) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { currentLanguage } = useAppLanguage();
   const isZhLang = currentLanguage === 'zh-CN' || currentLanguage === 'zh-Hant';
   const { shouldShowNewTag, markVisited } = useHomeFeatureNewTag(item.key);
@@ -73,7 +73,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
           <item.icon
             width={28}
             height={28}
-            color={isLight ? colors2024['brand-default-icon'] : '#7084FF'}
+            color={isLight ? colorsTurbo['brand-default-icon'] : '#7084FF'}
           />
         </View>
         <View style={styles.rightBadgeWrapper}>
@@ -105,7 +105,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
             <RcIconMoveDownCC
               width={20}
               height={20}
-              color={colors2024['brand-default']}
+              color={colorsTurbo['brand-default']}
               style={moveDirection === 'up' ? styles.moveIconUp : undefined}
             />
           </View>
@@ -115,11 +115,11 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     width: '100%',
     height: '100%',
     borderRadius: 16,
@@ -155,7 +155,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingRight: 14,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
@@ -180,7 +180,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors2024['brand-default-light'],
+    borderColor: colorsTurbo['brand-default-light'],
   },
   moveArrow: {
     position: 'absolute',

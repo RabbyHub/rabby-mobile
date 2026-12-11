@@ -1,6 +1,6 @@
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 
 type PerpsProSkeletonBlockProps = React.ComponentProps<typeof CustomSkeleton>;
@@ -11,7 +11,7 @@ type PerpsProSkeletonBlockProps = React.ComponentProps<typeof CustomSkeleton>;
  */
 export const PerpsProSkeletonBlock: React.FC<PerpsProSkeletonBlockProps> =
   React.memo(({ style, ...props }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
 
     return (
       <CustomSkeleton
@@ -24,8 +24,8 @@ export const PerpsProSkeletonBlock: React.FC<PerpsProSkeletonBlockProps> =
 
 PerpsProSkeletonBlock.displayName = 'PerpsProSkeletonBlock';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   visibleBase: {
-    backgroundColor: colors2024['neutral-info'],
+    backgroundColor: colorsTurbo['neutral-info'],
   },
 }));

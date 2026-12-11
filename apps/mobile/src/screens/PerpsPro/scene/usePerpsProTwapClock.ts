@@ -8,9 +8,13 @@ const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | undefined;
 let appSubscription: ReturnType<typeof AppState.addEventListener> | undefined;
 const sync = (state: string) => {
-  if (timer) clearInterval(timer);
+  if (timer) {
+    clearInterval(timer);
+  }
   timer = undefined;
-  if (state !== 'active' || !listeners.size) return;
+  if (state !== 'active' || !listeners.size) {
+    return;
+  }
   const tick = () => {
     now = Date.now();
     listeners.forEach(listener => listener());
@@ -27,7 +31,9 @@ const subscribe = (listener: () => void) => {
   return () => {
     listeners.delete(listener);
     if (!listeners.size) {
-      if (timer) clearInterval(timer);
+      if (timer) {
+        clearInterval(timer);
+      }
       timer = undefined;
       appSubscription?.remove();
       appSubscription = undefined;

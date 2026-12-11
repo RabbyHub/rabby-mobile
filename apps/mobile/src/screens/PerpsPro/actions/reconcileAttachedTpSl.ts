@@ -98,7 +98,9 @@ const reconcileLeg = async (
       status,
     };
   } catch (error) {
-    if (knownRejected) return leg;
+    if (knownRejected) {
+      return leg;
+    }
     return {
       ...leg,
       error: error instanceof Error ? error.message : String(error),
@@ -145,7 +147,9 @@ export const classifyPerpsProAttachedTpSlReconciliation = (
   const accepted = legs.filter(leg => leg.kind === 'accepted').length;
   const rejected = legs.filter(leg => leg.kind === 'rejected').length;
   const unresolved = legs.filter(leg => leg.kind === 'unresolved').length;
-  if (legs.length > 0 && accepted === legs.length) return 'fullAccepted';
+  if (legs.length > 0 && accepted === legs.length) {
+    return 'fullAccepted';
+  }
   if (unresolved > 0) {
     return accepted > 0 || rejected > 0 ? 'partialOutcome' : 'unknownOutcome';
   }
@@ -166,9 +170,13 @@ const findOpenOrderByCloid = (
   cloid: string,
 ): OpenOrder | null => {
   for (const order of orders) {
-    if (order.cloid?.toLowerCase() === cloid.toLowerCase()) return order;
+    if (order.cloid?.toLowerCase() === cloid.toLowerCase()) {
+      return order;
+    }
     const child = findOpenOrderByCloid(order.children ?? [], cloid);
-    if (child) return child;
+    if (child) {
+      return child;
+    }
   }
   return null;
 };
@@ -180,7 +188,9 @@ const applySupportingEvidence = (
   coin: string,
 ) =>
   legs.map(leg => {
-    if (leg.kind === 'rejected') return leg;
+    if (leg.kind === 'rejected') {
+      return leg;
+    }
     const openOrder = findOpenOrderByCloid(openOrders, leg.cloid);
     if (openOrder) {
       return {
@@ -213,13 +223,17 @@ export const reconcilePerpsProAttachedTpSl = async (
   const errors: string[] = [];
   const delays = [0, 250, 750];
   for (const delay of delays) {
-    if (delay > 0) await dependencies.sleep(delay);
+    if (delay > 0) {
+      await dependencies.sleep(delay);
+    }
     legs = await Promise.all(
       legs.map(leg =>
         reconcileLeg(leg, entry.accountAddress, dependencies.getOrderStatus),
       ),
     );
-    if (settled(legs)) break;
+    if (settled(legs)) {
+      break;
+    }
   }
   let openOrders: OpenOrder[] = [];
   let fills: WsFill[] = [];
@@ -229,12 +243,21 @@ export const reconcilePerpsProAttachedTpSl = async (
     dependencies.getFills(entry.accountAddress),
     dependencies.getClearinghouse(entry.accountAddress, entry.dexId),
   ]);
-  if (supporting[0].status === 'fulfilled') openOrders = supporting[0].value;
-  else errors.push(String(supporting[0].reason));
-  if (supporting[1].status === 'fulfilled') fills = supporting[1].value;
-  else errors.push(String(supporting[1].reason));
-  if (supporting[2].status === 'fulfilled') clearinghouse = supporting[2].value;
-  else errors.push(String(supporting[2].reason));
+  if (supporting[0].status === 'fulfilled') {
+    openOrders = supporting[0].value;
+  } else {
+    errors.push(String(supporting[0].reason));
+  }
+  if (supporting[1].status === 'fulfilled') {
+    fills = supporting[1].value;
+  } else {
+    errors.push(String(supporting[1].reason));
+  }
+  if (supporting[2].status === 'fulfilled') {
+    clearinghouse = supporting[2].value;
+  } else {
+    errors.push(String(supporting[2].reason));
+  }
   legs = applySupportingEvidence(legs, openOrders, fills, entry.coin);
   return {
     clearinghouse,

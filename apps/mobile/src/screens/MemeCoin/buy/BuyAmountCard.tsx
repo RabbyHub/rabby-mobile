@@ -5,9 +5,9 @@ import RcIconPencilCC from '@/assets2024/memecoin/pencil-cc.svg';
 import RcIconSwitchCC from '@/assets2024/memecoin/switch-cc.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text, TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { DashedDivider } from '../components/DashedDivider';
 import type { AllocationMode } from '../engine/types';
 import {
@@ -44,7 +44,7 @@ export const BuyAmountCard = ({
   onToggleAllocationMode: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [editing, setEditing] = useState(false);
   const allocations = useMemo(
     () => getMemeAllocations(amountUsd ?? 0, memes, allocationMode),
@@ -97,7 +97,7 @@ export const BuyAmountCard = ({
             <RcIconPencilCC
               width={24}
               height={24}
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
             />
           </TouchableOpacity>
         )}
@@ -121,7 +121,7 @@ export const BuyAmountCard = ({
           <RcIconSwitchCC
             width={14}
             height={14}
-            color={colors2024['brand-default']}
+            color={colorsTurbo['brand-default']}
           />
         </TouchableOpacity>
       </View>
@@ -157,14 +157,14 @@ export const BuyAmountCard = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   card: {
     paddingTop: 16,
     paddingBottom: 14,
     paddingHorizontal: 16,
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-card-1'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   amountRow: {
     height: 36,
@@ -187,7 +187,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 28,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   amountText: {
     flexShrink: 1,
@@ -198,7 +198,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     padding: 0,
   },
   amountInvalid: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   usdTag: {
     height: 36,
@@ -206,14 +206,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 18,
     borderCurve: 'continuous',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   usdText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   divider: {
     marginTop: 16,
@@ -229,7 +229,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   allocationToggle: {
     flexDirection: 'row',
@@ -241,7 +241,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   allocations: {
     marginTop: 14,
@@ -267,7 +267,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   allocationText: {
     flexDirection: 'row',
@@ -279,19 +279,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   allocationDivider: {
     width: 1,
     height: 12,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   allocationPct: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   memeLogo: {
     borderRadius: 8,

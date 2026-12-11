@@ -15,10 +15,10 @@ import { CHAINS_ENUM } from '@/constant/chains';
 import type { Account } from '@/core/startupServices/preference';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useFindChain } from '@/hooks/useFindChain';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import type { ITokenItem } from '@/store/tokens';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
@@ -79,7 +79,7 @@ function ConvertDustContent({
 }: {
   currentAccount: Account | null;
 }): JSX.Element {
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const navigation = useNavigation<ConvertDustNavigationProp>();
   const route =
@@ -449,7 +449,7 @@ function ConvertDustContent({
         <View pointerEvents="none" style={styles.switchBtnLayer}>
           <View style={styles.switchBtn}>
             {isLight ? (
-              <RcIconSwitchBtn color={colors2024['neutral-bg-3']} />
+              <RcIconSwitchBtn color={colorsTurbo['neutral-bg-3']} />
             ) : (
               <RcIconSwitchBtnDark />
             )}
@@ -563,9 +563,9 @@ export const ConvertDustScreen = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   content: {
     flex: 1,

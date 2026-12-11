@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import AutoLockView from '@/components/AutoLockView';
@@ -11,7 +11,7 @@ export const AddressHightDesc: React.FC<{
   address: string;
   nextButtonProps?: ButtonProps;
 }> = ({ address, nextButtonProps }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const addressSplit = useMemo(() => {
     if (!address) {
@@ -41,7 +41,7 @@ export const AddressHightDesc: React.FC<{
     </AutoLockView>
   );
 };
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingHorizontal: 20,
     height: '100%',
@@ -54,7 +54,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   addressContainer: {
@@ -64,7 +64,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   bubble: {
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     paddingHorizontal: 42,
     paddingVertical: 9,
   },
@@ -74,11 +74,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 22,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   highlightAddrPart: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 22,

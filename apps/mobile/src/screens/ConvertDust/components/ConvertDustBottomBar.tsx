@@ -2,8 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import AuthButton from '@/components2024/AuthButton';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { Account } from '@/types/account';
 import { Tip } from '@/components';
@@ -28,7 +28,7 @@ export function ConvertDustBottomBar({
   status?: 'idle' | 'completed' | 'active' | 'paused';
   isSupportedAccount?: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -104,12 +104,12 @@ export function ConvertDustBottomBar({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   bottomBar: {
     flexShrink: 0,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingHorizontal: 24,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   ctaContainer: {
     height: BOTTOM_BUTTON_SINGLE_HEIGHT,

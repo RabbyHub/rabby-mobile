@@ -56,8 +56,9 @@ jest.mock('react-native-webview', () => {
                   detail: { data?: SimpleChartMessage };
                 }) => {
                   const message = event.detail.data;
-                  if (message?.type === 'PERPS_SIMPLE_CHART')
+                  if (message?.type === 'PERPS_SIMPLE_CHART') {
                     mockCommands.push(message);
+                  }
                 },
               },
             });
@@ -118,7 +119,9 @@ const raw = (close = '105'): Candle => ({
 });
 const settle = async () => {
   await act(async () => {
-    for (let i = 0; i < 12; i++) await Promise.resolve();
+    for (let i = 0; i < 12; i++) {
+      await Promise.resolve();
+    }
   });
 };
 
@@ -163,13 +166,16 @@ describe('Simple chart native load and ready ordering', () => {
       }),
     );
     jest.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
-      if (init?.method === 'HEAD') return { ok: false } as Response;
+      if (init?.method === 'HEAD') {
+        return { ok: false } as Response;
+      }
       const request = JSON.parse(String(init?.body));
-      if (request.type === 'allPerpMetas')
+      if (request.type === 'allPerpMetas') {
         return {
           ok: true,
           json: async () => [{ universe: [], marginTables: [] }],
         } as unknown as Response;
+      }
       expect(request).toMatchObject({
         type: 'candleSnapshot',
         req: { coin: 'HYPE', interval: '30m' },

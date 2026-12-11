@@ -267,7 +267,9 @@ const getLiveSignedSize = (coin: string) =>
 const defaultDependencies: PositionTpSlDependencies = {
   cancelOrder: async (coin, oid) => {
     const exchange = apisPerps.getPerpsSDK().exchange;
-    if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+    if (!exchange) {
+      throw new Error('Hyperliquid exchange client unavailable');
+    }
     return exchange.cancelOrder([{ coin, oid }]);
   },
   getCurrentAccount: () => perpsStore.getState().currentPerpsAccount,
@@ -277,12 +279,16 @@ const defaultDependencies: PositionTpSlDependencies = {
   getLiveSignedSize,
   placePartial: async params => {
     const exchange = apisPerps.getPerpsSDK().exchange;
-    if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+    if (!exchange) {
+      throw new Error('Hyperliquid exchange client unavailable');
+    }
     return exchange.placeTPSlMarketOrder(params);
   },
   placePosition: async params => {
     const exchange = apisPerps.getPerpsSDK().exchange;
-    if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+    if (!exchange) {
+      throw new Error('Hyperliquid exchange client unavailable');
+    }
     return exchange.bindTpslByOrderId(params);
   },
   refresh: dex =>
@@ -341,8 +347,12 @@ const isCancelAccepted = (response: unknown) => {
 
 const resolveOpenOrderKind = (order: OpenOrder) => {
   const type = String(order.orderType || '').toLowerCase();
-  if (type.includes('take profit')) return 'takeProfit';
-  if (type.includes('stop')) return 'stopLoss';
+  if (type.includes('take profit')) {
+    return 'takeProfit';
+  }
+  if (type.includes('stop')) {
+    return 'stopLoss';
+  }
   return null;
 };
 
@@ -427,7 +437,9 @@ const getLiveAmountError = (
   dependencies: PositionTpSlDependencies,
 ) => {
   // Position TP/SL has a dynamic whole-position size (wire sz=0).
-  if (command.scope === 'position') return null;
+  if (command.scope === 'position') {
+    return null;
+  }
   const liveSize = getLivePosition(command, dependencies);
   if (!liveSize || !leg.size || liveSize.lt(leg.size)) {
     return 'Position size changed before TP/SL creation';
@@ -471,7 +483,9 @@ const resultKind = (
   legs: readonly PerpsPositionTpSlLegResult[],
 ): PerpsPositionTpSlResult['kind'] => {
   const successful = legs.filter(leg => leg.create === 'success').length;
-  if (successful === legs.length) return 'success';
+  if (successful === legs.length) {
+    return 'success';
+  }
   const mutated = legs.some(
     leg => leg.cancel === 'success' || leg.create === 'success',
   );
@@ -589,8 +603,12 @@ export const executePerpsPositionTpSl = async (
       const statuses = getStatuses(response);
       const statusByKind = new Map<PerpsPositionTpSlCommandKind, unknown>();
       let statusIndex = 0;
-      if (tp) statusByKind.set('takeProfit', statuses[statusIndex++]);
-      if (sl) statusByKind.set('stopLoss', statuses[statusIndex]);
+      if (tp) {
+        statusByKind.set('takeProfit', statuses[statusIndex++]);
+      }
+      if (sl) {
+        statusByKind.set('stopLoss', statuses[statusIndex]);
+      }
       creatableIndexes.forEach(item => {
         const accepted = parseAcceptedStatus(statusByKind.get(item.leg.kind));
         if (accepted.error) {
@@ -672,9 +690,13 @@ export const executePerpsPositionTpSl = async (
   if (command.scope === 'position' && createAttempted && !refreshError) {
     const liveOrders = dependencies.getLiveOpenOrders();
     results.forEach(result => {
-      if (result.create !== 'failed') return;
+      if (result.create !== 'failed') {
+        return;
+      }
       const leg = command.legs.find(item => item.kind === result.kind);
-      if (!leg) return;
+      if (!leg) {
+        return;
+      }
       const reconciled = liveOrders.find(
         order =>
           !openOidsBeforeCreate.has(order.oid) &&

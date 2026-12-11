@@ -1,4 +1,4 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 let mockIsLight = true;
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
@@ -9,17 +9,17 @@ jest.mock('@/components/Typography', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 =
-      require('@/constant/theme').ThemeColors2024[
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo =
+      require('@/constant/theme').ThemeColorsTurbo[
         mockIsLight ? 'light' : 'dark'
       ];
-    return { styles: getStyle({ colors2024, isLight: mockIsLight }) };
+    return { styles: getStyle({ colorsTurbo, isLight: mockIsLight }) };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('react-i18next', () => ({
@@ -71,7 +71,7 @@ describe('PerpsProOpenOrdersControls', () => {
     'uses theme-aware 30px tabs and preserves category changes (light=%s)',
     isLight => {
       mockIsLight = isLight;
-      const colors = ThemeColors2024[isLight ? 'light' : 'dark'];
+      const colors = ThemeColorsTurbo[isLight ? 'light' : 'dark'];
       const onSetCategory = jest.fn();
       render(
         <PerpsProOpenOrdersControls
@@ -92,7 +92,7 @@ describe('PerpsProOpenOrdersControls', () => {
         ),
       ).toMatchObject({
         backgroundColor: isLight
-          ? ThemeColors2024.dark['neutral-bg-0']
+          ? ThemeColorsTurbo.dark['neutral-bg-0']
           : colors['neutral-bg-2'],
         borderRadius: 8,
         height: 30,
@@ -100,7 +100,7 @@ describe('PerpsProOpenOrdersControls', () => {
       });
       expect(screen.getByText('Basic  2').props.style).toMatchObject({
         // Dark keeps the Light selected copy (Figma 87900:97310).
-        color: ThemeColors2024.dark['neutral-title-1'],
+        color: ThemeColorsTurbo.dark['neutral-title-1'],
         fontFamily: 'SF Pro Rounded',
         fontSize: 14,
         fontWeight: '700',

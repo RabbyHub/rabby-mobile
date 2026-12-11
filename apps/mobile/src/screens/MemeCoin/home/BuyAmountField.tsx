@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text, TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { sanitizeBuyAmountInput } from '../ui/helpers';
 
 export const BuyAmountField = ({
@@ -12,17 +12,17 @@ export const BuyAmountField = ({
   amountText: string;
   onChangeAmount: (text: string) => void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.inputBox}>
       <TextInput
-        cursorColor={colors2024['brand-default']}
-        selectionColor={colors2024['brand-default']}
+        cursorColor={colorsTurbo['brand-default']}
+        selectionColor={colorsTurbo['brand-default']}
         keyboardType="decimal-pad"
         onChangeText={text => onChangeAmount(sanitizeBuyAmountInput(text))}
         placeholder="0"
-        placeholderTextColor={colors2024['neutral-info']}
+        placeholderTextColor={colorsTurbo['neutral-info']}
         style={styles.input}
         value={amountText}
       />
@@ -33,7 +33,7 @@ export const BuyAmountField = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   inputBox: {
     padding: 16,
     flexDirection: 'row',
@@ -42,8 +42,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-5'],
-    backgroundColor: colors2024['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   input: {
     flex: 1,
@@ -56,7 +56,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 28,
     lineHeight: 34,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   usdTag: {
     height: 34,
@@ -64,13 +64,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 18,
     borderCurve: 'continuous',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   usdText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

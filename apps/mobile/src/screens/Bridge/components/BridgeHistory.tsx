@@ -13,8 +13,8 @@ import { Skeleton } from '@rneui/themed';
 import { Text } from '@/components/Typography';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { BridgeHistoryItem } from '@/components2024/HistoryItem/BridgeHistoryItem';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -23,7 +23,7 @@ import {
   useSafeAreaInsets,
   useSafeAreaFrame,
 } from 'react-native-safe-area-context';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import type { BridgeHistory } from '@rabby-wallet/rabby-api/dist/types';
@@ -40,7 +40,7 @@ type Entry =
 const HISTORY_SKELETON_COUNT = 5;
 
 function HistorySkeleton() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const rows: React.ReactNode[] = [];
   for (let index = 0; index < HISTORY_SKELETON_COUNT; index += 1) {
     rows.push(<Skeleton key={index} style={styles.skeleton} />);
@@ -57,7 +57,7 @@ function HistoryList({
   onSelect: () => void;
   isForMultipleAddress: boolean;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
@@ -205,7 +205,7 @@ export function BridgeTxHistory({
   // 弹窗隐藏、页面失焦或应用退到后台时暂停列表请求和计时。
   const active = visible && focused && appState === 'active';
   const { height } = useSafeAreaFrame();
-  const { colors2024, isLight } = useTheme2024();
+  const { colorsTurbo, isLight } = useThemeTurbo();
   useEffect(() => {
     visible ? ref.current?.present() : ref.current?.dismiss();
   }, [visible]);
@@ -228,7 +228,7 @@ export function BridgeTxHistory({
       enableContentPanningGesture={false}
       onDismiss={onClose}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}>
       {/* 关闭时卸载列表，停止后续轮询和行内计时。 */}
@@ -246,14 +246,14 @@ export function BridgeTxHistory({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   title: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '800',
     fontSize: 20,
     lineHeight: 24,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 10,
     marginBottom: 18,
   },
@@ -263,7 +263,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginLeft: 12,
     marginBottom: 8,
     marginTop: 4,
@@ -281,6 +281,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   emptyText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

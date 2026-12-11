@@ -1,14 +1,14 @@
 import React from 'react';
 import { Animated, Easing, StyleProp, ViewStyle } from 'react-native';
 import RcPending from '@/assets2024/icons/swap/loading-cc.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 export const CircleSpinnerCC: React.FC<{
   size?: number;
   color?: string;
   style?: StyleProp<ViewStyle>;
 }> = ({ size = 16, color: currentColor, style }) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const spinValue = React.useRef(new Animated.Value(0)).current;
   const spin = spinValue.interpolate({
     inputRange: [0, 1],
@@ -48,7 +48,7 @@ export const CircleSpinnerCC: React.FC<{
           },
           style,
         ]}
-        color={currentColor || colors2024['neutral-InvertHighlight']}
+        color={currentColor || colorsTurbo['neutral-InvertHighlight']}
       />
     </Animated.View>
   );

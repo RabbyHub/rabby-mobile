@@ -1,5 +1,5 @@
 import { Text } from '@/components';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgProps } from 'react-native-svg';
@@ -28,7 +28,7 @@ export const WalletHeadline: React.FC<{
   children: string;
   Icon?: React.FC<SvgProps>;
 }> = ({ children, Icon }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <View style={styles.view}>

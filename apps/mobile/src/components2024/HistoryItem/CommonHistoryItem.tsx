@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 import { Card } from '../Card';
@@ -31,7 +31,7 @@ export const CommonHistoryItem: React.FC<Props> = ({
   rightContainer,
   showSuccess,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const spinValue = React.useRef(new Animated.Value(0)).current;
   const spin = spinValue.interpolate({
@@ -101,11 +101,11 @@ export const CommonHistoryItem: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingVertical: 14,
@@ -136,14 +136,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 6,
   },
   titleText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
   },
   subTitleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -155,14 +155,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 16,
   },
   payTokenAmountText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
   },
   receiveTokenAmountText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

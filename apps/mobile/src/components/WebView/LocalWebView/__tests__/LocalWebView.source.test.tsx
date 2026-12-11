@@ -28,10 +28,10 @@ jest.mock('@rabby-wallet/react-native-fs', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: { webView: {} }, isLight: true }),
+  useThemeTurbo: () => ({ styles: { webView: {} }, isLight: true }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/hooks/lang', () => ({
   useAppLanguage: () => ({ currentLanguage: 'en-US' }),

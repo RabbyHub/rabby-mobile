@@ -2,13 +2,13 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MODAL_GATE_IDS, useRegisterBlockingModal } from '@/utils/modalGate';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import React, { useEffect, useRef } from 'react';
@@ -31,7 +31,7 @@ export const PerpsProFieldExplanationSheet: React.FC<{
   onDismiss: () => void;
 }> = React.memo(({ explanationKey, onDismiss }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
@@ -52,7 +52,7 @@ export const PerpsProFieldExplanationSheet: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg0',
       })}
       backdropComponent={PerpsProDialogBackdrop}
@@ -88,16 +88,16 @@ export const PerpsProFieldExplanationSheet: React.FC<{
 
 PerpsProFieldExplanationSheet.displayName = 'PerpsProFieldExplanationSheet';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, safeAreaInsets, isLight }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, safeAreaInsets, isLight }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     container: {
       paddingHorizontal: 16,
       paddingTop: 8,
     },
     // Figma 86609:304833: 345pt copy inset 24pt from the sheet edges.
     description: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '400',

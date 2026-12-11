@@ -1,8 +1,8 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../detailColors';
 import { HistoryDetailArrow } from '../HistoryDetailArrow';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
@@ -68,7 +68,7 @@ const SendContent: React.FC<Props> = ({
   onPressAddToWhitelistButton,
   account,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
   const { actionData, sendAmount, sendUsdValue, chain } = useMemo(() => {
@@ -289,8 +289,8 @@ const SIZES = {
   containerPb: 12,
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     // The account select sheet already pads the Android system bar inset.
     inModalBsContainer: {
       // flexShrink: 1,
@@ -299,21 +299,21 @@ const getStyle = createGetStyles2024(
       justifyContent: 'flex-end',
     },
     ghostButton: {
-      backgroundColor: colors2024['neutral-bg-2'],
-      borderColor: colors2024['neutral-info'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
+      borderColor: colorsTurbo['neutral-info'],
     },
     primaryButton: {
-      backgroundColor: colors2024['neutral-bg-2'],
-      borderColor: colors2024['brand-default'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
+      borderColor: colorsTurbo['brand-default'],
     },
     primaryTitle: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
     },
     ghostTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     iconSwitchArrow: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderRadius: 200,
       borderCurve: 'continuous',
       width: 45,
@@ -327,7 +327,7 @@ const getStyle = createGetStyles2024(
       marginTop: -22,
     },
     tokenAmountTextList: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 18,
       lineHeight: 22,
@@ -349,7 +349,7 @@ const getStyle = createGetStyles2024(
           }),
     },
     usdValue: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -357,7 +357,7 @@ const getStyle = createGetStyles2024(
       marginTop: 2,
     },
     isSendTextColor: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     isFailBox: {
       opacity: 0.3,
@@ -371,7 +371,7 @@ const getStyle = createGetStyles2024(
       justifyContent: 'center',
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       flex: 1,
       height: 110,
       gap: 10,
@@ -382,13 +382,13 @@ const getStyle = createGetStyles2024(
       justifyContent: 'center',
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       flex: 1,
       height: 110,
     },
     card: {
       width: '100%',
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
       borderRadius: 16,
       borderCurve: 'continuous',
     },
@@ -399,7 +399,7 @@ const getStyle = createGetStyles2024(
       padding: 16,
     },
     tokenAmountText: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
@@ -413,12 +413,12 @@ const getStyle = createGetStyles2024(
       paddingTop: 12,
       paddingHorizontal: 20,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).footer,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).footer,
     },
     inModalButtonContainer: {
       backgroundColor: !isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       flexDirection: 'row',
       paddingBottom: SIZES.bottomContentBottom,
       alignItems: 'center',
@@ -444,7 +444,7 @@ const getStyle = createGetStyles2024(
     extraItem: {
       flexDirection: 'row',
       padding: 12,
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 })
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo })
         .cardInner,
       borderRadius: 12,
       borderCurve: 'continuous',
@@ -454,7 +454,7 @@ const getStyle = createGetStyles2024(
       marginBottom: 12,
     },
     itemTitleText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,

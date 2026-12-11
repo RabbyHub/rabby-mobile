@@ -3,8 +3,8 @@ import RcIconAvailableAdd from '@/assets2024/icons/perps/PerpsProAvailableAdd.sv
 import RcIconAvailableSwap from '@/assets2024/icons/perps/PerpsProAvailableSwap.svg';
 import { PERPS_MINI_USD_VALUE } from '@/constant/perps';
 import { Text, type TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -86,7 +86,7 @@ const PerpsProTradeFormComponent: React.FC<PerpsProTradeFormProps> = ({
   controller,
   onAddFunds,
 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [sheet, setSheet] = useState<Sheet>(null);
   const amountInputRef = useRef<TextInput>(null);
@@ -442,14 +442,14 @@ const PerpsProTradeFormComponent: React.FC<PerpsProTradeFormProps> = ({
           trailing={
             addFundsMode === 'swap' ? (
               <RcIconAvailableSwap
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
                 height={16}
                 testID="perps-pro-trade-available-swap"
                 width={16}
               />
             ) : (
               <RcIconAvailableAdd
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
                 height={16}
                 width={16}
               />
@@ -514,7 +514,7 @@ const PerpsProTradeFormComponent: React.FC<PerpsProTradeFormProps> = ({
                 testID="perps-pro-trade-tif-trigger">
                 <Text style={styles.tifText}>{tifLabels[form.tif]}</Text>
                 <PerpsProSelectCaret
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                   testID="perps-pro-trade-tif-caret"
                 />
               </Pressable>
@@ -676,7 +676,7 @@ export const PerpsProTradeForm = React.memo(PerpsProTradeFormComponent);
 
 PerpsProTradeForm.displayName = 'PerpsProTradeForm';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: { gap: 8, minHeight: 416 },
   inputGroup: { gap: 8 },
   // Changing stacking order mid-edit can detach the focused or touched native view.
@@ -684,13 +684,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   twapSliderDragging: { zIndex: 2 },
   doubleRow: { flexDirection: 'row', gap: 8 },
   flexItem: { flex: 1, minWidth: 0 },
-  lockedMarginText: { color: colors2024['neutral-secondary'] },
+  lockedMarginText: { color: colorsTurbo['neutral-secondary'] },
   twapOptions: { gap: 8 },
   optionsGroup: { gap: 8, marginTop: 8 },
   scaleOptions: { flexDirection: 'column-reverse', gap: 4 },
   convertedAmount: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
@@ -704,7 +704,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   tif: { alignItems: 'center', flexDirection: 'row', gap: 4, height: 18 },
   tifText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,

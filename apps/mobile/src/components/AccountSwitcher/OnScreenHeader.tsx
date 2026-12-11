@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useMemo } from 'react';
 import { View, useWindowDimensions } from 'react-native';
@@ -29,7 +29,7 @@ function HeaderAccountRow({
   account: KeyringAccountWithAlias;
   trailing?: React.ReactNode;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <AddressItem style={styles.addressItem} account={account}>
@@ -64,7 +64,7 @@ export function ScreenHeaderAccountTitle({
   titleText: React.ReactNode;
   account?: KeyringAccountWithAlias | null;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { width: windowWidth } = useWindowDimensions();
 
   return (
@@ -96,7 +96,7 @@ export function ScreenHeaderAccountSwitcher({
     titleText?: React.ReactNode;
     disableSwitch?: boolean;
   }>) {
-  const { colors2024, styles, isLight } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles, isLight } = useThemeTurbo({ getStyle });
   const { width: windowWidth } = useWindowDimensions();
   const { t } = useTranslation();
 
@@ -176,7 +176,7 @@ export function ScreenHeaderAccountSwitcher({
                     ]}
                     width={18}
                     height={18}
-                    color={colors2024['neutral-bg-4']}
+                    color={colorsTurbo['neutral-bg-4']}
                   />
                 )
               }
@@ -195,7 +195,7 @@ export function ScreenHeaderAccountSwitcher({
                 style={[styles.addressCaretIcon, isOpen && styles.reverseCaret]}
                 width={18}
                 height={18}
-                color={colors2024['neutral-bg-4']}
+                color={colorsTurbo['neutral-bg-4']}
               />
             )}
           </>
@@ -211,7 +211,7 @@ export function ScreenHeaderAccountSwitcher({
 const ADDRESS_ROW_SIDE_ALLOWANCE = 140;
 const getAddressRowWidth = (windowWidth: number) =>
   Math.max(0, windowWidth - ADDRESS_ROW_SIDE_ALLOWANCE);
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       // ...makeDebugBorder('blue'),
@@ -231,7 +231,7 @@ const getStyle = createGetStyles2024(ctx => {
       // sits right under the title on both architectures (QA 1141).
       includeFontPadding: false,
       textAlignVertical: 'center',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     wrapperAddressRow: {
       flexDirection: 'row',
@@ -270,7 +270,7 @@ const getStyle = createGetStyles2024(ctx => {
       width: '100%',
       includeFontPadding: false,
       textAlignVertical: 'center',
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     multipleAddress: {
       flexShrink: 1,
@@ -281,7 +281,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       includeFontPadding: false,
       textAlignVertical: 'center',
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     addressCaretIcon: {
       marginLeft: 4,

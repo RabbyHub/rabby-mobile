@@ -19,6 +19,18 @@ module.exports = {
         message:
           'Do not expose className props in the React Native app. Use style, containerStyle, or a typed variant prop instead.',
       },
+      {
+        selector:
+          'Identifier[name=/^(colors2024|useTheme2024|createGetStyles2024|getTheme2024|getColors2024)$/]',
+        message:
+          'Use the Turbo style API (colorsTurbo/useThemeTurbo/createGetStylesTurbo/getThemeTurbo/getColorsTurbo) instead of 2024-suffixed names.',
+      },
+      {
+        selector:
+          'Identifier[name=/^(createGlobalBottomSheetModal2024|removeGlobalBottomSheetModal2024|globalBottomSheetModalAddListener2024|presentGlobalBottomSheetModal2024|GlobalBottomSheetModal2024|apisAppWin2024)$/]',
+        message:
+          'Use the Turbo global bottom sheet API (…Turbo) instead of 2024-suffixed names.',
+      },
     ],
     'no-runtime-service-imports': 'error',
     'no-floating-deferred-service-api-calls': 'error',
@@ -26,6 +38,7 @@ module.exports = {
     'no-module-scope-registration-bindings': 'error',
     'no-module-scope-dimensions': 'error',
     'no-jotai-atom': 'warn',
+    'no-old-ui-api': 'warn',
     'no-dynamic-header-options': [
       'error',
       {
@@ -111,6 +124,55 @@ module.exports = {
             message:
               'Use the Rabby ContextMenuView boundary instead of importing an unscoped native menu runtime',
           },
+          {
+            name: '@/utils/styles',
+            importNames: ['createGetStyles2024'],
+            message: "Use createGetStylesTurbo from '@/utils/styles' instead.",
+          },
+          {
+            name: '@/hooks/theme',
+            importNames: ['useTheme2024', 'getTheme2024', 'getColors2024'],
+            message:
+              "Use useThemeTurbo/getThemeTurbo/getColorsTurbo from '@/hooks/theme' instead.",
+          },
+          {
+            name: '@/constant/theme',
+            importNames: ['ThemeColors2024', 'AppColors2024Variants'],
+            message:
+              'Use ThemeColorsTurbo/AppColorsTurboVariants or the Turbo theme hook.',
+          },
+          {
+            name: '@rabby-wallet/base-utils',
+            importNames: ['ThemeColors2024', 'AppColors2024Variants'],
+            message:
+              'Import ThemeColorsTurbo/AppColorsTurboVariants from @/constant/theme instead.',
+          },
+          {
+            name: '@/components/GlobalBottomSheetModal',
+            importNames: [
+              'createGlobalBottomSheetModal2024',
+              'removeGlobalBottomSheetModal2024',
+              'globalBottomSheetModalAddListener2024',
+              'presentGlobalBottomSheetModal2024',
+              'GlobalBottomSheetModal2024',
+            ],
+            message:
+              'Use the Turbo global bottom sheet exports from @/components/GlobalBottomSheetModal (…Turbo).',
+          },
+        ],
+        patterns: [
+          {
+            group: [
+              '@/components2024/GlobalBottomSheetModal',
+              '@/components2024/GlobalBottomSheetModal/*',
+            ],
+            message:
+              'Use @/components/GlobalBottomSheetModal (Turbo) instead of the 2024 path.',
+          },
+          {
+            group: ['@/core/services2024', '@/core/services2024/*'],
+            message: 'Use @/core/servicesTurbo instead of services2024.',
+          },
         ],
       },
     ],
@@ -121,6 +183,14 @@ module.exports = {
     },
   },
   overrides: [
+    {
+      // Single adapter that imports the legacy and Turbo palette names from
+      // the shared package.
+      files: ['src/constant/theme.ts'],
+      rules: {
+        'no-restricted-imports': 'off',
+      },
+    },
     {
       // These files are the single owner of the app layout mutable: they must
       // read react-native's Dimensions (the native, pre-letterbox value) and

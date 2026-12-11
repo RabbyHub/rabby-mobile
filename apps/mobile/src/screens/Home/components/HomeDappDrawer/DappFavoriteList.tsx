@@ -6,10 +6,10 @@ import { Button } from '@/components2024/Button';
 import { IS_ANDROID } from '@/core/native/utils';
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowser } from '@/hooks/browser/useBrowser';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useWindowDimensions } from '@/core/dimensions';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo } from 'react';
@@ -56,7 +56,7 @@ export const DappFavoriteList: React.FC<{
   onRemoveLocal,
   onDappPress,
 }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { openTab, setPartialBrowserState } = useBrowser();
   const { height: windowHeight } = useWindowDimensions();
@@ -195,7 +195,7 @@ export const DappFavoriteList: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   list: {
     // minHeight: 0,
   },
@@ -232,7 +232,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   // 16 under the text: the group's own gap of 4, plus 12.

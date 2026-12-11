@@ -1,7 +1,7 @@
 import { RcIconEmptyCC } from '@/assets/icons/gnosis';
 import { apisSafe } from '@/core/apis/safe';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import type { BasicSafeInfo } from '@rabby-wallet/gnosis-sdk';
 import { useRequest } from 'ahooks';
 import { maxBy, sortBy, uniqBy } from 'lodash';
@@ -29,7 +29,7 @@ export const SafeNonceOptionList = ({
   account,
 }: OptionListProps) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   const {
@@ -131,7 +131,7 @@ export const SafeNonceOptionList = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   nonceSelectOptionList: {
     borderRadius: 6,
     borderCurve: 'continuous',

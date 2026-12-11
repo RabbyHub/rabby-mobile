@@ -12,8 +12,8 @@ import {
   MAX_ACCOUNT_COUNT,
 } from './MainContainer';
 import { HardwareSVG } from '@/assets/icons/address';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import { Button } from '@/components';
@@ -21,7 +21,7 @@ import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { Text } from '@/components/Typography';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     switchButton: {
       flexDirection: 'row',
@@ -161,7 +161,7 @@ export const SettingKeystone: React.FC<{
     });
   }, [t]);
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [setting, setSetting] = useAtom(settingAtom);
   const [isLoaded, setIsLoaded] = useAtom(isLoadedAtom);

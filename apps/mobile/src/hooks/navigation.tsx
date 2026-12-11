@@ -97,7 +97,9 @@ function setCurrentRouteName(
       valOrFunc,
     );
 
-    if (changed) return { ...prev, currentRouteName: newVal };
+    if (changed) {
+      return { ...prev, currentRouteName: newVal };
+    }
 
     return prev;
   });
@@ -149,8 +151,8 @@ export const useStackScreenConfig = () => {
   /** @deprecated for new screen use mergeScreenOptions2024 instead */
   const mergeScreenOptions = useCallback(
     (...optsList: Partial<ScreenOptions>[]) => {
-      const { colors, colors2024 } = apisTheme.getColors2024(appThemeMode);
-      const headerPresets = makeHeadersPresets({ colors, colors2024 });
+      const { colors, colorsTurbo } = apisTheme.getColorsTurbo(appThemeMode);
+      const headerPresets = makeHeadersPresets({ colors, colorsTurbo });
 
       const screenOptions: ScreenOptions = {
         animation: IS_IOS ? 'slide_from_right' : 'none',
@@ -209,8 +211,8 @@ export const useStackScreenConfig = () => {
 
   const mergeScreenOptions2024 = useCallback(
     (optsList: Partial<ScreenOptions>[], options?: any) => {
-      const { colors, colors2024 } = apisTheme.getColors2024(appThemeMode);
-      const headerPresets = makeHeadersPresets({ colors, colors2024 });
+      const { colors, colorsTurbo } = apisTheme.getColorsTurbo(appThemeMode);
+      const headerPresets = makeHeadersPresets({ colors, colorsTurbo });
 
       const screenOptions: ScreenOptions = {
         animation: IS_IOS ? 'slide_from_right' : 'none',
@@ -222,11 +224,11 @@ export const useStackScreenConfig = () => {
         ...(foldableOuter ? { header: renderFoldableStackHeader } : {}),
         headerTitleStyle: {
           ...(headerPresets.onlyTitle.headerTitleStyle as object),
-          color: colors2024['neutral-title-1'],
+          color: colorsTurbo['neutral-title-1'],
           ...RoundedFontStyles.heavy,
           fontSize: 20,
         },
-        headerTintColor: colors2024['neutral-title-1'],
+        headerTintColor: colorsTurbo['neutral-title-1'],
         // iOS uses the native bar button item above; Android keeps the custom
         // back control for the same reasons as `mergeScreenOptions`.
         ...(IS_IOS
@@ -261,8 +263,8 @@ export function useBottomTabScreenConfig() {
 
   const mergeBottomTabOptions2024 = useCallback(
     (optsList: Partial<BottomTabNavigationOptions>[] = [], options?: any) => {
-      const { colors, colors2024 } = apisTheme.getColors2024(appThemeMode);
-      const headerPresets = makeHeadersPresets({ colors, colors2024 });
+      const { colors, colorsTurbo } = apisTheme.getColorsTurbo(appThemeMode);
+      const headerPresets = makeHeadersPresets({ colors, colorsTurbo });
 
       const bottomTabOptions: BottomTabNavigationOptions = {
         headerTitleAlign: 'center',
@@ -272,11 +274,11 @@ export function useBottomTabScreenConfig() {
         headerTransparent: true,
         headerTitleStyle: {
           ...(headerPresets.onlyTitle.headerTitleStyle as object),
-          color: colors2024['neutral-title-1'],
+          color: colorsTurbo['neutral-title-1'],
           ...RoundedFontStyles.heavy,
           fontSize: 20,
         },
-        headerTintColor: colors2024['neutral-title-1'],
+        headerTintColor: colorsTurbo['neutral-title-1'],
         headerLeft: ({ tintColor }) => (
           <HeaderBackPressable tintColor={tintColor} />
         ),
@@ -533,7 +535,9 @@ export const resetNavigationOnTopOfHome: typeof naviReplace = (
   params?,
 ) => {
   const navigation = getReadyNavigationInstance();
-  if (!navigation) return;
+  if (!navigation) {
+    return;
+  }
 
   navigation.reset({
     index: 0,
@@ -556,7 +560,9 @@ export const resetNavigationOnTopOfHome: typeof naviReplace = (
 export const requestLockWallet = makeAvoidParallelAsyncFunc(async () => {
   const lockInfo = await apisLock.getRabbyLockInfo();
   const result = { canLockWallet: false };
-  if (!lockInfo.isUseCustomPwd) return result;
+  if (!lockInfo.isUseCustomPwd) {
+    return result;
+  }
 
   const isUnlocked = apisLock.isUnlocked();
   if (isUnlocked) {
@@ -571,7 +577,9 @@ export const requestLockWalletAndBackToUnlockScreen =
   makeAvoidParallelAsyncFunc(async () => {
     const lockInfo = await apisLock.getRabbyLockInfo();
     const result = { canLockWallet: false };
-    if (!lockInfo.isUseCustomPwd) return result;
+    if (!lockInfo.isUseCustomPwd) {
+      return result;
+    }
 
     if (apisLock.isUnlocked()) {
       result.canLockWallet = true;
@@ -583,7 +591,9 @@ export const requestLockWalletAndBackToUnlockScreen =
 
     console.debug('will back to unlock screen');
     const navigation = getReadyNavigationInstance();
-    if (navigation) resetNavigationTo(navigation, 'Unlock');
+    if (navigation) {
+      resetNavigationTo(navigation, 'Unlock');
+    }
 
     return result;
   });
@@ -592,7 +602,9 @@ export const requestExpireUnlockSessionAndBackToUnlockScreen =
   makeAvoidParallelAsyncFunc(async () => {
     const lockInfo = await apisLock.getRabbyLockInfo();
     const result = { canLockWallet: false };
-    if (!lockInfo.isUseCustomPwd) return result;
+    if (!lockInfo.isUseCustomPwd) {
+      return result;
+    }
 
     if (apisLock.isUnlocked()) {
       result.canLockWallet = true;
@@ -603,7 +615,9 @@ export const requestExpireUnlockSessionAndBackToUnlockScreen =
 
     console.debug('will expire unlock session and back to unlock screen');
     const navigation = getReadyNavigationInstance();
-    if (navigation) resetNavigationTo(navigation, 'Unlock');
+    if (navigation) {
+      resetNavigationTo(navigation, 'Unlock');
+    }
 
     return result;
   });
@@ -611,7 +625,9 @@ export const requestExpireUnlockSessionAndBackToUnlockScreen =
 export const requestLockWalletAndBackToHomeScreen = makeAvoidParallelAsyncFunc(
   async () => {
     const result = await requestLockWallet();
-    if (!result.canLockWallet) return result;
+    if (!result.canLockWallet) {
+      return result;
+    }
 
     console.debug('will back to home screen');
     const navigation = getReadyNavigationInstance();
@@ -690,7 +706,9 @@ export class UnlockUIManager {
     options?: { forceWaitUnlock?: boolean },
   ) {
     const navigation = getReadyNavigationInstance();
-    if (!navigation) return;
+    if (!navigation) {
+      return;
+    }
 
     // previous reset nav has been processed, do it immediately
     if (unlockUIState.finishedUnlockResetNav && !options?.forceWaitUnlock) {
@@ -715,15 +733,18 @@ export class UnlockUIManager {
 
   static async resetNavOnUIUnlock() {
     const navigation = getReadyNavigationInstance();
-    if (!navigation) return;
+    if (!navigation) {
+      return;
+    }
 
     const hasUnlockOnce = unlockUIState.unlockOnceRef;
     const defaultAction = async () => {
       if (
         unlockUIState.finishedUnlockResetNav ||
         navigationRouteStore.getState().currentRouteName !== RootNames.Unlock
-      )
+      ) {
         return;
+      }
       let hasVisibleAccounts: boolean | null = null;
       try {
         hasVisibleAccounts = await apisAccount.hasVisibleAccounts();
@@ -774,7 +795,9 @@ export function usePreventGoBack({
   }, [shouldGoback]);
 
   const registerPreventEffect = useCallback(() => {
-    if (!navigation) return;
+    if (!navigation) {
+      return;
+    }
 
     const listener: Parameters<
       typeof navigation.addListener<'beforeRemove'>

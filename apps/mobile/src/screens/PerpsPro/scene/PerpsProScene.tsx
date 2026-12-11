@@ -9,7 +9,7 @@ import { Text } from '@/components/Typography';
 import type { PerpsQuoteAsset } from '@/constant/perps';
 import type { PerpsProInfoTab } from '@/core/services/perpsService';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useActiveAssetSubscription } from '@/hooks/perps/subscriptions/useActiveAssetSubscription';
 import { isPerpsActionUserCancelled } from '@/hooks/perps/actions/actionError';
 import { ensurePerpsActionApproval } from '@/hooks/perps/actions/perpsActionApproval';
@@ -29,7 +29,7 @@ import {
   resolvePerpsMarketWarning,
 } from '@/screens/PerpsShared/utils/perpsMarketWarning';
 import { EnableUnifiedAccountPopup } from '@/screens/Perps/components/EnableUnifiedAccountPopup';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, {
   useCallback,
   useEffect,
@@ -253,10 +253,10 @@ export const PerpsProScene: React.FC<{
   onSwitchToSimple,
 }) => {
   const { width } = useWindowDimensions();
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const infoTabsLeadGradient = useMemo(
-    () => getPerpsProInfoTabsGradientColors(colors2024),
-    [colors2024],
+    () => getPerpsProInfoTabsGradientColors(colorsTurbo),
+    [colorsTurbo],
   );
   const { t } = useTranslation();
   const scene = usePerpsProScene();
@@ -1574,7 +1574,7 @@ export const PerpsProScene: React.FC<{
       }
       return (
         <PerpsProInfoControlsOverlay
-          backgroundColor={colors2024['neutral-bg-0']}>
+          backgroundColor={colorsTurbo['neutral-bg-0']}>
           <View
             style={
               tab === 'positions'
@@ -1587,7 +1587,7 @@ export const PerpsProScene: React.FC<{
       );
     },
     [
-      colors2024,
+      colorsTurbo,
       infoControlsPanels,
       positionedOverlaysReady,
       styles.openOrdersControlsRow,
@@ -1958,7 +1958,7 @@ export const PerpsProScene: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
     overflow: 'hidden',
@@ -1973,7 +1973,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 5,
   },
   regionAlertOverlay: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     left: 0,
     position: 'absolute',
     right: 0,
@@ -1998,7 +1998,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 2,
   },
   tradeOverlay: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     left: 0,
     position: 'absolute',
     right: 0,
@@ -2008,12 +2008,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   infoTabsSpacer: { height: PERPS_PRO_INFO_TABS_PLACEHOLDER_HEIGHT },
   // Opaque bg-0, as the list, so stuck controls cover the cards below.
   positionsControlsRow: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     height: PERPS_PRO_POSITIONS_CONTROLS_HEIGHT,
     overflow: 'hidden',
   },
   openOrdersControlsRow: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     height: PERPS_PRO_OPEN_ORDERS_CONTROLS_HEIGHT,
     overflow: 'hidden',
   },
@@ -2027,10 +2027,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   // The info list sits on bg-0 (Figma 86609:327462); the lead-in under the
   // overlays stays bg-1.
   scrollContent: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     flexGrow: 1,
   },
-  scrollLeadIn: { backgroundColor: colors2024['neutral-bg-1'] },
+  scrollLeadIn: { backgroundColor: colorsTurbo['neutral-bg-1'] },
   headerLeadInSpacer: { height: PERPS_PRO_HEADER_HEIGHT },
   marketLeadInSpacer: { height: PERPS_PRO_MARKET_BAR_HEIGHT },
   columns: {
@@ -2047,7 +2047,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 16,
   },
   emptyText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     lineHeight: 18,
@@ -2055,7 +2055,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   retryButton: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
     height: 36,
@@ -2064,7 +2064,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 16,
   },
   retryText: {
-    color: colors2024['blue-default'],
+    color: colorsTurbo['blue-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     fontWeight: '700',

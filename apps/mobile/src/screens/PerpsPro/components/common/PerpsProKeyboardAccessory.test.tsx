@@ -41,14 +41,14 @@ jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => mockRouteFocused,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => ({
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => ({
     styles: getStyle({
-      colors2024: new Proxy({}, { get: (_target, key) => String(key) }),
+      colorsTurbo: new Proxy({}, { get: (_target, key) => String(key) }),
     }),
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({

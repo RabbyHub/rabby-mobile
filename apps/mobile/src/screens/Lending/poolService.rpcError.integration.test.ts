@@ -59,7 +59,9 @@ describe('Lending withdraw RPC error integration', () => {
         method: string;
         params: Array<{ data: string }>;
       };
-      if (method === 'eth_chainId') return { data: { result: '0x1' } };
+      if (method === 'eth_chainId') {
+        return { data: { result: '0x1' } };
+      }
       if (method === 'eth_estimateGas') {
         return {
           data: estimateError

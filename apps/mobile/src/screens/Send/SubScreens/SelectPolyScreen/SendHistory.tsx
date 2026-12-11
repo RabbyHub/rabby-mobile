@@ -1,4 +1,3 @@
-/* eslint-disable react-native/no-inline-styles */
 import React, {
   useCallback,
   useEffect,
@@ -6,11 +5,11 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useGetBinaryMode, useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { BottomSheetModalMethods } from '@gorhom/bottom-sheet/src/types';
 import { ModalLayouts } from '@/constant/layout';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { AppBottomSheetModal, AppBottomSheetModalTitle } from '@/components';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
@@ -52,7 +51,7 @@ const SendHistoryContent = ({
   isForMultipleAddress = true,
   onPressAddToWhitelistButton,
 }: IProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const bottomRef = useRef<BottomSheetModalMethods>(null);
   const { t } = useTranslation();
   const snapPoints = useMemo(() => [ModalLayouts.defaultHeightPercentText], []);
@@ -132,7 +131,7 @@ const SendHistoryContent = ({
       // enablePanDownToClose={true}
       // enableDismissOnClose={true}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isDarkTheme ? 'bg1' : 'bg0',
       })}>
       {/* <BottomSheetScrollView> */}
@@ -195,7 +194,7 @@ export const SendHistory = (props: IProps) => {
   return activated ? <SendHistoryWithService {...props} /> : null;
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   historyTitle: {
     paddingTop: ModalLayouts.titleTopOffset,
     fontFamily: 'SF Pro Rounded',
@@ -231,7 +230,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 20,
     fontSize: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   date: {
     fontFamily: 'SF Pro Rounded',
@@ -240,7 +239,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingLeft: 8,
     marginTop: 12,
     marginBottom: 8,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 18,
   },
 }));

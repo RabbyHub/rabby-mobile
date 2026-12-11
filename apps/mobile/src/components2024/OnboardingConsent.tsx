@@ -6,10 +6,10 @@ import { Trans, useTranslation } from 'react-i18next';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import { Text } from '@/components/Typography';
 import { E2E_ID } from '@/constant/e2e';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useShowUserAgreementLikeModal } from '@/screens/ManagePassword/components/UserAgreementLikeModalInner2024';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 // The design's compact switch: a 28.8 x 16 track with a 12.8 knob, i.e. the
 // default 43.2 x 24 switch at two-thirds scale.
@@ -39,7 +39,7 @@ export function DataAnalysisCard({
   style?: StyleProp<ViewStyle>;
 }) {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.card, style]}>
@@ -75,7 +75,7 @@ export function DataAnalysisCard({
  */
 export function AgreementNotice({ style }: { style?: StyleProp<TextStyle> }) {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { viewTermsOfUse, viewPrivacyPolicy } = useShowUserAgreementLikeModal();
 
   return (
@@ -106,12 +106,12 @@ export function AgreementNotice({ style }: { style?: StyleProp<TextStyle> }) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   card: {
     padding: 12,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     gap: 8,
   },
   titleRow: {
@@ -126,24 +126,24 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   description: {
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   notice: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   noticeLink: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 }));

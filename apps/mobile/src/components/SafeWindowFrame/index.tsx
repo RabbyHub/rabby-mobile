@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { perfEvents } from '@/core/utils/perf';
 import {
   FOLDABLE_WIDE_CENTERED_COLUMN_ENABLED,
@@ -54,7 +54,7 @@ let lastAppliedWidth: number | null = null;
  */
 function SafeWindowFrameImpl({ children }: { children?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
-  const { colors2024, isLight } = useTheme2024();
+  const { colorsTurbo, isLight } = useThemeTurbo();
 
   /**
    * Follow the focused screen's declared background.
@@ -105,7 +105,7 @@ function SafeWindowFrameImpl({ children }: { children?: React.ReactNode }) {
   const stripColor =
     backdropColor ??
     (declaredBackground === 'transparent'
-      ? colors2024['neutral-bg-0']
+      ? colorsTurbo['neutral-bg-0']
       : declaredBackground);
 
   /** True while this frame is the one publishing `Dimensions.set`. */
@@ -213,7 +213,7 @@ function SafeWindowFrameImpl({ children }: { children?: React.ReactNode }) {
           style={[
             isWide ? styles.wideFrame : styles.frame,
             isWide
-              ? { backgroundColor: colors2024['neutral-bg-1'] }
+              ? { backgroundColor: colorsTurbo['neutral-bg-1'] }
               : active
               ? { backgroundColor: stripColor }
               : null,

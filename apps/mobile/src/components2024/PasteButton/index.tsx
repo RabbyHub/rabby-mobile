@@ -9,8 +9,8 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import { trigger } from 'react-native-haptic-feedback';
 import { useTranslation } from 'react-i18next';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import IconPaste from '@/assets2024/icons/common/paste.svg';
 import { Text } from '@/components/Typography';
 
@@ -30,7 +30,7 @@ const PasteButton: React.FC<IProps> = ({
   cleanClipboardAfterPaste = false,
   iconColor,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const onPressPaste = () => {
     if (!disableTrigger) {
@@ -54,7 +54,7 @@ const PasteButton: React.FC<IProps> = ({
       <IconPaste
         width={16}
         height={16}
-        color={iconColor || colors2024['neutral-foot']}
+        color={iconColor || colorsTurbo['neutral-foot']}
       />
       <Text numberOfLines={1} style={styles.pasteButtonText}>
         {t('global.Paste')}
@@ -63,10 +63,10 @@ const PasteButton: React.FC<IProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   button: {
     borderWidth: 1,
-    borderColor: ctx.colors2024['brand-default'],
+    borderColor: ctx.colorsTurbo['brand-default'],
     borderRadius: 8,
     borderCurve: 'continuous',
     // The English label is the design width; other languages are longer, so this
@@ -83,7 +83,7 @@ const getStyle = createGetStyles2024(ctx => ({
     justifyContent: 'center',
   },
   pasteButtonText: {
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     fontWeight: '700',
     fontSize: 14,
     fontFamily: 'SF Pro Rounded',

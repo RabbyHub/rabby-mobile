@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
 import { SecurityEngineLevel } from '@/constant/security';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { StyleSheet, View } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       fontWeight: '500',
@@ -26,7 +26,7 @@ const SecurityLevel = ({ level }: { level: Level | 'proceed' }) => {
   const currentLevel = useMemo(() => {
     return SecurityEngineLevel[level];
   }, [level]);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

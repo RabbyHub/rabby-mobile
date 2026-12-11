@@ -95,7 +95,9 @@ const SWITCHES = {
 function _trimLegacyData<T extends (...args: any) => any>(
   fn: Function,
 ): undefined | ReturnType<T> {
-  if (__DEV__ && SWITCHES.KEEP_DATA_ON_DEV) return;
+  if (__DEV__ && SWITCHES.KEEP_DATA_ON_DEV) {
+    return;
+  }
 
   return fn();
 }

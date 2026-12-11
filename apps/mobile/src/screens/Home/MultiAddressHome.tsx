@@ -1,7 +1,7 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { autoLoginGasAccountIfNeeded } from '@/utils/autoLoginGasAccount';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -327,7 +327,7 @@ const HOME_OVERVIEW_BG_IMAGE_WIDTH = 786;
 const HOME_OVERVIEW_BG_IMAGE_HEIGHT = 434;
 
 function MultiAddressHome(): JSX.Element {
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle,
   });
   const { width: windowWidth } = useWindowDimensions();
@@ -357,8 +357,8 @@ function MultiAddressHome(): JSX.Element {
       bgImageHeight={bgImageHeight}
       linearProp={{
         colors: isLight
-          ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-2']]
-          : [colors2024['neutral-bg-1'], colors2024['neutral-bg-1']],
+          ? [colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-2']]
+          : [colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-1']],
         locations: [0, 1],
         start: { x: 0.5, y: 0 },
         end: { x: 0.5, y: 0.26 },
@@ -386,7 +386,7 @@ function MultiAddressHome(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   paddingContainer: {
     paddingHorizontal: 0,
     flex: 1,

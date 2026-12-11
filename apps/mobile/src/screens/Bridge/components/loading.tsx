@@ -1,10 +1,10 @@
 import React from 'react';
 import { Skeleton } from '@rneui/themed';
 import { StyleSheet, View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   dexLoading: {
     flexDirection: 'column',
     width: '100%',
@@ -15,7 +15,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 6,
     borderCurve: 'continuous',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   column: {
     flexDirection: 'row',
@@ -42,7 +42,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 }));
 
 export const QuoteLoading = ({}: {}) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.dexLoading}>

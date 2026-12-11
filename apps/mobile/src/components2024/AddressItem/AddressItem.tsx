@@ -7,11 +7,11 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Text } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
 import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
 import { formatCompactAddressUsd } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { WalletIcon, WalletIconProps } from '../WalletIcon/WalletIcon';
 import RcIconPin from '@/assets2024/icons/address/pin-cc.svg';
@@ -42,16 +42,16 @@ type AddressItemProps = (
 };
 
 export const WalletPin = ({ style }: { style?: StyleProp<ViewStyle> }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   return (
     <View style={[styles.walletPin, style]}>
-      <RcIconPin color={colors2024['brand-default']} />
+      <RcIconPin color={colorsTurbo['brand-default']} />
     </View>
   );
 };
 
 export const AddressItem = (props: AddressItemProps) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { accounts } = useAccounts({
     disableAutoFetch: props?.fetchAccount ? false : true,
   });
@@ -160,7 +160,7 @@ export const AddressItem = (props: AddressItemProps) => {
   );
 };
 
-export const getStyle = createGetStyles2024(({ colors2024 }) => ({
+export const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -180,7 +180,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   middle: {
@@ -192,7 +192,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   rightContainer: {},
@@ -200,7 +200,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   walletPin: {
@@ -209,7 +209,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     right: 0,
     paddingHorizontal: 12,
     paddingVertical: 3,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderBottomLeftRadius: 12,
     borderTopRightRadius: 16,
     borderCurve: 'continuous',

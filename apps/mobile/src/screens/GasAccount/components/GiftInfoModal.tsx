@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -28,7 +28,7 @@ export const GiftInfoModal = ({
   buttonText?: string;
   snapPoints?: number[] | string[];
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -68,14 +68,14 @@ export const GiftInfoModal = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   modalContent: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     padding: 24,
     alignItems: 'center',
   },
   gotItButton: {
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
     borderRadius: 12,
     borderCurve: 'continuous',
     height: BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -88,6 +88,6 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: BOTTOM_BUTTON_TEXT_SIZE,
     fontStyle: 'normal',
     fontWeight: '700',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
 }));

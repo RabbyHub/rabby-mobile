@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native';
 
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 
 export const SIGN_MESSAGE_CARD_MARGIN = 12;
 
-export const getMessageStyles = (colors: AppColorsVariants) =>
+export const getMessageStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     messageContent: {
       padding: 16,

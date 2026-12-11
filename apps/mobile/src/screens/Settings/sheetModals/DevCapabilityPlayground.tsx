@@ -12,9 +12,9 @@ import { Text } from '@/components/Typography';
 import { RootNames } from '@/constant/layout';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { GeneralTestItem, type DevTestItem } from './testDevUtils';
 
 const devCapabilityPlaygroundModalVisibleAtom = atom(false);
@@ -45,7 +45,7 @@ export default function DevCapabilityPlaygroundModal({
     devCapabilityPlaygroundModalVisible: visible,
     setDevCapabilityPlaygroundModalVisible,
   } = useDevCapabilityPlaygroundModalVisible();
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
 
   useEffect(() => {
     toggleShowSheetModal('devCapabilityPlayground', visible || 'destroy');
@@ -137,7 +137,7 @@ function getFullHeight(itemsLen: number) {
   );
 }
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   sheet: {
     backgroundColor: colors['neutral-bg-2'],
   },

@@ -10,9 +10,12 @@ export function useSimpleChartPreload(activeTab = true) {
   const live = useRef(false);
   const coins = useRef<string[]>([]);
   const warm = useCallback(() => {
-    if (!live.current) return;
-    for (const coin of coins.current)
+    if (!live.current) {
+      return;
+    }
+    for (const coin of coins.current) {
       preloadSimpleChart(coin, undefined, () => live.current);
+    }
   }, []);
   useEffect(() => {
     live.current = enabled;

@@ -8,7 +8,7 @@ import NFTWithName from '../NFTWithName';
 import { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
 import { formatAmount } from '@/utils/number';
 import { getStyle } from '../getStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
 
@@ -27,7 +27,7 @@ export interface NFTPopupProps extends Props {
 
 export const NFTPopup: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   const commonStyle = useCommonStyle();
 

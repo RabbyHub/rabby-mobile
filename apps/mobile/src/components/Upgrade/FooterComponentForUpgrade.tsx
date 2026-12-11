@@ -2,8 +2,8 @@ import { useMemo, useCallback, useEffect } from 'react';
 import { StyleSheet, View, Platform } from 'react-native';
 // import ApkInstaller from '@isudaji/react-native-install-apk';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { openExternalUrl, openInAppBrowser } from '@/core/utils/linking';
 import { APP_URLS } from '@/constant';
 import {
@@ -25,7 +25,7 @@ type FooterComponentProps = RNViewProps;
 export default function FooterComponentForUpgrade(props: FooterComponentProps) {
   const { style } = props;
 
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   const {
     downloadStage,
@@ -152,7 +152,7 @@ export default function FooterComponentForUpgrade(props: FooterComponentProps) {
   );
 }
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   footerWrapper: { paddingBottom: 26 },
 
   btnGroup: {

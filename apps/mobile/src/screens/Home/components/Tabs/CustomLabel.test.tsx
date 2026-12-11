@@ -27,19 +27,19 @@ jest.mock('@/components/Typography', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (input: (context: object) => object) => ({
+  createGetStylesTurbo: (input: (context: object) => object) => ({
     getStyles: input,
   }),
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
-    const colors2024 = new Proxy({}, { get: () => '#123456' });
+  useThemeTurbo: ({ getStyle }: any) => {
+    const colorsTurbo = new Proxy({}, { get: () => '#123456' });
     const isLight = true;
     return {
-      colors2024,
+      colorsTurbo,
       isLight,
-      styles: getStyle.getStyles({ colors2024, isLight }),
+      styles: getStyle.getStyles({ colorsTurbo, isLight }),
     };
   },
 }));

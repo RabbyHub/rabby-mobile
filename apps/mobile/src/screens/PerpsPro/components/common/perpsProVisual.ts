@@ -1,4 +1,4 @@
-import type { AppColors2024Variants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 import { BOTTOM_BUTTON_COMPACT_TITLE_STYLE } from '@/constant/layout';
 import { getRoundedFontStyle } from '@/core/utils/fonts';
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
@@ -18,7 +18,7 @@ export const resolvePerpsProFieldBackground = ({
 }) => (isLight !== false ? PERPS_PRO_LIGHT_FIELD_BACKGROUND : darkBackground);
 
 /**
- * Use for styles that bypass createGetStyles2024/mutateStyles, such as
+ * Use for styles that bypass createGetStylesTurbo/mutateStyles, such as
  * third-party TextInput and Button titleStyle props.
  */
 export const getPerpsProFontStyle = (
@@ -60,9 +60,9 @@ export const PERPS_PRO_ISOLATED_TEXT_STYLE = getPerpsProIsolatedTextStyle(
 export const PERPS_PRO_ORDER_CONFIRMATION_FOOTER_TOP_OFFSET = 24;
 
 export const getPerpsProBottomSheetChromeStyles = (
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
   {
-    backgroundColor = colors2024['neutral-bg-1'],
+    backgroundColor = colorsTurbo['neutral-bg-1'],
   }: {
     backgroundColor?: string;
   } = {},
@@ -87,7 +87,7 @@ export const getPerpsProBottomSheetChromeStyles = (
       paddingTop: 9,
     },
     handleIndicator: {
-      backgroundColor: colors2024['neutral-sheet-handle'],
+      backgroundColor: colorsTurbo['neutral-sheet-handle'],
       borderRadius: 2,
       borderCurve: 'continuous',
       height: 4,

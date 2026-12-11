@@ -25,8 +25,11 @@ function civilSeconds(seconds: number, zone: Zone) {
     formatters.set(zone, format);
   }
   const fields: Record<string, number> = {};
-  for (const part of format.formatToParts(seconds * 1000))
-    if (part.type !== 'literal') fields[part.type] = Number(part.value);
+  for (const part of format.formatToParts(seconds * 1000)) {
+    if (part.type !== 'literal') {
+      fields[part.type] = Number(part.value);
+    }
+  }
   const { year, month, day, hour, minute, second } = fields;
   return Date.UTC(year!, month! - 1, day, hour! % 24, minute, second) / 1000;
 }

@@ -14,17 +14,20 @@ export function createSimplePriceAxisDrag(
   let drag: { id: number; startY: number; deltaY: number } | null = null;
   let frame: number | null = null;
   const clearFrame = () => {
-    if (frame !== null) cancelAnimationFrame(frame);
+    if (frame !== null) {
+      cancelAnimationFrame(frame);
+    }
     frame = null;
   };
   const publish = (phase: SimplePriceAxisCommand['phase']) => {
-    if (drag)
+    if (drag) {
       send({
         action: 'priceAxis',
         phase,
         gestureId: drag.id,
         deltaY: drag.deltaY,
       });
+    }
   };
   const cancel = () => {
     clearFrame();
@@ -34,23 +37,32 @@ export function createSimplePriceAxisDrag(
   return {
     start(y: number) {
       cancel();
-      if (!Number.isFinite(y)) return;
+      if (!Number.isFinite(y)) {
+        return;
+      }
       drag = { id: ++nextGesture, startY: y, deltaY: 0 };
       publish('start');
     },
     move(y: number) {
-      if (!drag || !Number.isFinite(y)) return;
+      if (!drag || !Number.isFinite(y)) {
+        return;
+      }
       drag.deltaY = y - drag.startY;
-      if (frame === null)
+      if (frame === null) {
         frame = requestAnimationFrame(() => {
           frame = null;
           publish('move');
         });
+      }
     },
     end(y: number) {
-      if (!drag) return;
+      if (!drag) {
+        return;
+      }
       clearFrame();
-      if (Number.isFinite(y)) drag.deltaY = y - drag.startY;
+      if (Number.isFinite(y)) {
+        drag.deltaY = y - drag.startY;
+      }
       publish('end');
       drag = null;
     },

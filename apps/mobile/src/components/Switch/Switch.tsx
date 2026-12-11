@@ -145,7 +145,9 @@ const Switch = ({
 
   // const previousDisabled = usePrevious(disabled);
   useEffect(() => {
-    if (propValue === value) return;
+    if (propValue === value) {
+      return;
+    }
     // if (disabled === previousDisabled) return;
 
     animateSwitch(propValue, () => {
@@ -163,7 +165,9 @@ const Switch = ({
     (evt: GestureResponderEvent) => {
       onPress?.(evt);
 
-      if (disabled) return;
+      if (disabled) {
+        return;
+      }
 
       if (propValue === value) {
         onValueChange(!value);

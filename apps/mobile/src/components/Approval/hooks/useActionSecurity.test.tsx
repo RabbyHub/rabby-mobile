@@ -114,9 +114,11 @@ test('a batch requires every action to finish and each risk to be acknowledged',
 test.each(['reject', 'error'] as const)(
   'fails closed on %s and permits retry',
   async failure => {
-    if (failure === 'reject')
+    if (failure === 'reject') {
       execute.mockRejectedValueOnce(new Error('offline'));
-    else execute.mockResolvedValueOnce([{ ...danger, level: Level.ERROR }]);
+    } else {
+      execute.mockResolvedValueOnce([{ ...danger, level: Level.ERROR }]);
+    }
     const { result } = mount(prepared());
     await waitFor(() => expect(result.current.gate.error).toBe(true));
     expect(result.current.gate.canSubmit()).toBe(false);

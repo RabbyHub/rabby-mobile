@@ -32,8 +32,8 @@ jest.mock('@/core/native/utils', () => ({
 
 jest.mock('@/hooks/theme', () => ({
   apisTheme: {
-    getColors2024: () => ({
-      colors2024: { 'neutral-body': '#222222', 'red-default': '#ff0000' },
+    getColorsTurbo: () => ({
+      colorsTurbo: { 'neutral-body': '#222222', 'red-default': '#ff0000' },
       isLight: true,
     }),
   },

@@ -42,7 +42,7 @@ jest.mock('@/core/utils/startupDiagnostics', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, isLight: true }),
+  useThemeTurbo: () => ({ styles: {}, isLight: true }),
 }));
 
 jest.mock('@/utils/number', () => ({
@@ -50,7 +50,7 @@ jest.mock('@/utils/number', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: () => () => ({}),
+  createGetStylesTurbo: () => () => ({}),
 }));
 
 jest.mock('@/utils/time', () => ({

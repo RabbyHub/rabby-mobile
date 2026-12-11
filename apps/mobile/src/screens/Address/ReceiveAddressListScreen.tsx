@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { RootNames } from '@/constant/layout';
 import { useNavigation, useRoute } from '@react-navigation/core';
 import {
@@ -7,7 +7,7 @@ import {
   RootStackParamsList,
 } from '@/navigation-type';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { AccountsPanelInSheetModal } from '@/components/AccountSelector/AccountsPanel';
 import { StackActions } from '@react-navigation/native';
@@ -22,7 +22,7 @@ type CurrentAddressProps = NativeStackScreenProps<
 >;
 
 export function ReceiveAddressListScreen(): JSX.Element {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const navigation = useNavigation<CurrentAddressProps['navigation']>();
   const isSelectingRef = React.useRef(false);
   const unlockSelectingTimerRef = React.useRef<ReturnType<
@@ -117,7 +117,7 @@ export function ReceiveAddressListScreen(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   overwriteStyle: {
     paddingTop: 76,
   },

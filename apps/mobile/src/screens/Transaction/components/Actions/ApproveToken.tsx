@@ -1,8 +1,8 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../detailColors';
 import { HistoryDetailArrow } from '../HistoryDetailArrow';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
@@ -49,7 +49,7 @@ export const ApproveToken: React.FC<Props> = ({
   isSingleAddress,
   account,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
   const {
@@ -219,7 +219,7 @@ export const ApproveToken: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   scrollView: {
     paddingHorizontal: 16,
   },
@@ -227,11 +227,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'column',
   },
   isSendTextColor: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   card: {
     width: '100%',
-    backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
     borderRadius: 16,
     borderCurve: 'continuous',
   },
@@ -242,14 +242,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     padding: 16,
   },
   tokenAmountText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
   },
   usdValue: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -260,7 +260,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   extraItem: {
     flexDirection: 'row',
     padding: 12,
-    backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).cardInner,
+    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo })
+      .cardInner,
     borderRadius: 12,
     borderCurve: 'continuous',
     justifyContent: 'space-between',
@@ -269,7 +270,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginBottom: 12,
   },
   itemTitleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

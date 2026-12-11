@@ -25,8 +25,8 @@ import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { BottomSheetInput } from '@/components/Input';
 import { TokenAmountItem } from './components/TokenAmountItem';
 import { SubTable, SubCol, SubRow } from './components/SubTable';
@@ -43,7 +43,7 @@ interface ApproveAmountModalProps {
   visible: boolean;
 }
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     mainView: {
       backgroundColor: colors['neutral-bg-1'],
@@ -120,7 +120,7 @@ const ApproveAmountModal = ({
     new BigNumber(amount).times(token.price).toNumber(),
   );
   const [canSubmit, setCanSubmit] = useState(false);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
 
   const handleSubmit = () => {
@@ -232,7 +232,7 @@ const TokenApprove = ({
   const [editApproveModalVisible, setEditApproveModalVisible] = useState(false);
   const { t } = useTranslation();
   const commonStyle = useCommonStyle();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   const { init } = useApprovalSecurityEngine();
 

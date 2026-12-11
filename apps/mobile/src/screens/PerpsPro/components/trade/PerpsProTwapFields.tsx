@@ -3,8 +3,8 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import RcTooltipTail from '@/assets2024/icons/perps/PerpsProTpSlTooltipTail.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { PerpsProColumnLayout } from '../../model/layout';
 import type { PerpsProTradeController } from '../../scene/usePerpsProTrade';
 import { PERPS_PRO_TWAP_DURATION_PRESETS } from '../../model/twapOrder';
@@ -16,7 +16,7 @@ export const PerpsProTwapHint = ({
   children: string;
   columnLayout?: PerpsProColumnLayout;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   return (
     <View
       accessible
@@ -35,7 +35,7 @@ export const PerpsProTwapHint = ({
         <View
           style={[styles.arrowTrack, { maxWidth: columnLayout?.tradeWidth }]}>
           <RcTooltipTail
-            color={colors2024['neutral-black']}
+            color={colorsTurbo['neutral-black']}
             height={8}
             width={12}
             style={styles.arrow}
@@ -54,7 +54,7 @@ export const PerpsProTwapFields = React.memo(
     controller: PerpsProTradeController;
     onSelectTime: () => void;
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const value = controller.form.twapDuration;
     const totalMinutes = Number(value);
@@ -117,12 +117,12 @@ export const PerpsProTwapFields = React.memo(
   },
 );
 PerpsProTwapFields.displayName = 'PerpsProTwapFields';
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   field: {
     height: 42,
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: colors2024[isLight ? 'neutral-bg-0' : 'neutral-bg-5'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-0' : 'neutral-bg-5'],
     justifyContent: 'center',
     paddingHorizontal: 8,
     gap: 2,
@@ -133,7 +133,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 10,
     lineHeight: 12,
     includeFontPadding: false,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   value: {
     fontFamily: 'SF Pro Rounded',
@@ -141,7 +141,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     includeFontPadding: false,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   placeholder: {
     textAlign: 'center',
@@ -150,7 +150,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     includeFontPadding: false,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
   presets: { flexDirection: 'row', gap: 4 },
   preset: {
@@ -160,7 +160,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024[isLight ? 'neutral-bg-0' : 'neutral-bg-5'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-0' : 'neutral-bg-5'],
   },
   presetText: {
     fontFamily: 'SF Pro Rounded',
@@ -168,7 +168,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 16,
     includeFontPadding: false,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   pressed: { opacity: 0.6 },
   hint: {
@@ -180,7 +180,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   hintBody: {
     maxWidth: '100%',
-    backgroundColor: colors2024['neutral-black'],
+    backgroundColor: colorsTurbo['neutral-black'],
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
@@ -192,7 +192,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontWeight: '500',
     includeFontPadding: false,
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
   // Keep the tail over Amount even when the bubble extends over the order book.
   arrowTrack: {

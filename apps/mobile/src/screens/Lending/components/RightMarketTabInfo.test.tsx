@@ -3,17 +3,17 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import MaskedView from '@react-native-masked-view/masked-view';
 import RightMarketTabInfo from './RightMarketTabInfo';
-import { createGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { createGlobalBottomSheetModalTurbo } from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => ({
-    styles: getStyle({ colors2024: {} }),
-    colors2024: {},
+  useThemeTurbo: ({ getStyle }: any) => ({
+    styles: getStyle({ colorsTurbo: {} }),
+    colorsTurbo: {},
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('../hooks/useMode', () => ({
   useMode: () => ({
@@ -29,9 +29,9 @@ jest.mock('react-i18next', () => ({
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(),
-  removeGlobalBottomSheetModal2024: jest.fn(),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
 }));
 jest.mock('./IsolatedTag', () => () => null);
 jest.mock('@/assets2024/icons/lending/lighting.svg', () => () => null);
@@ -50,7 +50,7 @@ it('renders the e-mode label directly on Android instead of the broken mask laye
     expect(view.UNSAFE_queryByType(MaskedView)).toBeNull();
     expect(view.getByText('USDe Stablecoins')).toBeTruthy();
     fireEvent.press(view.getByText('USDe Stablecoins'));
-    expect(createGlobalBottomSheetModal2024).toHaveBeenCalledWith(
+    expect(createGlobalBottomSheetModalTurbo).toHaveBeenCalledWith(
       expect.objectContaining({ name: MODAL_NAMES.DISABLE_EMODE_OVERVIEW }),
     );
   } finally {
@@ -64,7 +64,7 @@ it('keeps the gradient mask implementation on iOS', () => {
   expect(mask.props.maskElement.props.children).toBe('USDe Stablecoins');
   expect(view.getByText('USDe Stablecoins')).toBeTruthy();
   fireEvent.press(view.getByText('USDe Stablecoins'));
-  expect(createGlobalBottomSheetModal2024).toHaveBeenCalledWith(
+  expect(createGlobalBottomSheetModalTurbo).toHaveBeenCalledWith(
     expect.objectContaining({ name: MODAL_NAMES.DISABLE_EMODE_OVERVIEW }),
   );
 });

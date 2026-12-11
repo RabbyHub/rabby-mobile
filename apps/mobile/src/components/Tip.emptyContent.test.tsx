@@ -1,12 +1,12 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-// eslint-disable-next-line no-restricted-imports -- inspect the native modal boundary.
+
 import { Modal, Pressable, View } from 'react-native';
 import { Text } from '@/components/Typography';
 import { hasTipContent, Tip } from './Tip';
 
 jest.mock('@/hooks/theme', () => ({
-  useThemeStyles: () => ({ colors: {}, styles: {} }),
+  useThemeStylesOld: () => ({ colors: {}, styles: {} }),
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

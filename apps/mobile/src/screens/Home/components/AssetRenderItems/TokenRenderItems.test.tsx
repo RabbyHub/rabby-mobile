@@ -18,14 +18,14 @@ jest.mock(
 jest.mock('@/hooks/theme', () => {
   const colors = new Proxy({}, { get: () => '#123456' });
   return {
-    useTheme2024: ({ getStyle }: any) => ({
-      colors2024: colors,
-      styles: getStyle.getStyles({ colors2024: colors, isLight: false }),
+    useThemeTurbo: ({ getStyle }: any) => ({
+      colorsTurbo: colors,
+      styles: getStyle.getStyles({ colorsTurbo: colors, isLight: false }),
     }),
   };
 });
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyles: unknown) => ({ getStyles }),
+  createGetStylesTurbo: (getStyles: unknown) => ({ getStyles }),
   makeTriangleStyle: () => ({}),
 }));
 jest.mock('@/components/AssetAvatar', () => ({ AssetAvatar: () => null }));

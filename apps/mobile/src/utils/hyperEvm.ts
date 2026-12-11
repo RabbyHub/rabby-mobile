@@ -16,7 +16,9 @@ export async function getHyperEvmGasLimit({
   from: string;
   account: Account;
 }): Promise<number | null> {
-  if (!isHyperEvmChain(chain.id)) return null;
+  if (!isHyperEvmChain(chain.id)) {
+    return null;
+  }
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const usingBigBlocks = await Promise.race([
@@ -29,12 +31,18 @@ export async function getHyperEvmGasLimit({
         timeout = setTimeout(() => resolve(null), 5000);
       }),
     ]);
-    if (usingBigBlocks === true) return HYPER_EVM_BIG_BLOCK_GAS_LIMIT;
-    if (usingBigBlocks === false) return HYPER_EVM_SMALL_BLOCK_GAS_LIMIT;
+    if (usingBigBlocks === true) {
+      return HYPER_EVM_BIG_BLOCK_GAS_LIMIT;
+    }
+    if (usingBigBlocks === false) {
+      return HYPER_EVM_SMALL_BLOCK_GAS_LIMIT;
+    }
   } catch (error) {
     // An unsupported or failed mode query is not evidence of small-block mode.
   } finally {
-    if (timeout !== undefined) clearTimeout(timeout);
+    if (timeout !== undefined) {
+      clearTimeout(timeout);
+    }
   }
   return null;
 }

@@ -182,8 +182,9 @@ describe('Pro iOS accessory binding across renderers', () => {
         expect(ids).toEqual([undefined, undefined, undefined, undefined]);
       } else if (fabric) {
         expect(new Set(ids).size).toBe(4);
-        for (const id of ['amount', 'price', 'sheet-price', 'market-search'])
+        for (const id of ['amount', 'price', 'sheet-price', 'market-search']) {
           hostFor(id);
+        }
       } else {
         expect(ids).toEqual(Array(4).fill(PERPS_PRO_KEYBOARD_ACCESSORY_ID));
       }
@@ -249,13 +250,19 @@ describe('Pro iOS accessory binding across renderers', () => {
     const visit = (
       node: ReactTestRendererJSON | ReactTestRendererJSON[] | string | null,
     ) => {
-      if (!node || typeof node === 'string') return;
+      if (!node || typeof node === 'string') {
+        return;
+      }
       if (Array.isArray(node)) {
         node.forEach(visit);
         return;
       }
-      if (node.props.testID === 'sheet-price-editor') order.push('editor');
-      if (node.props.nativeID === oldId) order.push('accessory');
+      if (node.props.testID === 'sheet-price-editor') {
+        order.push('editor');
+      }
+      if (node.props.nativeID === oldId) {
+        order.push('accessory');
+      }
       node.children?.forEach(visit);
     };
     visit(view.toJSON());

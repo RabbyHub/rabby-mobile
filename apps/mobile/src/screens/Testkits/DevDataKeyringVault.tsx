@@ -6,8 +6,8 @@ import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
 import { apisKeychain, apisKeyringVaultDebug } from '@/core/apis';
 import { RequestGenericPurpose } from '@/core/apis/keychain';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type TimingResult = Awaited<
   ReturnType<typeof apisKeyringVaultDebug.measureUnlockPaths>
@@ -60,7 +60,7 @@ function Section({
   title: string;
   children: React.ReactNode;
 }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.section}>
@@ -71,7 +71,7 @@ function Section({
 }
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.infoRow}>
@@ -84,7 +84,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function TimingRow({ item }: { item: TimingItem }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const detail = [
     item.source,
     `${item.durationMs}ms`,
@@ -114,7 +114,7 @@ function TimingRow({ item }: { item: TimingItem }) {
 }
 
 export default function DevDataKeyringVaultScreen(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [password, setPassword] = useState('');
   const [storageState, setStorageState] = useState<StorageState | null>(null);
   const [timings, setTimings] = useState<TimingResult>([]);
@@ -251,7 +251,7 @@ export default function DevDataKeyringVaultScreen(): JSX.Element {
     <NormalScreenContainer
       noHeader
       style={styles.screen}
-      overwriteStyle={{ backgroundColor: colors2024['neutral-card-1'] }}>
+      overwriteStyle={{ backgroundColor: colorsTurbo['neutral-card-1'] }}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
@@ -289,7 +289,7 @@ export default function DevDataKeyringVaultScreen(): JSX.Element {
             autoCapitalize="none"
             autoCorrect={false}
             placeholder="Wallet password"
-            placeholderTextColor={colors2024['neutral-foot']}
+            placeholderTextColor={colorsTurbo['neutral-foot']}
             onChangeText={setPassword}
             style={styles.input}
           />
@@ -354,7 +354,7 @@ export default function DevDataKeyringVaultScreen(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(colors => {
+const getStyles = createGetStylesTurbo(colors => {
   return StyleSheet.create({
     screen: {
       flex: 1,

@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Skeleton } from '@rneui/themed';
 import React from 'react';
 import { View } from 'react-native';
@@ -27,7 +27,7 @@ export const DataHeaderInfo = ({
   currentBalance: string;
   data?: CurvePoint[];
 }) => {
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { currentIndex } = LineChart.useChart();
 
@@ -64,15 +64,15 @@ export const DataHeaderInfo = ({
       return {
         ...styles.percent,
         color: data?.[currentIndex?.value]?.isLoss
-          ? colors2024['red-default']
-          : colors2024['green-default'],
+          ? colorsTurbo['red-default']
+          : colorsTurbo['green-default'],
       };
     }
     return {
       ...styles.percent,
       color: currentIsLoss
-        ? colors2024['red-default']
-        : colors2024['green-default'],
+        ? colorsTurbo['red-default']
+        : colorsTurbo['green-default'],
     };
   }, [currentIsLoss, data, currentIndex, colors, styles]);
 
@@ -124,7 +124,7 @@ export const DataHeaderInfo = ({
 };
 
 export const DataHeaderInfoSkeleton = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <>
       <View style={styles.wrapper}>
@@ -150,7 +150,7 @@ export const DataHeaderInfoSkeleton = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   wrapper: {
     gap: 8,
     height: 74,
@@ -164,7 +164,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     fontWeight: '400',
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     marginLeft: 4,
   },
@@ -177,14 +177,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   usdValue: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 42,
     lineHeight: 46,
     fontWeight: '800',
   },
   percent: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
@@ -194,7 +194,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
 }));

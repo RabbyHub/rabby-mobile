@@ -6,8 +6,8 @@ import RcIconSuccess from '@/assets2024/icons/history/IconSuccess.svg';
 import RcIconPending from '@/assets2024/icons/history/IconPending.svg';
 import RcIconFail from '@/assets2024/icons/history/IconFail.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const TxStatusItem = ({
   status,
@@ -20,7 +20,7 @@ export const TxStatusItem = ({
   status: number;
   withText?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const spinValue = useRef(new Animated.Value(0)).current;
   const spin = spinValue.interpolate({
@@ -52,7 +52,7 @@ export const TxStatusItem = ({
           <Text
             style={[
               styles.statusItemText,
-              { color: colors2024['orange-default'] },
+              { color: colorsTurbo['orange-default'] },
             ]}>
             {t('page.transactions.detail.Pending')}
           </Text>
@@ -77,7 +77,10 @@ export const TxStatusItem = ({
       <RcIconFail width={18} height={18} />
       {withText && (
         <Text
-          style={[styles.statusItemText, { color: colors2024['red-default'] }]}>
+          style={[
+            styles.statusItemText,
+            { color: colorsTurbo['red-default'] },
+          ]}>
           {t('page.transactions.detail.Failed')}
         </Text>
       )}
@@ -85,14 +88,14 @@ export const TxStatusItem = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
   },
   statusItemText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

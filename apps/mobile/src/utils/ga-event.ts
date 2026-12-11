@@ -1,4 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace IGAEventSource {
   export type ISendToken = 'dashboard' | 'contact' | 'tokendetail';
   export type ISendNFT = 'nftdetail';

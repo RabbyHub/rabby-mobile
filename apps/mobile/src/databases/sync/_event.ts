@@ -68,12 +68,15 @@ export function useAppOrmSyncEvents<
     let isMounted = true;
     const taskFors = safeParseJSON(taskForListStr);
     const listener: Parameters<(typeof appOrmEvents)['on']>[1] = ctx => {
-      if (!isMounted) return;
+      if (!isMounted) {
+        return;
+      }
       if (
         !taskFors.includes(ctx.taskFor as T) ||
         ['@unknown'].includes(ctx.taskFor)
-      )
+      ) {
         return;
+      }
 
       fnsRef.current.onRemoteDataUpserted?.(ctx);
     };
@@ -102,8 +105,9 @@ export function onAppOrmSyncEvents<
     if (
       !taskFors.includes(ctx.taskFor as T) ||
       ['@unknown'].includes(ctx.taskFor)
-    )
+    ) {
       return;
+    }
 
     onRemoteDataUpserted(ctx);
   });

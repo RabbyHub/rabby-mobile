@@ -14,9 +14,9 @@ import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/Typography';
 import type { PerpsProTradeAmountUnit } from '@/core/services/perpsService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useShowPerpsTradeFeeExplanation } from '@/screens/PerpsShared/components/PerpsTradeFeeExplanation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { PerpsFillFeeSnapshot } from '@/utils/perpsFillFee';
 import { PERPS_PRO_FONT_FAMILY } from '@/screens/PerpsPro/components/common/perpsProVisual';
 
@@ -57,7 +57,7 @@ export const PerpsProHistoryList: React.FC<{
     state,
     tab,
   }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const showTradeFeeExplanation = useShowPerpsTradeFeeExplanation({
       owner: PERPS_PRO_HISTORY_FEE_TIPS_OWNER,
@@ -175,7 +175,7 @@ export const PerpsProHistoryList: React.FC<{
           <ActivityIndicator
             accessibilityLabel={t('page.perps.pro.history.loadingMore')}
             accessibilityState={{ busy: true }}
-            color={colors2024['neutral-body']}
+            color={colorsTurbo['neutral-body']}
             size="small"
             style={styles.loadingIndicator}
           />
@@ -227,7 +227,7 @@ export const PerpsProHistoryList: React.FC<{
 
 PerpsProHistoryList.displayName = 'PerpsProHistoryList';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   content: {
     paddingTop: 12,
     paddingBottom: 24,
@@ -254,7 +254,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   footerButton: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
     height: 36,
@@ -266,7 +266,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     opacity: 0.6,
   },
   footerText: {
-    color: colors2024['blue-default'],
+    color: colorsTurbo['blue-default'],
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 13,
     fontWeight: '700',

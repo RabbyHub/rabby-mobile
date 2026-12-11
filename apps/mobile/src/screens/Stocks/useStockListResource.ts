@@ -19,18 +19,25 @@ export function useStockListResource(
   );
   const retry = useCallback(() => {
     resource.invalidate();
-    if (active)
+    if (active) {
       void resource.load(true).then(() => {
-        if (activeRef.current) void resource.load();
+        if (activeRef.current) {
+          void resource.load();
+        }
       });
+    }
   }, [active, resource]);
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     let mounted = true;
     let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
       await resource.load();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       const state = resource.getSnapshot();
       const next = state.error
         ? state.retryAt

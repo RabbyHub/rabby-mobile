@@ -97,7 +97,9 @@ export function selectInitialGas({
   }
   if (lastSelection?.lastTimeSelect === 'gasLevel' && lastSelection.gasLevel) {
     const t = gasList.find(g => g.level === lastSelection.gasLevel);
-    if (t) return t;
+    if (t) {
+      return t;
+    }
   }
   return gasList.find(g => g.level === 'normal') || gasList[0];
 }

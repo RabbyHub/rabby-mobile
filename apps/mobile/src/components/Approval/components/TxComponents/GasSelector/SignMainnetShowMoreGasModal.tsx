@@ -7,8 +7,8 @@ import { GasLevel } from '@rabby-wallet/rabby-api/dist/types';
 import { AssetAvatar } from '@/components';
 import { Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { SwapModal } from '@/screens/Swap/components/Modal';
 import { getGasLevelI18nKey } from '@/utils/trans';
 import { calcMaxPriorityFee } from '@/utils/transaction';
@@ -42,7 +42,7 @@ const GasMethod = (props: {
   title: React.ReactNode;
 }) => {
   const { active, onChange, ActiveComponent, BlurComponent, title } = props;
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   return (
     <TouchableOpacity
       style={[
@@ -53,7 +53,7 @@ const GasMethod = (props: {
       {active ? (
         <ActiveComponent />
       ) : (
-        <BlurComponent color={colors2024['neutral-foot']} />
+        <BlurComponent color={colorsTurbo['neutral-foot']} />
       )}
       <Text style={active ? styles.activeText : styles.inactiveText}>
         {title}
@@ -128,7 +128,7 @@ export const SignMainnetShowMoreGasModal = ({
   tempoGasTokenLoading?: boolean;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const currentGasMethod = gasMethod ?? 'native';
   const noCustomRPCEnabled = noCustomRPC ?? true;
   const gasAccountChainSupported =
@@ -304,7 +304,7 @@ export const SignMainnetShowMoreGasModal = ({
                       </>
                     )}
                     <IconGasCustomRightArrowCC
-                      color={colors2024['neutral-foot']}
+                      color={colorsTurbo['neutral-foot']}
                     />
                   </View>
                 </TouchableOpacity>
@@ -408,14 +408,14 @@ export const SignMainnetShowMoreGasModal = ({
                                 styles.usd,
                                 styles.customActiveUsd,
                                 isNotEnough && {
-                                  color: colors2024['red-default'],
+                                  color: colorsTurbo['red-default'],
                                 },
                               ]}>
                               {costUsd}
                             </Text>
                           ) : null}
                           <IconGasCustomRightArrowCC
-                            color={colors2024['neutral-foot']}
+                            color={colorsTurbo['neutral-foot']}
                           />
                         </>
                       ) : isRowLoading ? (
@@ -425,7 +425,7 @@ export const SignMainnetShowMoreGasModal = ({
                           style={[
                             styles.usd,
                             isNotEnough && {
-                              color: colors2024['red-default'],
+                              color: colorsTurbo['red-default'],
                             },
                           ]}>
                           {costUsd}
@@ -451,7 +451,7 @@ export const SignMainnetShowMoreGasModal = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   overlay: {
     backgroundColor: 'transparent',
   },
@@ -474,19 +474,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 2,
   },
   gasHeaderItemActive: {
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
   gasHeaderItemInactive: {
     backgroundColor: 'transparent',
   },
   inactiveText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '400',
     lineHeight: 16,
   },
   activeText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontSize: 12,
     fontWeight: '400',
     lineHeight: 16,
@@ -496,8 +496,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     borderWidth: 0.5,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     shadowColor: 'rgba(0, 0, 0, 0.13)',
     shadowOpacity: 1,
     shadowRadius: 25.4,
@@ -515,9 +515,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     padding: 2,
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderWidth: 0.5,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
@@ -530,8 +530,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 6,
     borderCurve: 'continuous',
     borderWidth: 0.5,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingVertical: 9,
     paddingHorizontal: 12,
     marginBottom: 12,
@@ -545,7 +545,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginLeft: 12,
   },
   tempoTokenSectionTitle: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -557,13 +557,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   tempoTokenSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
   },
   tempoTokenAmount: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,
@@ -577,8 +577,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 6,
     borderCurve: 'continuous',
     borderWidth: 0.5,
-    borderColor: colors2024['brand-default'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   gasLevelInactive: {
     borderColor: 'transparent',
@@ -590,13 +590,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingRight: 60,
   },
   level: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 16,
   },
   fixedModeTag: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 10,
     fontWeight: '500',
     lineHeight: 12,
@@ -604,19 +604,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 2,
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     overflow: 'hidden',
     marginLeft: 6,
     marginRight: 6,
   },
   gwei: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontSize: 10,
     fontWeight: '400',
     lineHeight: 12,
   },
   usd: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,

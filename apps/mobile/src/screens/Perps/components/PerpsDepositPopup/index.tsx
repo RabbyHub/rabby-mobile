@@ -3,7 +3,7 @@ import { RcIconSwapBottomArrow } from '@/assets/icons/swap';
 import { AssetAvatar } from '@/components';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { RcIconInfoFill1CC, RcIconInfoFillCC } from '@/assets/icons/common';
 import {
   ARB_USDC_TOKEN_ID,
@@ -21,9 +21,9 @@ import { Skeleton } from '@rneui/themed';
 import { openapi } from '@/core/request';
 import { validatePerpsDepositBridgeQuote } from '@/core/depositBridgeValidation';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatPerpsUsdValue, formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import {
   BottomSheetScrollView,
@@ -278,7 +278,7 @@ export const PerpsDepositPopup: React.FC<{
   const inputRef = useRef<React.ElementRef<typeof BottomSheetTextInput>>(null);
   const keyboard = usePerpsProKeyboardInput(inputRef, { enabled: !!visible });
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
   // const [amount, setAmount] = React.useState<string>('');
@@ -1178,7 +1178,7 @@ export const PerpsDepositPopup: React.FC<{
                 }
                 placement="top">
                 <RcIconInfoFill1CC
-                  color={colors2024['neutral-info']}
+                  color={colorsTurbo['neutral-info']}
                   width={18}
                   height={18}
                 />
@@ -1199,7 +1199,7 @@ export const PerpsDepositPopup: React.FC<{
     isDirectDeposit,
     quoteLoading,
     quoteError,
-    colors2024,
+    colorsTurbo,
     estReceiveUsdValue,
     tipVisible,
     hideTip,
@@ -1215,7 +1215,7 @@ export const PerpsDepositPopup: React.FC<{
       <AppBottomSheetModal
         ref={modalRef}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg1',
         })}
         onDismiss={onClose}
@@ -1263,7 +1263,7 @@ export const PerpsDepositPopup: React.FC<{
                     ]}
                     textAlignVertical="center"
                     placeholder="$0"
-                    placeholderTextColor={colors2024['neutral-info']}
+                    placeholderTextColor={colorsTurbo['neutral-info']}
                     value={displayedAmount}
                     onChangeText={changeInputAmount}
                     numberOfLines={1}
@@ -1431,12 +1431,12 @@ export const PerpsDepositPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   const buttonBottom = getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom);
   return {
     container: {
       flex: 1,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     scrollContent: {
       paddingHorizontal: 20,
@@ -1458,14 +1458,14 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     formItemDesc: {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     inputContainer: {
@@ -1474,7 +1474,7 @@ const getStyle = createGetStyles2024(ctx => {
       borderCurve: 'continuous',
       paddingVertical: 28,
       paddingHorizontal: 20,
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
@@ -1491,16 +1491,16 @@ const getStyle = createGetStyles2024(ctx => {
       flex: 1,
       paddingTop: 0,
       paddingBottom: 0,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       minHeight: 52,
     },
     inputError: {
-      color: ctx.colors2024['red-default'],
+      color: ctx.colorsTurbo['red-default'],
     },
     skeleton: {
       borderRadius: 100,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
     },
     bottomContainer: {
       marginTop: 8,
@@ -1512,7 +1512,7 @@ const getStyle = createGetStyles2024(ctx => {
       bottom: 0,
       left: 0,
       right: 0,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 20,
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
       paddingBottom: buttonBottom,
@@ -1535,7 +1535,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
-      color: ctx.colors2024['red-default'],
+      color: ctx.colorsTurbo['red-default'],
       flexShrink: 0,
     },
     title: {
@@ -1543,14 +1543,14 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       marginBottom: 24,
       textAlign: 'center',
     },
     divider: {
       width: 1,
       height: 28,
-      backgroundColor: ctx.colors2024['neutral-line'],
+      backgroundColor: ctx.colorsTurbo['neutral-line'],
     },
     tokenContainer: {
       display: 'flex',
@@ -1558,7 +1558,7 @@ const getStyle = createGetStyles2024(ctx => {
       alignItems: 'center',
       gap: 2,
       padding: 4,
-      backgroundColor: ctx.colors2024['neutral-line'],
+      backgroundColor: ctx.colorsTurbo['neutral-line'],
       borderRadius: 100,
       borderCurve: 'continuous',
     },
@@ -1566,14 +1566,14 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     estReceiveText: {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     estReceiveContainer: {
@@ -1590,7 +1590,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 13,
       lineHeight: 16,
       fontWeight: '400',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       marginTop: -4,
     },
     quickAmountRow: {
@@ -1603,7 +1603,7 @@ const getStyle = createGetStyles2024(ctx => {
       height: 40,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -1612,7 +1612,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
   };
 });

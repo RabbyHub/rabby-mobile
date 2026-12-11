@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useAppTheme, useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useAppTheme, useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { LocalWebView } from '@/components/WebView/LocalWebView/LocalWebView';
 import { RabbySwitch as Switch } from '@/components/Switch/Switch';
@@ -14,7 +14,7 @@ import { SupportedLang } from '@/utils/i18n';
 import { Text } from '@/components/Typography';
 
 function DevUIBuiltInPages() {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -214,7 +214,7 @@ function DevUIBuiltInPages() {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: 'black',
@@ -223,12 +223,12 @@ const getStyles = createGetStyles2024(ctx =>
       height: '100%',
     },
     text: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       minHeight: '100%',
@@ -248,10 +248,10 @@ const getStyles = createGetStyles2024(ctx =>
       paddingBottom: 12,
       borderTopWidth: 2,
       borderStyle: 'dotted',
-      borderTopColor: ctx.colors2024['neutral-foot'],
+      borderTopColor: ctx.colorsTurbo['neutral-foot'],
     },
     componentName: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       textAlign: 'left',
       fontSize: 24,
     },
@@ -264,7 +264,7 @@ const getStyles = createGetStyles2024(ctx =>
       flexWrap: 'wrap',
       marginBottom: 4,
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
       borderRadius: 8,
       borderCurve: 'continuous',
       padding: 12,
@@ -274,28 +274,28 @@ const getStyles = createGetStyles2024(ctx =>
       alignItems: 'flex-start',
       justifyContent: 'flex-start',
       marginRight: 8,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
     propertyValue: {
       fontSize: 16,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
 
     openedDappRecord: {
-      borderBottomColor: ctx.colors2024['neutral-line'],
+      borderBottomColor: ctx.colorsTurbo['neutral-line'],
       borderBottomWidth: 1,
     },
 
     btnContainerActive: {
-      backgroundColor: ctx.colors2024['blue-default'],
+      backgroundColor: ctx.colorsTurbo['blue-default'],
     },
 
     btnTextActive: {
-      color: ctx.colors2024['neutral-card-2'],
+      color: ctx.colorsTurbo['neutral-card-2'],
     },
   }),
 );

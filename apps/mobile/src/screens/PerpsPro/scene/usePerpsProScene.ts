@@ -356,7 +356,9 @@ export const usePerpsProScene = () => {
       const market = catalogueRef.current.find(
         item => item.canonicalCoin === coin,
       );
-      if (!market) return Promise.resolve(false);
+      if (!market) {
+        return Promise.resolve(false);
+      }
       navigationMarketConsumedRef.current = true;
       return prepareMarketSelection(market, true);
     },
@@ -408,8 +410,9 @@ export const usePerpsProScene = () => {
         marketSelectionRef.current?.marketKey ??
         getPerpsProMarketSession().marketKey,
     });
-    if (resolved && !requireExactMarketRef.current)
+    if (resolved && !requireExactMarketRef.current) {
       navigationMarketConsumedRef.current = true;
+    }
     if (
       resolved &&
       (resolved.marketKey !== marketSelectionRef.current?.marketKey ||
@@ -418,7 +421,9 @@ export const usePerpsProScene = () => {
         accountIdentity !== pendingMarketSelectionRef.current?.accountIdentity)
     ) {
       void prepareMarketSelection(resolved, false).then(success => {
-        if (success) navigationMarketConsumedRef.current = true;
+        if (success) {
+          navigationMarketConsumedRef.current = true;
+        }
       });
     }
   }, [

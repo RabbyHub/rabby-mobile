@@ -13,8 +13,8 @@ import {
   BOTTOM_BUTTON_GAP,
   BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export type TokenMoreAction = {
   key: string;
@@ -35,7 +35,7 @@ export function TokenMoreSheet({
   items: TokenMoreAction[];
   onDisabledAction?: () => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const hasButtons = items.some(item => item.buttonType);
   const sheetHeight = hasButtons
     ? 20 +
@@ -107,8 +107,8 @@ export function TokenMoreSheet({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
-  sheetModal: { backgroundColor: colors2024['neutral-bg-1'] },
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
+  sheetModal: { backgroundColor: colorsTurbo['neutral-bg-1'] },
   list: { gap: 40, paddingTop: 16, paddingHorizontal: 20 },
   buttonList: {
     gap: BOTTOM_BUTTON_GAP,
@@ -123,11 +123,11 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     paddingVertical: 0,
   },
   ghostButton: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderColor: 'transparent',
   },
   primaryButton: {
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
     ...Platform.select({
       ios: {
         shadowColor: colors['blue-default'],
@@ -151,7 +151,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     width: '100%',
   },
   itemText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',

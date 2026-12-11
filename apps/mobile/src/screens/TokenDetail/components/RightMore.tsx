@@ -6,13 +6,13 @@ import RcMore from '@/assets/icons/home/more-cc.svg';
 import RcFavorite from '@/assets2024/icons/browser/favorite-cc.svg';
 import { Tip } from '@/components/Tip';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   toggleUserTokenPinned,
   useIsUserTokenPinned,
 } from '@/hooks/useTokenSettings';
 import type { ITokenItem } from '@/store/tokens';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
@@ -22,7 +22,7 @@ export const RightMore: React.FC<{
   token: ITokenItem;
   refreshTags: () => void;
 }> = ({ token, refreshTags }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const isPinned = useIsUserTokenPinned(token);
   const [visible, setVisible] = useState(false);
@@ -90,9 +90,9 @@ export const RightMore: React.FC<{
                 <RcFavorite
                   width={20}
                   height={20}
-                  color={colors2024['orange-default']}
+                  color={colorsTurbo['orange-default']}
                   fill={isPinned ? 'currentColor' : 'none'}
-                  stroke={isPinned ? 'none' : colors2024['orange-default']}
+                  stroke={isPinned ? 'none' : colorsTurbo['orange-default']}
                   strokeWidth={1.5}
                 />
               </>
@@ -126,13 +126,13 @@ export const RightMore: React.FC<{
         accessibilityLabel={t('page.tokenDetail.removed.more')}
         hitSlop={10}
         onPress={() => setVisible(true)}>
-        <RcMore color={colors2024['neutral-body']} />
+        <RcMore color={colorsTurbo['neutral-body']} />
       </CustomTouchableOpacity>
     </Tip>
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   trigger: {
     // 44x48 tap target: the icon stays on the row's right edge (alignItems
     // flex-end) while the box grows leftwards into the free space. A fixed
@@ -148,7 +148,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     padding: 4,
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     ...Platform.select({ android: { elevation: 0 } }),
   },
   popupShadow: {
@@ -175,21 +175,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   favoriteText: {
     color: isLight
-      ? colors2024['neutral-black']
-      : colors2024['neutral-title-1'],
+      ? colorsTurbo['neutral-black']
+      : colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
   },
   removeText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
   },
-  pressedText: { color: colors2024['brand-default'] },
+  pressedText: { color: colorsTurbo['brand-default'] },
   removeIcon: {
     width: 22,
     height: 22,

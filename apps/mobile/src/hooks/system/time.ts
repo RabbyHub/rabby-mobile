@@ -6,7 +6,7 @@ import {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import { useTheme2024 } from '../theme';
+import { useThemeTurbo } from '../theme';
 
 function computeRest(futureTime: number) {
   'worklet';
@@ -31,7 +31,7 @@ export function useRestCountDownLabel(options: {
   FUTURE_TIME: number;
   defaultText?: string;
 }) {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const { FUTURE_TIME, defaultText = '' } = options;
   const svCountdownSecs = useSharedValue(0);
   const svCountdownText = useSharedValue(defaultText);
@@ -45,7 +45,7 @@ export function useRestCountDownLabel(options: {
   }, 900);
 
   /**
-   * @description it's important to ref `colors2024` from `useTheme2024` rather than `apisTheme.getColors2024`
+   * @description it's important to ref `colorsTurbo` from `useThemeTurbo` rather than `apisTheme.getColorsTurbo`
    * don't know why, maybe if we want to trigger AnimatedStyle re-compute, we need to make its `style` property updated
    */
   const countdownTextStyles = useAnimatedStyle(() => {
@@ -54,10 +54,10 @@ export function useRestCountDownLabel(options: {
       ...RoundedFontStyles.regular,
       color:
         svDiffMs.value > 60 * 1e3
-          ? colors2024['green-default']
+          ? colorsTurbo['green-default']
           : svDiffMs.value > 30 * 1e3
-          ? colors2024['orange-default']
-          : colors2024['red-default'],
+          ? colorsTurbo['orange-default']
+          : colorsTurbo['red-default'],
     };
   });
 

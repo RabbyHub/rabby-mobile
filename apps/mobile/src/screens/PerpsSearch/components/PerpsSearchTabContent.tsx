@@ -5,8 +5,8 @@ import { useSimpleChartPreload } from '@/hooks/perps/candles/useSimpleChartPrelo
 import { MarketData } from '@/hooks/perps/usePerpsStore';
 import { PerpsCategoryId } from '../../Perps/constants/perpsCategories';
 import { PerpsMarketItem } from '../../Perps/components/PerpsMarketSection/PerpsMarketItem';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const PerpsSearchTabContent: React.FC<{
   categoryId: PerpsCategoryId;
@@ -14,7 +14,7 @@ export const PerpsSearchTabContent: React.FC<{
   showRank: boolean;
   onSelect: (coin: string) => void;
 }> = ({ categoryId, items, showRank, onSelect }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const focusedTab = useFocusedTab();
   const onViewableItemsChanged = useSimpleChartPreload(
     focusedTab === categoryId,
@@ -45,7 +45,7 @@ export const PerpsSearchTabContent: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   listHeader: {
     height: 8,
   },

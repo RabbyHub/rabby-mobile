@@ -30,11 +30,15 @@ export async function transferNFT(
     isBuild?: boolean;
   },
 ) {
-  if (!account) throw new Error(t('background.error.noCurrentAccount'));
+  if (!account) {
+    throw new Error(t('background.error.noCurrentAccount'));
+  }
   const chainId = findChain({
     serverId: chainServerId,
   })?.id;
-  if (!chainId) throw new Error(t('background.error.invalidChainId'));
+  if (!chainId) {
+    throw new Error(t('background.error.invalidChainId'));
+  }
 
   const { $ctx, isBuild = false } = options;
   const dataBase = {

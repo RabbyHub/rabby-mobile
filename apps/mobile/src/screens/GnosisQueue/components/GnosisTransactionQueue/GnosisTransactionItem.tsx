@@ -6,10 +6,10 @@ import { sendRequest } from '@/core/apis/sendRequest';
 import { openapi } from '@/core/request';
 import type { Account } from '@/core/startupServices/preference';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useSendRoutes } from '@/hooks/useSendRoutes';
 import { findChainByID } from '@/utils/chain';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { timeago } from '@/utils/time';
 import { intToHex } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import type { BasicSafeInfo } from '@rabby-wallet/gnosis-sdk';
@@ -55,7 +55,7 @@ export const GnosisTransactionItem = ({
   reload?: () => void;
   account: Account;
 }) => {
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const { t } = useTranslation();
   const [explain, setExplain] = useState<ParseTxResponse | null>(null);
@@ -78,7 +78,9 @@ export const GnosisTransactionItem = ({
       });
     }
     if (ago.minute > 0) {
-      if (agoText) agoText += ' ';
+      if (agoText) {
+        agoText += ' ';
+      }
       agoText += t('global.time.mins', { t: ago.minute });
     }
     agoText = t('global.time.ago', { time: agoText });
@@ -297,7 +299,7 @@ export const GnosisTransactionItem = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   queueItem: {
     borderRadius: 6,
     borderCurve: 'continuous',

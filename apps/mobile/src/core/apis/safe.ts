@@ -557,7 +557,9 @@ class ApisSafe {
     signature: string;
   }) => {
     const keyring: GnosisKeyring = await getKeyring(KEYRING_CLASS.GNOSIS);
-    if (!keyring) throw new Error(t('background.error.notFoundGnosisKeyring'));
+    if (!keyring) {
+      throw new Error(t('background.error.notFoundGnosisKeyring'));
+    }
     return keyring.addMessage({
       signerAddress,
       signature,
@@ -572,7 +574,9 @@ class ApisSafe {
     signature: string;
   }) => {
     const keyring: GnosisKeyring = await getKeyring(KEYRING_CLASS.GNOSIS);
-    if (!keyring) throw new Error(t('background.error.notFoundGnosisKeyring'));
+    if (!keyring) {
+      throw new Error(t('background.error.notFoundGnosisKeyring'));
+    }
     return keyring.addMessageSignature({
       signerAddress,
       signature,
@@ -608,7 +612,9 @@ class ApisSafe {
     signature: string;
   }) => {
     const keyring: GnosisKeyring = await getKeyring(KEYRING_CLASS.GNOSIS);
-    if (!keyring) throw new Error(t('background.error.notFoundGnosisKeyring'));
+    if (!keyring) {
+      throw new Error(t('background.error.notFoundGnosisKeyring'));
+    }
     return keyring.addPureMessageSignature({
       signerAddress,
       signature,

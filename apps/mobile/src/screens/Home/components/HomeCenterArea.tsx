@@ -15,8 +15,8 @@ import {
   OfflineChainNotify,
   useOfflineChain,
 } from '../components/OfflineChainNotify';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useAccountHomeShowReceiveTip } from '@/screens/Address/components/MultiAssets/hooks';
 import { useMockDataForHomeCenterArea } from '../hooks/homeCenterArea';
 import { DepositAssetsCard } from './DepositAssetsCard';
@@ -30,7 +30,7 @@ import {
 } from './homeCenterAreaVisibility';
 
 export function HomeCenterArea() {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -161,7 +161,7 @@ export function HomeCenterArea() {
   );
 }
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   contentBetweenHeaderAndMatrix: {
     marginTop: 12,
     marginBottom: 12,

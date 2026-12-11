@@ -35,11 +35,12 @@ const isProductionChannel = [
   'appstore',
 ].includes(BUILD_CHANNEL);
 
-export const SELF_HOST_BASE_PROD = `https://download.rabby.io/downloads/wallet-mobile`;
+export const SELF_HOST_BASE_PROD =
+  'https://download.rabby.io/downloads/wallet-mobile';
 export const SELF_HOST_BASE = isProductionChannel
   ? SELF_HOST_BASE_PROD
   : `https://download.rabby.io/downloads/${
-      isAndroid ? 'wallet-mobile-reg' : `wallet-mobile-pretest`
+      isAndroid ? 'wallet-mobile-reg' : 'wallet-mobile-pretest'
     }`;
 
 const PROD_RES_BASE_URL = `${SELF_HOST_BASE_PROD}/${
@@ -185,7 +186,9 @@ export async function getUpgradeInfo(options?: { forceLocalVersion?: string }) {
           channelMdRes.value.status === 200
             ? channelMdRes.value.text()
             : '';
-        if (channelMd) return channelMd;
+        if (channelMd) {
+          return channelMd;
+        }
 
         if (prodMdRes.status === 'fulfilled') {
           const prodMd =
@@ -194,7 +197,9 @@ export async function getUpgradeInfo(options?: { forceLocalVersion?: string }) {
               : prodMdRes.value.status === 200
               ? prodMdRes.value.text()
               : '';
-          if (prodMd) return prodMd;
+          if (prodMd) {
+            return prodMd;
+          }
         }
 
         return '';

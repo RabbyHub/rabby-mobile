@@ -342,7 +342,9 @@ export interface PerpsProOpenOrderDependencies {
 
 const getExchange = () => {
   const exchange = apisPerps.getPerpsSDK().exchange;
-  if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+  if (!exchange) {
+    throw new Error('Hyperliquid exchange client unavailable');
+  }
   return exchange;
 };
 
@@ -516,7 +518,9 @@ export const executePerpsProOpenOrder = async (
     if (!isContextCurrent(command, dependencies, sceneGuard)) {
       return { confirmed, kind: 'staleContext' };
     }
-    if (!confirmed) throw new Error('Missing Hyperliquid order status');
+    if (!confirmed) {
+      throw new Error('Missing Hyperliquid order status');
+    }
     const kind = confirmed.acceptance;
     let refreshError: string | undefined;
     try {

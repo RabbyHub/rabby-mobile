@@ -5,9 +5,9 @@ import ViewMore from '@/components/Approval/components/Actions/components/ViewMo
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { openTxExternalUrl } from '@/utils/transaction';
 import { useMemoizedFn } from 'ahooks';
 import React from 'react';
@@ -31,7 +31,7 @@ export const ActionSpenderView = ({
   type = 'spender',
 }: Props) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const handleOpenSpender = useMemoizedFn(() => {
     if (chain?.scanLink) {
       openTxExternalUrl({ chain, address: spender });
@@ -63,7 +63,7 @@ export const ActionSpenderView = ({
             <RcIconRightCC
               width={14}
               height={14}
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
             />
           </View>
           <DetailAddressText address={spender} />
@@ -76,20 +76,20 @@ export const ActionSpenderView = ({
         <RcIconJumpCC
           width={14}
           height={14}
-          color={colors2024['neutral-foot']}
+          color={colorsTurbo['neutral-foot']}
         />
       </TouchableOpacity>
     </View>
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   explorerLink: {
     marginTop: 4,
     padding: 2,
   },
   itemContentText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

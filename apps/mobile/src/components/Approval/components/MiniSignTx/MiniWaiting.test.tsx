@@ -31,7 +31,7 @@ jest.mock('@gorhom/bottom-sheet', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
+  useThemeTurbo: () => ({
     styles: {},
   }),
 }));
@@ -43,7 +43,7 @@ jest.mock('@/hooks/useSheetModal', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('./MiniLedgerHardwareWaiting', () => {

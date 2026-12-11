@@ -1,9 +1,9 @@
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 export default function Permit2Badge({ style }: RNViewProps) {
-  const { styles } = useThemeStyles(permit2BadgeStyles);
+  const { styles } = useThemeStylesOld(permit2BadgeStyles);
 
   return (
     <Text
@@ -15,7 +15,7 @@ export default function Permit2Badge({ style }: RNViewProps) {
   );
 }
 
-const permit2BadgeStyles = createGetStyles(colors => {
+const permit2BadgeStyles = createGetStylesOld(colors => {
   return {
     permit2Badge: {
       borderRadius: 2,

@@ -21,8 +21,8 @@ import {
 import { View } from 'react-native';
 import { HistoryList } from '@/screens/Transaction/components/HistoryGroupList';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { syncSingleAddress } from '@/databases/hooks/history';
 import { ensureHistoryListItemFromDb } from '@/screens/Transaction/components/utils';
@@ -38,7 +38,7 @@ import {
 
 function LendingHistory(): JSX.Element {
   const { myTop10Addresses } = useAccountInfo();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   // Lending history only shows all accounts, no watch/safe addresses, no token details
   const isForMultipleAddress = true;
@@ -333,9 +333,9 @@ function LendingHistory(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
-    backgroundColor: makeTxPageBackgroundColors({ isLight, colors2024 }),
+    backgroundColor: makeTxPageBackgroundColors({ isLight, colorsTurbo }),
   },
 }));
 

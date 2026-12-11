@@ -64,9 +64,9 @@ jest.mock('@/hooks/accountsSwitcher', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
+  useThemeTurbo: () => ({
     styles: {},
-    colors2024: {},
+    colorsTurbo: {},
   }),
 }));
 
@@ -90,7 +90,7 @@ jest.mock('@/utils/number', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: () => () => ({}),
+  createGetStylesTurbo: () => () => ({}),
 }));
 
 jest.mock('@/utils/token', () => ({

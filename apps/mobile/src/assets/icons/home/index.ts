@@ -13,88 +13,88 @@ import { default as RcIconQueueCC } from './queue-cc.svg';
 import { default as RcIconBridgeCC } from './bridge-cc.svg';
 
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
-import { ThemeColors } from '@/constant/theme';
+import { ThemeColorsOld } from '@/constant/theme';
 
 export const RcIconHeaderSettings = makeThemeIconFromCC(
   RcIconHeaderSettingsCC,
   {
-    onLight: ThemeColors.light['neutral-foot'],
-    onDark: ThemeColors.dark['neutral-foot'],
+    onLight: ThemeColorsOld.light['neutral-foot'],
+    onDark: ThemeColorsOld.dark['neutral-foot'],
   },
 );
 
 export const RcIconHistory = makeThemeIconFromCC(RcIconHistoryCC, {
-  onLight: ThemeColors.light['neutral-foot'],
-  onDark: ThemeColors.dark['neutral-foot'],
+  onLight: ThemeColorsOld.light['neutral-foot'],
+  onDark: ThemeColorsOld.dark['neutral-foot'],
 });
 
 export const RcIconHeaderAddAccount = makeThemeIconFromCC(
   RcIconHeaderAddAccountCC,
   {
-    onLight: ThemeColors.light['blue-default'],
-    onDark: ThemeColors.dark['blue-default'],
+    onLight: ThemeColorsOld.light['blue-default'],
+    onDark: ThemeColorsOld.dark['blue-default'],
   },
 );
 
 export const RcIconButtonAddAccount = makeThemeIconFromCC(
   RcIconHeaderAddAccountCC,
   {
-    onLight: ThemeColors.light['blue-default'],
-    onDark: ThemeColors.dark['blue-default'],
+    onLight: ThemeColorsOld.light['blue-default'],
+    onDark: ThemeColorsOld.dark['blue-default'],
   },
 );
 
 export const RcIconHeaderRightArrow = makeThemeIconFromCC(
   RcIconHeaderRightArrowCC,
   {
-    onLight: ThemeColors.light['neutral-foot'],
-    onDark: ThemeColors.dark['neutral-foot'],
+    onLight: ThemeColorsOld.light['neutral-foot'],
+    onDark: ThemeColorsOld.dark['neutral-foot'],
   },
 );
 
 export const RcIconSend = makeThemeIconFromCC(RcIconSendCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const RcIconSwap = makeThemeIconFromCC(RcIconSwapCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const RcIconReceive = makeThemeIconFromCC(RcIconReceiveCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const RcIconQueue = makeThemeIconFromCC(RcIconQueueCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const RcIconMore = makeThemeIconFromCC(RcIconMoreCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const RcIconApproval = makeThemeIconFromCC(RcIconApprovalCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });
 
 export const RcIconHeaderEye = makeThemeIconFromCC(RcIconHeaderEyeCC, {
-  onLight: ThemeColors.light['neutral-title-2'],
-  onDark: ThemeColors.dark['neutral-title-2'],
+  onLight: ThemeColorsOld.light['neutral-title-2'],
+  onDark: ThemeColorsOld.dark['neutral-title-2'],
 });
 export const RcIconHeaderEyeClose = makeThemeIconFromCC(
   RcIconHeaderEyeCloseCC,
   {
-    onLight: ThemeColors.light['neutral-title-2'],
-    onDark: ThemeColors.dark['neutral-title-2'],
+    onLight: ThemeColorsOld.light['neutral-title-2'],
+    onDark: ThemeColorsOld.dark['neutral-title-2'],
   },
 );
 
 export const RcIconBridge = makeThemeIconFromCC(RcIconBridgeCC, {
-  onLight: ThemeColors.light['neutral-body'],
-  onDark: ThemeColors.dark['neutral-body'],
+  onLight: ThemeColorsOld.light['neutral-body'],
+  onDark: ThemeColorsOld.dark['neutral-body'],
 });

@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeProdBorder,
 } from '@/utils/styles';
@@ -59,7 +59,7 @@ const TextAreaInput = wrapSampleInput(NextInput.TextArea, {
 });
 
 function DevUIFormShowCase(): JSX.Element {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -204,7 +204,7 @@ function DevUIFormShowCase(): JSX.Element {
                     <View style={ctx.wrapperStyle}>
                       <RcIconCorrectCC
                         style={ctx.iconStyle}
-                        color={colors2024['green-default']}
+                        color={colorsTurbo['green-default']}
                       />
                     </View>
                   );
@@ -262,7 +262,7 @@ function DevUIFormShowCase(): JSX.Element {
                     <View style={ctx.wrapperStyle}>
                       <RcIconCorrectCC
                         style={ctx.iconStyle}
-                        color={colors2024['green-default']}
+                        color={colorsTurbo['green-default']}
                       />
                     </View>
                   );
@@ -311,7 +311,7 @@ function DevUIFormShowCase(): JSX.Element {
                       }}>
                       <RcIconScannerCC
                         style={ctx.iconStyle}
-                        color={colors2024['neutral-title-1']}
+                        color={colorsTurbo['neutral-title-1']}
                       />
                     </TouchableView>
                   );
@@ -325,7 +325,7 @@ function DevUIFormShowCase(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: 'black',
@@ -336,7 +336,7 @@ const getStyles = createGetStyles2024(ctx =>
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       minHeight: '100%',
@@ -356,10 +356,10 @@ const getStyles = createGetStyles2024(ctx =>
       paddingBottom: 12,
       borderTopWidth: 2,
       borderStyle: 'dotted',
-      borderTopColor: ctx.colors2024['neutral-foot'],
+      borderTopColor: ctx.colorsTurbo['neutral-foot'],
     },
     componentName: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       textAlign: 'left',
       fontSize: 24,
     },
@@ -372,7 +372,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'flex-start',
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
   }),

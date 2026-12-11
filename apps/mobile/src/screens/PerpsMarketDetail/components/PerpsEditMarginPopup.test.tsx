@@ -29,7 +29,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
   return { BottomSheetScrollView: ScrollView, BottomSheetTextInput: TextInput };
 });
 jest.mock('@/components2024/Button', () => ({ Button: () => null }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/assets2024/icons/perps/IconInfoCC.svg', () => 'Svg');
@@ -56,13 +56,13 @@ jest.mock('@/components2024/Toast', () => ({ toast: { error: jest.fn() } }));
 jest.mock('./PerpsSlider', () => ({ PerpsSlider: () => null }));
 jest.mock('./PerpsPriceInfo', () => ({ AssetPriceInfo: () => null }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
-    const colors2024 = new Proxy({}, { get: (_, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: any) => {
+    const colorsTurbo = new Proxy({}, { get: (_, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: true,
         safeAreaInsets: { top: 0, bottom: 0, left: 0, right: 0 },
       }),
@@ -70,7 +70,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),

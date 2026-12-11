@@ -1,12 +1,12 @@
 import React, { memo } from 'react';
 import { View, StyleProp, ViewStyle } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Skeleton } from '@rneui/themed';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const ItemLoader = memo(
   ({ style }: { style?: StyleProp<ViewStyle> }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     return (
       <View style={[styles.positionLoader, style]}>
         <Skeleton width={40} height={40} circle />
@@ -19,7 +19,7 @@ export const ItemLoader = memo(
   },
 );
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   positionLoader: {
     height: 60,
     alignItems: 'center',
@@ -30,9 +30,9 @@ const getStyle = createGetStyles2024(ctx => ({
     paddingVertical: 15,
     gap: 12,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
-    borderTopColor: ctx.colors2024['neutral-line'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
+    borderTopColor: ctx.colorsTurbo['neutral-line'],
   },
   loaderList: {
     gap: 4,

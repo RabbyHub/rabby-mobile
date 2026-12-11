@@ -1,8 +1,8 @@
 import { NFTItem, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { StyleProp, StyleSheet, TextStyle, View } from 'react-native';
 import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getTokenSymbol } from '@/utils/token';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ const TxChangeItem = ({
   amount: number;
   needShowEllips?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   // const tokenId = item?.id;
   const isNft = item?.id?.length === 32;
   const { t } = useTranslation();
@@ -63,7 +63,7 @@ export const TxChange = ({
 }: {
   tokenChangeData: TokenChangeDataItem[];
 } & RNViewProps) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const filterReceives = useMemo(() => {
     return (tokenChangeData || []).filter(item => item.type === 'receive');
@@ -132,7 +132,7 @@ export const TxChange = ({
 const ChangeSizes = {
   gap: 2,
 };
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   container: {
     flexDirection: 'column',
     gap: 3,
@@ -162,7 +162,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     minWidth: 0,
     flexShrink: 1,
     textAlign: 'right',
@@ -172,7 +172,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'right',
     fontFamily: 'SF Pro Rounded',
   },
@@ -180,14 +180,14 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     justifyContent: 'flex-end',
   },
   textNegative: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
   },
   memoText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

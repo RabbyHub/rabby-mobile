@@ -1,7 +1,7 @@
 import React from 'react';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatNum } from '@/utils/math';
 import { getHealthStatusColor } from '../utils';
 import { Text } from '@/components/Typography';
@@ -13,7 +13,7 @@ const HealthFactorText = ({
   healthFactor: string;
   limitless?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <Text
@@ -21,7 +21,7 @@ const HealthFactorText = ({
         styles.hfValue,
         {
           color: limitless
-            ? colors2024['green-default']
+            ? colorsTurbo['green-default']
             : getHealthStatusColor(Number(healthFactor || '0')).color,
         },
       ]}>
@@ -39,7 +39,7 @@ export const getHealthFactorText = (healthFactor: string) => {
 
 export default HealthFactorText;
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   hfValue: {
     fontSize: 17,
     lineHeight: 22,

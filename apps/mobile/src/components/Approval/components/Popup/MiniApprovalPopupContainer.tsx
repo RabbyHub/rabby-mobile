@@ -21,18 +21,18 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useApprovalPopup } from '@/hooks/useApprovalPopup';
 import useDebounce from 'react-use/lib/useDebounce';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MiniFooterResendCancelGroup } from './MiniFooterResendCancelGroup';
 import { RetryUpdateType } from '@/utils/errorTxRetry';
 
 import TxFailedSVG from '@/assets2024/icons/common/failed-retry.svg';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors }) =>
+const getStyle = createGetStylesTurbo(({ colors }) =>
   StyleSheet.create({
     wrapper: {
       alignItems: 'center',
@@ -137,13 +137,13 @@ export const MiniApprovalPopupContainer: React.FC<Props> = ({
 }) => {
   const [iconColor, setIconColor] = React.useState('');
   const [contentColor, setContentColor] = React.useState<
-    keyof AppColorsVariants
+    keyof AppColorsOldVariants
   >(
     // @ts-expect-error
     '', // FIXME
   );
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const SendSVG = React.useMemo(() => {
     switch (hdType) {
@@ -254,7 +254,7 @@ export const MiniApprovalPopupContainer: React.FC<Props> = ({
             style={[
               styles.descriptionText,
               {
-                color: colors2024['neutral-secondary'],
+                color: colorsTurbo['neutral-secondary'],
               },
             ]}>
             {description}

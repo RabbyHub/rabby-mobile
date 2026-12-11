@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import {
   MODAL_ID,
   MODAL_NAMES,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import { toast } from '@/components2024/Toast';
 import {
   approveWalletConnectProposal,
@@ -20,14 +20,14 @@ import { subscribeWalletConnectUiEvents } from '@/core/walletconnect/uiEvents';
 import type { CHAINS_ENUM } from '@/constant/chains';
 import type { Account } from '@/types/account';
 import type { WalletConnectProposalViewModel } from '@/core/walletconnect/types';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 const WALLETCONNECT_PAIRING_SINGLETON_KEY = 'walletconnect-pairing';
 const WALLETCONNECT_CONNECT_SINGLETON_KEY = 'walletconnect-connect';
 
 export function WalletConnectModalHost() {
   const { t } = useTranslation();
-  const { isLight, colors2024 } = useTheme2024();
+  const { isLight, colorsTurbo } = useThemeTurbo();
   const modalIdsRef = useRef<{
     loading: MODAL_ID | null;
     connect: MODAL_ID | null;
@@ -45,7 +45,7 @@ export function WalletConnectModalHost() {
       return;
     }
     modalIdsRef.current.loading = null;
-    removeGlobalBottomSheetModal2024(id, { waitMaxtime: 0 });
+    removeGlobalBottomSheetModalTurbo(id, { waitMaxtime: 0 });
   }, []);
 
   const closeConnect = useCallback(() => {
@@ -55,7 +55,7 @@ export function WalletConnectModalHost() {
     }
     modalIdsRef.current.connect = null;
     modalIdsRef.current.proposalId = null;
-    removeGlobalBottomSheetModal2024(id, { waitMaxtime: 0 });
+    removeGlobalBottomSheetModalTurbo(id, { waitMaxtime: 0 });
   }, []);
 
   const showErrorToast = useCallback(
@@ -85,7 +85,7 @@ export function WalletConnectModalHost() {
       return;
     }
 
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.WALLETCONNECT_PAIRING,
       singletonKey: WALLETCONNECT_PAIRING_SINGLETON_KEY,
       bottomSheetModalProps: {
@@ -111,7 +111,7 @@ export function WalletConnectModalHost() {
 
       closeConnect();
       modalIdsRef.current.proposalId = proposal.id;
-      modalIdsRef.current.connect = createGlobalBottomSheetModal2024({
+      modalIdsRef.current.connect = createGlobalBottomSheetModalTurbo({
         name: MODAL_NAMES.WALLETCONNECT_CONNECT,
         singletonKey: WALLETCONNECT_CONNECT_SINGLETON_KEY,
         proposal,
@@ -119,13 +119,13 @@ export function WalletConnectModalHost() {
           enablePanDownToClose: false,
           handleStyle: {
             backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
+              ? colorsTurbo['neutral-bg-0']
+              : colorsTurbo['neutral-bg-1'],
           },
           backgroundStyle: {
             backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
+              ? colorsTurbo['neutral-bg-0']
+              : colorsTurbo['neutral-bg-1'],
           },
         },
         onApprove: async (account: Account, fallbackChain: CHAINS_ENUM) => {
@@ -158,7 +158,7 @@ export function WalletConnectModalHost() {
         },
       });
     },
-    [closeConnect, closeLoading, colors2024, isLight, showErrorToast, t],
+    [closeConnect, closeLoading, colorsTurbo, isLight, showErrorToast, t],
   );
 
   useEffect(() => {

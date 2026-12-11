@@ -28,11 +28,11 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(),
-  removeGlobalBottomSheetModal2024: jest.fn(),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/types', () => ({
   MODAL_NAMES: {},
 }));
 jest.mock('@/constant/layout', () => ({ RootNames: {} }));
@@ -58,7 +58,7 @@ jest.mock('@/hooks/perps/navigation/navigateToPreferredPerps', () => ({
   navigateToPerpsHome: jest.fn(),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ isLight: true }),
+  useThemeTurbo: () => ({ isLight: true }),
 }));
 jest.mock('@/perfs/preloads', () => ({
   preloadTransactionHotNavigator: jest.fn(),

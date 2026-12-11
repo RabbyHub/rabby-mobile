@@ -5,9 +5,9 @@ import { BottomSheetModalMethods } from '@gorhom/bottom-sheet/src/types';
 import { useTranslation } from 'react-i18next';
 
 import { AppBottomSheetModal, AppBottomSheetModalTitle } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { ModalLayouts } from '@/constant/layout';
 import { Button } from '@/components2024/Button';
 import { useSafeSizes } from '@/hooks/useAppLayout';
@@ -38,7 +38,7 @@ export const EIP7702SupportedChainsSheet = ({
 }: SupportedChainsSheetProps) => {
   const { t } = useTranslation();
   const { safeOffBottom } = useSafeSizes();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const snapPoints = useMemo(() => [ModalLayouts.defaultHeightPercentText], []);
 
@@ -84,7 +84,7 @@ export const EIP7702SupportedChainsSheet = ({
       snapPoints={snapPoints}
       onDismiss={onClose}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}>
       <AppBottomSheetModalTitle title={title} style={styles.sheetTitle} />
@@ -109,7 +109,7 @@ export const EIP7702SupportedChainsSheet = ({
 
 EIP7702SupportedChainsSheet.displayName = 'EIP7702SupportedChainsSheet';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   sheetTitle: {
     paddingTop: 12,
     marginBottom: 16,
@@ -117,7 +117,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '800',
     fontSize: 20,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   sheetBody: {
     flex: 1,
@@ -135,8 +135,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 20,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     paddingHorizontal: 16,
     paddingVertical: 14,
     flexDirection: 'row',
@@ -153,7 +153,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
   },
   footerContainer: {

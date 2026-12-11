@@ -9,8 +9,8 @@ import {
 } from '@/core/serviceApi/notification';
 import { View } from 'react-native';
 import ArrowDownCC from '@/assets/icons/common/arrow-down-cc.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
@@ -18,7 +18,7 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
 } from '@/constant/layout';
 
-const getStyles2024 = createGetStyles2024(({ colors2024 }) => ({
+const getStylesTurbo = createGetStylesTurbo(({ colorsTurbo }) => ({
   button: {
     height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
     borderRadius: 12,
@@ -32,7 +32,7 @@ const getStyles2024 = createGetStyles2024(({ colors2024 }) => ({
     gap: BOTTOM_BUTTON_GAP,
   },
   cancelIcon: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));
 
@@ -91,7 +91,7 @@ export const ActionsContainer: React.FC<
     activePopup('CANCEL_APPROVAL');
   };
 
-  const { styles } = useTheme2024({ getStyle: getStyles2024 });
+  const { styles } = useThemeTurbo({ getStyle: getStylesTurbo });
 
   return (
     <View style={styles.wrapper}>

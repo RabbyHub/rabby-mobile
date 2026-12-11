@@ -1,9 +1,9 @@
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useRef } from 'react';
@@ -23,7 +23,7 @@ export const PerpsWithdrawSelectChainPopup: React.FC<{
   height?: number | string;
   onSelect?(option: PerpsWithdrawChainOption): void;
 }> = ({ visible, onClose, options, title, height, onSelect }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const renderItem = useMemoizedFn(
     ({ item }: { item: PerpsWithdrawChainOption }) => (
@@ -53,7 +53,7 @@ export const PerpsWithdrawSelectChainPopup: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={onClose}
@@ -73,7 +73,7 @@ export const PerpsWithdrawSelectChainPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   container: {
     width: '100%',
     paddingBottom: 40,
@@ -83,7 +83,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 20,
     fontStyle: 'normal',
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -96,8 +96,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     width: '100%',
     height: 64,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     alignItems: 'center',
     flexDirection: 'row',
     borderRadius: 16,
@@ -105,7 +105,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     gap: 8,
   },
   chainName: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',

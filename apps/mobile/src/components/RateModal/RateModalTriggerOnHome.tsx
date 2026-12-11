@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { HomeBanner } from '@/components2024/HomeBanner';
 
 import {
@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
 });
 
 export function RateModalTriggerOnHome({ style }: RNViewProps) {
-  const { isLight, colors2024 } = useTheme2024();
+  const { isLight, colorsTurbo } = useThemeTurbo();
 
   const { t } = useTranslation();
 
@@ -37,7 +37,9 @@ export function RateModalTriggerOnHome({ style }: RNViewProps) {
     useExposureRateGuide();
 
   useEffect(() => {
-    if (userSelectedStar <= 0) return;
+    if (userSelectedStar <= 0) {
+      return;
+    }
 
     const timer = setTimeout(() => {
       toggleShowRateModal(true, {
@@ -52,7 +54,9 @@ export function RateModalTriggerOnHome({ style }: RNViewProps) {
     };
   }, [userSelectedStar, toggleShowRateModal]);
 
-  if (!shouldShowRateGuideOnHome) return null;
+  if (!shouldShowRateGuideOnHome) {
+    return null;
+  }
 
   const Mascot = isLight ? RcIconRabbyMascotLight : RcIconRabbyMascotDark;
 
@@ -81,7 +85,7 @@ export function RateModalTriggerOnHome({ style }: RNViewProps) {
       onClose={disableExposureRateGuide}
       closeIcon={
         <RcIconCloseCC
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
           width={CLOSE_ICON_SIZE}
           height={CLOSE_ICON_SIZE}
         />

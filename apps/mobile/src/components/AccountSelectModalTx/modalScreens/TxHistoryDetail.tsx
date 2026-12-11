@@ -1,10 +1,9 @@
-/* eslint-disable react-native/no-inline-styles */
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { useInterval } from 'ahooks';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import HeaderTitleText2024 from '@/components2024/ScreenHeader/HeaderTitleText';
 
@@ -49,7 +48,7 @@ function ScreenHistoryLocalDetail(): JSX.Element {
   } = viewingHistoryTxData || {};
   const [data, setData] = React.useState<TransactionGroup>(_data);
   const isPending = useMemo(() => data.isPending, [data]);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const fetchRefreshData = useCallback(async () => {
     if (!isPending) {
@@ -202,7 +201,7 @@ function ScreenHistoryLocalDetail(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   detailContainer: {
     // flex: 1,
     width: '100%',
@@ -212,7 +211,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     position: 'relative',
     paddingTop: 0,
     paddingBottom: 27,
-    // backgroundColor: colors2024['neutral-bg-1'],
+    // backgroundColor: colorsTurbo['neutral-bg-1'],
   },
 }));
 

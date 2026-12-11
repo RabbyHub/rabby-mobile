@@ -1,13 +1,13 @@
 import { memo } from 'react';
 import { View, StyleProp, ViewStyle } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Skeleton } from '@rneui/themed';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ASSETS_ITEM_HEIGHT_NEW, DEFI_ITEM_HEIGHT } from '@/constant/layout';
 
 export const ItemLoader = memo(
   ({ style }: { style?: StyleProp<ViewStyle> }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     return (
       <View style={[styles.positionLoader, style]}>
         <Skeleton style={styles.loading} width={40} height={40} circle />
@@ -22,7 +22,7 @@ export const ItemLoader = memo(
 
 export const DefiItemLoader = memo(
   ({ style }: { style?: StyleProp<ViewStyle> }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     return (
       <View style={[styles.defiLoaderGroup, style]}>
         <View style={styles.defiLoader}>
@@ -42,7 +42,7 @@ export const DefiItemLoader = memo(
   },
 );
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   positionLoader: {
     width: '100%',
     height: ASSETS_ITEM_HEIGHT_NEW,
@@ -55,16 +55,16 @@ const getStyle = createGetStyles2024(ctx => ({
     marginLeft: 16,
     gap: 12,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
-    borderTopColor: ctx.colors2024['neutral-line'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
+    borderTopColor: ctx.colorsTurbo['neutral-line'],
   },
   loaderList: {
     gap: 4,
     flex: 1,
   },
   loading: {
-    backgroundColor: ctx.colors2024['neutral-bg-4'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-4'],
     borderRadius: 12,
     borderCurve: 'continuous',
   },
@@ -88,8 +88,8 @@ const getStyle = createGetStyles2024(ctx => ({
     width: '100%',
     height: DEFI_ITEM_HEIGHT,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingLeft: 12,
@@ -98,7 +98,7 @@ const getStyle = createGetStyles2024(ctx => ({
     gap: 10,
   },
   defiLogo: {
-    backgroundColor: ctx.colors2024['neutral-bg-4'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-4'],
     borderRadius: 12,
     borderCurve: 'continuous',
   },

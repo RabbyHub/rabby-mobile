@@ -2,11 +2,11 @@ import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { storeApiAccounts } from '@/hooks/account';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '../GlobalBottomSheetModal';
-import type { MODAL_ID } from '../GlobalBottomSheetModal/types';
-import { MODAL_NAMES } from '../GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import type { MODAL_ID } from '@/components/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { apisAccount } from '@/core/apis';
 import { redirectToAddAddressEntry } from '@/utils/navigation';
 import type { RefLikeObject } from '@/utils/type';
@@ -31,7 +31,9 @@ const removeWalletConnect = async (accounts: KeyringAccountWithAlias[]) => {
 
 export const trimNoLongerSupportsOnUnlock = () => {
   void bindKeyringEventOnce('unlock', async () => {
-    if (modalIdRef.current) return;
+    if (modalIdRef.current) {
+      return;
+    }
 
     const accounts = await storeApiAccounts.fetchAccounts();
 
@@ -43,7 +45,7 @@ export const trimNoLongerSupportsOnUnlock = () => {
       return;
     }
 
-    modalIdRef.current = createGlobalBottomSheetModal2024({
+    modalIdRef.current = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.NO_LONGER_SUPPORTS,
       bottomSheetModalProps: {
         onDismiss: () => {
@@ -52,7 +54,7 @@ export const trimNoLongerSupportsOnUnlock = () => {
       },
       onDone() {
         removeWalletConnect(accounts);
-        removeGlobalBottomSheetModal2024(modalIdRef.current);
+        removeGlobalBottomSheetModalTurbo(modalIdRef.current);
       },
     });
   }).catch(console.error);

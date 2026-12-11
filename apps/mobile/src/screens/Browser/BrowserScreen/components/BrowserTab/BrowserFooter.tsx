@@ -10,8 +10,8 @@ import {
   ReactIconHome,
 } from '@/assets2024/icons/browser';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { urlUtils } from '@rabby-wallet/base-utils';
 import { DropdownMenuView } from './DropdownMenuView';
 import { WebViewProps } from 'react-native-webview';
@@ -57,7 +57,7 @@ export function BrowserFooter({
   onContentModeChange?(v: WebViewProps['contentMode']): void;
   onGoHome?(): void;
 }) {
-  const { colors2024, styles, isLight } = useTheme2024({
+  const { colorsTurbo, styles, isLight } = useThemeTurbo({
     getStyle,
   });
 
@@ -104,7 +104,7 @@ export function BrowserFooter({
 
       isConnected && {
         title: 'Close and Disconnect',
-        textColor: colors2024['red-dark'],
+        textColor: colorsTurbo['red-dark'],
         iosIconSource: require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_close.png'),
         androidIconName: 'ic_rabby_menu_close',
         key: 'disconnect',
@@ -140,7 +140,7 @@ export function BrowserFooter({
     isLight,
     contentMode,
     isConnected,
-    colors2024,
+    colorsTurbo,
     onBookmark,
     onContentModeChange,
     onDisconnect,
@@ -152,8 +152,8 @@ export function BrowserFooter({
         <ReactIconHome
           width={44}
           height={44}
-          color={colors2024['neutral-title-1']}
-          backgroundColor={colors2024['neutral-bg-5']}
+          color={colorsTurbo['neutral-title-1']}
+          backgroundColor={colorsTurbo['neutral-bg-5']}
         />
       </TouchableOpacity>
       <TouchableOpacity
@@ -164,7 +164,9 @@ export function BrowserFooter({
           width={44}
           height={44}
           color={
-            canGoBack ? colors2024['neutral-body'] : colors2024['neutral-info']
+            canGoBack
+              ? colorsTurbo['neutral-body']
+              : colorsTurbo['neutral-info']
           }
         />
       </TouchableOpacity>
@@ -177,8 +179,8 @@ export function BrowserFooter({
           height={44}
           color={
             canGoForward
-              ? colors2024['neutral-body']
-              : colors2024['neutral-info']
+              ? colorsTurbo['neutral-body']
+              : colorsTurbo['neutral-info']
           }
         />
       </TouchableOpacity>
@@ -190,7 +192,9 @@ export function BrowserFooter({
           width={44}
           height={44}
           color={
-            canReload ? colors2024['neutral-body'] : colors2024['neutral-info']
+            canReload
+              ? colorsTurbo['neutral-body']
+              : colorsTurbo['neutral-info']
           }
         />
       </TouchableOpacity>
@@ -200,7 +204,7 @@ export function BrowserFooter({
             <RcIconMoreCC
               width={44}
               height={44}
-              color={colors2024['neutral-body']}
+              color={colorsTurbo['neutral-body']}
             />
           </DropdownMenuView>
         </View>
@@ -209,21 +213,21 @@ export function BrowserFooter({
           <RcIconMoreCC
             width={44}
             height={44}
-            color={colors2024['neutral-info']}
+            color={colorsTurbo['neutral-info']}
           />
         </View>
       )}
     </View>
   );
 }
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   navControls: {
     width: '100%',
     display: 'flex',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     // ...makeDebugBorder(),
   },
   navControlItem: {
@@ -255,7 +259,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   tabCount: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 17,

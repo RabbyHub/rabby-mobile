@@ -14,18 +14,18 @@ jest.mock('@/assets/icons/common', () => {
   };
 });
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: () => '#000000' });
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: () => '#000000' });
     return {
-      styles: getStyle({ colors2024, isLight: true }),
-      colors: colors2024,
-      colors2024,
+      styles: getStyle({ colorsTurbo, isLight: true }),
+      colors: colorsTurbo,
+      colorsTurbo,
       isLight: true,
     };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/hooks/useCurrency', () => ({
   useCurrency: () => ({
@@ -53,7 +53,7 @@ jest.mock('@/components', () => {
   };
 });
 jest.mock('@/components/AutoLockView', () => require('react-native').View);
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/components/Typography', () => ({

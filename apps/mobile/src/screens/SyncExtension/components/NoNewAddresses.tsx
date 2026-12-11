@@ -1,8 +1,8 @@
 import { Button } from '@/components2024/Button';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { colord } from 'colord';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -15,7 +15,7 @@ export const NoNewAddressesModal = (props: {
 }) => {
   const { onCancel, visible, onConfirm } = props;
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   return (
     <TrackedModal
       modalId={MODAL_GATE_IDS.syncExtensionNoNewAddresses}
@@ -39,7 +39,7 @@ export const NoNewAddressesModal = (props: {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   overlay: {
     flex: 1,
     backgroundColor: colord('black').alpha(0.4).toRgbString(),
@@ -53,13 +53,13 @@ const getStyles = createGetStyles2024(ctx => ({
     height: 138,
     paddingHorizontal: 20,
     paddingVertical: 24,
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
     gap: 20,
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,

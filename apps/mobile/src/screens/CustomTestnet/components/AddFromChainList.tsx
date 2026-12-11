@@ -10,10 +10,10 @@ import {
 } from '@/components/customized/BottomSheet';
 import AutoLockView from '@/components/AutoLockView';
 import { Tip } from '@/components/Tip';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { NextSearchBar } from '@/components2024/SearchBar';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { findChain } from '@/utils/chain';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import { range, sortBy } from 'lodash';
@@ -38,7 +38,7 @@ export const AddFromChainList = ({
 }: AddFromChainListContentProps & {
   visible?: boolean;
 }) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const modalRef = useRef<AppBottomSheetModal>(null);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export const AddFromChainList = ({
       android_keyboardInputMode="adjustPan"
       {...makeBottomSheetProps({
         linearGradientType: 'bg0',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}>
       <AddFromChainListContent onClose={onClose} onSelect={onSelect} />
     </AppBottomSheetModal>
@@ -74,7 +74,7 @@ const AddFromChainListContent = ({
   onSelect,
 }: AddFromChainListContentProps) => {
   const { t } = useTranslation();
-  const { colors2024, styles } = useTheme2024({ getStyle: getStyles });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle: getStyles });
   const [_search, setSearch] = React.useState('');
   const search = useDebounce(_search, { wait: 500 });
 
@@ -170,7 +170,7 @@ const AddFromChainListContent = ({
                 onPress={handleClose}
                 hitSlop={12}>
                 <RcIconBack
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                   style={styles.backIcon}
                 />
               </TouchableOpacity>
@@ -233,7 +233,7 @@ const CustomTestnetList = ({
   loadMore?: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   return (
     <BottomSheetSectionList
       style={[styles.list, style]}
@@ -279,10 +279,10 @@ const CustomTestnetList = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   content: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   header: {
     paddingHorizontal: 20,
@@ -310,7 +310,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '800',
     fontSize: 20,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingTop: 0,
     marginBottom: 0,
   },

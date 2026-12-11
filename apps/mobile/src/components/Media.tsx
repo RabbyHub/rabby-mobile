@@ -1,6 +1,6 @@
 import { IconPlay } from '@/assets/icons/nft';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useSwitch } from '@/hooks/useSwitch';
 import React, {
   ReactNode,
@@ -96,7 +96,7 @@ export const Media = ({
 }: MediaProps &
   Pick<TouchableOpacityProps, 'onPress'> &
   Pick<FastImageProps, 'resizeMode'>) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyle(colors), [colors]);
   // const isFocused = useIsFocused();
 
@@ -394,7 +394,7 @@ export const Media = ({
   );
 };
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     view: {
       width: 100,

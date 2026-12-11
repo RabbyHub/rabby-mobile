@@ -11,8 +11,8 @@ import { View, Platform, Image, ActivityIndicator } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { last } from 'lodash';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDevOnlyStyle } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDevOnlyStyle } from '@/utils/styles';
 import { RcIconCopyRegularCC, RcIconJumpCC } from '@/assets/icons/common';
 import type {
   BottomSheetFlatListMethods,
@@ -99,7 +99,7 @@ const TokenDetailHeader = React.memo(
     // onTokenPress?(token: AbstractPortfolioToken): void;
   }) => {
     const { t } = useTranslation();
-    const { colors, styles } = useThemeStyles(getTokenDetailHeaderStyle);
+    const { colors, styles } = useThemeStylesOld(getTokenDetailHeaderStyle);
 
     const { isContractToken, nativeTokenChainName, tokenAddress, chainItem } =
       React.useMemo(() => {
@@ -328,7 +328,7 @@ const TokenDetailHeader = React.memo(
   },
 );
 
-const getTokenDetailHeaderStyle = createGetStyles(colors => {
+const getTokenDetailHeaderStyle = createGetStylesOld(colors => {
   return {
     tokenDetailHeaderWrap: {
       // height: SIZES.headerHeight,
@@ -488,7 +488,7 @@ export const BottomSheetModalTokenDetail = ({
 }: BottomSheetModalTokenDetailProps & {
   ref?: Ref<BottomSheetModalMethods>;
 }) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { t } = useTranslation();
   const finalAccount = address;
 
@@ -991,7 +991,7 @@ export const BottomSheetModalTokenDetail = ({
   );
 };
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     modal: {
       backgroundColor: colors['neutral-bg-1'],

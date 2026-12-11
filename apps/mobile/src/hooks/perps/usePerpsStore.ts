@@ -2540,7 +2540,9 @@ const fetchAndCacheOpenOrdersForDex = async (
   dex: string,
   context: OpenOrdersContext,
 ): Promise<boolean> => {
-  if (!isOpenOrdersContextCurrent(context)) return false;
+  if (!isOpenOrdersContextCurrent(context)) {
+    return false;
+  }
   const sequence = (openOrdersRequestSequences.get(dex) ?? 0) + 1;
   openOrdersRequestSequences.set(dex, sequence);
   const wsRevision = openOrdersWsRevision;
@@ -2570,7 +2572,9 @@ const flushAggregatedOpenOrders = (
   context: OpenOrdersContext,
   markReady = false,
 ) => {
-  if (!isOpenOrdersContextCurrent(context)) return;
+  if (!isOpenOrdersContextCurrent(context)) {
+    return;
+  }
   const flattened = Array.from(dexOpenOrdersCache.values()).flat();
   setPerpsState(prev =>
     isOpenOrdersContextCurrent(context)
@@ -2585,23 +2589,33 @@ const flushAggregatedOpenOrders = (
 
 export const fetchPositionOpenOrdersHttp = async (dex: string) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) return;
+  if (!account?.address) {
+    return;
+  }
   const context = captureOpenOrdersContext(account.address);
   const touched = await fetchAndCacheOpenOrdersForDex(dex, context);
-  if (touched) flushAggregatedOpenOrders(context);
+  if (touched) {
+    flushAggregatedOpenOrders(context);
+  }
 };
 
 // For multi-dex callers (cancel-all on Home): one flush, not N renders.
 export const fetchPositionOpenOrdersHttpForDexes = async (dexes: string[]) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) return;
+  if (!account?.address) {
+    return;
+  }
   const unique = Array.from(new Set(dexes));
-  if (unique.length === 0) return;
+  if (unique.length === 0) {
+    return;
+  }
   const context = captureOpenOrdersContext(account.address);
   const results = await Promise.all(
     unique.map(dex => fetchAndCacheOpenOrdersForDex(dex, context)),
   );
-  if (results.some(Boolean)) flushAggregatedOpenOrders(context);
+  if (results.some(Boolean)) {
+    flushAggregatedOpenOrders(context);
+  }
 };
 
 const collectAllDexes = (): string[] => {

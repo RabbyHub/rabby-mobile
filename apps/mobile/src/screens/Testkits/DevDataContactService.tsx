@@ -15,8 +15,8 @@ import {
   getContactsByMapSnapshot,
 } from '@/core/serviceApi/contact';
 import { perfEvents } from '@/core/utils/perf';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type ContactAddressRow = {
   storeKey: string;
@@ -76,7 +76,7 @@ function makeContactServiceSnapshot(): ContactServiceSnapshot {
 }
 
 function EmptyState() {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -92,7 +92,7 @@ function EmptyState() {
 }
 
 function SummaryCard({ snapshot }: { snapshot: ContactServiceSnapshot }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -147,7 +147,7 @@ function ContactAddressCard({
   index: number;
   onSaveRemark(address: string, remark: string): void;
 }) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -186,7 +186,7 @@ function ContactAddressCard({
         value={draftRemark}
         onChangeText={setDraftRemark}
         placeholder="Empty remark"
-        placeholderTextColor={colors2024['neutral-info']}
+        placeholderTextColor={colorsTurbo['neutral-info']}
         autoCapitalize="none"
         autoCorrect={false}
         multiline
@@ -230,7 +230,7 @@ function ContactAddressCard({
 }
 
 function DevDataContactService(): JSX.Element {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -345,15 +345,15 @@ function DevDataContactService(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   footerContainer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
   },
   scrollView: {
     paddingHorizontal: 20,
@@ -365,11 +365,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   sectionTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 22,
@@ -385,17 +385,17 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 7,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   summaryBadgeText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
   },
   refreshedAt: {
     marginTop: 10,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -413,8 +413,8 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   addressCardHeader: {
     flexDirection: 'row',
@@ -423,7 +423,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 10,
   },
   addressIndex: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,
@@ -441,17 +441,17 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 5,
     borderRadius: 10,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   metaBadgeText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   remarkLabel: {
     marginTop: 12,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,
@@ -465,9 +465,9 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 10,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-2'],
-    color: colors2024['neutral-title-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,
@@ -482,21 +482,21 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   fieldLabel: {
     marginTop: 10,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,
   },
   addressValue: {
     marginTop: 4,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
   },
   footValue: {
     marginTop: 4,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -507,11 +507,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   jsonTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 20,
@@ -521,7 +521,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     maxHeight: 260,
   },
   jsonBody: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 18,
@@ -533,18 +533,18 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   emptyTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   emptyDesc: {
     marginTop: 8,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,

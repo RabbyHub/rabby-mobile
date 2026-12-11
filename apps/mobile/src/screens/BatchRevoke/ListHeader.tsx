@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { getCellWidths } from './Cell';
@@ -7,7 +7,7 @@ import { Text } from '@/components/Typography';
 
 export const ListHeader = () => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -26,13 +26,13 @@ export const ListHeader = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   const CELL_WIDTH = getCellWidths();
 
   return {
     root: {
       marginHorizontal: 12,
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: 6,
@@ -55,7 +55,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 14,
       fontWeight: '400',
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
   };
 });

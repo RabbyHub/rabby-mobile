@@ -6,7 +6,7 @@ import type { Chain } from '@/constant/chains';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BalanceChangeWrapper } from '../TxComponents/BalanceChangeWrapper';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type {
   ActionRequireData,
   ParsedActionData,
@@ -76,7 +76,7 @@ const ActionItem = ({
     return getActionTypeText(data);
   }, [data]);
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getActionsStyle });
+  const { styles } = useThemeTurbo({ getStyle: getActionsStyle });
   const commonStyle = useCommonStyle();
 
   const handleViewRawClick = () => {
@@ -208,7 +208,7 @@ const Actions = ({
   const isMultiAction = useMemo(() => {
     return !!multiAction;
   }, [multiAction]);
-  const { styles } = useTheme2024({ getStyle: getActionsStyle });
+  const { styles } = useThemeTurbo({ getStyle: getActionsStyle });
 
   return (
     <View style={styles.actionWrapper}>

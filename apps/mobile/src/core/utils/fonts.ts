@@ -89,7 +89,9 @@ export function getFontWeightType(fontWeight?: string | number) {
     inputFontWeight: fwStr,
   };
 
-  if (!fontWeight) return result;
+  if (!fontWeight) {
+    return result;
+  }
 
   if (['heavy'].includes(fwStr) || fontWeightNumber >= 900) {
     result.supertype = FontWeightEnum.heavy;
@@ -147,7 +149,9 @@ type TextStyleInput = {
 export function cleanSpecialSoloWeightFont<T extends TextStyleInput>(
   input?: T,
 ) {
-  if (!input) return input;
+  if (!input) {
+    return input;
+  }
 
   if (input.fontFamily && AllSoloWeightFonts.includes(input.fontFamily)) {
     return {

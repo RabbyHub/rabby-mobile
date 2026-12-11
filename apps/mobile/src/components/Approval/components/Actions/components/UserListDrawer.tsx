@@ -5,14 +5,14 @@ import {
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
 import { Radio } from '@/components/Radio';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Chain } from '@/constant/chains';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     mainView: {
       paddingHorizontal: 20,
@@ -96,7 +96,7 @@ const UserListDrawer = ({
   onClose,
 }: Props) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyles(colors);
   const modalRef = React.useRef<AppBottomSheetModal>(null);
   React.useEffect(() => {

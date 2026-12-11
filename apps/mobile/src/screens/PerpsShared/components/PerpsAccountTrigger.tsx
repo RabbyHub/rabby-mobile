@@ -3,8 +3,8 @@ import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { FontNames } from '@/core/utils/fonts';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -17,7 +17,7 @@ export const PerpsAccountTrigger: React.FC<{
   variant?: 'compact' | 'wallet' | 'wallet-icon';
 }> = React.memo(
   ({ address, brandName, expanded, label, onPress, variant = 'compact' }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const walletVariant = variant !== 'compact' && !!address;
     const iconOnly = variant === 'wallet-icon' && walletVariant;
     const content = (
@@ -42,16 +42,16 @@ export const PerpsAccountTrigger: React.FC<{
         ) : null}
         {walletVariant ? (
           <CaretArrowIconCC
-            bgColor={colors2024[iconOnly ? 'neutral-line' : 'neutral-bg-5']}
+            bgColor={colorsTurbo[iconOnly ? 'neutral-line' : 'neutral-bg-5']}
             dir="down"
             height={14}
-            lineColor={colors2024['neutral-title-1']}
+            lineColor={colorsTurbo['neutral-title-1']}
             style={expanded ? styles.walletExpandedCaret : null}
             width={14}
           />
         ) : (
           <View style={[styles.caret, expanded ? styles.expandedCaret : null]}>
-            <RcAccountCaret color={colors2024['neutral-foot']} />
+            <RcAccountCaret color={colorsTurbo['neutral-foot']} />
           </View>
         )}
       </>
@@ -87,15 +87,15 @@ export const PerpsAccountTrigger: React.FC<{
 
 PerpsAccountTrigger.displayName = 'PerpsAccountTrigger';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   trigger: {
     alignItems: 'center',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderWidth: 1,
     flexDirection: 'row',
   },
   compactTrigger: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 6,
     borderCurve: 'continuous',
     gap: 2,
@@ -104,7 +104,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 6,
   },
   walletTrigger: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 8,
     borderCurve: 'continuous',
     flexShrink: 1,
@@ -116,7 +116,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 6,
   },
   label: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     flexShrink: 1,
     fontSize: 14,
     lineHeight: 18,

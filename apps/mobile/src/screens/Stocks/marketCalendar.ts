@@ -25,8 +25,9 @@ export function coversLocalWeek(
     !Number.isFinite(calendar.range_end_at) ||
     calendar.range_start_at > start ||
     calendar.range_end_at < end
-  )
+  ) {
     return false;
+  }
   let previousEnd = calendar.range_start_at;
   for (const part of calendar.segments) {
     if (
@@ -35,8 +36,9 @@ export function coversLocalWeek(
       part.start_at < previousEnd ||
       part.end_at <= part.start_at ||
       part.end_at > calendar.range_end_at
-    )
+    ) {
       return false;
+    }
     previousEnd = part.end_at;
   }
   return true;
@@ -62,7 +64,9 @@ export function buildLocalWeek(
   const days: CalendarDay[] = [];
   for (const [index, start] of midnights.entries()) {
     const end = midnights[index + 1];
-    if (end === undefined) break;
+    if (end === undefined) {
+      break;
+    }
     const segments: CalendarDay['segments'] = [];
     let cursor = start;
     const append = (until: number, session: Session | 'unknown') => {
@@ -74,8 +78,12 @@ export function buildLocalWeek(
     };
     append(calendar.range_start_at, 'unknown');
     for (const part of calendar.segments) {
-      if (part.start_at >= end) break;
-      if (part.end_at <= cursor) continue;
+      if (part.start_at >= end) {
+        break;
+      }
+      if (part.end_at <= cursor) {
+        continue;
+      }
       append(part.start_at, 'closed');
       append(part.end_at, part.session);
     }
@@ -102,7 +110,9 @@ export function countdown(market: MarketState, now: number) {
     market.session === 'regular' || market.session === 'post'
       ? market.session_end_at
       : market.next_regular_open_at;
-  if (until == null) return null;
+  if (until == null) {
+    return null;
+  }
   const minutes = Math.max(0, Math.ceil((until - now) / 60));
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }

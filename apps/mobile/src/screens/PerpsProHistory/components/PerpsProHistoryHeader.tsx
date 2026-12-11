@@ -1,8 +1,8 @@
 import { Text } from '@/components/Typography';
 import { HeaderBackPressable } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { PERPS_PRO_FONT_FAMILY } from '@/screens/PerpsPro/components/common/perpsProVisual';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
@@ -14,7 +14,7 @@ export const PERPS_PRO_HISTORY_HEADER_CONTENT_HEIGHT = 56;
 export const PerpsProHistoryHeader: React.FC<{ title: string }> = ({
   title,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
 
@@ -49,9 +49,9 @@ export const PerpsProHistoryHeader: React.FC<{ title: string }> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   outer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   content: {
     height: PERPS_PRO_HISTORY_HEADER_CONTENT_HEIGHT,
@@ -75,7 +75,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     top: 0,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 18,
     fontWeight: '700',

@@ -138,7 +138,9 @@ export class Thread {
         this.#running = true;
         this.#internal_addListener('msgFromThread', payload => {
           // console.debug('id-Thread RNThread received payload:', payload);
-          if (payload.tid !== id) return;
+          if (payload.tid !== id) {
+            return;
+          }
 
           const parseResponsed = parseResponse(payload.message);
           if (!parseResponsed) {

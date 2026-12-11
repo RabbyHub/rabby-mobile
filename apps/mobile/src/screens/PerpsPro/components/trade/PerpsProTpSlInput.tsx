@@ -1,7 +1,7 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +49,7 @@ export const PerpsProTpSlInput: React.FC<{
     quoteAsset,
     value,
   }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const [focused, setFocused] = useState(false);
     const animatedInputStyle = usePerpsProPriceFillAnimation(fillRevision);
@@ -190,7 +190,7 @@ export const PerpsProTpSlInput: React.FC<{
                 {unitLabel}
               </Text>
               <PerpsProSelectCaret
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
                 testID={`perps-pro-tpsl-${kind}-caret`}
               />
             </View>
@@ -203,10 +203,10 @@ export const PerpsProTpSlInput: React.FC<{
 
 PerpsProTpSlInput.displayName = 'PerpsProTpSlInput';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: { gap: 4, minWidth: 0 },
   legLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
@@ -214,7 +214,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   field: {
     alignItems: 'center',
     backgroundColor: resolvePerpsProFieldBackground({
-      darkBackground: colors2024['neutral-bg-5'],
+      darkBackground: colorsTurbo['neutral-bg-5'],
       isLight,
     }),
     borderRadius: 6,
@@ -227,7 +227,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   inputArea: { flex: 1, height: '100%', minWidth: 0, position: 'relative' },
   floatingLabel: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '500',
@@ -239,7 +239,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     top: 4,
   },
   centeredPlaceholder: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -252,7 +252,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   input: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -278,7 +278,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     top: 0,
   },
   negativePrefix: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -290,7 +290,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   unmeasuredNegativePrefix: { opacity: 0 },
   mode: {
-    borderLeftColor: colors2024['neutral-line'],
+    borderLeftColor: colorsTurbo['neutral-line'],
     borderLeftWidth: 1,
     height: 24,
     width: 52,
@@ -306,7 +306,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 46,
   },
   modeText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',

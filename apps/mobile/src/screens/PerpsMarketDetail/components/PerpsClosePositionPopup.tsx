@@ -4,10 +4,10 @@ import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -79,15 +79,15 @@ export const PerpsClosePositionPopup: React.FC<{
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
 
   const { t } = useTranslation();
   const bottomSheetProps = useMemo(
     () =>
-      makeBottomSheetProps({ colors: colors2024, linearGradientType: 'bg1' }),
-    [colors2024],
+      makeBottomSheetProps({ colors: colorsTurbo, linearGradientType: 'bg1' }),
+    [colorsTurbo],
   );
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -254,7 +254,7 @@ export const PerpsClosePositionPopup: React.FC<{
         {
           backgroundColor: isLight
             ? SIMPLE_ACCOUNT_COLORS.handle
-            : colors2024['neutral-line'],
+            : colorsTurbo['neutral-line'],
         },
       ]}
       onDismiss={onCancel}
@@ -405,7 +405,7 @@ export const PerpsClosePositionPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => {
   const text = {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -429,7 +429,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       borderCurve: 'continuous',
     },
     footer: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 20,
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
@@ -439,12 +439,12 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '900',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       marginBottom: 23,
       textAlign: 'center',
     },
     amountSection: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderRadius: 20,
       borderCurve: 'continuous',
       padding: 16,
@@ -478,14 +478,14 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       ...text,
       fontWeight: '500',
       fontVariant: ['tabular-nums'],
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       marginTop: 4,
     },
     slider: { marginTop: 16, height: 20 },
     minimumWarning: {
       ...text,
       fontWeight: '500',
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       marginTop: 4,
     },
     orderTypeCard: {
@@ -497,7 +497,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
     cardBorder: {
       ...StyleSheet.absoluteFillObject,
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       borderRadius: 12,
       borderCurve: 'continuous',
     },
@@ -516,25 +516,25 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '500',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     pnlLabel: {
       ...text,
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       flexShrink: 1,
     },
     pnlValue: {
       ...text,
       fontWeight: '700',
       fontVariant: ['tabular-nums'],
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       flexShrink: 1,
       textAlign: 'right',
     },
 
-    red: { color: colors2024['red-default'] },
-    green: { color: colors2024['green-default'] },
+    red: { color: colorsTurbo['red-default'] },
+    green: { color: colorsTurbo['green-default'] },
     confirmTitle: {
       ...text,
       fontSize: 18,

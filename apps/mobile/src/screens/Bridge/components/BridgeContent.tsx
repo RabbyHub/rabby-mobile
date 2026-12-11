@@ -9,8 +9,8 @@ import React, {
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   useQuoteVisible,
   useRefreshId,
@@ -119,9 +119,9 @@ const BUILD_BRIDGE_TXS_DEBOUNCE_MS = 500;
 // can read `contentContainerStyle.paddingBottom` directly instead of resetting it to 0.
 const SCROLL_CONTENT_TOP_PADDING = 16;
 const SCROLL_CONTENT_BOTTOM_GAP = 24;
-const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, colors }) => ({
   screen: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   container: {
     flex: 1,
@@ -129,7 +129,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   noRecoomedTokenText: {
     fontSize: 14,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontWeight: '500',
     marginHorizontal: 24,
   },
@@ -230,7 +230,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     position: 'absolute',
     left: 0,
     bottom: 0,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     width: '100%',
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
@@ -260,7 +260,7 @@ export const BridgeContent = ({
   useRenderActivityProbe('bridge.page.render');
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const [twoStepApproveModalVisible, setTwoStepApproveModalVisible] =
     useState(false);

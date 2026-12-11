@@ -2,8 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, View, ViewProps } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import EmptyDataPNG from '@/assets2024/images/detail/empty-mark-info.png';
 import RcIconEmptyTokenDark from '@/assets2024/singleHome/empty-token-dark.svg';
 import { Text } from '@/components/Typography';
@@ -11,7 +11,7 @@ interface Props {
   style?: ViewProps['style'];
 }
 const EmptyData = ({ style }: Props) => {
-  const { styles, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, isLight } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   return (
@@ -28,12 +28,12 @@ const EmptyData = ({ style }: Props) => {
 
 export default EmptyData;
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     position: 'relative',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
@@ -49,6 +49,6 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

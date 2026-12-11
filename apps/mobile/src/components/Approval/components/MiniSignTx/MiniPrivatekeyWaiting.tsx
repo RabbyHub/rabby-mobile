@@ -1,7 +1,7 @@
 import { toast } from '@/components2024/Toast';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MiniApprovalTaskType } from '@/hooks/useMiniApprovalTask';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ interface Props {
   error: NonNullable<MiniApprovalTaskType['error']>;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) =>
   StyleSheet.create({
     brandIcon: {
       width: 20,
@@ -34,7 +34,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     title: {
       fontSize: 16,
       fontWeight: '500',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     content: {
       fontSize: 20,
@@ -42,7 +42,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       fontFamily: 'SF Pro Rounded',
       fontWeight: '800',
       lineHeight: 24,
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
     contentWrapper: {
       flexDirection: 'row',
@@ -56,7 +56,7 @@ export const MiniPrivatekeyWaiting = ({
   onRetry,
   error,
 }: Props) => {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -78,7 +78,7 @@ export const MiniPrivatekeyWaiting = ({
         style={StyleSheet.flatten([
           styles.content,
           {
-            color: colors2024[contentColor],
+            color: colorsTurbo[contentColor],
           },
         ])}>
         {error?.content}

@@ -1103,10 +1103,10 @@ export async function runBizMockAction(
       } catch {
         // Fall through to the host-level cleanup below.
       }
-      const { removeAllGlobalBottomSheetModals2024 } = await import(
-        '@/components2024/GlobalBottomSheetModal'
+      const { removeAllGlobalBottomSheetModalsTurbo } = await import(
+        '@/components/GlobalBottomSheetModal'
       );
-      removeAllGlobalBottomSheetModals2024();
+      removeAllGlobalBottomSheetModalsTurbo();
       try {
         const { closeApprovalPopup } = await import('@/hooks/useApprovalPopup');
         closeApprovalPopup();

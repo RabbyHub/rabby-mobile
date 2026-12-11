@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -12,7 +12,7 @@ import { PerpTopTokenV3 } from '@rabby-wallet/rabby-api/dist/types';
 export const PerpsAbout: React.FC<{
   coin: string;
 }> = ({ coin }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { currentLanguage } = useAppLanguage();
 
@@ -45,7 +45,7 @@ export const PerpsAbout: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   section: {
     marginBottom: 30,
   },
@@ -58,7 +58,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   card: {
     borderRadius: 16,
@@ -66,14 +66,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 16,
     paddingHorizontal: 16,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-3'],
   },
   desc: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

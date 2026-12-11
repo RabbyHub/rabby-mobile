@@ -66,16 +66,18 @@ export const buildPerpsProScalePlan = ({
     !upper.gt(lower) ||
     !isPerpsProPriceProtocolValid(lowerPrice, szDecimals) ||
     !isPerpsProPriceProtocolValid(upperPrice, szDecimals)
-  )
+  ) {
     throw new PerpsProScaleError('range');
+  }
   const n = Number(count);
   if (
     !/^\d+$/.test(count) ||
     !Number.isSafeInteger(n) ||
     n < PERPS_PRO_SCALE_MIN_COUNT ||
     n > PERPS_PRO_SCALE_MAX_COUNT
-  )
+  ) {
     throw new PerpsProScaleError('count');
+  }
   const total = positive(size);
   if (
     !total ||
@@ -83,8 +85,9 @@ export const buildPerpsProScalePlan = ({
     szDecimals < 0 ||
     total.decimalPlaces()! > szDecimals ||
     !['flat', 'ascending', 'descending'].includes(distribution)
-  )
+  ) {
     throw new PerpsProScaleError('size');
+  }
   const weightSum = distribution === 'flat' ? n : (n * (n + 1)) / 2;
   const orders: PerpsProScaleLeg[] = [];
   const prices = new Set<string>();
@@ -102,8 +105,9 @@ export const buildPerpsProScalePlan = ({
         .toFixed(),
       szDecimals,
     );
-    if (!price || prices.has(price))
+    if (!price || prices.has(price)) {
       throw new PerpsProScaleError('duplicatePrice');
+    }
     prices.add(price);
     const weight =
       distribution === 'flat'
@@ -117,13 +121,16 @@ export const buildPerpsProScalePlan = ({
       .div(weightSum)
       .decimalPlaces(szDecimals, BigNumber.ROUND_DOWN);
     const value = amount.times(price);
-    if (!amount.gt(0) || value.lt(PERPS_MINI_USD_VALUE))
+    if (!amount.gt(0) || value.lt(PERPS_MINI_USD_VALUE)) {
       throw new PerpsProScaleError('minimum');
+    }
     actualSize = actualSize.plus(amount);
     notional = notional.plus(value);
     orders.push(Object.freeze({ price, size: amount.toFixed() }));
   }
-  if (side === 'sell') orders.reverse();
+  if (side === 'sell') {
+    orders.reverse();
+  }
   return Object.freeze({
     orders: Object.freeze(orders),
     totalSize: actualSize.toFixed(),
@@ -159,10 +166,17 @@ export function estimatePerpsProScaleCost(
   positionSize: string | null,
   leverage: number,
 ) {
-  if (positionSize === null || !Number.isSafeInteger(leverage) || leverage <= 0)
+  if (
+    positionSize === null ||
+    !Number.isSafeInteger(leverage) ||
+    leverage <= 0
+  ) {
     return null;
+  }
   const position = new BigNumber(positionSize);
-  if (!position.isFinite()) return null;
+  if (!position.isFinite()) {
+    return null;
+  }
   return reduceOnly
     ? '0'
     : getAddedNotional(plan, getClosableSize(position, side))
@@ -198,16 +212,19 @@ export const validatePerpsProScaleCapacity = ({
     available.lt(0) ||
     !Number.isSafeInteger(facts.leverage) ||
     facts.leverage <= 0
-  )
+  ) {
     throw new PerpsProScaleError('invalidCapacity');
+  }
   const closable = getClosableSize(position, side);
-  if (reduceOnly && (closable.isZero() || total.gt(closable)))
+  if (reduceOnly && (closable.isZero() || total.gt(closable))) {
     throw new PerpsProScaleError('reduceOnly');
+  }
   const maximum = facts.maxUsdValueSize
     ? positive(facts.maxUsdValueSize)
     : null;
-  if (maximum && new BigNumber(plan.notional).gt(maximum))
+  if (maximum && new BigNumber(plan.notional).gt(maximum)) {
     throw new PerpsProScaleError('maximum');
+  }
   const addedNotional = getAddedNotional(plan, closable);
   const capacityNotional = plan.orders.reduce(
     (sum, leg) =>
@@ -224,8 +241,9 @@ export const validatePerpsProScaleCapacity = ({
     (checkServerMax && capacityNotional.gt(serverMax.times(mark))) ||
     (!reduceOnly &&
       addedNotional.gt(available.times(facts.leverage).times('0.99')))
-  )
+  ) {
     throw new PerpsProScaleError('capacity');
+  }
   return reduceOnly ? '0' : addedNotional.div(facts.leverage).toFixed();
 };
 

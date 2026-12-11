@@ -22,7 +22,9 @@ function mockMutable<T>(initial: T) {
       return value;
     },
     set value(next: T) {
-      if (Object.is(value, next)) return;
+      if (Object.is(value, next)) {
+        return;
+      }
       value = next;
       listeners.forEach(listener => listener());
     },
@@ -37,8 +39,8 @@ jest.mock('react-native-reanimated/src/threads', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
-    colors2024: new Proxy(
+  useThemeTurbo: () => ({
+    colorsTurbo: new Proxy(
       {},
       {
         get: (_target, key) =>

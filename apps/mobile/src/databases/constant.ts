@@ -32,7 +32,7 @@ export function getRabbyAppDbName(purpose?: 'share') {
       return 'rabby-app.db';
     }
     case 'share': {
-      return `rabby-app.share.db`;
+      return 'rabby-app.share.db';
     }
   }
 }

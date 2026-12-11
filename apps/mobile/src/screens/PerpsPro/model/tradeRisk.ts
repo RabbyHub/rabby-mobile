@@ -187,7 +187,9 @@ export const resolvePerpsProProjectedTradeRiskOutcome = ({
   if (!liquidation.isFinite()) {
     return { kind: 'unavailable', reason: 'calculation' };
   }
-  if (liquidation.lte(0)) return { kind: 'noPositivePrice' };
+  if (liquidation.lte(0)) {
+    return { kind: 'noPositivePrice' };
+  }
 
   return {
     kind: 'price',

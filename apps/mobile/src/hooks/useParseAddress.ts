@@ -114,7 +114,9 @@ export function useParseContractAddress(
   }, [chain, contractAddress, inputDataHex]);
 
   const contractCallPlainText = useMemo(() => {
-    if (!explain?.abi?.func) return '';
+    if (!explain?.abi?.func) {
+      return '';
+    }
     // if (loadingExplainError) return '';
 
     return formatTxExplainAbiData(explain.abi);

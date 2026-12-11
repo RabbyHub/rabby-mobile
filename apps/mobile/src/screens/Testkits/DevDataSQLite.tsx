@@ -9,8 +9,8 @@ import {
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { useMemo, useState } from 'react';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { useSQLiteInfo } from '@/core/databases/hooks';
 import { Button } from '@/components2024/Button';
@@ -69,7 +69,7 @@ function NewlyAddedAccountItem({
 }: {
   item: ReturnType<typeof useDevNewlyAddedAccounts>['newlyAddedAccounts'][0];
 }) {
-  const { colors2024 } = useTheme2024({
+  const { colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -91,7 +91,7 @@ function NewlyAddedAccountItem({
                 width: '100%',
                 height: 64,
                 borderWidth: 1,
-                borderColor: colors2024['neutral-line'],
+                borderColor: colorsTurbo['neutral-line'],
                 borderRadius: 12,
                 borderCurve: 'continuous',
                 paddingHorizontal: 8,
@@ -125,7 +125,7 @@ function NewlyAddedAccountItem({
 }
 
 function DevORMEntities() {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -214,7 +214,7 @@ function DevSQLiteInfoItem({
 }
 
 function DevSQLiteInfo() {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -483,7 +483,7 @@ function DevSyncTaskInfoRow({
   label: string;
   value: unknown;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -502,16 +502,16 @@ function DevSyncTaskInfoRow({
 }
 
 function DevSyncTaskCard({ task }: { task: SyncTaskSnapshot }) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
   const statusColor =
     task.status === 'error' || task.status === 'aborted'
-      ? colors2024['red-default']
+      ? colorsTurbo['red-default']
       : task.status === 'success'
-      ? colors2024['green-default']
-      : colors2024['blue-default'];
+      ? colorsTurbo['green-default']
+      : colorsTurbo['blue-default'];
   const duration =
     task.durationMs ??
     (task.startedAt
@@ -557,7 +557,7 @@ function DevSyncTaskCard({ task }: { task: SyncTaskSnapshot }) {
 }
 
 function DevDbSyncSummaryToggleRow() {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -579,15 +579,15 @@ function DevDbSyncSummaryToggleRow() {
         onValueChange={nextEnabled => {
           toggleShowDbSyncSummaryPanel(nextEnabled);
         }}
-        backgroundActive={colors2024['green-default']}
-        circleBorderActiveColor={colors2024['green-default']}
+        backgroundActive={colorsTurbo['green-default']}
+        circleBorderActiveColor={colorsTurbo['green-default']}
       />
     </View>
   );
 }
 
 function DevSyncTaskPanel() {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -672,7 +672,7 @@ function DevSyncTaskPanel() {
 }
 
 function DevDataAccount() {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -766,7 +766,7 @@ function DevDataAccount() {
 }
 
 function DevDataSQLite() {
-  const { styles, colors } = useTheme2024({
+  const { styles, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -822,7 +822,7 @@ function DevDataSQLite() {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   const CONTENT_W = getDimensionsSnapshot('screen').width - 24;
   return {
     screen: {
@@ -834,7 +834,7 @@ const getStyles = createGetStyles2024(ctx => {
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       minHeight: '100%',
@@ -854,10 +854,10 @@ const getStyles = createGetStyles2024(ctx => {
       paddingBottom: 12,
       borderTopWidth: 2,
       borderStyle: 'dotted',
-      borderTopColor: ctx.colors2024['neutral-foot'],
+      borderTopColor: ctx.colorsTurbo['neutral-foot'],
     },
     componentName: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       textAlign: 'left',
       fontSize: 24,
     },
@@ -869,11 +869,11 @@ const getStyles = createGetStyles2024(ctx => {
     },
     rowFieldLabel: {
       fontSize: 16,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     label: {
       fontSize: 16,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     labelIcon: { width: 24, height: 24 },
     propertyView: {
@@ -890,13 +890,13 @@ const getStyles = createGetStyles2024(ctx => {
       justifyContent: 'flex-start',
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
     subMarkedTitle: {
       fontSize: 18,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     schedulerSummaryGrid: {
       width: '100%',
@@ -910,7 +910,7 @@ const getStyles = createGetStyles2024(ctx => {
       minHeight: 36,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 12,
       paddingVertical: 8,
       flexDirection: 'row',
@@ -922,7 +922,7 @@ const getStyles = createGetStyles2024(ctx => {
       width: 96,
       flexShrink: 0,
       fontSize: 13,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     schedulerInfoValue: {
       flex: 1,
@@ -930,7 +930,7 @@ const getStyles = createGetStyles2024(ctx => {
       textAlign: 'right',
       fontSize: 13,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     schedulerToggleText: {
       flex: 1,
@@ -941,11 +941,11 @@ const getStyles = createGetStyles2024(ctx => {
     schedulerToggleTitle: {
       fontSize: 14,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     schedulerToggleDesc: {
       fontSize: 12,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     schedulerActions: {
       width: '100%',
@@ -965,10 +965,10 @@ const getStyles = createGetStyles2024(ctx => {
       borderRadius: 8,
       borderCurve: 'continuous',
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
       padding: 12,
       marginBottom: 10,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       gap: 8,
     },
     schedulerTaskHeader: {
@@ -983,7 +983,7 @@ const getStyles = createGetStyles2024(ctx => {
       minWidth: 0,
       fontSize: 16,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     schedulerTaskStatus: {
       flexShrink: 0,
@@ -998,12 +998,12 @@ const getStyles = createGetStyles2024(ctx => {
     },
     schedulerEmptyText: {
       fontSize: 14,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       marginBottom: 8,
     },
 
     openedDappRecord: {
-      borderBottomColor: ctx.colors2024['neutral-line'],
+      borderBottomColor: ctx.colorsTurbo['neutral-line'],
       borderBottomWidth: 1,
     },
   };

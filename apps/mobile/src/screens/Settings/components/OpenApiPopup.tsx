@@ -1,12 +1,12 @@
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { toast } from '@/components2024/Toast';
 import { INITIAL_OPENAPI_URL } from '@/constant';
 import { openapi } from '@/core/request';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BottomSheetScrollView,
   BottomSheetTextInput,
@@ -20,7 +20,7 @@ export const OpenApiPopup: React.FC<{
   visible?: boolean;
   onClose?(): void;
 }> = ({ visible, onClose }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const modalRef = useRef<AppBottomSheetModal>(null);
   const [host, setHost] = useState(openapi.getHost());
 
@@ -60,7 +60,7 @@ export const OpenApiPopup: React.FC<{
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: 'linear',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       enableDynamicSizing
       maxDynamicContentSize={maxHeight}>
@@ -97,7 +97,7 @@ export const OpenApiPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   popup: {
     margin: 0,
     height: '100%',
@@ -114,7 +114,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingBottom: 0,
   },
   body: {
@@ -133,19 +133,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 
   textInput: {
     height: 52,
     borderRadius: 6,
     borderCurve: 'continuous',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '500',
     fontSize: 16,
     textAlign: undefined,
     lineHeight: undefined,
-    backgroundColor: colors2024['neutral-bg-gray'],
+    backgroundColor: colorsTurbo['neutral-bg-gray'],
     paddingHorizontal: 16,
   },
 

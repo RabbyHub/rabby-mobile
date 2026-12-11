@@ -34,7 +34,9 @@ export function useHomePendingTxCount() {
 export const refreshSuccessAndFailList = makeAvoidParallelAsyncFunc(
   async () => {
     const top10Addresses = getSelectedBalanceAddressesSnapshot();
-    if (!top10Addresses.length) return;
+    if (!top10Addresses.length) {
+      return;
+    }
     const timestamp =
       await transactionHistoryServiceApi.getClearSuccessAndFailListTs();
     const list = await HistoryItemEntity.getUnreadHistoryCount(

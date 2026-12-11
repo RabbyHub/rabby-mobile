@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React from 'react';
 import {
   StyleProp,
@@ -9,7 +9,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import ArrowSVG from '@/assets2024/icons/common/arrow-right-cc.svg';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 interface Props {
@@ -47,7 +47,7 @@ export const Item: React.FC<Props> = ({
   valueGrow,
   labelBox,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const Component = (
     onPress ? TouchableOpacity : View
   ) as typeof React.Component;
@@ -107,7 +107,7 @@ export const Item: React.FC<Props> = ({
                 // The arrow is layout, not content: keep it full-size and let
                 // the label/value side absorb the width instead.
                 style={styles.arrow}
-                color={colors2024['neutral-foot']}
+                color={colorsTurbo['neutral-foot']}
                 width={16}
                 height={16}
               />
@@ -119,7 +119,7 @@ export const Item: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   itemView: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -157,7 +157,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   labelText: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 20,
     flexShrink: 1,
@@ -166,7 +166,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   valueText: {
     fontSize: 16,
     fontWeight: '400',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 20,
     flexShrink: 1,

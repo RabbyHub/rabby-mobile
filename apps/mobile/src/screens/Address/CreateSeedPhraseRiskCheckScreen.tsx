@@ -1,6 +1,6 @@
 import { FooterButtonScreenContainer } from '@/components/ScreenContainer/FooterButtonScreenContainer';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useMemoizedFn } from 'ahooks';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { RootNames } from '@/constant/layout';
 import { RcIconInfoCC } from '@/assets/icons/common';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     tipsWarper: {
       marginTop: 40,
@@ -77,7 +77,7 @@ function useQuestionsCheck() {
 }
 
 export const CreateSeedPhraseRickCheckScreen = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const { questionChecks, isAllChecked, toggleCheckedByIndex } =

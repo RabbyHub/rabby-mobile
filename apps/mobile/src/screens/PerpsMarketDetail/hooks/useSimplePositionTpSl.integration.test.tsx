@@ -227,7 +227,9 @@ afterEach(async () => {
 afterAll(() => {
   unregisterService?.();
   nativeToastShow?.mockRestore();
-  if (originalState) write(originalState);
+  if (originalState) {
+    write(originalState);
+  }
   jest.useRealTimers();
 });
 
@@ -601,6 +603,8 @@ it.each(['coin ABA', 'account ABA', 'unmount'] as const)(
     });
     expect(read().openOrders).toEqual([]);
     expect(nativeToastShow).not.toHaveBeenCalled();
-    if (kind === 'account ABA') expect(ordersHttp()).not.toHaveBeenCalled();
+    if (kind === 'account ABA') {
+      expect(ordersHttp()).not.toHaveBeenCalled();
+    }
   },
 );

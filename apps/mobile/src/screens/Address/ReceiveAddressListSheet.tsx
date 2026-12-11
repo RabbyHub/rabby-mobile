@@ -5,15 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { AccountsPanelInSheetModal } from '@/components/AccountSelector/AccountsPanel';
 import { Text } from '@/components/Typography';
 import type { Account } from '@/types/account';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export function ReceiveAddressListSheet({
   onSelectAccount,
 }: {
   onSelectAccount?: (account: Account | null) => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -32,12 +32,12 @@ export function ReceiveAddressListSheet({
   );
 }
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
     paddingTop: 12,
   },
   title: {
@@ -45,7 +45,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   subtitle: {
@@ -54,7 +54,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   accountRoot: {

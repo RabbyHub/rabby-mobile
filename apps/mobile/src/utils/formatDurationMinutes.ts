@@ -5,7 +5,11 @@ export const formatDurationMinutes = (
 ) => {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (!hours) return t('page.bridge.duration', { duration: minutes });
-  if (!minutes) return t('page.bridge.duration-hour', { duration: hours });
+  if (!hours) {
+    return t('page.bridge.duration', { duration: minutes });
+  }
+  if (!minutes) {
+    return t('page.bridge.duration-hour', { duration: hours });
+  }
   return t('page.bridge.duration-hour-min', { hours, minutes });
 };

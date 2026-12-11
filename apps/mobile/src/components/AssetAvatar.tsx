@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeStyles } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useFindChain } from '@/hooks/useFindChain';
 import { useSwitch } from '@/hooks/useSwitch';
 import { Chain } from '@/types/chain';
@@ -58,7 +58,7 @@ export const AssetAvatar = memo(
     logoStyle,
     innerChainStyle,
   }: AssetAvatarProps) => {
-    const { styles, isLight } = useThemeStyles(getStyles);
+    const { styles, isLight } = useThemeStylesOld(getStyles);
     const { on, turnOn, turnOff } = useSwitch();
 
     // A load failure marks `on` for this instance's lifetime; clear it when
@@ -160,7 +160,7 @@ export const AssetAvatar = memo(
   },
 );
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     imageBox: {
       position: 'relative',

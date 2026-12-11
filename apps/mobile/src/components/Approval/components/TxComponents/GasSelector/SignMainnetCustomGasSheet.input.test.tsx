@@ -23,14 +23,14 @@ jest.mock('@gorhom/bottom-sheet', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
-    const { ThemeColors, ThemeColors2024 } = require('@/constant/theme');
+  useThemeTurbo: ({ getStyle }: any) => {
+    const { ThemeColorsOld, ThemeColorsTurbo } = require('@/constant/theme');
     return {
-      colors2024: ThemeColors2024.light,
+      colorsTurbo: ThemeColorsTurbo.light,
       styles: getStyle.getStyles({
-        classicalColors: ThemeColors.light,
-        colors: ThemeColors.light,
-        colors2024: ThemeColors2024.light,
+        classicalColors: ThemeColorsOld.light,
+        colors: ThemeColorsOld.light,
+        colorsTurbo: ThemeColorsTurbo.light,
         isLight: true,
         safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
       }),

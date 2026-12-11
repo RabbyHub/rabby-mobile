@@ -1,13 +1,13 @@
 import type { ImageSourcePropType } from 'react-native';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import PrivateKeyPNG from '@/assets2024/icons/wallet/private-key.png';
 import SeedPNG from '@/assets2024/icons/wallet/seed.png';
 import RcIconCorrectCC from './icons/correct-cc.svg';
 
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { useCallback, useMemo, useState } from 'react';
 import type { Account } from '@/core/startupServices/preference';
 import { getWalletAvator2024 } from '@/utils/walletInfo2024';
@@ -30,7 +30,7 @@ export default function AllAddressIcon({
   imageRadius?: number;
   imageGap?: number;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getAllAddressIconStyle,
   });
 
@@ -94,7 +94,7 @@ export default function AllAddressIcon({
   );
 }
 
-const getAllAddressIconStyle = createGetStyles2024(ctx => {
+const getAllAddressIconStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       flexDirection: 'row',
@@ -124,7 +124,7 @@ export function UseAllAccountsItemInPanel({
   isSelected?: boolean;
   onPress?: () => void;
 } & RNViewProps) {
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getUseAllAccountsItemInPanelStyle,
   });
 
@@ -182,7 +182,7 @@ export function UseAllAccountsItemInPanel({
         <View style={styles.rightArea}>
           {isSelected && (
             <RcIconCorrectCC
-              color={colors2024['green-default']}
+              color={colorsTurbo['green-default']}
               width={16}
               height={16}
             />
@@ -193,15 +193,15 @@ export function UseAllAccountsItemInPanel({
   );
 }
 
-const getUseAllAccountsItemInPanelStyle = createGetStyles2024(ctx => {
+const getUseAllAccountsItemInPanelStyle = createGetStylesTurbo(ctx => {
   return {
     itemContainer: {
       borderRadius: AddressItemSizes.radiusValue,
       borderCurve: 'continuous',
       borderWidth: 1,
       borderStyle: 'solid',
-      borderColor: ctx.colors2024['neutral-line'],
-      backgroundColor: ctx.colors2024['neutral-bg-3'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-3'],
       paddingHorizontal: 16,
       paddingVertical: 0,
       position: 'relative',
@@ -211,11 +211,11 @@ const getUseAllAccountsItemInPanelStyle = createGetStyles2024(ctx => {
       justifyContent: 'flex-start',
     },
     containerPressing: {
-      borderColor: ctx.colors2024['brand-light-2'],
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      borderColor: ctx.colorsTurbo['brand-light-2'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     itemContainerCurrent: {
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     itemInner: {
       flexDirection: 'row',
@@ -244,7 +244,7 @@ const getUseAllAccountsItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 22,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     rightArea: {
       flexShrink: 0,

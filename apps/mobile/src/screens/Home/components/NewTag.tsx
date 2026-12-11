@@ -1,12 +1,12 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 export const NewTag: React.FC = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.container}>
@@ -14,7 +14,7 @@ export const NewTag: React.FC = () => {
         style={[
           styles.text,
           {
-            color: colors2024['red-default'],
+            color: colorsTurbo['red-default'],
           },
         ]}>
         NEW
@@ -23,13 +23,13 @@ export const NewTag: React.FC = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     justifyContent: 'center',
     alignItems: 'center',
   },

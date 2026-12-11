@@ -1,7 +1,7 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +19,7 @@ export const GasAccountDepositTipPopupOld: React.FC<{
   onDeposit?(): void;
   minDepositPrice?: number;
 }> = props => {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
   });
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -70,7 +70,7 @@ export const GasAccountDepositTipPopupOld: React.FC<{
         keyboardBlurBehavior="restore"
         {...makeBottomSheetProps({
           linearGradientType: 'linear',
-          colors: colors2024,
+          colors: colorsTurbo,
         })}>
         <BottomSheetView style={styles.popup}>
           {step === 'pay' ? (
@@ -102,7 +102,7 @@ export const GasAccountDepositTipPopupOld: React.FC<{
 
 export const GasAccountDepositTipPopup = GasAccountDepositPopup;
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   popup: {
     margin: 0,
     height: '100%',

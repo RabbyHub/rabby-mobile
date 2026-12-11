@@ -2,8 +2,8 @@ import React, { useMemo, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Svg, { Path } from 'react-native-svg';
 
 import {
@@ -20,7 +20,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { Text } from '@/components/Typography';
 
 export type GasLessConfig = {
@@ -43,7 +43,7 @@ function FreeGasReady({
   logo?: string;
   isColorDefined?: boolean;
 }) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
 
@@ -51,10 +51,10 @@ function FreeGasReady({
     return (
       <View style={[styles.securityLevelTip, styles.transparentBg]}>
         <ActivityFreeGasBg
-          borderColor={isColorDefined ? color! : colors2024['brand-light-1']}
+          borderColor={isColorDefined ? color! : colorsTurbo['brand-light-1']}
           style={styles.activityFreeGasBg}
           backgroundColor={
-            isColorDefined ? undefined : colors2024['brand-light-1']
+            isColorDefined ? undefined : colorsTurbo['brand-light-1']
           }
           height={39}
         />
@@ -63,7 +63,7 @@ function FreeGasReady({
           style={[
             styles.freeReadyText,
             {
-              color: isColorDefined ? color : colors2024['brand-default'],
+              color: isColorDefined ? color : colorsTurbo['brand-default'],
             },
           ]}>
           {freeGasText}
@@ -172,11 +172,11 @@ export function GasLessActivityToSign({
   gasLessConfig?: GasLessConfig;
 }) {
   const { t } = useTranslation();
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const themeColor = gasLessConfig
     ? (!isLight ? gasLessConfig?.dark_color : gasLessConfig?.theme_color) ||
-      colors2024['brand-default']
+      colorsTurbo['brand-default']
     : undefined;
 
   const isColorDefined = Boolean(
@@ -217,7 +217,7 @@ export function GasLessActivityToSign({
         color={themeColor}
         logo={gasLessConfig?.logo}
         isColorDefined={isColorDefined}
-        // backgroundColor={colors2024['brand-light-1']}
+        // backgroundColor={colorsTurbo['brand-light-1']}
       />
     );
   }
@@ -235,7 +235,7 @@ export function GasLessActivityToSign({
           {isActivityFreeGas && isColorDefined ? (
             <ActivityFreeGasBg
               borderColor={themeColor!}
-              // backgroundColor={colors2024['brand-light-1']}
+              // backgroundColor={colorsTurbo['brand-light-1']}
               style={styles.activityFreeGasBg}
               height={39}
             />
@@ -306,12 +306,12 @@ export function GasLessActivityToSign({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => ({
   securityLevelTip: {
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     paddingVertical: 4,
     paddingLeft: 12,
     paddingRight: 5,
@@ -337,7 +337,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
     borderTopColor: 'transparent',
-    borderBottomColor: colors2024['red-light-1'],
+    borderBottomColor: colorsTurbo['red-light-1'],
     alignItems: 'center',
   },
 
@@ -357,7 +357,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     fontSize: 14,
     fontStyle: 'normal',
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     lineHeight: 18,
   },
   imageBackground: {
@@ -385,7 +385,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   },
   gasText: {
     flex: 1,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   linearGradient: {
     marginHorizontal: 'auto',
@@ -407,7 +407,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     alignItems: 'center',
     minWidth: 72,
     height: 28,
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
     borderRadius: 6,
     borderCurve: 'continuous',
     marginLeft: 'auto',
@@ -419,13 +419,13 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     fontStyle: 'normal',
     fontWeight: '700',
     color: isLight
-      ? ThemeColors2024.dark['neutral-title-1']
-      : ThemeColors2024.light['neutral-title-1'],
+      ? ThemeColorsTurbo.dark['neutral-title-1']
+      : ThemeColorsTurbo.light['neutral-title-1'],
     lineHeight: 16,
   },
 
   // freeReadyContainer: {
-  //   backgroundColor: colors2024['brand-light-1'],
+  //   backgroundColor: colorsTurbo['brand-light-1'],
   //   borderRadius: 8,
   //   paddingVertical: 8,
   //   paddingLeft: 12,
@@ -435,7 +435,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   //   flexDirection: 'row',
   //   alignItems: 'center',
 
-  //   borderColor: colors2024['brand-light-1'],
+  //   borderColor: colorsTurbo['brand-light-1'],
   //   borderWidth: 1,
   // },
   // freeReadyTriangle: {},
@@ -449,7 +449,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     backgroundColor: 'transparent',
   },
   redLightBg: {
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
   defaultBannerWrap: {
     width: '100%',

@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { KeyringAccountWithAlias, useBackupReminder } from '@/hooks/account';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { navigateDeprecated } from '@/utils/navigation';
@@ -7,7 +7,7 @@ import { isNarrowScreenWidth, RootNames } from '@/constant/layout';
 import { useTranslation } from 'react-i18next';
 import { apiPrivateKey } from '@/core/apis';
 import { useEnterPassphraseModal } from '@/hooks/useEnterPassphraseModal';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '../Card';
 import { Item } from './Item';
 import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
@@ -22,7 +22,7 @@ interface AddressInfoProps {
 
 export const AddressBackupItem: React.FC<AddressInfoProps> = props => {
   const { account, onCancel } = props;
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const invokeEnterPassphrase = useEnterPassphraseModal('address');
@@ -106,7 +106,7 @@ export const AddressBackupItem: React.FC<AddressInfoProps> = props => {
   );
 };
 
-const getStyle = createGetStyles2024(({ windowWidth }) => ({
+const getStyle = createGetStylesTurbo(({ windowWidth }) => ({
   card: {
     gap: 24,
     marginHorizontal: 16,

@@ -10,12 +10,12 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import type { Account } from '@/core/startupServices/preference';
 import { useMyAccounts } from '@/hooks/account';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { HistoryDisplayItem } from '@/types/history';
 import { findAccountByPriority } from '@/utils/account';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { naviPush } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from './detailColors';
 import { CHAINS_ENUM } from '@/types/chain';
 import { addressUtils } from '@rabby-wallet/base-utils';
@@ -55,7 +55,7 @@ export const HistoryBottomBtn = ({
 }: ItemProps) => {
   const { t } = useTranslation();
   const { navigation } = useSafeSetNavigationOptions();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { switchSceneCurrentAccount } = useSwitchSceneCurrentAccount();
   const { accounts } = useMyAccounts();
 
@@ -192,10 +192,10 @@ export const HistoryBottomBtn = ({
   }
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     tokenAmountText: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 28,
       lineHeight: 36,
@@ -205,7 +205,7 @@ const getStyle = createGetStyles2024(
       paddingTop: 12,
       paddingHorizontal: 20,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).footer,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).footer,
       position: 'relative',
       flexShrink: 0,
       width: '100%',

@@ -139,12 +139,12 @@ jest.mock('@/store/homePortfolio', () => ({
     }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
+  useThemeTurbo: ({ getStyle }: any) => {
     // The real theme owner preserves styles until its theme/inset inputs change.
     return require('react').useMemo(() => {
       const color = mockThemeColor;
-      const colors2024 = new Proxy({}, { get: () => color });
-      return { colors2024, styles: getStyle.getStyles({ colors2024 }) };
+      const colorsTurbo = new Proxy({}, { get: () => color });
+      return { colorsTurbo, styles: getStyle.getStyles({ colorsTurbo }) };
     }, [getStyle, mockThemeColor]);
   },
 }));

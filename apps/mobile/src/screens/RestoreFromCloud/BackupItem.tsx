@@ -1,4 +1,4 @@
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import {
   StyleProp,
   StyleSheet,
@@ -6,7 +6,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { RcIconCheckedFilledCC, RcIconUncheckCC } from '@/assets/icons/common';
 import dayjs from 'dayjs';
 import React from 'react';
@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { BackupData } from '@/core/utils/cloudBackup';
 import { Text } from '@/components/Typography';
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   root: {
     borderWidth: 1,
     borderColor: 'transparent',
@@ -93,7 +93,7 @@ export const BackupItem: React.FC<BackupItemProps> = ({
   style,
 }) => {
   const { t } = useTranslation();
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const [balance, setBalance] = React.useState<number>();
   const createdAtStr = React.useMemo(
     () => dayjs(Number(item.createdAt)).format('YYYY-MM-DD HH:mm'),

@@ -20,8 +20,8 @@ import { atom, useAtom } from 'jotai';
 
 import LottieView from 'lottie-react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDevOnlyStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDevOnlyStyle } from '@/utils/styles';
 import { IS_IOS } from '@/core/native/utils';
 
 import RcIconMultiTabGestureCC from './icons/MultiTabGesture-cc.svg';
@@ -57,7 +57,7 @@ import AnimSwipeRightToViewAllAssets from './animations/swipe-right-to-view-all-
 import { zCreate } from '@/core/utils/reexports';
 import { UpdaterOrPartials } from '@/core/utils/store';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { useValueFromSharedValue } from '@/hooks/reanimated';
 import { Text } from '@/components/Typography';
 const MS_PLAY_ONCE = getLottieAnimationDurationInMS(
@@ -231,7 +231,7 @@ export const HomeGuidanceMultipleTabs = ({
         secondaryIndicatorAbsLayout: AbsLayout;
       }) => React.ReactNode);
 }) => {
-  const { styles, reanimatedStyles } = useTheme2024({ getStyle });
+  const { styles, reanimatedStyles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const { guidanceVisible } = useGuidanceMultipleTabsVisible();
@@ -437,7 +437,7 @@ export const HomeGuidanceMultipleTabs = ({
               },
             ]}>
             <RcIconMultiTabArrow
-              color={colors2024['neutral-InvertHighlight']}
+              color={colorsTurbo['neutral-InvertHighlight']}
             />
           </RNAnimated.View>
           <RNAnimated.View
@@ -455,7 +455,7 @@ export const HomeGuidanceMultipleTabs = ({
                 });
               }}>
               <RcIconMultiTabGestureCC
-                color={colors2024['neutral-InvertHighlight']}
+                color={colorsTurbo['neutral-InvertHighlight']}
               />
             </TouchableOpacity>
           </RNAnimated.View>
@@ -482,10 +482,10 @@ export const HomeGuidanceMultipleTabs = ({
   );
 };
 
-const getStyle = createGetStyles2024(
+const getStyle = createGetStylesTurbo(
   {
     reanimatedStyles: {
-      content: ({ colors2024, safeAreaInsets }) => {
+      content: ({ colorsTurbo, safeAreaInsets }) => {
         'worklet';
 
         return {
@@ -499,7 +499,7 @@ const getStyle = createGetStyles2024(
       },
     },
   },
-  ({ colors2024, isLight }) => {
+  ({ colorsTurbo, isLight }) => {
     return {
       container: {
         position: 'absolute',
@@ -524,7 +524,7 @@ const getStyle = createGetStyles2024(
         position: 'absolute',
         borderRadius: 12,
         borderCurve: 'continuous',
-        backgroundColor: ThemeColors2024.light['neutral-InvertHighlight'],
+        backgroundColor: ThemeColorsTurbo.light['neutral-InvertHighlight'],
       },
       // content: {
       //   position: 'absolute',
@@ -540,7 +540,7 @@ const getStyle = createGetStyles2024(
         justifyContent: 'center',
       },
       swipeText: {
-        color: colors2024['neutral-InvertHighlight'],
+        color: colorsTurbo['neutral-InvertHighlight'],
         fontFamily: 'SF Pro Rounded',
         fontSize: 16,
         fontStyle: 'normal',

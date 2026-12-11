@@ -7,8 +7,8 @@ import {
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 import { RcIconLogoBlueAutoSize } from '@/assets/icons/common';
 
@@ -29,7 +29,7 @@ import { TrackedModal } from '@/components/Modal/TrackedModal';
 const LOGO_SIZE = 67;
 
 export function RateModal() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const { t } = useTranslation();
   const {
@@ -250,7 +250,7 @@ export function RateModal() {
 
 const MODAL_H_PADDING = 20;
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     modalComp: {},
     modalMask: {
@@ -267,7 +267,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       paddingTop: 21,
       paddingBottom: 13,
       paddingHorizontal: 24,
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       borderRadius: 20,
       borderCurve: 'continuous',
       position: 'relative',
@@ -309,7 +309,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       // ...makeDebugBorder(),
     },
     descThxText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 17,
       fontStyle: 'normal',
@@ -324,7 +324,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       lineHeight: 24,
     },
     rateButtonsContainer: {
-      borderTopColor: colors2024['neutral-line'],
+      borderTopColor: colorsTurbo['neutral-line'],
       borderTopWidth: 0,
       flexDirection: 'column',
       gap: 13,
@@ -334,7 +334,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       // ...makeDebugBorder(),
     },
     rateButtonContainer: {
-      shadowColor: colors2024['blue-default'],
+      shadowColor: colorsTurbo['blue-default'],
       shadowOffset: {
         width: 0,
         height: 6,
@@ -357,7 +357,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
     },
     rateButtonConfirm: {},
     rateButtonConfirmText: {
-      color: colors2024['neutral-InvertHighlight'],
+      color: colorsTurbo['neutral-InvertHighlight'],
     },
     rateButtonCancel: {
       backgroundColor: 'transparent',
@@ -381,7 +381,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       // ...makeDebugBorder(),
     },
     feedbackText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 18,
       fontStyle: 'normal',
@@ -403,19 +403,19 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
       bottom: 12,
       right: 12,
       backgroundColor: 'transparent',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 15,
       fontStyle: 'normal',
       fontWeight: 400,
       lineHeight: 22,
     },
     inputTextOverLimit: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
     feedbackButtonsContainer: {
       marginTop: 20,
       marginBottom: 0,
-      borderTopColor: colors2024['neutral-line'],
+      borderTopColor: colorsTurbo['neutral-line'],
       borderTopWidth: 0,
       flexDirection: 'row',
       gap: 13,
@@ -442,15 +442,15 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => {
     },
     feedbackButtonConfirm: {},
     feedbackButtonConfirmText: {
-      color: colors2024['neutral-InvertHighlight'],
+      color: colorsTurbo['neutral-InvertHighlight'],
     },
     feedbackButtonCancel: {
       backgroundColor: 'transparent',
-      borderColor: colors2024['brand-default'],
+      borderColor: colorsTurbo['brand-default'],
       borderWidth: 1,
     },
     feedbackButtonCancelText: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
     },
   };
 });

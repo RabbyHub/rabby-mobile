@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { View, Pressable } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import RcIconArrowDownCC from '@/assets2024/icons/watchlist/sort.svg';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
@@ -15,7 +15,7 @@ interface TokenHeaderProps {
   onFdvSort: () => void;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -42,12 +42,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   headerTextActive: {
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   iconWrap: {
     marginLeft: 4,
@@ -71,17 +71,17 @@ const WatchListHeader: React.FC<TokenHeaderProps> = ({
   fdvSort,
   onFdvSort,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const getArrowColor = useCallback(
     (sort: SortState, direction: 'asc' | 'desc') => {
       if (sort === direction) {
-        return colors2024['brand-default'];
+        return colorsTurbo['brand-default'];
       }
-      return colors2024['neutral-info'];
+      return colorsTurbo['neutral-info'];
     },
-    [colors2024],
+    [colorsTurbo],
   );
 
   const getTextStyle = useCallback(

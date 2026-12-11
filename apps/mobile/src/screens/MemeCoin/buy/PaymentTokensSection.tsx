@@ -5,9 +5,9 @@ import RcImgEmptyDark from '@/assets2024/memecoin/empty-payment-dark.svg';
 import RcImgEmpty from '@/assets2024/memecoin/empty-payment-light.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { tokenKey } from '../engine/keys';
 import type { PaymentAsset } from '../engine/types';
 
@@ -23,7 +23,7 @@ export const PaymentTokensSection = ({
   onSelectTokens: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const RcEmpty = isLight ? RcImgEmpty : RcImgEmptyDark;
 
   return (
@@ -74,7 +74,7 @@ export const PaymentTokensSection = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   section: {
     marginTop: 30,
   },
@@ -90,14 +90,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   link: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   row: {
     height: 70,
@@ -107,7 +107,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     borderRadius: 14,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-card-1'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   symbol: {
     flex: 1,
@@ -117,7 +117,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   payment: {
     marginLeft: 8,
@@ -129,14 +129,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   paymentValue: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   empty: {
     // 60 in Figma, counting the header's margin
@@ -150,6 +150,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

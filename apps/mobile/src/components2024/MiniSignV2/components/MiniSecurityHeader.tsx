@@ -25,7 +25,9 @@ export const MiniSecurityHeader: React.FC<{
   account,
   isReady,
 }) => {
-  if (!account || !tx || !txDetail) return null;
+  if (!account || !tx || !txDetail) {
+    return null;
+  }
 
   const {
     parsedTransactionActionData,

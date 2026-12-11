@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { noop } from 'lodash';
 
 import { Text } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import AddressPopover from '../AddressPopover';
 import AddressSource from '../AddressSourceCard';
@@ -46,7 +46,7 @@ const ConfirmAddress = ({
   cex,
   disableWhiteSwitch,
 }: ConfirmAddressScreenProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { isAddrOnWhitelist, addWhitelist, removeWhitelist } = useWhitelist();
   const [inWhiteList, setInWhiteList] = useState(
@@ -153,7 +153,7 @@ const ConfirmAddress = ({
               <RcIconWarningCircleCC
                 width={20}
                 height={20}
-                color={colors2024['orange-default']}
+                color={colorsTurbo['orange-default']}
               />
               <Text style={styles.tipText}>{risk.value}</Text>
             </View>
@@ -190,9 +190,9 @@ const ConfirmAddress = ({
 
 export default withWhitelistService(ConfirmAddress);
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   modalTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
@@ -206,7 +206,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   screen: {
     paddingHorizontal: 20,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   loadingScreen: {
     minHeight: 515,
@@ -221,7 +221,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   addressCard: {
     borderWidth: 1,
@@ -239,7 +239,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     paddingHorizontal: 12,
     paddingVertical: 16,
     borderRadius: 12,
@@ -256,7 +256,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     flex: 1,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   footerButtonGroup: {
     paddingTop: 0,
@@ -268,7 +268,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 123,
   },
   loading: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 8,
     borderCurve: 'continuous',
     flex: 1,
@@ -286,6 +286,6 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
 }));

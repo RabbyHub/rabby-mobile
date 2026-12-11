@@ -136,7 +136,7 @@ jest.mock('@/hooks/theme', () => {
   const styleContext = {
     classicalColors: colors,
     colors,
-    colors2024: colors,
+    colorsTurbo: colors,
     isLight: true,
     safeAreaInsets: { bottom: 0, left: 0, right: 0, top: 0 },
   };
@@ -145,8 +145,8 @@ jest.mock('@/hooks/theme', () => {
     apisTheme: {
       getBinaryMode: () => 'light',
     },
-    useTheme2024: ({ getStyle }: any = {}) => ({
-      colors2024: colors,
+    useThemeTurbo: ({ getStyle }: any = {}) => ({
+      colorsTurbo: colors,
       styles: getStyle?.getStyles?.(styleContext) ?? {},
     }),
   };
@@ -205,12 +205,12 @@ jest.mock('@/components/AddressViewer/CopyAddress', () => ({
   toastCopyAddressSuccess: jest.fn(),
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(),
-  removeGlobalBottomSheetModal2024: jest.fn(),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/types', () => ({
   MODAL_NAMES: { CONFIRM_ADDRESS: 'CONFIRM_ADDRESS' },
 }));
 

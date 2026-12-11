@@ -1,4 +1,4 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { HF_COLOR_BAD_THRESHOLD, HF_COLOR_GOOD_THRESHOLD } from './constant';
 
 export const getHealthStatusColor = (healthFactor: number) => {
@@ -10,19 +10,19 @@ export const getHealthStatusColor = (healthFactor: number) => {
   }
   if (healthFactor < HF_COLOR_BAD_THRESHOLD) {
     return {
-      color: ThemeColors2024.light['red-default'],
-      backgroundColor: ThemeColors2024.light['red-light-1'],
+      color: ThemeColorsTurbo.light['red-default'],
+      backgroundColor: ThemeColorsTurbo.light['red-light-1'],
     };
   }
   if (healthFactor < HF_COLOR_GOOD_THRESHOLD) {
     return {
-      color: ThemeColors2024.light['orange-default'],
-      backgroundColor: ThemeColors2024.light['orange-light-1'],
+      color: ThemeColorsTurbo.light['orange-default'],
+      backgroundColor: ThemeColorsTurbo.light['orange-light-1'],
     };
   }
   return {
-    color: ThemeColors2024.light['green-default'],
-    backgroundColor: ThemeColors2024.light['green-light-1'],
+    color: ThemeColorsTurbo.light['green-default'],
+    backgroundColor: ThemeColorsTurbo.light['green-light-1'],
   };
 };
 

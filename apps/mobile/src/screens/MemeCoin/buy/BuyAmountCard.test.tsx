@@ -4,7 +4,7 @@ import type { AllocationMode } from '../engine/types';
 import { BuyAmountCard } from './BuyAmountCard';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -14,7 +14,7 @@ jest.mock('@/components/Typography', () => ({
   TextInput: jest.requireActual('react-native').TextInput,
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/utils/number', () => ({
   formatUsdValue: (usd: number) => `$${usd}`,

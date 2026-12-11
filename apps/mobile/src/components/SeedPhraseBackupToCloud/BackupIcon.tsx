@@ -1,8 +1,8 @@
 import { Image, StyleProp, StyleSheet, View, TextStyle } from 'react-native';
 import { IS_IOS } from '@/core/native/utils';
 import React from 'react';
-import { useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import BackupErrorSVG from '@/assets/icons/address/backup-error.svg';
 import BackupInfoSVG from '@/assets/icons/address/backup-info.svg';
 import BackupLockSVG from '@/assets/icons/address/backup-lock.svg';
@@ -25,7 +25,7 @@ interface Props {
   descriptionStyle?: StyleProp<TextStyle>;
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     progress: {
       position: 'absolute',
@@ -81,7 +81,7 @@ export const BackupIcon: React.FC<Props> = ({
   description,
   descriptionStyle,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const CloudImageSrc = React.useMemo(() => {
     if (IS_IOS) {

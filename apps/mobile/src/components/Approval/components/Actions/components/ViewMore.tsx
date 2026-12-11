@@ -22,7 +22,7 @@ import {
 } from './ViewMorePopup/NFTSpenderPopup';
 import { useTranslation } from 'react-i18next';
 import { getStyle } from './getStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
 
@@ -43,7 +43,7 @@ const ViewMore = (
   const [popupVisible, setPopupVisible] = useState(false);
   const { t } = useTranslation();
   const modalRef = React.useRef<AppBottomSheetModal>(null);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   const commonStyle = useCommonStyle();
 

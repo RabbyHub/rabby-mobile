@@ -2,8 +2,8 @@
 import RcIconQuestionCC from '@/assets/icons/transaction-record/icon-question-cc.svg';
 import { Tip } from '@/components';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { maxBy, minBy, sortBy } from 'lodash';
 import { useMemo, useState } from 'react';
@@ -39,7 +39,7 @@ export const TransactionPendingDetail = ({
   data: TransactionGroup;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, colors } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, colors } = useThemeTurbo({ getStyle });
   const txs = useMemo(() => {
     return sortBy(data?.txs || [], item => -item.createdAt);
   }, [data?.txs]);
@@ -328,7 +328,7 @@ export const TransactionPendingDetail = ({
                     Gwei
                   </Text>
                   <Spin
-                    color={colors2024['neutral-body']}
+                    color={colorsTurbo['neutral-body']}
                     style={styles.spin}
                   />
                 </View>
@@ -360,14 +360,14 @@ export const TransactionPendingDetail = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, colors }) => ({
   container: {
     paddingHorizontal: 8,
   },
   ghostButton: {
     height: 36,
-    backgroundColor: colors2024['neutral-bg-2'],
-    borderColor: colors2024['neutral-info'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-info'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
@@ -375,18 +375,18 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     height: 36,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
-    borderColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
+    borderColor: colorsTurbo['brand-default'],
   },
   primaryTitle: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontWeight: '700',
     fontSize: 18,
     fontFamily: 'SF Pro Rounded',
     lineHeight: 22,
   },
   ghostTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     fontSize: 18,
     fontFamily: 'SF Pro Rounded',
@@ -411,7 +411,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     marginBottom: 8,
   },
   title: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

@@ -45,35 +45,47 @@ export const columnConverter = {
  */
 export const badRealTransformer: ValueTransformer = {
   to: (decimals?: number | string) => {
-    if (!decimals) return 0;
+    if (!decimals) {
+      return 0;
+    }
     if (typeof decimals === 'string') {
       const maybeValidInt = parseInt(decimals);
-      if (Number.isNaN(maybeValidInt)) return decimals;
+      if (Number.isNaN(maybeValidInt)) {
+        return decimals;
+      }
 
       decimals = maybeValidInt;
     }
 
-    if (Number.isNaN(decimals)) return 0;
+    if (Number.isNaN(decimals)) {
+      return 0;
+    }
 
     return decimals * DECIMALS_INT_RATIO;
   },
   from: (int?: number | string) => {
-    if (!int) return 0;
+    if (!int) {
+      return 0;
+    }
     if (typeof int === 'string') {
       const maybeValidInt = parseInt(int);
-      if (Number.isNaN(maybeValidInt)) return int;
+      if (Number.isNaN(maybeValidInt)) {
+        return int;
+      }
 
       int = maybeValidInt;
     }
 
-    if (Number.isNaN(int)) return 0;
+    if (Number.isNaN(int)) {
+      return 0;
+    }
 
     return int / DECIMALS_INT_RATIO;
   },
 };
 
 export function correctBadRealOnSql(
-  columnName: `tokenitem.price` | `tokenitem.amount`,
+  columnName: 'tokenitem.price' | 'tokenitem.amount',
 ) {
   return `(${columnName} / ${DECIMALS_INT_RATIO})`;
 }
@@ -84,7 +96,9 @@ export function correctBadRealOnSql(
 export const jsonTransformer: ValueTransformer = {
   to: (val: any) => {
     // avoid duplicate stringify
-    if (typeof val === 'string') return val;
+    if (typeof val === 'string') {
+      return val;
+    }
     return columnConverter.jsonObjToString(val);
   },
   from: (val: any) => columnConverter.jsonStringToObj(val),
@@ -95,12 +109,18 @@ export const jsonTransformer: ValueTransformer = {
  */
 export const nullableJsonTransformer: ValueTransformer = {
   to: (val: any) => {
-    if (val === null || val === undefined || val === '') return null;
-    if (typeof val === 'string') return val;
+    if (val === null || val === undefined || val === '') {
+      return null;
+    }
+    if (typeof val === 'string') {
+      return val;
+    }
     return JSON.stringify(val);
   },
   from: (val: any) => {
-    if (val === null || val === undefined || val === '') return null;
+    if (val === null || val === undefined || val === '') {
+      return null;
+    }
     return columnConverter.jsonStringToObj(val);
   },
 };
@@ -117,7 +137,7 @@ export const bigNumberTransformer: ValueTransformer = {
 export const RECOMMENDED_DEFAULT_QUERY_LIMIT = 500;
 
 export type OrmEventBusListeners = {
-  [`account_info:removed`]: (ctx: { deleteResult: DeleteResult }) => void;
+  ['account_info:removed']: (ctx: { deleteResult: DeleteResult }) => void;
 };
 const { EventEmitter: OrmEE } = makeJsEEClass<OrmEventBusListeners>();
 export const ormEvents = new OrmEE();

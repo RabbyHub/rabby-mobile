@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { type ContractApprovalItem } from '../useApprovalsPage';
 import { findChainByServerID } from '@/utils/chain';
 import { ellipsisAddress } from '@/utils/address';
@@ -29,7 +29,7 @@ function CardProto({
     contract: ContractApprovalItem;
   }) => void;
 } & RNViewProps) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getCardStyles,
   });
   const { t } = useTranslation();
@@ -61,7 +61,7 @@ function CardProto({
             logo={contract.logo_url}
             chain={contract.chain}
             chainIconPosition="br"
-            logoStyle={{ backgroundColor: colors2024['neutral-foot'] }}
+            logoStyle={{ backgroundColor: colorsTurbo['neutral-foot'] }}
           />
 
           <Text
@@ -79,7 +79,7 @@ function CardProto({
             <RcIconWarning
               width={11}
               height={11}
-              color={colors2024['red-default']}
+              color={colorsTurbo['red-default']}
               style={{ marginRight: 3 }}
             />
             <Text style={styles.riskyTipText}>{contract.risk_alert}</Text>
@@ -124,7 +124,7 @@ function CardProto({
             onPress={() => openNFTLinkFromChainItem(chainItem, contract.id)}>
             <RcIconExternalLink2CC
               style={styles.externalIcon}
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
             />
           </TouchableOpacity>
         </View>
@@ -133,17 +133,17 @@ function CardProto({
   );
 }
 
-export const getCardStyles = createGetStyles2024(ctx => {
+export const getCardStyles = createGetStylesTurbo(ctx => {
   const selectableStyles = getSelectableContainerStyle.getStyles(ctx);
-  const { colors2024, isLight } = ctx;
+  const { colorsTurbo, isLight } = ctx;
 
   return {
     container: {
       borderRadius: 20,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       flexDirection: 'column',
       justifyContent: 'center',
       paddingHorizontal: 16,
@@ -161,8 +161,8 @@ export const getCardStyles = createGetStyles2024(ctx => {
     },
     containerWithRisky: {
       // height: ApprovalsLayouts.contractCardHeightWithRiskAlert,
-      backgroundColor: colors2024['red-light-1'],
-      borderColor: colors2024['red-light-2'],
+      backgroundColor: colorsTurbo['red-light-1'],
+      borderColor: colorsTurbo['red-light-2'],
     },
     contractItemFloor: {
       flexDirection: 'row',
@@ -181,10 +181,10 @@ export const getCardStyles = createGetStyles2024(ctx => {
       height: 1,
       marginBottom: 4,
       marginTop: 16,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     dangerDivider: {
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
     },
     floorLeft: {
       flexDirection: 'row',
@@ -207,7 +207,7 @@ export const getCardStyles = createGetStyles2024(ctx => {
       borderCurve: 'continuous',
       paddingVertical: 7,
       paddingHorizontal: 15,
-      backgroundColor: colors2024['red-light-2'],
+      backgroundColor: colorsTurbo['red-light-2'],
       position: 'relative',
       flex: 1,
       marginTop: 2,
@@ -219,20 +219,20 @@ export const getCardStyles = createGetStyles2024(ctx => {
       ...makeTriangleStyle({
         dir: 'up',
         size: 6,
-        color: colors2024['red-light-2'],
+        color: colorsTurbo['red-light-2'],
       }),
       borderTopWidth: 0,
       borderLeftWidth: 6,
       borderRightWidth: 6,
     },
     riskyTipText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontSize: 12,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
     },
     contractName: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
@@ -240,14 +240,14 @@ export const getCardStyles = createGetStyles2024(ctx => {
       marginLeft: 2,
     },
     floorLabel: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontWeight: '500',
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
     },
     floorValue: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontSize: 14,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
@@ -258,7 +258,7 @@ export const getCardStyles = createGetStyles2024(ctx => {
       marginRight: 6,
     },
     skeletonBg: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     externalIcon: { marginLeft: 4 },
   };

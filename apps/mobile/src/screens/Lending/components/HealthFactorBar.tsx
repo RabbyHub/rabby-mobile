@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
 import { getHealthStatusColor } from '../utils';
 import LinearGradient from 'react-native-linear-gradient';
 import { HF_COLOR_GOOD_THRESHOLD } from '../utils/constant';
@@ -16,7 +16,7 @@ interface HealthFactorBarProps {
 export const HealthFactorBar: React.FC<HealthFactorBarProps> = ({
   healthFactor,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const { t } = useTranslation();
   const hfNumber = Number(healthFactor || '0');
@@ -39,10 +39,10 @@ export const HealthFactorBar: React.FC<HealthFactorBarProps> = ({
     <View style={styles.container}>
       <LinearGradient
         colors={[
-          colors2024['red-default'],
-          colors2024['orange-default'],
-          colors2024['orange-default'],
-          colors2024['green-default'],
+          colorsTurbo['red-default'],
+          colorsTurbo['orange-default'],
+          colorsTurbo['orange-default'],
+          colorsTurbo['green-default'],
         ]}
         locations={[0, 0.18, 0.2, 1]}
         start={{ x: 0, y: 0 }}
@@ -104,7 +104,7 @@ export const HealthFactorBar: React.FC<HealthFactorBarProps> = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     position: 'relative',
     marginTop: 33,
@@ -158,13 +158,13 @@ const getStyles = createGetStyles2024(ctx => ({
     left: '50%',
     height: 12,
     width: 3,
-    backgroundColor: ctx.colors2024['red-default'],
+    backgroundColor: ctx.colorsTurbo['red-default'],
   },
   liquidationValue: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },
@@ -172,7 +172,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 14,
     lineHeight: 16,
     fontWeight: '500',
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
     height: 36,
@@ -190,7 +190,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: ctx.colors2024['orange-default'],
+    color: ctx.colorsTurbo['orange-default'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },

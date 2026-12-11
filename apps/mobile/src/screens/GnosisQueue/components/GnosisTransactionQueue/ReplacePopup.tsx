@@ -1,7 +1,7 @@
 import { RcIconRightCC } from '@/assets/icons/common';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { BottomSheetView, TouchableOpacity } from '@gorhom/bottom-sheet';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,7 @@ export const ReplacePopup = ({
   onSelect,
 }: ReplacePopupProps) => {
   const { t } = useTranslation();
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const modalRef = React.useRef<AppBottomSheetModal>(null);
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const options = useMemo(
@@ -80,7 +80,7 @@ export const ReplacePopup = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   popupContainer: {
     paddingHorizontal: 20,
     paddingVertical: 10,

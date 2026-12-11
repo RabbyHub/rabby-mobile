@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Pending from '@/assets2024/icons/bridge/IconPendingCC.svg';
 import Success from '@/assets2024/icons/bridge/IconSelectCC.svg';
 import Failed from '@/assets2024/icons/bridge/IconFailedCC.svg';
@@ -18,7 +18,7 @@ export function BridgeStatusIcon({
   size?: number;
   enabled?: boolean;
 }) {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const rotation = useRef(new Animated.Value(0)).current;
   const spinning = status === 'processing' || status === 'pending';
   useEffect(() => {
@@ -38,14 +38,14 @@ export function BridgeStatusIcon({
   }, [spinning, enabled, rotation]);
   const color =
     status === 'processing'
-      ? colors2024['brand-default']
+      ? colorsTurbo['brand-default']
       : status === 'pending'
-      ? colors2024['orange-default']
+      ? colorsTurbo['orange-default']
       : status === 'completed'
-      ? colors2024['green-default']
+      ? colorsTurbo['green-default']
       : status === 'failed'
-      ? colors2024['red-default']
-      : colors2024['neutral-title-1'];
+      ? colorsTurbo['red-default']
+      : colorsTurbo['neutral-title-1'];
   if (status === 'refund') {
     return (
       <View
@@ -84,12 +84,12 @@ export function BridgeStatusIcon({
     <Icon
       width={size}
       height={size}
-      color={status === 'queued' ? colors2024['neutral-foot'] : color}
+      color={status === 'queued' ? colorsTurbo['neutral-foot'] : color}
     />
   );
 }
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   refund: {
     alignItems: 'center',
     justifyContent: 'center',

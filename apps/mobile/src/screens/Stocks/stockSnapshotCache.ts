@@ -23,8 +23,12 @@ export function createStockSnapshotCache<T extends Stamped>(
   const listeners = new Map<string, Set<() => void>>();
   const prune = () => {
     for (const [key, entry] of entries) {
-      if (entries.size <= limit) break;
-      if (!entry.pending && !listeners.get(key)?.size) entries.delete(key);
+      if (entries.size <= limit) {
+        break;
+      }
+      if (!entry.pending && !listeners.get(key)?.size) {
+        entries.delete(key);
+      }
     }
   };
   const resource = {
@@ -35,7 +39,9 @@ export function createStockSnapshotCache<T extends Stamped>(
       set.add(listener);
       return () => {
         set.delete(listener);
-        if (!set.size) listeners.delete(key);
+        if (!set.size) {
+          listeners.delete(key);
+        }
         prune();
       };
     },
@@ -48,7 +54,9 @@ export function createStockSnapshotCache<T extends Stamped>(
       const entry = entries.get(key) ?? { snapshot: EMPTY, backoff: 5000 };
       entries.delete(key);
       entries.set(key, entry);
-      if (entry.pending) return entry.pending;
+      if (entry.pending) {
+        return entry.pending;
+      }
       if (
         now() < entry.snapshot.retryAt ||
         (!force &&

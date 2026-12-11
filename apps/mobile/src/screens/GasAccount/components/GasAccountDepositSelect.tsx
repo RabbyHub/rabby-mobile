@@ -1,9 +1,9 @@
 import { RcIconApple, RcIconGooglePayCC } from '@/assets2024/icons/gas-account';
 import { Tip } from '@/components';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useGasAccountDepositAvailableTokens } from '@/screens/GasAccount/hooks/useDepositTokenAvailability';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InteractionManager, Platform, View } from 'react-native';
@@ -23,7 +23,7 @@ export const GasAccountDepositSelect: React.FC<{
   disableL2Deposit?: boolean;
 }> = ({ onSelect, minDepositPrice, disableL2Deposit }) => {
   const { t } = useTranslation();
-  const { styles, isLight } = useTheme2024({
+  const { styles, isLight } = useThemeTurbo({
     getStyle: getStyles,
   });
   const { bottom } = useSafeAreaInsets();
@@ -146,7 +146,7 @@ export const GasAccountDepositSelect: React.FC<{
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     width: '100%',
     paddingBottom: 36,
@@ -160,7 +160,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 24,
     fontStyle: 'normal',
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -171,7 +171,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   amountSelector: {
     flexDirection: 'row',
@@ -186,16 +186,16 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 60,
     borderRadius: 10,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderWidth: 1,
     borderColor: 'transparent',
   },
   selectedAmountButton: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
   },
   amountText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -209,7 +209,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     marginBottom: 8,
     textAlign: 'left',
     width: '100%',
@@ -238,7 +238,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
       : {
           backgroundColor: '#fff',
           borderWidth: 1,
-          borderColor: colors2024['neutral-line'],
+          borderColor: colorsTurbo['neutral-line'],
         }),
   },
   depositTokenBtn: {
@@ -263,7 +263,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
     fontStyle: 'normal',
     fontWeight: '700',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
 
   payTitle: {
@@ -276,11 +276,11 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '400',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     opacity: 0.6,
   },
   depositTokenDisabledBtn: {
-    backgroundColor: colors2024['brand-disable'],
+    backgroundColor: colorsTurbo['brand-disable'],
   },
   tipTooltipStyle: {
     shadowColor: 'rgba(0, 0, 0, 0.06)',
@@ -293,7 +293,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     elevation: 20,
   },
   tipContentStyle: {
-    backgroundColor: colors2024['neutral-black'],
+    backgroundColor: colorsTurbo['neutral-black'],
     borderRadius: 8,
     borderCurve: 'continuous',
     padding: 0,
@@ -303,7 +303,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 8,
   },
   tipText: {
-    color: colors2024['neutral-title-2'],
+    color: colorsTurbo['neutral-title-2'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',

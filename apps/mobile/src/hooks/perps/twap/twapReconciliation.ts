@@ -37,8 +37,9 @@ export const parsePerpsTwapState = (
     !integer(value.timestamp) ||
     typeof value.randomize !== 'boolean' ||
     typeof value.reduceOnly !== 'boolean'
-  )
+  ) {
     return null;
+  }
   return {
     coin: value.coin,
     user: value.user,
@@ -68,12 +69,17 @@ export const parsePerpsTwapHistory = (
     !integer(value.time) ||
     !object(value.status) ||
     typeof value.status.status !== 'string'
-  )
+  ) {
     return null;
+  }
   const state = parsePerpsTwapState(value.state, user);
-  if (!state) return null;
+  if (!state) {
+    return null;
+  }
   const eventTime = value.time * 1000;
-  if (!Number.isSafeInteger(eventTime)) return null;
+  if (!Number.isSafeInteger(eventTime)) {
+    return null;
+  }
   return {
     key: getPerpsTwapKey(state.coin, value.twapId),
     twapId: value.twapId,
@@ -104,8 +110,9 @@ export const hasAllPerpsTwapFills = (
 };
 
 export const parsePerpsTwapFill = (value: unknown): PerpsTwapFill | null => {
-  if (!object(value) || !integer(value.twapId) || !object(value.fill))
+  if (!object(value) || !integer(value.twapId) || !object(value.fill)) {
     return null;
+  }
   const f = value.fill;
   if (
     !integer(f.tid) ||
@@ -120,8 +127,9 @@ export const parsePerpsTwapFill = (value: unknown): PerpsTwapFill | null => {
     typeof f.fee !== 'string' ||
     !new BigNumber(f.fee).isFinite() ||
     typeof f.feeToken !== 'string'
-  )
+  ) {
     return null;
+  }
   return {
     key: `${getPerpsTwapKey(f.coin, value.twapId)}:${f.tid}`,
     twapId: value.twapId,
@@ -171,8 +179,9 @@ export const mergePerpsTwapHistory = (
       previous &&
       (previous.eventTime > incoming.eventTime ||
         (terminal(previous.status) && !terminal(incoming.status)))
-    )
+    ) {
       continue;
+    }
     const state =
       previous?.active &&
       !terminal(incoming.status) &&
@@ -185,7 +194,9 @@ export const mergePerpsTwapHistory = (
       active: !terminal(incoming.status) && !!previous?.active,
     };
     if (!sameRecord(previous, record)) {
-      if (!next) next = { ...current };
+      if (!next) {
+        next = { ...current };
+      }
       next[incoming.key] = record;
     }
   }
@@ -203,7 +214,9 @@ export const replacePerpsTwapActiveSnapshot = (
   for (const [twapId, incomingState] of entries) {
     const key = getPerpsTwapKey(incomingState.coin, twapId);
     const previous = current[key];
-    if (previous && terminal(previous.status)) continue;
+    if (previous && terminal(previous.status)) {
+      continue;
+    }
     activeKeys.add(key);
     const state =
       previous &&
@@ -252,27 +265,38 @@ export const mergePerpsTwapFills = (
           previous[key as keyof PerpsTwapFill] ===
           fill[key as keyof PerpsTwapFill],
       )
-    )
+    ) {
       continue;
+    }
     unique.set(fill.key, fill);
     changed = true;
   }
-  if (!changed) return current;
+  if (!changed) {
+    return current;
+  }
   return [...unique.values()].sort((a, b) => b.time - a.time || b.tid - a.tid);
 };
 
 export const getPerpsTwapStatus = (
   record: PerpsTwapRecord,
 ): PerpsTwapStatus => {
-  if (record.status === 'terminated') return 'cancelled';
-  if (record.status === 'error' || record.status === 'stopped')
+  if (record.status === 'terminated') {
+    return 'cancelled';
+  }
+  if (record.status === 'error' || record.status === 'stopped') {
     return 'expired';
-  if (record.status === 'finished')
+  }
+  if (record.status === 'finished') {
     return new BigNumber(record.state.executedSz).gte(record.state.sz)
       ? 'filled'
       : 'expired';
-  if (record.active && record.status === 'waitingForTrigger') return 'waiting';
-  if (record.active && record.status === 'activated') return 'working';
+  }
+  if (record.active && record.status === 'waitingForTrigger') {
+    return 'waiting';
+  }
+  if (record.active && record.status === 'activated') {
+    return 'working';
+  }
   return 'unknown';
 };
 

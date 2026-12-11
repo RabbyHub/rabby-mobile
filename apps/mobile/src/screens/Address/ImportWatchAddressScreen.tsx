@@ -5,9 +5,9 @@ import { FooterButton } from '@/components/FooterButton/FooterButton';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { apisAddress } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useEnsInputResolver } from '@/hooks/useEnsInputResolver';
 import { navigateDeprecated } from '@/utils/navigation';
@@ -53,7 +53,7 @@ export const ImportWatchAddressScreen = () => {
   const { safeOffHeader } = useSafeSizes();
 
   const codeRef = useRef<BottomSheetModal>(null);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const [input, _setInput] = React.useState('');
   // Errors from confirming; name-lookup errors come from `isNameNotFound`.
   const [submitError, setSubmitError] = React.useState<INPUT_ERROR>();
@@ -211,7 +211,7 @@ export const ImportWatchAddressScreen = () => {
   );
 };
 
-const getStyles = function (colors: AppColorsVariants, topInset: number) {
+const getStyles = function (colors: AppColorsOldVariants, topInset: number) {
   return StyleSheet.create({
     rootContainer: {
       display: 'flex',

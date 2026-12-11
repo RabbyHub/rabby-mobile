@@ -1,6 +1,6 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatPerpsNumber, formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { SWAP_REQUIRED_QUOTE_ASSETS, PerpsQuoteAsset } from '@/constant/perps';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,7 @@ export const PerpsDepositCard: React.FC<{
   onDepositPress,
   onSwapPress,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const isSwapRequired =
@@ -47,7 +47,7 @@ export const PerpsDepositCard: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     display: 'flex',
     flexDirection: 'row',
@@ -58,15 +58,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     justifyContent: 'space-between',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   label: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flex: 1,
   },
   btn: {
@@ -81,7 +81,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: isLight ? colors2024['neutral-title-1'] : '#50D2C1',
+    color: isLight ? colorsTurbo['neutral-title-1'] : '#50D2C1',
   },
   balance: {
     fontWeight: '700',

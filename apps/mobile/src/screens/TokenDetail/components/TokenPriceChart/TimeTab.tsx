@@ -1,6 +1,6 @@
-import { ThemeColors2024 } from '@/constant/theme';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { ThemeColorsTurbo } from '@/constant/theme';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import dayjs from 'dayjs';
 import { View } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -51,7 +51,7 @@ export const TimeTab = ({
   activeKey: TabKey;
   onPress: (key: TabKey) => void;
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -78,7 +78,7 @@ export const TimeTab = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   listContainer: {
     width: '100%',
     display: 'flex',
@@ -88,7 +88,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   item: {},
   itemText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -100,8 +100,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   itemActive: {
     backgroundColor: isLight
-      ? ThemeColors2024.dark['neutral-bg-1']
-      : ThemeColors2024.light['neutral-bg-1'],
+      ? ThemeColorsTurbo.dark['neutral-bg-1']
+      : ThemeColorsTurbo.light['neutral-bg-1'],
     paddingHorizontal: 13.5,
     paddingVertical: 5,
     borderRadius: 8,

@@ -2,8 +2,8 @@ import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
 import { AssetAvatar } from '@/components/AssetAvatar';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import Right from '@/assets2024/icons/bridge/IconRightArrowCC.svg';
 import { BridgeStatusCaption } from './BridgeStatusUI';
@@ -33,7 +33,7 @@ export function BridgeProgressCard({
   onSupport: () => void;
   enabled?: boolean;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const progress = status.progress;
   if (!progress) {
     return null;
@@ -43,16 +43,16 @@ export function BridgeProgressCard({
   const hasCaption = progress.footer.kind !== 'none';
   const tone = (step: BridgePopupStep) =>
     step === 'completed'
-      ? colors2024['green-default']
+      ? colorsTurbo['green-default']
       : step === 'failed'
-      ? colors2024['red-default']
+      ? colorsTurbo['red-default']
       : step === 'processing'
-      ? colors2024['brand-default']
+      ? colorsTurbo['brand-default']
       : step === 'pending'
-      ? colors2024['orange-default']
+      ? colorsTurbo['orange-default']
       : step === 'queued' || step === 'refund'
-      ? colors2024['neutral-foot']
-      : colors2024['neutral-title-1'];
+      ? colorsTurbo['neutral-foot']
+      : colorsTurbo['neutral-title-1'];
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -88,7 +88,7 @@ export function BridgeProgressCard({
                 {
                   color:
                     progress.step1 === 'sourceFailed'
-                      ? colors2024['neutral-foot']
+                      ? colorsTurbo['neutral-foot']
                       : tone(source),
                 },
               ]}>
@@ -110,7 +110,7 @@ export function BridgeProgressCard({
           <Right
             width={14}
             height={14}
-            color={colors2024['neutral-secondary']}
+            color={colorsTurbo['neutral-secondary']}
           />
         </View>
       </View>
@@ -123,11 +123,11 @@ export function BridgeProgressCard({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   card: {
     borderWidth: 1,
-    borderColor: colors2024['brand-disable'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-disable'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 12,
     borderCurve: 'continuous',
     overflow: 'hidden',
@@ -155,7 +155,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     flexShrink: 1,
   },
   lastSymbol: { flexShrink: 1 },
@@ -172,11 +172,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   footer: {
     paddingVertical: 8,
     paddingHorizontal: 8,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
 }));

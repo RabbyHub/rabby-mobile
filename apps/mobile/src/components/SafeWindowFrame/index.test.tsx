@@ -10,8 +10,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => mockInsets,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
-    colors2024: { 'neutral-bg-0': '#000', 'neutral-bg-1': '#111' },
+  useThemeTurbo: () => ({
+    colorsTurbo: { 'neutral-bg-0': '#000', 'neutral-bg-1': '#111' },
     isLight: true,
   }),
 }));

@@ -40,8 +40,12 @@ export const createPerpsProTradePreferencesController = (
     listeners.forEach(listener => listener());
   };
   const hydrate = () => {
-    if (snapshot.hydrated) return Promise.resolve();
-    if (hydratePromise) return hydratePromise;
+    if (snapshot.hydrated) {
+      return Promise.resolve();
+    }
+    if (hydratePromise) {
+      return hydratePromise;
+    }
     const amountGenerationAtStart = amountWriteGeneration;
     const orderGenerationAtStart = orderWriteGeneration;
     hydratePromise = Promise.all([

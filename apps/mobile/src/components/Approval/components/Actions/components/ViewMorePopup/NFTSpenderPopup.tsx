@@ -6,7 +6,7 @@ import * as Values from '../Values';
 import { Chain } from '@/constant/chains';
 import { useApprovalSecurityEngine } from '@/components/Approval/hooks/useApprovalSecurityEngine';
 import { addressUtils } from '@rabby-wallet/base-utils';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { getStyle } from '../getStyle';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
@@ -40,7 +40,7 @@ export interface NFTSpenderPopupProps extends Props {
 export const NFTSpenderPopup: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation();
   const { userData } = useApprovalSecurityEngine();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   const commonStyle = useCommonStyle();
   const { contractBlacklist, contractWhitelist } = userData;

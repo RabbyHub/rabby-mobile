@@ -2,8 +2,8 @@ import React from 'react';
 import { View, type DimensionValue } from 'react-native';
 import { Text } from '@/components/Typography';
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import { useTheme2024 } from '@/hooks/theme';
-import type { AppColors2024Variants } from '@/constant/theme';
+import { useThemeTurbo } from '@/hooks/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 import Pre from '@/assets2024/icons/stocks/pre.svg';
 import Regular from '@/assets2024/icons/stocks/regular.svg';
 import Post from '@/assets2024/icons/stocks/post.svg';
@@ -25,7 +25,7 @@ export function StockText({
   weight?: 'regular' | 'medium' | 'bold' | 'heavy';
   color?: string;
 }) {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   return (
     <Text
       {...props}
@@ -34,7 +34,7 @@ export function StockText({
         {
           fontSize: size,
           lineHeight: height,
-          color: color ?? colors2024['neutral-title-1'],
+          color: color ?? colorsTurbo['neutral-title-1'],
         },
         style,
       ]}
@@ -62,19 +62,19 @@ export function SessionIcon({
   session: Session;
   size?: number;
 }) {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const Icon =
     session === 'overnight' && size === 24 ? OvernightHeader : icons[session];
   return (
     <Icon
       width={size}
       height={session === 'pre' || session === 'post' ? (size * 11) / 14 : size}
-      color={colors2024[sessionColor[session]]}
+      color={colorsTurbo[sessionColor[session]]}
     />
   );
 }
 export function changeColor(
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
   value?: number | null,
 ) {
   return value == null || value === 0
@@ -93,7 +93,7 @@ export function StockPlaceholder({
   height: number;
   testID?: string;
 }) {
-  const { colors2024: c } = useTheme2024();
+  const { colorsTurbo: c } = useThemeTurbo();
   return (
     <View
       testID={testID}

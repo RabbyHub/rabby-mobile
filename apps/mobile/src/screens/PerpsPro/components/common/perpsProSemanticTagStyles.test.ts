@@ -1,4 +1,4 @@
-import type { AppColors2024Variants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 
 import {
@@ -10,7 +10,7 @@ import {
   getPerpsProTintedTagTextStyle,
 } from './perpsProSemanticTagStyles';
 
-const colors2024 = {
+const colorsTurbo = {
   'green-default': 'green-default',
   'green-light-1': 'green-light-1',
   'neutral-bg-5': 'neutral-bg-5',
@@ -18,12 +18,12 @@ const colors2024 = {
   'neutral-InvertHighlight': 'neutral-InvertHighlight',
   'red-default': 'red-default',
   'red-light-1': 'red-light-1',
-} as AppColors2024Variants;
+} as AppColorsTurboVariants;
 
 describe('perpsProSemanticTagStyles', () => {
   it('matches the metadata tag contract without a border or readability variant', () => {
-    const container = getPerpsProMetadataTagContainerStyle(colors2024);
-    const text = getPerpsProMetadataTagTextStyle(colors2024);
+    const container = getPerpsProMetadataTagContainerStyle(colorsTurbo);
+    const text = getPerpsProMetadataTagTextStyle(colorsTurbo);
 
     expect(container).toEqual({
       backgroundColor: 'neutral-bg-5',
@@ -49,8 +49,8 @@ describe('perpsProSemanticTagStyles', () => {
   ] as const)(
     'matches the %s tinted tag contract',
     (tone, backgroundColor, color) => {
-      const container = getPerpsProTintedTagContainerStyle(colors2024, tone);
-      const text = getPerpsProTintedTagTextStyle(colors2024, tone);
+      const container = getPerpsProTintedTagContainerStyle(colorsTurbo, tone);
+      const text = getPerpsProTintedTagTextStyle(colorsTurbo, tone);
 
       expect(container).toEqual({
         backgroundColor,
@@ -77,8 +77,11 @@ describe('perpsProSemanticTagStyles', () => {
   ] as const)(
     'matches the solid %s side tag contract',
     (tone, backgroundColor) => {
-      const container = getPerpsProSolidSideTagContainerStyle(colors2024, tone);
-      const text = getPerpsProSolidSideTagTextStyle(colors2024);
+      const container = getPerpsProSolidSideTagContainerStyle(
+        colorsTurbo,
+        tone,
+      );
+      const text = getPerpsProSolidSideTagTextStyle(colorsTurbo);
 
       expect(container).toEqual({
         alignItems: 'center',

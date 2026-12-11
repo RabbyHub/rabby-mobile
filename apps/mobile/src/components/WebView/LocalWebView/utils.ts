@@ -138,7 +138,7 @@ export function makeRuntimeInfo({
     useDevResource: useDevResource,
     isDark: isDark,
     language,
-    // colors2024: ThemeColors2024[isDark ? 'dark' : 'light'],
+    // colorsTurbo: ThemeColorsTurbo[isDark ? 'dark' : 'light'],
     i18nTexts,
     backGroundColor,
   };

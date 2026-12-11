@@ -7,8 +7,8 @@ import {
   SIMPLE_RANGE_INTERVAL,
   type SimpleChartPreference,
 } from '@/constant/perpsSimpleChart';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { touchedFeedback } from '@/utils/touch';
 import Interval from '@/assets2024/icons/perps/PerpsSimpleChart/interval.svg';
 import Chevron from '@/assets2024/icons/perps/PerpsSimpleChart/chevron.svg';
@@ -29,7 +29,7 @@ export const PerpsSimpleChartToolbar = React.memo(
     onInterval: () => void;
     onPrefetch: (interval: SimpleChartPreference['interval']) => void;
   }) {
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const pending =
       preference.range !== requestedPreference.range ||
@@ -61,8 +61,8 @@ export const PerpsSimpleChartToolbar = React.memo(
                     styles.pressed,
                 ]}>
                 <Interval
-                  color={colors2024['green-default']}
-                  fill={colors2024['red-default']}
+                  color={colorsTurbo['green-default']}
+                  fill={colorsTurbo['red-default']}
                 />
                 <Text
                   numberOfLines={1}
@@ -76,7 +76,7 @@ export const PerpsSimpleChartToolbar = React.memo(
                     ? preference.interval.toUpperCase()
                     : preference.interval}
                 </Text>
-                <Chevron color={colors2024['neutral-secondary']} />
+                <Chevron color={colorsTurbo['neutral-secondary']} />
               </View>
             )}
           </Pressable>
@@ -140,11 +140,11 @@ export const PerpsSimpleChartToolbar = React.memo(
           {({ pressed }) => (
             <View style={[styles.icon, pressed && styles.pressed]}>
               {preference.style === 'candle' ? (
-                <Area color={colors2024['green-default']} />
+                <Area color={colorsTurbo['green-default']} />
               ) : (
                 <Candle
-                  color={colors2024['green-default']}
-                  fill={colors2024['red-default']}
+                  color={colorsTurbo['green-default']}
+                  fill={colorsTurbo['red-default']}
                 />
               )}
             </View>
@@ -154,7 +154,7 @@ export const PerpsSimpleChartToolbar = React.memo(
     );
   },
 );
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   toolbar: {
     height: 40,
     // Consume the existing 8px gaps around the 24px visible controls.
@@ -185,7 +185,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   iconTarget: { width: 24, height: 40, justifyContent: 'center' },
   // Figma 88081:166784: bg-5 chip on the Light bg-1 chart; Dark keeps bg-2.
   selected: {
-    backgroundColor: colors2024[isLight ? 'neutral-bg-5' : 'neutral-bg-2'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-5' : 'neutral-bg-2'],
     borderRadius: 5,
     borderCurve: 'continuous',
   },
@@ -195,17 +195,17 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 16,
     fontWeight: '500',
     textAlign: 'center',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   selectedLabel: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   manualLabel: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   // At 12pt, "30m" is wider than 24pt in both Medium and Bold.
   intervalLabel: { width: 32, flexShrink: 0 },

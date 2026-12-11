@@ -7,10 +7,10 @@ import { QrCodeModal } from './QrCodeModal';
 import { dataAtom, visibleAtom } from './useQrCodeModal';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 // Duo outer screen: 466pt native window letterboxed to a 382pt content column.
 jest.mock('@/core/dimensions', () => ({

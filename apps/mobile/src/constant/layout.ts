@@ -1,10 +1,10 @@
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import {
-  AppColors2024Variants,
-  AppColorsVariants,
-  ThemeColors,
-  ThemeColors2024,
+  AppColorsTurboVariants,
+  AppColorsOldVariants,
+  ThemeColorsOld,
+  ThemeColorsTurbo,
 } from './theme';
 import { IS_ANDROID } from '@/core/native/utils';
 
@@ -347,12 +347,12 @@ export type ScreenSystemBarConfig = {
 
 export function makeTxPageBackgroundColors({
   isLight,
-  colors2024,
+  colorsTurbo,
 }: {
   isLight?: boolean;
-  colors2024: AppColors2024Variants;
+  colorsTurbo: AppColorsTurboVariants;
 }) {
-  return isLight ? '#F6F7F7' : colors2024['neutral-bg-1'];
+  return isLight ? '#F6F7F7' : colorsTurbo['neutral-bg-1'];
 }
 
 function makeScreenSpecConfig() {
@@ -367,10 +367,10 @@ function makeScreenSpecConfig() {
       ? ('light-content' as const)
       : ('dark-content' as const);
 
-    const colors = ThemeColors[isDarkTheme ? 'dark' : 'light'];
-    const colors2024 = ThemeColors2024[
+    const colors = ThemeColorsOld[isDarkTheme ? 'dark' : 'light'];
+    const colorsTurbo = ThemeColorsTurbo[
       isDarkTheme ? 'dark' : 'light'
-    ] as AppColors2024Variants;
+    ] as AppColorsTurboVariants;
 
     const bg1DefaultConf = <ScreenSystemBarConfig>{
       statusBarStyle,
@@ -379,26 +379,26 @@ function makeScreenSpecConfig() {
 
     const bg1Default2024Conf = <ScreenSystemBarConfig>{
       statusBarStyle,
-      statusBarBackgroundColor: colors2024['neutral-bg-1'],
+      statusBarBackgroundColor: colorsTurbo['neutral-bg-1'],
     };
 
     const bg2Default2024Conf = <ScreenSystemBarConfig>{
       statusBarStyle,
-      statusBarBackgroundColor: colors2024['neutral-bg-2'],
+      statusBarBackgroundColor: colorsTurbo['neutral-bg-2'],
     };
 
     const historyPageConf = <ScreenSystemBarConfig>{
       ...bg2Default2024Conf,
       statusBarBackgroundColor: makeTxPageBackgroundColors({
         isLight: !isDarkTheme,
-        colors2024,
+        colorsTurbo,
       }),
     };
 
     const bridgeDetailPageConf = <ScreenSystemBarConfig>{
       statusBarStyle,
       statusBarBackgroundColor:
-        colors2024[isDarkTheme ? 'neutral-bg-1' : 'neutral-bg-0'],
+        colorsTurbo[isDarkTheme ? 'neutral-bg-1' : 'neutral-bg-0'],
     };
 
     const transparentDefault2024Conf = <ScreenSystemBarConfig>{
@@ -630,8 +630,11 @@ export const DEFAULT_NAVBAR_FONT_SIZE = 18;
 
 export function makeHeadersPresets({
   colors,
-  colors2024,
-}: { colors?: AppColorsVariants; colors2024?: AppColors2024Variants } = {}) {
+  colorsTurbo,
+}: {
+  colors?: AppColorsOldVariants;
+  colorsTurbo?: AppColorsTurboVariants;
+} = {}) {
   const navigationBarHeaderTitle = {
     fontWeight: '500' as const,
     fontSize: DEFAULT_NAVBAR_FONT_SIZE,
@@ -672,7 +675,7 @@ export function makeHeadersPresets({
     },
     withBgCard1_2024: {
       headerStyle: {
-        backgroundColor: colors2024?.['neutral-bg-1'],
+        backgroundColor: colorsTurbo?.['neutral-bg-1'],
       },
       headerTitleStyle: {
         color: colors?.['neutral-title-1'],
@@ -693,7 +696,7 @@ export function makeHeadersPresets({
       headerTintColor: colors?.['neutral-title-1'],
     },
     titleFont_2024: {
-      color: colors2024?.['neutral-title-1'],
+      color: colorsTurbo?.['neutral-title-1'],
       ...RoundedFontStyles.bold,
       fontSize: 20,
     },

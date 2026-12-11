@@ -8,8 +8,8 @@ import type { SafeTransactionDataPartial } from '@safe-global/types-kit';
 import { IconLoadFailed, RcIconEmptyCC } from '@/assets/icons/gnosis';
 import type { CHAINS_ENUM } from '@/constant/chains';
 import { useGnosisSafeInfo } from '@/hooks/gnosis/useGnosisSafeInfo';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { generateTypedData } from '@safe-global/protocol-kit/dist/src/utils/eip-712';
 import { useMemoizedFn, useRequest } from 'ahooks';
@@ -90,7 +90,7 @@ export const GnosisMessageQueueList = (props: {
   account: Account;
 }) => {
   const { usefulChain: chain, pendingTxs, loading, account } = props;
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const networkId =
     findChain({
@@ -196,7 +196,7 @@ export const GnosisMessageQueueList = (props: {
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     flex: 1,
     // paddingVertical: 20,

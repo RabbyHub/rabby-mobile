@@ -11,8 +11,8 @@ import {
 import { IProtocolPortfolio } from '@/store/protocols';
 import { formatAssetNetworth } from '@/utils/math';
 import { getTokenSymbol } from '@/utils/token';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 export default React.memo(
@@ -26,7 +26,7 @@ export default React.memo(
     style?: ViewStyle;
   }) => {
     const portfolio = data._originPortfolio;
-    const { styles } = useTheme2024({ getStyle: getStyles });
+    const { styles } = useThemeTurbo({ getStyle: getStyles });
 
     const tradePair =
       getTokenSymbol(portfolio.detail.base_token) +
@@ -85,7 +85,7 @@ export default React.memo(
   },
 );
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   tokenListHeader: {
     marginTop: 0,
   },

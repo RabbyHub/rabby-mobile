@@ -6,7 +6,7 @@ import RcIconEmptyDark from '@/assets/icons/dapp/dapp-history-empty-dark.svg';
 // import RcIconSearchCC from '@/assets/icons/select-chain/icon-search-cc.svg';
 import { RcNextSearchCC } from '@/assets/icons/common';
 import type { CHAINS_ENUM, Chain } from '@/constant/chains';
-import { useTheme2024, useGetBinaryMode } from '@/hooks/theme';
+import { useThemeTurbo, useGetBinaryMode } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 
 import type { NetSwitchTabsKey } from '@/constant/netType';
@@ -29,7 +29,7 @@ import { FooterButton } from '../FooterButton/FooterButton';
 import { RcIconAddCircle } from '@/assets/icons/address';
 import { RootNames } from '@/constant/layout';
 import { navigateDeprecated } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 import { NextSearchBar } from '../SearchBar';
 import type { Account } from '@/core/startupServices/preference';
@@ -253,7 +253,7 @@ function SelectChainWithSummaryView({
 }: SelectChainWithSummaryViewProps) {
   const { t } = useTranslation();
   const [canSearch, setCanSearch] = useState(false);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const isDark = useGetBinaryMode() === 'dark';
   const inputRef = useRef<TextInput | null>(null);
@@ -311,8 +311,8 @@ function SelectChainWithSummaryView({
       style={{
         ...styles.container,
         backgroundColor: isDark
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-0'],
+          ? colorsTurbo['neutral-bg-1']
+          : colorsTurbo['neutral-bg-0'],
       }}>
       <BottomSheetHandlableView style={styles.innerBlock}>
         {!canSearch && (
@@ -324,7 +324,7 @@ function SelectChainWithSummaryView({
             )}
             <Pressable onPress={handleToggleSearch} style={styles.iconSearch}>
               <RcNextSearchCC
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
                 width={20}
                 height={20}
               />
@@ -401,7 +401,7 @@ function SelectChainWithSummaryView({
             <RcIconAddCircle
               width={22}
               height={22}
-              color={colors2024['neutral-title-2']}
+              color={colorsTurbo['neutral-title-2']}
             />
           }
           onPress={() => {
@@ -480,7 +480,7 @@ export default function SelectChainWithSummary(
   return <SelectChainWithSummaryWithBalance {...props} />;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: '100%',
     paddingHorizontal: 0,
@@ -490,7 +490,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flex: 1,
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
@@ -514,7 +514,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderBottomWidth: 0,
   },
   inputText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginLeft: 7,
     fontSize: 17,
     fontWeight: '400',
@@ -542,7 +542,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 
   titleView: {
@@ -560,7 +560,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   cancelText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro',
     fontSize: 17,
     lineHeight: 22,

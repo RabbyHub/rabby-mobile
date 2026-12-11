@@ -1,8 +1,8 @@
 import { Button } from '@/components2024/Button';
 import { Text } from '@/components/Typography';
 import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleProp, View, ViewStyle } from 'react-native';
@@ -35,7 +35,7 @@ export const GasAccountUserState = React.memo<GasAccountUserStateProps>(
     const renderStartedAt = Date.now();
     const renderSeqRef = React.useRef(0);
     const { t } = useTranslation();
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
 
     React.useEffect(() => {
       renderSeqRef.current += 1;
@@ -81,7 +81,7 @@ export const GasAccountUserState = React.memo<GasAccountUserStateProps>(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   container: {
     width: '100%',
     flex: 1,
@@ -129,7 +129,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     },
   },
   primaryButtonText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: BOTTOM_BUTTON_TEXT_SIZE,
     fontWeight: '700',

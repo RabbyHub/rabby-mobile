@@ -12,9 +12,9 @@ import type {
 } from '@rabby-wallet/rabby-api/dist/types';
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { RcIconRightCC } from '@/assets/icons/common';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from './detailColors';
 import { HistoryDetailArrow } from './HistoryDetailArrow';
 import { formatTokenAmount } from '@/utils/number';
@@ -68,7 +68,7 @@ const TokenItemInlist = ({
   token: TokenItem | NFTItem;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity onPress={() => hanldePress(token, isNft)}>
@@ -152,7 +152,7 @@ export const HistoryTokenList = ({
   extra,
 }: ItemProps) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const isFail = useMemo(() => status !== 1, [status]);
   const handlePress = useCallback(
@@ -489,30 +489,30 @@ export const HistoryTokenList = ({
   // return <RcIconDefault style={[styles.image, style]} />;
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   tokenAmountText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
   },
   tokenApproveAmountText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
   },
   tokenAmountTextList: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
   },
   tokenPriceText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -530,7 +530,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
   },
   isSendTextColor: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   isFailBox: {
     opacity: 0.3,
@@ -551,13 +551,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'column',
     position: 'relative',
 
-    backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
     borderRadius: 16,
     borderCurve: 'continuous',
     padding: 16,
   },
   swapTitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -566,8 +566,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   iconSwitchArrow: {
     backgroundColor: !isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 200,
     borderCurve: 'continuous',
     width: 45,
@@ -586,8 +586,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: !isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-1'],
     flex: 1,
     height: 110,
     gap: 10,
@@ -599,14 +599,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: !isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-1'],
     flex: 1,
     height: 110,
   },
   card: {
     width: '100%',
-    backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
     borderRadius: 16,
     borderCurve: 'continuous',
   },
@@ -630,7 +630,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   mutliBox: {
     width: '100%',
-    backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
     justifyContent: 'center',
     alignContent: 'center',
     borderRadius: 16,
@@ -644,7 +644,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingBottom: 8,
   },
   detailContainerTitle: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -691,7 +691,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 20,
     height: 20,
     borderWidth: 1,
-    borderColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+    borderColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
     borderRadius: 1000,
     borderCurve: 'continuous',
   },

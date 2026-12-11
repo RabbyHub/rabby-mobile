@@ -1,6 +1,6 @@
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import MoreSVG from '@/assets/icons/home/more-cc.svg';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import React, { useCallback } from 'react';
@@ -23,7 +23,7 @@ import { beginFeatureActivation } from '@/core/utils/featureActivationDiagnostic
 
 const { isSameAddress } = addressUtils;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   root: {
     overflow: 'hidden',
   },
@@ -58,12 +58,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   shadow: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   rootPressing: {
-    borderColor: colors2024['brand-light-2'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
 }));
 
@@ -103,7 +103,7 @@ export const AddressItemEntry = (props: AddressItemProps) => {
     disableNavigate,
     isShowBackupBadge = false,
   } = props;
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [isPressing, setIsPressing] = React.useState(false);
 
   const onDetail = useCallback(() => {
@@ -176,7 +176,7 @@ export const AddressItemEntry = (props: AddressItemProps) => {
             <MoreSVG
               width={24}
               height={24}
-              color={colors2024['neutral-title-1']}
+              color={colorsTurbo['neutral-title-1']}
             />
           </Pressable>
         ) : null}

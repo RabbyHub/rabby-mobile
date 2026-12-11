@@ -9,7 +9,7 @@ import {
   getFallbackAccountSnapshot,
   setCurrentAccountSync,
 } from '@/core/serviceApi/preference';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import {
   useIsFocused,
   useNavigation,
@@ -44,7 +44,7 @@ import * as SecretVault from '@/core/utils/secretVault';
 type ImportSuccessScreenProps = NativeStackScreenProps<RootStackParamsList>;
 
 export const ImportSuccessScreen = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const { accounts, fetchAccounts } = useAccounts({ disableAutoFetch: true });
   const navigation = useNavigation<ImportSuccessScreenProps['navigation']>();
   const { safeOffHeader } = useSafeSizes();

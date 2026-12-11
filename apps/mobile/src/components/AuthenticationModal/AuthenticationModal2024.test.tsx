@@ -10,9 +10,11 @@ const mockRequestPassword = jest.fn();
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: (...args: unknown[]) => mockCreate(...args),
-  removeGlobalBottomSheetModal2024: (...args: unknown[]) => mockRemove(...args),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: (...args: unknown[]) =>
+    mockCreate(...args),
+  removeGlobalBottomSheetModalTurbo: (...args: unknown[]) =>
+    mockRemove(...args),
 }));
 jest.mock('@/core/apis', () => ({
   apisKeychain: {
@@ -31,14 +33,14 @@ jest.mock('@/core/serviceApi/preference', () => ({
 }));
 jest.mock('@/core/native/utils', () => ({ IS_IOS: true }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('@/hooks/useLock', () => ({
   useLoadLockInfo: jest.fn(),
   usePasswordStatus: () => ({ isUseCustomPwd: true }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('./BiometricsIcon', () => ({ BiometricsIcon: () => null }));
 jest.mock('./CheckItem', () => ({ CheckItem: () => null }));

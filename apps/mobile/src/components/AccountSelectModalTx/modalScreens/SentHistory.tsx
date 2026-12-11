@@ -1,7 +1,6 @@
-/* eslint-disable react-native/no-inline-styles */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import type { HistoryDisplayItem } from '@/screens/Transaction/MultiAddressHistory';
@@ -38,7 +37,7 @@ const ScreenSentHistoryContent = ({
   onPressAddToWhitelistButton,
 }: IProps) => {
   const { fnNavTo } = useAccountSelectModalCtx();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { markedList, runAsync } = useRecentSend({
     useAllHistory: isForMultipleAddress,
@@ -140,7 +139,7 @@ export const ScreenSentHistory = withTransactionHistoryService(
   ScreenSentHistoryContent,
 );
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingHorizontal: 15,
   },
@@ -166,7 +165,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 20,
     fontSize: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   date: {
     fontFamily: 'SF Pro Rounded',
@@ -175,7 +174,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingLeft: 8,
     marginTop: 12,
     marginBottom: 8,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 18,
   },
 }));

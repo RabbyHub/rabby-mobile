@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { AddressItem as InnerAddressItem } from '@/components2024/AddressItem/AddressItem';
 import { Card } from '@/components2024/Card';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import { formatTokenAmount } from '@/utils/number';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -20,14 +20,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexGrow: 1,
     padding: 16,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
 
     borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   rootItem: {
     flexDirection: 'row',
@@ -49,7 +49,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   pointsBox: {
     flexDirection: 'row',
@@ -61,7 +61,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemNameTextHasPinned: {
@@ -73,7 +73,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   itemBalanceText: {
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '500',
   },
   badgeStyle: {
@@ -101,10 +101,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 12,
   },
   cardPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   arrowPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   walletIcon: {
     borderRadius: 12,
@@ -117,10 +117,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   claimText: {
-    color: colors2024['brand-disable'],
+    color: colorsTurbo['brand-disable'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -135,7 +135,7 @@ interface AddressItemProps {
 }
 export const AddressPointItem = (props: AddressItemProps) => {
   const { account } = props;
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const isLoading =
@@ -159,7 +159,7 @@ export const AddressPointItem = (props: AddressItemProps) => {
                   <RcIconPointsCC
                     width={20}
                     height={20}
-                    color={colors2024['brand-default-icon']}
+                    color={colorsTurbo['brand-default-icon']}
                   />
                   <Text style={styles.points}>
                     {t('page.rabbyPoints.alreadyClaimedXPoints', {

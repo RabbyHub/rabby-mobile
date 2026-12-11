@@ -5,11 +5,11 @@ import { formatUsdValue } from '@/utils/number';
 import { openapi } from '@/core/request';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { storeApiGasAccount, useGasAccountSign } from '../hooks/atom';
 import { toast } from '@/components2024/Toast';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { Button } from '@/components2024/Button';
 import { DestinationChain, RecipientAddress } from './WithdrawSelectPopup';
 import { useWithdrawData } from '../hooks/withdraw';
@@ -44,7 +44,7 @@ const WithDrawInitContent = ({
   const { sig, accountId } = useGasAccountSign();
   const [loading, setLoading] = useState(false);
   const [showGiftInfo, setShowGiftInfo] = useState(false);
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { bottom } = useSafeAreaInsets();
 
   const [chain, setChain] = useState<RechargeChainItem>();
@@ -152,7 +152,7 @@ const WithDrawInitContent = ({
 
   return (
     <LinearGradient
-      colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+      colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
       locations={[0.0745, 0.2242]}
       start={{ x: 0, y: 0 }}
       end={{ x: 0, y: 1 }}
@@ -277,7 +277,7 @@ const WithDrawInitContent = ({
 };
 
 export const WithDrawPopup = props => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const modalRef = useRef<AppBottomSheetModal>(null);
   const confirmModalRef = useRef<AppBottomSheetModal>(null);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -311,7 +311,7 @@ export const WithDrawPopup = props => {
         ref={modalRef}
         {...makeBottomSheetProps({
           linearGradientType: 'bg1',
-          colors: colors2024,
+          colors: colorsTurbo,
         })}>
         <BottomSheetView style={styles.popup}>
           <WithDrawInitContent
@@ -326,7 +326,7 @@ export const WithDrawPopup = props => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   screenGradient: {
     flex: 1,
     position: 'relative',
@@ -345,7 +345,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
     paddingHorizontal: 20,
   },
   giftInfoHeader: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontSize: 20,
     fontWeight: '900',
@@ -353,7 +353,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
     marginBottom: 8,
   },
   giftInfoDescription: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 16,
     textAlign: 'center',
   },
@@ -365,7 +365,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
     gap: 6,
   },
   tipTextContent: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
   },
   title: {
@@ -384,7 +384,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
     marginBottom: 8,
     textAlign: 'left',
     width: '100%',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -397,7 +397,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
   labelContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 30,
     borderCurve: 'continuous',
     width: '100%',
@@ -436,7 +436,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
   },
 
   receiveTips: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -445,7 +445,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
   },
 
   errorTips: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',

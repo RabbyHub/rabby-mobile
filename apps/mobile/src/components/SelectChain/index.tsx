@@ -1,6 +1,6 @@
 import RcIconFind from '@/assets/icons/select-chain/icon-find.svg';
 import RcIconSearch from '@/assets/icons/select-chain/icon-search.svg';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { CHAINS_ENUM, getChainList } from '@/constant/chains';
 import { Input } from '@rneui/themed';
 import React from 'react';
@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { SelectChainList } from './SelectChainList';
 import AutoLockView from '../AutoLockView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 export const SelectChain = ({
@@ -19,7 +19,7 @@ export const SelectChain = ({
   onChange?: (value: CHAINS_ENUM) => void;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colors, isLight } = useThemeTurbo({ getStyle: getStyles });
   const [search, setSearch] = React.useState('');
 
   const list = React.useMemo(() => {
@@ -76,7 +76,7 @@ export const SelectChain = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   return StyleSheet.create({
     containerStyle: {
       paddingHorizontal: 0,

@@ -32,9 +32,9 @@ import {
 import { Text, TextInput } from '@/components/Typography';
 import { IS_ANDROID } from '@/core/native/utils';
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import TokenSelect from '@/screens/Swap/components/TokenSelect';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import {
   ITokenCheck,
@@ -272,7 +272,7 @@ export const SendAmountInput = ({
 }: React.PropsWithChildren<RNViewProps & SendAmountInputProps> & {
   ref?: Ref<TextInput>;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const {
     tokenInputRef,
     handleCurrentTokenChange,
@@ -329,10 +329,10 @@ export const SendAmountInput = ({
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.skeletonLinear}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
+        colors={[colorsTurbo['neutral-line'], colorsTurbo['neutral-bg-2']]}
       />
     );
-  }, [colors2024, styles.skeletonLinear]);
+  }, [colorsTurbo, styles.skeletonLinear]);
 
   const hasDisplayValueOverride = !!displayValueText;
   const displayInputValue = getDisplayAmountValue(
@@ -816,9 +816,9 @@ export const SendAmountInput = ({
                     scrollEnabled
                     maxLength={inputMaxLength}
                     placeholder={EMPTY_AMOUNT_DISPLAY_VALUE}
-                    placeholderTextColor={colors2024['neutral-info']}
-                    selectionColor={colors2024['brand-default']}
-                    cursorColor={colors2024['brand-default']}
+                    placeholderTextColor={colorsTurbo['neutral-info']}
+                    selectionColor={colorsTurbo['brand-default']}
+                    cursorColor={colorsTurbo['brand-default']}
                     onKeyPress={handleInputKeyPress}
                     onSelectionChange={handleInputSelectionChange}
                     onFocus={handleInputFocus}
@@ -994,8 +994,8 @@ export const SendAmountInput = ({
               {canSwitchMode ? (
                 <View style={styles.switchIcon}>
                   <RcIconAmountModeSwitch
-                    fillColor={colors2024['neutral-line']}
-                    iconColor={colors2024['neutral-foot']}
+                    fillColor={colorsTurbo['neutral-line']}
+                    iconColor={colorsTurbo['neutral-foot']}
                   />
                 </View>
               ) : null}
@@ -1023,7 +1023,7 @@ export const SendAmountInput = ({
                 <RcIconWalletCC
                   width={16}
                   height={16}
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                 />
                 <Text
                   numberOfLines={1}
@@ -1064,12 +1064,12 @@ export const SendAmountInput = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) =>
   StyleSheet.create({
     container: {
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       height: AMOUNT_CONTAINER_HEIGHT,
       paddingHorizontal: 16,
       paddingVertical: 20,
@@ -1106,7 +1106,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       left: 0,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       includeFontPadding: false,
       padding: 0,
       paddingTop: 0,
@@ -1120,7 +1120,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       left: 0,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       padding: 0,
       paddingTop: 0,
       paddingBottom: 0,
@@ -1135,7 +1135,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       left: 0,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       padding: 0,
       paddingTop: 0,
       paddingBottom: 0,
@@ -1145,8 +1145,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     },
     unitText: {
       position: 'absolute',
-      color: colors2024['neutral-info'],
-      backgroundColor: colors2024['neutral-bg-2'],
+      color: colorsTurbo['neutral-info'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
       includeFontPadding: false,
@@ -1172,7 +1172,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       zIndex: 3,
     },
     staticInputPrefixText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: MAIN_FONT_SIZE,
       fontWeight: '700',
       lineHeight: AMOUNT_DEFAULT_LINE_HEIGHT,
@@ -1183,7 +1183,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       paddingBottom: 0,
     },
     staticEmptyAmountText: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
       fontSize: MAIN_FONT_SIZE,
       fontWeight: '700',
       lineHeight: AMOUNT_DEFAULT_LINE_HEIGHT,
@@ -1194,7 +1194,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       paddingBottom: 0,
     },
     staticUnitText: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
       fontSize: MAIN_FONT_SIZE,
       fontWeight: '700',
       lineHeight: AMOUNT_DEFAULT_LINE_HEIGHT,
@@ -1218,7 +1218,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       minWidth: 0,
     },
     quoteText: {
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontSize: QUOTE_TEXT_FONT_SIZE,
       fontWeight: '400',
       lineHeight: 18,
@@ -1252,7 +1252,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     divider: {
       height: 28,
       width: 1,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     tokenSelect: {
       borderRadius: 100,
@@ -1260,12 +1260,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     },
     maxButtonWrapper: {
       padding: 4,
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
       borderRadius: 8,
       borderCurve: 'continuous',
     },
     maxButtonText: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
       fontSize: 14,
       fontWeight: '700',
       lineHeight: 16,
@@ -1273,7 +1273,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     },
     skeleton: {
       marginTop: 0,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       height: AMOUNT_ROW_HEIGHT,
       width: 120,
       borderRadius: 100,
@@ -1291,7 +1291,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       gap: 4,
     },
     balanceText: {
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontSize: 14,
       fontWeight: '400',
       lineHeight: 18,
@@ -1301,7 +1301,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
       minWidth: 0,
     },
     balanceSkeleton: {
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       height: 16,
       width: 100,
       borderRadius: 8,

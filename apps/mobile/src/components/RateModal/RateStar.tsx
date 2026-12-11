@@ -7,8 +7,8 @@ import { RcIconStarCC } from '@/assets2024/icons/rateModal';
 import { coerceInteger } from '@/utils/number';
 
 import AnimationStar from './animations/star.json';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { getLottieAnimationDurationInMS } from '@/utils/time';
 import { Text } from '@/components/Typography';
 
@@ -43,7 +43,7 @@ function PressableStar({
   size: propSize = STAR_SIZE,
 }: StarProps) {
   const size = coerceInteger(propSize, STAR_SIZE);
-  const { isLight, styles } = useTheme2024({ getStyle: getStyles });
+  const { isLight, styles } = useThemeTurbo({ getStyle: getStyles });
 
   const staticColor = useMemo(() => {
     if (!isLight) {
@@ -94,7 +94,7 @@ function PressableStar({
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024 }) => {
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     animationWrapper: {
       position: 'relative',

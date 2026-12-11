@@ -11,8 +11,8 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import type { Account } from '@/types/account';
 import { isSupportDBAccount } from '@/utils/account';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { openBridgeDetail } from '@/screens/Bridge/utils/navigation';
 import { useBridgeHistoryByTxIds } from '../hooks/useBridgeHistoryByTxIds';
 import {
@@ -216,7 +216,7 @@ function BridgeRow({
   store: StoreApi<BridgeRowState>;
   isForMultipleAddress?: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const enabled = useStore(
     store,
     state => state.active && state.visibleKeys.has(row.key),
@@ -243,6 +243,6 @@ function BridgeRow({
   );
 }
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   bridgeRow: { marginBottom: 8 },
 }));

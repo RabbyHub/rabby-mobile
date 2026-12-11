@@ -1,9 +1,9 @@
 /* eslint-disable react-native/no-inline-styles */
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -23,7 +23,7 @@ export const EnableUnifiedAccountPopup: React.FC<{
   onConfirm(): Promise<void>;
 }> = ({ visible, onClose, onConfirm }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -49,7 +49,7 @@ export const EnableUnifiedAccountPopup: React.FC<{
       ref={modalRef}
       onDismiss={onClose}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg1',
       })}
       enableDynamicSizing>
@@ -104,7 +104,7 @@ export const EnableUnifiedAccountPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -115,7 +115,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -124,14 +124,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginBottom: 16,
   },
   importantContainer: {
     gap: 2,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-5']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-5']
+      : colorsTurbo['neutral-bg-3'],
     borderRadius: 12,
     borderCurve: 'continuous',
     padding: 12,
@@ -142,14 +142,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   importantDesc: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   footer: {
     flexDirection: 'row' as const,

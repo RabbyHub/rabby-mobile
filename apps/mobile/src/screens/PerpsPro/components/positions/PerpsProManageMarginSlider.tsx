@@ -1,6 +1,6 @@
 import RcThumb from '@/assets2024/icons/perps/PerpsProLeverageThumb.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { PerpsGestureSlider as Slider } from '@/components/perps/PerpsGestureSlider';
 import BigNumber from 'bignumber.js';
 import React, { useMemo } from 'react';
@@ -52,7 +52,7 @@ export const PerpsProManageMarginSlider: React.FC<{
     onValueChange,
     value,
   }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const min = toFinite(minimum) ?? 0;
     const max = toFinite(maximum) ?? min;
     const input = toFinite(value) ?? min;
@@ -157,8 +157,8 @@ export const PerpsProManageMarginSlider: React.FC<{
             style={[styles.thumb, thumbStyle]}
             testID="perps-pro-manage-margin-slider-thumb">
             <RcThumb
-              color={colors2024['neutral-title-1']}
-              fill={colors2024['neutral-bg-0']}
+              color={colorsTurbo['neutral-title-1']}
+              fill={colorsTurbo['neutral-bg-0']}
               width={20}
               height={20}
             />
@@ -171,7 +171,7 @@ export const PerpsProManageMarginSlider: React.FC<{
 
 PerpsProManageMarginSlider.displayName = 'PerpsProManageMarginSlider';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: 40,
     justifyContent: 'center',
@@ -188,7 +188,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 20,
   },
   track: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 999,
     borderCurve: 'continuous',
     height: 4,
@@ -199,11 +199,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 1,
   },
   progress: {
-    backgroundColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-title-1'],
     height: 4,
   },
   progressStart: {
-    backgroundColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-title-1'],
     borderTopLeftRadius: 2,
     borderBottomLeftRadius: 2,
     borderCurve: 'continuous',

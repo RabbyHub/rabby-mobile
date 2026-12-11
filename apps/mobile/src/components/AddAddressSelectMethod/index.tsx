@@ -9,8 +9,8 @@ import IconSyncRabby from '@/assets2024/icons/common/iconSyncExtension.svg';
 
 import { naviPush } from '@/utils/navigation';
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ListItem } from '@/components2024/ListItem/ListItem';
 import type { useSetPasswordFirst } from '@/hooks/useLock';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
@@ -39,7 +39,7 @@ export const AddAddressSelectMethod: React.FC<Props> = ({
   shouldRedirectToSetPasswordBefore2024,
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { seedPhraseList } = useSeedPhrase();
   const creatingRef = useRef(false);
 
@@ -181,18 +181,18 @@ export const AddAddressSelectMethod: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   wrapper: {
     display: 'flex',
     paddingTop: 0,
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   title: {
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '900',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     marginBottom: 0,
     marginTop: 12,
@@ -221,10 +221,10 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingVertical: 20,
     display: 'flex',
     flexDirection: 'row',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     // borderRadius: 30,
     borderWidth: 1,
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
     justifyContent: 'space-between',
     padding: 0,
     gap: 12,

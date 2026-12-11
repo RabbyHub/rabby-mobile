@@ -1,10 +1,10 @@
 import { RcIconLong, RcIconShort } from '@/assets2024/icons/perps';
 import { AssetAvatar } from '@/components';
 import { MarketData } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { splitNumberByStep } from '@/utils/number';
 import { formatPerpsCoin } from '@/utils/perps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { sinceTime } from '@/utils/time';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import React, { memo, useMemo } from 'react';
@@ -30,7 +30,7 @@ const PerpsHistoryItemComponent: React.FC<PerpsHistoryItemProps> = ({
   marketData,
   onPress,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const { coin, closedPnl: _closedPnl, dir, fee, px } = fill as WsFill;
@@ -123,14 +123,14 @@ const PerpsHistoryItemComponent: React.FC<PerpsHistoryItemProps> = ({
           {isStableCoinTrade ? null : direction === 'Long' ? (
             <RcIconLong
               style={styles.directionIcon}
-              bgColor={colors2024['neutral-bg-1']}
-              color={colors2024['neutral-title-1']}
+              bgColor={colorsTurbo['neutral-bg-1']}
+              color={colorsTurbo['neutral-title-1']}
             />
           ) : (
             <RcIconShort
               style={styles.directionIcon}
-              bgColor={colors2024['neutral-bg-1']}
-              color={colors2024['neutral-title-1']}
+              bgColor={colorsTurbo['neutral-bg-1']}
+              color={colorsTurbo['neutral-title-1']}
             />
           )}
         </View>
@@ -165,15 +165,15 @@ const PerpsHistoryItemComponent: React.FC<PerpsHistoryItemProps> = ({
 
 export const PerpsHistoryItem = memo(PerpsHistoryItemComponent);
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingVertical: 14,
     paddingHorizontal: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
@@ -215,7 +215,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   extra: {
     flexShrink: 0,
@@ -230,17 +230,17 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   pnlRed: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   coin: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     whiteSpace: 'nowrap',
   },
   time: {
@@ -248,6 +248,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

@@ -6,8 +6,8 @@ import { AssetAvatar } from '@/components';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 import IconGasLevelChecked from '@/assets2024/icons/gas-account/check.svg';
 import type { GasTokenInfo, TempoFeeTokenOption } from '@/utils/tempo';
@@ -53,7 +53,7 @@ export const TempoGasTokenSelectSheet = ({
   onClose: () => void;
   onSelect?: (token: TempoFeeTokenOption) => void;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const sheetRef = React.useRef<BottomSheetModal>(null);
 
   React.useEffect(() => {
@@ -154,14 +154,14 @@ export const TempoGasTokenSelectSheet = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   content: {
     flex: 1,
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
@@ -185,14 +185,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     borderWidth: 0.5,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
   tokenItemActive: {
-    borderColor: colors2024['brand-default'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   tokenItemDisabled: {
     opacity: 0.45,
@@ -205,7 +205,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingRight: 12,
   },
   tokenSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
@@ -220,18 +220,18 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'flex-end',
   },
   tokenUsdValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   tokenAmount: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 16,
   },
   tokenTextDisabled: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
 }));

@@ -1,7 +1,7 @@
 import { Text } from '@/components';
 import { RootNames } from '@/constant/layout';
 import { apisSafe } from '@/core/apis/safe';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { replaceToFirst } from '@/utils/navigation';
 import { isValidAddress } from '@ethereumjs/util';
 import { FooterButtonScreenContainer } from '@/components2024/ScreenContainer/FooterButtonScreenContainer';
@@ -13,13 +13,13 @@ import { Keyboard, TouchableWithoutFeedback, View } from 'react-native';
 import { Spin } from '../TransactionRecord/components/Spin';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { GnosisScrollableChainList } from './components/GnosisScrollableChainList';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { NextInput } from '@/components2024/Form/Input';
 import PasteButton from '@/components2024/PasteButton';
 import { ellipsisAddress } from '@/utils/address';
 
 export const ImportSafeAddressScreen2024 = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const [input, setInput] = React.useState('');
   const [error, setError] = React.useState<string>();
@@ -150,7 +150,7 @@ export const ImportSafeAddressScreen2024 = () => {
             <View style={styles.loading}>
               <Spin
                 style={styles.spin}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
               />
               <Text style={styles.loadingText}>
                 {t('page.importSafe.loading')}
@@ -173,9 +173,9 @@ export const ImportSafeAddressScreen2024 = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   container: {
     display: 'flex',
@@ -194,13 +194,13 @@ const getStyles = createGetStyles2024(ctx => ({
     flex: 1,
   },
   errorMessage: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontSize: 13,
     marginTop: 12,
     marginBottom: 16,
   },
   textContainer: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   textArea: {
     marginTop: 14,
@@ -225,7 +225,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: 16,
   },
   loadingText: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '400',

@@ -15,7 +15,7 @@ import { ProtocolListItem } from './components/ProtocolListItem';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { useApprovalSecurityEngine } from '../../hooks/useApprovalSecurityEngine';
 import useCommonStyle from '../../hooks/useCommonStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { SubTable, SubCol, SubRow } from './components/SubTable';
 import { Text } from '@/components/Typography';
 
@@ -45,7 +45,7 @@ const Swap = ({
 
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const commonStyle = useCommonStyle();
 
   const { currentTx, userData, rules, openRuleDrawer, init } =
@@ -73,7 +73,9 @@ const Swap = ({
 
   const handleClickRule = (id: string) => {
     const rule = rules.find(item => item.id === id);
-    if (!rule) return;
+    if (!rule) {
+      return;
+    }
     const result = engineResultMap[id];
     openRuleDrawer({
       ruleConfig: rule,

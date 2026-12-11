@@ -2,8 +2,8 @@ import { FailedCode } from '@/utils/sendTransaction';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import FailedSVG from '@/assets/icons/batchRevoke/failed.svg';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   FooterButtonContainer2024Props,
   FooterButtonScreenContainer,
@@ -22,7 +22,7 @@ export const BatchRevokeErrorReason: React.FC<{
   onCancel?: () => void;
 }> = ({ failedCode, gasCostUsd, onCancel, onStillRevoke }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyle,
   });
   const canStillRevoke = React.useMemo(() => {
@@ -74,7 +74,7 @@ export const BatchRevokeErrorReason: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     height: 200,
     justifyContent: 'flex-start',
@@ -89,7 +89,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   titleText: {
     fontSize: 20,
     fontWeight: '700',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
   },
@@ -100,7 +100,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   contentText: {
     fontSize: 16,
     fontWeight: '400',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
   },

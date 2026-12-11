@@ -188,7 +188,9 @@ function useTopTokensByAccount() {
 
 const fetchedRef = { current: false };
 export const fetchTop5TokensForAllAccountsOnce = () => {
-  if (fetchedRef.current) return Promise.resolve();
+  if (fetchedRef.current) {
+    return Promise.resolve();
+  }
   fetchedRef.current = true;
 
   return apisAccount
@@ -223,7 +225,9 @@ export function useTopTokensForAddress(options?: {
     [accountAddress],
   );
   useEffect(() => {
-    if (!lowerAddr) return;
+    if (!lowerAddr) {
+      return;
+    }
 
     fetchTokensByAddresses([lowerAddr], count);
   }, [lowerAddr, count]);

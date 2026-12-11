@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
 import AnimatedTickerText from '@/components/Animated/AnimatedTickerText';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { formatPrice, formatUsdValue } from '@/utils/number';
@@ -32,7 +32,7 @@ const MarketInfo = ({
   txns24h: string;
   holders: string;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const currentIsLoss = isNumber(price24hChange) ? price24hChange < 0 : false;
   const priceText = `$${formatPrice(price)}`;
@@ -87,10 +87,10 @@ const MarketInfo = ({
               styles.priceChangeValue,
               {
                 color: !price24hChange
-                  ? colors2024['neutral-secondary']
+                  ? colorsTurbo['neutral-secondary']
                   : currentIsLoss
-                  ? colors2024['red-default']
-                  : colors2024['green-default'],
+                  ? colorsTurbo['red-default']
+                  : colorsTurbo['green-default'],
               },
             ]}>
             {percentChangeText}
@@ -143,7 +143,7 @@ const MarketInfo = ({
 
 export default MarketInfo;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -165,20 +165,20 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   infoItemText: {
     fontSize: 10,
     lineHeight: 14,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
   },
   infoItemValue: {
     fontSize: 10,
     lineHeight: 14,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },
   priceValue: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 42,
     lineHeight: 46,
     fontWeight: '700',
@@ -191,7 +191,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   priceChangeValue: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',

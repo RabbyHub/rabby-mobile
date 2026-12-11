@@ -25,7 +25,7 @@ jest.mock('@/hooks/perps/runtime/useEnsurePerpsRuntime', () => ({
   useEnsurePerpsRuntime: jest.fn(),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => ({
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => ({
     styles: getStyle({}),
   }),
 }));
@@ -34,7 +34,7 @@ jest.mock('@/hooks/useTipsPopup', () => ({
   useIsTipsPopupVisible: () => mockIsFeeTipsPopupVisible,
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('../PerpsPro/scene/usePerpsProTradePreferences', () => ({
   usePerpsProTradeAmountUnit: () => 'quote',

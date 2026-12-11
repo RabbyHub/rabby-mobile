@@ -1,8 +1,8 @@
 import { Text } from '@/components/Typography';
 import type { PerpsCandleDataInterval } from '@/constant/perps';
 import { PERPS_PRO_CANDLE_INTERVAL_OPTIONS } from '@/hooks/perps/candles/interval';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { type LayoutChangeEvent, View } from 'react-native';
@@ -36,7 +36,7 @@ export const PerpsProKlineToolbar: React.FC<{
   interval: PerpsCandleDataInterval;
   onSelect: (interval: PerpsCandleDataInterval) => void;
 }> = React.memo(({ disabled = false, interval, onSelect }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const layout = useSharedValue<ToolbarLayout>({
     items: [],
@@ -287,9 +287,9 @@ export const PerpsProKlineToolbar: React.FC<{
 PerpsProKlineToolbar.displayName = 'PerpsProKlineToolbar';
 
 // Figma 86356:121791: 12/16 Medium secondary, selected Bold title-1.
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flexDirection: 'row',
     height: PERPS_PRO_KLINE_TOOLBAR_HEIGHT,
   },
@@ -308,14 +308,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 16,
   },
   optionText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   selectedOptionText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },

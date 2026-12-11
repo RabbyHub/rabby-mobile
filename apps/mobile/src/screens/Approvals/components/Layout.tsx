@@ -1,10 +1,14 @@
 import React, { useMemo } from 'react';
 import { Platform, View, StatusBar, TouchableOpacity } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { useTheme2024, useThemeColors, useThemeStyles } from '@/hooks/theme';
+import {
+  useThemeTurbo,
+  useThemeColorsOld,
+  useThemeStylesOld,
+} from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
 import { useTranslation } from 'react-i18next';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesOld, createGetStylesTurbo } from '@/utils/styles';
 import { RcIconPartChecked } from '../icons';
 import { RcIconNoCheck, RcIconHasCheckbox } from '@/assets/icons/common';
 import {
@@ -56,7 +60,7 @@ export function getScrollableSectionHeight(options?: {
 export function ApprovalsBottomArea({ account }: { account: Account }) {
   const { t } = useTranslation();
 
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const { filterType } = useApprovalsPage();
   const { contractRevokeMap, assetRevokeMap } = useRevokeApprovals();
@@ -148,7 +152,7 @@ export function ApprovalsBottomArea({ account }: { account: Account }) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   bottomDockArea: {
     position: 'absolute',
     left: 0,
@@ -167,7 +171,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   buttonText: {
-    color: colors2024['neutral-title-2'],
+    color: colorsTurbo['neutral-title-2'],
   },
 
   modalContainer: {
@@ -179,7 +183,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   modalContent: {
     width: '100%',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
     paddingVertical: 24,
@@ -190,19 +194,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
     marginBottom: 20,
   },
   highlightText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   modalBody: {
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 20,
   },
   btns: {
@@ -211,7 +215,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 }));
 
-export const getTooltipContentStyles = createGetStyles(colors => {
+export const getTooltipContentStyles = createGetStylesOld(colors => {
   return {
     tipContent: {
       // maxWidth: 358,
@@ -238,7 +242,7 @@ export function SelectionCheckbox({
   isSelectedPartial: boolean;
   size?: number;
 } & RNViewProps) {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   if (isSelectedAll) {
     return (
@@ -282,7 +286,7 @@ export function NotMatchedHolder({
   text = 'Not Matched',
 }: RNViewProps & { text?: string }) {
   const { searchKw, setSearchKw } = useApprovalsPage();
-  const { styles, isLight } = useTheme2024({
+  const { styles, isLight } = useThemeTurbo({
     getStyle: getNotMatchedHolderStyle,
   });
   const RcIconNotFound = useMemo(
@@ -301,7 +305,7 @@ export function NotMatchedHolder({
     </View>
   );
 }
-const getNotMatchedHolderStyle = createGetStyles2024(({ colors2024 }) => {
+const getNotMatchedHolderStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       flex: 1,
@@ -313,29 +317,29 @@ const getNotMatchedHolderStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 16,
       lineHeight: 20,
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
       fontWeight: '400',
     },
     cleanText: {
       marginTop: 12,
       fontWeight: '700',
       fontSize: 16,
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
       fontFamily: 'SF Pro Rounded',
     },
   };
 });
 
-export const getSelectableContainerStyle = createGetStyles2024(
-  ({ colors, colors2024 }) => {
+export const getSelectableContainerStyle = createGetStylesTurbo(
+  ({ colors, colorsTurbo }) => {
     return {
       container: {
         borderWidth: 1,
         borderStyle: 'solid',
-        borderColor: colors2024['neutral-line'],
+        borderColor: colorsTurbo['neutral-line'],
       },
       selectedContainer: {
-        backgroundColor: colors2024['brand-light-1'],
+        backgroundColor: colorsTurbo['brand-light-1'],
       },
     };
   },
@@ -344,7 +348,7 @@ export const getSelectableContainerStyle = createGetStyles2024(
 export function BottomSheetModalFooterButton({
   ...buttonProps
 }: React.PropsWithoutRef<React.ComponentProps<typeof Button>>) {
-  const { styles } = useThemeStyles(getBottomSheetModalFooterButtonStyles);
+  const { styles } = useThemeStylesOld(getBottomSheetModalFooterButtonStyles);
   const {
     safeSizeInfo: { safeSizes, androidBottomOffset },
   } = useApprovalsPage();
@@ -376,7 +380,7 @@ export function BottomSheetModalFooterButton({
   );
 }
 
-const getBottomSheetModalFooterButtonStyles = createGetStyles(colors => {
+const getBottomSheetModalFooterButtonStyles = createGetStylesOld(colors => {
   return {
     footerContainer: {
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,

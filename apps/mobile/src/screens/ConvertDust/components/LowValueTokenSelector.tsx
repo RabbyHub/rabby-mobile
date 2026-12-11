@@ -17,10 +17,10 @@ import RcIconEmptyToken from '@/assets2024/singleHome/empty-token.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
 import { CheckBoxRect } from '@/components2024/CheckBox';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { ITokenItem } from '@/store/tokens';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { getTokenIcon } from '@/utils/tokenIcon';
 import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
@@ -46,7 +46,7 @@ function DustTokenRow({
   showStatus?: boolean;
   onPress: () => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity
@@ -87,7 +87,7 @@ export const TaskStatusIcon = ({
 }: {
   taskStatus?: TaskItemStatus;
 }) => {
-  const { colors2024 } = useTheme2024({ getStyle });
+  const { colorsTurbo } = useThemeTurbo({ getStyle });
   const spinValue = useRef(new Animated.Value(0)).current;
   const spin = spinValue.interpolate({
     inputRange: [0, 1],
@@ -127,7 +127,7 @@ export const TaskStatusIcon = ({
       <RcIconClockCC
         width={24}
         height={24}
-        color={colors2024['neutral-info']}
+        color={colorsTurbo['neutral-info']}
       />
     );
   }
@@ -159,7 +159,7 @@ export const TaskStatusIcon = ({
 };
 
 const LoadingTokenList = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.loadingList}>
@@ -214,7 +214,7 @@ export function LowValueTokenSelector({
   onToggleAll: () => void;
   onToggleToken: (token: ITokenItem) => void;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const listRef = useRef<FlatList<ITokenItem>>(null);
   const pendingIndex = useMemo(() => {
@@ -337,14 +337,14 @@ export function LowValueTokenSelector({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   convertCard: {
     flex: 1,
     minHeight: 180,
     marginTop: 8,
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingVertical: 12,
     overflow: 'hidden',
     maxHeight: 396,
@@ -373,17 +373,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   filterChipActive: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   filterText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
   },
   filterTextActive: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   listHeader: {
@@ -400,7 +400,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 8,
   },
   headerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -426,7 +426,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   emptyText: {
     marginTop: 4,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '400',
@@ -458,7 +458,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   loadingBlock: {
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
   },
   tokenRow: {
     height: 44,
@@ -475,7 +475,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   tokenChainBadge: {
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   tokenNameColumn: {
     minWidth: 0,
@@ -483,7 +483,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   tokenSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -496,14 +496,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 2,
   },
   tokenValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
   },
   tokenAmount: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -524,20 +524,20 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   statusCircleSuccess: {
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
   },
   statusCircleFailed: {
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
   },
   statusSuccessMark: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 14,
   },
   statusFailedMark: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '700',
@@ -580,6 +580,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 78,
     borderRadius: 100,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
 }));

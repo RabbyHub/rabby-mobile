@@ -5,9 +5,9 @@ import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { HeaderBackButton } from '@/components/NavigationHeaderBack';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const HEADER_CONTENT_HEIGHT = 44;
 const HEADER_HORIZONTAL_INSET = 16;
@@ -23,7 +23,7 @@ const HEADER_HORIZONTAL_INSET = 16;
  */
 export function FoldableStackHeader(props: NativeStackHeaderProps) {
   const { options, route, navigation } = props;
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
   const titleAlignLeft = options.headerTitleAlign === 'left';
@@ -31,7 +31,7 @@ export function FoldableStackHeader(props: NativeStackHeaderProps) {
   const canGoBack = navigation.canGoBack();
   const tintColor =
     (options.headerTintColor as string | undefined) ??
-    colors2024['neutral-title-1'];
+    colorsTurbo['neutral-title-1'];
   const backgroundColor =
     (options.headerStyle as { backgroundColor?: string } | undefined)
       ?.backgroundColor ?? 'transparent';
@@ -108,7 +108,7 @@ export function renderFoldableStackHeader(props: NativeStackHeaderProps) {
   return <FoldableStackHeader {...props} />;
 }
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   outer: {
     width: '100%',
   },

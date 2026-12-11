@@ -26,7 +26,9 @@ export function isValidAutoLockTime(ms: number) {
   return ms > 0;
 }
 function calc(ms: number = AUTO_LOCK_SECS.TIMEOUT_MILLISECS) {
-  if (!isValidAutoLockTime(ms)) return -1;
+  if (!isValidAutoLockTime(ms)) {
+    return -1;
+  }
   return Date.now() + ms;
 }
 
@@ -100,7 +102,9 @@ function normalizeUnlockTime(time: unknown) {
 }
 
 function normalizeUnlockSessionExpireTime(time: unknown) {
-  if (time === -1) return -1;
+  if (time === -1) {
+    return -1;
+  }
   return typeof time === 'number' && Number.isFinite(time) && time > 0
     ? time
     : 0;
@@ -110,12 +114,16 @@ export function getPersistedUnlockSessionExpireTime() {
   const expireTime = normalizeUnlockSessionExpireTime(
     getPreferenceSnapshot('unlockSessionExpireTime'),
   );
-  if (expireTime) return expireTime;
+  if (expireTime) {
+    return expireTime;
+  }
 
   const unlockTime = normalizeUnlockTime(
     getPreferenceSnapshot('lastUnlockTime'),
   );
-  if (!unlockTime) return 0;
+  if (!unlockTime) {
+    return 0;
+  }
 
   return calcExpireTimeFromBaseTime(unlockTime);
 }
@@ -124,15 +132,21 @@ function canRefreshUnlockSession(now = Date.now()) {
   const unlockTime = normalizeUnlockTime(
     getPreferenceSnapshot('lastUnlockTime'),
   );
-  if (!unlockTime || unlockTime > now) return false;
-  if (isKeyringUnlockedSnapshot()) return true;
+  if (!unlockTime || unlockTime > now) {
+    return false;
+  }
+  if (isKeyringUnlockedSnapshot()) {
+    return true;
+  }
 
   const expireTime = getPersistedUnlockSessionExpireTime();
   return expireTime === -1 || expireTime > now;
 }
 
 function refreshPersistedUnlockSessionExpireTime(expireTime: number) {
-  if (!canRefreshUnlockSession()) return;
+  if (!canRefreshUnlockSession()) {
+    return;
+  }
 
   setPreferenceSync({
     unlockSessionExpireTime: expireTime,
@@ -167,7 +181,9 @@ const checkExpire = (
   reason: TimeoutContext['reason'],
 ) => {
   const nowTime = Date.now();
-  if (unlockExpire < 0) return;
+  if (unlockExpire < 0) {
+    return;
+  }
 
   const fromExpireDiff = nowTime - unlockExpire;
 

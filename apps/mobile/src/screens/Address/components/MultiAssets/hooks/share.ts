@@ -88,7 +88,9 @@ export const useCheckIsExpireAndUpdate = ({
   }, [balanceAccounts, myTop10Addresses]);
 
   useEffect(() => {
-    if (!isFocused) return;
+    if (!isFocused) {
+      return;
+    }
 
     const cacheTop10AssetsId = setTimeout(() => {
       if (initRef.current) {
