@@ -89,15 +89,16 @@ jest.mock('@/hooks/navigation', () => ({
       testID: 'custom-header-back',
     }),
 }));
-jest.mock('@/components/AccountSwitcher/HeaderAccountSwitcher', () => ({
-  HeaderAccountSwitcher: (props: { forScene: string }) =>
+jest.mock('@/components/AccountSwitcher/SceneAccountHeaderPill', () => ({
+  SceneAccountHeaderPill: (props: {
+    forScene: string;
+    variant?: string;
+    disableSwitch?: boolean;
+  }) =>
     require('react').createElement(require('react-native').View, {
       ...props,
       testID: 'header-account-switcher',
     }),
-}));
-jest.mock('@/components/AccountSwitcher/OnScreenHeader', () => ({
-  ScreenHeaderAccountSwitcher: () => null,
 }));
 jest.mock('../Swap/components/Header', () => ({
   SwapHeader: (props: { isForMultipleAddress: boolean }) =>
@@ -161,18 +162,11 @@ jest.mock('../Transaction/MultiAddressHistory', () => ({
   __esModule: true,
   default: Object.assign(() => null, { ForSingleAddress: () => null }),
 }));
-jest.mock('../Transaction/components/HistoryListHeaderTitle', () => ({
-  HistoryListHeaderTitle: (props: Record<string, unknown>) =>
+jest.mock('../Transaction/components/HistoryListHeader', () => ({
+  HistoryListHeader: (props: Record<string, unknown>) =>
     require('react').createElement(require('react-native').View, {
       ...props,
-      testID: 'history-header-title',
-    }),
-}));
-jest.mock('../Transaction/components/HistoryFilterMenu', () => ({
-  HistoryFilterMenu: (props: Record<string, unknown>) =>
-    require('react').createElement(require('react-native').View, {
-      ...props,
-      testID: 'history-filter',
+      testID: 'history-list-header',
     }),
 }));
 jest.mock('../GnosisQueue', () => ({ GnosisQueueScreen: () => null }));
@@ -251,6 +245,9 @@ describe('SwapBridge initial route header', () => {
       expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
       expect(screen.getByText('Swap')).toBeTruthy();
       expect(screen.getByText('Bridge')).toBeTruthy();
+      const accountPill = screen.getByTestId('header-account-switcher');
+      expect(accountPill.props.forScene).toBe('MakeTransactionAbout');
+      expect(accountPill.props.variant).toBe('compact');
       expect(
         screen.getByTestId('swap-header-actions').props.isForMultipleAddress,
       ).toBe(multi);
@@ -308,11 +305,57 @@ describe('Lending initial route header', () => {
     expect(screen.getByText('Aave')).toBeTruthy();
     expect(screen.queryByText('Lending')).toBeNull();
     expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
-    expect(screen.getByTestId('header-account-switcher').props.forScene).toBe(
-      'Lending',
-    );
+    const accountPill = screen.getByTestId('header-account-switcher');
+    expect(accountPill.props.forScene).toBe('Lending');
+    expect(accountPill.props.variant).toBe('compact');
     expect(screen.getByTestId('lending-history')).toBeTruthy();
   });
+});
+
+describe('ConvertDust initial route header', () => {
+  beforeEach(() => {
+    mockScreens.clear();
+  });
+
+  // 验证 ConvertDust 头部渲染紧凑地址胶囊，并正确透传 disableAccountSwitch
+  it.each([
+    [undefined, false],
+    [{ disableAccountSwitch: true }, true],
+  ] as const)(
+    'renders compact SceneAccountHeaderPill for MakeTransactionAbout (params=%p)',
+    (params, expectedDisableSwitch) => {
+      render(<TransactionNavigator />);
+      const descriptor = mockScreens.get(RootNames.ConvertDust);
+      expect(descriptor).toBeDefined();
+      const navigation = {
+        setParams: jest.fn(),
+        canGoBack: () => true,
+        isFocused: () => true,
+        addListener: () => () => {},
+      } as unknown as NativeStackHeaderProps['navigation'];
+      const route = {
+        key: 'convert-dust-cold-entry',
+        name: RootNames.ConvertDust,
+        params,
+      } as unknown as NativeStackHeaderProps['route'];
+      const options =
+        typeof descriptor?.options === 'function'
+          ? descriptor.options({ route, navigation })
+          : descriptor?.options;
+
+      expect(typeof options?.header).toBe('function');
+      const screen = render(
+        <>{options?.header?.({ route, navigation, options })}</>,
+      );
+
+      expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
+      expect(screen.getByText('page.convertDust.title')).toBeTruthy();
+      const accountPill = screen.getByTestId('header-account-switcher');
+      expect(accountPill.props.forScene).toBe('MakeTransactionAbout');
+      expect(accountPill.props.variant).toBe('compact');
+      expect(accountPill.props.disableSwitch).toBe(expectedDisableSwitch);
+    },
+  );
 });
 
 describe('History routes initial header', () => {
@@ -348,7 +391,7 @@ describe('History routes initial header', () => {
     };
   }
 
-  it('declares the multi-address list title and filter on the route', () => {
+  it('declares the multi-address list header props on the route', () => {
     const { element, navigation } = getRouteHeader(
       RootNames.MultiAddressHistory,
       {
@@ -360,15 +403,14 @@ describe('History routes initial header', () => {
     );
     const screen = render(<>{element}</>);
 
-    expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
-    const title = screen.getByTestId('history-header-title');
-    expect(title.props.isForMultipleAddress).toBe(true);
-    expect(title.props.isInTokenDetail).toBe(true);
-    expect(title.props.tokenItem.symbol).toBe('ETH');
+    const header = screen.getByTestId('history-list-header');
+    expect(header.props.isForMultipleAddress).toBe(true);
+    expect(header.props.isInTokenDetail).toBe(true);
+    expect(header.props.tokenItem.symbol).toBe('ETH');
+    expect(header.props.headerIsSupportAccount).toBe(true);
+    expect(header.props.isShowAll).toBe(false);
 
-    const filter = screen.getByTestId('history-filter');
-    expect(filter.props.isShowAll).toBe(false);
-    filter.props.setIsShowAll((prev: boolean) => !prev);
+    header.props.onChangeShowAll(true);
     expect(navigation.setParams).toHaveBeenCalledWith({ isShowAll: true });
   });
 
@@ -378,19 +420,20 @@ describe('History routes initial header', () => {
     });
     const screen = render(<>{element}</>);
 
-    expect(
-      screen.getByTestId('history-header-title').props.isForMultipleAddress,
-    ).toBe(false);
-    expect(screen.queryByTestId('history-filter')).toBeNull();
+    const header = screen.getByTestId('history-list-header');
+    expect(header.props.isForMultipleAddress).toBe(false);
+    expect(header.props.headerIsSupportAccount).toBeUndefined();
   });
 
-  it('only renders the filter when the screen publishes support for it', () => {
+  it('passes headerIsSupportAccount=false when the screen disables the filter', () => {
     const { element } = getRouteHeader(RootNames.MultiAddressHistory, {
       headerIsSupportAccount: false,
     });
     const screen = render(<>{element}</>);
 
-    expect(screen.queryByTestId('history-filter')).toBeNull();
+    expect(
+      screen.getByTestId('history-list-header').props.headerIsSupportAccount,
+    ).toBe(false);
   });
 });
 

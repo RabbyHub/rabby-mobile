@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { useFeedbackUnreadCount } from '@/components/Screenshot/useFeedbackUnreadCount';
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
 import { useApprovalAlertTotal } from '../../hooks/approvals';
@@ -22,6 +23,12 @@ function ApprovalBadge() {
   const approvalTotal = useApprovalAlertTotal();
 
   return approvalTotal > 0 ? <BadgeText count={approvalTotal} /> : null;
+}
+
+function SupportBadge() {
+  const unreadCount = useFeedbackUnreadCount();
+
+  return unreadCount > 0 ? <BadgeText count={unreadCount} /> : null;
 }
 
 /**
@@ -50,6 +57,8 @@ export const HomeFeatureBadge = React.memo(function HomeFeatureBadge({
       return <LendingHF />;
     case MultiHomeFeatTitle.MemeCoin:
       return <MemeCoinBalance />;
+    case MultiHomeFeatTitle.Support:
+      return <SupportBadge />;
     default:
       return null;
   }

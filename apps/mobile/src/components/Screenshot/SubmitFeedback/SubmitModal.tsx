@@ -12,10 +12,8 @@ import { useTranslation } from 'react-i18next';
 
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import {
-  toggleFeedbackHistoryVisible,
-  useSubmitFeedbackOnScreenshot,
-} from '../hooks';
+import { useSubmitFeedbackOnScreenshot } from '../hooks';
+import { openFeedbackChat } from '../openFeedbackChat';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 
 import { Button } from '@/components2024/Button';
@@ -132,7 +130,7 @@ export function ScreenshotFeedbackSubmitModal() {
         duration: 3000,
         hideOnPress: true,
       });
-      toggleFeedbackHistoryVisible(true);
+      openFeedbackChat({ deferOnIOS: true });
     } catch {
       toast.error(
         t('component.screenshotModal.submitFailed', {

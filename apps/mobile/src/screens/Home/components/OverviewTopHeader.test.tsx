@@ -19,7 +19,6 @@ let mockChangeRefreshing = false;
 let mockCurveRefreshing = false;
 let mockChangePercent = '';
 let mockThemeColor = '#123456';
-let mockFeedbackPress: (() => void) | undefined;
 const mockAddPresses: Array<(() => void) | undefined> = [];
 const mockNavigateDeprecated = jest.fn();
 
@@ -175,12 +174,6 @@ jest.mock('@/components/Animated/RefreshNudgedTickerText', () => ({
 jest.mock('../MultiHeaderRightHistory', () => ({
   MultiHeaderRightHistory: () => null,
 }));
-jest.mock('@/components/Screenshot/FeedbackHistory/HeaderEntry', () => ({
-  FeedbackHistoryHeaderEntry: ({ onPress }: { onPress?: () => void }) => {
-    mockFeedbackPress = onPress;
-    return null;
-  },
-}));
 jest.mock('@/screens/Address/AddressListScreenButton', () => ({
   AddressListScreenButton: ({ onPress }: { onPress?: () => void }) => {
     mockAddPresses.push(onPress);
@@ -210,7 +203,6 @@ beforeEach(() => {
   mockCurveRefreshing = false;
   mockChangePercent = '';
   mockThemeColor = '#123456';
-  mockFeedbackPress = undefined;
   mockAddPresses.length = 0;
 });
 
@@ -255,10 +247,8 @@ describe('Home header clicks', () => {
     },
   );
 
-  it('reports Feedback and the overview Add, not the asset tabs Add', () => {
+  it('reports the overview Add, not the asset tabs Add', () => {
     render(<TabsTopHeader />);
-    mockFeedbackPress?.();
-    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_feedback');
     // One Add button per right-hand form, in order: the overview, then the
     // asset tabs, which reports nothing.
     const [overviewAdd, assetsAdd] = mockAddPresses;

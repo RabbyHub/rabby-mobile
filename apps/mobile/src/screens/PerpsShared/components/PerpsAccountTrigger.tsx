@@ -1,11 +1,13 @@
 import RcAccountCaret from '@/assets2024/icons/perps/PerpsHeaderAccountCaret.svg';
+import { AccountHeaderPill } from '@/components/AccountSwitcher/AccountHeaderPill';
 import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { FontNames } from '@/core/utils/fonts';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import React from 'react';
+import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
+import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 export const PerpsAccountTrigger: React.FC<{
@@ -20,7 +22,19 @@ export const PerpsAccountTrigger: React.FC<{
     const { colors2024, styles } = useTheme2024({ getStyle });
     const walletVariant = variant !== 'compact' && !!address;
     const iconOnly = variant === 'wallet-icon' && walletVariant;
-    const content = (
+    const pillAccount = useMemo(
+      () =>
+        iconOnly && address
+          ? {
+              address,
+              brandName: brandName ?? '',
+              type: (brandName ?? '') as KeyringAccount['type'],
+              aliasName: label,
+            }
+          : null,
+      [address, brandName, iconOnly, label],
+    );
+    const content = iconOnly ? null : (
       <>
         {walletVariant ? (
           <WalletIcon
@@ -30,19 +44,17 @@ export const PerpsAccountTrigger: React.FC<{
             width={18}
           />
         ) : null}
-        {!iconOnly ? (
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.label,
-              walletVariant ? styles.walletLabel : styles.compactLabel,
-            ]}>
-            {label}
-          </Text>
-        ) : null}
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.label,
+            walletVariant ? styles.walletLabel : styles.compactLabel,
+          ]}>
+          {label}
+        </Text>
         {walletVariant ? (
           <CaretArrowIconCC
-            bgColor={colors2024[iconOnly ? 'neutral-line' : 'neutral-bg-5']}
+            bgColor={colors2024['neutral-bg-5']}
             dir="down"
             height={14}
             lineColor={colors2024['neutral-title-1']}
@@ -73,9 +85,18 @@ export const PerpsAccountTrigger: React.FC<{
         }
         testID="perps-account-trigger">
         {iconOnly ? (
+          // 统一触摸与无障碍语义留在外层 Pressable，内部胶囊仅负责展示
           <View
-            style={[styles.trigger, styles.walletTrigger, styles.iconTrigger]}>
-            {content}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none">
+            <AccountHeaderPill
+              account={pillAccount}
+              align="flex-end"
+              isOpen={expanded}
+              testID="perps-account-trigger-pill"
+              variant="compact"
+            />
           </View>
         ) : (
           content
@@ -122,16 +143,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
   },
   iconTarget: {
+    flexShrink: 0,
     height: 44,
     justifyContent: 'center',
+    minWidth: 54,
     transform: [{ translateY: -1 }],
-    width: 52,
-  },
-  iconTrigger: {
-    borderWidth: 0,
-    flexShrink: 0,
-    height: 30,
-    width: 52,
   },
   compactLabel: {
     fontFamily: FontNames.sf_pro,

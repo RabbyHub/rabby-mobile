@@ -6,9 +6,9 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useIsFocused } from '@react-navigation/native';
 import {
   ActivityIndicator,
-  BackHandler,
   Keyboard,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -18,9 +18,9 @@ import {
 
 import {
   getScreenshotFeedbackExtraSafely,
-  useFeedbackHistoryVisible,
   useScreenshotFeedbackIncludeAddress,
 } from '../hooks';
+import { useFeedbackChatRefreshKey } from '../openFeedbackChat';
 import {
   FeedbackMediaPreview,
   type FeedbackPreviewMedia,
@@ -34,12 +34,11 @@ import RcUserAvatarLight from '@/assets/icons/feedback/user-avatar.svg';
 import RcUserAvatarDark from '@/assets/icons/feedback/user-avatar-dark.svg';
 import { Text, TextInput } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { toast } from '@/components2024/Toast';
 import { makeDeviceUUID } from '@/core/apis/device';
 import { openapi } from '@/core/request';
 import { useTheme2024 } from '@/hooks/theme';
-import { useSheetModal } from '@/hooks/useSheetModal';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { ClientFeedbackMessage } from '@rabby-wallet/rabby-api/dist/types';
 import { useCreation, useInfiniteScroll, useRequest } from 'ahooks';
@@ -59,11 +58,8 @@ import {
 import Video from 'react-native-video';
 import AutoLockView from '../../AutoLockView';
 import { ShareAddressCheckbox } from '../SubmitFeedback/ShareAddressCheckbox';
-import { AppBottomSheetModal } from '../../customized/BottomSheet';
-import { BottomSheetHandlableView } from '../../customized/BottomSheetHandle';
 import { ThemeColors2024 } from '@/constant/theme';
 
-const SHEET_HEIGHT = 652;
 const ONE_MB = 1024 * 1024;
 const MAX_IMAGE_FILE_SIZE = 5 * ONE_MB;
 const MAX_VIDEO_FILE_SIZE = 50 * ONE_MB;
@@ -128,7 +124,7 @@ function getCompressedFilename(media: PickedFeedbackMedia, extension: string) {
 }
 
 function getMediaExtension(uri: string, fallback: string) {
-  const uriWithoutQuery = uri.split(/[?#]/)[0];
+  const uriWithoutQuery = uri.split(/[?#]/)[0] || '';
   return (
     uriWithoutQuery.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() || fallback
   );
@@ -295,16 +291,13 @@ function hasUploadedFeedbackMediaUrls(urls?: UploadedFeedbackMediaUrls | null) {
   return !!urls?.imageUrlList?.length || !!urls?.videoUrlList?.length;
 }
 
-export const FeedbackHistoryBottomSheet: React.FC = () => {
+/** 全屏客服聊天主体 */
+export const FeedbackHistoryChat: React.FC<{
+  active: boolean;
+  refreshKey: number;
+}> = ({ active, refreshKey }) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-
-  const { sheetModalRef, toggleShowSheetModal } = useSheetModal();
-  const {
-    isShowHistory,
-    feedbackHistoryRefreshKey,
-    toggleFeedbackHistoryVisible,
-  } = useFeedbackHistoryVisible();
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const [selectedMedia, setSelectedMedia] =
     useState<PickedFeedbackMedia | null>(null);
   const [uploadedMediaUrls, setUploadedMediaUrls] =
@@ -315,8 +308,7 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
   );
   const replyTextRef = useRef('');
   const [hasReplyText, setHasReplyText] = useState(false);
-  // Address sharing is checked by default. The last choice is remembered and
-  // shared with the screenshot submit modal.
+  // 默认勾选携带地址，并与截图反馈弹窗共享记忆状态
   const { includeAddress, setIncludeAddress } =
     useScreenshotFeedbackIncludeAddress();
   const [replyInputResetKey, setReplyInputResetKey] = useState(0);
@@ -351,13 +343,13 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
     [scrollToBottom],
   );
   const handleScrollViewContentSizeChange = useCallback(() => {
-    if (!isShowHistory || !pendingScrollToBottomRef.current) {
+    if (!active || !pendingScrollToBottomRef.current) {
       return;
     }
 
     scrollToBottom();
     pendingScrollToBottomRef.current = false;
-  }, [isShowHistory, scrollToBottom]);
+  }, [active, scrollToBottom]);
 
   const resetSelectedMedia = useCallback(() => {
     mediaUploadRequestIdRef.current += 1;
@@ -460,7 +452,7 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
       mediaUploadRequestIdRef.current = requestId;
       setSelectedMedia(media);
       setUploadedMediaUrls(null);
-      void uploadSelectedMedia(media, requestId);
+      uploadSelectedMedia(media, requestId);
     }
   }, [uploadSelectedMedia]);
 
@@ -536,11 +528,11 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
         device_id: deviceId,
       }),
     {
-      ready: isShowHistory,
+      ready: active,
       pollingInterval: FEEDBACK_UNREAD_POLLING_INTERVAL,
       onSuccess: data => {
         if (data.unread_count > 0) {
-          void reloadFeedbackMessages();
+          reloadFeedbackMessages();
         }
       },
       onError: error => {
@@ -633,53 +625,39 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
     },
   );
 
+  const prevRefreshKeyRef = useRef(refreshKey);
+  const pendingRefreshRef = useRef(false);
+  const hasScrolledInitialMessagesRef = useRef(false);
+
+  // 卸载时取消进行中的提交与媒体上传
   useEffect(() => {
-    if (isShowHistory) {
-      clearReplyText();
-      resetSelectedMedia();
-      toggleShowSheetModal(true);
-    } else {
+    return () => {
       cancelSubmitReply();
       resetSelectedMedia();
-      setPreviewMedia(null);
-      toggleShowSheetModal('destroy');
-    }
-  }, [
-    clearReplyText,
-    cancelSubmitReply,
-    isShowHistory,
-    resetSelectedMedia,
-    toggleShowSheetModal,
-  ]);
-
-  useEffect(() => {
-    if (!isShowHistory) {
-      return;
-    }
-
-    const backSubscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        toggleFeedbackHistoryVisible(false);
-        return true;
-      },
-    );
-
-    return () => {
-      backSubscription.remove();
     };
-  }, [isShowHistory, toggleFeedbackHistoryVisible]);
+  }, [cancelSubmitReply, resetSelectedMedia]);
 
+  // 首次挂载拉取一次历史消息
   useEffect(() => {
-    if (!isShowHistory) {
-      return;
+    reloadFeedbackMessages();
+    requestScrollToBottomAfterLayout();
+  }, [reloadFeedbackMessages, requestScrollToBottomAfterLayout]);
+
+  // 仅在 refreshKey 变化时刷新；失焦期间挂起待重聚焦补拉，不清空草稿
+  useEffect(() => {
+    if (refreshKey !== prevRefreshKeyRef.current) {
+      prevRefreshKeyRef.current = refreshKey;
+      pendingRefreshRef.current = true;
     }
 
-    void reloadFeedbackMessages();
-    requestScrollToBottomAfterLayout();
+    if (active && pendingRefreshRef.current) {
+      pendingRefreshRef.current = false;
+      reloadFeedbackMessages();
+      requestScrollToBottomAfterLayout();
+    }
   }, [
-    feedbackHistoryRefreshKey,
-    isShowHistory,
+    active,
+    refreshKey,
     reloadFeedbackMessages,
     requestScrollToBottomAfterLayout,
   ]);
@@ -689,96 +667,61 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
   }, [feedbackMessages.length]);
 
   useEffect(() => {
-    if (isShowHistory && hasMessage) {
+    if (active && hasMessage && !hasScrolledInitialMessagesRef.current) {
+      hasScrolledInitialMessagesRef.current = true;
       requestScrollToBottomAfterLayout();
     }
-  }, [hasMessage, isShowHistory, requestScrollToBottomAfterLayout]);
+  }, [active, hasMessage, requestScrollToBottomAfterLayout]);
 
   return (
-    <>
-      <AppBottomSheetModal
-        {...makeBottomSheetProps({
-          colors: colors2024,
-          linearGradientType: isLight ? 'bg1' : 'bg1',
-        })}
-        ref={sheetModalRef}
-        index={0}
-        snapPoints={[SHEET_HEIGHT]}
-        enableDismissOnClose
-        onDismiss={() => {
-          toggleFeedbackHistoryVisible(false);
-        }}
-        // keyboardBehavior="extend"
-        // keyboardBlurBehavior="restore"
-        // android_keyboardInputMode="adjustPan"
-        enableContentPanningGesture={false}
-        enablePanDownToClose={true}>
-        <View style={styles.mainContainer}>
-          <AutoLockView style={styles.container}>
-            <KeyboardProvider>
-              <BottomSheetHandlableView style={styles.titleContainer}>
-                <Text style={styles.title}>
-                  {t('page.setting.bugReportChat')}
-                </Text>
-              </BottomSheetHandlableView>
+    <View style={styles.screenContainer} testID="feedback-history-fullscreen">
+      <AutoLockView style={styles.container}>
+        <KeyboardProvider>
+          <KeyboardAwareScrollView
+            ref={scrollViewRef}
+            style={styles.messageList}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            bottomOffset={146}
+            onContentSizeChange={handleScrollViewContentSizeChange}
+            onScrollEndDrag={handleListReachTop}
+            onMomentumScrollEnd={handleListReachTop}
+            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            contentContainerStyle={styles.messageListContent}>
+            {loadingMore ? (
+              <ActivityIndicator
+                style={styles.historyLoadingIndicator}
+                color={colors2024['brand-default']}
+              />
+            ) : null}
 
-              <KeyboardAwareScrollView
-                ref={scrollViewRef}
-                style={styles.messageList}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-                bottomOffset={146}
-                onContentSizeChange={handleScrollViewContentSizeChange}
-                onScrollEndDrag={handleListReachTop}
-                onMomentumScrollEnd={handleListReachTop}
-                maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-                contentContainerStyle={styles.messageListContent}>
-                {loadingMore ? (
-                  <ActivityIndicator
-                    style={styles.historyLoadingIndicator}
-                    color={colors2024['brand-default']}
-                  />
-                ) : null}
+            {feedbackMessages.map(message => (
+              <FeedbackMessageItem
+                key={message.id}
+                message={message}
+                onPreviewMedia={handleOpenMediaPreview}
+              />
+            ))}
 
-                {feedbackMessages.map(message => (
-                  <FeedbackMessageItem
-                    key={message.id}
-                    message={message}
-                    onPreviewMedia={handleOpenMediaPreview}
-                  />
-                ))}
-
-                <ReplyComposer
-                  key="reply-composer"
-                  inputResetKey={replyInputResetKey}
-                  onChangeText={handleReplyTextChange}
-                  hasReplyText={hasReplyText}
-                  selectedMedia={selectedMedia}
-                  mediaUploadReady={hasUploadedFeedbackMediaUrls(
-                    uploadedMediaUrls,
-                  )}
-                  uploadingMedia={isUploadingMedia}
-                  onPickMedia={handlePickMedia}
-                  onRemoveMedia={handleRemoveMedia}
-                  onPreviewMedia={handleOpenMediaPreview}
-                  onSubmit={handleSubmitReply}
-                  submitting={isSubmittingReply}
-                  includeAddress={includeAddress}
-                  onIncludeAddressChange={setIncludeAddress}
-                />
-              </KeyboardAwareScrollView>
-
-              {/* <View style={styles.footerTipContainer}>
-                <Text style={styles.footerTip}>
-                  {t('component.feedbackHistoryModal.findHistoryTip', {
-                    defaultValue: 'You can find the history in Settings',
-                  })}
-                </Text>
-              </View> */}
-            </KeyboardProvider>
-          </AutoLockView>
-        </View>
-      </AppBottomSheetModal>
+            <ReplyComposer
+              key="reply-composer"
+              inputResetKey={replyInputResetKey}
+              onChangeText={handleReplyTextChange}
+              hasReplyText={hasReplyText}
+              selectedMedia={selectedMedia}
+              mediaUploadReady={hasUploadedFeedbackMediaUrls(uploadedMediaUrls)}
+              uploadingMedia={isUploadingMedia}
+              onPickMedia={handlePickMedia}
+              onRemoveMedia={handleRemoveMedia}
+              onPreviewMedia={handleOpenMediaPreview}
+              onSubmit={handleSubmitReply}
+              submitting={isSubmittingReply}
+              includeAddress={includeAddress}
+              onIncludeAddressChange={setIncludeAddress}
+            />
+          </KeyboardAwareScrollView>
+        </KeyboardProvider>
+      </AutoLockView>
 
       {previewMedia ? (
         <FeedbackMediaPreview
@@ -786,7 +729,19 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
           onClose={handleCloseMediaPreview}
         />
       ) : null}
-    </>
+    </View>
+  );
+};
+
+/** 客服全屏页面入口（注册在 SettingsNavigator 下） */
+export const FeedbackHistoryScreen: React.FC = () => {
+  const isFocused = useIsFocused();
+  const refreshKey = useFeedbackChatRefreshKey();
+
+  return (
+    <NormalScreenContainer2024 type="bg1">
+      <FeedbackHistoryChat active={isFocused} refreshKey={refreshKey} />
+    </NormalScreenContainer2024>
   );
 };
 
@@ -815,7 +770,7 @@ function FeedbackMessageItem({
   message: ClientFeedbackMessage;
   onPreviewMedia: (media: FeedbackPreviewMedia) => void;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
   const isSupport = message.sender === 'ops';
 
   return (
@@ -1054,25 +1009,12 @@ function ReplyComposer({
 
 const getStyle = createGetStyles2024(
   ({ colors2024, safeAreaInsets, isLight }) => ({
-    mainContainer: {
-      height: '100%',
-      maxHeight: SHEET_HEIGHT,
-      paddingBottom: Math.max(safeAreaInsets.bottom, 36),
+    screenContainer: {
+      flex: 1,
+      backgroundColor: colors2024['neutral-bg-1'],
     },
     container: {
       flex: 1,
-    },
-    titleContainer: {
-      paddingBottom: 16,
-      alignItems: 'center',
-    },
-    title: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 20,
-      fontStyle: 'normal',
-      fontWeight: '800',
-      lineHeight: 24,
-      color: colors2024['neutral-title-1'],
     },
     messageList: {
       flex: 1,
@@ -1080,7 +1022,8 @@ const getStyle = createGetStyles2024(
     },
     messageListContent: {
       paddingHorizontal: 12,
-      paddingBottom: 0,
+      paddingTop: 12,
+      paddingBottom: Math.max(safeAreaInsets.bottom, 24),
     },
     historyLoadingIndicator: {
       marginBottom: 12,

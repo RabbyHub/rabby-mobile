@@ -4,7 +4,7 @@ import { useNavigationState } from '@react-navigation/native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
+import { SceneAccountHeaderPill } from '@/components/AccountSwitcher/SceneAccountHeaderPill';
 import { Text } from '@/components/Typography';
 import { RootNames } from '@/constant/layout';
 import { HeaderBackPressable } from '@/hooks/navigation';
@@ -90,10 +90,9 @@ function SwapBridgeHeaderRight({
 
   return (
     <View style={styles.headerRight}>
-      <HeaderAccountSwitcher
+      <SceneAccountHeaderPill
         forScene="MakeTransactionAbout"
-        formatDefaultAliasAsAddress
-        maxWidth={170}
+        variant="compact"
         style={styles.headerAccountSwitcher}
       />
       <View style={styles.headerAction}>
