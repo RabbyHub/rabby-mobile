@@ -39,6 +39,10 @@ decrypted vaults, and keystores.
      permissions pulled in by Android manifest merge and iOS usage
      descriptions.
    - Scrutinize any dependency that can make network requests.
+   - A PR that adds a dependency declares its permissions in the description:
+     what it can access (network, storage, native permissions, keys or
+     secrets), which of those our code path uses, and how the rest is kept
+     unused or blocked. Reviewers treat a missing declaration as a finding.
 3. Yarn patches, vendored code, and forks are dependency changes too (maintain
    patches with `yarn-patch-maintainer`).
    - Dependencies come only from the official registry: no git, URL, or tarball
