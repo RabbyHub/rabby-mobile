@@ -353,4 +353,24 @@ if [ "$ios_lane" != "build" ] && [ -d "$app" ] && [ -f "$unsigned_entitlements" 
   codesign -d --entitlements :- "$prepared_app" \
     > "$prepared_dir/prepared-entitlements.plist" 2>/dev/null || true
   echo "[unsigned] export-ready archive: $prepared_archive"
+
+  # The raw `RabbyMobile.xcarchive.zip` above is the reproducibility artifact:
+  # it intentionally has no signature, so its hash matches another builder's
+  # output. The delivery directory is the only archive a signer should receive;
+  # it contains the pre-signed copy that makes Xcode keep the release
+  # entitlements during Organizer / exportArchive.
+  delivery_dir="$out_dir/delivery"
+  delivery_archive="$delivery_dir/RabbyMobile.xcarchive"
+  rm -rf "$delivery_dir"
+  mkdir -p "$delivery_dir"
+  ditto "$prepared_archive" "$delivery_archive"
+  cp "$prepared_entitlements" "$delivery_dir/RabbyMobileRelease.entitlements"
+  cp "$prepared_dir/prepared-entitlements.plist" \
+    "$delivery_dir/prepared-entitlements.plist" 2>/dev/null || true
+  (
+    cd "$delivery_dir"
+    ditto -c -k --sequesterRsrc --keepParent RabbyMobile.xcarchive \
+      RabbyMobile.xcarchive.zip
+  )
+  echo "[unsigned] delivery archive: $delivery_dir/RabbyMobile.xcarchive.zip"
 fi
