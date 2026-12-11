@@ -8,6 +8,7 @@ import { TokenItem, Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { openapi } from '../request';
 import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
 import { getTxMatchData } from '@/utils/tempoTx';
+import type { SwapBridgeTag } from '@/constant/swapBridgeTag';
 
 export type BridgeRecord = {
   aggregator_id: string;
@@ -23,6 +24,8 @@ export type BridgeRecord = {
   fee_rate: number;
   slippage: number;
   duration: number;
+  /** The scenario that started the bridge, reported as `tag`. */
+  tag: SwapBridgeTag;
 };
 
 export type BridgeServiceStore = {
