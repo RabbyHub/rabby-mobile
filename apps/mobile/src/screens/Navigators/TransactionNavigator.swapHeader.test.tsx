@@ -89,8 +89,12 @@ jest.mock('@/hooks/navigation', () => ({
       testID: 'custom-header-back',
     }),
 }));
-jest.mock('@/components/AccountSwitcher/HeaderAccountSwitcher', () => ({
-  HeaderAccountSwitcher: (props: { forScene: string }) =>
+jest.mock('@/components/AccountSwitcher/SceneAccountHeaderPill', () => ({
+  SceneAccountHeaderPill: (props: {
+    forScene: string;
+    variant?: string;
+    disableSwitch?: boolean;
+  }) =>
     require('react').createElement(require('react-native').View, {
       ...props,
       testID: 'header-account-switcher',
@@ -251,6 +255,9 @@ describe('SwapBridge initial route header', () => {
       expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
       expect(screen.getByText('Swap')).toBeTruthy();
       expect(screen.getByText('Bridge')).toBeTruthy();
+      const accountPill = screen.getByTestId('header-account-switcher');
+      expect(accountPill.props.forScene).toBe('MakeTransactionAbout');
+      expect(accountPill.props.variant).toBe('compact');
       expect(
         screen.getByTestId('swap-header-actions').props.isForMultipleAddress,
       ).toBe(multi);
@@ -308,11 +315,57 @@ describe('Lending initial route header', () => {
     expect(screen.getByText('Aave')).toBeTruthy();
     expect(screen.queryByText('Lending')).toBeNull();
     expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
-    expect(screen.getByTestId('header-account-switcher').props.forScene).toBe(
-      'Lending',
-    );
+    const accountPill = screen.getByTestId('header-account-switcher');
+    expect(accountPill.props.forScene).toBe('Lending');
+    expect(accountPill.props.variant).toBe('compact');
     expect(screen.getByTestId('lending-history')).toBeTruthy();
   });
+});
+
+describe('ConvertDust initial route header', () => {
+  beforeEach(() => {
+    mockScreens.clear();
+  });
+
+  // 验证 ConvertDust 头部渲染紧凑地址胶囊，并正确透传 disableAccountSwitch
+  it.each([
+    [undefined, false],
+    [{ disableAccountSwitch: true }, true],
+  ] as const)(
+    'renders compact SceneAccountHeaderPill for MakeTransactionAbout (params=%p)',
+    (params, expectedDisableSwitch) => {
+      render(<TransactionNavigator />);
+      const descriptor = mockScreens.get(RootNames.ConvertDust);
+      expect(descriptor).toBeDefined();
+      const navigation = {
+        setParams: jest.fn(),
+        canGoBack: () => true,
+        isFocused: () => true,
+        addListener: () => () => {},
+      } as unknown as NativeStackHeaderProps['navigation'];
+      const route = {
+        key: 'convert-dust-cold-entry',
+        name: RootNames.ConvertDust,
+        params,
+      } as unknown as NativeStackHeaderProps['route'];
+      const options =
+        typeof descriptor?.options === 'function'
+          ? descriptor.options({ route, navigation })
+          : descriptor?.options;
+
+      expect(typeof options?.header).toBe('function');
+      const screen = render(
+        <>{options?.header?.({ route, navigation, options })}</>,
+      );
+
+      expect(screen.getAllByTestId('custom-header-back')).toHaveLength(1);
+      expect(screen.getByText('page.convertDust.title')).toBeTruthy();
+      const accountPill = screen.getByTestId('header-account-switcher');
+      expect(accountPill.props.forScene).toBe('MakeTransactionAbout');
+      expect(accountPill.props.variant).toBe('compact');
+      expect(accountPill.props.disableSwitch).toBe(expectedDisableSwitch);
+    },
+  );
 });
 
 describe('History routes initial header', () => {

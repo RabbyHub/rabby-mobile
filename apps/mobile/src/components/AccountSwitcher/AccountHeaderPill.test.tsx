@@ -4,10 +4,10 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import {
   AccountHeaderPill,
-  SceneAccountHeaderPill,
   resolveAccountHeaderDisplayName,
   type AccountHeaderPillAccount,
 } from './AccountHeaderPill';
+import { SceneAccountHeaderPill } from './SceneAccountHeaderPill';
 
 const mockGetAliasName = jest.fn((..._a: unknown[]) => '');
 const mockUseSceneAccountInfo = jest.fn();
@@ -32,8 +32,8 @@ const COLORS = {
   'neutral-title-1': '#192945',
 };
 
-jest.mock('@/core/apis', () => ({
-  apiContact: { getAliasName: (...a: unknown[]) => mockGetAliasName(...a) },
+jest.mock('@/core/apis/contact', () => ({
+  getAliasName: (...a: unknown[]) => mockGetAliasName(...a),
 }));
 jest.mock('@/hooks/accountsSwitcher', () => ({
   useSceneAccountInfo: (...a: unknown[]) => mockUseSceneAccountInfo(...a),

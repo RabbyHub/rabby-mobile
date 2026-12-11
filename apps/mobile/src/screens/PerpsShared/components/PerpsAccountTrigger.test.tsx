@@ -49,6 +49,23 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 
+jest.mock('@/assets2024/icons/common/right-cc.svg', () => {
+  const ReactModule = require('react');
+  const { View } = require('react-native');
+  return (props: object) =>
+    ReactModule.createElement(View, { ...props, testID: 'right-arrow-icon' });
+});
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+const mockGetAliasName = jest.fn((..._args: unknown[]) => '');
+
+jest.mock('@/core/apis/contact', () => ({
+  getAliasName: (...args: unknown[]) => mockGetAliasName(...args),
+}));
+
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (getStyle: unknown) => getStyle,
 }));
@@ -56,6 +73,10 @@ jest.mock('@/utils/styles', () => ({
 import { PerpsAccountTrigger } from './PerpsAccountTrigger';
 
 describe('PerpsAccountTrigger', () => {
+  beforeEach(() => {
+    mockGetAliasName.mockClear();
+  });
+
   it('hides icon-only account text while preserving account identity and the popup action', () => {
     const onPress = jest.fn();
     render(
@@ -69,16 +90,48 @@ describe('PerpsAccountTrigger', () => {
       />,
     );
     expect(screen.queryByText('Wallet alias')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     const trigger = screen.getByRole('button', { name: 'Wallet alias' });
     expect(trigger.props.accessibilityState).toEqual({ expanded: true });
     expect(StyleSheet.flatten(trigger.props.style)).toMatchObject({
+      flexShrink: 0,
       height: 44,
-      width: 52,
+      minWidth: 54,
     });
     expect(trigger.props.hitSlop).toBeUndefined();
-    expect(screen.getByTestId('wallet-account-icon').props.address).toBe(
-      '0x1234567890123456789012345678901234567890',
-    );
+    // 复用统一 AccountHeaderPill compact 胶囊样式，且透传 aliasName 避免重复查询联系人备注
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('perps-account-trigger-pill', {
+          includeHiddenElements: true,
+        }).props.style,
+      ),
+    ).toMatchObject({
+      backgroundColor: 'neutral-bg-5',
+      borderColor: 'neutral-line',
+      borderRadius: 9999,
+      borderWidth: 1,
+    });
+    expect(mockGetAliasName).not.toHaveBeenCalled();
+    expect(
+      screen.getByTestId('wallet-account-icon', {
+        includeHiddenElements: true,
+      }).props,
+    ).toMatchObject({
+      address: '0x1234567890123456789012345678901234567890',
+      height: 18,
+      type: 'metamask',
+      width: 18,
+    });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('wallet-account-caret', {
+          includeHiddenElements: true,
+        }).props.style,
+      ),
+    ).toMatchObject({
+      transform: [{ rotate: '180deg' }],
+    });
     fireEvent.press(trigger);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
