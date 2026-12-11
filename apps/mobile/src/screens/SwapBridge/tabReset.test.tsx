@@ -13,6 +13,7 @@ import { useQuoteMethods } from '../Swap/hooks/quote';
 import { useTokenPair } from '../Swap/hooks/token';
 import type { AmountSliderControl } from './hooks/useAmountSlider';
 import { useBridge } from '../Bridge/hooks/token';
+import { resetLatestBridgeHistoryCacheForTest } from '../Bridge/hooks/latestBridgeHistoryCache';
 import {
   getQuoteList as getBridgeQuotes,
   type BridgeQuoteListItem,
@@ -239,6 +240,7 @@ beforeEach(() => {
   mockBridgeAccount = mockAccount;
   mockBridgeRoute = defaultBridgeRoute;
   mockBridgeAggregators.length = 0;
+  resetLatestBridgeHistoryCacheForTest();
   jest.mocked(openapi.getToken).mockReset();
   jest.mocked(openapi.getToken).mockImplementation(defaultGetTokenMock);
   jest.mocked(getBridgeQuotes).mockClear();

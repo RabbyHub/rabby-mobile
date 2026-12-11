@@ -323,3 +323,30 @@ export const failHistoryRefreshState = <
     loadingMore: false,
   },
 });
+
+export const GAS_ACCOUNT_HOME_FOCUS_FRESH_MS = 15_000;
+
+export const shouldSkipFreshGasAccountSnapshotRefresh = <
+  TAccountInfo = unknown,
+>({
+  reason,
+  snapshot,
+  now = Date.now(),
+  freshWindowMs = GAS_ACCOUNT_HOME_FOCUS_FRESH_MS,
+}: {
+  reason: string;
+  snapshot: GasAccountSnapshotState<TAccountInfo>;
+  now?: number;
+  freshWindowMs?: number;
+}) => {
+  if (reason !== 'home_focus') {
+    return false;
+  }
+  if (snapshot.status !== 'ready' || snapshot.dirty) {
+    return false;
+  }
+  if (typeof snapshot.lastFetchedAt !== 'number') {
+    return false;
+  }
+  return now - snapshot.lastFetchedAt < freshWindowMs;
+};
