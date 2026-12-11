@@ -124,7 +124,7 @@ function getCompressedFilename(media: PickedFeedbackMedia, extension: string) {
 }
 
 function getMediaExtension(uri: string, fallback: string) {
-  const uriWithoutQuery = uri.split(/[?#]/)[0];
+  const uriWithoutQuery = uri.split(/[?#]/)[0] || '';
   return (
     uriWithoutQuery.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() || fallback
   );
@@ -452,7 +452,7 @@ export const FeedbackHistoryChat: React.FC<{
       mediaUploadRequestIdRef.current = requestId;
       setSelectedMedia(media);
       setUploadedMediaUrls(null);
-      void uploadSelectedMedia(media, requestId);
+      uploadSelectedMedia(media, requestId);
     }
   }, [uploadSelectedMedia]);
 
@@ -770,7 +770,7 @@ function FeedbackMessageItem({
   message: ClientFeedbackMessage;
   onPreviewMedia: (media: FeedbackPreviewMedia) => void;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
   const isSupport = message.sender === 'ops';
 
   return (

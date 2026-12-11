@@ -19,6 +19,9 @@ import {
 } from './StackedWalletAvatars';
 
 const EMPTY_ACCOUNTS: readonly StackedWalletAvatarAccount[] = [];
+const AVATAR_SIZE = 18;
+const AVATAR_RADIUS = 5;
+const PILL_HIT_SLOP = { top: 6, bottom: 6, left: 4, right: 4 } as const;
 const DEFAULT_ALIGN = {
   navigate: 'flex-start',
   labeled: 'center',
@@ -30,7 +33,7 @@ export type AccountHeaderPillVariant =
   | 'compact'
   | 'labeled'
   | 'static';
-export type AccountHeaderPillAlign = 'flex-start' | 'center' | 'flex-end';
+type AccountHeaderPillAlign = 'flex-start' | 'center' | 'flex-end';
 export type AccountHeaderPillAccount = Pick<
   KeyringAccount,
   'address' | 'type' | 'brandName'
@@ -48,7 +51,6 @@ export type AccountHeaderPillProps = {
   onDisabledPress?: () => void;
   align?: AccountHeaderPillAlign;
   maxWidth?: number;
-  avatarSize?: number;
   formatDefaultAliasAsAddress?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -94,7 +96,6 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   onDisabledPress,
   align,
   maxWidth = 180,
-  avatarSize = 18,
   formatDefaultAliasAsAddress = false,
   onPress,
   style,
@@ -116,26 +117,32 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
     [account, allLabel, formatDefaultAliasAsAddress, isAllAccounts, t],
   );
 
-  if (isAllAccounts ? !stackedCandidates.length : !account) {
-    return null;
+  let avatarNode: React.ReactNode;
+  if (isAllAccounts) {
+    if (!stackedCandidates.length) {
+      return null;
+    }
+    avatarNode = (
+      <StackedWalletAvatars
+        accounts={stackedCandidates}
+        size={AVATAR_SIZE}
+        borderColor={colors2024['neutral-bg-4']}
+      />
+    );
+  } else {
+    if (!account) {
+      return null;
+    }
+    avatarNode = (
+      <WalletIcon
+        width={AVATAR_SIZE}
+        height={AVATAR_SIZE}
+        borderRadius={AVATAR_RADIUS}
+        type={account.brandName || account.type}
+        address={account.address}
+      />
+    );
   }
-
-  const avatarNode = isAllAccounts ? (
-    <StackedWalletAvatars
-      accounts={stackedCandidates}
-      size={avatarSize}
-      maxCount={3}
-      borderColor={colors2024['neutral-bg-4']}
-    />
-  ) : account ? (
-    <WalletIcon
-      width={avatarSize}
-      height={avatarSize}
-      borderRadius={Math.max(4, Math.round(avatarSize * 0.3))}
-      type={account.brandName || account.type}
-      address={account.address}
-    />
-  ) : null;
 
   if (variant === 'static') {
     return (
@@ -166,6 +173,7 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
         ]}>
         <TouchableOpacity
           testID={testID}
+          hitSlop={PILL_HIT_SLOP}
           disabled={disabled ? !onDisabledPress : !onPress}
           activeOpacity={0.7}
           style={[
@@ -210,6 +218,8 @@ const labelBase = {
   fontFamily: 'SF Pro Rounded',
   fontSize: 14,
   lineHeight: 18,
+  includeFontPadding: false,
+  textAlignVertical: 'center',
 } as const;
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({

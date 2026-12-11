@@ -206,8 +206,9 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
   const handlePressReceive = useCallback(() => {
     const accounts = storeApiAccounts.getAccounts();
 
-    if (accounts.length === 1) {
-      navigateToReceive(accounts[0]);
+    const singleAccount = accounts.length === 1 ? accounts[0] : undefined;
+    if (singleAccount) {
+      navigateToReceive(singleAccount);
       return;
     }
 
