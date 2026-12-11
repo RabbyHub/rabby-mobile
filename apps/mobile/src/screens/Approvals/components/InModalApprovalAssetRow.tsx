@@ -7,7 +7,7 @@ import BigNumber from 'bignumber.js';
 import { RcIconNoCheck, RcIconHasCheckbox } from '@/assets/icons/common';
 import { AssetAvatar, Tip } from '@/components';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import {
   AssetApprovalItem,
   ToggleSelectApprovalSpenderCtx,
@@ -26,9 +26,9 @@ function ApprovalAmountInfo({
   const { t } = useTranslation();
 
   const { styles } = useTheme2024({ getStyle: getApprovalAmountStyles });
-  const { styles: tooltipContentStyles } = useThemeStyles(
-    getTooltipContentStyles,
-  );
+  const { styles: tooltipContentStyles } = useTheme2024({
+    getStyle: getTooltipContentStyles,
+  });
 
   const amountText = React.useMemo(() => {
     if (typeof amountValue !== 'number') {
@@ -92,7 +92,7 @@ const getApprovalAmountStyles = createGetStyles2024(
         marginTop: 4,
         fontSize: 13,
         fontWeight: '400',
-        color: colors['neutral-foot'],
+        color: colors2024['neutral-foot'],
       },
     };
   },
@@ -113,7 +113,11 @@ export function InModalApprovalAssetRow({
   isSelected: boolean;
 } & RNViewProps) {
   const { t } = useTranslation();
-  const { colors, styles } = useTheme2024({ getStyle: getStyle });
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({ getStyle: getStyle });
 
   const { spenderInfo, spenderValues } = React.useMemo(() => {
     const risky = ['danger', 'warning'].includes(spender.risk_level);
@@ -166,7 +170,7 @@ export function InModalApprovalAssetRow({
           style={styles.chainIcon}
           // pass empty if it's token as no logo_url to enforce the default logo
           logo={spender.protocol?.logo_url || ''}
-          logoStyle={{ backgroundColor: colors['neutral-foot'] }}
+          logoStyle={{ backgroundColor: colors2024['neutral-foot'] }}
           chain={spender.protocol?.chain || approval.chain}
           chainIconPosition="br"
           size={46}
@@ -260,7 +264,7 @@ const getStyle = createGetStyles2024(ctx => {
       flexShrink: 1,
     },
     addressText: {
-      color: colors['neutral-foot'],
+      color: colors2024['neutral-foot'],
       fontSize: 14,
       fontWeight: '400',
       // marginLeft: 6,

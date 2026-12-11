@@ -1,8 +1,9 @@
 import React, { ReactNode } from 'react';
 import SvgIconSpin from '@/assets/icons/common/spin.svg';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface SpinProps {
   children?: ReactNode;
@@ -45,7 +46,7 @@ export const Spin = ({
   spinning = true,
   hasMask = true,
 }: SpinProps) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const indicatorSize = React.useMemo(() => {
     if (size === 'small') {

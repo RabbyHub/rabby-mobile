@@ -5,7 +5,7 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import Clipboard from '@react-native-clipboard/clipboard';
 
 import { Text } from '@/components/Typography';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { RcIconCopyCC } from '@/assets/icons/common';
 import { toast } from '@/components2024/Toast';
 import type { Chain } from '@/constant/chains';
@@ -38,7 +38,7 @@ export const SignMessageCard = ({
   approvalViewportHeight: number;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getMessageStyles(colors), [colors]);
 
   return (

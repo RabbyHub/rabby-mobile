@@ -1,4 +1,4 @@
-import { APPROVAL_MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { APPROVAL_MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import type { ApprovalComponentType } from '.';
 

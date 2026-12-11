@@ -2,7 +2,7 @@
 import { RcIconSwapHiddenArrow } from '@/assets/icons/swap';
 import { AppBottomSheetModal } from '@/components';
 import { DEX_WITH_WRAP } from '@/constant/swap';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import RcIconRefreshCC from '@/assets2024/icons/bridge/IconRefreshCC.svg';
 import { getTokenSymbol } from '@/utils/token';
@@ -56,7 +56,7 @@ export const Quotes = ({
   noPadding,
   ...other
 }: QuotesProps) => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const { t } = useTranslation();
   const { sortIncludeGasFee } = useSwapSettings();
@@ -149,7 +149,7 @@ export const Quotes = ({
           style={{
             fontSize: 13,
             fontWeight: '400',
-            color: colors['neutral-body'],
+            color: colors2024['neutral-body'],
             paddingTop: 20,
           }}>
           {t('page.swap.directlySwap', {
@@ -217,7 +217,7 @@ export const Quotes = ({
             <Text
               style={{
                 fontSize: 13,
-                color: colors['neutral-foot'],
+                color: colors2024['neutral-foot'],
               }}>
               {t('page.swap.hidden-no-quote-rates', {
                 count: errorQuoteDEXs.length,

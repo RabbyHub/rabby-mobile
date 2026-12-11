@@ -8,7 +8,7 @@ import { NFTApproval } from '@rabby-wallet/rabby-api/dist/types';
 import { AssetAvatar, Tip } from '@/components';
 import NFTAvatar from '@/components/NFTAvatar';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import {
   getContractNFTType,
   maybeNFTLikeItem,
@@ -38,9 +38,9 @@ function ApprovalAmountInfo({
   const { t } = useTranslation();
 
   const { styles } = useTheme2024({ getStyle: getApprovalAmountStyles });
-  const { styles: tooltipContentStyles } = useThemeStyles(
-    getTooltipContentStyles,
-  );
+  const { styles: tooltipContentStyles } = useTheme2024({
+    getStyle: getTooltipContentStyles,
+  });
 
   const amountText = React.useMemo(() => {
     if (typeof amountValue !== 'number') return amountValue;
@@ -154,7 +154,11 @@ export function InModalApprovalContractRow({
   ) => void;
   isSelected: boolean;
 } & RNViewProps) {
-  const { colors, styles } = useTheme2024({
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({
     getStyle: getApprovalContractRowStyles,
   });
 
@@ -232,7 +236,7 @@ export function InModalApprovalContractRow({
             style={styles.chainIcon}
             // pass empty if it's token as no logo_url to enforce the default logo
             logo={maybeTokenInfo.tokenLogoUrl || ''}
-            logoStyle={{ backgroundColor: colors['neutral-foot'] }}
+            logoStyle={{ backgroundColor: colors2024['neutral-foot'] }}
             chain={contractApproval?.chain}
             chainIconPosition="br"
             size={46}

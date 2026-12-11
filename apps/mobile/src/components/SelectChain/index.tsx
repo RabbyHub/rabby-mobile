@@ -1,6 +1,6 @@
 import RcIconFind from '@/assets/icons/select-chain/icon-find.svg';
 import RcIconSearch from '@/assets/icons/select-chain/icon-search.svg';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { CHAINS_ENUM, getChainList } from '@/constant/chains';
 import { Input } from '@rneui/themed';
 import React from 'react';
@@ -19,7 +19,12 @@ export const SelectChain = ({
   onChange?: (value: CHAINS_ENUM) => void;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors, isLight } = useTheme2024({ getStyle: getStyles });
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+    isLight,
+  } = useTheme2024({ getStyle: getStyles });
   const [search, setSearch] = React.useState('');
 
   const list = React.useMemo(() => {
@@ -66,7 +71,7 @@ export const SelectChain = ({
               paddingTop: 12,
               fontSize: 13,
               lineHeight: 16,
-              color: colors['neutral-body'],
+              color: colors2024['neutral-body'],
             }}>
             No Chains
           </Text>

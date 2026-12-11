@@ -1,12 +1,13 @@
 import RcIconCloseCC from '@/assets/icons/common/icon-close-cc.svg';
 import { Button } from '@/components';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { Dialog } from '@rneui/themed';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const CustomRPCErrorModal = ({
   visible,
@@ -18,8 +19,8 @@ export const CustomRPCErrorModal = ({
   onConfirm?(): void;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (
     <Dialog

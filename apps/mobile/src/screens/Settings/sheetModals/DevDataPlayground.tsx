@@ -4,8 +4,8 @@ import { RcArrowRightCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
@@ -53,7 +53,11 @@ export default function DevDataPlaygroundModal({
     toggleShowSheetModal('devUIPlayground', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
 
   const handleCancel = useCallback(() => {
     setDataPlaygroundModalVisible(false);
@@ -218,7 +222,7 @@ export default function DevDataPlaygroundModal({
                 {typeof item.rightNode === 'function'
                   ? item.rightNode()
                   : item.rightNode || (
-                      <RcArrowRightCC color={colors['neutral-foot']} />
+                      <RcArrowRightCC color={colors2024['neutral-foot']} />
                     )}
               </GeneralTestItem>
             );
@@ -248,76 +252,78 @@ function getFullHeight(itemsLen: number) {
     SIZES.containerPb
   );
 }
-const getStyles = createGetStyles((colors, ctx) => {
-  return {
-    sheet: {
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    handleStyle: {
-      height: 8,
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    container: {
-      flex: 1,
-      paddingVertical: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      height: '100%',
-      paddingBottom: SIZES.containerPb,
-      // ...makeDebugBorder('blue')
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: '500',
-      color: colors['neutral-title-1'],
-      textAlign: 'center',
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors, isLight }) => {
+    return {
+      sheet: {
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      handleStyle: {
+        height: 8,
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      container: {
+        flex: 1,
+        paddingVertical: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        height: '100%',
+        paddingBottom: SIZES.containerPb,
+        // ...makeDebugBorder('blue')
+      },
+      title: {
+        fontSize: 20,
+        fontWeight: '500',
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
 
-      marginTop: SIZES.titleMt,
-      minHeight: SIZES.titleHeight,
-      marginBottom: SIZES.titleMb,
-      // ...makeDebugBorder('red'),
-    },
-    mainContainer: {
-      width: '100%',
-      paddingHorizontal: 20,
-    },
+        marginTop: SIZES.titleMt,
+        minHeight: SIZES.titleHeight,
+        marginBottom: SIZES.titleMb,
+        // ...makeDebugBorder('red'),
+      },
+      mainContainer: {
+        width: '100%',
+        paddingHorizontal: 20,
+      },
 
-    settingItem: {
-      width: '100%',
-      height: SIZES.ITEM_HEIGHT,
-      paddingTop: 18,
-      paddingBottom: 18,
-      paddingHorizontal: 12,
-      backgroundColor: !ctx?.isLight
-        ? colors['neutral-card1']
-        : colors['neutral-bg1'],
-      borderRadius: 8,
-      borderCurve: 'continuous',
+      settingItem: {
+        width: '100%',
+        height: SIZES.ITEM_HEIGHT,
+        paddingTop: 18,
+        paddingBottom: 18,
+        paddingHorizontal: 12,
+        backgroundColor: !isLight
+          ? colors2024['neutral-card-1']
+          : colors['neutral-bg1'],
+        borderRadius: 8,
+        borderCurve: 'continuous',
 
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    notFirstOne: {
-      marginTop: SIZES.ITEM_GAP,
-    },
-    leftCol: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    labelIcon: { width: 18, height: 18 },
-    iconWrapper: {
-      width: 18,
-      height: 18,
-      marginRight: 8,
-    },
-    settingItemLabel: {
-      color: colors['neutral-title-1'],
-      fontSize: 16,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-  };
-});
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+      },
+      notFirstOne: {
+        marginTop: SIZES.ITEM_GAP,
+      },
+      leftCol: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      labelIcon: { width: 18, height: 18 },
+      iconWrapper: {
+        width: 18,
+        height: 18,
+        marginRight: 8,
+      },
+      settingItemLabel: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 16,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+    };
+  },
+);

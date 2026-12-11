@@ -10,7 +10,7 @@ import { Chain } from '@/constant/chains';
 import { useApprovalSecurityEngine } from '../hooks/useApprovalSecurityEngine';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { View } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import useCommonStyle from '../hooks/useCommonStyle';
 import { SubTable, SubCol, SubRow } from './Actions/components/SubTable';
 import { AddressMemoRow } from './Actions/components/AddressMemoRow';
@@ -50,7 +50,7 @@ export const CommonAction = ({
     userData: { contractWhitelist },
     init,
   } = useApprovalSecurityEngine();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const commonStyle = useCommonStyle();
 
   const isInWhitelist = useMemo(() => {

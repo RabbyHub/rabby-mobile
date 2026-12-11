@@ -8,8 +8,8 @@ import {
 } from 'react-native';
 
 import { Text } from '@/components/Typography';
-import { createGetStyles, mutateStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024, mutateStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { parseMarkdown } from './parseMarkdown';
 import type { MarkdownBlock, MarkdownParseResult } from './parseMarkdown';
 
@@ -36,7 +36,11 @@ export function MarkdownNative({
   headingColor?: string;
   fontFamily?: string;
 }>) {
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const parsed = useMemo(
     () => parsedMarkdown ?? parseMarkdown(markdown),
     [markdown, parsedMarkdown],
@@ -50,8 +54,8 @@ export function MarkdownNative({
     [fontFamily],
   );
 
-  const bodyColor = textColor ?? colors['neutral-body'];
-  const titleColor = headingColor ?? colors['neutral-title-1'];
+  const bodyColor = textColor ?? colors2024['neutral-body'];
+  const titleColor = headingColor ?? colors2024['neutral-title-1'];
 
   return (
     <ScrollView
@@ -84,7 +88,7 @@ function MarkdownBlockView({
   titleColor: string;
   fontStyles: MarkdownFontStyles;
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   switch (block.type) {
     case 'heading': {
@@ -145,47 +149,49 @@ function MarkdownBlockView({
   }
 }
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    minHeight: 200,
-    maxHeight: '100%',
-    height: '100%',
-    width: '100%',
-    backgroundColor: colors['neutral-bg-1'],
-  },
-  contentContainer: {
-    paddingLeft: 5,
-  },
-  heading: {
-    marginBottom: 8,
-  },
-  bodyText: {
-    fontSize: BODY_FONT_SIZE,
-    lineHeight: BODY_LINE_HEIGHT,
-  },
-  emptyLine: {
-    height: BODY_LINE_HEIGHT,
-  },
-  listItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginVertical: 4,
-  },
-  unorderedMarker: {
-    width: 22,
-    textAlign: 'center',
-    fontSize: BODY_FONT_SIZE,
-    lineHeight: BODY_LINE_HEIGHT,
-  },
-  orderedMarker: {
-    width: 22,
-    paddingRight: 6,
-    textAlign: 'right',
-    fontSize: BODY_FONT_SIZE,
-    lineHeight: BODY_LINE_HEIGHT,
-  },
-  listItemText: {
-    flex: 1,
-    paddingLeft: 2,
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      minHeight: 200,
+      maxHeight: '100%',
+      height: '100%',
+      width: '100%',
+      backgroundColor: colors['neutral-bg-1'],
+    },
+    contentContainer: {
+      paddingLeft: 5,
+    },
+    heading: {
+      marginBottom: 8,
+    },
+    bodyText: {
+      fontSize: BODY_FONT_SIZE,
+      lineHeight: BODY_LINE_HEIGHT,
+    },
+    emptyLine: {
+      height: BODY_LINE_HEIGHT,
+    },
+    listItem: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginVertical: 4,
+    },
+    unorderedMarker: {
+      width: 22,
+      textAlign: 'center',
+      fontSize: BODY_FONT_SIZE,
+      lineHeight: BODY_LINE_HEIGHT,
+    },
+    orderedMarker: {
+      width: 22,
+      paddingRight: 6,
+      textAlign: 'right',
+      fontSize: BODY_FONT_SIZE,
+      lineHeight: BODY_LINE_HEIGHT,
+    },
+    listItemText: {
+      flex: 1,
+      paddingLeft: 2,
+    },
+  }),
+);

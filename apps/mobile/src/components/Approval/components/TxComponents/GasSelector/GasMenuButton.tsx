@@ -5,14 +5,9 @@ import GasLevelNormalSVG from '@/assets/icons/sign/gas-level-normal.svg';
 import GasLevelInstantSVG from '@/assets/icons/sign/gas-level-instant.svg';
 import ArrowSVG from '@/assets/icons/sign/arrow-cc.svg';
 import { StyleSheet, TouchableOpacity, Platform } from 'react-native';
-import {
-  useGetBinaryMode,
-  useTheme2024,
-  useThemeColors,
-  useThemeStyles,
-} from '@/hooks/theme';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
-import { AppColorsVariants } from '@/constant/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, AppColorsVariants } from '@/utils/styles';
+
 import { getGasLevelI18nKey } from '@/utils/trans';
 import { useTranslation } from 'react-i18next';
 import BigNumber from 'bignumber.js';
@@ -37,7 +32,7 @@ export const GasLevelIcon: React.FC<{
   size?: number;
   color?: string;
 }> = ({ level, isActive, size = 20, color }) => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const GasLevelSVG =
     level === 'slow'
       ? GasLevelNormalSVG
@@ -49,7 +44,8 @@ export const GasLevelIcon: React.FC<{
   return (
     <GasLevelSVG
       color={
-        color || (isActive ? colors['blue-default'] : colors['neutral-body'])
+        color ||
+        (isActive ? colors['blue-default'] : colors2024['neutral-body'])
       }
       width={size}
       height={size}
@@ -65,7 +61,11 @@ export const GasMenuButton: React.FC<Props> = ({
   showCustomGasPrice,
   disabled,
 }) => {
-  const { styles, colors } = useTheme2024({
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({
     getStyle,
   });
   const { t } = useTranslation();
@@ -76,8 +76,8 @@ export const GasMenuButton: React.FC<Props> = ({
       return {
         id: gas.level,
         title: t(getGasLevelI18nKey(gas.level)),
-        titleColor: colors['neutral-body'],
-        imageColor: colors['neutral-body'],
+        titleColor: colors2024['neutral-body'],
+        imageColor: colors2024['neutral-body'],
         subtitle:
           gas.level !== 'custom' || showCustomGasPrice
             ? `${gwei} Gwei`
@@ -91,7 +91,7 @@ export const GasMenuButton: React.FC<Props> = ({
     }
 
     return list;
-  }, [colors, gasList, selectedGas?.level, showCustomGasPrice, t]);
+  }, [gasList, selectedGas?.level, showCustomGasPrice, t, colors2024]);
   const onPressAction = React.useCallback(
     ({ state, id }) => {
       if (state !== 'on') {
@@ -132,7 +132,7 @@ export const GasMenuButton: React.FC<Props> = ({
         </>
       )} */}
       <ArrowSVG
-        color={colors['neutral-foot']}
+        color={colors2024['neutral-foot']}
         style={StyleSheet.flatten({ marginLeft: 2 })}
       />
     </TouchableOpacity>
@@ -195,7 +195,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     minHeight: 26,
   },
   gwei: {
-    color: colors['neutral-foot'],
+    color: colors2024['neutral-foot'],
     alignItems: 'center',
     fontSize: 14,
     lineHeight: 16,
@@ -205,14 +205,14 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontSize: 14,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors['neutral-body'],
+    color: colors2024['neutral-body'],
   },
   dot: {
     width: 2,
     height: 2,
     borderRadius: 2,
     borderCurve: 'continuous',
-    backgroundColor: colors['neutral-foot'],
+    backgroundColor: colors2024['neutral-foot'],
     marginHorizontal: 4,
   },
 }));

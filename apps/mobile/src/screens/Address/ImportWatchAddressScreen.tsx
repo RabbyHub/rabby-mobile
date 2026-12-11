@@ -5,9 +5,9 @@ import { FooterButton } from '@/components/FooterButton/FooterButton';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apisAddress } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useEnsInputResolver } from '@/hooks/useEnsInputResolver';
 import { navigateDeprecated } from '@/utils/navigation';
@@ -29,6 +29,7 @@ import { Code } from 'react-native-vision-camera';
 import { CameraPopup } from './components/CameraPopup';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { TextInput } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 enum INPUT_ERROR {
   INVALID_ADDRESS = 'INVALID_ADDRESS',
@@ -53,7 +54,7 @@ export const ImportWatchAddressScreen = () => {
   const { safeOffHeader } = useSafeSizes();
 
   const codeRef = useRef<BottomSheetModal>(null);
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const [input, _setInput] = React.useState('');
   // Errors from confirming; name-lookup errors come from `isNameNotFound`.
   const [submitError, setSubmitError] = React.useState<INPUT_ERROR>();
@@ -166,7 +167,7 @@ export const ImportWatchAddressScreen = () => {
             onSubmitEditing={onSubmitEditing}
             // autoFocus
             placeholder="Address / ENS"
-            placeholderTextColor={colors['neutral-foot']}
+            placeholderTextColor={colors2024['neutral-foot']}
           />
 
           {!error && ensResult && input === ensResult.addr && (
@@ -194,7 +195,7 @@ export const ImportWatchAddressScreen = () => {
               !error && ensResult && input === ensResult.addr && styles.ensMt,
             ]}>
             <RcIconScannerCC
-              color={colors['neutral-foot']}
+              color={colors2024['neutral-foot']}
               style={styles.scanIcon}
             />
             <Text style={styles.scanButtonTitle}>Scan via camera</Text>

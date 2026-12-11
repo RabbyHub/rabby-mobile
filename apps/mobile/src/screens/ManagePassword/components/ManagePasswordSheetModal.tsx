@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Yup from 'yup';
 
 import { AppBottomSheetModal, Button } from '@/components';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { PasswordStatus } from '@/core/apis/lock';
 import { useSheetModalsForManagingPassword } from '../hooks';
 
@@ -41,8 +41,11 @@ const ConfirmSetupPasswordSheetModal = (props: Props) => {
     useSheetModalsForManagingPassword();
   const insets = useSafeAreaInsets();
 
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const cancel = () => {
     toggleShowSheetModal('setupPasswordModalRef', false);
   };
@@ -160,7 +163,11 @@ const CancelPasswordSheetModal = (props: Props) => {
     useSheetModalsForManagingPassword();
   const insets = useSafeAreaInsets();
 
-  const { colors, styles } = useThemeStyles(getStyles);
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({ getStyle: getStyles });
   const cancel = useCallback(() => {
     formik.resetForm();
     toggleShowSheetModal('clearPasswordModalRef', false);
@@ -204,7 +211,7 @@ const CancelPasswordSheetModal = (props: Props) => {
                   inputMode: 'text',
                   returnKeyType: 'none',
                   placeholder: 'Confirm cancellation by entering your password',
-                  placeholderTextColor: colors['neutral-foot'],
+                  placeholderTextColor: colors2024['neutral-foot'],
                   onChangeText(text) {
                     formik.setFieldValue('currentPassword', text);
                   },
@@ -328,7 +335,11 @@ export const ResetPasswordAndKeyringsSheetModal = (props: Props) => {
     useSheetModalsForManagingPassword();
   const insets = useSafeAreaInsets();
 
-  const { colors, styles } = useThemeStyles(getStyles);
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({ getStyle: getStyles });
   const cancel = useCallback(() => {
     formik.resetForm();
     toggleShowSheetModal('resetPasswordAndKeyringModalRef', false);
@@ -371,7 +382,7 @@ export const ResetPasswordAndKeyringsSheetModal = (props: Props) => {
                   inputMode: 'text',
                   returnKeyType: 'none',
                   placeholder: 'Confirm cancellation by entering your password',
-                  placeholderTextColor: colors['neutral-foot'],
+                  placeholderTextColor: colors2024['neutral-foot'],
                   onChangeText(text) {
                     formik.setFieldValue('currentPassword', text);
                   },
@@ -409,138 +420,140 @@ export const ResetPasswordAndKeyringsSheetModal = (props: Props) => {
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  sheet: {
-    backgroundColor: colors['neutral-bg-1'],
-  },
-  container: {
-    flex: 1,
-    paddingVertical: 20,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '500',
-    color: colors['neutral-title-1'],
-    textAlign: 'center',
-  },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    sheet: {
+      backgroundColor: colors['neutral-bg-1'],
+    },
+    container: {
+      flex: 1,
+      paddingVertical: 20,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: '500',
+      color: colors2024['neutral-title-1'],
+      textAlign: 'center',
+    },
 
-  bodyContainer: {
-    width: '100%',
-    height: '100%',
-    flexShrink: 1,
-    flexDirection: 'column',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 40,
-    paddingBottom: 20,
-    paddingHorizontal: 0,
-    // ...makeDebugBorder('yellow'),
-  },
+    bodyContainer: {
+      width: '100%',
+      height: '100%',
+      flexShrink: 1,
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingTop: 40,
+      paddingBottom: 20,
+      paddingHorizontal: 0,
+      // ...makeDebugBorder('yellow'),
+    },
 
-  descWrapper: {
-    width: '100%',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-  },
+    descWrapper: {
+      width: '100%',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+    },
 
-  desc: {
-    width: '100%',
-    color: colors['neutral-body'],
-    fontSize: 16,
-    fontWeight: '400',
-    textAlign: 'center',
-    marginTop: 16,
-  },
+    desc: {
+      width: '100%',
+      color: colors2024['neutral-body'],
+      fontSize: 16,
+      fontWeight: '400',
+      textAlign: 'center',
+      marginTop: 16,
+    },
 
-  formWrapper: {
-    flexShrink: 1,
-    width: '100%',
-    paddingHorizontal: 20,
-    flexDirection: 'column',
-    // justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  formFieldLabel: {
-    fontSize: 14,
-    fontWeight: '400',
-    // backgroundColor: colors['neutral-card1'],
-    backgroundColor: 'transparent',
-    color: colors['neutral-title1'],
-    marginBottom: 8,
-  },
-  inputHorizontalGroup: {
-    width: '100%',
-    flexDirection: 'column',
-    justifyContent: 'flex-start',
-    alignItems: 'flex-start',
-    // ...makeDebugBorder(),
-  },
+    formWrapper: {
+      flexShrink: 1,
+      width: '100%',
+      paddingHorizontal: 20,
+      flexDirection: 'column',
+      // justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    formFieldLabel: {
+      fontSize: 14,
+      fontWeight: '400',
+      // backgroundColor: colors2024['neutral-card-1'],
+      backgroundColor: 'transparent',
+      color: colors2024['neutral-title-1'],
+      marginBottom: 8,
+    },
+    inputHorizontalGroup: {
+      width: '100%',
+      flexDirection: 'column',
+      justifyContent: 'flex-start',
+      alignItems: 'flex-start',
+      // ...makeDebugBorder(),
+    },
 
-  inputContainer: {
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    height: 56,
-  },
-  input: {
-    backgroundColor: colors['neutral-card1'],
-    fontSize: 14,
-  },
+    inputContainer: {
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      height: 56,
+    },
+    input: {
+      backgroundColor: colors2024['neutral-card-1'],
+      fontSize: 14,
+    },
 
-  btnGroup: {
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopColor: colors['neutral-line'],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: 'auto',
-    position: 'relative',
-  },
+    btnGroup: {
+      paddingTop: 20,
+      paddingHorizontal: 20,
+      width: '100%',
+      display: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      borderTopColor: colors['neutral-line'],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      marginTop: 'auto',
+      position: 'relative',
+    },
 
-  border: {
-    height: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors['neutral-bg1'],
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
+    border: {
+      height: 0,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors['neutral-bg1'],
+      position: 'absolute',
+      top: 0,
+      left: 0,
+    },
 
-  btnContainer: {
-    flexShrink: 1,
-    display: 'flex',
-    height: 52,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    flex: 1,
-    maxWidth: 170,
-  },
-  btnGap: {
-    width: 18,
-  },
+    btnContainer: {
+      flexShrink: 1,
+      display: 'flex',
+      height: 52,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      flex: 1,
+      maxWidth: 170,
+    },
+    btnGap: {
+      width: 18,
+    },
 
-  buttonStyle: {
-    width: '100%',
-    height: '100%',
-  },
-  btnCancelContainer: {
-    borderColor: colors['blue-default'],
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  btnCancelTitle: {
-    color: colors['blue-default'],
-    flex: 1,
-  },
-  btnConfirmContainer: {},
-  btnConfirmTitle: {
-    color: colors['neutral-title-2'],
-    flex: 1,
-  },
-}));
+    buttonStyle: {
+      width: '100%',
+      height: '100%',
+    },
+    btnCancelContainer: {
+      borderColor: colors['blue-default'],
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    btnCancelTitle: {
+      color: colors['blue-default'],
+      flex: 1,
+    },
+    btnConfirmContainer: {},
+    btnConfirmTitle: {
+      color: colors2024['neutral-title-2'],
+      flex: 1,
+    },
+  }),
+);

@@ -12,7 +12,7 @@ import Player from './Player';
 const mockFooterRender = jest.fn();
 
 jest.mock('@/hooks/theme', () => ({
-  useThemeColors: () => ({ 'neutral-title-1': '#000000' }),
+  useTheme2024: () => ({ 'neutral-title-1': '#000000' }),
 }));
 
 jest.mock('@/components/Typography', () => ({

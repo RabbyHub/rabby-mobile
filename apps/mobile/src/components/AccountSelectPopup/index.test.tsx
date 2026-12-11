@@ -28,14 +28,27 @@ let lastListProps: any;
 jest.mock('@/hooks/account', () => ({
   useAccounts: () => ({ accounts: require('./index.test').__mockAccounts }),
 }));
-jest.mock('@/hooks/theme', () => ({
-  useThemeColors: () => new Proxy({}, { get: () => '#000' }),
-  useGetBinaryMode: () => 'light',
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
-}));
+jest.mock('@/hooks/theme', () => {
+  const colors2024 = new Proxy({}, { get: () => '#000' });
+  return {
+    useTheme2024: (opts?: { getStyle?: any }) => ({
+      styles:
+        opts?.getStyle?.getStyles?.({
+          colors2024,
+          classicalColors: colors2024,
+        }) ?? {},
+      colors2024,
+      classicalColors: colors2024,
+      colors: colors2024,
+    }),
+    useGetBinaryMode: () => 'light',
+  };
+});
 jest.mock('@/utils/styles', () => ({
-  createGetStyles: (fn: any) => (colors: any) => fn(colors),
-  createGetStyles2024: (fn: any) => fn,
+  createGetStyles2024: (fn: any) => ({
+    getStyles: (ctx: any) => fn(ctx),
+    getReanimatedStyles: {},
+  }),
 }));
 jest.mock('@gorhom/bottom-sheet', () => {
   const { FlatList } = require('react-native');

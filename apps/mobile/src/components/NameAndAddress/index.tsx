@@ -4,9 +4,9 @@ import {
 } from '@/components/AddressViewer/CopyAddress';
 import { ALIAS_ADDRESS } from '@/constant/gas';
 import { getAliasName } from '@/core/apis/contact';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { StyleProp, TextStyle, View, ViewStyle } from 'react-native';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
@@ -31,7 +31,7 @@ export const NameAndAddress = ({
     return /^0x[a-zA-Z0-9]{40}/.test(address);
   }, [address]);
 
-  const { styles } = useThemeStyles(getNameAndAddressStyle);
+  const { styles } = useTheme2024({ getStyle: getNameAndAddressStyle });
 
   const aliasName = useMemo(() => {
     return (
@@ -80,34 +80,36 @@ export const NameAndAddress = ({
   );
 };
 
-const getNameAndAddressStyle = createGetStyles(colors => {
-  return {
-    lineContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      maxWidth: '100%',
-      // ...makeDebugBorder('yellow'),
-    },
-    textWrapper: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      flexShrink: 1,
-    },
-    aliasNameStyle: {
-      fontSize: 12,
-      marginRight: 0,
-      color: colors['neutral-foot'],
-      flexShrink: 1,
-      minWidth: 0,
-      // ...makeDebugBorder(),
-    },
-    text: {
-      fontSize: 12,
-      color: colors['neutral-foot'],
-      flexShrink: 0,
-    },
-    copyIcon: { marginLeft: 3, width: 14, height: 14, flexShrink: 0 },
-  };
-});
+const getNameAndAddressStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      lineContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        maxWidth: '100%',
+        // ...makeDebugBorder('yellow'),
+      },
+      textWrapper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        flexShrink: 1,
+      },
+      aliasNameStyle: {
+        fontSize: 12,
+        marginRight: 0,
+        color: colors2024['neutral-foot'],
+        flexShrink: 1,
+        minWidth: 0,
+        // ...makeDebugBorder(),
+      },
+      text: {
+        fontSize: 12,
+        color: colors2024['neutral-foot'],
+        flexShrink: 0,
+      },
+      copyIcon: { marginLeft: 3, width: 14, height: 14, flexShrink: 0 },
+    };
+  },
+);

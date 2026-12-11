@@ -1,6 +1,6 @@
 import { RcIconCheckedFilledCC, RcIconUncheckCC } from '@/assets/icons/common';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
@@ -17,8 +17,11 @@ export const SafeNonceOptionListItem = ({
   onPress,
   isHideDivider,
 }: OptionListItemProps) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   return (
     <TouchableOpacity
       style={[styles.nonceSelectOption, checked && styles.isChecked]}
@@ -34,37 +37,39 @@ export const SafeNonceOptionListItem = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  nonceSelectOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    color: colors['neutral-title-1'],
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 16,
-    padding: 12,
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    position: 'relative',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  divider: {
-    position: 'absolute',
-    bottom: -1,
-    left: 12,
-    right: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors['neutral-line'],
-  },
-  optionContent: {
-    flexDirection: 'row',
-  },
-  isChecked: {
-    borderColor: colors['blue-default'],
-    backgroundColor: colors['blue-light-1'],
-  },
-  icon: {
-    marginLeft: 'auto',
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    nonceSelectOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      color: colors2024['neutral-title-1'],
+      fontSize: 13,
+      fontWeight: '500',
+      lineHeight: 16,
+      padding: 12,
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      position: 'relative',
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    divider: {
+      position: 'absolute',
+      bottom: -1,
+      left: 12,
+      right: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors['neutral-line'],
+    },
+    optionContent: {
+      flexDirection: 'row',
+    },
+    isChecked: {
+      borderColor: colors['blue-default'],
+      backgroundColor: colors['blue-light-1'],
+    },
+    icon: {
+      marginLeft: 'auto',
+    },
+  }),
+);

@@ -1,6 +1,6 @@
 import IconEmpty from '@/assets2024/images/lending/empty.png';
 import IconEmptyDark from '@/assets2024/images/lending/empty-dark.png';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ export const Empty = ({
   isShowDesc?: boolean;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const { styles, isLight } = useTheme2024({ getStyle });
 
   return (
@@ -57,7 +57,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     textAlign: 'center',
   },
   desc: {
-    color: colors['neutral-body'],
+    color: colors2024['neutral-body'],
     fontSize: 14,
     lineHeight: 17,
   },

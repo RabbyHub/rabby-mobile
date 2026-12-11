@@ -1,5 +1,4 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Keyboard,
@@ -11,7 +10,11 @@ import {
   ViewStyle,
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import {
+  createGetStyles2024,
+  makeDebugBorder,
+  AppColorsVariants,
+} from '@/utils/styles';
 import { Button, ButtonProps } from '../Button';
 import { FooterButtonGroup } from '../FooterButtonGroup';
 import { useSafeSizes } from '@/hooks/useAppLayout';

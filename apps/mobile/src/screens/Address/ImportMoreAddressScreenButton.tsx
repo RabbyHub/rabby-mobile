@@ -1,9 +1,9 @@
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModal2024,
+  removeGlobalBottomSheetModal2024,
+} from '@/components2024/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { RcIconHeaderSettings } from '@/assets/icons/home';
 import { NativeStackHeaderRightProps } from '@react-navigation/native-stack';
 import { useRoute } from '@react-navigation/native';
@@ -49,11 +49,11 @@ export const ImportMoreAddressScreenButton = ({
     <CustomTouchableOpacity
       hitSlop={hitSlop}
       onPress={() => {
-        const id = createGlobalBottomSheetModal({
+        const id = createGlobalBottomSheetModal2024({
           name: settingModalName,
           brand: state.brand,
           onDone: () => {
-            removeGlobalBottomSheetModal(id);
+            removeGlobalBottomSheetModal2024(id);
           },
           ...(state.type ? { keyringId: state.keyringId } : {}),
         });

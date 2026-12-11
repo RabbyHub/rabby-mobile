@@ -1,5 +1,4 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { getChain } from '@/utils/chain';
 import { sinceTime } from '@/utils/time';
 import { TxDisplayItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -11,6 +10,7 @@ import { ellipsisAddress } from '@/utils/address';
 import { openTxExternalUrl } from '@/utils/transaction';
 import TouchableText from '../Touchable/TouchableText';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 type HistoryItemProps = {
   data: TxDisplayItem;
@@ -27,7 +27,8 @@ const TxId = ({
   id: string;
   chain?: ReturnType<typeof getChain> | string;
 }) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { chainItem, touchable } = useMemo(() => {
     const info = typeof chain === 'string' ? getChain(chain) : chain;
 
@@ -63,8 +64,8 @@ export const HistoryItem = React.memo(
     const isFailed = data.tx?.status === 0;
     const isScam = data.is_scam;
     // const chainItem = getChain(data.chain);
-    const colors = useThemeColors();
-    const styles = getStyles(colors);
+    const { classicalColors: colors } = useTheme2024();
+    const styles = React.useMemo(() => getStyles(colors), [colors]);
 
     return (
       <View

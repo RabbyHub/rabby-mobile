@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { NFTItem, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { KeyringAccountWithAlias } from '@/hooks/account';
@@ -28,7 +28,7 @@ export default function TokenLabel({
         isNft: true;
       }
   )) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const symbolName = useMemo(() => {
@@ -46,10 +46,12 @@ export default function TokenLabel({
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    clickable: {
-      // textDecorationLine: 'underline',
-    },
-  };
-});
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      clickable: {
+        // textDecorationLine: 'underline',
+      },
+    };
+  },
+);

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
 import { createGetStyles2024 } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
@@ -154,7 +154,7 @@ function DevUIScreenContainerShowCase() {
         <NormalScreenContainer
           noHeader
           style={styles.screen}
-          overwriteStyle={{ backgroundColor: colors['neutral-card-1'] }}>
+          overwriteStyle={{ backgroundColor: colors2024['neutral-card-1'] }}>
           {mainContentNode}
         </NormalScreenContainer>
       );
@@ -162,7 +162,10 @@ function DevUIScreenContainerShowCase() {
       return (
         <FooterButtonScreenContainer2024
           noHeader
-          style={[styles.screen, { backgroundColor: colors['neutral-card-1'] }]}
+          style={[
+            styles.screen,
+            { backgroundColor: colors2024['neutral-card-1'] },
+          ]}
           buttonProps={{
             title: 'I am footer button',
             onPress: () => {
@@ -180,7 +183,10 @@ function DevUIScreenContainerShowCase() {
           onPressButton={() => {
             Alert.alert('Footer button pressed');
           }}
-          style={[styles.screen, { backgroundColor: colors['neutral-card-1'] }]}
+          style={[
+            styles.screen,
+            { backgroundColor: colors2024['neutral-card-1'] },
+          ]}
           scrollableViewStyle={{ paddingHorizontal: 0 }}>
           {mainContentNode}
         </FooterButtonScreenContainer>
