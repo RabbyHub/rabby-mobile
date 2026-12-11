@@ -884,8 +884,8 @@ export const SCREEN_REGISTRY = {
     chainNavigators: ['AppNavigation'],
     params: [],
     optionalParams: [],
-    usedParams: ['initialTab', 'flow'],
-    riskyParams: ['initialTab', 'flow'],
+    usedParams: ['entryType', 'flow'],
+    riskyParams: ['entryType', 'flow'],
     sourceFile: 'src/screens/Address/ImportSecret.tsx',
   },
   ImportSuccess: {

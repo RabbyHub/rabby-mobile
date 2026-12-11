@@ -37,6 +37,17 @@ export type TestAccountsEntry =
   | { kind: 'privateKey'; value: string; note: string }
   | { kind: 'mnemonic'; value: string; note: string };
 
+export type TestAccountsImportResult = {
+  ok: boolean;
+  code?: string;
+  imported: number;
+  privateKeys: number;
+  mnemonics: number;
+  rejected: number;
+  failed: number;
+  addresses: string[];
+};
+
 /**
  * The runner can only drop the seed file in the app-owned directory:
  * - iOS Simulator: `<app container>/Documents/kpi-test-accounts.txt`
@@ -102,14 +113,25 @@ export function parseTestAccountsFile(raw: string): {
   return { entries, rejected };
 }
 
-export async function runTestAccountsImport(options: { path: string }) {
+export async function runTestAccountsImport(options: {
+  path: string;
+}): Promise<TestAccountsImportResult> {
   const startedAt = Date.now();
   const marker = '[debug-import-test-accounts]';
+  const emptyResult = {
+    ok: false,
+    imported: 0,
+    privateKeys: 0,
+    mnemonics: 0,
+    rejected: 0,
+    failed: 0,
+    addresses: [] as string[],
+  };
 
   const path = resolveTestAccountsPath(options.path);
   if (!path) {
     console.error(`${marker} rejected_path`);
-    return;
+    return { ...emptyResult, code: 'rejected-path' };
   }
 
   // Authenticate before touching the file: a link must not be able to read or
@@ -120,7 +142,7 @@ export async function runTestAccountsImport(options: { path: string }) {
     console.error(
       `${marker} unlock_failed error=${(error as Error)?.message || error}`,
     );
-    return;
+    return { ...emptyResult, code: 'unlock-failed' };
   }
 
   let raw: string;
@@ -130,7 +152,7 @@ export async function runTestAccountsImport(options: { path: string }) {
     console.error(
       `${marker} read_failed error=${(error as Error)?.message || error}`,
     );
-    return;
+    return { ...emptyResult, code: 'read-failed' };
   }
 
   // The file carries secrets; drop it as soon as it is in memory.
@@ -150,6 +172,7 @@ export async function runTestAccountsImport(options: { path: string }) {
 
   let imported = 0;
   let failed = 0;
+  const addresses: string[] = [];
 
   const { importPrivateKey } = await import('@/core/apis/privateKey');
   const { generateKeyringWithMnemonic, activeAndPersistAccountsByMnemonics } =
@@ -157,12 +180,32 @@ export async function runTestAccountsImport(options: { path: string }) {
 
   for (const entry of privateKeyEntries) {
     try {
-      await importPrivateKey(entry.value);
+      const accounts = await importPrivateKey(entry.value);
+      addresses.push(...accounts.map(account => account.address));
       imported += 1;
     } catch (error) {
       const reason = (error as Error)?.message || String(error);
       // A duplicate is not a failure for seeding: the account is already there.
-      if (/duplicate/i.test(reason)) {
+      // The keyring reports duplicates as `DuplicateAccountError` with the
+      // existing address as the message.
+      if (
+        /duplicate/i.test(reason) ||
+        (error as { name?: string })?.name === 'DuplicateAccountError'
+      ) {
+        // A duplicate import throws without returning accounts; derive the
+        // address so callers can still select the imported account.
+        try {
+          if (/^0x[0-9a-fA-F]{40}$/.test(reason)) {
+            addresses.push(reason);
+          } else {
+            const { privateKeyToAccount } = await import('viem/accounts');
+            addresses.push(
+              privateKeyToAccount(`0x${entry.value}` as `0x${string}`).address,
+            );
+          }
+        } catch {
+          // Address derivation is a convenience for duplicate imports.
+        }
         imported += 1;
       } else {
         failed += 1;
@@ -185,12 +228,15 @@ export async function runTestAccountsImport(options: { path: string }) {
         0,
         1,
       );
-      const importedAccounts = await requestKeyring(
+      // `HdKeyring.getAccounts` returns plain address strings. A fresh
+      // mnemonic has no active accounts until it is persisted, and an existing
+      // (duplicate) keyring already reports its active addresses here.
+      let importedAddresses = (await requestKeyring(
         KEYRING_TYPE.HdKeyring,
         'getAccounts',
         keyringId ?? null,
-      );
-      if (!importedAccounts || importedAccounts.length < 1) {
+      )) as string[] | undefined;
+      if (!importedAddresses || importedAddresses.length < 1) {
         await new Promise(resolve => setTimeout(resolve, 1));
         await activeAndPersistAccountsByMnemonics(
           entry.value,
@@ -198,7 +244,20 @@ export async function runTestAccountsImport(options: { path: string }) {
           firstAddress as any,
           true,
         );
+        // Activation updates the keyring membership; re-read it so the
+        // reported addresses are the ones the app will actually use.
+        importedAddresses = (await requestKeyring(
+          KEYRING_TYPE.HdKeyring,
+          'getAccounts',
+          keyringId ?? null,
+        )) as string[] | undefined;
       }
+      addresses.push(
+        ...(importedAddresses || []).filter(
+          (address): address is string =>
+            typeof address === 'string' && !!address,
+        ),
+      );
       imported += 1;
     } catch (error) {
       failed += 1;
@@ -229,4 +288,15 @@ export async function runTestAccountsImport(options: { path: string }) {
       Date.now() - startedAt
     }`,
   );
+
+  return {
+    ok: failed === 0,
+    code: failed === 0 ? undefined : 'partial-failure',
+    imported,
+    privateKeys: privateKeyEntries.length,
+    mnemonics: mnemonicEntries.length,
+    rejected,
+    failed,
+    addresses,
+  };
 }

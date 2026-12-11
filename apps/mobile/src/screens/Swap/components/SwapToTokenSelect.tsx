@@ -83,7 +83,10 @@ const SwapToTokenSelect = ({
   const [_, setLongPressToken] = useLongPressTokenAtom();
   const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
   const queryConds = useMemo(
-    () => ({ ..._queryConds, keyword: debouncedKeyword }),
+    () => ({
+      ..._queryConds,
+      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+    }),
     [_queryConds, debouncedKeyword],
   );
   const currentAccount = queryConds.account;
@@ -126,12 +129,13 @@ const SwapToTokenSelect = ({
     if (!currentAddress) {
       return [];
     }
-    if (queryConds.keyword) {
+    const trimmedKeyword = queryConds.keyword.trim();
+    if (trimmedKeyword) {
       const _list = await openapi.searchTokensV2({
-        q: queryConds.keyword,
+        q: trimmedKeyword,
         chain_id: queryConds.chainServerId || '',
       });
-      const list = isAddress(queryConds.keyword, { strict: false })
+      const list = isAddress(trimmedKeyword, { strict: false })
         ? _list
         : _list.filter(scamTokenFilter);
       let localAmounts: Array<{

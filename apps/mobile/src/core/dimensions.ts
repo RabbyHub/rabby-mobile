@@ -1,10 +1,15 @@
 import {
   Dimensions as RNDimensions,
+  Platform,
   useWindowDimensions as useRNWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ScaledSize } from 'react-native';
 
 import { svsLayout } from '@/hooks/useAppLayout';
+import { resolveAppHeight } from '@/core/appHeight';
+
+const IS_ANDROID = Platform.OS === 'android';
 
 /**
  * App-level layout facade.
@@ -44,6 +49,23 @@ export function getDimensionsSnapshot(dim: 'window' | 'screen'): ScaledSize {
  */
 export function useWindowDimensions(): ScaledSize {
   return useRNWindowDimensions();
+}
+
+/** `resolveAppHeight` over the layout store. Use in worklets. */
+export function getAppHeight(): number {
+  'worklet';
+  return resolveAppHeight(
+    svsLayout.winLayout.value.height,
+    svsLayout.insets.value,
+    IS_ANDROID,
+  );
+}
+
+/** Reactive `getAppHeight`. Use in component bodies. */
+export function useAppHeight(): number {
+  const { height } = useRNWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return resolveAppHeight(height, insets, IS_ANDROID);
 }
 
 /** Subscribe to raw layout changes (window and screen arrive together). */

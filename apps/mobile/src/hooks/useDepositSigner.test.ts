@@ -3,7 +3,14 @@ import type { Account } from '@/core/startupServices/preference';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { useDepositSigner } from './useDepositSigner';
 
-const mockReady = {
+const mockReady: {
+  status: string;
+  ctx: {
+    txsCalc: unknown[];
+    gasFeeTooHigh: boolean;
+    selectedGas?: { level: string; price: number } | null;
+  };
+} = {
   status: 'ready',
   ctx: { txsCalc: [{}], gasFeeTooHigh: false },
 };
@@ -17,8 +24,12 @@ const mockSigner = {
   prefetch: jest.fn(),
   openDirect: jest.fn(),
   openUI: jest.fn(),
+  resetGasStore: jest.fn(),
 };
-jest.mock('./useSigner', () => ({ useMiniSigner: () => mockSigner }));
+const mockUseMiniSigner = jest.fn((_opts?: unknown) => mockSigner);
+jest.mock('./useSigner', () => ({
+  useMiniSigner: (opts: unknown) => mockUseMiniSigner(opts),
+}));
 jest.mock('@/components2024/MiniSignV2/state/useSignatureStore', () => ({
   useSignatureStoreOf: (_instance: unknown, selector: Function) =>
     selector(mockReady),
@@ -37,19 +48,36 @@ const local = { type: 'local' } as Account;
 const hardware = { type: 'hardware' } as Account;
 const batch = [{ chainId: 1, data: '0x01' }] as Tx[];
 const nextBatch = [{ chainId: 1, data: '0x02' }] as Tx[];
-const mount = (initialAccount = local) =>
+const bscBatch = [{ chainId: 56, data: '0x03' }] as Tx[];
+const mount = (initialAccount = local, initialChainServerId?: string) =>
   renderHook(
-    ({ account, txs }) =>
+    ({
+      account,
+      txs,
+      chainServerId,
+    }: {
+      account: Account;
+      txs: Tx[];
+      chainServerId?: string;
+    }) =>
       useDepositSigner({
         account,
         txs,
         active: true,
+        chainServerId,
       }),
-    { initialProps: { account: initialAccount, txs: batch } },
+    {
+      initialProps: {
+        account: initialAccount,
+        txs: batch,
+        chainServerId: initialChainServerId,
+      },
+    },
   );
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  jest.clearAllMocks();
+  mockUseMiniSigner.mockImplementation(() => mockSigner);
   mockReady.status = 'ready';
   mockReady.ctx = { txsCalc: [{}], gasFeeTooHigh: false };
   mockSigner.prefetch.mockResolvedValue(undefined);
@@ -138,4 +166,35 @@ it('does not re-estimate the dismissed hardware deposit after cancellation', asy
   });
   await expect(result.current.submit()).rejects.toThrow('cancelled');
   expect(mockSigner.prefetch).toHaveBeenCalledTimes(1);
+});
+
+it('forwards chainServerId with autoResetGasStoreOnChainChange and resets custom gas across chains without overriding target fixed gas', async () => {
+  const { result, rerender } = mount(local, 'eth');
+  await waitFor(() => expect(result.current.disabled).toBe(false));
+  expect(mockUseMiniSigner).toHaveBeenCalledWith({
+    account: local,
+    chainServerId: 'eth',
+    autoResetGasStoreOnChainChange: true,
+    isolateGasStore: true,
+  });
+
+  mockReady.ctx = {
+    txsCalc: [{}],
+    gasFeeTooHigh: false,
+    selectedGas: { level: 'custom', price: 510_000_000_000 },
+  };
+  mockSigner.prefetch.mockClear();
+
+  rerender({ account: local, txs: bscBatch, chainServerId: 'bsc' });
+  await waitFor(() => expect(result.current.disabled).toBe(false));
+
+  expect(mockSigner.resetGasStore).toHaveBeenCalledTimes(1);
+  expect(mockInstance.close).toHaveBeenCalledTimes(1);
+  expect(mockSigner.prefetch).toHaveBeenCalledTimes(1);
+  expect(mockSigner.prefetch.mock.calls[0][0]).toEqual({
+    txs: bscBatch,
+    ga: undefined,
+    inlineDeposit: true,
+    autoUseGasFree: true,
+  });
 });

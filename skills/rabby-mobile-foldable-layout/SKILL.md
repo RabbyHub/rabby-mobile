@@ -86,3 +86,9 @@ width.**
 - Address-detail QR sheet: memoized card width 342pt against a 238pt QR gave
   52pt side margins instead of 10pt, and centered on the window instead of the
   content column.
+- Tooltip / popover bubbles: `react-native-walkthrough-tooltip` clamps against
+  its full-window overlay, so a menu anchored inside the content column was
+  pushed past its own button and under the system column. The in-repo patch now
+  bounds the bubble by the anchor's right edge, so a popover stays attached to
+  its button in every posture — do **not** add per-call-site `displayInsets`
+  when a popover lands under the system column.

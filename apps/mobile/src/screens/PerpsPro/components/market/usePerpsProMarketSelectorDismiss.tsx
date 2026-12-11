@@ -40,9 +40,16 @@ export const PerpsProMarketSelectorDismissProvider: React.FC<
   </PerpsProMarketSelectorDismissContext.Provider>
 );
 
-export const PerpsProMarketSelectorGestureContainer: React.FC<
-  PropsWithChildren
-> = ({ children }) => {
+/**
+ * The iOS left-edge "swipe right to dismiss" target.
+ *
+ * It has to live in a `FullWindowOverlay` to sit above the page's own gestures,
+ * but the sheet must NOT: an overlay window is detached from the app's
+ * letterboxed content column, so a sheet rendered inside it loses the system
+ * column inset (a grey gap on the right of the Duo inner screen) and, after a
+ * rotation, can end up behind its own backdrop.
+ */
+export const PerpsProMarketSelectorEdgeDismiss: React.FC = () => {
   const dismiss = useContext(PerpsProMarketSelectorDismissContext);
   const edgeGesture = useMemo(
     () =>
@@ -58,23 +65,20 @@ export const PerpsProMarketSelectorGestureContainer: React.FC<
     [dismiss],
   );
 
-  if (!IS_IOS) {
-    return <>{children}</>;
+  if (!IS_IOS || !dismiss) {
+    return null;
   }
 
   return (
     <FullWindowOverlay>
-      {children}
-      {dismiss ? (
-        <GestureDetector gesture={edgeGesture}>
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={styles.edgeGestureTarget}
-            testID="perps-pro-market-selector-edge-gesture"
-          />
-        </GestureDetector>
-      ) : null}
+      <GestureDetector gesture={edgeGesture}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.edgeGestureTarget}
+          testID="perps-pro-market-selector-edge-gesture"
+        />
+      </GestureDetector>
     </FullWindowOverlay>
   );
 };
@@ -88,7 +92,6 @@ export const usePerpsProMarketSelectorDismiss = ({
 }) => {
   const navigation = useRabbyAppNavigation();
   const isOpenRef = useRef(false);
-  const frozenWindowHeightRef = useRef(windowHeight);
 
   const setScreenGestureEnabled = useCallback(
     (gestureEnabled: boolean) => {
@@ -104,10 +107,9 @@ export const usePerpsProMarketSelectorDismiss = ({
     if (isOpenRef.current) {
       return;
     }
-    frozenWindowHeightRef.current = windowHeight;
     isOpenRef.current = true;
     setScreenGestureEnabled(false);
-  }, [setScreenGestureEnabled, windowHeight]);
+  }, [setScreenGestureEnabled]);
 
   const markDismissed = useCallback(() => {
     if (!isOpenRef.current) {
@@ -140,9 +142,7 @@ export const usePerpsProMarketSelectorDismiss = ({
   return {
     markDismissed,
     markPresent,
-    stableWindowHeight: isOpenRef.current
-      ? frozenWindowHeightRef.current
-      : windowHeight,
+    stableWindowHeight: windowHeight,
   };
 };
 

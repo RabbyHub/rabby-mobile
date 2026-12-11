@@ -90,9 +90,6 @@ export const SCREEN_PARAM_FIXTURES: Record<string, ScreenFixture> = {
 
   // Receive address list only needs the chain/token context for its header.
   ReceiveAddressList: () => ({ chainEnum: 'ETH', tokenSymbol: 'USDC' }),
-
-  // Import flows read their initial tab.
-  ImportSecret: () => ({ initialTab: 'seedPhrase' }),
   ImportRabbyWallet: () => ({ flow: 'create' }),
   PerpsProHistory: () => ({ initialTab: 'history' }),
   PerpsSearch: () => ({ initialTab: 'market', autoFocus: false }),

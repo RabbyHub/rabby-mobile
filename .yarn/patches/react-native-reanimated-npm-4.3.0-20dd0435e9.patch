@@ -23,3 +23,47 @@ index e68c4c17991892cf244efef3464657631d880b8a..b0d9da2981e93f05279a67daec6e6b63
    void unregisterEventHandler(jsi::Runtime &rt, const jsi::Value &registrationId) override;
  
    jsi::Value getViewProp(
+diff --git a/lib/module/frameCallback/FrameCallbackRegistryUI.js b/lib/module/frameCallback/FrameCallbackRegistryUI.js
+index e3dbc6f5e5329f7957be06dcfbb871972ba00f08..d14498771734a955f9e2daeb7c8b4fa5e701560d 100644
+--- a/lib/module/frameCallback/FrameCallbackRegistryUI.js
++++ b/lib/module/frameCallback/FrameCallbackRegistryUI.js
+@@ -69,13 +69,16 @@ export const prepareUIRegistry = () => scheduleOnUI(() => {
+       if (callbackId === -1) {
+         return;
+       }
++      const callback = this.frameCallbackRegistry.get(callbackId);
++      if (callback === undefined) {
++        return;
++      }
+       if (state) {
+         if (!this.activeFrameCallbacks.has(callbackId)) {
+           this.activeFrameCallbacks.add(callbackId);
+           this.runCallbacks(this.nextCallId);
+         }
+       } else {
+-        const callback = this.frameCallbackRegistry.get(callbackId);
+         callback.startTime = null;
+         this.activeFrameCallbacks.delete(callbackId);
+         if (this.activeFrameCallbacks.size === 0) {
+diff --git a/src/frameCallback/FrameCallbackRegistryUI.ts b/src/frameCallback/FrameCallbackRegistryUI.ts
+index f7c8f5a8c8c84d06b76761cd66c0f00b93c12c87..a4a9d3d9f44f71eef1351604590ed251e6db41ed 100644
+--- a/src/frameCallback/FrameCallbackRegistryUI.ts
++++ b/src/frameCallback/FrameCallbackRegistryUI.ts
+@@ -110,13 +110,16 @@ export const prepareUIRegistry = () =>
+         if (callbackId === -1) {
+           return;
+         }
++        const callback = this.frameCallbackRegistry.get(callbackId);
++        if (callback === undefined) {
++          return;
++        }
+         if (state) {
+           if (!this.activeFrameCallbacks.has(callbackId)) {
+             this.activeFrameCallbacks.add(callbackId);
+             this.runCallbacks(this.nextCallId);
+           }
+         } else {
+-          const callback = this.frameCallbackRegistry.get(callbackId)!;
+           callback.startTime = null;
+ 
+           this.activeFrameCallbacks.delete(callbackId);

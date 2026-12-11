@@ -17,6 +17,7 @@ import com.rabbywallet.keychain9.exceptions.CryptoFailedException
 import com.rabbywallet.keychain9.exceptions.KeyStoreAccessException
 import java.io.IOException
 import java.security.GeneralSecurityException
+import java.security.KeyStore
 import java.security.Key
 import java.security.spec.KeySpec
 import java.util.concurrent.atomic.AtomicInteger
@@ -46,6 +47,48 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
 
         /** Key size. */
         const val ENCRYPTION_KEY_SIZE = 256
+
+        /**
+         * Authenticators an auth-bound key accepts on API 30+. Accepting the
+         * device credential binds the key to the lock-screen SID, which every
+         * biometric auth token also carries, so the key keeps working after
+         * fingerprints are added or removed. A key bound to strong biometrics
+         * alone is tied to the enrolled set and rejects every later token with
+         * "User not authenticated" once that set changes.
+         */
+        const val AUTH_BOUND_KEY_AUTHENTICATORS =
+            KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+
+        /**
+         * Whether an auth-bound key must be replaced before a write because it
+         * was created with other authenticators. [keyAuthenticators] is null
+         * when the key's info could not be read, and API levels before 30 do
+         * not report it, so neither case replaces the key.
+         */
+        internal fun hasOutdatedAuthenticators(
+            requiresBiometricAuth: Boolean,
+            apiLevel: Int,
+            keyAuthenticators: Int?
+        ): Boolean =
+            requiresBiometricAuth &&
+                apiLevel >= Build.VERSION_CODES.R &&
+                keyAuthenticators != null &&
+                keyAuthenticators != AUTH_BOUND_KEY_AUTHENTICATORS
+
+        /**
+         * Whether a read must offer biometrics alone because the key would
+         * reject a device-credential auth token. Unknown authenticators and
+         * keys from before API 30 (bound to the lock-screen SID) do not.
+         */
+        internal fun rejectsDeviceCredential(
+            requiresBiometricAuth: Boolean,
+            apiLevel: Int,
+            keyAuthenticators: Int?
+        ): Boolean =
+            requiresBiometricAuth &&
+                apiLevel >= Build.VERSION_CODES.R &&
+                keyAuthenticators != null &&
+                (keyAuthenticators and KeyProperties.AUTH_DEVICE_CREDENTIAL) == 0
     }
 
     // endregion
@@ -91,6 +134,7 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         var key: Key? = null
 
         try {
+            dropKeyWithOutdatedAuthenticators(safeAlias)
             key = extractGeneratedKey(safeAlias, level, retries)
 
             val result = CipherStorage.EncryptionResult(
@@ -214,9 +258,11 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
             keyGenParameterSpecBuilder.setUserAuthenticationRequired(true)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 keyGenParameterSpecBuilder.setUserAuthenticationParameters(
-                    validityDuration, KeyProperties.AUTH_BIOMETRIC_STRONG
+                    validityDuration, AUTH_BOUND_KEY_AUTHENTICATORS
                 )
             } else {
+                // Before API 30 a key with a validity duration is bound to the
+                // lock-screen SID and accepts any secure lock-screen auth.
                 keyGenParameterSpecBuilder.setUserAuthenticationValidityDurationSeconds(
                     validityDuration
                 )
@@ -225,6 +271,62 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
 
         return keyGenParameterSpecBuilder
     }
+
+    /**
+     * A write replaces the whole entry, so a key created with other
+     * authenticators is dropped and the write generates the current one.
+     * Reads never do this: the stored entry is still encrypted with that key.
+     */
+    @Throws(GeneralSecurityException::class)
+    private fun dropKeyWithOutdatedAuthenticators(safeAlias: String) {
+        if (!requiresBiometricAuth || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return
+        }
+
+        val keyStore = getKeyStoreAndLoad()
+        val keyAuthenticators = readKeyAuthenticators(keyStore, safeAlias)
+
+        if (hasOutdatedAuthenticators(requiresBiometricAuth, Build.VERSION.SDK_INT, keyAuthenticators)) {
+            Log.i(LOG_TAG, "Replacing key $safeAlias created with authenticators $keyAuthenticators")
+            keyStore.deleteEntry(safeAlias)
+        }
+    }
+
+    /**
+     * Whether a read of [alias] must offer biometrics alone: a key created for
+     * strong biometrics only rejects a device-credential auth token, so a
+     * passcode in the prompt would pass and the decrypt would still fail.
+     * Such a key is replaced by the next write.
+     */
+    fun keyRejectsDeviceCredential(alias: String): Boolean {
+        if (!requiresBiometricAuth || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return false
+        }
+
+        val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
+        val keyAuthenticators =
+            try {
+                readKeyAuthenticators(getKeyStoreAndLoad(), safeAlias)
+            } catch (fail: Exception) {
+                Log.w(LOG_TAG, "Could not load the keystore for key $safeAlias", fail)
+                null
+            }
+
+        return rejectsDeviceCredential(requiresBiometricAuth, Build.VERSION.SDK_INT, keyAuthenticators)
+    }
+
+    /** The key's authenticators, or null when it is missing or unreadable. */
+    private fun readKeyAuthenticators(keyStore: KeyStore, safeAlias: String): Int? =
+        try {
+            if (!keyStore.containsAlias(safeAlias)) {
+                null
+            } else {
+                keyStore.getKey(safeAlias, null)?.let { getKeyInfo(it).userAuthenticationType }
+            }
+        } catch (fail: Exception) {
+            Log.w(LOG_TAG, "Could not read the authenticators of key $safeAlias", fail)
+            null
+        }
 
     /** Get information about provided key. */
 

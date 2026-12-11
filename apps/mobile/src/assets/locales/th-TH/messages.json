@@ -3548,6 +3548,7 @@
         "orYouCanCreateNewWallet": "หรือคุณสามารถ <clickable>สร้างกระเป๋าเงินใหม่</clickable> ได้"
       },
       "importSecret": {
+        "placeholder": "กรุณาใส่ seed phrase หรือ private key ของคุณ",
         "seedPhrasePlaceholder": "กรุณาใส่ seed phrase ของคุณ",
         "privateKeyPlaceholder": "กรอกกุญแจส่วนตัวของคุณ"
       },

@@ -28,6 +28,11 @@ module.exports = {
     'react-native-mmkv-legacy': isLegacyArchitecture
       ? {}
       : { platforms: { android: null, ios: null } },
+    // Mixpanel runs in JavaScript mode (src/utils/analytics/mixpanel.ts), so
+    // its native iOS and Android SDKs stay out of the app.
+    'mixpanel-react-native': {
+      platforms: { android: null, ios: null },
+    },
     '@rabby-wallet/react-native-ios-context-menu': {
       platforms: {
         android: null,

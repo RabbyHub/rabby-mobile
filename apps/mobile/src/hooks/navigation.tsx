@@ -360,6 +360,10 @@ export function useHomeTabIndex() {
   };
 }
 
+export function useIsHomeAssetTab() {
+  return tabIndexStore(s => s.tabIndex > 0);
+}
+
 export const enum HomeTabName {
   overview = 'overview',
   token = 'token',
