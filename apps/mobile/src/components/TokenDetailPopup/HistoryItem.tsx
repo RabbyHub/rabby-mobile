@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import { getChain } from '@/utils/chain';
 import { sinceTime } from '@/utils/time';
@@ -11,6 +10,7 @@ import { ellipsisAddress } from '@/utils/address';
 import { openTxExternalUrl } from '@/utils/transaction';
 import TouchableText from '../Touchable/TouchableText';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 type HistoryItemProps = {
   data: TxDisplayItem;

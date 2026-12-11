@@ -39,7 +39,6 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
 } from '@/constant/layout';
 import type { AppColors2024Variants } from '@/constant/theme';
-import { AppColorsVariants } from '@/constant/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { Spin } from '@/components/Spin';
 import useCommonStyle from '../../hooks/useCommonStyle';
@@ -50,7 +49,7 @@ import {
 } from '@/hooks/accountsSwitcher';
 import type { AccountSwitcherAopProps } from '@/components/AccountSwitcher/hooks';
 import { ChainSelector } from '@/components2024/ChainSelector';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStyles2024, type AppColorsVariants } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';

@@ -3,7 +3,7 @@ import { Text } from '@/components';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apisAddress } from '@/core/apis';
 import { apisSafe } from '@/core/apis/safe';
 import { useTheme2024 } from '@/hooks/theme';
@@ -32,6 +32,7 @@ import { Chain } from '@/constant/chains';
 import { ViewStyle } from 'react-native-size-matters';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { TextInput } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 enum INPUT_ERROR {
   INVALID_ADDRESS = 'INVALID_ADDRESS',

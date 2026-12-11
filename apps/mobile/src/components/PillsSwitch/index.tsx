@@ -1,9 +1,9 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 type Option = {
   key: string;

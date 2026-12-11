@@ -1,6 +1,6 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Radio } from '@/components/Radio';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -8,6 +8,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

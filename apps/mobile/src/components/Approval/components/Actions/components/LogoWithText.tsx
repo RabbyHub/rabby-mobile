@@ -7,9 +7,10 @@ import {
 } from 'react-native';
 import React, { ReactNode } from 'react';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+
 import IconUnknown from '@/assets/icons/token/default.svg';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyle = (colors: AppColorsVariants) =>
   StyleSheet.create({

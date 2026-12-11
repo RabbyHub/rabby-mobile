@@ -1,10 +1,11 @@
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { useMemo } from 'react';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import RcIconChecked from '@/assets/icons/select-chain/icon-checked.svg';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const SelectChainItem = ({
   data,

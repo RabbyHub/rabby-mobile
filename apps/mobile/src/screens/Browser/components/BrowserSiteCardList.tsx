@@ -1,4 +1,3 @@
-import type { AppColorsVariants } from '@/constant/theme';
 import type { DappInfo } from '@/core/services/dappService';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
@@ -9,6 +8,7 @@ import { BrowserSiteCard } from './BrowserSiteCard';
 import RcIconDelete from '@/assets2024/icons/common/delete-cc.svg';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const BrowserSiteCardList = ({
   data,

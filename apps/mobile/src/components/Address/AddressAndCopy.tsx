@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
@@ -13,6 +12,7 @@ import { formatAddressToShow } from '@/utils/address';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { toastCopyAddressSuccess } from '@/components/AddressViewer/CopyAddress';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

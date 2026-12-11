@@ -1,4 +1,6 @@
 import { AppColorsVariants, AppColors2024Variants } from '@/constant/theme';
+
+export type { AppColorsVariants } from '@/constant/theme';
 import { FontNames, getRoundedFontStyle } from '@/core/utils/fonts';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import {

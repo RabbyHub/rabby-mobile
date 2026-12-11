@@ -6,10 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
 import { CancelItem } from './CancelApproval/CancelItem';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

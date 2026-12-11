@@ -2,8 +2,9 @@ import { StyleSheet, View, ViewStyle } from 'react-native';
 import React, { ReactNode } from 'react';
 import IconQuestionMark from '@/assets2024/icons/common/help-cc.svg';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { Tip } from '@/components/Tip';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

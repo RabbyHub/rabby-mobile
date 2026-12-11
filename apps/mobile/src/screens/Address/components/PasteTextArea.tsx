@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
@@ -16,6 +15,7 @@ import { RcIconScannerCC } from '@/assets/icons/address';
 import { RootNames } from '@/constant/layout';
 import { navigateDeprecated } from '@/utils/navigation';
 import { Text, TextInput } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

@@ -11,8 +11,9 @@ import {
 import IconAlert from '@/assets/icons/sign/tx/alert.svg';
 import { useApprovalSecurityEngine } from '../../hooks/useApprovalSecurityEngine';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyle = (colors: AppColorsVariants) =>
   StyleSheet.create({

@@ -1,10 +1,10 @@
-import type { AppColorsVariants } from '@/constant/theme';
 import type { DappInfo } from '@/core/services/dappService';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
 import { DappCard } from './DappCard';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const DappCardList = ({
   data,

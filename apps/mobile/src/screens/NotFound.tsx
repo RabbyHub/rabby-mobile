@@ -5,7 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Icon404 } from '@/assets/icons/404';
 import { Text } from '@/components';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export default function NotFoundScreen() {
   const { classicalColors: colors } = useTheme2024();

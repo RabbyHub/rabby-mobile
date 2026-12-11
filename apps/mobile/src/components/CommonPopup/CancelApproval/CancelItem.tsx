@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export interface Props {
   onClick(): void;

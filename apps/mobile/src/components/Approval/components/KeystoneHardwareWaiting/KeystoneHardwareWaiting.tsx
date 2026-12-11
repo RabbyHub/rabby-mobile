@@ -9,7 +9,7 @@ import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
 import KeystoneSVG from '@/assets/icons/wallet/keystone.svg';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { HARDWARE_KEYRING_TYPES } from '@rabby-wallet/keyring-utils';
 import { apiKeystone } from '@/core/apis';
@@ -25,6 +25,7 @@ import { listenForSignFinished } from '@/core/utils/signingOperation';
 import { Spin } from '@/components/Spin';
 import { useUnmount } from 'ahooks';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 enum QR_HARDWARE_STATUS {
   SYNC,

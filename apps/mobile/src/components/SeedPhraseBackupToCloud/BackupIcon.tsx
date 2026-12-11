@@ -2,7 +2,7 @@ import { Image, StyleProp, StyleSheet, View, TextStyle } from 'react-native';
 import { IS_IOS } from '@/core/native/utils';
 import React from 'react';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+
 import BackupErrorSVG from '@/assets/icons/address/backup-error.svg';
 import BackupInfoSVG from '@/assets/icons/address/backup-info.svg';
 import BackupLockSVG from '@/assets/icons/address/backup-lock.svg';
@@ -10,6 +10,7 @@ import BackupSuccessSVG from '@/assets/icons/address/backup-success.svg';
 import BackupUploadSVG from '@/assets/icons/address/backup-upload.svg';
 import { MaterialIndicator } from 'react-native-indicators';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface Props {
   status:

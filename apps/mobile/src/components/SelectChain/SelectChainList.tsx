@@ -1,9 +1,10 @@
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { SelectChainItem } from './SelectChainItem';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const SelectChainList = ({
   value,

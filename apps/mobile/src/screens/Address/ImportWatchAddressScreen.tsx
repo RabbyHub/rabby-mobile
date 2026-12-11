@@ -5,7 +5,7 @@ import { FooterButton } from '@/components/FooterButton/FooterButton';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apisAddress } from '@/core/apis';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
@@ -29,6 +29,7 @@ import { Code } from 'react-native-vision-camera';
 import { CameraPopup } from './components/CameraPopup';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { TextInput } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 enum INPUT_ERROR {
   INVALID_ADDRESS = 'INVALID_ADDRESS',

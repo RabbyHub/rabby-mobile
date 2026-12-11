@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
 import { SecurityEngineLevel } from '@/constant/security';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { StyleSheet, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

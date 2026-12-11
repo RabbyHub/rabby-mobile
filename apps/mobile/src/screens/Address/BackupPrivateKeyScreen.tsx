@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,6 +15,7 @@ import { toast } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { Text } from '@/components/Typography';
 import * as SecretVault from '@/core/utils/secretVault';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const QR_CODE_SIDE_ALLOWANCE = 130;
 

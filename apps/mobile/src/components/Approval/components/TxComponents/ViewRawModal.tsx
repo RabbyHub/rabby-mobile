@@ -1,6 +1,6 @@
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { createGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { ExplainTxResponse } from '@rabby-wallet/rabby-api/dist/types';
 import { Tab, TabView } from '@rneui/themed';
@@ -12,6 +12,7 @@ import RcIconCopy from '@/assets2024/singleHome/copy.svg';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { toast } from '@/components2024/Toast';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ContentProps {
   abi?: ExplainTxResponse['abi_str'];

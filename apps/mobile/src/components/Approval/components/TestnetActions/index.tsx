@@ -1,5 +1,5 @@
 import type { Chain } from '@/constant/chains';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ import BalanceChange from '../TxComponents/BalanceChange';
 import { getMessageStyles } from '../TextActions';
 import type { Account } from '@/core/startupServices/preference';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const TestnetActions = ({
   chain,

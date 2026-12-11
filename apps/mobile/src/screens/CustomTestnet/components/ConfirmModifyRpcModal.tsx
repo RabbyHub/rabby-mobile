@@ -1,6 +1,6 @@
 import { Button } from '@/components';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { Dialog } from '@rneui/themed';
@@ -8,6 +8,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const ConfirmModifyRpcModal = ({
   visible,

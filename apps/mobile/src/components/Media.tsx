@@ -1,5 +1,5 @@
 import { IconPlay } from '@/assets/icons/nft';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { useSwitch } from '@/hooks/useSwitch';
 import React, {
@@ -30,6 +30,7 @@ import {
   getTrustedSafeSvgUrl,
   isDebankMediaUrl,
 } from '@/utils/trustedMediaUrl';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export enum MEDIA_TYPE {
   IMAGE = 'image',

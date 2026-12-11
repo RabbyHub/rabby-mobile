@@ -4,9 +4,10 @@ import { UR, UREncoder } from '@ngraveio/bc-ur';
 import { useTranslation, Trans } from 'react-i18next';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { StyleSheet, View } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface IProps {
   type: string;

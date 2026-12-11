@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '../Text';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const Icon = {
   default: {

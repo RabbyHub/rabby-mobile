@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { RcIconRightCC } from '@/assets/icons/common';
 import { CANCEL_TX_TYPE } from '@/constant';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import type { TransactionHistoryItem } from '@/core/services/transactionHistory';
 import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -11,6 +11,7 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Tip } from '../Tip';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 /**
  * @deprecated
  */

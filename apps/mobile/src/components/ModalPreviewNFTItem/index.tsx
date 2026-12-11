@@ -9,9 +9,10 @@ import { IconDefaultNFT } from '@/assets/icons/nft';
 import { StyleSheet, View } from 'react-native';
 import { abbreviateNumber } from '@/utils/math';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { splitNumberByStep } from '@/utils/number';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

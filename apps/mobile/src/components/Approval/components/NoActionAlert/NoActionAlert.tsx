@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { NoActionBody } from './NoActionBody';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import { StyleSheet, View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import { openapi } from '@/core/request';
 import RcIconAlert from '@/assets/icons/sign/tx/alert-currentcolor.svg';
 import type { Account } from '@/core/startupServices/preference';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

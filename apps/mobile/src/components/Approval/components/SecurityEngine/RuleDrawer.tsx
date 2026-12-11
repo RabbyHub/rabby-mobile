@@ -24,7 +24,6 @@ import {
 } from '@/components/customized/BottomSheet';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import { Radio } from '@/components/Radio';
 import { Button } from '@/components';
@@ -32,6 +31,7 @@ import { Switch } from '@rneui/themed';
 import { ScreenLayouts } from '@/constant/layout';
 import { Divide } from '../Actions/components/Divide';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getRuleDrawerWrapperStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

@@ -1,6 +1,6 @@
 import { Button } from '@/components/Button';
 import { FooterButtonScreenContainer } from '@/components/ScreenContainer/FooterButtonScreenContainer';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apiMnemonic } from '@/core/apis';
 import { useTheme2024 } from '@/hooks/theme';
 import { Dialog } from '@rneui/themed';
@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const CreateSeedPhraseVerifyScreen = () => {
   const { classicalColors: colors } = useTheme2024();

@@ -13,10 +13,11 @@ import { NameAndAddress } from '@/components/NameAndAddress';
 import { RcIconTagYou, RcIconTagNotYou } from '@/assets/icons/address';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { StyleSheet, View } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { RcIconCheckedCC } from '@/assets/icons/common';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const ownerPriority = [
   KEYRING_TYPE.SimpleKeyring,

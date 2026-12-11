@@ -1,7 +1,7 @@
 import { Button } from '@/components/Button';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apisSafe } from '@/core/apis/safe';
 import {
   KeyringAccountWithAlias as Account,
@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddressItem, ownerPriority } from './DrawerAddressItem';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface GnosisDrawerProps {
   safeInfo: BasicSafeInfo;

@@ -7,7 +7,7 @@ import {
 } from '@/constant/permission';
 import { getIsShowTestnetSnapshot } from '@/core/serviceApi/preference';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import {
   AppBottomSheetModal,
@@ -16,6 +16,7 @@ import {
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { Radio } from '@/components/Radio';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

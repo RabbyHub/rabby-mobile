@@ -12,11 +12,12 @@ import { SecurityEngineLevelOrder } from '@/constant/security';
 
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RcIconNavBack } from '@/components/WebView/icons';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getThresholdWrapperStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

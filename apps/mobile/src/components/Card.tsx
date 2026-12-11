@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React, { ReactNode } from 'react';
 import {
@@ -10,6 +9,7 @@ import {
   Pressable,
   Platform,
 } from 'react-native';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface CardProps extends PressableProps {
   style?: StyleProp<ViewStyle>;

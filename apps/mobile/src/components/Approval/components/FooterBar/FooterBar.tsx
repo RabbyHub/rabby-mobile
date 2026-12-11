@@ -2,10 +2,7 @@ import { isApprovalProcessDisabled } from './securityGate';
 import { INTERNAL_REQUEST_ORIGIN, INTERNAL_REQUEST_SESSION } from '@/constant';
 import type { Chain } from '@/constant/chains';
 import { SecurityEngineLevel } from '@/constant/security';
-import type {
-  AppColors2024Variants,
-  AppColorsVariants,
-} from '@/constant/theme';
+import type { AppColors2024Variants } from '@/constant/theme';
 import { getDappSnapshot } from '@/core/serviceApi/dapp';
 import type { DappInfo } from '@/core/services/dappService';
 import type { Account } from '@/core/startupServices/preference';
@@ -32,6 +29,7 @@ import {
   BOTTOM_BUTTON_BOTTOM_OFFSET,
   BOTTOM_BUTTON_TOP_OFFSET,
 } from '@/constant/layout';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface Props extends Omit<ActionGroupProps, 'account'> {
   isSwap?: boolean;

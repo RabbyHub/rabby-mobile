@@ -1,5 +1,5 @@
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+
 import {
   apiKeyring,
   apiKeystone,
@@ -39,6 +39,7 @@ import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import { LedgerHDPathType } from '@rabby-wallet/eth-keyring-ledger/dist/utils';
 import { AddressAndCopy } from '@/components/Address/AddressAndCopy';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const { isSameAddress } = addressUtils;
 

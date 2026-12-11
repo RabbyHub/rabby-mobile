@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
@@ -15,6 +14,7 @@ import {
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { FooterButtonGroup } from '../FooterButton/FooterButtonGroup';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

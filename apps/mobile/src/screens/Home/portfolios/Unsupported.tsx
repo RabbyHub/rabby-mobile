@@ -5,9 +5,10 @@ import { Card } from '@/components';
 
 import { PortfolioHeader } from '../components/PortfolioDetail';
 import { IProtocolPortfolio } from '@/store/protocols';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export default React.memo(
   ({

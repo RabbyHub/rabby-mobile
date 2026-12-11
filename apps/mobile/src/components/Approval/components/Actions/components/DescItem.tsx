@@ -2,7 +2,7 @@ import React from 'react';
 import { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyle = (colors: AppColorsVariants) =>
   StyleSheet.create({

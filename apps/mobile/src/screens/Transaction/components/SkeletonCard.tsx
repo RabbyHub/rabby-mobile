@@ -1,9 +1,10 @@
 import React from 'react';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { Skeleton } from '@rneui/themed';
 import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const Linear = () => {
   const { classicalColors: colors } = useTheme2024();

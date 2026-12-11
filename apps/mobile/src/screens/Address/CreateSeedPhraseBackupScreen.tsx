@@ -7,7 +7,7 @@ import { FooterButtonScreenContainer } from '@/components/ScreenContainer/Footer
 import { toast } from '@/components2024/Toast';
 import { WordsMatrix } from '@/components/WordsMatrix';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apiMnemonic } from '@/core/apis';
 import { useTheme2024 } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const CreateSeedPhraseBackupScreen = () => {
   const { classicalColors: colors } = useTheme2024();

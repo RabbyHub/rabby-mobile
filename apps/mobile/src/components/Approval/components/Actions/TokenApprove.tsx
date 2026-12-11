@@ -25,7 +25,7 @@ import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetInput } from '@/components/Input';
 import { TokenAmountItem } from './components/TokenAmountItem';
@@ -33,6 +33,7 @@ import { SubTable, SubCol, SubRow } from './components/SubTable';
 import { FooterButtonGroup } from '@/components/FooterButton/FooterButtonGroup';
 import { RcIconUnknownToken } from '@/screens/Approvals/icons';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ApproveAmountModalProps {
   amount: number | string;

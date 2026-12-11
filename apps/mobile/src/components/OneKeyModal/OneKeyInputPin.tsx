@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetView, TouchableOpacity } from '@gorhom/bottom-sheet';
 import React from 'react';
@@ -8,6 +7,7 @@ import { AppBottomSheetModalTitle } from '../customized/BottomSheet';
 import { FooterButton } from '../FooterButton/FooterButton';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

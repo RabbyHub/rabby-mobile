@@ -4,12 +4,13 @@ import * as uuid from 'uuid';
 import { useTranslation } from 'react-i18next';
 import { URDecoder } from '@ngraveio/bc-ur';
 import { useTheme2024 } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { QRCodeScanner } from '@/components/QRCodeScanner/QRCodeScanner';
 import { RcArrowRightCC } from '@/assets/icons/common';
 import { Code } from 'react-native-vision-camera';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

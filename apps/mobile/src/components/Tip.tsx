@@ -12,12 +12,13 @@ import Tooltip, { TooltipProps } from 'react-native-walkthrough-tooltip';
 import { colord } from 'colord';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSwitch } from '@/hooks/useSwitch';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { RNGHPressable, RNGHPressableProps } from './customized/reexports';
 import { Text } from '@/components/Typography';
 import { TrackedModal } from './Modal/TrackedModal';
 import type { ModalGateId } from '@/utils/modalGate';
 import RNHelpers from '@/core/native/RNHelpers';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const measureAnchor: NonNullable<TooltipProps['measureAnchor']> = (
   anchor,

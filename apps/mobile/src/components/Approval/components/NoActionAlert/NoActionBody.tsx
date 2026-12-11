@@ -1,11 +1,12 @@
 import IconEmail from '@/assets/icons/add-chain/email.svg';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { noop } from 'lodash';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface Props {
   isRequested?: boolean;

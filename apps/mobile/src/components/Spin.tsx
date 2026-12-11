@@ -1,8 +1,9 @@
 import React, { ReactNode } from 'react';
 import SvgIconSpin from '@/assets/icons/common/spin.svg';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface SpinProps {
   children?: ReactNode;

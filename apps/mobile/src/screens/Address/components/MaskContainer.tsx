@@ -1,4 +1,3 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
@@ -9,7 +8,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import ShieldSVG from '@/assets/icons/address/shield-cc.svg';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStyles2024, AppColorsVariants } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 interface Props {

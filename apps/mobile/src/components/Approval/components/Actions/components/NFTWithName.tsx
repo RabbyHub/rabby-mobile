@@ -14,12 +14,13 @@ import {
 } from 'react-native';
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import ModalPreviewNFTItem from '@/components/ModalPreviewNFTItem';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { ModalLayouts } from '@/constant/layout';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

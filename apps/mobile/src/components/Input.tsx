@@ -7,10 +7,11 @@ import {
   TextInputProps,
 } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { ReactNode } from 'react';
 import { TextInput } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface InputProps extends TextInputProps {
   addonAfter?: ReactNode;

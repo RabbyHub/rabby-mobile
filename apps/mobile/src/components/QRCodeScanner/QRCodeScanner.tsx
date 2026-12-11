@@ -20,7 +20,7 @@ import {
 } from 'react-native-vision-camera';
 import { Text } from '../Text';
 import { useAppState } from '@react-native-community/hooks';
-import { AppColorsVariants } from '@/constant/theme';
+
 import ScanLineImage from '@/assets2024/images/scan.png';
 import Animated, {
   interpolate,
@@ -29,6 +29,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface CameraViewProps {
   onCodeScanned?: (code: Code[]) => void;

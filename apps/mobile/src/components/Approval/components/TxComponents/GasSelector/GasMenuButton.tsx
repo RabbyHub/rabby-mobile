@@ -6,8 +6,8 @@ import GasLevelInstantSVG from '@/assets/icons/sign/gas-level-instant.svg';
 import ArrowSVG from '@/assets/icons/sign/arrow-cc.svg';
 import { StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
-import { AppColorsVariants } from '@/constant/theme';
+import { createGetStyles2024, AppColorsVariants } from '@/utils/styles';
+
 import { getGasLevelI18nKey } from '@/utils/trans';
 import { useTranslation } from 'react-i18next';
 import BigNumber from 'bignumber.js';

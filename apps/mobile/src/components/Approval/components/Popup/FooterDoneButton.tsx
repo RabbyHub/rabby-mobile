@@ -1,10 +1,11 @@
 import { Button } from '@/components';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useTheme2024 } from '@/hooks/theme';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { useInterval, useMemoizedFn } from 'ahooks';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export interface Props {
   onDone: () => void;
