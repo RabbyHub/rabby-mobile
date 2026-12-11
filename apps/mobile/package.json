@@ -259,7 +259,7 @@
     "react-native-video": "6.19.0",
     "react-native-view-shot": "patch:react-native-view-shot@npm%3A3.7.0#~/.yarn/patches/react-native-view-shot-npm-3.7.0-c47b7f4529.patch",
     "react-native-vision-camera": "4.7.2",
-    "react-native-wagmi-charts": "2.3.2",
+    "react-native-wagmi-charts": "3.0.1",
     "react-native-walkthrough-tooltip": "patch:react-native-walkthrough-tooltip@npm%3A1.6.0#~/.yarn/patches/react-native-walkthrough-tooltip-npm-1.6.0-73250df042.patch",
     "react-native-webview": "13.10.5",
     "react-native-worklets": "0.8.3",

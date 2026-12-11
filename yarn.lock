@@ -22725,12 +22725,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-array@npm:^3.1.6":
-  version: 3.2.4
-  resolution: "d3-array@npm:3.2.4"
+"d3-array@npm:^3.2.4":
+  version: 3.2.5
+  resolution: "d3-array@npm:3.2.5"
   dependencies:
     internmap: "npm:1 - 2"
-  checksum: 10/5800c467f89634776a5977f6dae3f4e127d91be80f1d07e3e6e35303f9de93e6636d014b234838eea620f7469688d191b3f41207a30040aab750a63c97ec1d7c
+  checksum: 10/f0e13bf8aca975d0af8fff5006459fa33fa917914b932432946c5e0d6c12322ff2974503fdd64444cbf0fc0c778625f9724841495b73db0b1b811fa7ddd5ce79
   languageName: node
   linkType: hard
 
@@ -22755,13 +22755,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-interpolate-path@npm:^2.2.3":
-  version: 2.3.0
-  resolution: "d3-interpolate-path@npm:2.3.0"
-  checksum: 10/8f434276dd40253b6099f7339070dcffb95ca3769448e361faab21d59d6b30e8c79d191eebd230eada39962b12aaa39a0e48aded4c6485e7852c18943ad8eda2
-  languageName: node
-  linkType: hard
-
 "d3-interpolate@npm:1":
   version: 1.4.0
   resolution: "d3-interpolate@npm:1.4.0"
@@ -22775,6 +22768,13 @@ __metadata:
   version: 3.1.0
   resolution: "d3-path@npm:3.1.0"
   checksum: 10/8e97a9ab4930a05b18adda64cf4929219bac913a5506cf8585631020253b39309549632a5cbeac778c0077994442ddaaee8316ee3f380e7baf7566321b84e76a
+  languageName: node
+  linkType: hard
+
+"d3-path@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "d3-path@npm:3.1.1"
+  checksum: 10/edd6bc46e3f0da2b56cd772be8bef589d9cc01bd8311269f1702f88c0db688b01b55f1a504dfad4cd5c162beb25d275e1d67797aebddcaca4777fa9a913e7cb8
   languageName: node
   linkType: hard
 
@@ -22792,12 +22792,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-shape@npm:3.2.0, d3-shape@npm:^3.0.1":
+"d3-shape@npm:3.2.0":
   version: 3.2.0
   resolution: "d3-shape@npm:3.2.0"
   dependencies:
     d3-path: "npm:^3.1.0"
   checksum: 10/2e861f4d4781ee8abd85d2b435f848d667479dcf01a4e0db3a06600a5bdeddedb240f88229ec7b3bf7fa300c2b3526faeaf7e75f9a24dbf4396d3cc5358ff39d
+  languageName: node
+  linkType: hard
+
+"d3-shape@npm:^3.2.0":
+  version: 3.2.1
+  resolution: "d3-shape@npm:3.2.1"
+  dependencies:
+    d3-path: "npm:^3.1.1"
+  checksum: 10/f60e2d23357342811952ddf001e4d5e26afd97ad3c50cf5fbfea2e72f340bdaf0205790c7e40c6012d03a87259db88b974befc92cb66e6a37b6054b0e8ac0f1d
   languageName: node
   linkType: hard
 
@@ -38471,7 +38480,7 @@ __metadata:
     react-native-video: "npm:6.19.0"
     react-native-view-shot: "patch:react-native-view-shot@npm%3A3.7.0#~/.yarn/patches/react-native-view-shot-npm-3.7.0-c47b7f4529.patch"
     react-native-vision-camera: "npm:4.7.2"
-    react-native-wagmi-charts: "npm:2.3.2"
+    react-native-wagmi-charts: "npm:3.0.1"
     react-native-walkthrough-tooltip: "patch:react-native-walkthrough-tooltip@npm%3A1.6.0#~/.yarn/patches/react-native-walkthrough-tooltip-npm-1.6.0-73250df042.patch"
     react-native-webview: "npm:13.10.5"
     react-native-worklets: "npm:0.8.3"
@@ -38839,13 +38848,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-is@npm:^16.8.6":
-  version: 16.13.1
-  resolution: "react-is@npm:16.13.1"
-  checksum: 10/5aa564a1cde7d391ac980bedee21202fc90bdea3b399952117f54fb71a932af1e5902020144fb354b4690b2414a0c7aafe798eb617b76a3d441d956db7726fdf
-  languageName: node
-  linkType: hard
-
 "react-is@npm:^17.0.1":
   version: 17.0.2
   resolution: "react-is@npm:17.0.2::__archiveUrl=https%3A%2F%2Fregistry.npmjs.org%2Freact-is%2F-%2Freact-is-17.0.2.tgz"
@@ -38878,17 +38880,6 @@ __metadata:
   version: 19.3.1
   resolution: "react-is@npm:19.3.1"
   checksum: 10/d763db896daf611bc15456abc356b1d4c5c2fa0a68a60c2c53c0199d39c951e0b6891437c649ee41b1b3614f59932e93075834a42a3a52dfcb0cac22289ab191
-  languageName: node
-  linkType: hard
-
-"react-keyed-flatten-children@npm:^1.3.0":
-  version: 1.3.0
-  resolution: "react-keyed-flatten-children@npm:1.3.0"
-  dependencies:
-    react-is: "npm:^16.8.6"
-  peerDependencies:
-    react: ">=15.0.0"
-  checksum: 10/3bb042bb7cd48909491a5f92b8e7b2fb0417d69ad24bf04dbe1ed7a308cc7dfe6e3c9b5550e7b9016ee6bef61829b92e7f3a355ed1b867affd251bd518bcdd90
   languageName: node
   linkType: hard
 
@@ -39553,9 +39544,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-redash@npm:^16.1.1":
-  version: 16.3.0
-  resolution: "react-native-redash@npm:16.3.0"
+"react-native-redash@npm:^18.1.5":
+  version: 18.1.5
+  resolution: "react-native-redash@npm:18.1.5"
   dependencies:
     abs-svg-path: "npm:^0.1.1"
     normalize-svg-path: "npm:^1.0.1"
@@ -39565,7 +39556,7 @@ __metadata:
     react-native: "*"
     react-native-gesture-handler: "*"
     react-native-reanimated: ">=2.0.0"
-  checksum: 10/ebbfb09077963f8afc590b66e7b5e17914020b80271e42248e9ceb80546aa1f8c9a0ced8afe54f6e6bc15edb352301db1f60b95b7963f45ce26f8d5f73aa5c3a
+  checksum: 10/b8a6662f41584c82a35d9692f7c04129984d78a1e23b5ad6d700a31b693bf645d39a7010a13e1b9a5cd0f8af660a29f9d7e73fd4912ee835817b2b15ee601593
   languageName: node
   linkType: hard
 
@@ -39815,23 +39806,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-wagmi-charts@npm:2.3.2":
-  version: 2.3.2
-  resolution: "react-native-wagmi-charts@npm:2.3.2"
+"react-native-wagmi-charts@npm:3.0.1":
+  version: 3.0.1
+  resolution: "react-native-wagmi-charts@npm:3.0.1"
   dependencies:
-    d3-array: "npm:^3.1.6"
-    d3-interpolate-path: "npm:^2.2.3"
+    d3-array: "npm:^3.2.4"
     d3-scale: "npm:^2"
-    d3-shape: "npm:^3.0.1"
-    react-keyed-flatten-children: "npm:^1.3.0"
-    react-native-redash: "npm:^16.1.1"
+    d3-shape: "npm:^3.2.0"
+    react-native-redash: "npm:^18.1.5"
   peerDependencies:
     react: "*"
     react-native: "*"
     react-native-gesture-handler: "*"
     react-native-reanimated: "*"
     react-native-svg: "*"
-  checksum: 10/89074f96c5bb6e26c32656179dd2392ce090367a1e21de38c7d0c6ca81952e68c1059eedfc635bef89c30a05f419b270f0a052ad2661ac303fa9608e816c6f34
+  checksum: 10/91db42398fcc9065a140138d1c22d74968b7640619aa9ed2790b09c4bf28ba10a3930b4980c0493a7feffa10e5b700b42ede7a049e3d694e5501ff1cee1c1c94
   languageName: node
   linkType: hard
 
