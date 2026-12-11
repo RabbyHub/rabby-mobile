@@ -237,7 +237,9 @@ type SupplementsProps = {
 };
 
 export const Supplements = ({ data, style }: SupplementsProps) => {
-  const { styles, colorsTurbo, colors } = useThemeTurbo({ getStyle: getStyles });
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const list = useMemo(
     () => data?.filter((x): x is SupplementType => !!x),

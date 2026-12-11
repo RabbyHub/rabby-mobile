@@ -260,7 +260,8 @@ const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   extraItem: {
     flexDirection: 'row',
     padding: 12,
-    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).cardInner,
+    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo })
+      .cardInner,
     borderRadius: 12,
     borderCurve: 'continuous',
     justifyContent: 'space-between',
