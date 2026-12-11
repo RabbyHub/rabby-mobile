@@ -153,6 +153,17 @@ export default function DevUIPlaygroundModal({
         },
       },
       {
+        label: 'Floating Tab Bar',
+        icon: <RcCode style={styles.labelIcon} />,
+        onPress: () => {
+          navigation.dispatch(
+            StackActions.push(RootNames.StackTestkits, {
+              screen: RootNames.DevUIFloatingTabs,
+            }),
+          );
+        },
+      },
+      {
         label: 'Notifications',
         icon: <RcCode style={styles.labelIcon} />,
         onPress: () => {

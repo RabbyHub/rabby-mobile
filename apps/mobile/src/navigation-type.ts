@@ -178,6 +178,7 @@ type TestKitsNavigatorParamsList = {
   [RootNames.DevUIAccountShowCase]?: {};
   [RootNames.DevUIComponents2024ShowCase]?: {};
   [RootNames.DevUISafeSvgMedia]?: {};
+  [RootNames.DevUIFloatingTabs]?: {};
   [RootNames.DevUIScreenContainerShowCase]?: {};
   [RootNames.DevUIDapps]?: {};
   [RootNames.DevDataSQLite]?: {};
