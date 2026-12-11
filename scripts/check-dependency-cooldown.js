@@ -280,6 +280,20 @@ function parseGradleDependencies(text) {
 
 /**
  * @param {string} text
+ * @returns {Map<string, string>}
+ */
+function parseGradleVersionProperties(text) {
+  const properties = new Map();
+  const pattern =
+    /^\s*(?:def\s+)?(?:rootProject\.)?(?:ext\.)?([A-Za-z_][A-Za-z0-9_]*Version)\s*=\s*['"]?([^'"\s#]+)['"]?/gmu;
+  for (const match of text.matchAll(pattern)) {
+    properties.set(match[1], match[2]);
+  }
+  return properties;
+}
+
+/**
+ * @param {string} text
  * @returns {Map<string, { ecosystem: string, name: string, version: string }>}
  */
 function parseGradleLock(text) {
@@ -298,21 +312,20 @@ function parseGradleLock(text) {
 
 /**
  * @param {string} text
- * @param {'pod' | 'gem'} kind
+ * @param {'pod' | 'podspec' | 'gem'} kind
  * @returns {Map<string, { ecosystem: string, name: string, version: string }>}
  */
 function parseDirectNativeDeclarations(text, kind) {
   const versions = new Map();
+  const declaration =
+    kind === 'podspec' ? '(?:[A-Za-z_][A-Za-z0-9_]*\\.)?dependency' : kind;
   const pattern = new RegExp(
-    `^\\s*${kind}\\s+['"]([^'"]+)['"](?:\\s*,\\s*['"]([^'"]+)['"])?`,
+    `^\\s*${declaration}\\s+['"]([^'"]+)['"](?:\\s*,\\s*['"]([^'"]+)['"])?`,
     'gmu',
   );
   for (const match of text.matchAll(pattern)) {
-    const [, name, version] = match;
-    if (!version || !EXACT_VERSION.test(version)) {
-      continue;
-    }
-    const ecosystem = kind === 'pod' ? 'cocoapods' : 'rubygems';
+    const [, name, version = ''] = match;
+    const ecosystem = kind === 'gem' ? 'rubygems' : 'cocoapods';
     versions.set(versionKey(name, version), { ecosystem, name, version });
   }
   return versions;
@@ -334,6 +347,7 @@ function isDependencyFile(filename) {
       'Gemfile.lock',
       'Pluginfile',
       'gradle.lockfile',
+      'gradle.properties',
     ].includes(basename) ||
     basename.endsWith('.gradle') ||
     basename.endsWith('.gradle.kts') ||
@@ -384,6 +398,27 @@ async function analyzeFiles({ files, loadText, baseSha, headSha }) {
       }
     }
   };
+  const compareDirectDeclarations = (baseVersions, headVersions, source) => {
+    for (const [key, change] of headVersions) {
+      if (baseVersions.has(key)) {
+        continue;
+      }
+      const previous = [...baseVersions.values()].find(
+        candidate => candidate.name === change.name,
+      );
+      if (EXACT_VERSION.test(change.version)) {
+        add(change, source, previous ? previous.version : null);
+      } else {
+        dynamicProblems.push({
+          ecosystem: change.ecosystem,
+          name: change.name,
+          message: `${source}: ${change.name} uses unresolved version "${
+            change.version || 'unspecified'
+          }"; use an exact version or provide a resolved lockfile`,
+        });
+      }
+    }
+  };
 
   for (const file of files) {
     if (!isDependencyFile(file.filename)) {
@@ -411,6 +446,7 @@ async function analyzeFiles({ files, loadText, baseSha, headSha }) {
       } else if (basename.endsWith('.lockfile')) {
         compare(parseGradleLock(baseText), parseGradleLock(headText), filename);
       } else if (
+        basename === 'gradle.properties' ||
         basename.endsWith('.gradle') ||
         basename.endsWith('.gradle.kts')
       ) {
@@ -425,19 +461,43 @@ async function analyzeFiles({ files, loadText, baseSha, headSha }) {
             add(change, filename, previous ? previous.version : null);
           } else {
             dynamicProblems.push({
+              ecosystem: 'maven',
               name: change.name,
               message: `${filename}: ${change.name} uses dynamic or unresolved version "${change.version}"; use an exact version or update a Gradle lockfile`,
             });
           }
         }
+        const baseProperties = parseGradleVersionProperties(baseText);
+        const headProperties = parseGradleVersionProperties(headText);
+        const propertyNames = new Set([
+          ...baseProperties.keys(),
+          ...headProperties.keys(),
+        ]);
+        for (const name of propertyNames) {
+          const previous = baseProperties.get(name);
+          const current = headProperties.get(name);
+          if (previous !== current) {
+            problems.push(
+              `${filename}: ${name} changed from ${previous || 'unset'} to ${
+                current || 'removed'
+              }; version-property changes require an authoritative resolved dependency snapshot`,
+            );
+          }
+        }
       } else if (basename === 'Podfile' || basename.endsWith('.podspec')) {
-        compare(
-          parseDirectNativeDeclarations(baseText, 'pod'),
-          parseDirectNativeDeclarations(headText, 'pod'),
+        compareDirectDeclarations(
+          parseDirectNativeDeclarations(
+            baseText,
+            basename.endsWith('.podspec') ? 'podspec' : 'pod',
+          ),
+          parseDirectNativeDeclarations(
+            headText,
+            basename.endsWith('.podspec') ? 'podspec' : 'pod',
+          ),
           filename,
         );
       } else if (basename === 'Gemfile' || basename === 'Pluginfile') {
-        compare(
+        compareDirectDeclarations(
           parseDirectNativeDeclarations(baseText, 'gem'),
           parseDirectNativeDeclarations(headText, 'gem'),
           filename,
@@ -449,7 +509,8 @@ async function analyzeFiles({ files, loadText, baseSha, headSha }) {
   }
   for (const problem of dynamicProblems) {
     const resolved = [...records.values()].some(
-      record => record.ecosystem === 'maven' && record.name === problem.name,
+      record =>
+        record.ecosystem === problem.ecosystem && record.name === problem.name,
     );
     if (!resolved) {
       problems.push(problem.message);
@@ -916,6 +977,15 @@ function createGitLoader() {
 /**
  * @param {string} baseSha
  * @param {string} headSha
+ * @returns {string}
+ */
+function resolveMergeBase(baseSha, headSha) {
+  return git(['merge-base', baseSha, headSha]).trim();
+}
+
+/**
+ * @param {string} baseSha
+ * @param {string} headSha
  * @returns {Array<{ filename: string, status: string }>}
  */
 function listChangedFiles(baseSha, headSha) {
@@ -964,13 +1034,19 @@ async function main() {
   if (!Number.isFinite(minimumAgeDays) || minimumAgeDays < 0) {
     throw new Error(`Invalid MINIMUM_DEPENDENCY_AGE_DAYS: ${minimumAgeDays}`);
   }
+  const mergeBaseSha = resolveMergeBase(baseSha, headSha);
   const loadText = createGitLoader();
   const [files, yarnrc] = await Promise.all([
-    listChangedFiles(baseSha, headSha),
+    listChangedFiles(mergeBaseSha, headSha),
     loadText('.yarnrc.yml', headSha),
   ]);
   const yarnRegistry = parseYarnRegistryConfig(yarnrc);
-  const analysis = await analyzeFiles({ files, loadText, baseSha, headSha });
+  const analysis = await analyzeFiles({
+    files,
+    loadText,
+    baseSha: mergeBaseSha,
+    headSha,
+  });
   const results = await evaluateRecords({
     records: analysis.records,
     exemptions: readNpmExemptions(yarnrc),
@@ -1009,11 +1085,13 @@ module.exports = {
   parseGemLock,
   parseGradleDependencies,
   parseGradleLock,
+  parseGradleVersionProperties,
   parseManifestChanges,
   parsePodLock,
   parseYarnLock,
   parseYarnRegistryConfig,
   readNpmExemptions,
+  resolveMergeBase,
   resolveNpmRegistry,
 };
 

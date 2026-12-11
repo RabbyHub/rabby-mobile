@@ -9,6 +9,7 @@ on:
       - '**/*.gradle'
       - '**/*.gradle.kts'
       - '**/*.lockfile'
+      - '**/gradle.properties'
       - '**/Podfile'
       - '**/Podfile.lock'
       - '**/*.podspec'
@@ -42,7 +43,7 @@ jobs:
         run: |
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --depth=1 --no-tags origin "$PR_BASE_SHA" \
+          git fetch --filter=blob:none --no-tags origin "$PR_BASE_SHA" \
             "+refs/pull/${PR_NUMBER}/head:refs/remotes/origin/pr/${PR_NUMBER}/head"
           git checkout --detach "$PR_HEAD_SHA"
 

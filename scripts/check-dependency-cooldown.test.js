@@ -1,17 +1,23 @@
 /* eslint-disable jsdoc/require-description, jsdoc/require-param-description, jsdoc/require-returns-description */
+const { execFileSync } = require('child_process');
+const fs = require('fs');
 const assert = require('node:assert/strict');
 const nodeTest = require('node:test');
+const path = require('path');
 
 const {
   analyzeFiles,
+  createGitLoader,
   evaluateRecords,
   isExempt,
+  listChangedFiles,
   parseGemLock,
   parseManifestChanges,
   parsePodLock,
   parseYarnLock,
   parseYarnRegistryConfig,
   readNpmExemptions,
+  resolveMergeBase,
   resolveNpmRegistry,
 } = require('./check-dependency-cooldown');
 
@@ -307,10 +313,6 @@ npmScopes:
       'https://registry.npmmirror.com',
       'https://npm.internal.example/private',
     ]);
-    assert.equal(
-      config.registryExceptions.includes('https://registry.npmjs.org'),
-      false,
-    );
     assert.deepEqual(
       parseYarnRegistryConfig('npmMinimalAgeGate: 30d').registryExceptions,
       [],
@@ -352,5 +354,112 @@ nodeTest(
       ['public-package'],
     );
     assert.equal(results[0].registry, 'https://npm.internal.example');
+  },
+);
+
+nodeTest('rejects a Gradle root-property-only version bump', async () => {
+  const filename = 'apps/mobile/android/build.gradle';
+  const result = await analyzeFiles({
+    files: [{ filename, status: 'modified' }],
+    loadText: loader({
+      [`${BASE}:${filename}`]: 'ext {\n  kotlinVersion = "2.0.21"\n}',
+      [`${HEAD}:${filename}`]: 'ext {\n  kotlinVersion = "2.1.0"\n}',
+    }),
+    baseSha: BASE,
+    headSha: HEAD,
+  });
+  assert.equal(result.records.length, 0);
+  assert.equal(result.problems.length, 1);
+  assert.match(result.problems[0], /kotlinVersion/u);
+});
+
+nodeTest(
+  'parses podspec dependencies and rejects unresolved declarations',
+  async () => {
+    const exactFile = 'Exact.podspec';
+    const dynamicFile = 'Dynamic.podspec';
+    const result = await analyzeFiles({
+      files: [
+        { filename: exactFile, status: 'modified' },
+        { filename: dynamicFile, status: 'modified' },
+      ],
+      loadText: loader({
+        [`${BASE}:${exactFile}`]: "s.dependency 'SomePod', '1.2.2'",
+        [`${HEAD}:${exactFile}`]: "s.dependency 'SomePod', '1.2.3'",
+        [`${BASE}:${dynamicFile}`]: "spec.dependency 'OtherPod', '~> 0.9'",
+        [`${HEAD}:${dynamicFile}`]: "spec.dependency 'OtherPod', '~> 1.0'",
+      }),
+      baseSha: BASE,
+      headSha: HEAD,
+    });
+    assert.deepEqual(
+      result.records.map(record => [
+        record.ecosystem,
+        record.name,
+        record.version,
+      ]),
+      [['cocoapods', 'SomePod', '1.2.3']],
+    );
+    assert.equal(result.problems.length, 1);
+    assert.match(result.problems[0], /OtherPod/u);
+  },
+);
+
+nodeTest(
+  'uses merge base to exclude target-only dependency changes',
+  async () => {
+    const directory = fs.mkdtempSync(
+      path.join(process.cwd(), '.tmp-cooldown-merge-base-'),
+    );
+    const run = args =>
+      execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim();
+    const originalDirectory = process.cwd();
+    try {
+      run(['init', '-b', 'main']);
+      run(['config', 'user.name', 'test']);
+      run(['config', 'user.email', 'test@example.com']);
+      fs.writeFileSync(
+        path.join(directory, 'package.json'),
+        '{"dependencies":{"demo":"1.0.0"}}\n',
+      );
+      run(['add', 'package.json']);
+      run(['commit', '-m', 'diverge']);
+      const divergence = run(['rev-parse', 'HEAD']);
+      run(['checkout', '-b', 'feature']);
+      fs.writeFileSync(path.join(directory, 'feature.txt'), 'feature\n');
+      run(['add', 'feature.txt']);
+      run(['commit', '-m', 'feature']);
+      const feature = run(['rev-parse', 'HEAD']);
+      run(['checkout', 'main']);
+      fs.writeFileSync(
+        path.join(directory, 'package.json'),
+        '{"dependencies":{"demo":"2.0.0"}}\n',
+      );
+      run(['add', 'package.json']);
+      run(['commit', '-m', 'target upgrade']);
+      const target = run(['rev-parse', 'HEAD']);
+      process.chdir(directory);
+      const mergeBase = resolveMergeBase(target, feature);
+      assert.equal(mergeBase, divergence);
+      assert.equal(
+        listChangedFiles(target, feature).some(
+          file => file.filename === 'package.json',
+        ),
+        true,
+      );
+      const files = listChangedFiles(mergeBase, feature);
+      assert.deepEqual(files, [{ filename: 'feature.txt', status: 'added' }]);
+      const analysis = await analyzeFiles({
+        files,
+        loadText: createGitLoader(),
+        baseSha: mergeBase,
+        headSha: feature,
+      });
+      assert.deepEqual(analysis.records, []);
+      assert.deepEqual(analysis.problems, []);
+    } finally {
+      process.chdir(originalDirectory);
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   },
 );
