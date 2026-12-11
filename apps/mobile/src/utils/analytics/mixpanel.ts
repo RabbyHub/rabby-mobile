@@ -1,7 +1,7 @@
 import { RABBY_MOBILE_MIXPANEL_TOKEN } from '@env';
 import type { Mixpanel } from 'mixpanel-react-native';
 import type { MixpanelNetwork as MixpanelNetworkModule } from 'mixpanel-react-native/javascript/mixpanel-network';
-import { MMKV } from 'react-native-mmkv';
+import { createMMKV, type MMKV } from 'react-native-mmkv';
 
 import { APP_RUNTIME_ENV, BUILD_CHANNEL } from '@/constant/env';
 import { MMKV_FILE_NAMES } from '@/core/storage/mmkvConstants';
@@ -22,7 +22,7 @@ export const MIXPANEL_SERVER_URL = 'https://api.mixpanel.com';
 let mixpanelStorage: MMKV | null = null;
 function getMixpanelStorage() {
   if (!mixpanelStorage) {
-    mixpanelStorage = new MMKV({ id: MMKV_FILE_NAMES.MIXPANEL });
+    mixpanelStorage = createMMKV({ id: MMKV_FILE_NAMES.MIXPANEL });
   }
   return mixpanelStorage;
 }
@@ -35,7 +35,7 @@ export function createMixpanelStorageAdapter(storage: MMKV) {
       storage.set(key, value);
     },
     removeItem: async (key: string) => {
-      storage.delete(key);
+      storage.remove(key);
     },
   };
 }

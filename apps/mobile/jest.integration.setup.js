@@ -2,9 +2,15 @@
 
 require('react-native-gesture-handler/jestSetup');
 
-jest.mock('react-native-reanimated', () =>
-  require('react-native-reanimated/mock'),
-);
+// Reanimated 4 delegates runOnJS/scheduleOnUI to react-native-worklets. In the
+// Jest (non-native) build those need to execute synchronously, or gesture
+// handlers that hop to JS never fire and inspection-style UI stays unmounted.
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual('react-native-worklets'),
+  runOnJS: fn => fn,
+  runOnUI: fn => fn,
+  scheduleOnUI: (fn, ...args) => fn(...args),
+}));
 
 const { NativeModules } = require('react-native');
 

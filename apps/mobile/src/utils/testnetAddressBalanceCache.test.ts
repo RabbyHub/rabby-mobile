@@ -8,12 +8,16 @@ const mockMMKVInstance = {
   delete: jest.fn((key: string) => {
     mockStore.delete(key);
   }),
+  remove: jest.fn((key: string) => {
+    mockStore.delete(key);
+  }),
 };
 
 function loadModule() {
   jest.resetModules();
 
   jest.doMock('react-native-mmkv', () => ({
+    createMMKV: jest.fn(() => mockMMKVInstance),
     MMKV: jest.fn(() => mockMMKVInstance),
   }));
 
@@ -63,6 +67,6 @@ describe('utils/testnetAddressBalanceCache', () => {
 
     balanceCache.removeTestnetAddressBalanceCache('0xABCD');
 
-    expect(mockMMKVInstance.delete).toHaveBeenCalledWith('0xabcd');
+    expect(mockMMKVInstance.remove).toHaveBeenCalledWith('0xabcd');
   });
 });
