@@ -836,13 +836,27 @@ export default function AppNavigation() {
                                 (route.params as { token?: any } | undefined)
                                   ?.token
                               }
+                              account={
+                                (
+                                  route.params as
+                                    | {
+                                        account?: React.ComponentProps<
+                                          typeof TokenDetailHeader
+                                        >['account'];
+                                      }
+                                    | undefined
+                                )?.account
+                              }
                               isCustomTestnetToken={
                                 (
-                                  route.params as {
-                                    isCustomTestnetToken?: boolean;
-                                  }
+                                  route.params as
+                                    | {
+                                        isCustomTestnetToken?: boolean;
+                                      }
+                                    | undefined
                                 )?.isCustomTestnetToken
                               }
+                              showAccountSwitcher
                             />
                           ),
                           headerStyle: {

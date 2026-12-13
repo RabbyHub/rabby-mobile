@@ -47,6 +47,11 @@ import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { Button } from '@/components2024/Button';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { BOTTOM_BUTTON_DOUBLE_HEIGHT } from '@/constant/layout';
+import type { KeyringAccountWithAlias } from '@/hooks/account';
+import { AccountHeaderPill } from '@/components/AccountSwitcher/AccountHeaderPill';
+import { useAccountSceneVisible } from '@/components/AccountSwitcher/hooks';
+import { usePreFetchBeforeEnterScene } from '@/hooks/accountsSwitcher';
+import { useTokenDetailSceneAccount } from '../useTokenDetailSceneAccount';
 
 // iOS reserves ~65pt for the native back item (44pt item + bar inset/spacing),
 // so the title row is sized to the remaining width and its content flows from
@@ -78,7 +83,6 @@ interface Props {
   rootStyle?: StyleProp<ViewStyle>;
   disableRefresh?: boolean;
   showCopyIcon?: boolean;
-  inlineBack?: boolean;
   /** Render as a plain full-width row (used inside the custom header). */
   embedded?: boolean;
 }
@@ -93,10 +97,9 @@ export const TokenDetailHeaderArea: React.FC<Props> = ({
   rootStyle,
   disableRefresh = false,
   showCopyIcon = false,
-  inlineBack = false,
   embedded = false,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { width: windowWidth } = useWindowDimensions();
   const headerRowStyle = useMemo<ViewStyle>(
     () => ({ width: embedded ? '100%' : getHeaderRowWidth(windowWidth) }),
@@ -151,12 +154,6 @@ export const TokenDetailHeaderArea: React.FC<Props> = ({
     <View style={[styles.root, headerRowStyle, rootStyle]}>
       <View style={[styles.container, style]}>
         <View style={styles.token}>
-          {inlineBack ? (
-            <HeaderBackButton
-              style={styles.inlineBack}
-              tintColor={colors2024['neutral-title-1']}
-            />
-          ) : null}
           <AssetAvatar
             logo={token?.logo_url}
             // style={mediaStyle}
@@ -187,7 +184,10 @@ export const TokenDetailHeaderArea: React.FC<Props> = ({
                 as="RNGHTouchableOpacity"
                 style={styles.touchBox}
                 onPress={handleCopyAddress}>
-                <Text style={styles.contractAddress}>
+                <Text
+                  style={styles.contractAddress}
+                  numberOfLines={1}
+                  ellipsizeMode="tail">
                   {ellipsisAddress(token.id)}
                 </Text>
                 <RcIconCopyCC style={styles.copy} />
@@ -230,26 +230,6 @@ export const TokenDetailHeaderArea: React.FC<Props> = ({
 };
 
 /**
- * Header title shared by the token detail and token market detail routes.
- *
- * The two routes are the same page as far as the user is concerned, so the
- * back chevron, avatar and symbol must be laid out at exactly the same place in
- * both. Pushing from one to the other then reads as a normal page transition
- * instead of the header jumping (QA 1343). Pass the token through `options` so
- * the row also exists on the first frame of the push.
- */
-export const TokenDetailHeaderTitle = ({ token }: { token?: ITokenItem }) => (
-  <TokenDetailHeaderArea
-    inlineBack
-    tokenSize={33}
-    chainSize={15}
-    borderChain
-    token={token as ITokenItem}
-    showCopyIcon
-  />
-);
-
-/**
  * Header right slot shared by the token detail and token market detail routes.
  *
  * The slot keeps the same width even when the menu is hidden, so the title row
@@ -257,12 +237,14 @@ export const TokenDetailHeaderTitle = ({ token }: { token?: ITokenItem }) => (
  * appears. It is mounted from the navigator options, so the slot already exists
  * on the first frame of the push (QA 1343).
  */
-export const TokenDetailHeaderRight = ({
+const TokenDetailHeaderRight = ({
   token,
   isCustomTestnetToken = false,
+  compact = false,
 }: {
   token?: ITokenItem;
   isCustomTestnetToken?: boolean;
+  compact?: boolean;
 }) => {
   const { tokenRefresh, singleTokenRefresh } = useTriggerTagAssets();
   const isTestnet = useMemo(() => {
@@ -282,12 +264,55 @@ export const TokenDetailHeaderRight = ({
   }, [singleTokenRefresh, tokenRefresh]);
   const showMore = !!token && !isCustomTestnetToken && !isTestnet && !isRemoved;
 
+  if (compact) {
+    return showMore ? (
+      <RightMore
+        token={token as ITokenItem}
+        refreshTags={refreshTags}
+        compact
+      />
+    ) : null;
+  }
+
   return (
     <View style={RIGHT_SLOT_STYLE}>
       {showMore ? (
         <RightMore token={token as ITokenItem} refreshTags={refreshTags} />
       ) : null}
     </View>
+  );
+};
+
+/** 仅在 Token 余额详情页挂载的顶部右侧地址切换胶囊，避免 Token 行情页产生额外订阅 */
+const TokenDetailHeaderAccountPill = ({
+  initialAccount,
+  disableSwitch = false,
+}: {
+  initialAccount?: KeyringAccountWithAlias | null;
+  disableSwitch?: boolean;
+}) => {
+  const { effectiveAccount } = useTokenDetailSceneAccount(initialAccount);
+  const { isVisible, toggleSceneVisible } =
+    useAccountSceneVisible('TokenDetail');
+  const { preFetchData } = usePreFetchBeforeEnterScene();
+
+  const handlePress = useCallback(() => {
+    const nextOpen = !isVisible;
+    toggleSceneVisible('TokenDetail', nextOpen);
+    if (nextOpen) {
+      preFetchData();
+    }
+  }, [isVisible, preFetchData, toggleSceneVisible]);
+
+  return (
+    <AccountHeaderPill
+      variant="compact"
+      account={effectiveAccount}
+      isOpen={!!isVisible}
+      disabled={disableSwitch}
+      onPress={handlePress}
+      testID="token-detail-header-account"
+    />
   );
 };
 
@@ -317,10 +342,14 @@ const TOKEN_HEADER_CONTENT_HEIGHT = 48;
  */
 export const TokenDetailHeader = ({
   token,
+  account,
   isCustomTestnetToken = false,
+  showAccountSwitcher = false,
 }: {
   token?: ITokenItem;
+  account?: KeyringAccountWithAlias | null;
   isCustomTestnetToken?: boolean;
+  showAccountSwitcher?: boolean;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle: getHeaderStyles });
   const headerTop = useCustomHeaderTop();
@@ -329,6 +358,7 @@ export const TokenDetailHeader = ({
   return (
     <View style={[styles.headerOuter, { paddingTop: headerTop }]}>
       <View
+        testID="token-detail-header-row"
         style={[
           styles.headerRow,
           {
@@ -355,12 +385,26 @@ export const TokenDetailHeader = ({
             showCopyIcon
           />
         </View>
-        <View style={styles.headerRightSlot}>
-          <TokenDetailHeaderRight
-            token={token}
-            isCustomTestnetToken={isCustomTestnetToken}
-          />
-        </View>
+        {showAccountSwitcher ? (
+          <View style={styles.headerRightGroup}>
+            <TokenDetailHeaderAccountPill
+              initialAccount={account}
+              disableSwitch={isCustomTestnetToken}
+            />
+            <TokenDetailHeaderRight
+              token={token}
+              isCustomTestnetToken={isCustomTestnetToken}
+              compact
+            />
+          </View>
+        ) : (
+          <View style={styles.headerRightSlot}>
+            <TokenDetailHeaderRight
+              token={token}
+              isCustomTestnetToken={isCustomTestnetToken}
+            />
+          </View>
+        )}
       </View>
     </View>
   );
@@ -407,6 +451,14 @@ const getHeaderStyles = createGetStyles2024(() => ({
     height: TOKEN_HEADER_CONTENT_HEIGHT,
     alignItems: 'flex-end',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  headerRightGroup: {
+    height: TOKEN_HEADER_CONTENT_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginLeft: 8,
     flexShrink: 0,
   },
 }));
@@ -459,21 +511,7 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
     alignItems: 'center',
     flexShrink: 1,
     minWidth: 0,
-    // Production keeps the avatar ~4pt from the symbol; the back button cancels
-    // the same gap with a negative margin so the glyph keeps its ~7pt gap.
     gap: 8,
-  },
-  inlineBack: {
-    // QA 1343: the glyph's left ink has to line up with the page content's left
-    // edge (~20pt), and the logo follows ~7pt after the glyph like production.
-    marginLeft: 0,
-    marginRight: -6,
-    paddingLeft: 0,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
   },
   lpTokenIconContainer: {
     marginLeft: 0,
@@ -506,6 +544,8 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
+    maxWidth: '100%',
+    minWidth: 0,
   },
   middleContainer: {
     flexShrink: 1,
@@ -517,12 +557,16 @@ const getStyles = createGetStyles2024(({ isLight, colors2024 }) => ({
     alignItems: 'center',
     gap: 4,
     flex: 1,
+    minWidth: 0,
   },
   copy: {
     width: 12,
     height: 12,
+    flexShrink: 0,
   },
   contractAddress: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
