@@ -244,13 +244,13 @@ const apiPage = (prefix: string, firstTime: number) => ({
     sends: [],
   })),
 });
-const dbPage = (prefix: string) => ({
+const dbPage = (prefix: string, address = ADDRESS) => ({
   items: [
     {
       id: `${prefix}-0`,
       key: `${prefix}-0`,
-      address: ADDRESS,
-      owner_addr: ADDRESS,
+      address,
+      owner_addr: address,
       txHash: `${prefix}-0`,
     },
   ],
@@ -367,4 +367,57 @@ it('still loads the DB-backed list when the whitelist cannot be read', async () 
     ADDRESS,
   ]);
   consoleError.mockRestore();
+});
+
+it('defers scope reload when account switches during an in-flight DB query and drops stale rows', async () => {
+  let resolveInitialDb!: (value: ReturnType<typeof dbPage>) => void;
+  const initialDbPromise = new Promise<ReturnType<typeof dbPage>>(resolve => {
+    resolveInitialDb = resolve;
+  });
+
+  mockAccount = { address: ADDRESS, type: 'Simple Key Pair' };
+  mockGetHistoryItemsPaginated
+    .mockReturnValueOnce(initialDbPromise)
+    .mockResolvedValueOnce(dbPage('account-b', '0xb'));
+
+  const { rerender } = render(<HistoryScreen.ForSingleAddress />);
+  await waitFor(() =>
+    expect(mockGetHistoryItemsPaginated).toHaveBeenCalledTimes(1),
+  );
+
+  // 首屏 DB 查询未返回时切换账户
+  mockAccount = { address: '0xb', type: 'Simple Key Pair' };
+  mockSceneAccountKey = 'account-b-key';
+  rerender(<HistoryScreen.ForSingleAddress />);
+
+  await act(async () => {
+    resolveInitialDb(dbPage('stale-a', ADDRESS));
+    await initialDbPromise;
+  });
+
+  await waitFor(() => expect(shownIds()).toEqual(['account-b-0']));
+  expect(mockGetHistoryItemsPaginated).toHaveBeenCalledTimes(2);
+  expect(mockGetHistoryItemsPaginated.mock.calls[1]?.[0]).toEqual(['0xb']);
+});
+
+it('recovers account switching even if the initial DB query rejects', async () => {
+  mockAccount = { address: ADDRESS, type: 'Simple Key Pair' };
+  mockGetHistoryItemsPaginated
+    .mockRejectedValueOnce(new Error('sqlite busy'))
+    .mockResolvedValueOnce(dbPage('account-b', '0xb'));
+
+  const { rerender } = render(<HistoryScreen.ForSingleAddress />);
+  await waitFor(() =>
+    expect(mockGetHistoryItemsPaginated).toHaveBeenCalledTimes(1),
+  );
+  // 等待首次异常落定
+  await act(async () => undefined);
+
+  mockAccount = { address: '0xb', type: 'Simple Key Pair' };
+  mockSceneAccountKey = 'account-b-key';
+  rerender(<HistoryScreen.ForSingleAddress />);
+
+  await waitFor(() => expect(shownIds()).toEqual(['account-b-0']));
+  expect(mockGetHistoryItemsPaginated).toHaveBeenCalledTimes(2);
+  expect(mockGetHistoryItemsPaginated.mock.calls[1]?.[0]).toEqual(['0xb']);
 });

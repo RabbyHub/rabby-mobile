@@ -44,8 +44,7 @@ import { GasAccountScreen } from '../GasAccount';
 import { GasAccountHeader } from '../GasAccount/components/HeaderRight';
 import { SceneAccountHeaderPill } from '@/components/AccountSwitcher/SceneAccountHeaderPill';
 import MultiAddressHistory from '../Transaction/MultiAddressHistory';
-import { HistoryListHeaderTitle } from '../Transaction/components/HistoryListHeaderTitle';
-import { HistoryFilterMenu } from '../Transaction/components/HistoryFilterMenu';
+import { HistoryListHeader } from '../Transaction/components/HistoryListHeader';
 import { GnosisQueueScreen } from '../GnosisQueue';
 import { BatchRevokeScreen } from '../BatchRevoke/BatchRevoke';
 import { useTranslation } from 'react-i18next';
@@ -151,6 +150,23 @@ function ConvertDustHeader({
   );
 }
 
+function renderHistoryListHeader(
+  route: { params?: TransactionNavigatorParamList['MultiAddressHistory'] },
+  isForMultipleAddress: boolean,
+  setShowAll: (value: boolean) => void,
+) {
+  return () => (
+    <HistoryListHeader
+      isForMultipleAddress={isForMultipleAddress}
+      isInTokenDetail={route.params?.isInTokenDetail}
+      tokenItem={route.params?.tokenItem}
+      headerIsSupportAccount={route.params?.headerIsSupportAccount}
+      isShowAll={route.params?.isShowAll}
+      onChangeShowAll={setShowAll}
+    />
+  );
+}
+
 export default function TransactionNavigator() {
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
   // console.log('============== TransactionNavigator Render =========');
@@ -170,36 +186,10 @@ export default function TransactionNavigator() {
     setShowAll: (value: boolean) => void,
   ) =>
     mergeScreenOptions({
-      header: renderAppStackHeader(() => {
-        const isShowAll = route.params?.isShowAll ?? false;
-        return {
-          title: 'Transactions',
-          // The filter switch is wider than a back chevron; keep both slots at
-          // the pre-migration 44pt so the title stays optically centred.
-          sideSlotWidth: 44,
-          titleNode: (
-            <HistoryListHeaderTitle
-              isForMultipleAddress={isForMultipleAddress}
-              isInTokenDetail={route.params?.isInTokenDetail}
-              tokenItem={route.params?.tokenItem}
-            />
-          ),
-          right: route.params?.headerIsSupportAccount ? (
-            <HistoryFilterMenu
-              isShowAll={isShowAll}
-              setIsShowAll={next =>
-                setShowAll(typeof next === 'function' ? next(isShowAll) : next)
-              }
-            />
-          ) : undefined,
-        };
-      }),
+      header: renderHistoryListHeader(route, isForMultipleAddress, setShowAll),
       headerBackVisible: false,
       headerLeft: () => null,
       unstable_headerLeftItems: () => [],
-      headerStyle: {
-        backgroundColor: makeTxPageBackgroundColors({ isLight, colors2024 }),
-      },
     });
 
   return (
