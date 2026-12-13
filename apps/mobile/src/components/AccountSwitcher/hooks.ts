@@ -33,7 +33,7 @@ function makeDefaultState(): AccountSwitcherState {
     collapsed: true,
   };
 }
-type CustomModalScene = Exclude<AccountSwitcherScene, 'Receive' | 'GasAccount'>;
+type CustomModalScene = Exclude<AccountSwitcherScene, 'GasAccount'>;
 const DefaultStates: {
   [key in CustomModalScene]?: AccountSwitcherState;
 } = {
@@ -47,8 +47,9 @@ const DefaultStates: {
   MultiHistory: makeDefaultState(),
   Lending: makeDefaultState(),
   TokenDetail: makeDefaultState(),
+  Receive: makeDefaultState(),
+  Approvals: makeDefaultState(),
 
-  // Receive: makeDefaultState(),
   // GasAccount: makeDefaultState(),
 
   '@ActiveDappWebViewModal': makeDefaultState(),
@@ -62,7 +63,7 @@ export function useAccountSceneVisible(forScene?: AccountSwitcherScene) {
   const toggleSceneVisible = useCallback(
     (scene: AccountSwitcherScene, nextVisible?: boolean) => {
       setScenes(prev => {
-        nextVisible = nextVisible ?? !!prev[scene]?.collapsed;
+        nextVisible = nextVisible ?? prev[scene]?.collapsed !== false;
         return {
           ...prev,
           [scene]: {
@@ -83,7 +84,7 @@ export function useAccountSceneVisible(forScene?: AccountSwitcherScene) {
         );
       }
 
-      return !scenes[scene]?.collapsed;
+      return scenes[scene]?.collapsed === false;
     },
     [scenes],
   );
@@ -94,7 +95,7 @@ export function useAccountSceneVisible(forScene?: AccountSwitcherScene) {
     isVisible:
       typeof forScene === 'undefined'
         ? undefined
-        : !scenes[forScene]?.collapsed,
+        : scenes[forScene]?.collapsed === false,
   };
 }
 
