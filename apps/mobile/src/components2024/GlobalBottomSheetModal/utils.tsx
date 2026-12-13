@@ -66,7 +66,6 @@ import DisableEmodeOverviewModal from '@/screens/Lending/modals/DisableOverViewM
 import LendingTokenList from '@/screens/Lending/components/popups/LendingTokenList';
 import { SeedPhraseQrCode } from '../AddressDetail/SeedPhraseQrCode';
 import { LpTokenDescription } from '../LpTokenDescription';
-import TokenGroupDetailSheet from '@/screens/Address/components/MultiAssets/TokenGroupDetailSheet';
 import { CustomTestnetAddTokenSheet } from '@/screens/Address/components/MultiAssets/CustomTestnetAssets/CustomTestnetAddTokenSheet';
 import { RemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import RepayTokenSelectModal from '@/screens/Lending/components/RepayTokenModal';
@@ -383,11 +382,6 @@ export const MODAL_CONFIGS = {
   [MODAL_NAMES.LP_TOKEN_DETAIL]: {
     snapPoints: [241],
     Component: LpTokenDescription,
-    globalModalPropsPreset: getDefaultViewTypePropsPreset(),
-  },
-  [MODAL_NAMES.TOKEN_GROUP_DETAIL]: {
-    snapPoints: [MODAL_MAX_HEIGHT],
-    Component: TokenGroupDetailSheet,
     globalModalPropsPreset: getDefaultViewTypePropsPreset(),
   },
   [MODAL_NAMES.CUSTOM_TESTNET_ADD_TOKEN]: {

@@ -12,6 +12,7 @@ import type {
   ViewStyle,
   ViewToken,
 } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
 import { useTheme2024 } from '@/hooks/theme';
@@ -26,7 +27,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { HomeTabName as TabName } from '@/hooks/navigation';
 import { ListRenderSeparator } from './RenderRow/Common';
-import { useFindAccountByAddress, useIsFocusedCurrentTab } from './hooks/share';
+import { useIsFocusedCurrentTab } from './hooks/share';
 import { useSelectedChainItem } from '@/screens/Home/useChainInfo';
 import useProtocols, {
   EMPTY_PROTOCOL_ASSETS_INDEX_RESULT,
@@ -36,7 +37,7 @@ import useProtocols, {
   useProtocolListComputedStore,
 } from '@/store/protocols';
 import { useShallow } from 'zustand/react/shallow';
-import { useHomeAssetAccountInfo } from './hooks';
+import { useHomeAssetsScope } from './hooks/useHomeAssetsScope';
 import addressBalanceStore from '@/store/balance';
 import {
   HOME_TOP_HEADER_SIZES,
@@ -87,13 +88,17 @@ type ProtocolListItem =
 const ProtocolResourceRow = React.memo(
   ({
     protocolId,
+    showAccount,
+    singleAccount,
     getAccountByAddress,
     style,
     disableAction,
     defaultExpand,
   }: {
     protocolId: ProtocolEntityId;
-    getAccountByAddress(address: string): KeyringAccountWithAlias | undefined;
+    showAccount: boolean;
+    singleAccount: KeyringAccountWithAlias | null;
+    getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
     style: ViewStyle;
     disableAction: boolean;
     defaultExpand: boolean;
@@ -109,14 +114,18 @@ const ProtocolResourceRow = React.memo(
       return <MemoizedDefiItemLoader />;
     }
 
+    // 单地址模式隐藏行内钱包标签，但仍必须传完整 account 供 FullDefiRenderItem 渲染与操作
+    const resolvedAccount =
+      singleAccount ?? getAccountByAddress(protocol.owner_addr);
+
     return (
       <MemoizedFullDefiRenderItem
         data={protocol}
-        showAccount
+        showAccount={showAccount}
         style={style}
         disableAction={disableAction}
         defaultExpand={defaultExpand}
-        account={getAccountByAddress(protocol.owner_addr)}
+        account={resolvedAccount}
       />
     );
   },
@@ -149,22 +158,32 @@ export const ProtocolList = () => {
     !!regressionScenarioRunId &&
     !!regressionScenarioReport;
 
-  const { myTop10Accounts, myTop10Addresses } = useHomeAssetAccountInfo();
+  const {
+    isSingleMode,
+    singleAccount,
+    scopedAddresses,
+    scopeKey,
+    getAccountByAddress,
+  } = useHomeAssetsScope();
   const selectedChainItem = useSelectedChainItem();
   const chain = selectedChainItem?.chain;
   const [showAllProtocols, setShowAllProtocols] = useState(false);
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.defi);
-
-  const suspendVisibleAnchor = useScrollToTopOnChainChange({
-    chain,
-    isCurrentTab: isFocusing,
-  });
-  const getAccountByAddress = useFindAccountByAddress(myTop10Accounts);
+  const isScreenFocused = useIsFocused();
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
+  // 使用 React 渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey);
+    if (showAllProtocols) {
+      setShowAllProtocols(false);
+    }
+  }
+
   const multiProtocolsKey = useMemo(() => {
-    return getMultiProtocolsCacheKey(myTop10Addresses, chain);
-  }, [chain, myTop10Addresses]);
+    return getMultiProtocolsCacheKey(scopedAddresses, chain);
+  }, [chain, scopedAddresses]);
 
   const registerMultiAssets =
     useProtocolListComputedStore.getState().registerMultiProtocols;
@@ -193,6 +212,12 @@ export const ProtocolList = () => {
   const protocolProjectionViewState = resolveAssetProjectionViewState({
     availability: protocolProjection.availability,
     hasData: protocolIndex.protocolIds.length > 0,
+  });
+  const isProtocolDisplayLoading = protocolProjectionViewState === 'loading';
+  const suspendVisibleAnchor = useScrollToTopOnChainChange({
+    chain,
+    resetKey: `${scopeKey}:${isProtocolDisplayLoading ? 'loading' : 'ready'}`,
+    isCurrentTab: isFocusing && isScreenFocused,
   });
 
   // The high-cardinality probe intentionally selects Watch addresses. Keep the
@@ -554,7 +579,7 @@ export const ProtocolList = () => {
       assertion: 'home-assets-defi-ready',
       passed: true,
       state: visibleCount > 0 ? 'data' : 'empty-defi',
-      accountCount: myTop10Addresses.length,
+      accountCount: scopedAddresses.length,
       visibleCount,
       selectedChain: chain || null,
     });
@@ -564,7 +589,7 @@ export const ProtocolList = () => {
     protocolProjectionViewState,
     protocolIndex.defaultVisibleProtocolCount,
     multiProtocolsKey,
-    myTop10Addresses.length,
+    scopedAddresses.length,
     regressionScenarioActive,
     regressionScenarioId,
     regressionScenarioReport,
@@ -573,20 +598,20 @@ export const ProtocolList = () => {
   ]);
 
   useEffect(() => {
-    registerMultiAssets(myTop10Addresses, chain);
-  }, [myTop10Addresses, chain, registerMultiAssets]);
+    registerMultiAssets(scopedAddresses, chain);
+  }, [scopedAddresses, chain, registerMultiAssets]);
 
   useEffect(() => {
-    batchGetProtocols(myTop10Addresses);
-  }, [myTop10Addresses]);
+    batchGetProtocols(scopedAddresses);
+  }, [scopedAddresses]);
 
   const handleForeground = useCallback(() => {
-    if (isLoading || !isFocusing || !myTop10Addresses) {
+    if (isLoading || !isFocusing || !scopedAddresses.length) {
       return;
     }
     triggerUpdate(false);
-    batchGetProtocols(myTop10Addresses);
-  }, [isFocusing, isLoading, myTop10Addresses, triggerUpdate]);
+    batchGetProtocols(scopedAddresses);
+  }, [isFocusing, isLoading, scopedAddresses, triggerUpdate]);
 
   useAppForeground({
     enabled: isFocusing,
@@ -601,6 +626,8 @@ export const ProtocolList = () => {
           return (
             <ProtocolResourceRow
               protocolId={item.protocolId}
+              showAccount={!isSingleMode}
+              singleAccount={singleAccount}
               getAccountByAddress={getAccountByAddress}
               style={styles.fullDefi}
               disableAction={isLoading}
@@ -620,6 +647,8 @@ export const ProtocolList = () => {
           return (
             <ProtocolResourceRow
               protocolId={item.protocolId}
+              showAccount={!isSingleMode}
+              singleAccount={singleAccount}
               getAccountByAddress={getAccountByAddress}
               style={styles.fullDefi}
               disableAction={isLoading}
@@ -646,15 +675,17 @@ export const ProtocolList = () => {
       styles.fullDefi,
       getAccountByAddress,
       isLoading,
+      isSingleMode,
       showAllProtocols,
       shouldDefaultExpand,
+      singleAccount,
       styles.tokenSectionHeader,
     ],
   );
 
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
-    const protocolRefresh = batchGetProtocols(myTop10Addresses, true);
+    const protocolRefresh = batchGetProtocols(scopedAddresses, true);
 
     withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
       console.error('Refresh balance failed:', error);
@@ -665,7 +696,7 @@ export const ProtocolList = () => {
     } catch (error) {
       console.error('Refresh failed:', error);
     }
-  }, [triggerUpdate, myTop10Addresses]);
+  }, [triggerUpdate, scopedAddresses]);
 
   const scrollY = useCurrentTabScrollY();
   const {
@@ -736,7 +767,8 @@ export const ProtocolList = () => {
         removeClippedSubviews={IS_ANDROID}
         {...(!IS_ANDROID &&
           !suspendVisibleAnchor &&
-          !isPullRefreshVisible && {
+          !isPullRefreshVisible &&
+          !isProtocolDisplayLoading && {
             maintainVisibleContentPosition: { minIndexForVisible: 0 },
           })}
         onLayout={onHighCardinalityListLayout}

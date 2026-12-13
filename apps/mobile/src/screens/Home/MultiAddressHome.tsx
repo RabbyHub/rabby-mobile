@@ -27,7 +27,6 @@ import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
 import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAssets';
 import { useInitDetectDBAssets } from '../Search/useAssets';
-import { TmpHomeRefresher } from './components/TmpHomeRefresher';
 import { storeApiAccounts } from '@/hooks/account';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { scheduleStartupTask } from '@/core/utils/startupScheduler';
@@ -380,8 +379,6 @@ function MultiAddressHome(): JSX.Element {
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />
       <HomePostStartupEffects />
-
-      <TmpHomeRefresher />
     </NormalScreenContainer2024>
   );
 }
