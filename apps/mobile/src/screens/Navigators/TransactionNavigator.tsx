@@ -32,7 +32,8 @@ import { HistoryDetailHeader } from '../Transaction/components/HistoryDetailHead
 import { TransactionNavigatorParamList } from '@/navigation-type';
 import ApprovalsScreen from '../Approvals';
 import { ApprovalsHeader } from '../Approvals/components/Headers/ApprovalsHeader';
-import ReceiveScreen, { ReceiveHeaderTitle } from '../Receive/Receive';
+import ReceiveScreen from '../Receive/Receive';
+import { ReceiveHeader } from '../Receive/components/ReceiveHeader';
 import SwapBridgeScreen from '../SwapBridge';
 import { renderSwapBridgeHeader } from '../SwapBridge/SwapBridgeHeader';
 import { ConvertDustScreen } from '../ConvertDust';
@@ -150,6 +151,33 @@ function ConvertDustHeader({
   );
 }
 
+function renderReceiveHeader(
+  route: { params?: TransactionNavigatorParamList['Receive'] },
+  navigation: {
+    setParams: (
+      params: Partial<TransactionNavigatorParamList['Receive']>,
+    ) => void;
+  },
+) {
+  const showName = route.params?.showName ?? true;
+  return () => (
+    <ReceiveHeader
+      account={route.params?.account}
+      showName={showName}
+      onToggleShowName={() =>
+        navigation.setParams({
+          showName: !showName,
+        })
+      }
+      onSelectAccount={account =>
+        navigation.setParams({
+          account,
+        })
+      }
+    />
+  );
+}
+
 function renderHistoryListHeader(
   route: { params?: TransactionNavigatorParamList['MultiAddressHistory'] },
   isForMultipleAddress: boolean,
@@ -262,30 +290,11 @@ export default function TransactionNavigator() {
         component={withScreenPropsInjection(RegressionReceiveScreen)}
         options={({ route, navigation }) =>
           mergeScreenOptions({
-            // Route-level JS header: the account row + eye toggle come from
-            // params the screen publishes, so the header type never changes.
-            header: renderAppStackHeader(() => ({
-              title: '',
-              titleNode: (
-                <ReceiveHeaderTitle
-                  account={route.params?.account}
-                  showName={route.params?.showName ?? true}
-                  onToggleShowName={() =>
-                    navigation.setParams({
-                      showName: !(route.params?.showName ?? true),
-                    })
-                  }
-                />
-              ),
-            })),
+            // 路由级 JS 顶栏：左侧标题与隐私显隐 + 右侧带别名地址选择器，均由路由参数驱动
+            header: renderReceiveHeader(route, navigation),
             headerBackVisible: false,
             headerLeft: () => null,
             unstable_headerLeftItems: () => [],
-            headerTitleStyle: {
-              color: colors2024['neutral-title-1'],
-              ...RoundedFontStyles.heavy,
-              fontSize: 20,
-            },
           })
         }
       />

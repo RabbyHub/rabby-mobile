@@ -31,8 +31,14 @@ import {
   beginFeatureActivation,
   markFeatureActivation,
 } from '@/core/utils/featureActivationDiagnostics';
-import { storeApiAccounts } from '@/hooks/account';
-import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
+import {
+  storeApiAccountsSwitcher,
+  switchSceneCurrentAccount,
+} from '@/hooks/accountsSwitcher';
+import {
+  getHomeEffectiveAddressSnapshot,
+  resolveSingleAddressFeatureEntry,
+} from '@/store/homeActiveAddress';
 import { apisHomeTabIndex, useRabbyAppNavigation } from '@/hooks/navigation';
 import { navigateToPerpsHome } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { useTheme2024 } from '@/hooks/theme';
@@ -186,6 +192,9 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
         console.error('preloadTransactionHotNavigator::receive::error', error);
       }
 
+      // 同步 Receive 场景当前账户，避免其他读取该场景状态的组件滞后
+      switchSceneCurrentAccount('Receive', account).catch(() => undefined);
+
       navigation.dispatch(
         StackActions.push(RootNames.StackTransaction, {
           screen: RootNames.Receive,
@@ -204,10 +213,12 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
   );
 
   const handlePressReceive = useCallback(() => {
-    const accounts = storeApiAccounts.getAccounts();
-
-    if (accounts.length === 1) {
-      navigateToReceive(accounts[0]);
+    // 首页已选单地址（含仅 1 个钱包）时直进 Receive，全地址模式先弹选址弹窗
+    const entry = resolveSingleAddressFeatureEntry(
+      getHomeEffectiveAddressSnapshot(),
+    );
+    if (entry.action === 'direct') {
+      navigateToReceive(entry.account);
       return;
     }
 

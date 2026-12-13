@@ -1,12 +1,26 @@
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
+import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
+import type { EffectiveHomeAddress } from '@/store/homeActiveAddress';
+import {
+  createGlobalBottomSheetModal2024,
+  removeGlobalBottomSheetModal2024,
+} from '@/components2024/GlobalBottomSheetModal';
+import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
+import { preloadTransactionHotNavigator } from '@/perfs/preloads';
 import { trackHomeFeatureClick } from '../../utils/homeEntryAnalytics';
 import { HOME_FEATURES } from '../../utils/homeFeatureLayout';
 import { useHomeFeatureItems, useHomeFeaturePress } from './useHomeFeatureMenu';
 
 let mockIsHomeAtFirstTab = true;
 let mockIsTabsSwiping = false;
+let mockEffectiveHome: EffectiveHomeAddress<any> = {
+  mode: 'all',
+  singleAccount: null,
+  canUseAllMode: true,
+  isUsingAllMode: true,
+};
 const mockDispatch = jest.fn();
 const mockNavigateDeprecated = jest.fn();
 const mockOpenFeedbackChat = jest.fn();
@@ -37,28 +51,63 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(),
+  createGlobalBottomSheetModal2024: jest.fn(() => 'receive-modal-id'),
   removeGlobalBottomSheetModal2024: jest.fn(),
 }));
 jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
-  MODAL_NAMES: {},
+  MODAL_NAMES: {
+    RECEIVE_ADDRESS_LIST: 'RECEIVE_ADDRESS_LIST',
+  },
 }));
 jest.mock('@/constant/layout', () => ({
   RootNames: {
     StackSettings: 'StackSettings',
     Settings: 'Settings',
+    StackTransaction: 'StackTransaction',
+    Receive: 'Receive',
   },
 }));
 jest.mock('@/core/utils/featureActivationDiagnostics', () => ({
   beginFeatureActivation: jest.fn(),
   markFeatureActivation: jest.fn(),
 }));
-jest.mock('@/hooks/account', () => ({
-  storeApiAccounts: { getAccounts: () => [] },
-}));
 jest.mock('@/hooks/accountsSwitcher', () => ({
   storeApiAccountsSwitcher: { toggleUseAllAccountsOnScene: jest.fn() },
+  switchSceneCurrentAccount: jest.fn(() => Promise.resolve()),
 }));
+jest.mock('@/core/storage/mmkv', () => ({
+  MMKVStorageStrategy: { compatJson: 'compatJson' },
+  zustandByMMKV: (_key: string, initial: unknown) => {
+    let state = initial;
+    return {
+      getState: () => state,
+      setState: (next: unknown) => {
+        state = typeof next === 'function' ? (next as any)(state) : next;
+      },
+      subscribe: () => () => {},
+    };
+  },
+}));
+jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
+  useActivityStore: jest.fn(),
+}));
+jest.mock('@/store/account', () => ({
+  __esModule: true,
+  default: {
+    getState: () => ({ accounts: [], hasFetchedAccounts: true }),
+    useStore: {
+      getState: () => ({ accounts: [], hasFetchedAccounts: true }),
+      subscribe: () => () => {},
+    },
+  },
+}));
+jest.mock('@/store/homeActiveAddress', () => {
+  const actual = jest.requireActual('@/store/homeActiveAddress');
+  return {
+    ...actual,
+    getHomeEffectiveAddressSnapshot: () => mockEffectiveHome,
+  };
+});
 jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: { isHomeAtFirstTab: () => mockIsHomeAtFirstTab },
   useRabbyAppNavigation: () => ({
@@ -98,10 +147,23 @@ jest.mock('../../utils/homeEntryAnalytics', () => ({
 beforeEach(() => {
   mockIsHomeAtFirstTab = true;
   mockIsTabsSwiping = false;
+  mockEffectiveHome = {
+    mode: 'all',
+    singleAccount: null,
+    canUseAllMode: true,
+    isUsingAllMode: true,
+  };
   mockDispatch.mockClear();
   mockNavigateDeprecated.mockClear();
   mockOpenFeedbackChat.mockClear();
   jest.mocked(trackHomeFeatureClick).mockClear();
+  jest.mocked(createGlobalBottomSheetModal2024).mockClear();
+  jest.mocked(removeGlobalBottomSheetModal2024).mockClear();
+  jest.mocked(switchSceneCurrentAccount).mockClear();
+  jest
+    .mocked(preloadTransactionHotNavigator)
+    .mockReset()
+    .mockResolvedValue(undefined);
 });
 
 it('reports a card tap with the floor it came from, then opens the feature', () => {
@@ -167,5 +229,81 @@ it('returns a valid title and icon in useHomeFeatureItems for every HOME_FEATURE
   expect(items.get(MultiHomeFeatTitle.Support)).toMatchObject({
     key: MultiHomeFeatTitle.Support,
     title: 'page.home.services.support',
+  });
+});
+
+it('pushes Receive directly when Home is in single-account mode', async () => {
+  const singleAccount = {
+    address: '0x1111111111111111111111111111111111111111',
+    type: KEYRING_CLASS.PRIVATE_KEY,
+    brandName: 'Private Key',
+    aliasName: 'Main Wallet',
+  };
+  mockEffectiveHome = {
+    mode: 'single',
+    singleAccount,
+    canUseAllMode: true,
+    isUsingAllMode: false,
+  };
+
+  const { result } = renderHook(() => useHomeFeaturePress('home'));
+  await act(async () => {
+    result.current(MultiHomeFeatTitle.Receive);
+  });
+
+  expect(createGlobalBottomSheetModal2024).not.toHaveBeenCalled();
+  expect(switchSceneCurrentAccount).toHaveBeenCalledWith(
+    'Receive',
+    singleAccount,
+  );
+  expect(mockDispatch).toHaveBeenCalledWith({
+    type: 'push',
+    args: [
+      'StackTransaction',
+      {
+        screen: 'Receive',
+        params: { account: singleAccount },
+      },
+    ],
+  });
+});
+
+it('opens Receive wallet selector when Home is in all-wallets mode and pushes selected account', async () => {
+  const pickedAccount = {
+    address: '0x2222222222222222222222222222222222222222',
+    type: KEYRING_CLASS.MNEMONIC,
+    brandName: 'Seed Phrase',
+    aliasName: 'Vault',
+  };
+
+  const { result } = renderHook(() => useHomeFeaturePress('home'));
+  result.current(MultiHomeFeatTitle.Receive);
+
+  expect(createGlobalBottomSheetModal2024).toHaveBeenCalledTimes(1);
+  const modalConfig = jest.mocked(createGlobalBottomSheetModal2024).mock
+    .calls[0]?.[0] as any;
+  expect(modalConfig.name).toBe('RECEIVE_ADDRESS_LIST');
+  expect(mockDispatch).not.toHaveBeenCalled();
+
+  await act(async () => {
+    modalConfig.onSelectAccount(pickedAccount);
+  });
+
+  expect(removeGlobalBottomSheetModal2024).toHaveBeenCalledWith(
+    'receive-modal-id',
+  );
+  expect(switchSceneCurrentAccount).toHaveBeenCalledWith(
+    'Receive',
+    pickedAccount,
+  );
+  expect(mockDispatch).toHaveBeenCalledWith({
+    type: 'push',
+    args: [
+      'StackTransaction',
+      {
+        screen: 'Receive',
+        params: { account: pickedAccount },
+      },
+    ],
   });
 });
