@@ -5831,6 +5831,8 @@
     ],
     "global": {
       "AbortController": "r",
+      "_walletConnectCore_": "rw",
+      "_walletConnectCore__count": "rw",
       "addEventListener": "r",
       "clearInterval": "r",
       "clearTimeout": "r",
@@ -6218,6 +6220,13 @@
     ],
     "global": {
       "TextEncoder": "r"
+    }
+  },
+  "@walletconnect/window-getters": {
+    "enable": true,
+    "global": {
+      "document": "r",
+      "navigator": "r"
     }
   },
   "@walletconnect/window-metadata": {

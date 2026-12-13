@@ -93,6 +93,12 @@
   "@walletconnect/core": {
     "metroRequire": {
       "allow": ["./src/core/walletconnect/keyvaluestorageRuntimeShim.js"]
+    },
+    "global": {
+      "allow": {
+        "_walletConnectCore_": "rw",
+        "_walletConnectCore__count": "rw"
+      }
     }
   },
   "@walletconnect/environment > tslib": {
@@ -150,6 +156,14 @@
         "__spread": "rw",
         "__spreadArrays": "rw",
         "__values": "rw"
+      }
+    }
+  },
+  "@walletconnect/window-getters": {
+    "global": {
+      "allow": {
+        "navigator": "r",
+        "document": "r"
       }
     }
   },
