@@ -8,6 +8,10 @@ not contain the RN entry. Once the new package is published, pin that version
 in `apps/mobile/package.json` and remove the local resolution, archive and ignore
 exception together, then regenerate the lockfile.
 
+The RN serializer enables `skipSandboxForEmptyGlobals` for release builds.
+Factories that need no global permissions or aliases skip the global wrapper.
+Package-level import guards and `check.json` still apply to every dependency.
+
 ## Policy review
 
 - `policy.<platform>.<entry>.json` records the effective permissions for each

@@ -50,6 +50,7 @@ const withWarden = config => ({
       {
         dev: false,
         requireCheck: true,
+        skipSandboxForEmptyGlobals: true,
         policyDir: './Warden-RN',
         policyOutputPath: 'policy.{platform}.{entry}.json',
       },

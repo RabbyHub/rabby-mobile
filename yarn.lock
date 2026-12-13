@@ -10258,13 +10258,13 @@ __metadata:
 
 "@rabby-wallet/warden-for-js@file:./apps/mobile/vendor/warden-for-js.tgz::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 4.0.3
-  resolution: "@rabby-wallet/warden-for-js@file:./apps/mobile/vendor/warden-for-js.tgz#./apps/mobile/vendor/warden-for-js.tgz::hash=5d71ce&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "@rabby-wallet/warden-for-js@file:./apps/mobile/vendor/warden-for-js.tgz#./apps/mobile/vendor/warden-for-js.tgz::hash=23541b&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@babel/generator": "npm:^7.29.1"
     "@babel/parser": "npm:^7.29.0"
     "@babel/traverse": "npm:^7.29.0"
     webpack-sources: "npm:^3.3.4"
-  checksum: 10/feae6a5dc954532b8568cf81dbc8307855bebcaba838e456e405f85a2a6140b31a9bfa38a27e1f1a2b43cb43db8d1cb79a256c0fac6e2c13f319c96c68eb432e
+  checksum: 10/ae0d35a1e45973167c9fe4036d09c745998ca814b36ab3c757d01bd84a19a59a0e5ebd529a163d29b3feb96d3402e7e17a9483aba91dde69a5e11c24e17ed222
   languageName: node
   linkType: hard
 
