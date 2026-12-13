@@ -6108,6 +6108,7 @@
     "global": {
       "Application": "r",
       "Linking": "r",
+      "NetInfo": "r",
       "Platform": "r",
       "Telegram": "r",
       "TelegramWebviewProxy": "r",

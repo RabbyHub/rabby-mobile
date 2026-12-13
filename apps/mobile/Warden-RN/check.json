@@ -334,7 +334,7 @@
     "^react-native-reanimated$",
     "^resize-observer-polyfill$"
   ],
-  "NetInfo": ["^@walletconnect/react-native-compat$"],
+  "NetInfo": ["^@walletconnect/react-native-compat$", "^@walletconnect/utils$"],
   "NitroModulesProxy": ["^react-native-nitro-modules$"],
   "Node": ["^@sentry-internal/replay$", "^react-native$"],
   "NodeList": ["^react-native$"],

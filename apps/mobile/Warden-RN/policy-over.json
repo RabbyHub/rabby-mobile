@@ -159,6 +159,13 @@
       }
     }
   },
+  "@walletconnect/utils": {
+    "global": {
+      "allow": {
+        "NetInfo": "r"
+      }
+    }
+  },
   "@walletconnect/window-getters": {
     "global": {
       "allow": {
