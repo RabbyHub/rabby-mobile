@@ -81,7 +81,9 @@ jest.mock('@/databases/hooks/history', () => ({
   syncMultiAddressesHistory: jest.fn(),
 }));
 jest.mock('@/hooks/navigation', () => ({}));
-jest.mock('../Home/hooks/singleHome', () => ({}));
+jest.mock('@/hooks/homeNavigation', () => ({
+  navigateToHomeWithAccount: jest.fn(),
+}));
 jest.mock('@/core/apis/account', () => ({
   accountEvents: { emit: jest.fn() },
 }));

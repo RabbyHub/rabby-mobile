@@ -101,7 +101,6 @@ import {
   TestkitsNavigator,
   TransactionNavigator,
 } from '@/perfs/loadables/navigators';
-import { SingleAddressNavigator } from '@/screens/Navigators/SingleAddressNavigator';
 import { HomeScreenNavigator } from '@/perfs/loadables/homeRootNavigator';
 import { GetStartedNavigator } from './screens/Navigators/GetStartedNavigator';
 import { APP_TEST_PASSWORD, NEED_DEVSETTINGBLOCKS } from './constant';
@@ -590,10 +589,6 @@ export default function AppNavigation() {
                     name={RootNames.StackHomeNonTab}
                     component={withScreenPropsInjection(HomeNonTabNavigator)}
                     options={RootAnimOptions}
-                  />
-                  <RootStack.Screen
-                    name={RootNames.SingleAddressStack}
-                    component={withScreenPropsInjection(SingleAddressNavigator)}
                   />
                   <RootStack.Screen
                     name={RootNames.Unlock}

@@ -53,8 +53,7 @@ import { syncMultiAddressesHistory } from '@/databases/hooks/history';
 import useTokenList from '@/store/tokens';
 import usePortfolioList from '@/store/protocols';
 import { eventBus } from '@/utils/events';
-import { apisHomeTabIndex, resetNavigationTo } from '@/hooks/navigation';
-import { apisSingleHome } from '../Home/hooks/singleHome';
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 import { isNonPublicProductionEnv } from '@/constant';
 import { useMount } from 'ahooks';
 import type { PerfAccountEventBusListeners } from '@/core/apis/account';
@@ -209,12 +208,7 @@ export const ImportSuccessScreen2024 = () => {
     await saveFirstAddressAlias();
     Keyboard.dismiss();
 
-    if (onlyFirstAccount) {
-      apisSingleHome.navigateToSingleHome(onlyFirstAccount, { replace: true });
-    } else {
-      resetNavigationTo(navigation, 'Home');
-    }
-    apisHomeTabIndex.setTabIndex(0);
+    navigateToHomeWithAccount(onlyFirstAccount, { navigation });
   }, [onlyFirstAccount, navigation, saveFirstAddressAlias]);
 
   const isFocus = useIsFocused();

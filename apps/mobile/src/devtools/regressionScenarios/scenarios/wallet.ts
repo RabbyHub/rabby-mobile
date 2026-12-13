@@ -40,10 +40,7 @@ const MAX_REGRESSION_AUTO_LOCK_MINUTES = 24 * 60;
 const MILLISECONDS_PER_MINUTE = 60 * 1000;
 const MIN_BACKUP_WORD_COUNT = 12;
 const ACCOUNT_VISIBILITY_TIMEOUT_MS = 8_000;
-const HOME_SURFACE_ROUTES = new Set<string>([
-  RootNames.Home,
-  RootNames.SingleAddressHome,
-]);
+const HOME_SURFACE_ROUTES = new Set<string>([RootNames.Home]);
 
 function isMnemonicAccount(
   account: Awaited<ReturnType<typeof getScenarioAccounts>>[number],
@@ -143,7 +140,7 @@ async function waitForHomeSurface(timeoutMs = 15_000) {
     await delay(50);
   }
 
-  throw new Error('Timed out waiting for Home or SingleAddressHome');
+  throw new Error('Timed out waiting for Home');
 }
 
 async function assertHomeEntryReadyWithoutRestart(

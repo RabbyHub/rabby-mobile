@@ -92,7 +92,6 @@ export type RootStackParamsList = {
     disableGoBack?: boolean;
   };
   [RootNames.RestoreFromCloud]?: {};
-  [RootNames.SingleAddressStack]?: NavigatorScreenParams<SingleAddressNavigatorParamList>;
   [RootNames.SelectImportMethod]?: {};
   [RootNames.ImportRabbyWallet]?: {
     flow?: 'onboarding' | 'in_app';
@@ -316,13 +315,6 @@ export type AccountNavigatorParamList = {
   [RootNames.MyBundle]?: {};
 };
 
-export type SingleAddressNavigatorParamList = {
-  [RootNames.SingleAddressHome]: {
-    account?: Account;
-    navigationId?: number;
-  };
-};
-
 export type TransactionNavigatorParamList = {
   [RootNames.BridgeDetail]: import('./screens/Bridge/utils/statusTypes').BridgeRecordData & {
     headerTitle?: string;
@@ -519,7 +511,6 @@ type _NestedScreensParamsDict = {
   TestKitsNavigatorParamsList: TestKitsNavigatorParamsList;
   AddressNavigatorParamList: AddressNavigatorParamList;
   AccountNavigatorParamList: AccountNavigatorParamList;
-  SingleAddressNavigatorParamList: SingleAddressNavigatorParamList;
   TransactionNavigatorParamList: TransactionNavigatorParamList;
   SettingNavigatorParamList: SettingNavigatorParamList;
   DappsNavigatorParamsList: DappsNavigatorParamsList;

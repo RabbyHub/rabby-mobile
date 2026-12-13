@@ -311,9 +311,6 @@ export const RootNames = {
   WatchAddressList: 'WatchAddressList',
   SafeAddressList: 'SafeAddressList',
 
-  SingleAddressStack: 'SingleAddressStack',
-  SingleAddressHome: 'SingleAddressHome',
-
   DappWebViewStubOnHome: 'DappWebViewStubOnHome',
   TokenDetail: 'TokenDetail',
   TokenMarketInfo: 'TokenMarketInfo',
@@ -554,9 +551,6 @@ function makeScreenSpecConfig() {
       [RootNames.RestoreFromCloud]: bg1Default2024Conf,
       [RootNames.WatchAddressList]: bg1Default2024Conf,
       [RootNames.SafeAddressList]: bg1Default2024Conf,
-
-      [RootNames.SingleAddressStack]: bg1Default2024Conf,
-      [RootNames.SingleAddressHome]: transparentDefault2024Conf,
 
       [RootNames.DappWebViewStubOnHome]: {
         statusBarStyle,

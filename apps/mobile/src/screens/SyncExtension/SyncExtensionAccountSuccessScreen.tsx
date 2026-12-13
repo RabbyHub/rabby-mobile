@@ -5,18 +5,14 @@ import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
-import {
-  apisHomeTabIndex,
-  resetNavigationTo,
-  useRabbyAppNavigation,
-} from '@/hooks/navigation';
+import { useRabbyAppNavigation } from '@/hooks/navigation';
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { useRoute } from '@react-navigation/native';
 import { useAccounts } from '@/hooks/account';
 import { useSortAddressList } from '../Address/useSortAddressList';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import addressBalanceStore from '@/store/balance';
-import { apisSingleHome } from '../Home/hooks/singleHome';
 import { syncMultiAddressesHistory } from '@/databases/hooks/history';
 import { accountEvents } from '@/core/apis/account';
 import { Button } from '@/components2024/Button';
@@ -146,12 +142,7 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
   const singleAccount = sortedList.length === 1 ? sortedList[0] : null;
 
   const handleConfirm = () => {
-    if (singleAccount) {
-      apisSingleHome.navigateToSingleHome(singleAccount, { replace: true });
-    } else {
-      resetNavigationTo(navigation, 'Home');
-    }
-    apisHomeTabIndex.setTabIndex(0);
+    navigateToHomeWithAccount(singleAccount, { navigation });
   };
 
   return (

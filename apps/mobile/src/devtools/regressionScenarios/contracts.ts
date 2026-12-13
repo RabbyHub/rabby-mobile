@@ -81,7 +81,6 @@ export type RegressionScreenId = RegisteredScreenId;
 export const CURATED_REGRESSION_SCREEN_IDS = [
   'Home',
   'Unlock',
-  'SingleAddressHome',
   'TokenDetail',
   'Send',
   'Receive',

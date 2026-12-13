@@ -8,12 +8,10 @@ const pendingNamedComponentPreloads = new Map<string, Promise<void>>();
 
 export const PRELOAD_SCREENS = {
   [RootNames.Settings]: 'SettingsScreen',
-  [RootNames.SingleAddressHome]: 'SingleAddressHomeScreen',
 };
 
 export const PRELOAD_NAVIGATORS = {
   [RootNames.StackTransaction]: RootNames.StackTransaction,
-  [RootNames.SingleAddressStack]: RootNames.SingleAddressStack,
 };
 
 async function preloadNamedComponent(
@@ -75,12 +73,8 @@ export async function prepareTransactionNavigatorForPerpsNavigation() {
   });
 }
 
-export async function preloadSingleAddressNavigator() {
-  await preloadNamedComponent(PRELOAD_SCREENS[RootNames.SingleAddressHome]);
-}
-
 export async function preloadHomeShortcutNavigators() {
-  await Promise.all([preloadSettingsScreen(), preloadSingleAddressNavigator()]);
+  await preloadSettingsScreen();
 }
 
 export const TESTKITS_PRELOAD_SCREENS: { [P in AppRootName]?: P } = {

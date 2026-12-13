@@ -22,7 +22,7 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'wallet-create': {
     id: 'wallet-create',
     kind: 'core',
-    screens: ['Home', 'SingleAddressHome'],
+    screens: ['Home'],
     requiresFixture: false,
     description:
       'Create a mnemonic wallet through the production wallet setup flow.',
@@ -67,9 +67,9 @@ export const REGRESSION_SCENARIO_METADATA = Object.freeze<
   'single-address': {
     id: 'single-address',
     kind: 'core',
-    screens: ['SingleAddressHome'],
+    screens: ['Home'],
     requiresFixture: false,
-    description: 'Open the active account single-address home screen.',
+    description: 'Switch Home to the active account single-address view.',
   },
   'token-detail': {
     id: 'token-detail',
