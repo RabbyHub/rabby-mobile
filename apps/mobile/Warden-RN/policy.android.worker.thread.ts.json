@@ -1,0 +1,252 @@
+{
+  "@aave/math-utils": {
+    "enable": true,
+    "require": [
+      "bignumber.js",
+      "tslib"
+    ]
+  },
+  "@react-native/virtualized-lists": {
+    "enable": true,
+    "require": [
+      "@babel/runtime",
+      "invariant",
+      "nullthrows",
+      "react",
+      "react-native"
+    ],
+    "global": {
+      "clearTimeout": "r",
+      "console": "r",
+      "performance": "r",
+      "setTimeout": "r"
+    }
+  },
+  "abort-controller": {
+    "enable": true,
+    "require": [
+      "@babel/runtime",
+      "event-target-shim"
+    ]
+  },
+  "bignumber.js": {
+    "enable": true,
+    "global": {
+      "crypto": "r",
+      "define": "r"
+    }
+  },
+  "event-target-shim": {
+    "enable": true,
+    "global": {
+      "Event": "r",
+      "EventTarget": "r",
+      "console": "r"
+    }
+  },
+  "promise": {
+    "enable": true,
+    "global": {
+      "setImmediate": "r"
+    }
+  },
+  "react": {
+    "enable": true,
+    "global": {
+      "ErrorEvent": "r",
+      "console": "r",
+      "dispatchEvent": "r",
+      "process": "r",
+      "reportError": "r"
+    }
+  },
+  "react-native": {
+    "enable": true,
+    "require": [
+      "@babel/runtime",
+      "@react-native/assets-registry",
+      "@react-native/normalize-colors",
+      "@react-native/virtualized-lists",
+      "abort-controller",
+      "base64-js",
+      "invariant",
+      "memoize-one",
+      "nullthrows",
+      "promise",
+      "react",
+      "react-native > regenerator-runtime",
+      "scheduler",
+      "stacktrace-parser",
+      "whatwg-fetch"
+    ],
+    "global": {
+      "AbortController": "rw",
+      "AbortSignal": "rw",
+      "Blob": "rw",
+      "CharacterData": "rw",
+      "DOMRect": "rw",
+      "DOMRectList": "rw",
+      "DOMRectReadOnly": "rw",
+      "DebuggerInternal": "r",
+      "Document": "rw",
+      "Element": "rw",
+      "ErrorEvent": "r",
+      "ErrorUtils": "r",
+      "File": "rw",
+      "FileReader": "rw",
+      "FormData": "rw",
+      "HTMLCollection": "rw",
+      "HTMLElement": "rw",
+      "Headers": "rw",
+      "HermesInternal": "r",
+      "Node": "rw",
+      "NodeList": "rw",
+      "RN$AppRegistry": "rw",
+      "RN$Bridgeless": "r",
+      "RN$LegacyInterop_UIManager_getConstants": "r",
+      "RN$LegacyInterop_UIManager_getConstantsForViewManager": "r",
+      "RN$LegacyInterop_UIManager_getDefaultEventTypes": "r",
+      "RN$SurfaceRegistry": "rw",
+      "RN$TurboInterop": "r",
+      "RN$UnifiedNativeModuleProxy": "r",
+      "RN$enableMicrotasksInReact": "rw",
+      "RN$handleException": "r",
+      "RN$hasHandledFatalException": "r",
+      "RN$inExceptionHandler": "r",
+      "RN$notifyOfFatalException": "r",
+      "RN$registerCallableModule": "r",
+      "RN$stopSurface": "rw",
+      "RN$useAlwaysAvailableJSErrorHandling": "r",
+      "Request": "rw",
+      "Response": "rw",
+      "Text": "rw",
+      "URL": "rw",
+      "URLSearchParams": "rw",
+      "VirtualViewMode": "r",
+      "VirtualViewRenderState": "r",
+      "WebSocket": "rw",
+      "XMLHttpRequest": "rw",
+      "__RCTProfileIsProfiling": "r",
+      "__REACT_DEVTOOLS_GLOBAL_HOOK__": "r",
+      "__blobCollectorProvider": "r",
+      "__fbBatchedBridge": "rw",
+      "__fbBatchedBridgeConfig": "r",
+      "__fbDisableExceptionsManager": "r",
+      "__fbGenNativeModule": "rw",
+      "__fetchSegment": "rw",
+      "__nativeComponentRegistry__hasComponent": "r",
+      "__rctDeviceEventEmitter": "rw",
+      "__turboModuleProxy": "r",
+      "alert": "rw",
+      "cancelAnimationFrame": "rw",
+      "cancelIdleCallback": "rw",
+      "clearImmediate": "rw",
+      "clearInterval": "rw",
+      "clearTimeout": "rw",
+      "console": "r",
+      "dispatchEvent": "r",
+      "document": "r",
+      "event": "rw",
+      "fetch": "rw",
+      "nativeCallSyncHook": "r",
+      "nativeFabricUIManager": "r",
+      "nativeFlushQueueImmediate": "r",
+      "nativeLoggingHook": "r",
+      "nativeModuleProxy": "r",
+      "nativePerformanceNow": "r",
+      "nativeQPLTimestamp": "r",
+      "nativeRequireModuleConfig": "r",
+      "nativeTraceBeginAsyncSection": "r",
+      "nativeTraceBeginSection": "r",
+      "nativeTraceCounter": "r",
+      "nativeTraceEndAsyncSection": "r",
+      "nativeTraceEndSection": "r",
+      "nativeTraceIsTracing": "r",
+      "navigator": "rw",
+      "performance": "rw",
+      "process": "rw",
+      "queueMicrotask": "rw",
+      "regeneratorRuntime": "rw",
+      "reportError": "r",
+      "requestAnimationFrame": "rw",
+      "requestIdleCallback": "rw",
+      "setImmediate": "rw",
+      "setInterval": "rw",
+      "setTimeout": "rw"
+    }
+  },
+  "react-native > regenerator-runtime": {
+    "enable": true,
+    "global": {
+      "regeneratorRuntime": "rw"
+    }
+  },
+  "scheduler": {
+    "enable": true,
+    "global": {
+      "MessageChannel": "r",
+      "clearTimeout": "r",
+      "nativeRuntimeScheduler": "r",
+      "performance": "r",
+      "setImmediate": "r",
+      "setTimeout": "r"
+    }
+  },
+  "tslib": {
+    "enable": true,
+    "global": {
+      "__addDisposableResource": "rw",
+      "__assign": "rw",
+      "__asyncDelegator": "rw",
+      "__asyncGenerator": "rw",
+      "__asyncValues": "rw",
+      "__await": "rw",
+      "__awaiter": "rw",
+      "__classPrivateFieldGet": "rw",
+      "__classPrivateFieldIn": "rw",
+      "__classPrivateFieldSet": "rw",
+      "__createBinding": "rw",
+      "__decorate": "rw",
+      "__disposeResources": "rw",
+      "__esDecorate": "rw",
+      "__exportStar": "rw",
+      "__extends": "rw",
+      "__generator": "rw",
+      "__importDefault": "rw",
+      "__importStar": "rw",
+      "__makeTemplateObject": "rw",
+      "__metadata": "rw",
+      "__param": "rw",
+      "__propKey": "rw",
+      "__read": "rw",
+      "__rest": "rw",
+      "__runInitializers": "rw",
+      "__setFunctionName": "rw",
+      "__spread": "rw",
+      "__spreadArray": "rw",
+      "__spreadArrays": "rw",
+      "__values": "rw",
+      "define": "r"
+    }
+  },
+  "whatwg-fetch": {
+    "enable": true,
+    "global": {
+      "AbortController": "r",
+      "Blob": "r",
+      "DOMException": "r",
+      "FileReader": "r",
+      "FormData": "r",
+      "Headers": "rw",
+      "Request": "rw",
+      "Response": "rw",
+      "URLSearchParams": "r",
+      "XMLHttpRequest": "r",
+      "console": "r",
+      "define": "r",
+      "fetch": "rw",
+      "location": "r",
+      "setTimeout": "r"
+    }
+  }
+}

@@ -60,6 +60,7 @@
     ]
   },
   "resolutions": {
+    "@rabby-wallet/warden-for-js@4.0.3": "file:./apps/mobile/vendor/warden-for-js.tgz",
     "metro": "0.83.1",
     "metro-config": "0.83.1",
     "metro-core": "0.83.1",

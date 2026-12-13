@@ -1,0 +1,342 @@
+{
+  "@ledgerhq/domain-service > axios": {
+    "global": {
+      "allow": {
+        "Request": "r",
+        "Response": "r",
+        "TextEncoder": "r"
+      }
+    }
+  },
+  "@onekeyfe/hd-core > axios": {
+    "global": {
+      "allow": {
+        "Request": "r",
+        "Response": "r",
+        "TextEncoder": "r"
+      }
+    }
+  },
+  "@peculiar/asn1-schema > tslib": {
+    "global": {
+      "allow": {
+        "__addDisposableResource": "rw",
+        "__assign": "rw",
+        "__asyncDelegator": "rw",
+        "__asyncGenerator": "rw",
+        "__asyncValues": "rw",
+        "__await": "rw",
+        "__awaiter": "rw",
+        "__classPrivateFieldGet": "rw",
+        "__classPrivateFieldIn": "rw",
+        "__classPrivateFieldSet": "rw",
+        "__createBinding": "rw",
+        "__decorate": "rw",
+        "__disposeResources": "rw",
+        "__esDecorate": "rw",
+        "__exportStar": "rw",
+        "__extends": "rw",
+        "__generator": "rw",
+        "__importDefault": "rw",
+        "__importStar": "rw",
+        "__makeTemplateObject": "rw",
+        "__metadata": "rw",
+        "__param": "rw",
+        "__propKey": "rw",
+        "__read": "rw",
+        "__rest": "rw",
+        "__rewriteRelativeImportExtension": "rw",
+        "__runInitializers": "rw",
+        "__setFunctionName": "rw",
+        "__spread": "rw",
+        "__spreadArray": "rw",
+        "__spreadArrays": "rw",
+        "__values": "rw"
+      }
+    }
+  },
+  "@rabby-wallet/rabby-api > lodash": {
+    "global": {
+      "allow": {
+        "Buffer": "r",
+        "clearTimeout": "r",
+        "process": "r",
+        "setTimeout": "r"
+      }
+    }
+  },
+  "@react-navigation/elements": {
+    "global": {
+      "allow": {
+        "__react_navigation__elements_contexts": "rw"
+      }
+    }
+  },
+  "@sentry/core": {
+    "global": {
+      "allow": {
+        "ErrorUtils": "r",
+        "HermesInternal": "r",
+        "TextEncoder": "r",
+        "XMLHttpRequest": "r",
+        "__SENTRY__": "rw",
+        "_sentryDebugIds": "r",
+        "console": "r",
+        "crypto": "r",
+        "location": "r",
+        "navigator": "r",
+        "performance": "r",
+        "process": "r"
+      }
+    }
+  },
+  "@walletconnect/core": {
+    "metroRequire": {
+      "allow": ["./src/core/walletconnect/keyvaluestorageRuntimeShim.js"]
+    }
+  },
+  "@walletconnect/environment > tslib": {
+    "global": {
+      "allow": {
+        "__assign": "rw",
+        "__asyncDelegator": "rw",
+        "__asyncGenerator": "rw",
+        "__asyncValues": "rw",
+        "__await": "rw",
+        "__awaiter": "rw",
+        "__classPrivateFieldGet": "rw",
+        "__classPrivateFieldSet": "rw",
+        "__createBinding": "rw",
+        "__decorate": "rw",
+        "__exportStar": "rw",
+        "__extends": "rw",
+        "__generator": "rw",
+        "__importDefault": "rw",
+        "__importStar": "rw",
+        "__makeTemplateObject": "rw",
+        "__metadata": "rw",
+        "__param": "rw",
+        "__read": "rw",
+        "__rest": "rw",
+        "__spread": "rw",
+        "__spreadArrays": "rw",
+        "__values": "rw"
+      }
+    }
+  },
+  "@walletconnect/time > tslib": {
+    "global": {
+      "allow": {
+        "__assign": "rw",
+        "__asyncDelegator": "rw",
+        "__asyncGenerator": "rw",
+        "__asyncValues": "rw",
+        "__await": "rw",
+        "__awaiter": "rw",
+        "__classPrivateFieldGet": "rw",
+        "__classPrivateFieldSet": "rw",
+        "__createBinding": "rw",
+        "__decorate": "rw",
+        "__exportStar": "rw",
+        "__extends": "rw",
+        "__generator": "rw",
+        "__importDefault": "rw",
+        "__importStar": "rw",
+        "__makeTemplateObject": "rw",
+        "__metadata": "rw",
+        "__param": "rw",
+        "__read": "rw",
+        "__rest": "rw",
+        "__spread": "rw",
+        "__spreadArrays": "rw",
+        "__values": "rw"
+      }
+    }
+  },
+  "ethers": {
+    "global": {
+      "allow": {
+        "_ethers": "rw"
+      }
+    }
+  },
+  "fast-text-encoding": {
+    "global": {
+      "allow": {
+        "TextDecoder": "rw",
+        "TextEncoder": "rw"
+      }
+    }
+  },
+  "lodash": {
+    "global": {
+      "allow": {
+        "Buffer": "r",
+        "clearTimeout": "r",
+        "process": "r",
+        "setTimeout": "r"
+      }
+    }
+  },
+  "lodash.clonedeep": {
+    "global": {
+      "allow": {
+        "Buffer": "r"
+      }
+    }
+  },
+  "mixpanel-react-native": {
+    "metroRequire": {
+      "allow": ["./src/utils/analytics/mixpanelAsyncStorageShim.js"]
+    }
+  },
+  "react-native": {
+    "global": {
+      "allow": {
+        "AbortController": "rw",
+        "AbortSignal": "rw",
+        "Blob": "rw",
+        "CharacterData": "rw",
+        "DOMRect": "rw",
+        "DOMRectList": "rw",
+        "DOMRectReadOnly": "rw",
+        "Document": "rw",
+        "Element": "rw",
+        "File": "rw",
+        "FileReader": "rw",
+        "FormData": "rw",
+        "HTMLCollection": "rw",
+        "HTMLElement": "rw",
+        "Headers": "rw",
+        "HermesInternal": "r",
+        "Node": "rw",
+        "NodeList": "rw",
+        "Request": "rw",
+        "Response": "rw",
+        "Text": "rw",
+        "URL": "rw",
+        "URLSearchParams": "rw",
+        "WebSocket": "rw",
+        "XMLHttpRequest": "rw",
+        "__fbBatchedBridge": "rw",
+        "__rctDeviceEventEmitter": "rw",
+        "cancelAnimationFrame": "rw",
+        "cancelIdleCallback": "rw",
+        "clearImmediate": "rw",
+        "clearInterval": "rw",
+        "clearTimeout": "rw",
+        "fetch": "rw",
+        "queueMicrotask": "rw",
+        "requestAnimationFrame": "rw",
+        "requestIdleCallback": "rw",
+        "setImmediate": "rw",
+        "setInterval": "rw",
+        "setTimeout": "rw"
+      }
+    }
+  },
+  "react-native-gesture-handler": {
+    "enable": false,
+    "global": {
+      "allow": {
+        "process": "r"
+      }
+    }
+  },
+  "react-native-reanimated": {
+    "enable": false
+  },
+  "react-use > tslib": {
+    "global": {
+      "allow": {
+        "__addDisposableResource": "rw",
+        "__assign": "rw",
+        "__asyncDelegator": "rw",
+        "__asyncGenerator": "rw",
+        "__asyncValues": "rw",
+        "__await": "rw",
+        "__awaiter": "rw",
+        "__classPrivateFieldGet": "rw",
+        "__classPrivateFieldIn": "rw",
+        "__classPrivateFieldSet": "rw",
+        "__createBinding": "rw",
+        "__decorate": "rw",
+        "__disposeResources": "rw",
+        "__esDecorate": "rw",
+        "__exportStar": "rw",
+        "__extends": "rw",
+        "__generator": "rw",
+        "__importDefault": "rw",
+        "__importStar": "rw",
+        "__makeTemplateObject": "rw",
+        "__metadata": "rw",
+        "__param": "rw",
+        "__propKey": "rw",
+        "__read": "rw",
+        "__rest": "rw",
+        "__runInitializers": "rw",
+        "__setFunctionName": "rw",
+        "__spread": "rw",
+        "__spreadArray": "rw",
+        "__spreadArrays": "rw",
+        "__values": "rw"
+      }
+    }
+  },
+  "tslib": {
+    "global": {
+      "allow": {
+        "__addDisposableResource": "rw",
+        "__assign": "rw",
+        "__asyncDelegator": "rw",
+        "__asyncGenerator": "rw",
+        "__asyncValues": "rw",
+        "__await": "rw",
+        "__awaiter": "rw",
+        "__classPrivateFieldGet": "rw",
+        "__classPrivateFieldIn": "rw",
+        "__classPrivateFieldSet": "rw",
+        "__createBinding": "rw",
+        "__decorate": "rw",
+        "__disposeResources": "rw",
+        "__esDecorate": "rw",
+        "__exportStar": "rw",
+        "__extends": "rw",
+        "__generator": "rw",
+        "__importDefault": "rw",
+        "__importStar": "rw",
+        "__makeTemplateObject": "rw",
+        "__metadata": "rw",
+        "__param": "rw",
+        "__propKey": "rw",
+        "__read": "rw",
+        "__rest": "rw",
+        "__runInitializers": "rw",
+        "__setFunctionName": "rw",
+        "__spread": "rw",
+        "__spreadArray": "rw",
+        "__spreadArrays": "rw",
+        "__values": "rw"
+      }
+    }
+  },
+  "typeorm": {
+    "global": {
+      "allow": {
+        "typeormMetadataArgsStorage": "rw"
+      }
+    }
+  },
+  "whatwg-fetch": {
+    "global": {
+      "allow": {
+        "DOMException": "r",
+        "Headers": "rw",
+        "Request": "rw",
+        "Response": "rw",
+        "fetch": "rw",
+        "location": "r"
+      }
+    }
+  }
+}
