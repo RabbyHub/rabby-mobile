@@ -178,6 +178,26 @@ function renderReceiveHeader(
   );
 }
 
+function renderApprovalsHeader(
+  route: { params?: TransactionNavigatorParamList['Approvals'] },
+  navigation: {
+    setParams: (
+      params: Partial<TransactionNavigatorParamList['Approvals']>,
+    ) => void;
+  },
+) {
+  return () => (
+    <ApprovalsHeader
+      account={route.params?.account}
+      onSelectAccount={account =>
+        navigation.setParams({
+          account,
+        })
+      }
+    />
+  );
+}
+
 function renderHistoryListHeader(
   route: { params?: TransactionNavigatorParamList['MultiAddressHistory'] },
   isForMultipleAddress: boolean,
@@ -462,21 +482,15 @@ export default function TransactionNavigator() {
       <TransactionStack.Screen
         name={RootNames.Approvals}
         component={withScreenPropsInjection(ApprovalsScreen)}
-        options={({ route }) =>
+        options={({ route, navigation }) =>
           mergeScreenOptions({
             title: t('page.approvals.title'),
             ...headerPresets.withBgCard2_2024,
-            // Declarative header contract: the slots are fixed here instead of
-            // being replaced from the screen's mount effect. The row draws its
-            // own back button so the search field starts right after it
-            // (QA 1328), and its search state lives in shared atoms.
-            header: () => (
-              <ApprovalsHeader
-                account={
-                  (route.params as { account?: any } | undefined)?.account
-                }
-              />
-            ),
+            // 路由级声明式顶栏：非搜索态为返回 + 标题 + 搜索 + 地址胶囊，搜索态展开全宽输入框
+            header: renderApprovalsHeader(route, navigation),
+            headerBackVisible: false,
+            headerLeft: () => null,
+            unstable_headerLeftItems: () => [],
           })
         }
       />

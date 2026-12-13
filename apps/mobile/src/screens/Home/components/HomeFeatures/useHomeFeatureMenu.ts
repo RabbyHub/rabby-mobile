@@ -19,18 +19,25 @@ import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
 import RcIconSupportCC from '@/assets2024/icons/home/IconSupportCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
 import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
+import { APPROVAL_EXCLUDED_KEYRING_TYPES } from '@/components/AccountSwitcher/accountSelectHelpers';
 import { openFeedbackChat } from '@/components/Screenshot/openFeedbackChat';
 import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
 } from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { globalSheetModalEvents } from '@/components2024/GlobalBottomSheetModal/event';
+import {
+  EVENT_NAMES,
+  MODAL_NAMES,
+  type MODAL_ID,
+} from '@/components2024/GlobalBottomSheetModal/types';
 import { RootNames } from '@/constant/layout';
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import {
   beginFeatureActivation,
   markFeatureActivation,
 } from '@/core/utils/featureActivationDiagnostics';
+import { perfEvents } from '@/core/utils/perf';
 import {
   storeApiAccountsSwitcher,
   switchSceneCurrentAccount,
@@ -46,7 +53,6 @@ import { preloadTransactionHotNavigator } from '@/perfs/preloads';
 import { isTabsSwiping } from '@/screens/Address/components/MultiAssets/hooks';
 import { clearLendingActionPopupState } from '@/screens/Lending/utils/actionPopup';
 import type { Account } from '@/types/account';
-import { navigateDeprecated } from '@/utils/navigation';
 import { useDismissConvertDustBanner } from '../../hooks/useConvertDustBanner';
 import { trackHomeFeatureClick } from '../../utils/homeEntryAnalytics';
 import type { HomeFeaturePlace } from '../../utils/homeFeatureLayout';
@@ -161,12 +167,43 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
   const receiveSelectingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const approvalsSelectingRef = useRef(false);
+  const approvalsSelectingTimerRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
+  const walletSelectModalIdRef = useRef<MODAL_ID | null>(null);
 
   useEffect(() => {
+    const clearAllSub = perfEvents.subscribe(
+      'GLOBAL_CLEAR_ALL_COVERED_COMPONENTS',
+      () => {
+        walletSelectModalIdRef.current = null;
+      },
+    );
+    const handleModalDismiss = (dismissedId: MODAL_ID) => {
+      if (
+        walletSelectModalIdRef.current &&
+        walletSelectModalIdRef.current === dismissedId
+      ) {
+        walletSelectModalIdRef.current = null;
+      }
+    };
+    globalSheetModalEvents.on(EVENT_NAMES.DISMISS, handleModalDismiss);
+
     return () => {
+      clearAllSub.remove();
+      globalSheetModalEvents.off(EVENT_NAMES.DISMISS, handleModalDismiss);
+      if (walletSelectModalIdRef.current) {
+        removeGlobalBottomSheetModal2024(walletSelectModalIdRef.current);
+        walletSelectModalIdRef.current = null;
+      }
       if (receiveSelectingTimerRef.current) {
         clearTimeout(receiveSelectingTimerRef.current);
         receiveSelectingTimerRef.current = null;
+      }
+      if (approvalsSelectingTimerRef.current) {
+        clearTimeout(approvalsSelectingTimerRef.current);
+        approvalsSelectingTimerRef.current = null;
       }
     };
   }, []);
@@ -212,6 +249,54 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
     [navigation],
   );
 
+  const openWalletSelectSheet = useCallback(
+    (
+      name:
+        | typeof MODAL_NAMES.RECEIVE_ADDRESS_LIST
+        | typeof MODAL_NAMES.APPROVALS_ADDRESS_LIST,
+      onPickAccount: (account: Account) => void,
+      interaction?: 'entry',
+    ) => {
+      // 防止连点叠加多个选址弹窗
+      if (walletSelectModalIdRef.current) {
+        return;
+      }
+      let createdModalId: MODAL_ID | null = null;
+      const clearModalRef = () => {
+        if (
+          createdModalId &&
+          walletSelectModalIdRef.current === createdModalId
+        ) {
+          walletSelectModalIdRef.current = null;
+        }
+      };
+      createdModalId = createGlobalBottomSheetModal2024({
+        name,
+        ...(interaction ? { interaction } : {}),
+        bottomSheetModalProps: {
+          enableContentPanningGesture: true,
+          enablePanDownToClose: true,
+          rootViewType: 'View',
+          linearGradientType: isLight ? 'bg0' : 'bg1',
+          onDismiss: clearModalRef,
+        },
+        onSelectAccount: account => {
+          if (!account) {
+            return;
+          }
+          const closingId = createdModalId;
+          clearModalRef();
+          if (closingId) {
+            removeGlobalBottomSheetModal2024(closingId);
+          }
+          onPickAccount(account);
+        },
+      });
+      walletSelectModalIdRef.current = createdModalId;
+    },
+    [isLight],
+  );
+
   const handlePressReceive = useCallback(() => {
     // 首页已选单地址（含仅 1 个钱包）时直进 Receive，全地址模式先弹选址弹窗
     const entry = resolveSingleAddressFeatureEntry(
@@ -222,23 +307,50 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
       return;
     }
 
-    const modalId = createGlobalBottomSheetModal2024({
-      name: MODAL_NAMES.RECEIVE_ADDRESS_LIST,
-      bottomSheetModalProps: {
-        enableContentPanningGesture: true,
-        enablePanDownToClose: true,
-        rootViewType: 'View',
-        linearGradientType: isLight ? 'bg0' : 'bg1',
-      },
-      onSelectAccount: account => {
-        if (!account) {
-          return;
-        }
-        removeGlobalBottomSheetModal2024(modalId);
-        navigateToReceive(account);
-      },
-    });
-  }, [isLight, navigateToReceive]);
+    openWalletSelectSheet(MODAL_NAMES.RECEIVE_ADDRESS_LIST, navigateToReceive);
+  }, [navigateToReceive, openWalletSelectSheet]);
+
+  const navigateToApprovals = useCallback(
+    (account: Account) => {
+      // 防止快速连点重复压栈 Approvals
+      if (approvalsSelectingRef.current) {
+        return;
+      }
+      approvalsSelectingRef.current = true;
+      switchSceneCurrentAccount('Approvals', account).catch(() => undefined);
+      navigation.dispatch(
+        StackActions.push(RootNames.StackTransaction, {
+          screen: RootNames.Approvals,
+          params: {
+            account,
+          },
+        }),
+      );
+      approvalsSelectingTimerRef.current = setTimeout(() => {
+        approvalsSelectingRef.current = false;
+        approvalsSelectingTimerRef.current = null;
+      }, 1000);
+    },
+    [navigation],
+  );
+
+  const handlePressApprovals = useCallback(() => {
+    // 首页已选非 Watch/Safe 单地址时直进 Approvals，其余情况先弹选址弹窗
+    const entry = resolveSingleAddressFeatureEntry(
+      getHomeEffectiveAddressSnapshot(),
+      { excludeKeyringTypes: APPROVAL_EXCLUDED_KEYRING_TYPES },
+    );
+    if (entry.action === 'direct') {
+      navigateToApprovals(entry.account);
+      return;
+    }
+
+    openWalletSelectSheet(
+      MODAL_NAMES.APPROVALS_ADDRESS_LIST,
+      navigateToApprovals,
+      'entry',
+    );
+  }, [navigateToApprovals, openWalletSelectSheet]);
 
   return useCallback(
     (key: MultiHomeFeatTitle) => {
@@ -329,9 +441,7 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
           );
           break;
         case MultiHomeFeatTitle.Approvals:
-          navigateDeprecated(RootNames.StackAddress, {
-            screen: RootNames.ApprovalAddressList,
-          });
+          handlePressApprovals();
           break;
         case MultiHomeFeatTitle.GasAccount:
           navigation.dispatch(
@@ -401,6 +511,7 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
     },
     [
       dismissConvertDustBanner,
+      handlePressApprovals,
       handlePressWatchlist,
       handlePressReceive,
       navigation,

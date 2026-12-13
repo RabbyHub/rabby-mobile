@@ -1,5 +1,5 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
-import useAsyncFn from 'react-use/lib/useAsyncFn';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 
 import PQueue from 'p-queue';
 
@@ -33,11 +33,10 @@ export type ApprovalAssetsItem =
   | approvalUtils.SpenderInTokenApproval;
 
 import { groupBy, sortBy, flatten } from 'lodash';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 
 import { openapi, testOpenapi } from '@/core/request';
 import { approvalUtils } from '@rabby-wallet/biz-utils';
-import { atom, useAtom, useAtomValue } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { zCreate } from '@/core/utils/reexports';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
@@ -55,6 +54,11 @@ import {
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
 import { ApprovalsLayouts } from './layout';
 import type { Account } from '@/core/startupServices/preference';
+import { getAccountIdentityKey } from '@/components/AccountSwitcher/accountSelectHelpers';
+import {
+  useAccountScopedRequestGuard,
+  type AccountScopedRequestGuard,
+} from './accountRequestGuard';
 
 export const FILTER_TYPES = {
   contract: 'contract',
@@ -62,20 +66,33 @@ export const FILTER_TYPES = {
   EIP7702: 'EIP7702',
 } as const;
 
+export const APPROVALS_SEARCH_DEBOUNCE_MS = 250;
+
 // The header is configured once in the navigator options (declarative header
 // contract), so the search state it drives has to live outside the screen body.
 // Zustand is the project's state solution going forward; jotai is deprecated.
 type ApprovalsHeaderState = {
   filterType: keyof typeof FILTER_TYPES;
   searchKw: string;
+  debouncedSearchKw: string;
   isSearching: boolean;
 };
 
 const approvalsHeaderStore = zCreate<ApprovalsHeaderState>(() => ({
   filterType: 'contract',
   searchKw: '',
+  debouncedSearchKw: '',
   isSearching: false,
 }));
+
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearSearchDebounceTimer() {
+  if (searchDebounceTimer !== null) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = null;
+  }
+}
 
 export const useApprovalsHeaderState = <T>(
   selector: (state: ApprovalsHeaderState) => T,
@@ -85,8 +102,32 @@ export const useApprovalsHeaderState = <T>(
   });
 
 export const setApprovalsHeaderState = (
-  partial: Partial<ApprovalsHeaderState>,
-) => approvalsHeaderStore.setState(partial);
+  partial: Partial<Omit<ApprovalsHeaderState, 'debouncedSearchKw'>>,
+) => {
+  if (partial.searchKw === undefined) {
+    approvalsHeaderStore.setState(partial);
+    return;
+  }
+
+  clearSearchDebounceTimer();
+  const nextSearchKw = partial.searchKw;
+  if (!nextSearchKw) {
+    // 清空搜索或切地址重置时同步清零防抖值，避免旧筛选词滞留 250ms
+    approvalsHeaderStore.setState({
+      ...partial,
+      debouncedSearchKw: '',
+    });
+    return;
+  }
+
+  approvalsHeaderStore.setState(partial);
+  searchDebounceTimer = setTimeout(() => {
+    searchDebounceTimer = null;
+    if (approvalsHeaderStore.getState().searchKw === nextSearchKw) {
+      approvalsHeaderStore.setState({ debouncedSearchKw: nextSearchKw });
+    }
+  }, APPROVALS_SEARCH_DEBOUNCE_MS);
+};
 
 const SAFE_LEVEL: Record<string, string> = {
   safe: 'safe',
@@ -107,7 +148,9 @@ function sortTokenOrNFTApprovalsSpenderList(
   approval.list = approval.list.sort((a: Tmp, b: Tmp) => {
     const risk_comparison =
       SAFE_LEVEL_MAP[b.risk_level] - SAFE_LEVEL_MAP[a.risk_level];
-    if (risk_comparison !== 0) return risk_comparison;
+    if (risk_comparison !== 0) {
+      return risk_comparison;
+    }
 
     return (
       b.value - a.value ||
@@ -200,71 +243,142 @@ function sortContractApproval<T extends ContractApprovalItem>(
   ];
 }
 
+const EMPTY_APPROVALS_DATA = {
+  contractMap: {} as Record<string, ContractApprovalItem>,
+  tokenMap: {} as Record<string, TokenApprovalItem>,
+  nftMap: {} as Record<string, NftApprovalItem>,
+};
+
+const APPROVALS_SAFE_BOTTOM_SIZES = {
+  bottomAreaHeight: ApprovalsLayouts.bottomAreaHeight,
+  bottomSheetConfirmAreaHeight: ApprovalsLayouts.bottomSheetConfirmAreaHeight,
+};
+
 export function useApprovalsPageOnTop(options: {
   isTestnet?: boolean;
   account: Account | null;
+  requestGuard?: AccountScopedRequestGuard;
 }) {
-  const { account: currentAccount } = options;
-  const filterType = useApprovalsHeaderState(state => state.filterType);
-  const searchKw = useApprovalsHeaderState(state => state.searchKw);
-  const setFilterType = (value: ApprovalsHeaderState['filterType']) =>
-    setApprovalsHeaderState({ filterType: value });
-  const setSearchKw = (value: string) =>
-    setApprovalsHeaderState({ searchKw: value });
-  const setSearching = (value: boolean) =>
-    setApprovalsHeaderState({ isSearching: value });
+  const { account: currentAccount, requestGuard: externalGuard } = options;
+  const requestGuard = useAccountScopedRequestGuard(
+    currentAccount,
+    externalGuard,
+  );
 
-  // Leaving the page must not keep a stale query or an open search field for
-  // the next visit; both header and body read the same atoms.
-  React.useEffect(
-    () => () => {
-      setSearchKw('');
-      setSearching(false);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const filterType = useApprovalsHeaderState(state => state.filterType);
+  // 根部只订阅防抖后的关键词，避免顶栏每次按键触发整棵 Approvals 三 Tab 树重绘
+  const debouncedSearchKw = useApprovalsHeaderState(
+    state => state.debouncedSearchKw,
+  );
+  const setFilterType = useCallback(
+    (value: ApprovalsHeaderState['filterType']) =>
+      setApprovalsHeaderState({ filterType: value }),
+    [],
+  );
+  const setSearchKw = useCallback(
+    (value: string) => setApprovalsHeaderState({ searchKw: value }),
     [],
   );
 
-  const debouncedSkContract = useDebouncedValue(searchKw, 250);
-  const debouncedSkAssets = useDebouncedValue(searchKw, 250);
+  // 离页时重置筛选、搜索框与展开态，避免下次进入残留上一次会话状态
+  React.useEffect(
+    () => () => {
+      setApprovalsHeaderState({
+        filterType: FILTER_TYPES.contract,
+        searchKw: '',
+        isSearching: false,
+      });
+    },
+    [],
+  );
 
-  const queueRef = useRef(new PQueue({ concurrency: 40 }));
-
-  const [isLoadingOnAsyncFn, setIsLoadingOnAsyncFn] = useState(false);
-  const [approvalsData, setApprovalsData] = useState<{
+  const [isLoadingState, setIsLoadingState] = useState(
+    Boolean(currentAccount?.address),
+  );
+  const [approvalsDataState, setApprovalsDataState] = useState<{
+    accountAddress: string | null;
     contractMap: Record<string, ContractApprovalItem>;
     tokenMap: Record<string, TokenApprovalItem>;
     nftMap: Record<string, NftApprovalItem>;
   }>({
-    contractMap: {},
-    tokenMap: {},
-    nftMap: {},
+    accountAddress: null,
+    ...EMPTY_APPROVALS_DATA,
   });
-  const [{ loading: loadingMaybeWrong, error }, loadApprovals] =
-    useAsyncFn(async () => {
-      setIsLoadingOnAsyncFn(true);
 
-      const openapiClient = options?.isTestnet ? testOpenapi : openapi;
+  const currentAddress = currentAccount?.address ?? null;
+  const accountKey = getAccountIdentityKey(currentAccount);
+  const isDataForCurrentAccount =
+    !!currentAddress &&
+    !!approvalsDataState.accountAddress &&
+    isSameAddress(approvalsDataState.accountAddress, currentAddress);
 
-      const userAddress = currentAccount!.address;
+  // 切地址首帧即屏蔽旧地址数据并展示加载骨架屏，防止跨账户误勾选/误撤销
+  const approvalsData = isDataForCurrentAccount
+    ? approvalsDataState
+    : EMPTY_APPROVALS_DATA;
+  const isLoading =
+    !!currentAddress && (isLoadingState || !isDataForCurrentAccount);
+
+  const loadApprovals = useCallback(async (): Promise<void> => {
+    const userAddress = currentAccount?.address;
+    if (!accountKey || !userAddress) {
+      setIsLoadingState(false);
+      setApprovalsDataState({
+        accountAddress: null,
+        ...EMPTY_APPROVALS_DATA,
+      });
+      return;
+    }
+
+    const token = requestGuard.begin(userAddress, 'approvals');
+    if (!token.isCurrent()) {
+      return;
+    }
+
+    setIsLoadingState(true);
+    const openapiClient = options?.isTestnet ? testOpenapi : openapi;
+    const queue = new PQueue({ concurrency: 40 });
+    let handleAbort: (() => void) | undefined;
+    // p-queue.clear() 不会 settle 排队中的 Promise，用 Promise.race 确保 abort 时立刻结束并走 finally 清理
+    const abortPromise = new Promise<void>(resolve => {
+      if (token.signal.aborted) {
+        queue.clear();
+        resolve();
+        return;
+      }
+      handleAbort = () => {
+        queue.clear();
+        resolve();
+      };
+      token.signal.addEventListener('abort', handleAbort, { once: true });
+    });
+
+    try {
       const usedChainList = await openapiClient.usedChainList(userAddress);
-      // const apiLevel = await getAPIConfig([], 'ApiLevel', false);
+      if (!token.isCurrent()) {
+        return;
+      }
+
       const apiLevel = 0;
       const nextApprovalsData = {
-        contractMap: {},
-        tokenMap: {},
-        nftMap: {},
-      } as typeof approvalsData;
-
-      await queueRef.current.clear();
+        contractMap: {} as Record<string, ContractApprovalItem>,
+        tokenMap: {} as Record<string, TokenApprovalItem>,
+        nftMap: {} as Record<string, NftApprovalItem>,
+      };
 
       if (apiLevel < 1) {
         const nftAuthorizedQueryList = usedChainList.map(e => async () => {
+          if (token.signal.aborted || !token.isCurrent()) {
+            return;
+          }
           try {
             const data = await openapiClient.userNFTAuthorizedList(
               userAddress,
               e.id,
             );
+            if (!token.isCurrent()) {
+              return;
+            }
             if (data.total) {
               data.contracts.forEach(contract => {
                 const chainName = contract.chain;
@@ -326,10 +440,10 @@ export function useApprovalsPageOnTop(options: {
                 );
               });
 
-              data.tokens.forEach(token => {
-                const chainName = token.chain;
-                const contractId = token.spender.id;
-                const spender = token.spender;
+              data.tokens.forEach(tokenItem => {
+                const chainName = tokenItem.chain;
+                const contractId = tokenItem.spender.id;
+                const spender = tokenItem.spender;
 
                 const contractNftKey = `${chainName}:${contractId}`;
                 if (!nextApprovalsData.contractMap[contractNftKey]) {
@@ -354,25 +468,28 @@ export function useApprovalsPageOnTop(options: {
                     ),
                   };
                 }
-                nextApprovalsData.contractMap[contractNftKey].list.push(token);
+                nextApprovalsData.contractMap[contractNftKey].list.push(
+                  tokenItem,
+                );
 
-                const nftTokenKey = `${chainName}:${token.contract_id}:${token.inner_id}`;
+                const nftTokenKey = `${chainName}:${tokenItem.contract_id}:${tokenItem.inner_id}`;
                 if (!nextApprovalsData.nftMap[nftTokenKey]) {
                   nextApprovalsData.nftMap[nftTokenKey] = {
-                    nftToken: token,
+                    nftToken: tokenItem,
                     list: [],
                     chain: e.id,
                     risk_level: 'safe',
-                    id: token.contract_id,
-                    name: token.contract_name,
+                    id: tokenItem.contract_id,
+                    name: tokenItem.contract_name,
                     logo_url:
-                      token?.content || (token as any).collection?.logo_url,
+                      tokenItem?.content ||
+                      (tokenItem as any).collection?.logo_url,
                     type: 'nft',
                     $riskAboutValues: makeComputedRiskAboutValues(
                       'nft',
                       spender,
                     ),
-                    amount: token.amount,
+                    amount: tokenItem.amount,
                   };
                 }
                 nextApprovalsData.nftMap[nftTokenKey].list.push(
@@ -380,28 +497,39 @@ export function useApprovalsPageOnTop(options: {
                     spender,
                     nextApprovalsData.nftMap[nftTokenKey],
                     nextApprovalsData.contractMap[contractNftKey],
-                    token,
+                    tokenItem,
                   ),
                 );
               });
             }
-          } catch (error) {
-            console.error('fetch userNFTAuthorizedList error', error);
+          } catch (fetchErr) {
+            if (token.isCurrent()) {
+              console.error('fetch userNFTAuthorizedList error', fetchErr);
+            }
           }
         });
 
         const tokenAuthorizedQueryList = usedChainList.map(e => async () => {
+          if (token.signal.aborted || !token.isCurrent()) {
+            return;
+          }
           try {
             const data = await openapiClient.tokenAuthorizedList(
               userAddress,
               e.id,
               { restfulPrefix: 'v2' },
             );
+            if (!token.isCurrent()) {
+              return;
+            }
             if (data.length) {
-              data.forEach(token => {
-                token.spenders.forEach(spender => {
-                  const shapedToken = markContractTokenSpender(token, spender);
-                  const chainName = token.chain;
+              data.forEach(tokenItem => {
+                tokenItem.spenders.forEach(spender => {
+                  const shapedToken = markContractTokenSpender(
+                    tokenItem,
+                    spender,
+                  );
+                  const chainName = tokenItem.chain;
                   const contractId = spender.id;
 
                   const contractTokenKey = `${chainName}:${contractId}`;
@@ -412,7 +540,7 @@ export function useApprovalsPageOnTop(options: {
                     );
                     nextApprovalsData.contractMap[contractTokenKey] = {
                       list: [],
-                      chain: token.chain,
+                      chain: tokenItem.chain,
                       risk_level: spender.risk_level,
                       risk_alert: spender.risk_alert,
                       id: spender.id,
@@ -460,14 +588,22 @@ export function useApprovalsPageOnTop(options: {
                 });
               });
             }
-          } catch (error) {
-            console.error('fetch tokenAuthorizedList error:', error);
+          } catch (fetchErr) {
+            if (token.isCurrent()) {
+              console.error('fetch tokenAuthorizedList error:', fetchErr);
+            }
           }
         });
-        await queueRef.current.addAll([
+        const addAllPromise = queue.addAll([
           ...nftAuthorizedQueryList,
           ...tokenAuthorizedQueryList,
         ]);
+        addAllPromise.catch(() => undefined);
+        await Promise.race([addAllPromise, abortPromise]);
+      }
+
+      if (!token.isCurrent()) {
+        return;
       }
 
       Object.values(nextApprovalsData.tokenMap).forEach(v =>
@@ -477,22 +613,33 @@ export function useApprovalsPageOnTop(options: {
         sortTokenOrNFTApprovalsSpenderList(v),
       );
 
-      setIsLoadingOnAsyncFn(false);
-
-      setApprovalsData(nextApprovalsData);
-
-      return [
-        nextApprovalsData.contractMap,
-        nextApprovalsData.tokenMap,
-        nextApprovalsData.nftMap,
-      ];
-    }, [currentAccount?.address, options?.isTestnet]);
-
-  const isLoading = isLoadingOnAsyncFn && loadingMaybeWrong;
-
-  if (error) {
-    console.debug('[useApprovalsPage] error', error);
-  }
+      setApprovalsDataState({
+        accountAddress: userAddress.toLowerCase(),
+        ...nextApprovalsData,
+      });
+    } catch (err) {
+      if (token.isCurrent()) {
+        console.debug('[useApprovalsPage] error', err);
+        // 同账户刷新失败保留已有授权列表，避免弱网误报 No approvals；仅首次加载无该账户数据时落地空态退出骨架屏
+        setApprovalsDataState(prev =>
+          prev.accountAddress && isSameAddress(prev.accountAddress, userAddress)
+            ? prev
+            : {
+                accountAddress: userAddress.toLowerCase(),
+                ...EMPTY_APPROVALS_DATA,
+              },
+        );
+      }
+    } finally {
+      if (handleAbort) {
+        token.signal.removeEventListener('abort', handleAbort);
+      }
+      queue.clear();
+      if (token.isCurrent()) {
+        setIsLoadingState(false);
+      }
+    }
+  }, [accountKey, currentAccount?.address, options?.isTestnet, requestGuard]);
 
   const sortedContractList: ContractApprovalItem[] = useMemo(() => {
     if (approvalsData.contractMap) {
@@ -554,39 +701,26 @@ export function useApprovalsPageOnTop(options: {
       )[],
       // displaySortedFlattenedAssetsList: sortedFlattenedAssetstList,
     };
-    const trimmedSkContract = debouncedSkContract?.trim()?.toLowerCase();
-    if (trimmedSkContract) {
+    const trimmedSearchKw = debouncedSearchKw?.trim()?.toLowerCase();
+    if (trimmedSearchKw) {
       result.displaySortedContractList = sortedContractList.filter(e => {
         return [e.id, e.risk_alert || '', e.name, e.id, e.chain].some(i =>
-          i.toLowerCase().includes(trimmedSkContract),
+          i.toLowerCase().includes(trimmedSearchKw),
         );
       });
-    }
 
-    const trimmedSkAssets = debouncedSkAssets?.trim()?.toLowerCase();
-    if (trimmedSkAssets) {
       result.displaySortedAssetApprovalList = [
         ...sortedTokenApprovals.filter(e => {
           return [e.id, e.risk_alert || '', e.name, e.id, e.chain].some(i =>
-            i.toLowerCase().includes(trimmedSkAssets),
+            i.toLowerCase().includes(trimmedSearchKw),
           );
         }),
         ...sortedNftApprovals.filter(e => {
           return [e.id, e.risk_alert || '', e.name, e.id, e.chain].some(i =>
-            i.toLowerCase().includes(trimmedSkAssets),
+            i.toLowerCase().includes(trimmedSearchKw),
           );
         }),
       ];
-      // result.displaySortedFlattenedAssetsList =
-      //   sortedFlattenedAssetstList.filter(e => {
-      //     return [
-      //       e.id,
-      //       e.risk_alert || '',
-      //       e.$assetParent?.name,
-      //       e.id,
-      //       e.$assetParent?.chain,
-      //     ].some(i => i?.toLowerCase().includes(trimmedSkAssets));
-      //   });
     } else {
       result.displaySortedAssetApprovalList = [
         ...sortedTokenApprovals,
@@ -599,62 +733,135 @@ export function useApprovalsPageOnTop(options: {
     sortedContractList,
     sortedTokenApprovals,
     sortedNftApprovals,
-    debouncedSkContract,
-    debouncedSkAssets,
+    debouncedSearchKw,
   ]);
 
-  const { resetRevokeMaps } = useRevokeApprovals();
+  // 根 Hook 只写不读，避免详情弹窗开合或勾选变更触发整棵 Approvals 页面树重绘
+  const setRevoke = useSetAtom(revokeAtom);
+  const setFocusedApproval = useSetAtom(focusedApprovalAtom);
+  const sheetModals = useAtomValue(sheetModalRefAtom);
+
+  const resetRevokeMaps = useCallback(() => {
+    setRevoke({ ...DFLT_REVOKE });
+  }, [setRevoke]);
+
+  const resetFocusedApprovals = useCallback(() => {
+    sheetModals.approvalContractDetail.current?.dismiss();
+    sheetModals.approvalAssetDetail.current?.dismiss();
+    setFocusedApproval({ contract: null, asset: null });
+  }, [setFocusedApproval, sheetModals]);
 
   useEffect(() => {
     resetRevokeMaps();
-  }, [currentAccount?.address, approvalsData, resetRevokeMaps]);
+  }, [accountKey, approvalsDataState, resetRevokeMaps]);
 
-  const safeSizeInfo = useSafeAndroidBottomSizes({
-    bottomAreaHeight: ApprovalsLayouts.bottomAreaHeight,
-    bottomSheetConfirmAreaHeight: ApprovalsLayouts.bottomSheetConfirmAreaHeight,
-  });
+  useEffect(() => {
+    resetFocusedApprovals();
+  }, [accountKey, resetFocusedApprovals]);
 
-  return {
-    isLoading,
-    loadApprovals,
-    contractEmptyStatus: useMemo(() => {
-      if (!sortedContractList.length) return 'none' as const;
+  useEffect(
+    () => () => {
+      resetRevokeMaps();
+      resetFocusedApprovals();
+    },
+    [resetFocusedApprovals, resetRevokeMaps],
+  );
 
-      if (!displaySortedContractList.length) return 'no-matched' as const;
+  const rawSafeSizeInfo = useSafeAndroidBottomSizes(
+    APPROVALS_SAFE_BOTTOM_SIZES,
+  );
+  const safeSizeInfo = useMemo(
+    () => ({
+      androidBottomOffset: rawSafeSizeInfo.androidBottomOffset,
+      safeSizes: {
+        bottomAreaHeight: rawSafeSizeInfo.safeSizes.bottomAreaHeight,
+        bottomSheetConfirmAreaHeight:
+          rawSafeSizeInfo.safeSizes.bottomSheetConfirmAreaHeight,
+      },
+      cutOffSizes: {
+        bottomAreaHeight: rawSafeSizeInfo.cutOffSizes.bottomAreaHeight,
+        bottomSheetConfirmAreaHeight:
+          rawSafeSizeInfo.cutOffSizes.bottomSheetConfirmAreaHeight,
+      },
+    }),
+    [
+      rawSafeSizeInfo.androidBottomOffset,
+      rawSafeSizeInfo.safeSizes.bottomAreaHeight,
+      rawSafeSizeInfo.safeSizes.bottomSheetConfirmAreaHeight,
+      rawSafeSizeInfo.cutOffSizes.bottomAreaHeight,
+      rawSafeSizeInfo.cutOffSizes.bottomSheetConfirmAreaHeight,
+    ],
+  );
 
-      return false;
-    }, [sortedContractList, displaySortedContractList]),
-    assetEmptyStatus: useMemo(() => {
-      if (!sortedTokenApprovals.length && !sortedNftApprovals.length)
-        return 'none' as const;
+  const contractEmptyStatus = useMemo(() => {
+    if (!sortedContractList.length) {
+      return 'none' as const;
+    }
 
-      if (!displaySortedAssetApprovalList.length) return 'no-matched' as const;
+    if (!displaySortedContractList.length) {
+      return 'no-matched' as const;
+    }
 
-      return false;
-    }, [
-      sortedTokenApprovals,
-      sortedNftApprovals,
-      displaySortedAssetApprovalList,
-    ]),
-    searchKw,
-    setSearchKw,
+    return false;
+  }, [sortedContractList, displaySortedContractList]);
 
-    filterType,
-    setFilterType,
+  const assetEmptyStatus = useMemo(() => {
+    if (!sortedTokenApprovals.length && !sortedNftApprovals.length) {
+      return 'none' as const;
+    }
 
-    account: currentAccount,
-    displaySortedContractList,
+    if (!displaySortedAssetApprovalList.length) {
+      return 'no-matched' as const;
+    }
+
+    return false;
+  }, [
+    sortedTokenApprovals,
+    sortedNftApprovals,
     displaySortedAssetApprovalList,
-    safeSizeInfo,
-    displaySortedAssetsList: sortedAssetsList,
-  };
+  ]);
+
+  return useMemo(
+    () => ({
+      isLoading,
+      loadApprovals,
+      contractEmptyStatus,
+      assetEmptyStatus,
+      searchKw: debouncedSearchKw,
+      setSearchKw,
+
+      filterType,
+      setFilterType,
+
+      account: currentAccount,
+      displaySortedContractList,
+      displaySortedAssetApprovalList,
+      safeSizeInfo,
+      displaySortedAssetsList: sortedAssetsList,
+    }),
+    [
+      isLoading,
+      loadApprovals,
+      contractEmptyStatus,
+      assetEmptyStatus,
+      debouncedSearchKw,
+      setSearchKw,
+      filterType,
+      setFilterType,
+      currentAccount,
+      displaySortedContractList,
+      displaySortedAssetApprovalList,
+      safeSizeInfo,
+      sortedAssetsList,
+    ],
+  );
 }
 
 export const ApprovalsPageContext = React.createContext<
   ReturnType<typeof useApprovalsPageOnTop>
 >({
   isLoading: false,
-  loadApprovals: async () => [],
+  loadApprovals: async () => undefined,
   contractEmptyStatus: false,
   assetEmptyStatus: false,
   searchKw: '',
@@ -728,8 +935,9 @@ export function useFocusedApprovalOnApprovals() {
         }));
         startFocusApprovalRevokes('contract', options.contractItem);
       } else if (options.contractItemToBlur) {
-        if (options.isConfirmSelected)
+        if (options.isConfirmSelected) {
           confirmSelectedRevoke('contract', options.contractItemToBlur);
+        }
         setFocusedApproval(prev => ({ ...prev, contract: null }));
         // `onDismiss` fires after the modal unmounted: never dismiss again here.
       }
@@ -756,8 +964,9 @@ export function useFocusedApprovalOnApprovals() {
         setFocusedApproval(prev => ({ ...prev, asset: options.assetItem }));
         startFocusApprovalRevokes('assets', options.assetItem);
       } else if (options.assetItemToBlur) {
-        if (options.isConfirmSelected)
+        if (options.isConfirmSelected) {
           confirmSelectedRevoke('assets', options.assetItemToBlur);
+        }
         setFocusedApproval(prev => ({ ...prev, asset: null }));
         // Same as `toggleFocusedContractItem`: no second dismiss.
       }
@@ -995,7 +1204,9 @@ export function useRevokeContractSpenders() {
       nextSelectAll: boolean,
       pickTarget: RevokePickTarget,
     ) => {
-      if (!targetApproval) return;
+      if (!targetApproval) {
+        return;
+      }
 
       toggleSelectContractSpender(
         {
@@ -1051,7 +1262,9 @@ export function useRevokeAssetSpenders() {
             spender,
           );
 
-          if (isToggledSingle) nextSelect = !assetRevokeMap[revokeSpenderKey];
+          if (isToggledSingle) {
+            nextSelect = !assetRevokeMap[revokeSpenderKey];
+          }
 
           if (!nextSelect) {
             delete assetRevokeMap[revokeSpenderKey];
@@ -1084,7 +1297,9 @@ export function useRevokeAssetSpenders() {
       nextSelectAll: boolean,
       pickTarget: RevokePickTarget,
     ) => {
-      if (!targetApproval) return;
+      if (!targetApproval) {
+        return;
+      }
 
       toggleSelectAssetSpender(
         {

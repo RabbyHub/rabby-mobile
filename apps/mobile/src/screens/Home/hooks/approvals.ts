@@ -33,7 +33,9 @@ function setApprovalState(
       strict: true,
     });
 
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return newVal;
   });
@@ -260,6 +262,16 @@ export function useApprovalAlertTotal() {
     state => state.total,
     Object.is,
     { storeLabel: 'home-approval-badge' },
+  );
+}
+
+/** 纯只读告警数映射，供 Approvals 选址弹窗复用首页缓存，不触发额外全量请求 */
+export function useApprovalAlertAddressMap() {
+  return useActivityStore(
+    approvalsAlertStore,
+    state => state.address2count,
+    Object.is,
+    { storeLabel: 'approvals-selector-alert-map' },
   );
 }
 
