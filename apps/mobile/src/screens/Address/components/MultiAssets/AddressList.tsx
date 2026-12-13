@@ -17,14 +17,11 @@ import AutoLockView from '@/components/AutoLockView';
 import { RootNames } from '@/constant/layout';
 import { naviPush } from '@/utils/navigation';
 import { navigateThenDismiss } from '@/utils/navigateThenDismiss';
-import { balance24hStore } from '@/store/balance24h';
-import addressBalanceStore from '@/store/balance';
-import {
-  buildPortfolioAddressChange,
-  resolvePortfolioAddressBalance,
-} from '@/store/homePortfolio/consistency';
 import { Text } from '@/components/Typography';
-import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
+import {
+  pickNotMatterAvatarAccounts,
+  useSortedAddressesWith24h,
+} from './hooks/useAddressListWith24h';
 
 const SPACING_HEIGHT = 8;
 interface AddressListProps {
@@ -46,72 +43,7 @@ const AddressList = ({
 
   const { myTop10Accounts, myTop10Records, notMatteredAccounts } =
     useHomeAssetAccountInfo();
-  const top10Addresses = useMemo(() => {
-    return myTop10Accounts.map(item => item.address.toLowerCase());
-  }, [myTop10Accounts]);
-  const balanceSnapshots =
-    addressBalanceStore.useAddressesSnapshot(top10Addresses);
-  const balance24hSnapshots =
-    balance24hStore.useAddresses24hBalanceSnapshots(top10Addresses);
-
-  const addressListData = useMemo(() => {
-    const balanceMap = balanceSnapshots.reduce(
-      (acc, snapshot) => {
-        if (snapshot.value) {
-          acc[snapshot.address] = snapshot.value;
-        }
-
-        return acc;
-      },
-      {} as Record<
-        string,
-        {
-          totalBalance: number;
-          evmBalance: number;
-        }
-      >,
-    );
-    const multi24hBalance = balance24hSnapshots.reduce(
-      (acc, snapshot) => {
-        if (snapshot.value) {
-          acc[snapshot.address] = snapshot.value;
-        }
-
-        return acc;
-      },
-      {} as Record<
-        string,
-        {
-          total_usd_value?: number;
-        }
-      >,
-    );
-
-    return myTop10Accounts
-      .map(item => {
-        const address = item.address.toLowerCase();
-        const account = balanceMap[address];
-        const resolvedBalance = resolvePortfolioAddressBalance({
-          resource: account,
-          fallback: {
-            totalBalance: item.balance,
-            evmBalance: item.evmBalance,
-          },
-        });
-        const change = buildPortfolioAddressChange({
-          currentEvmBalance: account?.evmBalance,
-          previousEvmBalance: multi24hBalance[address]?.total_usd_value,
-        });
-        return {
-          ...item,
-          balance: resolvedBalance.totalBalance,
-          evmBalance: resolvedBalance.evmBalance,
-          changPercent: change?.changePercent,
-          isLoss: change?.isLoss,
-        };
-      })
-      .sort((a, b) => b.balance - a.balance);
-  }, [balance24hSnapshots, balanceSnapshots, myTop10Accounts]);
+  const addressListData = useSortedAddressesWith24h(myTop10Accounts);
 
   const renderItem = useCallback(
     ({ item }) => {
@@ -151,16 +83,10 @@ const AddressList = ({
     onMoreAddressListPress?.();
   }, [onMoreAddressListPress]);
 
-  const notMatterAvatarList = useMemo(() => {
-    return notMatteredAccounts
-      .filter(
-        account =>
-          account.type === KEYRING_CLASS.WATCH ||
-          account.type === KEYRING_CLASS.GNOSIS ||
-          !myTop10Records.has(account.address.toLowerCase()),
-      )
-      .slice(0, 3);
-  }, [notMatteredAccounts, myTop10Records]);
+  const notMatterAvatarList = useMemo(
+    () => pickNotMatterAvatarAccounts(notMatteredAccounts, myTop10Records),
+    [notMatteredAccounts, myTop10Records],
+  );
 
   const renderFooter = useCallback(
     () => (

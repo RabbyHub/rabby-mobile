@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
-import { E2E_ID } from '@/constant/e2e';
+import { RootNames } from '@/constant/layout';
 import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import { TabsTopHeader } from './OverviewTopHeader';
 import type { HomeRefreshProjection } from '@/store/homePortfolio/refresh';
@@ -12,6 +12,7 @@ type TickerProps = React.ComponentProps<
 >;
 
 const mockTickerRender = jest.fn<void, [TickerProps]>();
+const mockPillRender = jest.fn<void, [Record<string, unknown>]>();
 let mockTotalBalance = 100;
 let mockCurrency = 'USD';
 let mockRefreshing = false;
@@ -19,8 +20,37 @@ let mockChangeRefreshing = false;
 let mockCurveRefreshing = false;
 let mockChangePercent = '';
 let mockThemeColor = '#123456';
-const mockAddPresses: Array<(() => void) | undefined> = [];
 const mockNavigateDeprecated = jest.fn();
+let mockEffectiveHome: {
+  mode: 'all' | 'single';
+  singleAccount: {
+    address: string;
+    type: string;
+    brandName: string;
+    aliasName?: string;
+  } | null;
+  canUseAllMode: boolean;
+  isUsingAllMode: boolean;
+} = {
+  mode: 'all',
+  singleAccount: null,
+  canUseAllMode: true,
+  isUsingAllMode: true,
+};
+let mockStoreAccounts = [
+  {
+    address: '0x1111111111111111111111111111111111111111',
+    type: 'HD Key Tree',
+    brandName: 'Mnemonic',
+    aliasName: 'Wallet 1',
+  },
+  {
+    address: '0x2222222222222222222222222222222222222222',
+    type: 'Simple Key Pair',
+    brandName: 'Private Key',
+    aliasName: 'Wallet 2',
+  },
+];
 
 // Exercise the real parent responder handler. Native RNGH/RN bubbling and
 // Fabric screen retention are separately verified on devices, not by Jest.
@@ -46,7 +76,6 @@ jest.mock('react-native-gesture-handler', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('@/assets2024/icons/common/IconSetting.svg', () => () => null);
 jest.mock(
   '@/assets2024/icons/home/eye-cc.svg',
   () =>
@@ -55,16 +84,45 @@ jest.mock(
     },
 );
 jest.mock('@/assets2024/icons/home/eye-close-cc.svg', () => () => null);
-jest.mock('@/assets2024/icons/perps/icon-switch-mode.svg', () => () => null);
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true }));
-jest.mock('@/components/AppStatusBar', () => ({
-  useSafeSetNavigationOptions: () => ({
-    navigation: { navigateDeprecated: mockNavigateDeprecated },
+jest.mock('@/constant/layout', () => ({
+  RootNames: {
+    StackAddress: 'StackAddress',
+    AddressList: 'AddressList',
+  },
+}));
+jest.mock('@/components/AccountSwitcher/AccountHeaderPill', () => ({
+  AccountHeaderPill: require('react').memo(function MockAccountHeaderPill(
+    props: Record<string, unknown>,
+  ) {
+    mockPillRender(props);
+    const ReactModule = require('react');
+    const { TouchableOpacity } = require('react-native');
+    return ReactModule.createElement(TouchableOpacity, {
+      testID: props.testID,
+      onPress: props.onPress,
+    });
   }),
 }));
-jest.mock('@/constant/layout', () => ({ RootNames: {} }));
-jest.mock('@/hooks/version', () => ({
-  useUpgradeInfo: () => ({ remoteVersion: { couldUpgrade: false } }),
+jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
+  useActivityStore: (
+    store: { getState: () => unknown },
+    selector: (state: unknown) => unknown,
+  ) => selector(store.getState()),
+}));
+jest.mock('@/store/account', () => ({
+  __esModule: true,
+  default: {
+    useStore: {
+      getState: () => ({ accounts: mockStoreAccounts }),
+    },
+  },
+}));
+jest.mock('@/store/homeActiveAddress', () => ({
+  useHomeEffectiveAddress: () => mockEffectiveHome,
+}));
+jest.mock('@/utils/account', () => ({
+  filterMyAccounts: (accounts: typeof mockStoreAccounts) => accounts,
 }));
 jest.mock('@/utils/currency', () => ({
   formatSmallCurrencyValueParts: (
@@ -108,12 +166,10 @@ jest.mock('@/hooks/navigation', () => ({
       () => mockTabIndex > 0,
       () => mockTabIndex > 0,
     ),
+  useRabbyAppNavigation: () => ({
+    navigateDeprecated: mockNavigateDeprecated,
+  }),
   HomeTabName: { overview: 'overview', token: 'token' },
-}));
-jest.mock('@/store/tokens', () => ({
-  __esModule: true,
-  default: (selector: (state: object) => unknown) =>
-    selector({ tokenDisplayMode: 'byAddress', setTokenDisplayMode: jest.fn() }),
 }));
 jest.mock('@/store/homePortfolio', () => ({
   isHomeProjectionWaitingForValue: () => false,
@@ -150,9 +206,6 @@ jest.mock('@/hooks/theme', () => ({
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
-jest.mock('@/components/WebView/LocalWebView/LocalWebView', () => ({
-  LocalWebView: () => null,
-}));
 jest.mock(
   '@/components2024/RotateLoadingCircle',
   () => () =>
@@ -170,15 +223,6 @@ jest.mock('@/components/Animated/RefreshNudgedTickerText', () => ({
       testID: 'header-ticker',
     });
   }),
-}));
-jest.mock('../MultiHeaderRightHistory', () => ({
-  MultiHeaderRightHistory: () => null,
-}));
-jest.mock('@/screens/Address/AddressListScreenButton', () => ({
-  AddressListScreenButton: ({ onPress }: { onPress?: () => void }) => {
-    mockAddPresses.push(onPress);
-    return null;
-  },
 }));
 jest.mock('../utils/homeEntryAnalytics', () => ({
   trackHomeControlClick: jest.fn(),
@@ -203,7 +247,26 @@ beforeEach(() => {
   mockCurveRefreshing = false;
   mockChangePercent = '';
   mockThemeColor = '#123456';
-  mockAddPresses.length = 0;
+  mockEffectiveHome = {
+    mode: 'all',
+    singleAccount: null,
+    canUseAllMode: true,
+    isUsingAllMode: true,
+  };
+  mockStoreAccounts = [
+    {
+      address: '0x1111111111111111111111111111111111111111',
+      type: 'HD Key Tree',
+      brandName: 'Mnemonic',
+      aliasName: 'Wallet 1',
+    },
+    {
+      address: '0x2222222222222222222222222222222222222222',
+      type: 'Simple Key Pair',
+      brandName: 'Private Key',
+      aliasName: 'Wallet 2',
+    },
+  ];
 });
 
 describe('Home header clicks', () => {
@@ -223,38 +286,97 @@ describe('Home header clicks', () => {
     });
   });
 
-  // Only the form of the current pager page takes taps. Both settings entries
-  // open Settings; only the overview's is reported.
-  it.each([
-    [E2E_ID.home.settingsButton, 0, true],
-    [E2E_ID.home.settingsButtonAssets, 2, false],
-  ])(
-    'opens Settings from %s on page %s; reported: %s',
-    (testID, pagerIndex, reported) => {
-      apisHomeTabIndex.svTabIndexDecimal.value = pagerIndex;
-      try {
-        render(<TabsTopHeader />);
-        fireEvent.press(screen.getByTestId(testID), {
-          stopPropagation: jest.fn(),
-        });
-        expect(mockNavigateDeprecated).toHaveBeenCalledTimes(1);
-        expect(jest.mocked(trackHomeControlClick).mock.calls).toEqual(
-          reported ? [['header_settings']] : [],
-        );
-      } finally {
-        apisHomeTabIndex.svTabIndexDecimal.value = 0;
-      }
-    },
-  );
-
-  it('reports the overview Add, not the asset tabs Add', () => {
+  it('renders the navigate AccountHeaderPill across tabs and opens Wallets screen on press', () => {
     render(<TabsTopHeader />);
-    // One Add button per right-hand form, in order: the overview, then the
-    // asset tabs, which reports nothing.
-    const [overviewAdd, assetsAdd] = mockAddPresses;
-    expect(assetsAdd).toBeUndefined();
-    overviewAdd?.();
-    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_add');
+    const pill = screen.getByTestId('home-header-account-pill');
+    expect(pill).toBeTruthy();
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+    expect(mockPillRender.mock.calls[0]?.[0]).toMatchObject({
+      variant: 'navigate',
+      isAllAccounts: true,
+      align: 'flex-end',
+    });
+
+    fireEvent.press(pill);
+    expect(trackHomeControlClick).toHaveBeenCalledWith('wallet_selector');
+    expect(mockNavigateDeprecated).toHaveBeenCalledWith(
+      RootNames.StackAddress,
+      {
+        screen: RootNames.AddressList,
+        params: {},
+      },
+    );
+  });
+
+  it('renders single account info on the header pill when Home is in single-address mode', () => {
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: mockStoreAccounts[0]!,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+
+    render(<TabsTopHeader />);
+    expect(mockPillRender.mock.calls[0]?.[0]).toMatchObject({
+      variant: 'navigate',
+      isAllAccounts: false,
+      account: mockStoreAccounts[0],
+    });
+  });
+
+  it('keeps AccountHeaderPill memoized across unrelated balance and refresh rerenders', () => {
+    const { rerender } = render(<TabsTopHeader />);
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+
+    mockTotalBalance = 9999;
+    mockRefreshing = true;
+    mockChangePercent = '3.5%';
+    rerender(<TabsTopHeader />);
+
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('clips leftBox, keeps rightArea shrink-free without 50/50 split, and truncates long header texts to single line', () => {
+    mockChangePercent = '12.34%';
+    render(<TabsTopHeader />);
+
+    const leftBoxStyle = StyleSheet.flatten(
+      screen.getByTestId('home-header-left-box').props.style,
+    );
+    expect(leftBoxStyle).toMatchObject({
+      flex: 1,
+      minWidth: 0,
+      overflow: 'hidden',
+    });
+
+    const rightAreaStyle = StyleSheet.flatten(
+      screen.getByTestId('home-header-right-area').props.style,
+    );
+    expect(rightAreaStyle.flexShrink).toBe(0);
+    expect(rightAreaStyle.flex).toBeUndefined();
+
+    const titleNode = screen.getByText(
+      'page.nextComponent.multiAddressHome.totalBalance',
+    );
+    expect(titleNode.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(titleNode.props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+
+    const percentNode = screen.getByText('+12.34%');
+    expect(percentNode.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(percentNode.props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+
+    // 中间空白占位点击可跳转到资产 Tab
+    fireEvent.press(screen.getByTestId('home-header-empty-spacer'), {
+      target: 303,
+      currentTarget: 303,
+    });
+    expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(1, true);
   });
 });
 
@@ -271,26 +393,6 @@ it('still switches to assets when the empty header area itself is pressed', () =
   getHeaderArea().props.onPress({ target: 101, currentTarget: 101 });
   expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledTimes(1);
   expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(1, true);
-});
-
-it('keeps the right-hand form slots box-none so the empty header still switches tabs', () => {
-  render(<TabsTopHeader />);
-  const rightSlots = screen.UNSAFE_root.findAll(node => {
-    const style = StyleSheet.flatten(node.props.style);
-    return (
-      style?.justifyContent === 'flex-end' && style?.pointerEvents !== undefined
-    );
-  });
-  // overview / token / defi+nft forms all stretch across the right-hand row.
-  expect(rightSlots.length).toBeGreaterThanOrEqual(3);
-  const pointerEvents = rightSlots.map(
-    slot => StyleSheet.flatten(slot.props.style)?.pointerEvents,
-  );
-  // The settled overview form must let empty taps through. `auto` here would
-  // swallow every tap between the title and the icons, so the Pressable below
-  // could never switch to the Token tab (QA 1396).
-  expect(pointerEvents).toContain('box-none');
-  expect(pointerEvents).not.toContain('auto');
 });
 
 it('shows balance and 24h refresh activity independently of curve loading', () => {

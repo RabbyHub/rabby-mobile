@@ -106,13 +106,8 @@ jest.mock('react-native-svg', () => ({
 jest.mock('@rneui/base', () => ({
   Skeleton: require('react-native').View,
 }));
-jest.mock('@/assets2024/icons/home/IconSmallWalletCC.svg', () => ({
-  __esModule: true,
-  default: require('react-native').View,
-}));
-jest.mock('@/assets2024/icons/home/IconSmallArrowCC.svg', () => ({
-  __esModule: true,
-  default: require('react-native').View,
+jest.mock('@/assets2024/icons/address', () => ({
+  ArrowCircleCC: require('react-native').View,
 }));
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (theme: object) => object }) => {
@@ -205,11 +200,6 @@ jest.mock('@/store/homePortfolio', () => ({
       mockCurveStore,
       select,
     ),
-  useHomeAccountProjection: (select: (state: object) => unknown) =>
-    select({
-      matteredAccountLength: 3,
-      isPendingMatteredAccountLength: false,
-    }),
   useHomeBalanceProjection: (select: (state: object) => unknown) =>
     require('@/hooks/storeActivity/useActivityStore').useActivityStore(
       mockBalanceStore,
@@ -614,5 +604,12 @@ describe('MultiChart balance presentation', () => {
     expect(view.getByTestId('balance-ticker', includingHidden)).toBe(ticker);
     expect(mockTickerMount).toHaveBeenCalledTimes(1);
     expect(mockTickerUnmount).not.toHaveBeenCalled();
+  });
+
+  it('navigates to Home asset tab when pressing the right arrow button', () => {
+    const onPressNetWorth = jest.fn();
+    const view = render(tree({ onPressNetWorth }));
+    fireEvent.press(view.getByTestId('home-balance-card-arrow'));
+    expect(onPressNetWorth).toHaveBeenCalledTimes(1);
   });
 });

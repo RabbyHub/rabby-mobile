@@ -1,3 +1,4 @@
+import type { Insets } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { navigateDeprecated } from '@/utils/navigation';
 import { useTheme2024 } from '@/hooks/theme';
@@ -13,9 +14,11 @@ export interface Props {
   type: 'address' | 'watch-address' | 'safe-address';
   /** Called on every press, before the button opens its screen or sheet. */
   onPress?: () => void;
+  /** 可选自定义触控扩展区域，避免与相邻顶栏按钮热区重叠 */
+  hitSlop?: Insets | number;
 }
 
-const hitSlop = {
+const DEFAULT_HIT_SLOP = {
   top: 10,
   bottom: 10,
   left: 10,
@@ -38,6 +41,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 export const AddressListScreenButton: React.FC<Props> = ({
   type = 'address',
   onPress: onPressProp,
+  hitSlop = DEFAULT_HIT_SLOP,
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
 

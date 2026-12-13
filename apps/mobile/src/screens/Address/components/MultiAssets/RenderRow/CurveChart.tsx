@@ -7,7 +7,8 @@ import {
   formatSmallCurrencyValueParts,
 } from '@/utils/currency';
 import React, { memo, useMemo } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useWindowDimensions } from '@/core/dimensions';
 import { createGetStyles2024 } from '@/utils/styles';
 import Animated, {
   Easing,
@@ -22,8 +23,7 @@ import { useCurrency } from '@/hooks/useCurrency';
 import { BALANCE_HIDE_TYPE } from '@/screens/Home/hooks/useHideBalance';
 import { Skeleton } from '@rneui/base';
 import { LoadingLinear } from '@/screens/TokenDetail/components/TokenPriceChart/LoadingLinear';
-import RcIconSmallWalletCC from '@/assets2024/icons/home/IconSmallWalletCC.svg';
-import RcIconSmallArrowCC from '@/assets2024/icons/home/IconSmallArrowCC.svg';
+import { ArrowCircleCC } from '@/assets2024/icons/address';
 import { E2E_ID } from '@/constant/e2e';
 import Svg, { Path } from 'react-native-svg';
 import { refreshDayCurve, sceneCurve24hStore } from '@/store/curve24h';
@@ -41,7 +41,6 @@ import {
   getHomeCurveProjectionList,
   isHomeProjectionWaitingForValue,
   useHome24hProjection,
-  useHomeAccountProjection,
   useHomeBalanceProjection,
   useHomeCurveProjection,
 } from '@/store/homePortfolio';
@@ -145,13 +144,11 @@ export const MultiChart = memo(function MultiChart({
   hideType,
   style,
   onPressNetWorth,
-  onPressWalletList,
   onToggleCurve,
 }: {
   tabName: string;
   hideType: BALANCE_HIDE_TYPE;
   onPressNetWorth?: () => void;
-  onPressWalletList?: () => void;
   /** A tap on the 24h change opened (`true`) or closed the 24h chart. */
   onToggleCurve?: (expanded: boolean) => void;
 } & RNViewProps) {
@@ -162,13 +159,6 @@ export const MultiChart = memo(function MultiChart({
         curveAvailability: state.availability,
         curveList: getHomeCurveProjectionList(state),
         isCurveFetchingRemote: state.activity.isFetchingRemote,
-      })),
-    );
-  const { matteredAccountLength, isPendingMatteredAccountLength } =
-    useHomeAccountProjection(
-      useShallow(state => ({
-        matteredAccountLength: state.matteredAccountLength,
-        isPendingMatteredAccountLength: state.isPendingMatteredAccountLength,
       })),
     );
   const isLoss = useHome24hProjection(state => state.value?.isLoss || false);
@@ -197,12 +187,7 @@ export const MultiChart = memo(function MultiChart({
               tabName={tabName}
               data={chartsData}
               hideType={hideType}
-              matteredAccountCount={matteredAccountLength}
-              isMatteredAccountCountPending={
-                !startupReady || isPendingMatteredAccountLength
-              }
               onPressNetWorth={onPressNetWorth}
-              onPressWalletList={onPressWalletList}
               onToggleCurve={onToggleCurve}
             />
           </StoreActivityBoundary>
@@ -222,10 +207,7 @@ interface IHeaderProps {
   tabName: string;
   data: CurvePoint[];
   hideType: BALANCE_HIDE_TYPE;
-  matteredAccountCount: number;
-  isMatteredAccountCountPending: boolean;
   onPressNetWorth?: () => void;
-  onPressWalletList?: () => void;
   onToggleCurve?: (expanded: boolean) => void;
 }
 const ChartHeader = React.memo(
@@ -233,10 +215,7 @@ const ChartHeader = React.memo(
     tabName,
     hideType,
     data: _data,
-    matteredAccountCount,
-    isMatteredAccountCountPending,
     onPressNetWorth,
-    onPressWalletList,
     onToggleCurve,
   }: IHeaderProps) => {
     const { balanceAvailability, rawNetWorth } = useHomeBalanceProjection(
@@ -260,13 +239,11 @@ const ChartHeader = React.memo(
     const showChangeLoading =
       showNetWorthLoading ||
       isHomeProjectionWaitingForValue(changeAvailability);
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colors2024, isLight } = useTheme2024({ getStyle });
     const { currentIndex } = LineChart.useChart();
     const { currency } = useCurrency();
     const debouncedRawChange = useDebouncedValue(rawChange, 300);
     const changePercent = useDebouncedValue(rawChangePercent, 300);
-    const displayMatteredAccountCount =
-      matteredAccountCount >= 10 ? '10' : String(matteredAccountCount);
 
     const netWorth = useMemo(() => {
       return formatSmallCurrencyValueParts(rawNetWorth, {
@@ -431,26 +408,22 @@ const ChartHeader = React.memo(
           )}
 
           <Pressable
+            testID="home-balance-card-arrow"
+            accessibilityRole="button"
             style={({ pressed }) => [
-              styles.accountBg,
-              pressed && { opacity: 0.6 },
+              styles.portfolioArrowButton,
+              pressed && styles.portfolioArrowPressed,
             ]}
-            onPress={onPressWalletList}
-            hitSlop={8}>
-            <RcIconSmallWalletCC color={colors2024['neutral-title-1']} />
-            {isMatteredAccountCountPending ? (
-              <Skeleton
-                width={18}
-                height={16}
-                style={styles.accountCountSkeleton}
-                LinearGradientComponent={LoadingLinear}
-              />
-            ) : (
-              <Text style={styles.accountText}>
-                {displayMatteredAccountCount}
-              </Text>
-            )}
-            <RcIconSmallArrowCC color={colors2024['neutral-title-1']} />
+            onPress={onPressNetWorth}
+            hitSlop={10}>
+            <ArrowCircleCC
+              width={26}
+              height={26}
+              color={colors2024['neutral-body']}
+              backgroundColor={
+                colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1']
+              }
+            />
           </Pressable>
         </View>
         {showChangeLoading ? (
@@ -621,41 +594,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   hidden: {
     display: 'none',
   },
-  accountBg: {
-    minWidth: 74,
-    padding: 8,
-    paddingLeft: 11,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-    backgroundColor: isLight
-      ? colors2024['neutral-line']
-      : colors2024['brand-default'],
-    shadowColor: colors2024['brand-light-1'],
-    shadowOffset: { width: 0, height: 9.411 },
-    shadowOpacity: 0.1,
-    shadowRadius: 22.587,
-    flexDirection: 'row',
-    justifyContent: 'center',
+  portfolioArrowButton: {
+    width: 26,
+    height: 26,
     alignItems: 'center',
-    zIndex: 30,
-    // position: 'absolute',
-    // top: 28,
-    // right: 20,
-    // elevation: 500,
+    justifyContent: 'center',
   },
-  accountText: {
-    fontSize: 16,
-    fontWeight: '700',
-    textAlign: 'left',
-    color: colors2024['neutral-title-1'],
-    lineHeight: 20,
-    fontFamily: 'SF Pro Rounded',
-    paddingLeft: 6,
-  },
-  accountCountSkeleton: {
-    marginLeft: 6,
-    borderRadius: 4,
-    borderCurve: 'continuous',
+  portfolioArrowPressed: {
+    opacity: 0.6,
   },
   percentChangeContainer: {
     // flexDirection: 'row',

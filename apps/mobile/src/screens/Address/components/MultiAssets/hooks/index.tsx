@@ -59,8 +59,12 @@ export function useAccountInfo(options?: UseAccountInfoOptions) {
       ? state.selectedAddresses
       : EMPTY_SELECTED_ADDRESSES,
   );
-  const hasResolvedSelection = balanceAccountsStore(state =>
-    isHomeAssetSelectionExperimentEnabled ? state.hasResolvedSelection : false,
+  // 仅当 balanceAccountsStore 的提交快照属于「全部钱包」作用域时才复用，避免切回全地址时短暂读到旧单地址
+  const hasResolvedAllModeSelection = balanceAccountsStore(
+    state =>
+      isHomeAssetSelectionExperimentEnabled &&
+      state.hasResolvedSelection &&
+      (!state.selectionScopeKey || state.selectionScopeKey.endsWith('::all')),
   );
 
   const myAccounts = useCreationWithShallowCompare(
@@ -78,7 +82,7 @@ export function useAccountInfo(options?: UseAccountInfoOptions) {
     myNotTop10Accounts,
   } = useCreationWithShallowCompare(() => {
     const selection =
-      isHomeAssetSelectionExperimentEnabled && hasResolvedSelection
+      isHomeAssetSelectionExperimentEnabled && hasResolvedAllModeSelection
         ? pickHomeAccountSelectionFromAddresses(sortedList, selectedAddresses)
         : pickHomeAccountSelectionFromSortedAccounts(sortedList, {
             topN,
@@ -92,7 +96,7 @@ export function useAccountInfo(options?: UseAccountInfoOptions) {
       myNotTop10Accounts: selection.restAccounts,
     };
   }, [
-    hasResolvedSelection,
+    hasResolvedAllModeSelection,
     isHomeAssetSelectionExperimentEnabled,
     topN,
     selectedAddresses,

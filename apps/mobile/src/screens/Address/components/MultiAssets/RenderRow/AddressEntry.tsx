@@ -11,6 +11,8 @@ export const AddressEntry = ({
   showMarkIfNewlyAdded,
   disableNavigate,
   isShowBackupBadge,
+  isSelected,
+  hiddenArrow,
 }: {
   data: KeyringAccountWithAlias & {
     changPercent?: string;
@@ -24,6 +26,8 @@ export const AddressEntry = ({
   manageAccessibilityLabel?: string;
   disableNavigate?: boolean;
   isShowBackupBadge?: boolean;
+  isSelected?: boolean;
+  hiddenArrow?: boolean;
 }) => {
   const { styles } = useTheme2024({ getStyle });
 
@@ -39,6 +43,8 @@ export const AddressEntry = ({
       isLoss={data.isLoss}
       disableNavigate={disableNavigate}
       isShowBackupBadge={isShowBackupBadge}
+      isSelected={isSelected}
+      hiddenArrow={hiddenArrow}
     />
   );
 };

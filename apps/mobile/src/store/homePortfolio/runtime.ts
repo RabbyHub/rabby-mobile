@@ -310,15 +310,6 @@ export function ensureHomeProjectionLifecycle() {
   homeProjectionScheduler.flushNow('account');
 }
 
-export function useHomeAccountProjection<T>(
-  selector: (state: HomeAccountProjection) => T,
-) {
-  ensureHomeProjectionLifecycle();
-  return useActivityStore(homeAccountProjectionStore, selector, Object.is, {
-    storeLabel: 'home-account-projection',
-  });
-}
-
 export function useHomeBalanceProjection<T>(
   selector: (state: HomeBalanceProjection) => T,
 ) {

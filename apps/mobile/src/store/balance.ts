@@ -1219,11 +1219,11 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
           return nextBalance;
         }
 
-        const selectionPolicyKey = getHomeAssetSelectionSettingsKey();
+        const selectionScopeKey = getAccountBalanceSelectionScopeKey();
         const selection = getAccountBalanceSelectionSnapshot();
         this.readRefreshAddresses[fetchType] = async () => {
           const snapshot = await selection;
-          return selectionPolicyKey === getHomeAssetSelectionSettingsKey()
+          return selectionScopeKey === getAccountBalanceSelectionScopeKey()
             ? snapshot?.selectedAddresses
             : undefined;
         };
@@ -1231,7 +1231,7 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
         if (!selectionSnapshot) {
           return retBalances;
         }
-        if (selectionPolicyKey !== getHomeAssetSelectionSettingsKey()) {
+        if (selectionScopeKey !== getAccountBalanceSelectionScopeKey()) {
           return retBalances;
         }
         const { selectedAccounts, selectedAddresses } = selectionSnapshot;
@@ -1248,7 +1248,7 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
           );
         }
 
-        if (selectionPolicyKey !== getHomeAssetSelectionSettingsKey()) {
+        if (selectionScopeKey !== getAccountBalanceSelectionScopeKey()) {
           return retBalances;
         }
 
@@ -1268,7 +1268,9 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
       return retBalances;
     },
     ctx => {
-      return `fetchTotalBalance-${ctx.args[0]}`;
+      return `fetchTotalBalance-${
+        ctx.args[0]
+      }-${getAccountBalanceSelectionScopeKey()}`;
     },
   );
 
@@ -1337,6 +1339,7 @@ export interface BalanceAccountType {
 export type AccountsBalanceState = {
   balance: Record<string, BalanceAccountType>;
   selectedAddresses: string[];
+  selectionScopeKey: string;
   hasResolvedSelection: boolean;
   hasResolvedMatteredAccountLength: boolean;
   matteredAccountLength: number;
@@ -1356,6 +1359,7 @@ export type AccountBalanceSelectionSnapshot = {
 
 type AccountBalanceSelectionSnapshotGetter =
   () => Promise<AccountBalanceSelectionSnapshot>;
+type AccountBalanceSelectionScopeKeyGetter = () => string;
 
 export type LoadBalanceStage = 'idle' | 'loading' | 'finished';
 
@@ -1395,6 +1399,7 @@ export const balanceAccountsStore = zCreate(
   zMutative<AccountsBalanceState>(() => ({
     balance: {},
     selectedAddresses: getCachedHomeSelectedAddresses(),
+    selectionScopeKey: '',
     hasResolvedSelection: false,
     hasResolvedMatteredAccountLength: false,
     matteredAccountLength: 0,
@@ -1414,6 +1419,8 @@ const ACCOUNT_BALANCE_SELECTION_GETTER_WAIT_TIMEOUT_MS = 3000;
 let hasStartedAddressBalanceLifecycle = false;
 let accountBalanceSelectionSnapshotGetter: AccountBalanceSelectionSnapshotGetter | null =
   null;
+let accountBalanceSelectionScopeKeyGetter: AccountBalanceSelectionScopeKeyGetter | null =
+  null;
 // Wait briefly for deferred selection registration, then fail open.
 let resolveAccountBalanceSelectionSnapshotGetterReady: (() => void) | null =
   null;
@@ -1432,6 +1439,19 @@ export function setAccountBalanceSelectionSnapshotGetter(
   accountBalanceSelectionSnapshotGetter = getter;
   resolveAccountBalanceSelectionSnapshotGetterReady?.();
   resolveAccountBalanceSelectionSnapshotGetterReady = null;
+}
+
+export function setAccountBalanceSelectionScopeKeyGetter(
+  getter: AccountBalanceSelectionScopeKeyGetter,
+) {
+  accountBalanceSelectionScopeKeyGetter = getter;
+}
+
+function getAccountBalanceSelectionScopeKey() {
+  return (
+    accountBalanceSelectionScopeKeyGetter?.() ??
+    getHomeAssetSelectionSettingsKey()
+  );
 }
 
 async function getAccountBalanceSelectionSnapshot() {
@@ -1710,6 +1730,7 @@ export function commitAccountBalanceSelectionSnapshot(
       ...prev,
       balance: nextBalance,
       selectedAddresses,
+      selectionScopeKey: getAccountBalanceSelectionScopeKey(),
       hasResolvedSelection: true,
       hasResolvedMatteredAccountLength: true,
       matteredAccountLength,

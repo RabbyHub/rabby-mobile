@@ -7,6 +7,7 @@ import {
 } from '@/core/apis/account';
 import {
   getHomeAssetSelectionSettings,
+  getHomeAssetSelectionSettingsKey,
   isHomeAssetSelectionExperimentEnabled,
   subscribeHomeAssetSelectionSettings,
   type HomeAssetSelectionSettings,
@@ -17,13 +18,21 @@ import {
 } from '@/core/serviceApi/keyring';
 import { traceAndroidInstant } from '@/core/utils/androidTrace';
 import type { Account, IPinAddress } from '@/types/account';
+import { getAccountIdentityKey } from '@/utils/isSameAccount';
 import accountStore from './account';
 import addressBalanceStore, {
   commitAccountBalanceSelectionSnapshot,
   type AccountBalanceSelectionSnapshot,
+  setAccountBalanceSelectionScopeKeyGetter,
   setAccountBalanceSelectionSnapshotGetter,
   startProcessAddressBalanceEvents,
 } from './balance';
+import {
+  getHomeActiveStateKey,
+  homeActiveAddressStore,
+  reconcileHomeActiveAddress,
+  resolveEffectiveHomeAddress,
+} from './homeActiveAddress';
 import { pickHomeAccountSelectionFromSortedAccounts } from './homePortfolio/accountSelection';
 
 export function pickSelectedAccountsFromSortedAccounts(
@@ -44,29 +53,58 @@ export function pickSelectedAccountsFromSortedAccounts(
   };
 }
 
-async function getMatteredAccountsSnapshot(): Promise<AccountBalanceSelectionSnapshot> {
-  const settings = getHomeAssetSelectionSettings();
-  const { sortedAccounts } = await getAccountList({
-    filter: settings.includeWatchAddresses ? 'all' : 'onlyMine',
-  });
-  return buildMatteredAccountsSnapshotFromSortedAccounts(
-    sortedAccounts,
-    settings,
-  );
+function getHomeActiveAddressKey() {
+  return getHomeActiveStateKey(homeActiveAddressStore.getState());
 }
 
-function buildMatteredAccountsSnapshotFromSortedAccounts(
-  sortedAccounts: Account[],
+function getHomeBalanceSelectionScopeKey() {
+  return `${getHomeAssetSelectionSettingsKey()}::${getHomeActiveAddressKey()}`;
+}
+
+async function getMatteredAccountsSnapshot(): Promise<AccountBalanceSelectionSnapshot> {
+  const settings = getHomeAssetSelectionSettings();
+  // 拉取全量账户以支持首页单地址选中 Watch / Safe；全地址模式仍按 includeWatchAddresses 过滤
+  const { sortedAccounts } = await getAccountList({
+    filter: 'all',
+  });
+  return buildScopedAccountsSnapshot(sortedAccounts, settings);
+}
+
+function buildScopedAccountsSnapshot(
+  accounts: Account[],
   settings: HomeAssetSelectionSettings = getHomeAssetSelectionSettings(),
+  pinnedAddresses?: IPinAddress[],
 ): AccountBalanceSelectionSnapshot {
-  const matteredAccountLength = sortedAccounts.length;
+  const matteredAccounts = settings.includeWatchAddresses
+    ? accounts
+    : filterMyAccounts(accounts);
+  const effectiveHome = resolveEffectiveHomeAddress(
+    homeActiveAddressStore.getState(),
+    accounts,
+    { hasFetchedAccounts: true },
+  );
+
+  // 首页单地址模式（含 Watch / Safe）直接以当前选中单地址作为资产聚合范围
+  if (effectiveHome.mode === 'single' && effectiveHome.singleAccount) {
+    return {
+      selectedAccounts: [effectiveHome.singleAccount],
+      selectedAddresses: [effectiveHome.singleAccount.address.toLowerCase()],
+      matteredAccountLength: matteredAccounts.length,
+    };
+  }
+
+  const sortedAccounts = pinnedAddresses
+    ? sortAccountList(matteredAccounts, {
+        highlightedAddresses: pinnedAddresses,
+      })
+    : matteredAccounts;
   const { selectedAccounts, selectedAddresses } =
     pickSelectedAccountsFromSortedAccounts(sortedAccounts, settings);
 
   return {
     selectedAccounts,
     selectedAddresses,
-    matteredAccountLength,
+    matteredAccountLength: sortedAccounts.length,
   };
 }
 
@@ -74,25 +112,20 @@ function buildMatteredAccountsSnapshotFromStoreAccounts(
   accounts: Account[],
   pinnedAddresses: IPinAddress[],
 ) {
-  const settings = getHomeAssetSelectionSettings();
-  const sortedAccounts = sortAccountList(
-    settings.includeWatchAddresses ? accounts : filterMyAccounts(accounts),
-    {
-      highlightedAddresses: pinnedAddresses,
-    },
-  );
-
-  return buildMatteredAccountsSnapshotFromSortedAccounts(
-    sortedAccounts,
-    settings,
+  return buildScopedAccountsSnapshot(
+    accounts,
+    getHomeAssetSelectionSettings(),
+    pinnedAddresses,
   );
 }
 
 setAccountBalanceSelectionSnapshotGetter(getMatteredAccountsSnapshot);
+setAccountBalanceSelectionScopeKeyGetter(getHomeBalanceSelectionScopeKey);
 
 const accountBalanceSelectionLifecycleStateRef = {
   promise: null as Promise<void> | null,
   hasSubscribed: false,
+  prevAccountsReconcileSignature: '',
   prevSelectionSignature: '',
   syncGeneration: 0,
 };
@@ -104,9 +137,11 @@ async function initAccountBalanceSelectionLifecycle() {
     const syncSelectionFromAccounts = async ({
       accountState = accountStore.getState(),
       allowFetchFallback = false,
+      fetchRemoteIfNeeded = false,
     }: {
       accountState?: ReturnType<typeof accountStore.getState>;
       allowFetchFallback?: boolean;
+      fetchRemoteIfNeeded?: boolean;
     } = {}) => {
       const syncGeneration =
         ++accountBalanceSelectionLifecycleStateRef.syncGeneration;
@@ -148,25 +183,63 @@ async function initAccountBalanceSelectionLifecycle() {
       commitAccountBalanceSelectionSnapshot(snapshot, {
         source: 'accounts_changed',
       });
+
+      // 切换首页地址（如切到 Watch / Safe / 非 Top10 地址）时按缓存 TTL 补拉缺失余额
+      if (fetchRemoteIfNeeded && snapshot.selectedAddresses.length) {
+        await addressBalanceStore.batchGetTotalBalance(
+          snapshot.selectedAddresses,
+          false,
+          {
+            scene: 'Home',
+            requester: 'homeActiveAddressSwitch',
+            endpoint: 'openapi.getTotalBalanceV2',
+          },
+        );
+      }
+    };
+
+    const buildAccountsSignature = (accounts: Account[]) =>
+      accounts
+        .map(account => getAccountIdentityKey(account))
+        .sort()
+        .join('|');
+
+    const buildAccountsReconcileSignature = (
+      state: ReturnType<typeof accountStore.getState>,
+    ) =>
+      `${state.hasFetchedAccounts ? '1' : '0'}:${buildAccountsSignature(
+        state.accounts,
+      )}`;
+
+    const buildSelectionSignature = (
+      state: ReturnType<typeof accountStore.getState>,
+    ) => {
+      const accountsSignature = buildAccountsSignature(state.accounts);
+      const pinSignature = state.pinnedAddresses
+        .map(item => `${item.address.toLowerCase()}::${item.brandName}`)
+        .join('|');
+      return `${accountsSignature}##${pinSignature}##${getHomeActiveAddressKey()}`;
     };
 
     if (!accountBalanceSelectionLifecycleStateRef.hasSubscribed) {
       accountBalanceSelectionLifecycleStateRef.hasSubscribed = true;
 
       accountStore.subscribe(state => {
-        const accountsSignature = state.accounts
-          .map(
-            account =>
-              `${account.address.toLowerCase()}::${account.type}::${
-                account.brandName
-              }`,
-          )
-          .sort()
-          .join('|');
-        const pinSignature = state.pinnedAddresses
-          .map(item => `${item.address.toLowerCase()}::${item.brandName}`)
-          .join('|');
-        const nextSignature = `${accountsSignature}##${pinSignature}`;
+        // 仅在账户列表/拉取态真实变更且非拉取中时执行对账，避免新建/导入期间提前把新单地址回退为 all
+        const nextAccountsReconcileSignature =
+          buildAccountsReconcileSignature(state);
+        if (
+          !state.isFetchingAccounts &&
+          nextAccountsReconcileSignature !==
+            accountBalanceSelectionLifecycleStateRef.prevAccountsReconcileSignature
+        ) {
+          accountBalanceSelectionLifecycleStateRef.prevAccountsReconcileSignature =
+            nextAccountsReconcileSignature;
+          reconcileHomeActiveAddress(state.accounts, {
+            hasFetchedAccounts: state.hasFetchedAccounts,
+          });
+        }
+        const nextSignature = buildSelectionSignature(state);
 
         if (
           nextSignature ===
@@ -177,17 +250,55 @@ async function initAccountBalanceSelectionLifecycle() {
 
         accountBalanceSelectionLifecycleStateRef.prevSelectionSignature =
           nextSignature;
-        void syncSelectionFromAccounts({ accountState: state });
+        const effectiveHome = resolveEffectiveHomeAddress(
+          homeActiveAddressStore.getState(),
+          state.accounts,
+          { hasFetchedAccounts: state.hasFetchedAccounts },
+        );
+        syncSelectionFromAccounts({
+          accountState: state,
+          fetchRemoteIfNeeded: effectiveHome.mode === 'single',
+        }).catch(console.error);
+      });
+
+      homeActiveAddressStore.subscribe(() => {
+        const state = accountStore.getState();
+        const nextSignature = buildSelectionSignature(state);
+
+        if (
+          nextSignature ===
+          accountBalanceSelectionLifecycleStateRef.prevSelectionSignature
+        ) {
+          return;
+        }
+
+        accountBalanceSelectionLifecycleStateRef.prevSelectionSignature =
+          nextSignature;
+        syncSelectionFromAccounts({
+          accountState: state,
+          allowFetchFallback: true,
+          fetchRemoteIfNeeded: true,
+        }).catch(console.error);
       });
 
       subscribeHomeAssetSelectionSettings(() => {
-        void syncSelectionFromAccounts({
+        syncSelectionFromAccounts({
           allowFetchFallback: true,
-        });
+        }).catch(console.error);
       });
     }
 
-    await syncSelectionFromAccounts();
+    const initialAccountState = accountStore.getState();
+    if (!initialAccountState.isFetchingAccounts) {
+      accountBalanceSelectionLifecycleStateRef.prevAccountsReconcileSignature =
+        buildAccountsReconcileSignature(initialAccountState);
+      reconcileHomeActiveAddress(initialAccountState.accounts, {
+        hasFetchedAccounts: initialAccountState.hasFetchedAccounts,
+      });
+    }
+    accountBalanceSelectionLifecycleStateRef.prevSelectionSignature =
+      buildSelectionSignature(initialAccountState);
+    await syncSelectionFromAccounts({ accountState: initialAccountState });
   } finally {
     console.timeEnd('initAccountBalanceSelectionLifecycle');
   }

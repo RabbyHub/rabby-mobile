@@ -1,0 +1,477 @@
+import React from 'react';
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
+
+import { globalSheetModalEvents } from '@/components2024/GlobalBottomSheetModal/event';
+import {
+  EVENT_NAMES,
+  MODAL_NAMES,
+} from '@/components2024/GlobalBottomSheetModal/types';
+import { RootNames } from '@/constant/layout';
+import { perfEvents } from '@/core/utils/perf';
+
+import { AddressListScreen } from './AddressListScreen';
+import { AddressListHeader } from './components/AddressListHeader';
+
+const mockGoBack = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
+const mockNavigateDeprecated = jest.fn();
+const mockNaviPush = jest.fn();
+const mockRedirectToAddAddressEntry = jest.fn();
+const mockSetHomeActiveAll = jest.fn();
+const mockSetHomeActiveSingle = jest.fn();
+const mockCreateModal = jest.fn();
+const mockRemoveModal = jest.fn();
+const mockNavigateToSingleHome = jest.fn();
+const mockCouldUpgrade = { value: false };
+
+const ACCOUNT_A = {
+  address: '0x1111111111111111111111111111111111111111',
+  type: KEYRING_TYPE.HdKeyring,
+  brandName: KEYRING_CLASS.MNEMONIC,
+  aliasName: 'Wallet A',
+  balance: 1200,
+  evmBalance: 1200,
+};
+const ACCOUNT_B = {
+  address: '0x2222222222222222222222222222222222222222',
+  type: KEYRING_TYPE.SimpleKeyring,
+  brandName: KEYRING_CLASS.PRIVATE_KEY,
+  aliasName: 'Wallet B',
+  balance: 300,
+  evmBalance: 300,
+};
+const WATCH_ACCOUNT = {
+  address: '0x3333333333333333333333333333333333333333',
+  type: KEYRING_TYPE.WatchAddressKeyring,
+  brandName: KEYRING_CLASS.WATCH,
+  aliasName: 'Watch C',
+  balance: 9999,
+  evmBalance: 9999,
+};
+
+let mockEffectiveHome: {
+  mode: 'all' | 'single';
+  singleAccount: typeof ACCOUNT_A | typeof WATCH_ACCOUNT | null;
+  canUseAllMode: boolean;
+  isUsingAllMode: boolean;
+} = {
+  mode: 'all',
+  singleAccount: null,
+  canUseAllMode: true,
+  isUsingAllMode: true,
+};
+
+let mockAccountInfo = {
+  myTop10Accounts: [ACCOUNT_A, ACCOUNT_B],
+  myTop10Records: new Set([
+    ACCOUNT_A.address.toLowerCase(),
+    ACCOUNT_B.address.toLowerCase(),
+  ]),
+  notMatteredAccounts: [WATCH_ACCOUNT],
+  rawAllAccounts: [ACCOUNT_A, ACCOUNT_B, WATCH_ACCOUNT],
+};
+
+let mockHasFetchedAccounts = true;
+let mockIsFocused = true;
+let mockAddBtnProps: Record<string, unknown> = {};
+
+jest.mock('@react-navigation/native', () => ({
+  useIsFocused: () => mockIsFocused,
+}));
+
+jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
+  useActivityStore: (
+    store: { getState: () => any },
+    selector: (state: any) => any,
+  ) => selector(store.getState()),
+}));
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 16, left: 0, right: 0 }),
+}));
+
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: ({ getStyle }: { getStyle: (ctx: any) => any }) => {
+    const colors2024 = new Proxy({}, { get: (_target, prop) => String(prop) });
+    const ctx = { colors2024, isLight: true };
+    return {
+      ...ctx,
+      styles: getStyle(ctx),
+    };
+  },
+}));
+
+jest.mock('@/utils/styles', () => ({
+  createGetStyles2024: (fn: unknown) => fn,
+}));
+
+jest.mock('@/hooks/navigation', () => ({
+  useRabbyAppNavigation: () => ({
+    canGoBack: mockCanGoBack,
+    goBack: mockGoBack,
+    navigateDeprecated: mockNavigateDeprecated,
+  }),
+}));
+
+jest.mock('@/hooks/useAppLayout', () => ({
+  useCustomHeaderTop: () => 44,
+}));
+
+jest.mock('@/components/SafeWindowFrame/backdrop', () => ({
+  useSystemColumnInset: () => ({ left: 0, right: 0 }),
+}));
+
+jest.mock('@/hooks/version', () => ({
+  useUpgradeInfo: () => ({
+    remoteVersion: { couldUpgrade: mockCouldUpgrade.value },
+  }),
+}));
+
+jest.mock('@/components/NavigationHeaderBack', () => ({
+  HeaderBackButton: () => null,
+}));
+
+jest.mock('@/components/Typography', () => ({
+  Text: require('react-native').Text,
+}));
+
+jest.mock('@/components2024/ScreenContainer/NormalScreenContainer', () => {
+  const ReactModule = require('react');
+  const { View } = require('react-native');
+  return ({ children }: { children: React.ReactNode }) =>
+    ReactModule.createElement(View, null, children);
+});
+
+jest.mock('@/assets2024/icons/common/IconSetting.svg', () => () => null);
+jest.mock('@/assets2024/icons/common/right-cc.svg', () => () => null);
+jest.mock('@/components/AccountSwitcher/icons/correct-cc.svg', () => {
+  const ReactModule = require('react');
+  const { View } = require('react-native');
+  return (props: Record<string, unknown>) =>
+    ReactModule.createElement(View, props);
+});
+
+jest.mock('@/components/AccountSwitcher/StackedWalletAvatars', () => ({
+  StackedWalletAvatars: () => null,
+}));
+
+jest.mock('./AddressListScreenButton', () => ({
+  AddressListScreenButton: (props: { type: string; hitSlop?: unknown }) => {
+    mockAddBtnProps = props;
+    const ReactModule = require('react');
+    const { View } = require('react-native');
+    return ReactModule.createElement(View, {
+      testID: `address-list-add-btn-${props.type}`,
+    });
+  },
+}));
+
+jest.mock('./components/MultiAssets/RenderRow/AddressEntry', () => ({
+  AddressEntry: ({
+    data,
+    onSelect,
+    onManage,
+    isSelected,
+    disableNavigate,
+    hiddenArrow,
+  }: any) => {
+    const ReactModule = require('react');
+    const { TouchableOpacity, View, Text } = require('react-native');
+    return ReactModule.createElement(
+      View,
+      {
+        testID: `wallet-row-${data.address.toLowerCase()}`,
+        accessibilityState: { selected: Boolean(isSelected) },
+        disableNavigate,
+        hiddenArrow,
+      },
+      ReactModule.createElement(
+        TouchableOpacity,
+        {
+          testID: `wallet-select-${data.address.toLowerCase()}`,
+          onPress: () => {
+            onSelect?.();
+            if (!disableNavigate) {
+              mockNavigateToSingleHome(data);
+            }
+          },
+        },
+        ReactModule.createElement(Text, null, data.aliasName),
+      ),
+      onManage
+        ? ReactModule.createElement(TouchableOpacity, {
+            testID: `wallet-manage-${data.address.toLowerCase()}`,
+            onPress: onManage,
+          })
+        : null,
+    );
+  },
+}));
+
+jest.mock('./components/MultiAssets/hooks', () => ({
+  useHomeAssetAccountInfo: () => mockAccountInfo,
+}));
+
+jest.mock('@/store/account', () => ({
+  __esModule: true,
+  default: {
+    getState: () => ({ hasFetchedAccounts: mockHasFetchedAccounts }),
+    useStore: Object.assign(
+      (selector: (state: { hasFetchedAccounts: boolean }) => unknown) =>
+        selector({ hasFetchedAccounts: mockHasFetchedAccounts }),
+      {
+        getState: () => ({ hasFetchedAccounts: mockHasFetchedAccounts }),
+      },
+    ),
+  },
+}));
+
+jest.mock('@/store/balance', () => ({
+  __esModule: true,
+  default: {
+    useAddressesSnapshot: (addresses: string[]) =>
+      addresses.map(address => ({ address, value: undefined })),
+  },
+}));
+
+jest.mock('@/store/balance24h', () => ({
+  balance24hStore: {
+    useAddresses24hBalanceSnapshots: (addresses: string[]) =>
+      addresses.map(address => ({ address, value: undefined })),
+  },
+}));
+
+jest.mock('@/store/homeActiveAddress', () => ({
+  useHomeEffectiveAddress: () => mockEffectiveHome,
+  setHomeActiveAll: () => mockSetHomeActiveAll(),
+  setHomeActiveSingle: (account: unknown) => mockSetHomeActiveSingle(account),
+}));
+
+jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModal2024: (params: unknown) =>
+    mockCreateModal(params),
+  removeGlobalBottomSheetModal2024: (...args: unknown[]) =>
+    mockRemoveModal(...args),
+}));
+
+jest.mock('@/utils/navigation', () => ({
+  naviPush: (...args: unknown[]) => mockNaviPush(...args),
+  redirectToAddAddressEntry: (...args: unknown[]) =>
+    mockRedirectToAddAddressEntry(...args),
+}));
+
+describe('AddressListScreen & AddressListHeader', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCanGoBack.mockReturnValue(true);
+    mockHasFetchedAccounts = true;
+    mockIsFocused = true;
+    mockAddBtnProps = {};
+    mockCouldUpgrade.value = false;
+    mockEffectiveHome = {
+      mode: 'all',
+      singleAccount: null,
+      canUseAllMode: true,
+      isUsingAllMode: true,
+    };
+    mockAccountInfo = {
+      myTop10Accounts: [ACCOUNT_A, ACCOUNT_B],
+      myTop10Records: new Set([
+        ACCOUNT_A.address.toLowerCase(),
+        ACCOUNT_B.address.toLowerCase(),
+      ]),
+      notMatteredAccounts: [WATCH_ACCOUNT],
+      rawAllAccounts: [ACCOUNT_A, ACCOUNT_B, WATCH_ACCOUNT],
+    };
+    mockCreateModal.mockReturnValue('more-wallets-modal-1');
+  });
+
+  it('always renders both Settings and Add Wallet controls in AddressListHeader with non-overlapping hitSlop', () => {
+    render(<AddressListHeader />);
+
+    const settingsBtn = screen.getByTestId('wallets-header-settings-button');
+    expect(settingsBtn).toBeTruthy();
+    expect(screen.getByTestId('address-list-add-btn-address')).toBeTruthy();
+
+    const rightStyle = StyleSheet.flatten(
+      screen.getByTestId('wallets-header-right').props.style,
+    );
+    expect(rightStyle.gap).toBe(12);
+    expect(settingsBtn.props.hitSlop).toEqual({
+      top: 8,
+      bottom: 8,
+      left: 8,
+      right: 4,
+    });
+    expect(mockAddBtnProps.hitSlop).toEqual({
+      top: 8,
+      bottom: 8,
+      left: 4,
+      right: 10,
+    });
+
+    fireEvent.press(settingsBtn);
+    expect(mockNavigateDeprecated).toHaveBeenCalledWith(
+      RootNames.StackSettings,
+      {
+        screen: RootNames.Settings,
+        params: {},
+      },
+    );
+  });
+
+  it('hides All Wallets when only one account exists', () => {
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: ACCOUNT_A,
+      canUseAllMode: false,
+      isUsingAllMode: false,
+    };
+    mockAccountInfo = {
+      myTop10Accounts: [ACCOUNT_A],
+      myTop10Records: new Set([ACCOUNT_A.address.toLowerCase()]),
+      notMatteredAccounts: [],
+      rawAllAccounts: [ACCOUNT_A],
+    };
+
+    render(<AddressListScreen />);
+
+    expect(screen.queryByTestId('wallets-all-wallets-row')).toBeNull();
+    expect(screen.queryByTestId('wallets-more-wallets-button')).toBeNull();
+    expect(
+      screen.getByTestId(`wallet-row-${ACCOUNT_A.address.toLowerCase()}`).props
+        .accessibilityState.selected,
+    ).toBe(true);
+  });
+
+  it('switches Home active address to All or Single without pushing legacy SingleAddressHome', () => {
+    render(<AddressListScreen />);
+
+    expect(screen.getByTestId('wallets-all-wallets-row')).toBeTruthy();
+    expect(screen.getByTestId('wallets-all-wallets-check')).toBeTruthy();
+
+    fireEvent.press(
+      screen.getByTestId(`wallet-select-${ACCOUNT_B.address.toLowerCase()}`),
+    );
+    expect(mockSetHomeActiveSingle).toHaveBeenCalledWith(
+      expect.objectContaining({ address: ACCOUNT_B.address }),
+    );
+    expect(mockNavigateToSingleHome).not.toHaveBeenCalled();
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByTestId('wallets-all-wallets-row'));
+    expect(mockSetHomeActiveAll).toHaveBeenCalledTimes(1);
+    expect(mockGoBack).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens AddressDetail when pressing manage button without changing Home address', () => {
+    render(<AddressListScreen />);
+
+    fireEvent.press(
+      screen.getByTestId(`wallet-manage-${ACCOUNT_A.address.toLowerCase()}`),
+    );
+    expect(mockNaviPush).toHaveBeenCalledWith(RootNames.StackAddress, {
+      screen: RootNames.AddressDetail,
+      params: {
+        address: ACCOUNT_A.address,
+        type: ACCOUNT_A.type,
+        brandName: ACCOUNT_A.brandName,
+      },
+    });
+    expect(mockSetHomeActiveSingle).not.toHaveBeenCalled();
+  });
+
+  it('opens NotMatterAddressDialog for More Wallets and selects Watch/Safe into Home single mode', () => {
+    render(<AddressListScreen />);
+
+    fireEvent.press(screen.getByTestId('wallets-more-wallets-button'));
+    expect(mockCreateModal).toHaveBeenCalledTimes(1);
+    const modalConfig = mockCreateModal.mock.calls[0][0];
+    expect(modalConfig.name).toBe(MODAL_NAMES.NOT_MATTER_ADDRESS_DIALOG);
+    expect(modalConfig.showBackArrow).toBe(false);
+
+    // 重复点击在弹窗已打开时防重入
+    fireEvent.press(screen.getByTestId('wallets-more-wallets-button'));
+    expect(mockCreateModal).toHaveBeenCalledTimes(1);
+
+    // 选中观察地址后关闭弹窗、切换首页单地址并返回首页
+    act(() => {
+      modalConfig.onSelectAccount(WATCH_ACCOUNT);
+    });
+    expect(mockRemoveModal).toHaveBeenCalledWith('more-wallets-modal-1', {
+      duration: 0,
+    });
+    expect(mockSetHomeActiveSingle).toHaveBeenCalledWith(WATCH_ACCOUNT);
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('recovers More Wallets button after external modal clear and EVENT_NAMES.DISMISS events', () => {
+    mockCreateModal
+      .mockReturnValueOnce('NOT_MATTER_ADDRESS_DIALOG_1')
+      .mockReturnValueOnce('NOT_MATTER_ADDRESS_DIALOG_2')
+      .mockReturnValueOnce('NOT_MATTER_ADDRESS_DIALOG_3');
+    render(<AddressListScreen />);
+
+    fireEvent.press(screen.getByTestId('wallets-more-wallets-button'));
+    expect(mockCreateModal).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      perfEvents.emit('GLOBAL_CLEAR_ALL_COVERED_COMPONENTS');
+    });
+
+    fireEvent.press(screen.getByTestId('wallets-more-wallets-button'));
+    expect(mockCreateModal).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      globalSheetModalEvents.emit(
+        EVENT_NAMES.DISMISS,
+        'NOT_MATTER_ADDRESS_DIALOG_2',
+      );
+    });
+
+    fireEvent.press(screen.getByTestId('wallets-more-wallets-button'));
+    expect(mockCreateModal).toHaveBeenCalledTimes(3);
+  });
+
+  it('redirects to add-address entry only when focused, accounts have been fetched, and become empty', () => {
+    mockHasFetchedAccounts = false;
+    mockIsFocused = true;
+    mockAccountInfo = {
+      myTop10Accounts: [],
+      myTop10Records: new Set(),
+      notMatteredAccounts: [],
+      rawAllAccounts: [],
+    };
+    const view = render(<AddressListScreen />);
+    expect(mockRedirectToAddAddressEntry).not.toHaveBeenCalled();
+
+    // 页面未聚焦（例如停留在 AddressDetail 删除最后钱包）时不抢跳
+    mockHasFetchedAccounts = true;
+    mockIsFocused = false;
+    view.rerender(<AddressListScreen />);
+    expect(mockRedirectToAddAddressEntry).not.toHaveBeenCalled();
+
+    mockIsFocused = true;
+    mockAccountInfo = {
+      ...mockAccountInfo,
+      rawAllAccounts: [ACCOUNT_A],
+    };
+    view.rerender(<AddressListScreen />);
+    expect(mockRedirectToAddAddressEntry).not.toHaveBeenCalled();
+
+    mockAccountInfo = {
+      ...mockAccountInfo,
+      rawAllAccounts: [],
+    };
+    view.rerender(<AddressListScreen />);
+    expect(mockRedirectToAddAddressEntry).toHaveBeenCalledWith({
+      action: 'resetTo',
+    });
+  });
+});
