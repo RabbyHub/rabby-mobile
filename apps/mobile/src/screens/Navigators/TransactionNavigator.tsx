@@ -42,7 +42,7 @@ import { MemeCoinExecuteScreen } from '../MemeCoin/execute/MemeCoinExecuteScreen
 import { MemeCoinHomeScreen } from '../MemeCoin/home/MemeCoinHomeScreen';
 import { GasAccountScreen } from '../GasAccount';
 import { GasAccountHeader } from '../GasAccount/components/HeaderRight';
-import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
+import { SceneAccountHeaderPill } from '@/components/AccountSwitcher/SceneAccountHeaderPill';
 import MultiAddressHistory from '../Transaction/MultiAddressHistory';
 import { HistoryListHeaderTitle } from '../Transaction/components/HistoryListHeaderTitle';
 import { HistoryFilterMenu } from '../Transaction/components/HistoryFilterMenu';
@@ -140,8 +140,9 @@ function ConvertDustHeader({
             {title}
           </Text>
         </View>
-        <HeaderAccountSwitcher
+        <SceneAccountHeaderPill
           forScene="MakeTransactionAbout"
+          variant="compact"
           disableSwitch={disableSwitch}
           style={styles.convertDustHeaderAccountSwitcher}
         />
