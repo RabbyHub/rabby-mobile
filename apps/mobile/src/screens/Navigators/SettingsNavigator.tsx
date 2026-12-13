@@ -2,11 +2,13 @@ import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInject
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useTranslation } from 'react-i18next';
 
+import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { RootNames, makeHeadersPresets } from '@/constant/layout';
 import { useStackScreenConfig } from '@/hooks/navigation';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024, useThemeColors } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
+  FeedbackChatScreen,
   ProviderControllerTester,
   SetPasswordScreen,
   SettingsScreen,
@@ -26,6 +28,7 @@ export function SettingNavigator() {
   const { t } = useTranslation();
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
   const colors = useThemeColors();
+  const { colors2024 } = useTheme2024();
   // console.log('============== SettingNavigator Render =========');
   const headerPresets = makeHeadersPresets({ colors });
 
@@ -58,6 +61,21 @@ export function SettingNavigator() {
             headerTintColor: colors['neutral-title-1'],
           },
         ])}
+      />
+      <SettingsStack.Screen
+        name={RootNames.FeedbackChat}
+        component={withScreenPropsInjection(FeedbackChatScreen)}
+        options={mergeScreenOptions({
+          header: renderAppStackHeader(() => ({
+            title: t('page.setting.bugReportChat'),
+            titleKey: 'page.setting.bugReportChat',
+            backgroundColor: colors2024['neutral-bg-1'],
+          })),
+          headerBackVisible: false,
+          headerLeft: () => null,
+          unstable_headerLeftItems: () => [],
+          gestureEnabled: true,
+        })}
       />
       <SettingsStack.Screen
         name={RootNames.SetPassword}

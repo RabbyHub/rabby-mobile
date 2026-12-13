@@ -24,6 +24,8 @@ const {
   Points,
   ConvertDust,
   MemeCoin,
+  Settings,
+  Support,
   Stocks,
   Swap,
   Bridge,
@@ -44,6 +46,8 @@ const DEFAULT_HOME = [
   Approvals,
   ConvertDust,
   MemeCoin,
+  Settings,
+  Support,
 ];
 const DEFAULT_MORE = [Lending, Watchlist, GasAccount, Points];
 
@@ -61,6 +65,8 @@ describe('getHomeFeatureLayout', () => {
         Approvals,
         ConvertDust,
         MemeCoin,
+        Settings,
+        Support,
       ],
       more: [Lending, Watchlist, GasAccount, Points],
     });
@@ -83,6 +89,8 @@ describe('getHomeFeatureLayout', () => {
       Approvals,
       ConvertDust,
       MemeCoin,
+      Settings,
+      Support,
     ]);
     expect(layout.more).toEqual([History, ...DEFAULT_MORE]);
   });
@@ -108,6 +116,8 @@ describe('getHomeFeatureLayout', () => {
       Stocks,
       Approvals,
       ConvertDust,
+      Settings,
+      Support,
       Lending,
       Points,
     ]);
@@ -132,6 +142,8 @@ describe('getHomeFeatureLayout', () => {
       Approvals,
       ConvertDust,
       MemeCoin,
+      Settings,
+      Support,
     ]);
     expect(layout.more).toEqual([Swap, Perps, ...DEFAULT_MORE]);
   });
@@ -299,6 +311,8 @@ describe('normalizeHomeFeatureChoices', () => {
       Approvals,
       ConvertDust,
       MemeCoin,
+      Settings,
+      Support,
       GasAccount,
     ]);
     expect(layout.more).toEqual([History, Lending, Watchlist, Points]);

@@ -32,6 +32,8 @@ export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Approvals,
   MultiHomeFeatTitle.ConvertDust,
   MultiHomeFeatTitle.MemeCoin,
+  MultiHomeFeatTitle.Settings,
+  MultiHomeFeatTitle.Support,
   MultiHomeFeatTitle.Lending,
   MultiHomeFeatTitle.Watchlist,
   MultiHomeFeatTitle.GasAccount,
@@ -53,6 +55,8 @@ const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
   MultiHomeFeatTitle.Approvals,
   MultiHomeFeatTitle.ConvertDust,
   MultiHomeFeatTitle.MemeCoin,
+  MultiHomeFeatTitle.Settings,
+  MultiHomeFeatTitle.Support,
 ]);
 
 const KNOWN_FEATURES = new Set<MultiHomeFeatTitle>(HOME_FEATURES);

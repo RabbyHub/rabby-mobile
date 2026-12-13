@@ -31,6 +31,8 @@ type HomeFeatureEntryId = Extract<
   | 'gas_deposit'
   | 'convert_dust'
   | 'rabby_points'
+  | 'settings'
+  | 'support'
 >;
 
 export type HomeControlId = Exclude<HomeEntryId, HomeFeatureEntryId>;
@@ -177,6 +179,14 @@ const HOME_FEATURE_ENTRIES: Partial<
   [MultiHomeFeatTitle.Points]: {
     entry_id: 'rabby_points',
     entry_name: 'Rabby Points',
+  },
+  [MultiHomeFeatTitle.Settings]: {
+    entry_id: 'settings',
+    entry_name: 'Settings',
+  },
+  [MultiHomeFeatTitle.Support]: {
+    entry_id: 'support',
+    entry_name: 'Support',
   },
 };
 

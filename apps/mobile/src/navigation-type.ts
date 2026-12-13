@@ -479,6 +479,7 @@ export type SettingNavigatorParamList = {
   [RootNames.Settings]?: {
     // enterActionType?: 'setBiometrics' | 'setAutoLockExpireTime';
   };
+  [RootNames.FeedbackChat]?: {};
   [RootNames.ProviderControllerTester]?: {};
   [RootNames.WalletConnect]?: {};
   [RootNames.SetPassword]?:
