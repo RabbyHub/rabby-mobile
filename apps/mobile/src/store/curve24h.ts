@@ -16,6 +16,7 @@ import addressBalanceStore, {
   accountsBalanceEvents,
   balanceAccountsStore,
 } from '@/store/balance';
+import { getHomeEffectiveAddressSnapshot } from '@/store/homeActiveAddress';
 import { BaseStore } from './_base';
 import { ResourceBaseStore } from './_resourceBase';
 import type { ResourceLocalTarget } from './_resourceFlowDebug';
@@ -37,6 +38,7 @@ type SceneCurveState = {
   combinedData: Record<CurveScene, ReturnType<typeof formChartData>>;
   sceneLoading: Record<CurveScene, boolean>;
   sceneComputing: Record<CurveScene, boolean>;
+  homeCurveExpanded: boolean;
 };
 
 const buildCurveLocalTargets = (address: string): ResourceLocalTarget[] => [
@@ -418,13 +420,21 @@ const getDefaultCombinedCurveData = () =>
 
 class SceneCurve24hStore extends BaseStore<SceneCurveState> {
   private hasStartedLifecycle = false;
-  private homeCurveExpanded = false;
+  private readonly sceneRefreshVersion: Record<CurveScene, number> = {
+    Home: 0,
+  };
 
-  getHomeCurveExpanded = () => this.homeCurveExpanded;
+  getHomeCurveExpanded = () => this.getState().homeCurveExpanded;
 
   setHomeCurveExpanded = (expanded: boolean) => {
-    this.homeCurveExpanded = expanded;
+    this.setState(prev =>
+      prev.homeCurveExpanded === expanded
+        ? prev
+        : { homeCurveExpanded: expanded },
+    );
   };
+
+  useHomeCurveExpanded = () => this.useStore(s => s.homeCurveExpanded);
 
   private readonly debouncedCommitters: Record<CurveScene, () => void> = {
     Home: debounce(() => {
@@ -446,6 +456,7 @@ class SceneCurve24hStore extends BaseStore<SceneCurveState> {
       sceneComputing: {
         Home: false,
       },
+      homeCurveExpanded: false,
     });
   }
 
@@ -465,6 +476,11 @@ class SceneCurve24hStore extends BaseStore<SceneCurveState> {
         addresses: {
           ...prev.addresses,
           [scene]: normalized,
+        },
+        // 地址作用域变化时同步清空旧合并曲线，避免 200ms 防抖窗口内把旧账户曲线透给新账户
+        combinedData: {
+          ...prev.combinedData,
+          [scene]: getDefaultCombinedCurveData(),
         },
       };
     });
@@ -526,7 +542,7 @@ class SceneCurve24hStore extends BaseStore<SceneCurveState> {
 
   hydrateSceneDayCurveFromCache = (scene: CurveScene, addresses: string[]) => {
     const normalized = normalizeAddresses(addresses);
-    if (!normalized.length) {
+    if (!normalized.length || this.getState().sceneLoading[scene]) {
       return;
     }
 
@@ -535,76 +551,72 @@ class SceneCurve24hStore extends BaseStore<SceneCurveState> {
     this.scheduleCommit(scene);
   };
 
-  refreshSceneDayCurve = makeSWRKeyAsyncFunc(
-    async (
-      scene: CurveScene,
-      {
-        addresses = [],
-        force = false,
-        reason,
-      }: {
-        addresses?: string[];
-        force?: boolean;
-        reason?: 'selection_changed' | 'balance_changed' | 'manual_refresh';
-      } = {},
-    ) => {
-      const normalized = normalizeAddresses(addresses);
-      this.setSceneAddresses(scene, normalized);
+  // 不将整个场景方法包在 SWR 去重里，避免 A -> B -> A 快速切回时命中在途 A 的旧 Promise 而跳过 setSceneAddresses；
+  // 真实网络去重由单地址层 addressCurve24hStore.refreshAddressCurve 的 SWR 负责。
+  refreshSceneDayCurve = async (
+    scene: CurveScene,
+    {
+      addresses = [],
+      force = false,
+      reason,
+    }: {
+      addresses?: string[];
+      force?: boolean;
+      reason?: 'selection_changed' | 'balance_changed' | 'manual_refresh';
+    } = {},
+  ) => {
+    const currentVersion = ++this.sceneRefreshVersion[scene];
+    const normalized = normalizeAddresses(addresses);
+    this.setSceneAddresses(scene, normalized);
 
-      if (!normalized.length) {
-        this.setSceneLoading(scene, false);
-        this.setSceneComputing(scene, false);
-        return;
-      }
-
-      if (reason === 'balance_changed' && !force) {
-        this.scheduleCommit(scene);
-        return;
-      }
-
-      this.setSceneLoading(scene, true);
-
-      normalized.forEach(address => {
-        addressCurve24hStore.hydrateAddressCurveFromCache(address);
-      });
-      this.scheduleCommit(scene);
-
-      const queue = sceneQueues[scene];
-      queue.clear();
-      normalized.forEach(address => {
-        queue.add(async () => {
-          try {
-            await addressCurve24hStore.refreshAddressCurve(
-              address,
-              force,
-              {
-                scene,
-                requester: 'SceneCurve24hStore.refreshSceneDayCurve',
-                endpoint: 'openapi.getNetCurve',
-              },
-              {
-                cacheAlreadyHydrated: true,
-              },
-            );
-          } catch (error) {
-            console.error('refreshSceneDayCurve error', error);
-          }
-        });
-      });
-
-      await queue.onIdle();
+    if (!normalized.length) {
       this.setSceneLoading(scene, false);
+      this.setSceneComputing(scene, false);
+      return;
+    }
+
+    if (reason === 'balance_changed' && !force) {
       this.scheduleCommit(scene);
-    },
-    ctx => {
-      const scene = ctx.args[0];
-      const addresses = normalizeAddresses(ctx.args[1]?.addresses || []);
-      const force = !!ctx.args[1]?.force;
-      return `refreshSceneDayCurve-${scene}-${addresses.join(',')}-${
-        force ? 'force' : 'noforce'
-      }`;
-    },
-  );
+      return;
+    }
+
+    this.setSceneLoading(scene, true);
+
+    normalized.forEach(address => {
+      addressCurve24hStore.hydrateAddressCurveFromCache(address);
+    });
+    this.scheduleCommit(scene);
+
+    const queue = sceneQueues[scene];
+    queue.clear();
+    normalized.forEach(address => {
+      queue.add(async () => {
+        try {
+          await addressCurve24hStore.refreshAddressCurve(
+            address,
+            force,
+            {
+              scene,
+              requester: 'SceneCurve24hStore.refreshSceneDayCurve',
+              endpoint: 'openapi.getNetCurve',
+            },
+            {
+              cacheAlreadyHydrated: true,
+            },
+          );
+        } catch (error) {
+          console.error('refreshSceneDayCurve error', error);
+        }
+      });
+    });
+
+    await queue.onIdle();
+    if (currentVersion !== this.sceneRefreshVersion[scene]) {
+      return;
+    }
+    this.setSceneLoading(scene, false);
+    this.scheduleCommit(scene);
+  };
 
   useSceneDayCurveData = (scene: CurveScene) => {
     const dayCurveData = this.useStore(s => s.combinedData[scene]);
@@ -634,7 +646,11 @@ class SceneCurve24hStore extends BaseStore<SceneCurveState> {
     }
     this.hasStartedLifecycle = true;
 
-    void bindKeyringEvent('removedAccount', async account => {
+    bindKeyringEvent('lock', () => {
+      this.setHomeCurveExpanded(false);
+    }).catch(console.error);
+
+    bindKeyringEvent('removedAccount', async account => {
       const removedAccount = account as Account;
       const lowerAddress = normalizeAddress(removedAccount.address);
       const addresses = await keyringServiceApi.getAllAddresses();
@@ -705,16 +721,20 @@ export const refreshDayCurve = async ({
   balanceAccounts?: Record<string, unknown>;
   reason?: 'selection_changed' | 'balance_changed' | 'manual_refresh';
 } = {}) => {
-  // Gate new Home refreshes; an already-started refresh can still settle and cache.
-  if (!sceneCurve24hStore.getHomeCurveExpanded()) {
+  const effectiveHome = getHomeEffectiveAddressSnapshot();
+  const isSingleMode = !effectiveHome.isUsingAllMode;
+  // 仅在「展开完整曲线」或「单地址模式（展示右侧真实迷你曲线）」时放行；
+  // All Wallets 收起态展示静态 PNG，严禁提前请求 Top 10 曲线。
+  if (!sceneCurve24hStore.getHomeCurveExpanded() && !isSingleMode) {
     return;
   }
 
   const finalAddresses =
     addresses ||
     (balanceAccounts ? Object.keys(balanceAccounts) : undefined) ||
-    balanceAccountsStore.getState().selectedAddresses ||
-    [];
+    (isSingleMode && effectiveHome.singleAccount?.address
+      ? [effectiveHome.singleAccount.address.toLowerCase()]
+      : balanceAccountsStore.getState().selectedAddresses || []);
 
   return sceneCurve24hStore.refreshSceneDayCurve('Home', {
     addresses: finalAddresses,

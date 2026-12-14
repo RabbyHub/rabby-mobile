@@ -4,7 +4,7 @@ import { autoLoginGasAccountIfNeeded } from '@/utils/autoLoginGasAccount';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import * as apisAccount from '@/core/apis/account';
@@ -31,10 +31,7 @@ import { storeApiAccounts } from '@/hooks/account';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { scheduleStartupTask } from '@/core/utils/startupScheduler';
 import { markHomeContentReady } from '@/core/utils/homeStartupMilestones';
-import {
-  useHome24hProjection,
-  useHomeContentReadinessProjection,
-} from '@/store/homePortfolio';
+import { useHomeContentReadinessProjection } from '@/store/homePortfolio';
 
 let hasStartedInitReadableAccountStoresIdleWarmup = false;
 let hasStartedHomeSceneDerivedDataActivation = false;
@@ -320,21 +317,11 @@ function HomePostStartupEffects() {
   );
 }
 
-// Pixel size of up-home.png / loss-home.png. The overview background box
-// follows this ratio so cover does not crop a shorter asset.
-const HOME_OVERVIEW_BG_IMAGE_WIDTH = 786;
-const HOME_OVERVIEW_BG_IMAGE_HEIGHT = 434;
-
 function MultiAddressHome(): JSX.Element {
   const { styles, colors2024, isLight } = useTheme2024({
     getStyle,
   });
-  const { width: windowWidth } = useWindowDimensions();
-  const bgImageHeight =
-    (windowWidth * HOME_OVERVIEW_BG_IMAGE_HEIGHT) /
-    HOME_OVERVIEW_BG_IMAGE_WIDTH;
   const { safeHeaderTop } = useSafeSizes();
-  const isLoss = useHome24hProjection(state => !!state.value?.isLoss);
   useRendererDetect({ name: 'MultiAddressHome' });
 
   useEffect(() => {
@@ -342,18 +329,14 @@ function MultiAddressHome(): JSX.Element {
     // publish the reset so the shared index/name cannot keep the tab the user
     // came from.
     apisHomeTabIndex.resetTabIndex(0, HomeTabName.overview);
+    // 首页重新挂载（含锁屏解锁重进）时收起大曲线，避免 All Wallets 解锁误发 Top 10 曲线请求
+    setIsFoldMultiChart(true);
   }, []);
 
   return (
     <NormalScreenContainer2024
       type="linear"
       noHeader
-      bgImageSource={
-        isLoss
-          ? require('@/assets2024/singleHome/loss-home.png')
-          : require('@/assets2024/singleHome/up-home.png')
-      }
-      bgImageHeight={bgImageHeight}
       linearProp={{
         colors: isLight
           ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-2']]

@@ -70,8 +70,6 @@ import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import { useFetchCexInfo } from '@/hooks/useAddrDesc';
 import { refreshDayCurve } from '@/store/curve24h';
 import { scene24hBalanceStore } from '@/store/balance24h';
-import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
-import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { apisLending } from '../../Lending/hooks';
 import { PerpsMultiAssetPosition } from '../../Perps/components/PerpsMultiAssetPosition';
 import { useHomePositionAccounts } from '../../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
@@ -1344,15 +1342,6 @@ function HomeOverviewPostStartupEffects({
   useFetchCexInfo();
 
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      deleteLongTimeCurveCache();
-      deleteLongTime24hBalanceCache();
-    }, 0);
-
-    return () => clearTimeout(timeoutId);
-  }, []);
-
-  useEffect(() => {
     const historyWarmupHandle = scheduleStartupTask(
       () => warmHomeHistoryAfterStartup(),
       STARTUP_TASKS.homeHistoryWarmup,
@@ -1406,9 +1395,10 @@ function HomeOverviewPostStartupEffects({
           force: isFirstTrigger,
           reason: 'manual_refresh',
         });
+        // 首次聚焦复用 10 分钟曲线缓存，避免单地址频繁重启击穿缓存并与 HomeMiniCurve 重复请求；仅下拉刷新传 force: true
         refreshDayCurve({
           addresses: balanceAddresses.length ? balanceAddresses : undefined,
-          force: isFirstTrigger,
+          force: false,
           reason: 'manual_refresh',
         });
       });
