@@ -26,6 +26,7 @@ import {
 } from './dappAccountSwitcherServices';
 import type { Account } from '@/types/account';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 
 export function AccountSwitcherModal({
   forScene,
@@ -49,7 +50,9 @@ export function AccountSwitcherModal({
   const sheetModalRefs = useMemo(() => ({ selectAddress: modalRef }), []);
   const { toggleShowSheetModal } = useSheetModals(sheetModalRefs);
 
-  const { styles, colors2024 } = useTheme2024({ getStyle: getModalStyle });
+  const { styles, colors2024, isLight } = useTheme2024({
+    getStyle: getModalStyle,
+  });
 
   useLayoutEffect(() => {
     return () => {
@@ -61,6 +64,7 @@ export function AccountSwitcherModal({
     toggleSceneVisible(forScene, false);
   }, [forScene, toggleSceneVisible]);
 
+  useEnsurePinnedAddressesHydrated(!!isVisible);
   useEffect(() => {
     if (isVisible) {
       Keyboard.dismiss();
@@ -73,7 +77,6 @@ export function AccountSwitcherModal({
     return height - 200;
   }, [height]);
 
-  const snapPoints = useMemo(() => [Math.max(maxHeight, 400)], [maxHeight]);
   const scrollViewRef = React.useRef<ScrollView>(null);
   const scrollToBottom = useCallback(() => {
     scrollViewRef.current?.scrollToEnd({ animated: true });
@@ -84,7 +87,7 @@ export function AccountSwitcherModal({
       ref={modalRef}
       // snapPoints={snapPoints}
       {...makeBottomSheetProps({
-        linearGradientType: 'linear',
+        linearGradientType: isLight ? 'bg0' : 'bg1',
         colors: colors2024,
       })}
       handleStyle={styles.handleStyle}
@@ -183,6 +186,7 @@ function AccountSwitcherModalInDappWebViewImpl({
     toggleSceneVisible('@ActiveDappWebViewModal', false);
   }, [toggleSceneVisible]);
 
+  useEnsurePinnedAddressesHydrated(!!isVisible);
   useEffect(() => {
     if (isVisible) {
       Keyboard.dismiss();
@@ -195,7 +199,6 @@ function AccountSwitcherModalInDappWebViewImpl({
     return height - 200;
   }, [height]);
 
-  const snapPoints = useMemo(() => [Math.max(maxHeight, 400)], [maxHeight]);
   const scrollViewRef = React.useRef<ScrollView>(null);
   const scrollToBottom = useCallback(() => {
     scrollViewRef.current?.scrollToEnd({ animated: true });

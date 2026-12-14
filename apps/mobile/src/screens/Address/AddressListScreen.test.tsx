@@ -24,7 +24,15 @@ const mockSetHomeActiveSingle = jest.fn();
 const mockCreateModal = jest.fn();
 const mockRemoveModal = jest.fn();
 const mockNavigateToSingleHome = jest.fn();
-const mockCouldUpgrade = { value: false };
+const mockEnsurePinnedAddressesHydrated = jest.fn(() => Promise.resolve([]));
+const mockHydrateCachedBalancesForAccounts = jest.fn(() =>
+  Promise.resolve(undefined),
+);
+const mockBatchGetTotalBalance = jest.fn(() => Promise.resolve(undefined));
+const mockHydrateAddress24hBalanceFromCache = jest.fn(
+  (_address: string) => null as { data?: unknown; isExpired?: boolean } | null,
+);
+const mockRefreshAddress24hBalance = jest.fn(() => Promise.resolve(undefined));
 
 const ACCOUNT_A = {
   address: '0x1111111111111111111111111111111111111111',
@@ -75,7 +83,6 @@ let mockAccountInfo = {
 
 let mockHasFetchedAccounts = true;
 let mockIsFocused = true;
-let mockAddBtnProps: Record<string, unknown> = {};
 
 jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => mockIsFocused,
@@ -127,12 +134,6 @@ jest.mock('@/components/SafeWindowFrame/backdrop', () => ({
   useSystemColumnInset: () => ({ left: 0, right: 0 }),
 }));
 
-jest.mock('@/hooks/version', () => ({
-  useUpgradeInfo: () => ({
-    remoteVersion: { couldUpgrade: mockCouldUpgrade.value },
-  }),
-}));
-
 jest.mock('@/components/NavigationHeaderBack', () => ({
   HeaderBackButton: () => null,
 }));
@@ -148,7 +149,6 @@ jest.mock('@/components2024/ScreenContainer/NormalScreenContainer', () => {
     ReactModule.createElement(View, null, children);
 });
 
-jest.mock('@/assets2024/icons/common/IconSetting.svg', () => () => null);
 jest.mock('@/assets2024/icons/common/right-cc.svg', () => () => null);
 jest.mock('@/components/AccountSwitcher/icons/correct-cc.svg', () => {
   const ReactModule = require('react');
@@ -162,8 +162,7 @@ jest.mock('@/components/AccountSwitcher/StackedWalletAvatars', () => ({
 }));
 
 jest.mock('./AddressListScreenButton', () => ({
-  AddressListScreenButton: (props: { type: string; hitSlop?: unknown }) => {
-    mockAddBtnProps = props;
+  AddressListScreenButton: (props: { type: string }) => {
     const ReactModule = require('react');
     const { View } = require('react-native');
     return ReactModule.createElement(View, {
@@ -222,6 +221,7 @@ jest.mock('@/store/account', () => ({
   __esModule: true,
   default: {
     getState: () => ({ hasFetchedAccounts: mockHasFetchedAccounts }),
+    ensurePinnedAddressesHydrated: () => mockEnsurePinnedAddressesHydrated(),
     useStore: Object.assign(
       (selector: (state: { hasFetchedAccounts: boolean }) => unknown) =>
         selector({ hasFetchedAccounts: mockHasFetchedAccounts }),
@@ -237,6 +237,10 @@ jest.mock('@/store/balance', () => ({
   default: {
     useAddressesSnapshot: (addresses: string[]) =>
       addresses.map(address => ({ address, value: undefined })),
+    hydrateCachedBalancesForAccounts: (...args: unknown[]) =>
+      mockHydrateCachedBalancesForAccounts(...args),
+    batchGetTotalBalance: (...args: unknown[]) =>
+      mockBatchGetTotalBalance(...args),
   },
 }));
 
@@ -244,6 +248,10 @@ jest.mock('@/store/balance24h', () => ({
   balance24hStore: {
     useAddresses24hBalanceSnapshots: (addresses: string[]) =>
       addresses.map(address => ({ address, value: undefined })),
+    hydrateAddress24hBalanceFromCache: (address: string) =>
+      mockHydrateAddress24hBalanceFromCache(address),
+    refreshAddress24hBalance: (...args: unknown[]) =>
+      mockRefreshAddress24hBalance(...args),
   },
 }));
 
@@ -272,8 +280,6 @@ describe('AddressListScreen & AddressListHeader', () => {
     mockCanGoBack.mockReturnValue(true);
     mockHasFetchedAccounts = true;
     mockIsFocused = true;
-    mockAddBtnProps = {};
-    mockCouldUpgrade.value = false;
     mockEffectiveHome = {
       mode: 'all',
       singleAccount: null,
@@ -292,38 +298,11 @@ describe('AddressListScreen & AddressListHeader', () => {
     mockCreateModal.mockReturnValue('more-wallets-modal-1');
   });
 
-  it('always renders both Settings and Add Wallet controls in AddressListHeader with non-overlapping hitSlop', () => {
+  it('renders only Add Wallet control without Settings icon in AddressListHeader', () => {
     render(<AddressListHeader />);
 
-    const settingsBtn = screen.getByTestId('wallets-header-settings-button');
-    expect(settingsBtn).toBeTruthy();
+    expect(screen.queryByTestId('wallets-header-settings-button')).toBeNull();
     expect(screen.getByTestId('address-list-add-btn-address')).toBeTruthy();
-
-    const rightStyle = StyleSheet.flatten(
-      screen.getByTestId('wallets-header-right').props.style,
-    );
-    expect(rightStyle.gap).toBe(12);
-    expect(settingsBtn.props.hitSlop).toEqual({
-      top: 8,
-      bottom: 8,
-      left: 8,
-      right: 4,
-    });
-    expect(mockAddBtnProps.hitSlop).toEqual({
-      top: 8,
-      bottom: 8,
-      left: 4,
-      right: 10,
-    });
-
-    fireEvent.press(settingsBtn);
-    expect(mockNavigateDeprecated).toHaveBeenCalledWith(
-      RootNames.StackSettings,
-      {
-        screen: RootNames.Settings,
-        params: {},
-      },
-    );
   });
 
   it('hides All Wallets when only one account exists', () => {
@@ -353,8 +332,14 @@ describe('AddressListScreen & AddressListHeader', () => {
   it('switches Home active address to All or Single without pushing legacy SingleAddressHome', () => {
     render(<AddressListScreen />);
 
+    expect(mockEnsurePinnedAddressesHydrated).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('wallets-all-wallets-row')).toBeTruthy();
     expect(screen.getByTestId('wallets-all-wallets-check')).toBeTruthy();
+    const allRowStyle = StyleSheet.flatten(
+      screen.getByTestId('wallets-all-wallets-row').props.style,
+    );
+    expect(allRowStyle.backgroundColor).toBe('neutral-bg-1');
+    expect(allRowStyle.borderColor).toBe('neutral-bg-1');
 
     fireEvent.press(
       screen.getByTestId(`wallet-select-${ACCOUNT_B.address.toLowerCase()}`),
@@ -437,6 +422,50 @@ describe('AddressListScreen & AddressListHeader', () => {
 
     fireEvent.press(screen.getByTestId('wallets-more-wallets-button'));
     expect(mockCreateModal).toHaveBeenCalledTimes(3);
+  });
+
+  it('hydrates Top-10 cached balances and refreshes stale 24h changes in Home single-address mode', () => {
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: ACCOUNT_A,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+    mockHydrateAddress24hBalanceFromCache.mockImplementation(address =>
+      address === ACCOUNT_A.address.toLowerCase()
+        ? { data: { total_usd_value: 1000 }, isExpired: false }
+        : null,
+    );
+
+    render(<AddressListScreen />);
+
+    expect(mockHydrateCachedBalancesForAccounts).toHaveBeenCalledWith([
+      ACCOUNT_A,
+      ACCOUNT_B,
+    ]);
+    // 单地址冷启动进 Wallets 必须按 TTL 补拉当前余额，防止旧本地余额与新远程 24h 基线算出假涨跌
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledWith(
+      [ACCOUNT_A.address.toLowerCase(), ACCOUNT_B.address.toLowerCase()],
+      false,
+      expect.objectContaining({
+        requester: 'AddressListScreen',
+        endpoint: 'openapi.getTotalBalanceV2',
+      }),
+    );
+    expect(mockHydrateAddress24hBalanceFromCache).toHaveBeenCalledWith(
+      ACCOUNT_A.address.toLowerCase(),
+    );
+    expect(mockHydrateAddress24hBalanceFromCache).toHaveBeenCalledWith(
+      ACCOUNT_B.address.toLowerCase(),
+    );
+    // 仅对缓存缺失/过期的地址触发 24h 补拉，已有有效缓存的不重复发请求
+    expect(mockRefreshAddress24hBalance).toHaveBeenCalledTimes(1);
+    expect(mockRefreshAddress24hBalance).toHaveBeenCalledWith(
+      ACCOUNT_B.address.toLowerCase(),
+      false,
+      expect.objectContaining({ requester: 'AddressListScreen' }),
+      { cacheAlreadyHydrated: true },
+    );
   });
 
   it('redirects to add-address entry only when focused, accounts have been fetched, and become empty', () => {

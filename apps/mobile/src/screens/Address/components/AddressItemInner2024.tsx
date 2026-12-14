@@ -27,11 +27,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     flex: 1,
     flexGrow: 1,
-    height: 78,
+    height: 74,
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
-    padding: 16,
+    padding: 14,
     overflow: 'hidden',
     paddingRight: 24,
     position: 'relative',
@@ -54,7 +54,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flex: 1,
   },
   itemInfo: {
-    gap: 4,
+    gap: 2,
     flexGrow: 1,
     flex: 1,
   },
@@ -63,12 +63,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontWeight: '500',
     color: colors2024['neutral-foot'],
-  },
-  itemNameTextHasPinned: {
-    paddingRight: 52,
-  },
-  itemNamePinned: {
-    marginLeft: -52,
   },
   itemName: {
     gap: 8,
@@ -125,9 +119,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
   },
   percent: {
-    fontSize: 14,
+    fontSize: 13,
     lineHeight: 18,
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
   },
   arrow: {
@@ -145,13 +139,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   cardPressing: {
     backgroundColor: colors2024['brand-light-1'],
-  },
-  arrowPressing: {
-    backgroundColor: colors2024['brand-light-1'],
-  },
-  walletIcon: {
-    borderRadius: 12,
-    borderCurve: 'continuous',
   },
 }));
 

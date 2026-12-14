@@ -40,10 +40,10 @@ export const StackedWalletAvatars: React.FC<StackedWalletAvatarsProps> = ({
     return null;
   }
 
-  const effectiveOverlap = overlap ?? Math.round(size * 0.35);
+  const effectiveOverlap = overlap ?? Math.round(size / 3);
   const step = Math.max(4, size - effectiveOverlap);
   const borderWidth = size >= 28 ? 2 : 1.5;
-  const radius = Math.max(4, Math.round(size * 0.3));
+  const radius = Math.max(4, Math.round(size / 3));
   const totalWidth = size + (visibleAccounts.length - 1) * step;
   const resolvedBorderColor = borderColor ?? colors2024['neutral-bg-1'];
 

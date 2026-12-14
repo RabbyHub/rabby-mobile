@@ -3,6 +3,8 @@ import { View, TouchableOpacity } from 'react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
+
 import { AddressEntry } from './RenderRow/AddressEntry';
 import { Card } from '@/components2024/Card';
 import { useTheme2024 } from '@/hooks/theme';
@@ -44,6 +46,8 @@ const AddressList = ({
   const { myTop10Accounts, myTop10Records, notMatteredAccounts } =
     useHomeAssetAccountInfo();
   const addressListData = useSortedAddressesWith24h(myTop10Accounts);
+
+  useEnsurePinnedAddressesHydrated();
 
   const renderItem = useCallback(
     ({ item }) => {

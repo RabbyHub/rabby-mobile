@@ -3,7 +3,6 @@ import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
 
-import RcIconRightCC from '@/assets2024/icons/common/right-cc.svg';
 import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
@@ -24,6 +23,11 @@ const DEFAULT_ALIGN = {
   navigate: 'flex-start',
   labeled: 'center',
   compact: 'flex-end',
+} as const;
+const PILL_VARIANT_STYLE_KEY = {
+  navigate: 'pillNavigate',
+  compact: 'pillCompact',
+  labeled: 'pillLabeled',
 } as const;
 
 export type AccountHeaderPillVariant =
@@ -90,6 +94,8 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
     [account, allLabel, formatDefaultAliasAsAddress, isAllAccounts, t],
   );
 
+  const isNavigate = variant === 'navigate';
+
   let avatarNode: React.ReactNode;
   if (isAllAccounts) {
     if (!stackedCandidates.length) {
@@ -99,8 +105,7 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
       <StackedWalletAvatars
         accounts={stackedCandidates}
         size={AVATAR_SIZE}
-        // neutral-bg-5 为 50% 半透明 rgba，会导致叠层头像边缘透出底图，保持使用不透明 neutral-bg-4
-        borderColor={colors2024['neutral-bg-4']}
+        borderColor={colors2024[isNavigate ? 'neutral-bg-1' : 'neutral-bg-4']}
       />
     );
   } else {
@@ -152,34 +157,28 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
           activeOpacity={0.7}
           style={[
             styles.pill,
-            variant === 'compact' ? styles.pillCompact : styles.pillLabeled,
+            styles[PILL_VARIANT_STYLE_KEY[variant]],
             disabled && styles.pillDisabled,
           ]}
           onPress={disabled ? onDisabledPress : onPress}>
           {avatarNode}
           {variant !== 'compact' && !!displayName && (
-            <Text style={styles.pillLabel} numberOfLines={1}>
+            <Text
+              style={isNavigate ? styles.pillLabelNavigate : styles.pillLabel}
+              numberOfLines={1}>
               {displayName}
             </Text>
           )}
-          {variant === 'navigate' ? (
-            <RcIconRightCC
-              width={14}
-              height={14}
-              color={colors2024['neutral-foot']}
-            />
-          ) : (
-            <CaretArrowIconCC
-              dir="down"
-              style={isOpen ? styles.reverseCaret : null}
-              width={14}
-              height={14}
-              bgColor={colors2024['neutral-bg-5']}
-              lineColor={
-                colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']
-              }
-            />
-          )}
+          <CaretArrowIconCC
+            dir={isNavigate ? 'right' : 'down'}
+            style={!isNavigate && isOpen ? styles.reverseCaret : null}
+            width={isNavigate ? 18 : 14}
+            height={isNavigate ? 18 : 14}
+            bgColor={colors2024['neutral-bg-5']}
+            lineColor={
+              colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']
+            }
+          />
         </TouchableOpacity>
       </View>
     </View>
@@ -211,6 +210,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 9999,
     borderCurve: 'continuous',
   },
+  pillNavigate: {
+    height: 44,
+    paddingHorizontal: 8,
+    gap: 4,
+  },
   pillCompact: { gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
   pillLabeled: { gap: 6, paddingHorizontal: 10, paddingVertical: 6 },
   pillDisabled: { opacity: 0.7 },
@@ -218,6 +222,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     ...labelBase,
     fontWeight: '700',
     color: colors2024['neutral-title-1'],
+  },
+  pillLabelNavigate: {
+    ...labelBase,
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '500',
+    color: colors2024['neutral-body'],
   },
   staticContainer: {
     flexDirection: 'row',

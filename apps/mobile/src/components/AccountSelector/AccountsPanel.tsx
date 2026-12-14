@@ -28,6 +28,7 @@ import { AddressItemContextMenu } from '@/screens/Address/components/AddressItem
 import { QrCircleCC } from '@/assets2024/icons/address';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { Text } from '@/components/Typography';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 
 interface CombineDataInterface {
   title: AccountPannelSectionTitle;
@@ -145,7 +146,7 @@ function AddressItemInSheetModal({
     <AddressItemShadowView
       style={[
         isReceive && styles.receiveAddressItemShadow,
-        isCurrent || isPressing ? styles.active : null,
+        isPressing ? styles.active : null,
       ]}>
       <TouchableOpacity
         testID={
@@ -157,7 +158,6 @@ function AddressItemInSheetModal({
           styles.addressItemContainer,
           isReceive && styles.receiveAddressItemContainer,
           style,
-          isCurrent && styles.addressItemContainerCurrent,
           isPressing && styles.containerPressing,
         ])}
         activeOpacity={1}
@@ -262,8 +262,11 @@ function AddressItemInSheetModal({
 const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
   return {
     receiveAddressItemShadow: {
-      borderRadius: 20,
+      borderRadius: 16,
       borderCurve: 'continuous',
+      borderColor: ctx.isLight
+        ? ctx.colors2024['neutral-bg-1']
+        : ctx.colors2024['neutral-bg-2'],
     },
     active: {
       borderColor: ctx.colors2024['brand-light-2'],
@@ -283,14 +286,14 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       height: SIZES.itemH,
     },
     receiveAddressItemContainer: {
-      borderRadius: 20,
+      borderRadius: 16,
       borderCurve: 'continuous',
+      padding: 14,
+      height: 74,
+      justifyContent: 'center',
       backgroundColor: ctx.isLight
         ? ctx.colors2024['neutral-bg-1']
         : ctx.colors2024['neutral-bg-2'],
-    },
-    addressItemContainerCurrent: {
-      backgroundColor: ctx.colors2024['brand-light-1'],
     },
     addressItemInner: {
       flexDirection: 'row',
@@ -471,6 +474,8 @@ export function AccountsPanelInSheetModal({
   const isReceive = scene === 'receive';
   const { isPinnedAccount, myAddresses, safeAddresses, watchAddresses } =
     useSortAccountOnSelector();
+
+  useEnsurePinnedAddressesHydrated();
 
   const scrollViewRef = React.useRef<FlatList<CombineDataInterface>>(null);
   const scrollToBottom = useCallback(() => {

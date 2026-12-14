@@ -8,6 +8,7 @@ import { AddressItemEntry } from './components/AddressItem';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHomeAssetAccountInfo } from './components/MultiAssets/hooks';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 import { useTranslation } from 'react-i18next';
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
@@ -44,6 +45,7 @@ export const NotMatterAddressDialog: React.FC<{
   const [isScrolling, setIsScrolling] = React.useState(false);
   const scrollTimeoutRef = React.useRef<NodeJS.Timeout>(undefined);
 
+  useEnsurePinnedAddressesHydrated();
   useEffect(() => {
     fetchAccounts();
   }, [fetchAccounts]);

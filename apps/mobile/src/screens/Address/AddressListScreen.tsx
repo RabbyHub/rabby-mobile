@@ -24,9 +24,12 @@ import { RootNames } from '@/constant/layout';
 import { perfEvents } from '@/core/utils/perf';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { useTheme2024 } from '@/hooks/theme';
 import accountStore from '@/store/account';
+import addressBalanceStore from '@/store/balance';
+import { balance24hStore } from '@/store/balance24h';
 import {
   setHomeActiveAll,
   setHomeActiveSingle,
@@ -69,6 +72,65 @@ export function AddressListScreen(): JSX.Element {
     rawAllAccounts,
   } = useHomeAssetAccountInfo();
   const addressListData = useSortedAddressesWith24h(myTop10Accounts);
+
+  // 进入 Wallets 页时确保置顶地址已水合，避免未访问过地址详情页时角标和置顶排序缺失
+  useEnsurePinnedAddressesHydrated();
+
+  // 单地址模式冷启动进入 Wallets 时，首页只拉取了当前单地址；按需补齐其他 Top 钱包的当前余额与 24h 涨跌（TTL 内零请求）
+  const hydratedBalanceKeyRef = useRef('');
+  useEffect(() => {
+    if (!isFocused) {
+      hydratedBalanceKeyRef.current = '';
+      return;
+    }
+    if (!myTop10Accounts.length) {
+      return;
+    }
+    const uniqueAddresses = Array.from(
+      new Set(myTop10Accounts.map(item => item.address.toLowerCase())),
+    ).sort();
+    const nextKey = `${
+      effectiveHome.isUsingAllMode ? 'all' : 'single'
+    }:${uniqueAddresses.join(',')}`;
+    if (hydratedBalanceKeyRef.current === nextKey) {
+      return;
+    }
+    hydratedBalanceKeyRef.current = nextKey;
+
+    addressBalanceStore
+      .hydrateCachedBalancesForAccounts(myTop10Accounts)
+      .catch(() => {});
+    if (!effectiveHome.isUsingAllMode) {
+      addressBalanceStore
+        .batchGetTotalBalance(uniqueAddresses, false, {
+          scene: 'Home',
+          requester: 'AddressListScreen',
+          endpoint: 'openapi.getTotalBalanceV2',
+        })
+        .catch(() => {});
+    }
+    uniqueAddresses.forEach(address => {
+      const cacheData =
+        balance24hStore.hydrateAddress24hBalanceFromCache(address);
+      if (
+        !effectiveHome.isUsingAllMode &&
+        (!cacheData?.data || cacheData.isExpired)
+      ) {
+        balance24hStore
+          .refreshAddress24hBalance(
+            address,
+            false,
+            {
+              scene: 'Home',
+              requester: 'AddressListScreen',
+              endpoint: 'openapi.get24hTotalBalance',
+            },
+            { cacheAlreadyHydrated: true },
+          )
+          .catch(() => {});
+      }
+    });
+  }, [effectiveHome.isUsingAllMode, isFocused, myTop10Accounts]);
 
   // 仅在本页聚焦且账户已水合为空时回退引导页，避免后台挂载时与删除源页重复跳转
   useEffect(() => {
@@ -191,10 +253,7 @@ export function AddressListScreen(): JSX.Element {
       <TouchableOpacity
         testID="wallets-all-wallets-row"
         activeOpacity={0.75}
-        style={[
-          styles.allWalletsCard,
-          isAllSelected && styles.allWalletsCardSelected,
-        ]}
+        style={styles.allWalletsCard}
         onPress={handleSelectAllWallets}>
         <View style={styles.allWalletsLeft}>
           <StackedWalletAvatars
@@ -202,9 +261,7 @@ export function AddressListScreen(): JSX.Element {
             size={24}
             maxCount={3}
             overlap={8}
-            borderColor={
-              isAllSelected ? colors2024['brand-light-1'] : cardSurfaceColor
-            }
+            borderColor={cardSurfaceColor}
           />
           <Text style={styles.allWalletsLabel} numberOfLines={1}>
             {t('component.AccountSelector.allWallets')}
@@ -214,8 +271,8 @@ export function AddressListScreen(): JSX.Element {
           <RcIconCorrectCC
             testID="wallets-all-wallets-check"
             color={colors2024['green-default']}
-            width={20}
-            height={20}
+            width={18}
+            height={18}
           />
         ) : null}
       </TouchableOpacity>
@@ -301,7 +358,7 @@ export function AddressListScreen(): JSX.Element {
                   size={24}
                   maxCount={3}
                   overlap={8}
-                  borderColor={screenBgColor}
+                  borderColor={colors2024['neutral-bg-1']}
                 />
                 <Text style={styles.moreWalletsButtonText}>
                   {t('page.addressDetail.addressListScreen.moreWallets')}
@@ -323,7 +380,6 @@ export function AddressListScreen(): JSX.Element {
     handleOpenMoreWallets,
     notMatterAvatarList,
     notMatteredAccounts.length,
-    screenBgColor,
     styles,
     t,
   ]);
@@ -366,11 +422,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-  },
-  allWalletsCardSelected: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    borderColor: isLight
+      ? colors2024['neutral-bg-1']
+      : colors2024['neutral-bg-2'],
   },
   allWalletsLeft: {
     flex: 1,
@@ -394,8 +448,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 12,
   },
   moreWalletsContainer: {
-    marginTop: 24,
-    gap: 16,
+    marginTop: 12,
+    gap: 12,
     alignItems: 'center',
   },
   moreWalletsHintContainer: {
@@ -424,7 +478,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
   },
   moreWalletsButtonText: {
     fontSize: 16,

@@ -50,6 +50,6 @@ export const AddressEntry = ({
 };
 const getStyle = createGetStyles2024(() => ({
   root: {
-    height: 78,
+    height: 74,
   },
 }));

@@ -29,6 +29,7 @@ const COLORS = {
   'neutral-bg-4': '#ebedf0',
   'neutral-bg-5': 'rgba(224,229,236,0.5)',
   'neutral-line': '#e5e9ef',
+  'neutral-body': '#3e495e',
   'neutral-foot': '#6a7587',
   'neutral-title-1': '#192945',
 };
@@ -60,10 +61,6 @@ jest.mock('@/components/Icons/CaretArrowIconCC', () => ({
     return <View testID="caret-down-icon" {...p} />;
   },
 }));
-jest.mock('@/assets2024/icons/common/right-cc.svg', () => () => {
-  const { View } = require('react-native');
-  return <View testID="right-arrow-icon" />;
-});
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
@@ -151,14 +148,32 @@ describe('AccountHeaderPill', () => {
       />,
     );
     expect(screen.getByText('All 4')).toBeTruthy();
-    expect(screen.getByTestId('right-arrow-icon')).toBeTruthy();
+    const navigateCaret = screen.getByTestId('caret-down-icon');
+    expect(navigateCaret.props.dir).toBe('right');
+    expect(navigateCaret.props.width).toBe(18);
+    expect(navigateCaret.props.height).toBe(18);
+    const pillStyle = StyleSheet.flatten(
+      screen.getByTestId('pill').props.style,
+    );
+    expect(pillStyle.height).toBe(44);
+    expect(pillStyle.paddingHorizontal).toBe(8);
+    expect(pillStyle.gap).toBe(4);
+    expect(pillStyle.backgroundColor).toBe(COLORS['neutral-bg-5']);
+    expect(pillStyle.borderColor).toBe(COLORS['neutral-line']);
+    const labelStyle = StyleSheet.flatten(
+      screen.getByText('All 4').props.style,
+    );
+    expect(labelStyle.fontSize).toBe(16);
+    expect(labelStyle.lineHeight).toBe(20);
+    expect(labelStyle.fontWeight).toBe('500');
+    expect(labelStyle.color).toBe(COLORS['neutral-body']);
     expect(screen.queryByTestId(`wallet-icon-${ADDR_4}`)).toBeNull();
     expect(
       ancestorStyle(
         screen.getByTestId(`wallet-icon-${ADDR_1}`),
         s => typeof s.borderWidth === 'number',
       )?.borderColor,
-    ).toBe(COLORS['neutral-bg-4']);
+    ).toBe(COLORS['neutral-bg-1']);
     expect(
       ancestorStyle(screen.getByTestId('pill'), s => !!s.alignSelf)?.alignSelf,
     ).toBe('flex-start');
@@ -175,12 +190,23 @@ describe('AccountHeaderPill', () => {
       />,
     );
     expect(screen.queryByText('Hongbo')).toBeNull();
+    const compactPillStyle = StyleSheet.flatten(
+      screen.getByTestId('pill').props.style,
+    );
+    expect(compactPillStyle.minHeight).toBe(32);
+    expect(compactPillStyle.height).toBeUndefined();
+    expect(compactPillStyle.paddingHorizontal).toBe(8);
+    expect(compactPillStyle.paddingVertical).toBe(5);
+    const compactCaret = screen.getByTestId('caret-down-icon');
+    expect(compactCaret.props.dir).toBe('down');
+    expect(compactCaret.props.width).toBe(14);
+    expect(compactCaret.props.height).toBe(14);
     expect(
       ancestorStyle(screen.getByTestId('pill'), s => !!s.alignSelf)?.alignSelf,
     ).toBe('flex-end');
-    expect(
-      StyleSheet.flatten(screen.getByTestId('caret-down-icon').props.style),
-    ).toEqual({ transform: [{ rotate: '180deg' }] });
+    expect(StyleSheet.flatten(compactCaret.props.style)).toEqual({
+      transform: [{ rotate: '180deg' }],
+    });
 
     rerender(
       <AccountHeaderPill
@@ -191,6 +217,20 @@ describe('AccountHeaderPill', () => {
       />,
     );
     expect(screen.getByText('0x5853ed...eb85')).toBeTruthy();
+    const labeledPillStyle = StyleSheet.flatten(
+      screen.getByTestId('pill').props.style,
+    );
+    expect(labeledPillStyle.minHeight).toBe(32);
+    expect(labeledPillStyle.height).toBeUndefined();
+    expect(labeledPillStyle.paddingHorizontal).toBe(10);
+    expect(labeledPillStyle.paddingVertical).toBe(6);
+    const labeledTextStyle = StyleSheet.flatten(
+      screen.getByText('0x5853ed...eb85').props.style,
+    );
+    expect(labeledTextStyle.fontSize).toBe(14);
+    expect(labeledTextStyle.fontWeight).toBe('700');
+    expect(labeledTextStyle.color).toBe(COLORS['neutral-title-1']);
+    expect(screen.getByTestId('caret-down-icon').props.width).toBe(14);
     expect(
       ancestorStyle(screen.getByTestId('pill'), s => !!s.alignSelf)?.alignSelf,
     ).toBe('center');

@@ -34,6 +34,8 @@ let mockSortedAccounts: {
   watchAddresses: [],
 };
 
+const mockEnsurePinnedAddressesHydrated = jest.fn(() => Promise.resolve([]));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -75,6 +77,12 @@ jest.mock('@/hooks/accountsSelector', () => ({
     isPinnedAccount: () => false,
     ...mockSortedAccounts,
   }),
+}));
+jest.mock('@/store/account', () => ({
+  __esModule: true,
+  default: {
+    ensurePinnedAddressesHydrated: () => mockEnsurePinnedAddressesHydrated(),
+  },
 }));
 jest.mock('@/hooks/useAppLayout', () => ({
   useSafeSizes: () => ({ safeOffBottom: 0 }),
@@ -141,6 +149,7 @@ jest.mock('@/components2024/Toast', () => ({ toast: { success: jest.fn() } }));
 
 describe('ReceiveAddressListSheet', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     mockSortedAccounts = {
       myAddresses: [normalAccount],
       safeAddresses: [safeAccount],
@@ -152,6 +161,8 @@ describe('ReceiveAddressListSheet', () => {
     const view = render(
       <ReceiveAddressListSheet onSelectAccount={jest.fn()} />,
     );
+
+    expect(mockEnsurePinnedAddressesHydrated).toHaveBeenCalledTimes(1);
 
     expect(view.getByText('page.receiveAddressList.title')).toBeTruthy();
     expect(view.getByText('page.receiveAddressList.subtitle')).toBeTruthy();

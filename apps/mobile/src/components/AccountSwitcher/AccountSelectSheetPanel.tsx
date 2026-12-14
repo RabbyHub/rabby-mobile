@@ -57,7 +57,7 @@ export type AccountSelectSheetPanelProps<
   contentContainerStyle?: StyleProp<ViewStyle>;
 };
 
-const ROW_HEIGHT = 72;
+const ROW_HEIGHT = 74;
 const ROW_SEPARATOR_HEIGHT = 12;
 
 const getItemLayout = (_data: unknown, index: number) => ({
@@ -134,16 +134,13 @@ const AccountSelectRow = React.memo(function AccountSelectRow({
     <TouchableOpacity
       testID={`account-select-item-${itemKey}`}
       activeOpacity={0.75}
-      style={[
-        styles.rowCard,
-        interaction === 'switch' && isSelected && styles.rowCardSelected,
-      ]}
+      style={styles.rowCard}
       onPress={handlePress}>
       <WalletIcon
         type={item.brandName || item.type}
         address={item.address}
-        width={40}
-        height={40}
+        width={46}
+        height={46}
         borderRadius={12}
       />
       <View style={styles.rowCenter}>
@@ -253,12 +250,13 @@ export function AccountSelectSheetPanel<
         <TouchableOpacity
           testID="account-select-all-row"
           activeOpacity={0.75}
-          style={[styles.rowCard, isAllRowSelected && styles.rowCardSelected]}
+          style={styles.rowCard}
           onPress={onSelectAll}>
           <StackedWalletAvatars
             accounts={accounts}
-            size={30}
+            size={24}
             maxCount={3}
+            overlap={8}
             borderColor={cardSurfaceColor}
           />
           <View style={styles.rowCenter}>
@@ -420,17 +418,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     gap: 12,
     height: ROW_HEIGHT,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-  },
-  rowCardSelected: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    borderColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-2'],
   },
   rowCenter: { flex: 1, minWidth: 0, gap: 4 },
   aliasText: {

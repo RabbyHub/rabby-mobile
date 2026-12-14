@@ -3,7 +3,6 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import MoreSVG from '@/assets/icons/home/more-cc.svg';
 import RcIconCorrectCC from '@/components/AccountSwitcher/icons/correct-cc.svg';
-import { addressUtils } from '@rabby-wallet/base-utils';
 import React, { useCallback } from 'react';
 import {
   Platform,
@@ -21,8 +20,6 @@ import { AddressItemShadowView } from './AddressItemShadowView';
 import { isTabsSwiping } from './MultiAssets/hooks';
 import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 
-const { isSameAddress } = addressUtils;
-
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   root: {
     overflow: 'hidden',
@@ -30,12 +27,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   itemContainer: {
     position: 'relative',
   },
-  itemWithManageButton: {
-    borderRadius: 20,
-    borderCurve: 'continuous',
-  },
   shadowWithManageButton: {
-    borderRadius: 20,
+    borderRadius: 16,
     borderCurve: 'continuous',
     ...Platform.select({
       ios: {
@@ -48,8 +41,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   manageButton: {
     position: 'absolute',
-    top: 26,
-    right: 24,
+    top: 24,
+    right: 16,
     width: 26,
     height: 26,
     alignItems: 'center',
@@ -58,22 +51,22 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   selectedCheckIcon: {
     position: 'absolute',
-    top: 30,
-    right: 20,
+    top: 28,
+    right: 16,
     zIndex: 1,
   },
   selectedCheckIconWithManage: {
-    right: 58,
+    right: 54,
   },
   itemWithSelectedCheck: {
-    paddingRight: 52,
-  },
-  itemWithSelectedCheckAndManage: {
-    // 配合 rootItemWithInlineArrow 的 marginRight(36)，总右留白 88 可完整避开勾选图标与管理按钮
+    // 无管理按钮时避开勾选图标；有管理按钮时配合 rootItemWithInlineArrow 的 marginRight(36) 共留白 88
     paddingRight: 52,
   },
   shadow: {
     backgroundColor: isLight
+      ? colors2024['neutral-bg-1']
+      : colors2024['neutral-bg-2'],
+    borderColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
   },
@@ -87,7 +80,6 @@ interface AddressItemProps {
   account: KeyringAccountWithAlias;
   changePercent?: string;
   isLoss?: boolean;
-  lastSelectedAccount?: KeyringAccountWithAlias;
   style?: StyleProp<ViewStyle>;
   isScrolling?: boolean;
   disableMenu?: boolean;
@@ -107,7 +99,6 @@ interface AddressItemProps {
 export const AddressItemEntry = (props: AddressItemProps) => {
   const {
     account,
-    lastSelectedAccount,
     onSelect,
     changePercent,
     isLoss,
@@ -141,21 +132,12 @@ export const AddressItemEntry = (props: AddressItemProps) => {
     }
   }, [onSelect, handleGoDetail, disableNavigate, account]);
 
-  const isCurrentAccount = React.useMemo(() => {
-    return (
-      lastSelectedAccount &&
-      isSameAddress(lastSelectedAccount.address, account.address) &&
-      lastSelectedAccount.type === account.type
-    );
-  }, [lastSelectedAccount, account]);
-  const isHighlighted = Boolean(isSelected || isCurrentAccount);
-
   const children = (
     <AddressItemShadowView
       style={[
         styles.shadow,
         onManage && styles.shadowWithManageButton,
-        (isHighlighted || isPressing) && styles.rootPressing,
+        isPressing && styles.rootPressing,
       ]}>
       <View style={styles.itemContainer}>
         <TouchableOpacity
@@ -173,17 +155,10 @@ export const AddressItemEntry = (props: AddressItemProps) => {
             });
           }}>
           <AddressItemInner2024
-            style={[
-              onManage ? styles.itemWithManageButton : undefined,
-              isSelected
-                ? onManage
-                  ? styles.itemWithSelectedCheckAndManage
-                  : styles.itemWithSelectedCheck
-                : undefined,
-            ]}
+            style={isSelected ? styles.itemWithSelectedCheck : undefined}
             inlineArrow={Boolean(onManage)}
             hiddenArrow={hiddenArrow}
-            isPressing={isHighlighted || isPressing}
+            isPressing={isPressing}
             account={account}
             changePercent={changePercent}
             isLoss={isLoss}
@@ -229,7 +204,7 @@ export const AddressItemEntry = (props: AddressItemProps) => {
   return (
     <AddressItemContextMenu
       account={account}
-      preViewBorderRadius={onManage ? 20 : 16}
+      preViewBorderRadius={16}
       actions={['copy', 'pin', 'edit', 'delete']}>
       {children}
     </AddressItemContextMenu>

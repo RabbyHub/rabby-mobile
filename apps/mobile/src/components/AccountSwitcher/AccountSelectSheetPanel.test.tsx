@@ -235,6 +235,13 @@ describe('AccountSelectSheetPanel', () => {
     expect(screen.queryByTestId('account-select-all-row')).toBeNull();
     expect(screen.getByText('$2,190.00')).toBeTruthy();
     expect(screen.getAllByTestId('selected-check-icon')).toHaveLength(1);
+    const selectedItemStyle = StyleSheet.flatten(
+      screen.getByTestId(itemTestId(acc1)).props.style,
+    );
+    expect(selectedItemStyle.backgroundColor).toBe(
+      mockLightColors['neutral-bg-1'],
+    );
+    expect(selectedItemStyle.borderColor).toBe(mockLightColors['neutral-bg-1']);
 
     // 同地址不同 keyring 独立 testID；全地址别名折叠缩写；NaN 余额兜底 $0.00
     rerender(
@@ -252,6 +259,15 @@ describe('AccountSelectSheetPanel', () => {
     expect(screen.getByText('0xAaAa00...000001')).toBeTruthy();
     expect(screen.getByText('$0.00')).toBeTruthy();
     expect(screen.getAllByTestId('selected-check-icon')).toHaveLength(1);
+    const selectedAllRowStyle = StyleSheet.flatten(
+      screen.getByTestId('account-select-all-row').props.style,
+    );
+    expect(selectedAllRowStyle.backgroundColor).toBe(
+      mockLightColors['neutral-bg-1'],
+    );
+    expect(selectedAllRowStyle.borderColor).toBe(
+      mockLightColors['neutral-bg-1'],
+    );
     fireEvent.press(screen.getByTestId('account-select-all-row'));
     expect(onSelectAll).toHaveBeenCalledTimes(1);
 
