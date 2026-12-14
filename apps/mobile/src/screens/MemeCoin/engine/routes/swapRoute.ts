@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js';
+import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
 import pRetry from 'p-retry';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { DEX_ENUM, DEX_SPENDER_WHITELIST } from '@rabby-wallet/rabby-swap';
@@ -129,6 +130,7 @@ export const createSwapRoute = ({
               },
               dex_id: best.name,
               fee_rate: Number(fee),
+              tag: SWAP_BRIDGE_TAG.MemeCoin,
             },
             account,
           },
