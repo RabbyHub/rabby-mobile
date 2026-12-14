@@ -15,7 +15,10 @@ jest.mock('@/components2024/Toast', () => ({
   toast: { success: jest.fn(), error: jest.fn() },
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ colors: {} }),
+  useTheme2024: () => ({
+    colors2024: { 'neutral-foot': '#888888' },
+    classicalColors: {},
+  }),
 }));
 jest.mock('@/utils/styles', () => ({ createGetStyles2024: jest.fn() }));
 jest.mock('@/components/Typography', () => ({

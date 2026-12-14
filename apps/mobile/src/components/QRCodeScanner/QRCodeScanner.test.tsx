@@ -11,7 +11,7 @@ let mockColors = {
 };
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => mockColors,
+  useTheme2024: () => ({ classicalColors: mockColors }),
 }));
 jest.mock('@react-native-community/hooks', () => ({
   useAppState: () => mockAppState,
