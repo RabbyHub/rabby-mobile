@@ -1,5 +1,10 @@
 import type { Account, IPinAddress } from '@/core/startupServices/preference';
-import { storeApiAccounts, useAccounts, usePinAddresses } from './account';
+import {
+  storeApiAccounts,
+  useAccounts,
+  useIsPinnedAccount,
+  usePinAddresses,
+} from './account';
 import React, { useCallback, useMemo } from 'react';
 import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
@@ -338,21 +343,7 @@ export function useSceneAccountInfo(options: {
   const { pinAddresses } = usePinAddresses({
     disableAutoFetch: true,
   });
-
-  const pinAddressesDict = useMemo(() => {
-    type MapKey = `${IPinAddress['brandName']}-${IPinAddress['address']}}`;
-    return pinAddresses.reduce((acc, pinAddress) => {
-      acc[pinAddress.brandName + '-' + pinAddress.address] = true;
-      return acc;
-    }, {} as Record<MapKey, boolean>);
-  }, [pinAddresses]);
-
-  const isPinnedAccount = useCallback(
-    (account: Account) => {
-      return !!pinAddressesDict[account.brandName + '-' + account.address];
-    },
-    [pinAddressesDict],
-  );
+  const isPinnedAccount = useIsPinnedAccount(pinAddresses);
 
   const isHideToken = useMemo(() => {
     return ['History', 'MultiHistory', '@ActiveDappWebViewModal'].includes(

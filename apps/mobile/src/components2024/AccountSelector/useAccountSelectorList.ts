@@ -1,7 +1,11 @@
 import type { Account, IPinAddress } from '@/core/startupServices/preference';
-import { useAccounts, usePinAddresses } from '@/hooks/account';
+import {
+  useAccounts,
+  useIsPinnedAccount,
+  usePinAddresses,
+} from '@/hooks/account';
 import { getAccountSelectorDisplayGroups } from '@/utils/accountSelectorList';
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
 // todo move to single file
 function isSameAccount(account: Account, saccount?: Account) {
@@ -66,21 +70,7 @@ export function useAccountSelectorList({
   const { pinAddresses } = usePinAddresses({
     disableAutoFetch: true,
   });
-
-  const pinAddressesDict = useMemo(() => {
-    type MapKey = `${IPinAddress['brandName']}-${IPinAddress['address']}}`;
-    return pinAddresses.reduce((acc, pinAddress) => {
-      acc[pinAddress.brandName + '-' + pinAddress.address] = true;
-      return acc;
-    }, {} as Record<MapKey, boolean>);
-  }, [pinAddresses]);
-
-  const isPinnedAccount = useCallback(
-    (account: Account) => {
-      return !!pinAddressesDict[account.brandName + '-' + account.address];
-    },
-    [pinAddressesDict],
-  );
+  const isPinnedAccount = useIsPinnedAccount(pinAddresses);
 
   const computed = useMemo(() => {
     return computeAccountInfo({

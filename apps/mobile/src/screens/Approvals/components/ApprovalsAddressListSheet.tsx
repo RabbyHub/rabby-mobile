@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 
 import {
@@ -9,7 +9,10 @@ import { APPROVAL_EXCLUDED_KEYRING_TYPES } from '@/components/AccountSwitcher/ac
 import { useAccounts } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { useApprovalAlertAddressMap } from '@/screens/Home/hooks/approvals';
+import {
+  triggerApprovalAlertCounts,
+  useApprovalAlertAddressMap,
+} from '@/screens/Home/hooks/approvals';
 import type { Account } from '@/types/account';
 import { createGetStyles2024 } from '@/utils/styles';
 
@@ -35,7 +38,7 @@ export function ApprovalsAddressListSheet({
 }: ApprovalsAddressListSheetProps) {
   const { styles } = useTheme2024({ getStyle });
   const { safeOffBottom } = useSafeSizes();
-  const { accounts } = useAccounts({ disableAutoFetch: true });
+  const { accounts, fetchAccounts } = useAccounts({ disableAutoFetch: true });
 
   const selectableAddresses = useMemo(
     () =>
@@ -44,6 +47,17 @@ export function ApprovalsAddressListSheet({
         .map(acc => acc.address),
     [accounts],
   );
+
+  // 兜底确保冷启动直达时账户与告警红点已就绪（10 分钟缓存内为零请求）
+  useEffect(() => {
+    if (!accounts.length) {
+      fetchAccounts();
+      return;
+    }
+    if (selectableAddresses.length) {
+      triggerApprovalAlertCounts(10 * 60 * 1000);
+    }
+  }, [accounts.length, fetchAccounts, selectableAddresses.length]);
 
   const address2ApprovalCount = useApprovalsSelectorCounts(selectableAddresses);
   const address2ApprovalAlertCount = useApprovalAlertAddressMap();

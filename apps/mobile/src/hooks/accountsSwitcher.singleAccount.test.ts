@@ -35,6 +35,7 @@ jest.mock('./account', () => ({
     pinAddresses: [],
     getPinAddressesAsync: jest.fn(),
   }),
+  useIsPinnedAccount: () => () => false,
   storeApiAccounts: {
     getAccounts: () => mockAccStore.getState().accounts,
     getPinAddresses: () => [],

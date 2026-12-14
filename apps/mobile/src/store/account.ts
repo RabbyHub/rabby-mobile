@@ -151,6 +151,7 @@ class AccountStore extends BaseStore<AccountStoreState> {
       () => {
         this.deferredFetchAccountReasons.delete(reason);
         this.fetchAccounts(options);
+        this.ensurePinnedAddressesHydrated().catch(() => {});
       },
       {
         fallbackMs: 5000,

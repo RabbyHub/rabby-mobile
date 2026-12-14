@@ -35,6 +35,8 @@ const mockAlertMap: Record<string, number> = {
   [hdAccount.address]: 2,
 };
 const mockPanelProps = jest.fn();
+const mockFetchAccounts = jest.fn();
+const mockTriggerApprovalAlertCounts = jest.fn();
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle?: Function } = {}) => {
@@ -56,9 +58,14 @@ jest.mock('@/hooks/useAppLayout', () => ({
   useSafeSizes: () => ({ safeOffBottom: 16 }),
 }));
 jest.mock('@/hooks/account', () => ({
-  useAccounts: () => ({ accounts: mockAccounts }),
+  useAccounts: () => ({
+    accounts: mockAccounts,
+    fetchAccounts: mockFetchAccounts,
+  }),
 }));
 jest.mock('@/screens/Home/hooks/approvals', () => ({
+  triggerApprovalAlertCounts: (...args: unknown[]) =>
+    mockTriggerApprovalAlertCounts(...args),
   useApprovalAlertAddressMap: () => mockAlertMap,
 }));
 jest.mock('../approvalCountStore', () => ({
@@ -94,6 +101,8 @@ describe('ApprovalsAddressListSheet', () => {
     expect(mockUseApprovalsSelectorCounts).toHaveBeenCalledWith([
       hdAccount.address,
     ]);
+    expect(mockTriggerApprovalAlertCounts).toHaveBeenCalledWith(10 * 60 * 1000);
+    expect(mockFetchAccounts).not.toHaveBeenCalled();
 
     const panelProps = mockPanelProps.mock.calls[0]?.[0] as any;
     expect(panelProps.mode).toBe('approvals');
@@ -115,5 +124,14 @@ describe('ApprovalsAddressListSheet', () => {
     render(<ApprovalsAddressListSheet onSelectAccount={jest.fn()} />);
 
     expect(mockUseApprovalsSelectorCounts).toHaveBeenCalledWith([]);
+    expect(mockTriggerApprovalAlertCounts).not.toHaveBeenCalled();
+  });
+
+  it('fetches accounts on demand when accounts store is still empty', () => {
+    mockAccounts = [];
+    render(<ApprovalsAddressListSheet onSelectAccount={jest.fn()} />);
+
+    expect(mockFetchAccounts).toHaveBeenCalledTimes(1);
+    expect(mockTriggerApprovalAlertCounts).not.toHaveBeenCalled();
   });
 });
