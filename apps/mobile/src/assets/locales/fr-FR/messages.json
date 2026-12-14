@@ -197,7 +197,7 @@
       "swapAndCross": {
         "title": "Échanger des tokens entre chaînes"
       },
-      "gasLimitMinValueAlert": "La limite de gas doit être supérieure à 21000",
+      "gasLimitMinValueAlert": "La limite de gas doit être d’au moins {{min}}.",
       "blocked": "Bloqué",
       "myMark": "Ma marque",
       "failToFetchGasCost": "Échec de l'estimation des gas",
@@ -211,7 +211,7 @@
         "title": "Soumettre une transaction Multisig",
         "multisigAddress": "Adresse multisignature"
       },
-      "gasLimitLessThanExpect": "La limite de gas est basse. La transaction a 1 % de risque d’échouer.",
+      "gasLimitLessThanExpect": "La limite de gas est inférieure à la valeur recommandée.",
       "gasLimitModifyOnlyNecessaryAlert": "Modifier uniquement si nécessaire",
       "importedAddress": "Adresse importée",
       "contractAddress": "Adresse du contrat",
@@ -239,7 +239,7 @@
       "unknownAction": "Type de signature inconnue",
       "moreSafeSigNeeded": "{{0}} confirmation supplémentaire nécessaire",
       "manuallySetGasLimitAlert": "Vous avez défini manuellement la limite de Gas sur",
-      "gasLimitNotEnough": "La limite de gas est inférieure à 21000. La transaction ne peut pas être soumise.",
+      "gasLimitNotEnough": "La limite de gas doit être d’au moins {{min}}.",
       "nonceTitle": "Nonce",
       "markRemoved": "Marquage supprimé",
       "multiSigChainNotMatch": "Les adresses multi-signatures ne sont pas sur cette chaîne et ne peuvent pas initier de transactions.",
@@ -355,7 +355,7 @@
         "tokenNotSupport": "{{0}} non pris en charge",
         "notOnWhitelist": "Pas sur ma liste d’autorisation"
       },
-      "gasLimitLessThanGasUsed": "La limite de gas est trop basse. La transaction a 95 % de risque d’échouer.",
+      "gasLimitLessThanGasUsed": "La limite de gas est inférieure à la consommation estimée. La transaction risque d’échouer.",
       "gasAccount": {
         "maxGas": "Gaz maximal :",
         "estimatedGas": "Gas estimé :",

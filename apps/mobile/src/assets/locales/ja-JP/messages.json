@@ -213,8 +213,8 @@
       "titleMultiple": "{{count}}個のウォレットが追加されました 🚀"
     },
     "signTx": {
-      "gasLimitNotEnough": "ガス上限が21000未満のため、トランザクションを送信できません",
-      "gasLimitLessThanExpect": "ガス上限が低めです。トランザクションが失敗する可能性は1%です。",
+      "gasLimitNotEnough": "ガス上限は {{min}} 以上に設定してください。",
+      "gasLimitLessThanExpect": "ガス上限が推奨値を下回っています。",
       "gasLimitModifyOnlyNecessaryAlert": "必要な場合のみ変更",
       "gasAccountForGas": "GasAccountからUSDを使ってガス代を支払う",
       "maxPriorityFee": "最大優先手数料（Gwei）",
@@ -231,7 +231,7 @@
         "fast": "速い",
         "instant": "インスタント"
       },
-      "gasLimitMinValueAlert": "ガス上限は21000以上に設定してください。",
+      "gasLimitMinValueAlert": "ガス上限は {{min}} 以上に設定してください。",
       "failToFetchGasCost": "ガスの推定に失敗しました。",
       "canOnlyUseImportedAddress": "ウォッチオンリーアドレスではトランザクションに署名できません。",
       "gasPriceMedian": "過去100件のオンチェーントランザクションの中央値：",
@@ -251,7 +251,7 @@
       "moreSafeSigNeeded": "{{0}} つの確認が必要です",
       "multiSigChainNotMatch": "マルチシグネチャアドレスはこのチェーン上にはなく、トランザクションを開始することはできません。",
       "nativeTokenForGas": "{{chainName}}でガスを支払うために{{tokenName}}トークンを使用",
-      "gasLimitLessThanGasUsed": "ガス上限が低すぎます。トランザクションが失敗する可能性が95%あります。",
+      "gasLimitLessThanGasUsed": "ガス上限が推定使用量を下回っています。取引が失敗する可能性があります。",
       "eip1559Desc2": "Rabbyでは、優先手数料（チップ）＝最大手数料－基本手数料です。最大優先手数料を設定すると、そこから基本手数料が差し引かれ、残額がマイナーへのチップになります。",
       "eip1559Desc1": "EIP-1559対応チェーンでは、優先手数料はトランザクションを処理するマイナーへのチップです。優先手数料を下げるとガス代を節約できますが、処理に時間がかかる場合があります。",
       "unknownAction": "未知の署名タイプ",

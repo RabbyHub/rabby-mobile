@@ -469,7 +469,7 @@
       "crossChain": {
         "title": "跨鏈"
       },
-      "gasLimitNotEnough": "Gas limit 小於 21000，交易無法提交",
+      "gasLimitNotEnough": "Gas 上限不能低於 {{min}}。",
       "sendNFT": {
         "nftNotSupport": "不支援 NFT",
         "title": "發送 NFT"
@@ -541,12 +541,12 @@
       "contractAddress": "合約地址",
       "addressNote": "地址備註",
       "wrapToken": "封裝代幣",
-      "gasLimitMinValueAlert": "Gas limit 應大於 21000",
+      "gasLimitMinValueAlert": "Gas 上限不能低於 {{min}}。",
       "speedUpTooltip": "這筆加速交易和原始交易，最終只有一筆會被完成。",
       "swapAndCross": {
         "title": "兌換代幣及跨鏈"
       },
-      "gasLimitLessThanExpect": "Gas limit 偏低，交易約有 1% 的失敗機率。",
+      "gasLimitLessThanExpect": "Gas 上限低於建議值。",
       "assetOrder": {
         "receiveAsset": "接收資產",
         "listAsset": "掛單資產",
@@ -558,7 +558,7 @@
       "batchRevokePermit2": {
         "title": "批量撤銷 Permit2 授權"
       },
-      "gasLimitLessThanGasUsed": "Gas limit 太低，交易約有 95% 的失敗機率。",
+      "gasLimitLessThanGasUsed": "Gas 上限低於預估用量，交易可能失敗。",
       "markRemoved": "標記已移除",
       "recommendGasLimitTip": "估算 {{est}}。目前 {{current}}x，推薦",
       "balanceChange": {

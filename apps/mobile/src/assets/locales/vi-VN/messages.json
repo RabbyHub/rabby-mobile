@@ -430,8 +430,8 @@
       }
     },
     "signTx": {
-      "gasLimitNotEnough": "Giới hạn gas nhỏ hơn 21000. Không thể gửi giao dịch",
-      "gasLimitLessThanExpect": "Giới hạn gas thấp. Có 1% khả năng giao dịch thất bại.",
+      "gasLimitNotEnough": "Giới hạn gas phải ít nhất là {{min}}.",
+      "gasLimitLessThanExpect": "Giới hạn gas thấp hơn mức đề xuất.",
       "nonceTitle": "Nonce",
       "gasAccountForGas": "Sử dụng USD từ GasAccount của tôi để trả phí gas",
       "noGasRequired": "Không cần gas",
@@ -441,7 +441,7 @@
         "fast": "Nhanh",
         "instant": "Tức thì"
       },
-      "gasLimitMinValueAlert": "Giới hạn gas phải lớn hơn 21000",
+      "gasLimitMinValueAlert": "Giới hạn gas phải ít nhất là {{min}}.",
       "manuallySetGasLimitAlert": "Bạn đã đặt giới hạn Gas thành",
       "myNativeTokenBalance": "Số dư Gas của tôi:",
       "multiSigChainNotMatch": "Các địa chỉ đa chữ ký không có trên chuỗi này và không thể khởi tạo giao dịch.",
@@ -453,7 +453,7 @@
       "nativeTokenForGas": "Sử dụng token {{tokenName}} trên {{chainName}} để thanh toán phí gas",
       "recommendGasLimitTip": "Ước tính {{est}}. Hiện tại {{current}}x, khuyến nghị",
       "hardwareSupport1559Alert": "Đảm bảo rằng firmware của ví phần cứng của bạn đã được nâng cấp lên phiên bản hỗ trợ EIP 1559",
-      "gasLimitLessThanGasUsed": "Giới hạn gas quá thấp. Có 95% khả năng giao dịch thất bại.",
+      "gasLimitLessThanGasUsed": "Giới hạn gas thấp hơn mức sử dụng ước tính. Giao dịch có thể thất bại.",
       "nonceLowerThanExpect": "Nonce quá thấp, giá trị tối thiểu là {{0}}",
       "gasLimitModifyOnlyNecessaryAlert": "Chỉ sửa đổi khi cần thiết",
       "canOnlyUseImportedAddress": "Bạn không thể ký giao dịch với địa chỉ chỉ theo dõi.",

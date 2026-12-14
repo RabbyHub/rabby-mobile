@@ -489,18 +489,18 @@
         "operationCantDecode": "Operación no está decodificada",
         "operation": "Operación"
       },
-      "gasLimitMinValueAlert": "El límite de gas debe ser superior a 21000",
+      "gasLimitMinValueAlert": "El límite de gas debe ser de al menos {{min}}.",
       "gasLimitEmptyAlert": "Introduce el límite de gas",
       "nftCollectionApprove": {
         "title": "Aprobación de la colección NFT",
         "approveCollection": "Aprobar colección"
       },
-      "gasLimitNotEnough": "El límite de gas es inferior a 21000. No se puede enviar la transacción.",
+      "gasLimitNotEnough": "El límite de gas debe ser de al menos {{min}}.",
       "crossChain": {
         "title": "Cross-chain"
       },
       "safeAddressNotSupportChain": "La dirección Safe actual no es compatible con la cadena {{0}}.",
-      "gasLimitLessThanExpect": "El límite de gas es bajo. Hay un 1 % de probabilidad de que la transacción falle.",
+      "gasLimitLessThanExpect": "El límite de gas es inferior al recomendado.",
       "recommendGasLimitTip": "Est. {{est}}. Actual: {{current}}x, recomendado ",
       "swapLimitPay": {
         "maxPay": "Pago máximo",
@@ -524,7 +524,7 @@
       "gasNotRequireForSafeTransaction": "No se requiere tarifa de Gas para transacciones de Safe",
       "nativeTokenForGas": "Usa el token {{tokenName}} en {{chainName}} para pagar el gas",
       "speedUpTooltip": "Esta transacción acelerada y la transacción original, solo una de las cuales se completará eventualmente",
-      "gasLimitLessThanGasUsed": "El límite de gas es demasiado bajo. Hay un 95 % de probabilidad de que la transacción falle.",
+      "gasLimitLessThanGasUsed": "El límite de gas es inferior al consumo estimado. La transacción podría fallar.",
       "enoughSafeSigCollected": "Firmas suficientes recogidas",
       "deployContract": {
         "descriptionTitle": "Descripción",

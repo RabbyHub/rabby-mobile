@@ -48,10 +48,11 @@ jest.mock('@/components/FooterButton/FooterButton', () => ({
   },
 }));
 
-const openEditor = () => {
+const openEditor = (minimumGasLimit?: number) => {
   const onChange = jest.fn();
   const props = {
     gasLimit: '21000',
+    minimumGasLimit,
     nonce: '1',
     recommendGasLimit: 21000,
     recommendNonce: 1,
@@ -110,4 +111,16 @@ it('keeps the chosen multiplier until dismissal and reopens with current values'
   fireEvent.press(screen.getByText('Open'));
   expect(screen.getByDisplayValue('42000')).toBeOnTheScreen();
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it('blocks an underfunded draft and allows the dynamic minimum', () => {
+  const { onChange } = openEditor(12000);
+  edit('21000', '11999');
+  fireEvent.press(screen.getByText('Confirm'));
+  expect(onChange).not.toHaveBeenCalled();
+  edit('11999', '12000');
+  fireEvent.press(screen.getByText('Confirm'));
+  expect(onChange).toHaveBeenCalledWith(
+    expect.objectContaining({ gasLimit: 12000 }),
+  );
 });

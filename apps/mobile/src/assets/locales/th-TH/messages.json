@@ -527,7 +527,7 @@
       "viewRaw": "ดู Raw",
       "popularity": "ความนิยม",
       "gasLimitTitle": "ขีดจำกัด Gas",
-      "gasLimitNotEnough": "ขีดจำกัด Gas ต่ำกว่า 21000 จึงไม่สามารถส่งธุรกรรมได้",
+      "gasLimitNotEnough": "ต้องกำหนดขีดจำกัดแก๊สอย่างน้อย {{min}}",
       "addressTypeTitle": "ประเภทที่อยู่",
       "unknownAction": "ไม่ทราบประเภทลายเซ็น",
       "noMark": "ไม่มีเครื่องหมาย",
@@ -609,7 +609,7 @@
       },
       "manuallySetGasLimitAlert": "คุณตั้งขีดจำกัด Gas ด้วยตนเองเป็น",
       "nativeTokenNotEngouthForGas": "ยอดคงเหลือ Gas ไม่เพียงพอ",
-      "gasLimitMinValueAlert": "ขีดจำกัด Gas ต้องมากกว่า 21000",
+      "gasLimitMinValueAlert": "ต้องกำหนดขีดจำกัดแก๊สอย่างน้อย {{min}}",
       "firstOnChain": "แรกบนเชน",
       "transferOwner": {
         "description": "คำอธิบาย",
@@ -645,7 +645,7 @@
       "swapAndCross": {
         "title": "แลกเปลี่ยน Token และข้าม Chain"
       },
-      "gasLimitLessThanGasUsed": "ขีดจำกัด Gas ต่ำเกินไป มีโอกาส 95% ที่ธุรกรรมอาจล้มเหลว",
+      "gasLimitLessThanGasUsed": "ขีดจำกัดแก๊สต่ำกว่าปริมาณการใช้ที่คาดไว้ ธุรกรรมอาจล้มเหลว",
       "revokeNFTCollectionApprove": {
         "title": "เพิกถอนคอลเลกชัน NFT",
         "revokeCollection": "เพิกถอนคอลเลกชัน"
@@ -702,7 +702,7 @@
         "receiveToken": "รับ",
         "notPaymentAddress": "ไม่ใช่กระเป๋าชำระเงิน"
       },
-      "gasLimitLessThanExpect": "ขีดจำกัด Gas ต่ำ มีโอกาส 1% ที่ธุรกรรมอาจล้มเหลว",
+      "gasLimitLessThanExpect": "ขีดจำกัดแก๊สต่ำกว่าค่าที่แนะนำ",
       "coboSafeModificationDelegatedAddress": {
         "safeWalletTitle": "Safe{Wallet}",
         "title": "ส่งการแก้ไขที่อยู่ที่มอบหมาย",

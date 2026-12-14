@@ -430,7 +430,7 @@
       "gasLimitTitle": "Лимит газа",
       "popularity": "Популярность",
       "collectionTitle": "Коллекция",
-      "gasLimitMinValueAlert": "Лимит газа должен быть больше 21000",
+      "gasLimitMinValueAlert": "Лимит газа должен быть не менее {{min}}.",
       "crossChain": {
         "title": "Кросс-чейн"
       },
@@ -507,7 +507,7 @@
         "receiverIsTokenAddress": "Адрес токена",
         "tokenNotSupport": "{{0}} не поддерживается"
       },
-      "gasLimitLessThanExpect": "Лимит газа низкий. Вероятность сбоя транзакции — 1%.",
+      "gasLimitLessThanExpect": "Лимит газа ниже рекомендуемого значения.",
       "swapLimitPay": {
         "title": "Обмен токена с лимитом оплаты",
         "maxPay": "Максимальная оплата"
@@ -595,7 +595,7 @@
         "title": "Утверждение коллекции NFT"
       },
       "gasLimitEmptyAlert": "Введите лимит газа",
-      "gasLimitLessThanGasUsed": "Лимит газа слишком низкий. Вероятность сбоя транзакции — 95%.",
+      "gasLimitLessThanGasUsed": "Лимит газа ниже ожидаемого расхода. Транзакция может завершиться ошибкой.",
       "gasAccountForGas": "Использовать USD из моего GasAccount для оплаты газа",
       "batchRevokePermit2": {
         "title": "Пакетный отзыв разрешений Permit2"
@@ -673,7 +673,7 @@
         "descriptionTitle": "Описание",
         "title": "Отправить изменение делегированного адреса"
       },
-      "gasLimitNotEnough": "Лимит газа ниже 21000. Транзакцию невозможно отправить.",
+      "gasLimitNotEnough": "Лимит газа должен быть не менее {{min}}.",
       "address": "Адрес",
       "coboSafeCreate": {
         "descriptionTitle": "Описание",
